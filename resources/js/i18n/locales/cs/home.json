@@ -6,7 +6,6 @@
   "questions": "Časté dotazy",
   "login": "Přihlásit se",
   "register": "Založit účet",
-  "start": "Založit účet",
   "hosting": {
     "title": "Vaše data. Váš server.",
     "text": "Made & Paid je open source fakturační program. Spusťte ho na vlastním serveru přes Docker nebo v Kubernetes pomocí Helmu. O provoz se vám můžeme postarat i my.",
@@ -83,9 +82,6 @@
   "closing": "První fakturu pošlete ještě dnes.",
   "closed": "Registrace je jen na pozvání. Máte účet?",
   "top": "Zpět nahoru",
-  "ai": {
-    "try": "Jak to funguje"
-  },
   "countries": {
     "nav": "Funguje v každé zemi,",
     "local": "české daně už umí",

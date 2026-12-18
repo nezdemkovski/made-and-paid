@@ -77,7 +77,6 @@ function Header({ canSignUp }: Props) {
 
 function Hero({ canSignUp, moving }: Props & MotionProps) {
   const { t } = useTranslation("home");
-  const StartLink = canSignUp ? ButtonLink : ButtonAnchor;
   return (
     <section className="home-hero" data-moving={moving}>
       <Runner key={String(moving)} moving={moving} />
@@ -93,10 +92,10 @@ function Hero({ canSignUp, moving }: Props & MotionProps) {
         </h1>
         <p className="home-intro">{t("hero.intro")}</p>
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-4 sm:gap-x-7">
-          <StartLink href={canSignUp ? "/register" : "#ai"} variant="poster" size="poster">
-            {canSignUp ? t("start") : t("ai.try")}
+          <ButtonLink href={canSignUp ? "/register" : "/login"} variant="poster" size="poster">
+            {canSignUp ? t("register") : t("login")}
             <ArrowRightIcon data-icon="inline-end" />
-          </StartLink>
+          </ButtonLink>
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs font-bold sm:gap-5 sm:text-sm">
           <a href={sourceUrl} className="home-link inline-flex items-center gap-1.5">

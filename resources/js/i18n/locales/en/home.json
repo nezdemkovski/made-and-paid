@@ -6,7 +6,6 @@
   "questions": "FAQs",
   "login": "Sign in",
   "register": "Create account",
-  "start": "Create account",
   "hosting": {
     "title": "Your data. Your server.",
     "text": "Made & Paid is open source. Run it on your own server with Docker or deploy it to Kubernetes with Helm. You can also use the app we host.",
@@ -83,9 +82,6 @@
   "closing": "Send your first invoice today.",
   "closed": "Registration is by invitation only. Already have an account?",
   "top": "Back to top",
-  "ai": {
-    "try": "See how it works"
-  },
   "countries": {
     "nav": "Works in any country,",
     "local": "with Czech taxes built in",
