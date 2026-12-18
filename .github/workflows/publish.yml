@@ -13,7 +13,10 @@ concurrency:
 
 jobs:
   package:
-    name: Verify release package
+    name: Verify main CI and release package
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -29,6 +32,17 @@ jobs:
           test "$(git rev-parse HEAD)" = "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
           test "$version" = "$(yq '.appVersion' charts/made-and-paid/Chart.yaml)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Require successful main CI for the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$sha&per_page=1" \
+            --jq '.workflow_runs[0].conclusion')
+          if [[ "$result" != success ]]; then
+            echo "::error::Wait for CI on main to pass for $sha, then rerun this workflow."
+            exit 1
+          fi
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
         with:
           version: v4.3.3
@@ -41,12 +55,8 @@ jobs:
             --set appUrl=https://made-and-paid.example.com \
             --set config.mailFromAddress=hello@example.com > /dev/null
 
-  checks:
-    needs: package
-    uses: ./.github/workflows/ci.yml
-
   publish:
-    needs: [package, checks]
+    needs: package
     runs-on: ubuntu-latest
     timeout-minutes: 35
     environment: packages
@@ -83,6 +93,7 @@ jobs:
             VITE_SOURCE_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
             VITE_SOURCE_REVISION=${{ github.sha }}
           platforms: linux/amd64
+          cache-from: type=gha,scope=made-and-paid-amd64
           push: true
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}

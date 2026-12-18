@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_call:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -29,15 +28,15 @@ jobs:
           cache-dependency-path: |
             go.sum
             .railway/go.sum
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then echo "gofmt: $unformatted"; exit 1; fi
       - name: Validate Railway configuration
         working-directory: .railway
         run: go vet ./...
       - name: Start Postgres
         run: docker compose up -d --wait postgres
-      - name: gofmt
-        run: |
-          unformatted="$(gofmt -l .)"
-          if [ -n "$unformatted" ]; then echo "gofmt: $unformatted"; exit 1; fi
       - run: go vet ./...
       - run: go test -count=1 -exec "$PWD/scripts/parallel-feature-tests.sh" ./...
       - name: Remove test database
@@ -75,7 +74,6 @@ jobs:
 
   image:
     name: Build Docker image
-    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -86,6 +84,8 @@ jobs:
           context: .
           platforms: linux/amd64
           push: false
+          cache-from: type=gha,scope=made-and-paid-amd64
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=made-and-paid-amd64,mode=max,ignore-error=true' || '' }}
           build-args: |
             VITE_SOURCE_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
             VITE_SOURCE_REVISION=${{ github.sha }}

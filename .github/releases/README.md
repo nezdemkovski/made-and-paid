@@ -8,6 +8,9 @@
 3. Push the matching tag, such as `v1.2.3`, at the tip of `main`. Keep `main` at that
    commit until the release checks finish.
 
-The **Release** workflow runs CI, publishes Docker and Helm to GHCR, updates `latest`
-and publishes the GitHub Release automatically. You can edit the notes under **Releases**.
-Rerunning the release job preserves manual edits. Railway deployment remains separate.
+**Release** verifies that the latest push to `main` passed CI at the tagged commit.
+If you tagged early, rerun **Release** once CI passes.
+
+The workflow publishes Docker and Helm to GHCR, updates `latest` and creates a GitHub
+Release. You can edit the notes under **Releases**. Rerunning the release job preserves
+manual edits. Railway deployment remains separate.
