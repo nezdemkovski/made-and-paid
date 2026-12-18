@@ -1,0 +1,93 @@
+{
+  "title": "EUR expense at 25.03 with VAT, partly paid",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "standard",
+      "issue_date": "2025-06-10",
+      "currency": "EUR",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Asseco Central Europe, a.s.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "24680133"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "3",
+          "item": {
+            "name": "Vývoj",
+            "price": "33.333"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "21%"
+            }
+          ]
+        },
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Licence",
+            "price": "0.505"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "12%"
+            }
+          ]
+        },
+        {
+          "i": 0,
+          "quantity": "2",
+          "item": {
+            "name": "Podpora",
+            "price": "10.125"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "21%"
+            }
+          ]
+        }
+      ],
+      "totals": null
+    },
+    "round_total": false,
+    "unit_names": [
+      "",
+      "",
+      ""
+    ],
+    "exchange_rate": "25.03",
+    "validate": false
+  },
+  "expected": {
+    "payable": "146.07",
+    "total_local": "3656.23",
+    "vat": [
+      {
+        "percent": 21,
+        "base": "120.25",
+        "amount": "25.25",
+        "local_amount": "632.07"
+      },
+      {
+        "percent": 12,
+        "base": "0.51",
+        "amount": "0.06",
+        "local_amount": "1.53"
+      }
+    ]
+  }
+}

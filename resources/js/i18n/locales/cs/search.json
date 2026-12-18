@@ -1,0 +1,17 @@
+{
+  "tabs": {
+    "invoices": "Faktury",
+    "estimates": "Nabídky",
+    "expenses": "Náklady"
+  },
+  "query": "Hledaný výraz",
+  "noResults": "Žádné výsledky.",
+  "quick": {
+    "title": "Hledání",
+    "placeholder": "Číslo dokladu, odběratel, dodavatel, registrační číslo…",
+    "invoices": "Faktury",
+    "estimates": "Nabídky",
+    "expenses": "Náklady",
+    "contacts": "Kontakty"
+  }
+}

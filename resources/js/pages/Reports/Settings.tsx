@@ -1,0 +1,93 @@
+import { CountryFeature } from "@/types/shared";
+import { useAccess } from "@/features/navigation/lib/shell-props";
+import { useForm } from "@inertiajs/react";
+import { useTranslation } from "react-i18next";
+
+import { FormRow } from "@/components/common/form-row";
+import { PageHeader } from "@/components/layout/page";
+import { SettingsForm } from "@/features/settings/components/settings-form";
+import { FieldError, FieldGroup } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import type { GoalBasis, ReportSettings } from "@/types/reports";
+
+interface Props {
+  settings: ReportSettings;
+  bases: GoalBasis[];
+}
+
+export default function Settings({ settings, bases }: Props) {
+  const { t } = useTranslation("reports");
+  const showLimits = useAccess().supports(CountryFeature.VatThreshold);
+  const form = useForm({ ...settings });
+  const { data, errors } = form;
+  return (
+    <>
+      <PageHeader title={t("settings.title")} />
+      <SettingsForm
+        form={form}
+        onSave={(done) => form.put("/settings/reports", { preserveScroll: true, onSuccess: done })}
+      >
+        <FieldGroup className="gap-4">
+          <FormRow label={t("goals.basis")} htmlFor="goal_basis" hint={t("goals.basisHint")}>
+            <NativeSelect
+              id="goal_basis"
+              name="goal_basis"
+              value={data.goal_basis}
+              onChange={(e) => form.setData("goal_basis", e.target.value as GoalBasis)}
+            >
+              {bases.map((b) => (
+                <NativeSelectOption key={b} value={b}>
+                  {t(`basis.${b}`)}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            {errors.goal_basis && <FieldError className="w-full">{errors.goal_basis}</FieldError>}
+          </FormRow>
+          {showLimits && (
+            <>
+              <FormRow
+                label={t("vat.limitLabel")}
+                htmlFor="vat_turnover_limit"
+                hint={t("vat.limitsHint")}
+              >
+                <Input
+                  id="vat_turnover_limit"
+                  name="vat_turnover_limit"
+                  type="number"
+                  min={0}
+                  step={1000}
+                  required
+                  className="w-40"
+                  aria-invalid={!!errors.vat_turnover_limit}
+                  value={data.vat_turnover_limit}
+                  onChange={(e) => form.setData("vat_turnover_limit", e.target.value)}
+                />
+                {errors.vat_turnover_limit && (
+                  <FieldError className="w-full">{errors.vat_turnover_limit}</FieldError>
+                )}
+              </FormRow>
+              <FormRow label={t("vat.hardLimitLabel")} htmlFor="vat_turnover_hard_limit">
+                <Input
+                  id="vat_turnover_hard_limit"
+                  name="vat_turnover_hard_limit"
+                  type="number"
+                  min={0}
+                  step={1000}
+                  required
+                  className="w-40"
+                  aria-invalid={!!errors.vat_turnover_hard_limit}
+                  value={data.vat_turnover_hard_limit}
+                  onChange={(e) => form.setData("vat_turnover_hard_limit", e.target.value)}
+                />
+                {errors.vat_turnover_hard_limit && (
+                  <FieldError className="w-full">{errors.vat_turnover_hard_limit}</FieldError>
+                )}
+              </FormRow>
+            </>
+          )}
+        </FieldGroup>
+      </SettingsForm>
+    </>
+  );
+}

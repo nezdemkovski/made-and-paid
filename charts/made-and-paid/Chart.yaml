@@ -1,0 +1,11 @@
+apiVersion: v2
+name: made-and-paid
+description: Self-hosted invoicing (one Laravel for Go binary as server, queue worker and scheduler) with Gotenberg for PDFs and RustFS for files
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+home: https://github.com/nezdemkovski/made-and-paid
+sources:
+  - https://github.com/nezdemkovski/made-and-paid
+annotations:
+  org.opencontainers.image.source: https://github.com/nezdemkovski/made-and-paid

@@ -1,0 +1,588 @@
+{
+  "profileTitle": "My profile",
+  "findProfile": "Search my profile",
+  "notificationCompany": "Email alerts for {{company}}",
+  "changedElsewhere": "These settings changed in another session. Saving will overwrite those changes. Choose “Undo changes” to load the latest values.",
+  "title": "Company settings",
+  "menu": {
+    "billing": {
+      "title": "Billing details",
+      "text": "Company, address, registration and VAT status"
+    },
+    "bankAccounts": {
+      "title": "Bank accounts & matching",
+      "text": "Bank details, IBAN, default account and payment matching"
+    },
+    "members": {
+      "title": "Users and permissions",
+      "text": "Invitations, team access and ownership transfer"
+    },
+    "tags": {
+      "title": "Tags",
+      "text": "Names and colours for document tags"
+    },
+    "dealFlows": {
+      "title": "Deal pipelines",
+      "text": "Deal types and stages"
+    },
+    "defaults": {
+      "title": "Document defaults",
+      "text": "Due dates, currency, language and payment method"
+    },
+    "appearance": {
+      "title": "Invoice appearance",
+      "text": "Logo, stamp, signature, colour and invoice layout"
+    },
+    "documentsOutput": {
+      "title": "PDF & online invoices",
+      "text": "Exchange rates, online invoice history and PDF filenames"
+    },
+    "output": {
+      "title": "QR codes & PDF",
+      "text": "QR payments, online invoice history and PDF filenames"
+    },
+    "numbering": {
+      "title": "Number series",
+      "text": "Document numbering and sequence"
+    },
+    "exchange": {
+      "title": "Fixed exchange rates",
+      "text": "Fixed rates for foreign currencies"
+    },
+    "reports": {
+      "title": "Reports",
+      "text": "How progress towards goals is measured"
+    },
+    "filingProfile": {
+      "title": "VAT filing details",
+      "text": "Tax office, branch and taxpayer type for VAT filings."
+    },
+    "taxes": {
+      "title": "Tax & accounting",
+      "text": "Accounting method and tax office details"
+    },
+    "advances": {
+      "title": "Advance payments",
+      "text": "Income tax, health and social insurance"
+    },
+    "deductions": {
+      "title": "Deductions & credits",
+      "text": "Tax relief for the selected year"
+    },
+    "eet": {
+      "title": "Sales reporting (EET)",
+      "text": "Certificate and sales reporting"
+    },
+    "emails": {
+      "title": "Email templates",
+      "text": "Messages, reminders and thank-you notes"
+    },
+    "sending": {
+      "title": "Sending preferences",
+      "text": "Sender, PDF attachments, copies and automatic reminders"
+    },
+    "smtp": {
+      "title": "Custom SMTP server",
+      "text": "Outgoing mail server and credentials"
+    },
+    "integrations": {
+      "title": "Webhooks",
+      "text": "Connect apps and inspect webhook deliveries"
+    },
+    "user": {
+      "title": "User account",
+      "text": "Name, email, password and monthly summary"
+    },
+    "preferences": {
+      "title": "Appearance & language",
+      "text": "Light or dark mode and interface language"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "text": "Choose what goes into your morning email"
+    },
+    "accounts": {
+      "title": "My companies",
+      "text": "Switch, create or close a company account"
+    },
+    "twoFactor": {
+      "title": "Two-factor authentication",
+      "text": "Authenticator app and backup codes"
+    },
+    "sessions": {
+      "title": "Active sessions",
+      "text": "See devices and sign out remotely"
+    },
+    "events": {
+      "title": "Security history",
+      "text": "Sign-ins and changes to your profile"
+    },
+    "api": {
+      "title": "API credentials",
+      "text": "Keys and credentials for connected apps"
+    },
+    "connectedApps": {
+      "title": "AI assistants",
+      "text": "Connect an assistant and manage its permissions"
+    }
+  },
+  "saved": "Settings saved",
+  "billing": {
+    "title": "Billing details",
+    "name": "Company name or full name",
+    "street": "Street",
+    "city": "City",
+    "zip": "Postcode",
+    "country": "Country",
+    "countryFixed": "Your company’s country determines its accounting currency. To use a different country, add another company.",
+    "vatMode": "VAT status",
+    "registrationNote": "Registration note",
+    "registrationNoteHint": "For example, “Sole trader listed in the trade register”.",
+    "contact": "Contact",
+    "fullName": "Issued by (full name)",
+    "email": "Email",
+    "phone": "Phone",
+    "web": "Website",
+    "propagate": {
+      "title": "Issued documents",
+      "text": "Existing documents keep their original details. Pick a date to see which ones you can update.",
+      "next": "Preview changes",
+      "since": "Issued since",
+      "affects": "Issued on or after {{date}}",
+      "invoices": "Invoices",
+      "proformas": "Proformas",
+      "corrections": "Corrections",
+      "estimates": "Estimates",
+      "locked_one": "The update includes {{count}} locked document.",
+      "locked_other": "The update includes {{count}} locked documents.",
+      "otherVat_one": "This update skips {{count}} document with a different VAT status.",
+      "otherVat_other": "This update skips {{count}} documents with a different VAT status.",
+      "apply_one": "Update {{count}} document",
+      "apply_other": "Update {{count}} documents",
+      "none": "There are no documents to update from this date onwards.",
+      "invalid": "Enter a valid date in the format dd.mm.yyyy.",
+      "confirm": "Apply the current details for {{name}} to eligible documents issued on or after {{date}}. This cannot be undone.",
+      "commit": "Update documents"
+    },
+    "supplier": "Supplier",
+    "preview": "Live preview",
+    "copy": "Copy details",
+    "copied": "Billing details copied",
+    "copyManually": "Select the details on the card and copy them manually.",
+    "newDocuments": "New documents",
+    "use": "New invoices and estimates will show your company name, address, VAT status and contact details.",
+    "edit": "Edit billing details",
+    "removeVat": "Saving this change will remove your VAT ID."
+  },
+  "defaults": {
+    "title": "Invoice defaults",
+    "due": "Due date",
+    "customDue": "Custom due date in days",
+    "daysUnit": "days",
+    "unitName": "Unit (pcs, hrs, …)",
+    "paymentMethod": "Payment method",
+    "customPaymentMethod": "Other payment method",
+    "roundTotal": "Automatic rounding",
+    "language": "Invoice language",
+    "currency": "Currency",
+    "aresTitle": "Contact updates from ARES",
+    "aresHint": "On weekday nights we check the name, registered address, VAT ID and legal form of Czech contacts with a registration number. Issued documents stay unchanged.",
+    "registryModes": {
+      "disabled": "Disable for everyone",
+      "on": "All except excluded contacts",
+      "off": "Selected contacts only"
+    },
+    "defaultVatRate": "Default VAT rate",
+    "invoiceNote": "Text before invoice items",
+    "footerNote": "Invoice footer",
+    "vatPriceMode": "Prices entered",
+    "fixedRate": "Fixed exchange rate",
+    "customRates": "Custom rates",
+    "unitNameHint": "Leave this blank if you don’t want a default unit.",
+    "currencyHint": "Reports show amounts in {{localCurrency}}.",
+    "texts": "Invoice text",
+    "footerPerson": "A sole trader might write “Sole trader listed in the trade register”.",
+    "footerCompany": "Look up your company by registration number in the Commercial Register. For example, “Registered at the Regional Court in Brno, section C, file 12345.”",
+    "footerTip": "You can also put your phone number, email or website in the footer."
+  },
+  "numbering": {
+    "title": "Number series",
+    "types": {
+      "invoice": "Invoices",
+      "proforma": "Proformas",
+      "tax_document": "Tax documents for payments",
+      "estimate": "Estimates",
+      "expense": "Expenses"
+    },
+    "isDefault": "Default series",
+    "makeDefault": "Make default",
+    "new": "New number series",
+    "editTitle": "Edit number series",
+    "deleteTitle": "Delete number series {{format}}?",
+    "deleteDescription": "Issued documents keep their numbers.",
+    "editor": {
+      "year": "Year format",
+      "yearNone": "None",
+      "month": "Month",
+      "yes": "Yes",
+      "no": "No",
+      "position": "Sequence",
+      "start": "At the start",
+      "end": "At the end",
+      "countYearly": "Documents per year",
+      "countMonthly": "Documents per month",
+      "counts": {
+        "2": "100",
+        "3": "1,000",
+        "4": "10,000",
+        "5": "100,000",
+        "6": "1 million"
+      },
+      "separator": "Separator",
+      "dash": "Dash",
+      "noSeparator": "None",
+      "prefix": "Prefix",
+      "nerdLink": "Enter a custom format",
+      "simpleLink": "Simple settings",
+      "format": "Number format",
+      "nerdHelp": "#yyyy# year, #yy# two-digit year, #mm# month, #d…# sequence (1–10 digits, required). Outside tokens only dashes, digits and capitals A–Z. With #mm# the sequence restarts every month, otherwise every year.",
+      "preview": "Preview",
+      "makeDefault": "Default series for this document type",
+      "problems": {
+        "literal": "Outside tokens only dashes, digits and capitals A–Z are allowed.",
+        "token": "The format has an unknown or unclosed token.",
+        "sequence": "The format needs exactly one sequence #d…#."
+      },
+      "type": "Document type"
+    },
+    "choose": "Choose the number format",
+    "documents": "Document types"
+  },
+  "appearance": {
+    "title": "Invoice appearance",
+    "logo": "Logo",
+    "logoHint": "420 × 140 px · PNG, JPG, GIF, SVG up to 512 KB",
+    "color": "Colour",
+    "customColor": "Custom colour",
+    "tabs": "Invoice appearance",
+    "preview": "Invoice preview",
+    "prevTheme": "Previous look",
+    "nextTheme": "Next look",
+    "selected": "{{name}}",
+    "theme": "Selected look",
+    "chooseTheme": "Choose look {{name}}",
+    "cover": "Header background",
+    "coverN": "Background {{n}}",
+    "spacing": "Line spacing",
+    "airy": "Airy",
+    "condensed": "Compact",
+    "supplierTitle": "Thanks in the footer",
+    "titles": {
+      "thanks": "Thanks!",
+      "thank_you": "Thank you",
+      "supplier": "Supplier"
+    },
+    "signature": "Stamp and signature",
+    "signatureHint": "420 × 210 px · PNG, JPG, GIF up to 512 KB",
+    "onInvoice": "Show on the invoice",
+    "qrCode": "QR code",
+    "qrMessage": "Message to the payment recipient",
+    "forInvoices": "On invoices",
+    "forExpenses": "On expenses",
+    "qrInvoices": "QR message for invoices",
+    "qrExpenses": "QR message for expenses",
+    "invoiceQr": {
+      "qrplatba": "\"QRPLATBA\"",
+      "client_name": "Customer name",
+      "account_name": "Account name"
+    },
+    "expenseQr": {
+      "qrplatba": "\"QRPLATBA\"",
+      "supplier_name": "Supplier name",
+      "account_name": "Account name"
+    },
+    "domesticTotals": "Exchange rate in {{localCurrency}}",
+    "domesticHint": "New foreign currency invoices will also show the exchange rate and the amount in {{localCurrency}}.",
+    "onWebinvoice": "Show on the online invoice",
+    "history": "Invoice history",
+    "historyMode": {
+      "none": "Do not show",
+      "last_5": "Last 5",
+      "portal": "Client portal"
+    },
+    "historyHint": "You can change this for individual contacts.",
+    "pdfName": "Invoice PDF filename",
+    "qrHint": "Customers can scan the code in their banking app to fill in payment details.",
+    "qrTruncate": "The message is shortened to 60 characters and converted to uppercase without accents.",
+    "qrExpensesHint": "You can also pay manually entered expenses by scanning a QR code.",
+    "historyText": {
+      "none": "The link opens only this invoice.",
+      "last_5": "Anyone with the link can also see up to five of this customer’s latest invoices. The current invoice and cancelled invoices are excluded from that list.",
+      "portal": "Anyone with the link can open all invoices issued to this customer except cancelled ones."
+    },
+    "qrOff": "Turn on invoice QR codes to choose a message."
+  },
+  "user": {
+    "title": "User account",
+    "email": "Email",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "links": {
+      "twoFactor": "Two-factor authentication",
+      "appearance": "Appearance",
+      "api": "API access"
+    },
+    "events": {
+      "title": "Security history",
+      "empty": "No events yet.",
+      "kinds": {
+        "user_created": "User added",
+        "signed_in": "Signed in on the web",
+        "email_changed": "Sign-in email changed",
+        "password_changed": "Password changed",
+        "two_factor_enabled": "Two-factor authentication turned on",
+        "two_factor_disabled": "Two-factor authentication turned off",
+        "monthly_summary_on": "Monthly emails turned on",
+        "monthly_summary_off": "Monthly emails turned off"
+      }
+    },
+    "sessions": {
+      "title": "Active sessions",
+      "unknownDevice": "Unknown browser",
+      "current": "This session",
+      "signOut": "Sign out",
+      "signOutOthers": "Sign out of other sessions"
+    },
+    "personal": {
+      "title": "Personal details",
+      "name": "Full name",
+      "monthly": "Monthly summary by email?",
+      "monthlyHint": "Statistics from your account for the previous month."
+    },
+    "security": {
+      "title": "Sign-in details",
+      "currentHint": "For security, enter your current password first.",
+      "newTitle": "Change email or password",
+      "newPasswordHint": "Use at least 10 characters or leave this blank to keep your password. Changing it signs you out on other devices."
+    }
+  },
+  "members": {
+    "list": "Users",
+    "invite": "Invite user",
+    "send": "Send invitation",
+    "save": "Save permissions",
+    "inviteHint": "We’ll email the invitation. New users can set a password when they accept it.",
+    "email": "Email",
+    "role": "Permissions",
+    "forSection": "for section",
+    "roles": {
+      "owner": "Owner",
+      "write": "Read and write",
+      "read": "Read",
+      "accountant": "Accountant"
+    },
+    "sections": {
+      "invoices": "Invoices",
+      "expenses": "Expenses",
+      "reports": "Reports and exports",
+      "contacts": "Contacts",
+      "settings": "Settings"
+    },
+    "access": {
+      "write": "Write",
+      "read": "Read"
+    },
+    "accountantNote": "Accountants can use all exports, lock and unlock documents, add and edit private notes and change tax and accounting settings. Everything else is read-only.",
+    "allRead": "Read access to all data, plus exports and tax settings",
+    "noSections": "Contacts and settings only",
+    "pending": "Invitation sent",
+    "remove": "Remove user",
+    "removeTitle": "Remove {{email}}?",
+    "removeText": "This person will lose access to this company. All documents and other company data will stay in place.",
+    "invited": "Invitation sent to {{email}}",
+    "linkTitle": "Send the invitation yourself",
+    "linkText": "We couldn’t send the invitation. Share this link with the person you invited.",
+    "link": "Invitation link",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "done": "Done"
+  },
+  "twoFactor": {
+    "code": "Six-digit code"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "Choose what goes into the morning summary sent to {{email}}.",
+    "toEmail": "By email",
+    "switchLabel": "{{label}} By email",
+    "saved": "Saved",
+    "failed": "Saving failed",
+    "categories": {
+      "unpaired_payments": "Unmatched payments",
+      "reminders": "Reminders",
+      "others": "Other"
+    },
+    "groups": {
+      "unpaired_payments_incoming": "Incoming payments",
+      "unpaired_payments_outgoing": "Outgoing payments",
+      "expense_due_date_reminder": "Expense due date",
+      "deal_next_steps_due_today": "Deal follow-ups due today",
+      "invoice_overdue": "Invoice still unpaid after the final reminder",
+      "insufficient_inventory": "Items out of stock",
+      "vat_turnover": "VAT turnover limit",
+      "emails": "Emails",
+      "subjects": "Contacts",
+      "integrations": "Integrations",
+      "invoice_generators": "Recurring invoices",
+      "expense_generators": "Recurring expenses",
+      "inbox": "Expense inbox"
+    },
+    "extra": "For a monthly recap, turn on <stats>monthly statistics</stats> by email."
+  },
+  "sudo": {
+    "bank": "Enter your sign-in password to change bank accounts.",
+    "smtp": "Enter your sign-in password to manage your SMTP server.",
+    "title": "Password confirmation",
+    "text": "Enter your sign-in password to continue.",
+    "password": "Password",
+    "submit": "Confirm password",
+    "billing": "To edit the billing details for {{company}}, enter your sign-in password.",
+    "eet": "To change EET settings for {{company}}, enter your sign-in password.",
+    "api": "API keys give other apps access to your data. Enter your password to manage them.",
+    "action": "Verify your identity first. You’ll confirm the action separately."
+  },
+  "transfer": {
+    "email": "New owner's email"
+  },
+  "preferences": {
+    "title": "Preferences"
+  },
+  "findSetting": "Search settings",
+  "noMatch": "No matching settings",
+  "groups": {
+    "business": "Business & team",
+    "documents": "Invoices & documents",
+    "tax": "Taxes & contributions",
+    "mail": "Client emails",
+    "personal": "My settings",
+    "security": "Security",
+    "payments": "Banking & payments",
+    "workflow": "Organizing work",
+    "integrations": "Integrations"
+  },
+  "keywords": {
+    "billing": "supplier dodavatel vat number id company details ico dic address street postcode zip registration business name phone contact adresa ulice psč sídlo telefon název firmy kontakt time zone timezone časové pásmo currency měna",
+    "bankAccounts": "IBAN BIC SWIFT banka bank platby payment matching párování plateb cash registers statement import",
+    "members": "owner účetní team invitation role členové práva převod vlastnictví invite accountant přidat pozvat pozvánka",
+    "tags": "tagy tags labels",
+    "dealFlows": "deals stav stavy pipeline CRM stages phases steps fáze obchodu kroky",
+    "defaults": "days due date faktura invoice položky jednotka sazba dph výchozí účet poznámka payment method rounding splatnost datum lhůta footer text jednotky zaokrouhlení",
+    "appearance": "design template theme signature motiv razítko vzhled faktura invoice logo upload add image color colour change appearance PDF nahrát přidat obrázek změna barvy záhlaví",
+    "output": "faktura invoice qr platba code web historie názvy souborů customer portal klientský portál history QR název PDF",
+    "numbering": "čísla číslování faktur numbering sequence invoice",
+    "exchange": "kurz fixní měna měny devizy EUR USD exchange currency směnné kurzy foreign cizí",
+    "reports": "goals issued paid turnover statistics",
+    "filingProfile": "VAT tax office CZ-NACE",
+    "taxes": "daně tax vat dph daňové přiznání paušál export accountant return data box office účetnictví datová schránka finanční úřad poradce OSS",
+    "advances": "social health insurance taxes daně záloha monthly prefill payments zálohy měsíční sociální zdravotní vedlejší činnost",
+    "deductions": "slevy daně děti poplatník tax credits deductions mortgage interest gifts pension life insurance savings investments spouse children hypotéka úroky hypotéky dary životní pojištění důchod penzijní spoření manželka investice",
+    "eet": "eet pokladna certifikát certificate p12 pfx provozovna evidence tržeb",
+    "emails": "email emaily připomínky reminders šablona template faktura invoice",
+    "sending": "email sender bcc cc reply to odesílatel kopie automatic reminders attachment due date thank you automatické upomínky poděkování přílohy PDF",
+    "smtp": "email smtp heslo port server host odesílání",
+    "integrations": "api webhooks integrace aplikací integrations napojení na jiné aplikace",
+    "user": "profile profil osobní údaje login password monthly summary zrušit účet změnit heslo změna hesla email name change reset opt out měsíční souhrn contact details",
+    "preferences": "theme motiv preference dark mode vzhled režim téma jazyk english čeština language",
+    "notifications": "email alerts notifikace oznámení notifications morning summary ranní souhrn",
+    "accounts": "účty nová firma accounts switch company přidat zrušit účet create add close firmu delete smazat odstranit",
+    "twoFactor": "2fa totp mfa dvojí ověření two factor authenticator",
+    "sessions": "device logout session relace zařízení prohlížeče devices logged in sign out remote odhlásit ostatní odhlášení",
+    "events": "history events log login aktivita záznamy security activity přihlášení historie účtu",
+    "api": "oauth token api key client id secret heslo klíč integrace",
+    "connectedApps": "mcp oauth claude cursor chatgpt assistant connected apps disconnect permissions access asistent propojení odpojit oprávnění přístup"
+  },
+  "clearSearch": "Clear search",
+  "noMatchHint": "Try a shorter term or search for a task, like changing a logo.",
+  "reset": "Undo changes",
+  "unsaved": "Unsaved changes",
+  "payTerms": "Payment terms",
+  "priceSection": "Currency and prices",
+  "customTerm": "Custom…",
+  "records": "Accounting",
+  "filing": "Filing details",
+  "appLanguage": "Interface language",
+  "communicationLanguage": "Notifications and exports",
+  "instant": "Changes are saved automatically.",
+  "companyAddress": "Name and address",
+  "registration": "Registration and VAT",
+  "confirmLeave": "Save your changes?",
+  "discard": "Don’t save",
+  "keepEditing": "Stay",
+  "loseEdits": "If you leave without saving, your edits will be lost.",
+  "proof": {
+    "grow": "Zoom in",
+    "shrink": "Zoom out",
+    "fit": "Fit page",
+    "expand": "Enlarge preview",
+    "edit": "Continue editing",
+    "layout": "Invoice template",
+    "brand": "Logo & signature",
+    "upload": "Drop an image or choose a file. Images are saved immediately.",
+    "replace": "Replace image",
+    "remove": "Remove “{{name}}”?",
+    "error": "Couldn’t load the preview. Your edits are still here.",
+    "hex": "Enter a six-digit hex colour, e.g. #087960."
+  },
+  "rows": {
+    "search": "Search this list",
+    "none": "No matches",
+    "range": "{{start}}–{{end}} of {{total}}",
+    "prev": "Previous page",
+    "next": "Next page"
+  },
+  "connections": {
+    "list": "Assistants",
+    "setup": "Connect an assistant",
+    "start": "Choose an assistant. When you sign in, set permissions for each company you want to connect. Each proposed change needs your approval in Made & Paid.",
+    "setupHint": "Address and instructions",
+    "address": "Connection link",
+    "command": "Copy this command into your terminal and run it.",
+    "login": "Then run this command and approve the connection in your browser.",
+    "chatgpt": "In ChatGPT settings, create an app called Made & Paid. Paste the link above into the server address field. Sign in to Made & Paid.",
+    "cursor": "In Cursor settings, add a new server called made-and-paid. Paste the link above as its address, then sign in to Made & Paid.",
+    "allowlist": "Only approved assistants can connect. Ask your administrator for setup instructions.",
+    "companyAccess": "Allow AI assistants for this company",
+    "companyHint": "Turning this off disconnects all assistants for everyone in this company.",
+    "disableTitle": "Disable assistants for {{company}}?",
+    "disableText": "If you turn access back on, everyone will need to reconnect their assistants.",
+    "disable": "Disable and disconnect",
+    "activity": "Recent activity",
+    "noCalls": "No activity yet.",
+    "success": "Successful",
+    "failure": "Failed",
+    "restrict": "Turn off the permissions you want to remove. Saving cancels pending requests. To add permissions, reconnect the assistant.",
+    "emptySelection": "Keep at least one permission. To disconnect the assistant, undo your changes first.",
+    "conflict": "Permissions changed. Reload this page and try again.",
+    "intro": "Manage assistants across your companies. You can only grant permissions you have in each company.",
+    "empty": "No assistants connected yet. Connect one and choose which companies it can access.",
+    "connected": "Connected",
+    "lastUsed": "Last used",
+    "expires": "Access ends",
+    "never": "Never",
+    "permissions": "Permissions ({{count}})",
+    "disconnect": "Disconnect",
+    "title": "Disconnect {{app}} from {{company}}?",
+    "description": "The assistant will lose access to this company immediately. Pending approvals for this company will expire. Other companies won’t be affected.",
+    "local": "ChatGPT can’t reach Made & Paid on this computer. Open Made & Paid at a public web address that starts with https:// and copy the link there.",
+    "personal": "Only you can use this connection. Manage access separately for each company.",
+    "propose": "Can propose changes",
+    "view": "View only",
+    "hide": "Hide",
+    "manage": "Manage",
+    "companies_one": "{{count}} company",
+    "companies_other": "{{count}} companies",
+    "noAccess": "No access through this connection",
+    "blocked": "Disabled by the company owner",
+    "connect": "Connect"
+  }
+}

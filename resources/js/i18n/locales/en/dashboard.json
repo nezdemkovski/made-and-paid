@@ -1,0 +1,127 @@
+{
+  "period": {
+    "label": "Period",
+    "months": "Months",
+    "quarters": "Quarters",
+    "years": "Years"
+  },
+  "invoices": "Invoices",
+  "expenses": "Expenses",
+  "unpaid": "Unpaid",
+  "overdue": "Overdue",
+  "recent": {
+    "empty": "No invoices yet. <to>Issue your first one</to>.",
+    "all": "All invoices"
+  },
+  "events": "Events",
+  "chart": {
+    "empty": "No income or expenses for these periods.",
+    "ariaLabel": "Amounts over time",
+    "invoices": "Invoices",
+    "expenses": "Expenses",
+    "total": "Result",
+    "incomes": "Income",
+    "outlays": "Outlays",
+    "unpaidRow": "Unpaid"
+  },
+  "configure": "Customize widgets",
+  "noPanels": "No widgets on your dashboard yet.",
+  "tip": "Tip",
+  "planNextYear": "Plan for {{year}}",
+  "resume": {
+    "invoice": "Invoice",
+    "estimate": "Estimate",
+    "invoiceList": "Invoices",
+    "estimateList": "Estimates",
+    "continue": "Continue",
+    "expires": "Expires {{date}}",
+    "empty": "Your draft invoices and estimates will appear here."
+  },
+  "panels": {
+    "drafts": "Resume a draft",
+    "vat_turnover": "VAT registration turnover",
+    "quick_links": "Quick links",
+    "chart": {
+      "issued_on": "By issue date",
+      "taxable_fulfillment_due": "By taxable supply date",
+      "paid_on": "By payment date",
+      "cashflow": "Cash flow",
+      "issued_on_with_unpaid": "Issued and unpaid"
+    },
+    "unpaid_invoices_and_expenses": "Unpaid invoices and expenses",
+    "tax_overview": "Estimated taxes and insurance",
+    "bank_account_balances": "Account balances",
+    "todos": "Notifications",
+    "latest_invoices": "Latest invoices",
+    "expected_cashflow": "30-day cash flow forecast"
+  },
+  "balances": {
+    "off": "Choose which balances to display in <to>bank account settings</to>.",
+    "updated": "As of {{date}} {{time}}"
+  },
+  "todos": {
+    "unpairedPayments": "Unmatched payments",
+    "reminders": "Reminders",
+    "others": "Other",
+    "inbox": "Inbox items",
+    "events": "Account events",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items"
+  },
+  "cashflow": {
+    "hint": "Unpaid invoices and expenses by due date.",
+    "recurring_one": "Includes {{count}} scheduled invoice.",
+    "recurring_other": "Includes {{count}} scheduled invoices.",
+    "income": "Income",
+    "expenses": "Outlays",
+    "net": "Difference",
+    "overdue": "Overdue",
+    "total": "Total for 30 days"
+  },
+  "links": {
+    "edit": "Edit links",
+    "hint": "Drag to reorder. Select a link to edit it. Save the dashboard to keep your links.",
+    "move": "Move {{name}}",
+    "remove": "Remove {{name}}",
+    "add": "Add link",
+    "destination": "Destination",
+    "custom": "Custom address",
+    "url": "Web address or app path",
+    "invalid": "Start a web address with https:// or http:// and an in-app path with a slash (/).",
+    "name": "Link name",
+    "optional": "Optional",
+    "apply": "Update link",
+    "done": "Done"
+  },
+  "gallery": {
+    "title": "Widget gallery",
+    "intro": "Choose a widget and its size. You can move it before saving.",
+    "complete": "All available widgets are on your dashboard.",
+    "added": "On dashboard",
+    "size": "Widget size",
+    "small": "Small",
+    "medium": "Medium",
+    "large": "Large",
+    "add": "Add widget"
+  },
+  "layout": {
+    "title": "Dashboard settings",
+    "intro": "Drag widgets to rearrange them. Only your dashboard for this company will change.",
+    "drag": "Drag widget {{n}}",
+    "remove": "Remove widget {{n}}",
+    "add": "Add widget",
+    "reset": "Restore defaults"
+  },
+  "previous": "Previous period",
+  "next": "Next period",
+  "incoming": "To collect",
+  "outgoing": "To pay",
+  "emptyInvoices": "No invoices yet.",
+  "noBalances": "No balances to show.",
+  "clear": "Nothing overdue",
+  "quickExpense": "Record expense",
+  "quickSubject": "Add contact",
+  "quickEstimate": "Create estimate",
+  "quickInbox": "Upload receipts",
+  "quickTemplates": "Use a template"
+}

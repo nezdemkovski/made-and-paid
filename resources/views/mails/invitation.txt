@@ -1,0 +1,7 @@
+{{if .Locale.IsCzech}}Dobrý den,
+
+máte pozvánku do účtu {{.Account}}. Přes odkaz níže si nastavíte heslo.{{else}}Hello,
+
+You’ve been invited to join {{.Account}}. Follow this link to set your password.{{end}}
+
+{{route "invitations.show" "token" .Token}}

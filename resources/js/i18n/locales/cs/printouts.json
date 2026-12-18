@@ -1,0 +1,12 @@
+{
+  "print": "Vytisknout",
+  "hide": "Schovat",
+  "show": "Zobrazit ovládání",
+  "notice": "Úpravy se projeví jen při tisku. Původní doklad zůstane beze změn.",
+  "printerHint": "V nastavení tisku v prohlížeči vypněte záhlaví a zápatí.",
+  "deliveryNote": "Dodací list",
+  "order": "Objednávka",
+  "showPrices": "Zobrazit ceny",
+  "stamp": "Zobrazit razítko a podpis",
+  "closePreview": "Zavřít náhled"
+}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Title}} {{.Number}}</title>
+<style>
+{{.FontFace}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#fff}
+body{font-family:"IBM Plex Sans",Helvetica,Arial,sans-serif;font-size:13px;line-height:1.45;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.paper{padding:44px 50px 36px;min-height:100%}
+h1,h2,h3,p,address{margin:0;font-style:normal}
+.gray{color:#5e5e5e}
+.small{font-size:11px}
+.nowrap{white-space:nowrap}
+.ta-r{text-align:right}
+table{border-collapse:collapse}
+.layout{width:100%;table-layout:fixed}
+.layout td,.layout th{padding:0;vertical-align:top;text-align:left;font-weight:400}
+.col-l{width:53%;padding-right:30px!important}
+.col-r{width:47%;padding-left:25px!important}
+.logo{display:block;max-width:220px;max-height:90px}
+.party-name{font-size:15px;font-weight:400}
+address{color:#5e5e5e;margin-bottom:20px}
+.kv{display:flex;justify-content:space-between;gap:12px}
+.kv .k{color:#5e5e5e;flex:none}
+.kv .v{text-align:right}
+.pt{padding-top:20px!important}
+.note{margin-top:40px;margin-bottom:6px;font-style:italic}
+.lines{width:100%;margin-bottom:18px}
+.lines th{font-size:12px;font-weight:400;color:#5e5e5e;text-transform:uppercase;text-align:left;padding:4px 0 6px;border-bottom:1px solid #e6e6e6;white-space:nowrap}
+.lines td{padding:7px 0;border-bottom:1px solid #e6e6e6;vertical-align:top}
+.lines--condensed td{padding:2px 0}
+.lines--condensed th{padding:2px 0 3px}
+.lines th+th,.lines td+td{padding-left:10px}
+.lines .num{text-align:right}
+.lines .desc{width:100%;word-break:break-word}
+.bottom{display:flex;justify-content:space-between;align-items:flex-start;padding-top:18px;break-inside:avoid;gap:20px}
+.qr-col{flex:none}
+.qr{width:120px;height:120px;padding:6px;border:1px solid #e6e6e6;background:#fff}
+.qr svg{display:block;width:100%;height:100%}
+.qr-title{display:inline-block;padding:4px;color:#a0a0a0}
+.sum-col{width:50%}
+.vat{width:100%;font-size:12px;margin-bottom:12px}
+.vat th{font-weight:400;color:#5e5e5e;text-transform:uppercase;font-size:11px;text-align:left;padding:2px 0}
+.vat td{padding:2px 0}
+.vat .num{text-align:right}
+.total{font-size:20px;font-weight:400;text-align:right;border-top:2px solid #000;padding-top:8px;margin:2px 0 20px}
+.total strong{color:#595959}
+.local-total{text-align:right;color:#5e5e5e;font-size:12px;margin:-12px 0 12px}
+.adv{margin:10px 0 4px}
+.reverse-charge{text-align:right;font-weight:700}
+.paid-note{text-align:right;font-weight:700;color:#108a00;text-transform:uppercase}
+.signature{margin-top:16px;text-align:right}
+.signature img{max-width:210px;max-height:105px}
+.footer{padding-top:24px;font-size:11px;word-break:break-word}
+{{block "css" .}}{{end}}
+@page{size:A4;margin:0}
+@media print{.paper{padding:15mm 14mm}}
+</style>
+</head>
+<body><div class="paper l-{{.Theme}}">{{block "body" .}}{{end}}</div></body>
+</html>

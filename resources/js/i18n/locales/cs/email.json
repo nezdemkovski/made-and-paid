@@ -1,0 +1,211 @@
+{
+  "settings": {
+    "title": "Odesílání emailů",
+    "sending": "Odesílání",
+    "senderName": "Odesílatel",
+    "replyTo": "Email pro odpovědi",
+    "replyToHint": "Sem vám přijdou odpovědi klientů.",
+    "transportNotice": "Zprávy se příjemcům nedoručí. Server je pouze {{mode}}.",
+    "transportMode": {
+      "log": "vypisuje do logu",
+      "memory": "uchovává v paměti (testy)",
+      "smtp": "odesílá přes SMTP",
+      "array": "uchovává v paměti (testy)"
+    },
+    "attachments": "Přílohy v emailu",
+    "invoicePdf": "Přílohy faktur",
+    "estimatePdf": "Přílohy nabídek",
+    "attachmentsHint": "Klient dostane PDF faktury nebo nabídky spolu se soubory, které jste k ní přidali.",
+    "pdfMode": {
+      "disabled": "Vypnuto",
+      "attach": "Přikládat",
+      "dont_attach": "Nepřikládat"
+    },
+    "templates": "Šablony emailů",
+    "senderPlaceholder": "Např. Eva Veselá nebo Studio Lípa",
+    "senderPreview": "Příjemce uvidí {{sender}}",
+    "pdfModeText": {
+      "disabled": "Přílohy se nepřidají automaticky ani u kontaktů, které je mají zapnuté.",
+      "attach": "Přílohy dostanou všichni kromě kontaktů, u kterých je vypnete.",
+      "dont_attach": "Přílohy dostanou jen kontakty, u kterých je povolíte."
+    }
+  },
+  "kind": {
+    "invoice": "Faktura",
+    "proforma": "Zálohovka",
+    "due_date_reminder": "Připomínka splatnosti",
+    "reminder": "Upomínka po splatnosti",
+    "invoice_from_proforma": "Faktura po úhradě zálohy",
+    "thank_you": "Poděkování",
+    "tax_document": "Daňový doklad k platbě",
+    "estimate": "Nabídka"
+  },
+  "template": {
+    "title": "Text emailu: {{kind}}",
+    "subject": "Předmět",
+    "body": "Text zprávy",
+    "preview": "Náhled emailu",
+    "reset": "Načíst výchozí text",
+    "placeholders": "Můžete použít proměnné",
+    "placeholder": {
+      "no": "číslo dokumentu",
+      "link": "odkaz na online dokument",
+      "payment_reference": "variabilní symbol",
+      "price": "celková částka",
+      "due": "datum splatnosti",
+      "overdue": "počet dní po splatnosti",
+      "bank": "číslo účtu",
+      "note": "poznámka",
+      "expiration": "datum konce platnosti nabídky"
+    },
+    "custom": "Vlastní text",
+    "default": "Výchozí text"
+  },
+  "send": {
+    "title": {
+      "invoice": "Odeslat fakturu {{number}}",
+      "proforma": "Odeslat zálohovou fakturu {{number}}",
+      "due_date_reminder": "Připomenout splatnost faktury {{number}}",
+      "reminder": "Odeslat upomínku k faktuře {{number}}",
+      "invoice_from_proforma": "Odeslat konečnou fakturu {{number}}",
+      "thank_you": "Poděkovat za zaplacení faktury {{number}}",
+      "tax_document": "Odeslat daňový doklad {{number}}",
+      "estimate": "Odeslat nabídku {{number}}"
+    },
+    "client": "Odběratel",
+    "price": "Cena",
+    "markOnly": "Pouze označit za odeslanou",
+    "subject": "Předmět",
+    "to": "Email příjemce",
+    "cc": "Kopie na email",
+    "ccHint": "Zadejte až tři adresy oddělené čárkou nebo středníkem.",
+    "body": "Text zprávy",
+    "attachPdf": "Přiložit PDF",
+    "linkMissing": "Pro odkaz na doklad vložte do zprávy #link#. Zprávu můžete odeslat i bez něj.",
+    "submit": {
+      "invoice": "Odeslat email",
+      "proforma": "Odeslat email",
+      "due_date_reminder": "Odeslat připomínku",
+      "reminder": "Odeslat upomínku",
+      "invoice_from_proforma": "Odeslat email",
+      "thank_you": "Odeslat poděkování",
+      "tax_document": "Odeslat email",
+      "estimate": "Odeslat email"
+    },
+    "normalEmail": "Poslat fakturu bez připomínky"
+  },
+  "automation": {
+    "windowToggle": "Nastavit dobu odesílání emailů",
+    "windowHint": "Zprávy připravené mimo zvolené hodiny odejdou na začátku dalšího intervalu.",
+    "since": "Začátek odesílání",
+    "until": "Konec odesílání",
+    "title": "Automatizace emailů",
+    "mode": {
+      "disabled": "Vypnuto",
+      "send": "Odesílat",
+      "dont_send": "Neodesílat"
+    },
+    "dueDate": "Připomínky splatnosti",
+    "dueDateDays": "Dnů před splatností",
+    "dueDateHint": "Připomínku dostanou jen klienti, jejichž faktura má stav „Odeslaná“.",
+    "overdue": "Upomínky po splatnosti",
+    "overdueDays": "Dnů po splatnosti",
+    "repeated": "Opakované posílání upomínek",
+    "repeatedHint": "Dokud faktura není zaplacená, odešleme až tři upomínky po týdnu. Pokud platba nepřijde ani týden po třetí upomínce, upozorníme vás.",
+    "proforma": "Faktura po úhradě zálohy",
+    "thankYou": "Poděkování za platbu",
+    "trigger": {
+      "proforma": {
+        "automatic": "Automaticky po úhradě celé zálohy",
+        "manual": "Ručně při zápisu úhrady zálohové faktury"
+      },
+      "thankYou": {
+        "automatic": "Automaticky po úhradě faktury",
+        "manual": "Ručně při zápisu úhrady faktury"
+      }
+    },
+    "range": "Rozmezí odesílání",
+    "modeText": {
+      "dueDate": {
+        "disabled": "Připomínky splatnosti můžete posílat jen ručně.",
+        "send": "Připomínky dostanou všichni kromě kontaktů, u kterých je vypnete.",
+        "dont_send": "Připomínky dostanou jen kontakty, u kterých je povolíte."
+      },
+      "overdue": {
+        "disabled": "Upomínky po splatnosti můžete posílat jen ručně.",
+        "send": "Upomínky dostanou všichni kromě kontaktů, u kterých je vypnete.",
+        "dont_send": "Upomínky dostanou jen kontakty, u kterých je povolíte."
+      }
+    },
+    "dueDateWarning_zero": "Pokud připomínky zapnete, odešlou se v den splatnosti.",
+    "dueDateWarning_one": "Zapnuté připomínky se týkají i odeslaných faktur se splatností do {{count}} dne.",
+    "dueDateWarning_few": "Zapnuté připomínky se týkají i odeslaných faktur se splatností do {{count}} dnů.",
+    "dueDateWarning_many": "Zapnuté připomínky se týkají i odeslaných faktur se splatností do {{count}} dnů.",
+    "dueDateWarning_other": "Zapnuté připomínky se týkají i odeslaných faktur se splatností do {{count}} dnů.",
+    "proformaHint": "Platí jen pro zálohy na celou cenu, u kterých se faktura vystaví hned po úhradě."
+  },
+  "scheduled": {
+    "title": "Naplánované emaily",
+    "empty": "Žádné naplánované emaily",
+    "sendAt": "Odejde {{at}}",
+    "to": "Pro {{to}}",
+    "sendNow": "Odeslat hned",
+    "cancel": "Zrušit",
+    "automatic": "automaticky",
+    "emptyNow": "Bez nastaveného rozvrhu odcházejí faktury i upomínky <strong>hned</strong>.",
+    "emptyWindow": "V sekci <settings>Odesílání emailů</settings> si zvolte <strong>hodiny pro odesílání</strong>. Tady pak uvidíte zprávy, které na odeslání čekají."
+  },
+  "overview": {
+    "sender": "Odesílatel",
+    "replyTo": "Odpovědi na",
+    "invoicePdf": "PDF faktury",
+    "estimatePdf": "PDF nabídky",
+    "window": "Doba pro odesílání emailů",
+    "notSet": "Nenastaveno",
+    "link": {
+      "invoice": "Odkaz na online fakturu",
+      "estimate": "Odkaz na online nabídku"
+    },
+    "attached": {
+      "invoice": "Odkaz na online fakturu a PDF v příloze ({{mode}})",
+      "estimate": "Odkaz na online nabídku a PDF v příloze ({{mode}})"
+    },
+    "manual": "Ruční odesílání · {{kinds}}",
+    "edit": "Upravit",
+    "transport": "Kdo emaily odesílá",
+    "instance": "Emaily odesílá server této instalace.",
+    "instanceAlternative": "Chcete posílat emaily ze své adresy? Připojte vlastní poštovní server přes <smtp>SMTP</smtp>.",
+    "ownSmtp": "Zprávy odcházejí z vaší adresy přes SMTP server {{host}}.",
+    "documents": "Doklady",
+    "followUp": "Připomínky a platby",
+    "versions": "Vlastní verze",
+    "messages": "Zprávy"
+  },
+  "smtp": {
+    "title": "Odesílání přes vlastní SMTP",
+    "intro": "Zprávy bude doručovat váš poštovní server. Příjemci uvidí vaši adresu. Pokud server odmítne přihlašovací údaje, vlastní SMTP se vypne a odesílání převezme výchozí server.",
+    "from": "Emailová adresa",
+    "prefill": "Předvyplnit",
+    "host": "Adresa serveru",
+    "port": "Port",
+    "secure": "Šifrované spojení (SSL/TLS)",
+    "secureHint": "Pro port 465 tuto volbu obvykle zapněte. Pro port 587 ji vypněte. Pokud server nabízí STARTTLS, spojení se zašifruje automaticky.",
+    "domain": "Doména",
+    "domainHint": "Nepovinný název, kterým se aplikace představí serveru (HELO).",
+    "login": "Přihlášení",
+    "user": "Uživatelské jméno",
+    "userHint": "Obvykle vaše emailová adresa.",
+    "password": "Heslo k emailu",
+    "passwordHint": "Máte-li u emailu dvoufázové ověření, použijte heslo pro aplikace.",
+    "passwordSet": "Heslo je uložené. Pokud ho nechcete měnit, nechte pole prázdné.",
+    "senderTitle": "Odesílatel",
+    "senderName": "Jméno odesílatele",
+    "submit": "Nastavit odesílání",
+    "disable": "Vypnout",
+    "disableTitle": "Vypnout odesílání přes vlastní SMTP?",
+    "disableText": "Zprávy bude odesílat výchozí server. Vaše nastavení SMTP zůstane uložené."
+  },
+  "connection": "Připojení k serveru",
+  "templateLanguage": "Jazyk šablony",
+  "insertHint": "Kliknutím vložíte údaj na místo kurzoru v předmětu nebo textu zprávy."
+}

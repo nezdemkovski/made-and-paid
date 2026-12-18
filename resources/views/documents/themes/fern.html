@@ -1,0 +1,47 @@
+{{template "documents.layout" .}}
+
+{{define "body"}}
+<div class="ly-head">
+<div><h1 class="ly-title">{{.Title}} <span class="gray">{{.Number}}</span></h1><div class="ly-rule"></div></div>
+{{if .Logo}}{{template "documents.logo" .}}{{else}}{{template "documents.icon" (dict "Kind" "receipt" "Color" .Color "Size" "big")}}{{end}}
+</div>
+<table class="layout ly-parties">
+<tr>
+<td class="col-l"><div class="ly-party"><span class="ly-vlabel">{{.Labels.Supplier}}</span><div>{{template "documents.party" .Supplier}}</div></div></td>
+<td class="col-r"><div class="ly-party"><span class="ly-vlabel">{{.Labels.Customer}}</span><div>{{template "documents.party" .Customer}}</div></div></td>
+</tr>
+</table>
+<div class="ly-row">{{template "documents.icon" (dict "Kind" "calendar" "Color" .Color "Size" "")}}
+<div><span class="gray small">{{.Labels.IssuedOn}}</span><div>{{.Raw.IssuedOn}}</div></div>
+{{with .Raw.TaxableOn}}<div><span class="gray small">{{$.Labels.TaxableOn}}</span><div>{{.}}</div></div>{{end}}
+<div><span class="gray small">{{.Labels.DueOn}}</span><div>{{.Raw.DueOn}}</div></div>
+</div>
+<div class="ly-row">{{template "documents.icon" (dict "Kind" "card" "Color" .Color "Size" "")}}
+{{with .Raw.BankAccount}}<div><span class="gray small">{{$.Labels.BankAccount}}</span><div><strong>{{.}}</strong></div></div>{{end}}
+{{with .Raw.PaymentReference}}<div><span class="gray small">{{$.Labels.PaymentReference}}</span><div><strong>{{.}}</strong></div></div>{{end}}
+<div><span class="gray small">{{.Labels.PaymentMethod}}</span><div>{{.Raw.PaymentMethod}}</div></div>
+</div>
+{{template "documents.note" .}}
+{{template "documents.lines" .Lines}}
+<div class="bottom">
+<div class="qr-col">{{template "documents.qr" .}}</div>
+<div class="sum-col">{{template "documents.total" (dict "Page" . "Class" "total ly-total")}}</div>
+</div>
+{{template "documents.footer" .}}
+{{end}}
+
+{{define "css"}}
+.ly-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:30px}
+.ly-title{font-size:28px;font-weight:700;text-transform:uppercase}
+.ly-rule{height:2px;background:{{.Color}};width:330px;margin-top:6px}
+.ly-icon{width:22px;height:22px;flex:none}
+.ly-icon--big{width:56px;height:56px}
+.ly-party{display:flex;gap:14px}
+.ly-vlabel{writing-mode:vertical-rl;transform:rotate(180deg);text-transform:uppercase;font-weight:700;color:{{.Color}};font-size:12px;letter-spacing:1px}
+.ly-parties .party-name{font-weight:700}
+.ly-row{display:flex;gap:40px;align-items:flex-start;margin-top:18px}
+.ly-row>div{min-width:120px}
+.note-spacer{height:30px}
+.ly-total{border-top:2px solid {{.Color}}}
+.ly-total strong{color:#000;font-weight:700}
+{{end}}

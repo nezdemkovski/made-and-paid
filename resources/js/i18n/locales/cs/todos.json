@@ -1,0 +1,89 @@
+{
+  "excludingVat": "bez DPH",
+  "title": "Upozornění",
+  "attention": "K řešení",
+  "events": "Události",
+  "completeAll_one": "Označit vše ({{count}}) jako vyřešené",
+  "completeAll_few": "Označit vše ({{count}}) jako vyřešené",
+  "completeAll_many": "Označit vše ({{count}}) jako vyřešené",
+  "completeAll_other": "Označit vše ({{count}}) jako vyřešené",
+  "complete": "Označit jako vyřešené",
+  "showOpen": "Nevyřešené ({{count}})",
+  "showResolved": "Ukázat vyřešené",
+  "tabs": {
+    "all": "Vše",
+    "unpaired_payments": "Nespárované platby",
+    "reminders": "Připomenutí",
+    "others": "Ostatní",
+    "incoming": "Příchozí",
+    "outgoing": "Odchozí"
+  },
+  "empty": {
+    "all": "Nic k vyřešení",
+    "allText": "Tady najdete nová připomenutí a platby, které čekají na spárování.",
+    "unpaired_payments": "Žádné nespárované platby k vyřešení",
+    "unpaired_paymentsText": "Pokud máte zapnuté <pairing>párování plateb s bankou</pairing>, najdete tu platby, které se nepodařilo přiřadit k dokladu.",
+    "reminders": "Žádná připomenutí k vyřešení",
+    "remindersText": "Tady uvidíte náklady k úhradě a faktury, které zůstaly nezaplacené i po poslední upomínce.",
+    "others": "Nic dalšího k vyřešení",
+    "othersText": "Tady se například dozvíte o automatickém vytvoření nákladu nebo jeho konceptu."
+  },
+  "kind": {
+    "unpaid_incoming": "Nespárovaná příchozí platba {{amount}}",
+    "unpaid_outgoing": "Nespárovaná odchozí platba {{amount}}",
+    "expense_due": "Splatnost nákladu {{number}} je {{date}}",
+    "invoice_overdue": "Faktura {{number}} zůstává po poslední upomínce neuhrazená",
+    "proforma_paid": "Záloha {{number}} zaplacena",
+    "issue_final_invoice": "Vystavit fakturu",
+    "recurring_draft": "Nový koncept pravidelného nákladu {{name}}",
+    "recurring_expense": "Nový náklad {{number}} podle plánu {{name}}",
+    "deal_next_step": "Další krok obchodního případu {{deal}}: {{step}} (termín {{date}})",
+    "eet_sale_rejected": "Faktura {{number}} nebyla zaevidována v EET",
+    "eet_certificate": "Obnova certifikátu EET se nezdařila. Nahrajte nový certifikát.",
+    "eet_sale_unsent": "Faktura {{number}} čeká na zaevidování v EET déle než den"
+  },
+  "pair": "Spárovat",
+  "openDraft": "Otevřít koncept",
+  "eventLog": {
+    "tabs": {
+      "all": "Vše",
+      "payments": "Platby",
+      "changes": "Změny",
+      "deleted": "Smazané"
+    },
+    "empty": "Zatím tu nejsou žádné události.",
+    "statement": "{{account}}: nových pohybů {{imported}}, spárováno {{paired}}, nespárováno {{unpaired}}",
+    "titles": {
+      "all": "Přehled událostí",
+      "payments": "Přehled plateb",
+      "changes": "Přehled změn",
+      "deleted": "Přehled smazaných"
+    },
+    "todos": "Upozornění",
+    "total": "na {{amount}}"
+  },
+  "rss": "RSS",
+  "feed": {
+    "title": "Odběr přes RSS",
+    "help": "Vložte odkaz do čtečky RSS. Odběr zahrnuje i položky skryté filtrem.",
+    "copy": "Kopírovat",
+    "copied": "Zkopírováno",
+    "copyLabel": "Kopírovat RSS odkaz – {{label}}",
+    "private": "Odkazy si nechte pro sebe. Každý, kdo má odkaz, může číst obsah kanálu."
+  },
+  "titles": {
+    "all": "Upozornění",
+    "unpaired_payments": "Nespárované platby",
+    "reminders": "Připomenutí",
+    "others": "Ostatní upozornění"
+  },
+  "resolvedTitles": {
+    "all": "Vyřešená upozornění",
+    "unpaired_payments": "Vyřešené nespárované platby",
+    "reminders": "Vyřešená připomenutí",
+    "others": "Ostatní vyřešená upozornění"
+  },
+  "reopen": "Označit jako nevyřešené",
+  "resolvedEmpty": "Zatím tu nic není",
+  "filter": "Filtrovat podle typu"
+}

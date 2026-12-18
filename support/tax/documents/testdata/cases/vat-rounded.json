@@ -1,0 +1,102 @@
+{
+  "title": "VAT payer, total rounding on",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "standard",
+      "issue_date": "2024-10-07",
+      "currency": "CZK",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Parita plátce s.r.o.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "87654326"
+        },
+        "identities": [
+          {
+            "type": "ICO",
+            "code": "87654326"
+          }
+        ],
+        "addresses": [
+          {
+            "num": "1",
+            "street": "U Testa",
+            "locality": "Praha",
+            "code": "13200",
+            "country": "CZ"
+          }
+        ]
+      },
+      "customer": {
+        "name": "Asseco Central Europe, a.s.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "24680133"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Hotovost",
+            "price": "99.99"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "21%"
+            }
+          ]
+        },
+        {
+          "i": 0,
+          "quantity": "3",
+          "item": {
+            "name": "Drobné",
+            "price": "0.333"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "12%"
+            }
+          ]
+        }
+      ],
+      "totals": null
+    },
+    "round_total": true,
+    "unit_names": [
+      "",
+      ""
+    ],
+    "exchange_rate": "1",
+    "validate": false
+  },
+  "expected": {
+    "rounding": "-0.11",
+    "payable": "122",
+    "vat": [
+      {
+        "percent": 21,
+        "base": "99.99",
+        "amount": "21"
+      },
+      {
+        "percent": 12,
+        "base": "1",
+        "amount": "0.12"
+      }
+    ],
+    "line_sums": [
+      "99.99",
+      "1"
+    ]
+  }
+}

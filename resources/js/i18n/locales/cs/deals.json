@@ -1,0 +1,161 @@
+{
+  "title": "Obchody",
+  "new": "Nový případ",
+  "newTitle": "Nový obchodní případ",
+  "editTitle": "Upravit obchodní případ",
+  "saved": "Obchodní případ uložen.",
+  "deleted": "Obchodní případ smazán.",
+  "nav": {
+    "active": "Aktivní",
+    "nextSteps": "Další kroky",
+    "won": "Vyhrané",
+    "lost": "Prohrané",
+    "estimates": "Nabídky"
+  },
+  "status": {
+    "open": "Aktivní",
+    "won": "Vyhraný",
+    "lost": "Prohraný"
+  },
+  "intro": {
+    "title": "Jak u vás probíhá obchod?",
+    "text": "Každý sloupec na nástěnce odpovídá jednomu stavu. Začněte třeba poptávkou, nabídkou a jednáním o ceně.",
+    "start": "Nastavit stavy případu"
+  },
+  "board": {
+    "total": "Celková hodnota:",
+    "deal": "Případ:",
+    "subject": "Kontakt:",
+    "value": "Přibližná hodnota:",
+    "empty": "Žádné případy",
+    "stage": "Stav:",
+    "scrollLeft": "Posunout doleva",
+    "scrollRight": "Posunout doprava"
+  },
+  "list": {
+    "label": "Obchodní případy",
+    "deal": "Případ",
+    "subject": "Kontakt",
+    "status": "Stav",
+    "date": "Datum",
+    "value": "Hodnota"
+  },
+  "closed": {
+    "open": "Aktivní obchodní případy",
+    "won": "Vyhrané případy",
+    "lost": "Prohrané případy",
+    "wonEmpty": "Zatím nemáte žádné vyhrané obchody",
+    "lostEmpty": "Zatím nemáte žádné prohrané obchody",
+    "openEmpty": "Zatím nemáte žádné aktivní obchodní případy",
+    "deal": "Případ:",
+    "stage": "Stav:",
+    "date": "Datum:",
+    "subject": "Kontakt:",
+    "value": "Hodnota:"
+  },
+  "nextSteps": {
+    "empty": "Žádné naplánované kroky.",
+    "dueBy": "Vyřešit do",
+    "today": "Dnes",
+    "deal": "Případ:"
+  },
+  "form": {
+    "subject": "Odběratel",
+    "name": "Název",
+    "flow": "Typ obchodního případu",
+    "flowHint": "Název a stavy upravíte v Nastavení → Typy obchodních případů.",
+    "amount": "Přibližná hodnota",
+    "currency": "Měna",
+    "exchangeRate": "Kurz",
+    "startDate": "Datum založení",
+    "note": "Úvodní poznámka",
+    "create": "Vytvořit obchodní případ",
+    "save": "Uložit obchodní případ",
+    "newFlow": "Nový typ obchodního případu"
+  },
+  "detail": {
+    "value": "Přibližná hodnota:",
+    "subject": "Odběratel:",
+    "newEstimate": "Nabídka",
+    "won": "Vyhraný",
+    "lost": "Prohraný",
+    "reopen": "Znovu otevřít",
+    "stages": "Stavy případu",
+    "stageState": {
+      "past": "Předchozí stav",
+      "current": "Aktuální stav",
+      "future": "Budoucí stav"
+    },
+    "deleteTitle": "Smazat obchodní případ?",
+    "deleteDescription": "Tato akce je nenávratná.",
+    "newEstimateSr": "Nová",
+    "owner": "Řeší",
+    "moreActions": "Více akcí s případem…"
+  },
+  "nextStep": {
+    "title": "Další krok",
+    "tip": "Co je teď na řadě? Přidejte třeba telefonát s klientem, vyberte, kdo zavolá, a nastavte termín.",
+    "due": "Termín",
+    "name": "Název dalšího kroku",
+    "placeholder": "Např. zavolat klientovi",
+    "add": "Přidat další krok",
+    "dueBy": "Vyřešit do",
+    "markDone": "Označit jako hotové",
+    "undo": "Označit jako nedokončené",
+    "edit": "Upravit další krok",
+    "delete": "Smazat další krok",
+    "tipTitle": "Tip",
+    "user": "Uživatel",
+    "done": "Vyřešeno",
+    "deleteConfirm": "Opravdu chcete tento krok smazat?",
+    "cancelEdit": "Zrušit úpravy"
+  },
+  "history": {
+    "title": "Historie",
+    "newNote": "Nová poznámka",
+    "addNote": "Přidat poznámku",
+    "noteText": "Text poznámky",
+    "deleteNote": "Smazat poznámku",
+    "created": "Případ založen",
+    "stageChanged": "Změněn stav na {{name}}",
+    "stepDone": "Dokončen krok {{name}}",
+    "won": "Uzavřen jako vyhraný",
+    "lost": "Uzavřen jako prohraný",
+    "reopened": "Znovu otevřen",
+    "editNote": "Upravit poznámku",
+    "deleteNoteConfirm": "Opravdu chcete poznámku smazat?",
+    "cancelEdit": "Zrušit úpravu poznámky"
+  },
+  "flows": {
+    "title": "Typy obchodních případů",
+    "empty": "Zatím nemáte žádné typy obchodních případů.",
+    "add": "Přidat typ obchodního případu",
+    "new": "Nový typ obchodního případu",
+    "edit": "Upravit typ obchodního případu",
+    "intro": "Pojmenujte typ případu a seřaďte jeho stavy tak, jak jdou u vás za sebou.",
+    "inUse_one": "Změny se projeví i v {{count}} stávajícím obchodním případu.",
+    "inUse_few": "Změny se projeví i u {{count}} stávajících obchodních případů.",
+    "inUse_many": "Změny se projeví i ve stávajících případech ({{count}}).",
+    "inUse_other": "Změny se projeví i u {{count}} stávajících obchodních případů.",
+    "name": "Název typu obchodního případu",
+    "defaultName": "Typ {{n}}",
+    "stages": "Stavy",
+    "stageName": "Stav {{n}}",
+    "defaultStages": {
+      "reach": "Oslovení",
+      "proposal": "Nabídka poslána",
+      "negotiation": "Vyjednávání",
+      "closing": "Finalizace"
+    },
+    "moveUp": "Posunout nahoru",
+    "moveDown": "Posunout dolů",
+    "removeStage": "Smazat stav",
+    "addStage": "Přidat stav",
+    "save": "Uložit",
+    "introTitle": "Jaké obchody vedete?",
+    "inUseAdvice": "Chcete zachovat dosavadní postup a vyzkoušet jiný? Vytvořte <new>nový typ</new>.",
+    "stageInUse": "Tento stav už používáte. Můžete ho přejmenovat, ale ne smazat. Nový název se zobrazí i u stávajících případů."
+  },
+  "moveDeal": "Přesunout případ {{name}}",
+  "moveTo": "Přesunout do stavu"
+}

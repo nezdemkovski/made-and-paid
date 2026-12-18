@@ -1,0 +1,111 @@
+{
+  "new": {
+    "recurringShort": "New recurring invoice",
+    "template": "New template",
+    "recurring": "New recurring invoice"
+  },
+  "empty": {
+    "recurringTitle": "Create a recurring invoice",
+    "templateTitle": "Create a template",
+    "recurringText": "Choose a client, enter the items and prices, then set a schedule. Each new invoice is issued automatically.",
+    "templateText": "Save the details you use often. Start your next invoice from the template."
+  },
+  "next": "Next {{date}}",
+  "editor": {
+    "defaultName": "Template",
+    "editRecurring": "Edit recurring invoice",
+    "editTemplate": "Edit template",
+    "newRecurring": "New recurring invoice",
+    "newTemplate": "New template",
+    "name": "Template name",
+    "auto": "Issue automatically",
+    "deleteTitle": "Delete template {{name}}?",
+    "deleteText": "Issued invoices will remain.",
+    "delete": "Delete template",
+    "createRecurring": "Create recurring invoice",
+    "createTemplate": "Create template",
+    "startOn": "Start on",
+    "startHint": "Choose today to issue the first invoice now, or schedule it for a later date.",
+    "lastDayInMonth": "Issue on the last day of the month",
+    "period": "Frequency",
+    "periods": {
+      "7_day": "Weekly",
+      "14_day": "Every 2 weeks",
+      "1_month": "Monthly",
+      "3_month": "Quarterly",
+      "6_month": "Every 6 months",
+      "12_month": "Yearly",
+      "custom": "Other…"
+    },
+    "customCount": "Count",
+    "unit": {
+      "day_one": "day",
+      "day_other": "days",
+      "month_one": "month",
+      "month_other": "months"
+    },
+    "wantEnd": "Set an end date",
+    "endOn": "End date",
+    "sendEmail": "Send by email",
+    "sendEmailHint": "Each new invoice is emailed to the client during your scheduled sending hours.",
+    "proforma": "Issue as a proforma",
+    "taxDateEnd": "Use the last day of the previous month as the tax point",
+    "taxDateEndHint": "The taxable supply date is always the last day of the previous month.",
+    "variables": "Use #d#, #m# and #y# in item descriptions for the day, month and year of issue. Use #m+1# for the next month."
+  },
+  "detail": {
+    "recurringTitle": "Recurring invoice {{name}}",
+    "templateTitle": "Template {{name}}",
+    "state": {
+      "active": "Active",
+      "paused": "Paused",
+      "finished": "Finished"
+    },
+    "nextIssue": "Next invoice on {{date}}",
+    "firstIssue": "The first invoice will be issued on {{date}}",
+    "start": "Start",
+    "period": "Frequency",
+    "noEnd": "No end date set",
+    "end": "End",
+    "emailOn": "Sent by email",
+    "emailOff": "Not sent by email",
+    "due": "Due",
+    "payment": "Payment method",
+    "client": "Client",
+    "pause": "Pause",
+    "resume": "Resume",
+    "duplicate": "Duplicate",
+    "use": "Use template",
+    "everyDays_one": "every day",
+    "everyDays_other": "every {{count}} days",
+    "everyMonths_one": "every month",
+    "everyMonths_other": "every {{count}} months",
+    "lastDay": "last day of the month",
+    "proforma": "Issued as a proforma",
+    "issue": "Issue invoice",
+    "issueTitle": "Issue an invoice from the template {{name}}?",
+    "issueText": "The invoice will be issued immediately with today’s date."
+  },
+  "stats": {
+    "title": "Recurring invoice statistics",
+    "next30Days": "Next 30 days",
+    "restOfYear": "Rest of this year",
+    "year": "Per year",
+    "withVat": "incl. VAT {{amount}}",
+    "active_one": "{{count}} active",
+    "active_other": "{{count}} active"
+  },
+  "group": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "templates": "Simple templates"
+  },
+  "exportShort": "Export",
+  "search": "Search",
+  "noResults": "Nothing found.",
+  "deleteAll": {
+    "button": "Delete all recurring invoices",
+    "confirm": "Delete all recurring invoices?"
+  },
+  "allTemplates": "Templates and recurring invoices"
+}

@@ -1,0 +1,25 @@
+{
+  "label": "Štítky",
+  "add": "Přidat štítek",
+  "none": "Bez štítků",
+  "placeholder": "Název štítku",
+  "remove": "Odebrat štítek {{name}}",
+  "onInvoice": "Štítky na faktuře",
+  "onExpense": "Štítky na nákladu",
+  "primaryHint": "Do statistik se počítá jen první štítek.",
+  "settings": {
+    "title": "Štítky",
+    "new": "Nový štítek",
+    "color": "Zvolit barvu štítku",
+    "colorOption": "Barva (HEX kód): {{color}}",
+    "submit": "Přidat štítek",
+    "list": "Výpis štítků",
+    "empty": "Zatím nemáte žádné štítky.",
+    "editTitle": "Upravit štítek",
+    "name": "Název",
+    "deleteTitle": "Smazat štítek {{name}}?",
+    "deleteDescription": "Štítek zmizí ze všech faktur a nákladů.",
+    "add": "Přidání nového štítku",
+    "usage": "Podle štítků můžete hledat faktury a náklady. Do statistik se počítá jen první štítek na dokladu."
+  }
+}

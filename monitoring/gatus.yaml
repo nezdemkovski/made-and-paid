@@ -1,0 +1,25 @@
+alerting:
+  custom:
+    url: "${PROGRESS_WEBHOOK_URL}"
+    method: POST
+    headers:
+      Content-Type: application/json
+    body: |
+      {"service":"made-and-paid","process":"[ENDPOINT_NAME]","state":"[ALERT_TRIGGERED_OR_RESOLVED]"}
+endpoints:
+  - name: worker
+    url: "${APP_URL}/api/health/progress"
+    interval: 10s
+    conditions:
+      - "[BODY].status != worker_stalled"
+    alerts: &progress
+      - type: custom
+        failure-threshold: 1
+        success-threshold: 1
+        send-on-resolved: true
+  - name: scheduler
+    url: "${APP_URL}/api/health/progress"
+    interval: 10s
+    conditions:
+      - "[BODY].status != scheduler_stalled"
+    alerts: *progress

@@ -1,0 +1,142 @@
+{
+  "filters": {
+    "contact": "Odběratel",
+    "findContact": "Najít odběratele…",
+    "date": "Datum",
+    "tag": "Štítek",
+    "findTag": "Najít štítek…",
+    "currency": "Měna",
+    "more": "Další",
+    "supplier": "Dodavatel",
+    "findSupplier": "Najít dodavatele…",
+    "customRange": "Vlastní rozsah…"
+  },
+  "search": {
+    "invoices": "Hledat ve fakturách…",
+    "estimates": "Hledat v nabídkách…",
+    "expenses": "Hledat v nákladech…"
+  },
+  "searchLabel": {
+    "invoices": "Rychlé hledání faktur",
+    "estimates": "Rychlé hledání nabídek",
+    "expenses": "Rychlé hledání nákladů"
+  },
+  "period": {
+    "this_month": "Tento měsíc",
+    "last_month": "Minulý měsíc",
+    "this_quarter": "Toto čtvrtletí",
+    "last_quarter": "Minulé čtvrtletí",
+    "this_year": "Tento rok",
+    "last_year": "Minulý rok"
+  },
+  "dateBasis": {
+    "issued": "Vystavení",
+    "taxable": "DUZP",
+    "paid": "Zaplacení",
+    "received": "Přijetí",
+    "expires": "Konec platnosti"
+  },
+  "more": {
+    "status": "Stav",
+    "document": "Typ dokladu",
+    "amount": "Částka",
+    "payment": "Způsob platby",
+    "country": "Země odběratele",
+    "findCountry": "Najít zemi…",
+    "paidAmount": "Rozdíl v úhradě",
+    "paidAmountHint": "Přijaté platby se porovnávají s částkou k úhradě po odečtení záloh.",
+    "reverseCharge": "Přenesená DPH",
+    "lock": "Zamčení",
+    "over": "nad {{amount}}",
+    "under": "do {{amount}}",
+    "from": "Od",
+    "to": "Do",
+    "apply": "Použít",
+    "supplierCountry": "Země dodavatele",
+    "selfAssessment": "Samovyměření DPH",
+    "taxDeductible": "Daňově uznatelný",
+    "attachment": "Příloha",
+    "paidAmountHintExpenses": "Náklady, u kterých se zaplacená částka liší od částky na dokladu."
+  },
+  "statuses": {
+    "invoices": {
+      "open": "Vystavené",
+      "sent": "Odeslané",
+      "overdue": "Po splatnosti",
+      "paid": "Zaplacené",
+      "cancelled": "Stornované",
+      "uncollectible": "Nedobytné"
+    },
+    "estimates": {
+      "open": "Vystavené",
+      "sent": "Odeslané",
+      "ordered": "Objednané",
+      "invoiced": "Vyfakturované",
+      "expired": "Prošlé",
+      "rejected": "Zamítnuté"
+    },
+    "expenses": {
+      "open": "Přijaté",
+      "overdue": "Po splatnosti",
+      "paid": "Zaplacené"
+    }
+  },
+  "documents": {
+    "invoices": {
+      "invoice": "Faktury",
+      "tax_document": "Daňové doklady k platbě",
+      "proforma": "Proformy",
+      "correction": "Opravné doklady"
+    },
+    "expenses": {
+      "invoice": "Faktura",
+      "bill": "Účtenka",
+      "other": "Jiný"
+    }
+  },
+  "payments": {
+    "bank": "Banka",
+    "card": "Kartou",
+    "cash": "Hotově",
+    "cod": "Dobírka",
+    "custom": "Jiná"
+  },
+  "paidAmounts": {
+    "less": "Zaplaceno méně",
+    "more": "Zaplaceno více"
+  },
+  "yesNo": {
+    "yes": "Ano",
+    "no": "Ne"
+  },
+  "locks": {
+    "unlocked": "Odemčené",
+    "locked": "Zamčené"
+  },
+  "attachments": {
+    "with": "S přílohou",
+    "without": "Bez přílohy"
+  },
+  "rowActions": "Akce",
+  "sortBy": "Řadit podle",
+  "sorted": {
+    "asc": "{{column}}, vzestupně",
+    "desc": "{{column}}, sestupně"
+  },
+  "order": {
+    "desc": "Nejnovější",
+    "asc": "Nejstarší"
+  },
+  "firstInvoice": "Vystavte první fakturu",
+  "firstInvoiceText": "Vyberte odběratele a přidejte položky. Rozpracovanou fakturu si můžete uložit jako koncept.",
+  "noMatches": "Zkuste jiný filtr nebo se vraťte na celý seznam.",
+  "showAll": "Zobrazit všechny doklady",
+  "create": {
+    "invoices": "Vystavit fakturu",
+    "expenses": "Nový náklad",
+    "estimates": "Vytvořit nabídku"
+  },
+  "filterToggle": "Filtry",
+  "matches": "Počet výsledků · {{total}}",
+  "summaryBeforeFilters": "Souhrn nahoře se při hledání ani filtrování nemění."
+}

@@ -1,0 +1,18 @@
+import { t } from "@/i18n"
+import { cn } from "cn"
+import { Loader2Icon } from "@/components/icons"
+
+function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
+  return (
+    <Loader2Icon
+      data-slot="spinner"
+      role="status"
+      aria-label={t("actions.loading")}
+      strokeWidth={2.5}
+      className={cn("size-4 motion-safe:animate-spin", className)}
+      {...props}
+    />
+  )
+}
+
+export { Spinner }

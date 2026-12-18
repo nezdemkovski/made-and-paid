@@ -1,0 +1,91 @@
+{{template "documents.layout" .}}
+
+{{define "body"}}
+<header class="identity">
+{{template "documents.logo" .}}
+<div class="title">
+<svg viewBox="0 0 164 112" aria-hidden="true">
+<defs>
+<g id="leaf" stroke="currentColor" stroke-width=".95" stroke-linecap="round">
+<path d="M0 0Q1-12 17-17T33-24Q30-4 0 0Z" fill="var(--wash)"/>
+<path d="M0 0Q21-9 33-24M7-3l4-9M10-5l7-1M15-8l5-9M18-10l7-2M22-13l3-6" fill="none"/>
+</g>
+<g id="bud" fill="currentColor">
+<path d="M0 0Q-1-8 9-11Q13-4 0 0M-2 2Q-8-3-7-10Q-1-8-2 2M0 1Q6-3 12 0Q7 6 0 1"/>
+</g>
+</defs>
+<g id="sprig">
+<g stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round">
+<path d="M159 95Q103 101 61 66T13 42M121 93Q87 83 83 46T56 12M86 82Q62 71 30 88M54 60Q37 45 37 25M136 96Q106 95 109 69"/>
+<path d="M83 47Q78 30 89 18M67 77Q47 75 37 65M117 92Q92 90 81 99M34 47Q23 40 14 51"/>
+</g>
+<use href="#leaf" transform="translate(43 53) rotate(195) scale(.8)"/>
+<use href="#leaf" transform="translate(60 65) rotate(-68) scale(.88)"/>
+<use href="#leaf" transform="translate(77 77) rotate(-103) scale(.78)"/>
+<use href="#leaf" transform="translate(92 75) rotate(-24) scale(.85)"/>
+<use href="#leaf" transform="translate(83 55) rotate(-94) scale(.75)"/>
+<use href="#leaf" transform="translate(82 42) rotate(-12) scale(.75)"/>
+<use href="#leaf" transform="translate(68 78) rotate(-180) scale(.7)"/>
+<use href="#leaf" transform="translate(111 84) rotate(6) scale(.85)"/>
+<use href="#leaf" transform="translate(42 44) rotate(-15) scale(-.7 .7)"/>
+<use href="#bud" transform="translate(15 42) rotate(-108)"/>
+<use href="#bud" transform="translate(56 13) rotate(-75) scale(1.1)"/>
+<use href="#bud" transform="translate(30 88) rotate(-155) scale(.9)"/>
+<use href="#bud" transform="translate(37 25) rotate(-42)"/>
+<use href="#bud" transform="translate(109 69) rotate(-69) scale(.8)"/>
+<g fill="currentColor"><circle cx="89" cy="18" r="3"/><circle cx="81" cy="99" r="2"/><circle cx="37" cy="65" r="2.8"/><circle cx="14" cy="51" r="2"/></g>
+</g>
+</svg>
+<div><h1>{{.Title}}</h1><p>{{.Number}}</p></div>
+<svg viewBox="0 0 164 112" aria-hidden="true"><use href="#sprig"/></svg>
+</div>
+</header>
+<div class="dates">{{range .Dates}}<div><span class="label">{{.Label}}</span><b>{{.Value}}</b></div>{{end}}</div>
+{{template "documents.parties" .}}
+{{template "documents.note" .}}
+{{template "documents.lines" .Lines}}
+<div class="bottom">
+<div class="remittance">{{template "documents.fields" .Payment}}{{template "documents.qr" .}}</div>
+{{template "documents.balance" .}}
+</div>
+{{template "documents.footer" .}}
+{{end}}
+
+{{define "css"}}
+{{template "documents.print" .}}
+:root{--ink:#2b2223;--muted:#665857;--wine:color-mix(in srgb,var(--accent) 72%,#2c171d);--gold:#ab8755}
+.identity{padding-top:36px;color:var(--wine)}
+.logo{margin:0 auto 10px}
+.title{display:flex;align-items:center;justify-content:space-between;gap:18px;text-align:center;padding:20px 0 22px;border-top:4px double var(--wine)}
+.title svg{width:21%;flex:none}
+.title svg:last-child{transform:scaleX(-1)}
+h1,.party-name,.total strong,.dates b{font-family:Georgia,"Times New Roman",serif;font-weight:400}
+h1{font-size:{{if gt (len .Title) 11}}40{{else}}72{{end}}px;letter-spacing:-.03em;font-style:italic}
+.title p{margin:12px 0 0;font-size:14px;letter-spacing:.22em}
+.dates{display:flex;justify-content:space-around;align-items:center;padding:14px 0;border-block:1px solid var(--gold);text-align:center}
+.dates div{flex:1;padding:0 10px}
+.dates div+div{border-left:1px solid var(--gold)}
+.dates b{display:block;font-size:18px;margin-top:3px}
+.label,.lines th,.qr-title{color:var(--wine);letter-spacing:.14em}
+.parties{padding:24px 0 6px;gap:50px}
+.party-name{font-size:21px;line-height:1.15;color:var(--wine)}
+.lines th{background:var(--wash);border-block:1px solid var(--wine);letter-spacing:.06em}
+.lines :is(td,th):first-child{padding-left:8px}
+.lines :is(td,th):last-child{padding-right:8px}
+.lines td{padding-block:10px}
+.bottom{gap:34px}
+.remittance{flex:1;min-width:0}
+.remittance .kv{gap:9px;padding-block:2px}
+.remittance .k{max-width:48%}
+.remittance .v{font-weight:bold}
+.qr{margin-top:12px;width:90px;height:90px}
+.qr-title{padding-left:0}
+.sum-col{flex:1.34;max-width:62%}
+.bottom:has(.dual-currency){display:block}
+.bottom:has(.dual-currency) .remittance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:2px 24px;align-items:center;margin-bottom:16px}
+.remittance .qr{grid-column:3;grid-row:1/5}
+.remittance .qr-title{grid-column:3;grid-row:5;text-align:center}
+.total{border-block:1px solid var(--gold);color:var(--wine)}
+.total strong{font-size:33px;letter-spacing:-.015em;color:inherit}
+.footer{border-top:3px double var(--wine);text-align:center;font:italic 16px Georgia,"Times New Roman",serif;color:var(--wine)}
+{{end}}

@@ -1,0 +1,48 @@
+{
+  "title": "Paid proforma followed by a final invoice with an extra line (Faktura s doplněním)",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "proforma",
+      "issue_date": "2025-05-05",
+      "currency": "CZK",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Parita neplátce s.r.o.",
+        "tax_id": {
+          "country": "CZ"
+        }
+      },
+      "customer": {
+        "name": "Asseco Central Europe, a.s.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "24680133"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Záloha",
+            "price": "2500"
+          }
+        }
+      ],
+      "totals": null
+    },
+    "round_total": false,
+    "unit_names": [
+      ""
+    ],
+    "exchange_rate": "1",
+    "validate": false
+  },
+  "expected": {
+    "payable": "2500"
+  }
+}

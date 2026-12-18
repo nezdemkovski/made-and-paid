@@ -1,0 +1,48 @@
+{
+  "title": "Expense that is not tax deductible, paid (cash flow only)",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "standard",
+      "issue_date": "2025-07-01",
+      "currency": "CZK",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Asseco Central Europe, a.s.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "24680133"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Oběd",
+            "price": "500"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "0%"
+            }
+          ]
+        }
+      ],
+      "totals": null
+    },
+    "round_total": false,
+    "unit_names": [
+      ""
+    ],
+    "exchange_rate": "1",
+    "validate": false
+  },
+  "expected": {
+    "payable": "500"
+  }
+}

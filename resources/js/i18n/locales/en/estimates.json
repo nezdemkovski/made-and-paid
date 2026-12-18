@@ -1,0 +1,140 @@
+{
+  "newEstimate": "New estimate",
+  "list": {
+    "title": "Estimates",
+    "cards": {
+      "all": "All",
+      "active": "Active",
+      "ordered": "Ordered",
+      "invoiced": "Invoiced",
+      "expired": "Expired",
+      "rejected": "Rejected"
+    },
+    "notes": {
+      "last12Months": "last 12 months",
+      "allTime": "all time"
+    },
+    "sort": {
+      "issued": "issue date",
+      "expires": "expiry date",
+      "number": "estimate number"
+    },
+    "emptyTitle": "Create your first estimate",
+    "emptyText": "Once your client approves the estimate, turn it into an invoice or proforma without retyping the items or prices.",
+    "rowLabel": "Estimate number:",
+    "sendEllipsis": "Send by email…",
+    "rowActions": "More actions for {{number}}",
+    "viewed": "Viewed by the client",
+    "notViewed": "Not viewed by the client",
+    "columns": {
+      "number": "Number",
+      "status": "Status",
+      "date": "Date",
+      "client": "Client",
+      "amount": "Amount",
+      "issued": "Date",
+      "expires": "Valid until"
+    },
+    "viewLabel": "Estimate view"
+  },
+  "status": {
+    "draft": "Draft",
+    "open": "Issued",
+    "sent": "Sent",
+    "ordered": "Ordered",
+    "invoiced": "Invoiced",
+    "expired": "Expired",
+    "rejected": "Rejected"
+  },
+  "form": {
+    "newTitle": "New estimate",
+    "editTitle": "Edit estimate",
+    "client": "Client",
+    "number": "Estimate number",
+    "issuedOn": "Issue date",
+    "expiresOn": "Valid until",
+    "currency": "Currency",
+    "exchangeRate": "Exchange rate",
+    "note": "Text above the items",
+    "moreOptions": "More options",
+    "language": "Estimate language",
+    "orderNumber": "Order number",
+    "documentType": "Estimate type",
+    "footer": "Estimate footer",
+    "submit": "Create estimate",
+    "save": "Save estimate",
+    "saveDraft": "Save as draft",
+    "round": "Round",
+    "unround": "Undo rounding",
+    "rounding": "Rounding {{amount}}"
+  },
+  "documentType": {
+    "estimate": "Estimate",
+    "quote": "Quote"
+  },
+  "detail": {
+    "title": "Estimate",
+    "webEstimate": "Online estimate",
+    "pdf": "Download PDF",
+    "send": "Send by email",
+    "issueInvoice": "Issue invoice",
+    "issueProforma": "Issue proforma",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "deleted": "The estimate is in the trash.",
+    "restore": "Restore",
+    "validUntilLabel": "Valid until",
+    "actions": {
+      "order": "Mark as ordered",
+      "reject": "Mark as rejected",
+      "cancel_order": "Cancel order",
+      "undo_reject": "Undo rejection"
+    },
+    "tags": "Estimate tags",
+    "issuedBy": "Issued by",
+    "lines": "Estimate items",
+    "rounding": "Rounding",
+    "total": "Total",
+    "exchange": "In account currency: {{amount}} · rate {{rate}} {{localCurrency}} / 1 {{currency}}",
+    "related": "Related documents",
+    "relatedType": {
+      "invoice": "Invoice",
+      "proforma": "Proforma invoice",
+      "tax_document": "Tax document",
+      "correction": "Corrective tax document"
+    },
+    "withVat": "{{amount}} incl. VAT",
+    "table": {
+      "item": "Item",
+      "vat": "VAT",
+      "price": "Price"
+    },
+    "events": "Events"
+  },
+  "message": {
+    "linkMissing": "This email doesn’t include a link to the estimate. To add one, insert #link# or paste the link into the message.",
+    "defaultText": "Edit the default message in",
+    "defaultTextLink": "Email templates"
+  },
+  "trash": {
+    "title": "Estimate trash",
+    "emptyText": "The trash is empty. You have 120 days to restore deleted estimates here."
+  },
+  "web": {
+    "title": "Online estimate {{number}}",
+    "copyLink": "Copy link",
+    "copied": "Link copied",
+    "printPdf": "PDF for printing",
+    "downloadPdf": "Download PDF",
+    "total": "Total",
+    "validUntil": "Valid until",
+    "supplier": "Supplier",
+    "lines_one": "Estimate items ({{count}})",
+    "lines_other": "Estimate items ({{count}})",
+    "content": "Estimate content"
+  },
+  "deal": {
+    "title": "Estimates",
+    "empty": "No estimates for this deal yet."
+  }
+}

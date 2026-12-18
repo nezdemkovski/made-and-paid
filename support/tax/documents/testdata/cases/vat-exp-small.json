@@ -1,0 +1,75 @@
+{
+  "title": "Received invoice below 10 000 CZK (KH B.3)",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "standard",
+      "issue_date": "2024-10-08",
+      "currency": "CZK",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Asseco Central Europe, a.s.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "24680133"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Notebook",
+            "price": "5000"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "21%"
+            }
+          ]
+        },
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Kniha",
+            "price": "1000.5"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "12%"
+            }
+          ]
+        }
+      ],
+      "totals": null
+    },
+    "round_total": false,
+    "unit_names": [
+      "",
+      ""
+    ],
+    "exchange_rate": "1",
+    "validate": false
+  },
+  "expected": {
+    "payable": "7170.56",
+    "vat": [
+      {
+        "percent": 21,
+        "base": "5000",
+        "amount": "1050"
+      },
+      {
+        "percent": 12,
+        "base": "1000.5",
+        "amount": "120.06"
+      }
+    ]
+  }
+}

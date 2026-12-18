@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -4 108 108">
+  <title>Made &amp; Paid</title>
+  <g stroke="#201d19" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#ff603c" d="M66.8 15.5C62 7 52 4 41 4C14 4 3.5 24 15.5 44Q44 90 86.5 95L85 87L94 84L89.5 77.5L96 72C67 69 47 49 37 37C27 26 33 18 42 18Z"/>
+    <path d="M19.5 45L18 34M24 43L22.5 32M28.5 41L27 30M35 55L40 63M39 52L44 60M43 49L48 57M65 81L69 91M68 78L72.5 89M71 75L75.5 86M74 72L78.5 83" fill="none" stroke-width="2.1"/>
+    <path fill="#fffaf0" d="M66.8 15.5C83 49 25 51 25 69C25 75 29 78 36 78C52 78 65 62 72 42L94 42C84 75 62 95 34 95C14 95 3 84 3 70C3 44 50 41 50 25C50 21 47 18 42 18Q52 10 66.8 15.5Z"/>
+    <path d="M15 58L21.5 61M12 63L20 66M52 32L59 36M48 36L53 39M74 53H80M77 48H86" stroke-width="2.4" fill="none"/>
+  </g>
+</svg>

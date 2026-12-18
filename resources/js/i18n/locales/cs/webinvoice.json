@@ -1,0 +1,32 @@
+{
+  "title": "Online faktura",
+  "copyLink": "Zkopírovat odkaz",
+  "linkCopied": "Odkaz zkopírován",
+  "invoiceFrame": "Faktura",
+  "pdfPrint": "PDF pro tisk",
+  "download": "Stáhnout",
+  "bank": {
+    "title": "Bankovní převod",
+    "account": "Číslo účtu",
+    "iban": "IBAN",
+    "reference": "Reference platby",
+    "vs": "Variabilní symbol",
+    "amount": "Částka ({{currency}})",
+    "methods": "Platební metody",
+    "code": "Kód banky"
+  },
+  "others": "Další faktury",
+  "proforma": "Zálohová faktura",
+  "invoice": "Faktura",
+  "attachments": "Přílohy",
+  "portal": "Klientský portál – všechny faktury",
+  "paidBanner": "Neplaťte, již uhrazeno",
+  "qr": {
+    "title": "QR Platba",
+    "text": "V aplikaci své banky naskenujte QR kód. Platební údaje se vyplní automaticky."
+  },
+  "downloadFormats": "Stáhnout:",
+  "share": "Sdílet stránku…",
+  "copyValue": "Zkopírovat {{label}}",
+  "copied": "Zkopírováno"
+}

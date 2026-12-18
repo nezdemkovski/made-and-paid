@@ -1,0 +1,46 @@
+{{template "documents.layout" .}}
+
+{{define "body"}}
+<div class="o-top">
+<div class="o-logo">{{template "documents.logo" .}}</div>
+<div class="o-titlebox"><h1 class="o-title">{{.Title}} {{.Number}}</h1></div>
+</div>
+<table class="layout o-parties">
+<tr>
+<td class="col-l">{{template "documents.label" (dict "Text" .Labels.Supplier "Color" .Color)}}{{template "documents.party" .Supplier}}</td>
+<td class="col-r">{{template "documents.label" (dict "Text" .Labels.Customer "Color" .Color)}}{{template "documents.party" .Customer}}</td>
+</tr>
+</table>
+<table class="layout o-info">
+<tr>
+<td class="col-l o-pay">{{template "documents.fields" .Payment}}</td>
+<td class="col-r o-dates">{{template "documents.fields" .Dates}}</td>
+</tr>
+</table>
+{{template "documents.note" .}}
+{{template "documents.lines" .Lines}}
+<div class="bottom">
+<div class="qr-col">{{template "documents.qr" .}}</div>
+<div class="sum-col">{{template "documents.total" (dict "Page" . "Class" "total o-total")}}</div>
+</div>
+{{template "documents.footer" .}}
+{{end}}
+
+{{define "css"}}
+.l-frame{padding-top:0}
+.o-top{display:flex;justify-content:space-between;align-items:flex-end;margin:0 -50px 30px 0}
+.o-logo{padding-top:30px}
+.o-titlebox{background:{{.Color}};color:{{.OnColor}};width:47%;padding:44px 50px 14px 25px}
+.o-title{font-size:22px;font-weight:700}
+.label{font-size:11px;font-weight:400;color:#5e5e5e;text-transform:uppercase;margin-bottom:8px}
+.label .line{display:none}
+.o-parties .party-name{font-weight:700;font-size:14px}
+.o-info{margin:10px -50px 0;width:calc(100% + 100px)}
+.o-info td{padding:14px 50px!important}
+.o-pay{background:{{.Color}};color:{{.OnColor}};width:53%}
+.o-pay .kv .k{color:{{.OnColor}};opacity:.85}
+.o-dates{background:#f0f0f0}
+.note-spacer{height:30px}
+.o-total{border-top:2px solid {{.Color}}}
+.o-total strong{color:{{.Color}};font-weight:700}
+{{end}}

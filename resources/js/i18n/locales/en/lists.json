@@ -1,0 +1,142 @@
+{
+  "filters": {
+    "contact": "Client",
+    "findContact": "Find a client…",
+    "date": "Date",
+    "tag": "Tag",
+    "findTag": "Find a tag…",
+    "currency": "Currency",
+    "more": "More",
+    "supplier": "Supplier",
+    "findSupplier": "Find a supplier…",
+    "customRange": "Custom range…"
+  },
+  "search": {
+    "invoices": "Search invoices…",
+    "estimates": "Search estimates…",
+    "expenses": "Search expenses…"
+  },
+  "searchLabel": {
+    "invoices": "Quick invoice search",
+    "estimates": "Quick estimate search",
+    "expenses": "Quick expense search"
+  },
+  "period": {
+    "this_month": "This month",
+    "last_month": "Last month",
+    "this_quarter": "This quarter",
+    "last_quarter": "Last quarter",
+    "this_year": "This year",
+    "last_year": "Last year"
+  },
+  "dateBasis": {
+    "issued": "Issued",
+    "taxable": "Tax point",
+    "paid": "Paid",
+    "received": "Received",
+    "expires": "Valid until"
+  },
+  "more": {
+    "status": "Status",
+    "document": "Document type",
+    "amount": "Amount",
+    "payment": "Payment method",
+    "country": "Client's country",
+    "findCountry": "Find a country…",
+    "paidAmount": "Payment difference",
+    "paidAmountHint": "Payments are compared with the amount due after deducting advances.",
+    "reverseCharge": "Reverse charge",
+    "lock": "Lock",
+    "over": "over {{amount}}",
+    "under": "up to {{amount}}",
+    "from": "From",
+    "to": "To",
+    "apply": "Apply",
+    "supplierCountry": "Supplier's country",
+    "selfAssessment": "VAT self-assessment",
+    "taxDeductible": "Tax deductible",
+    "attachment": "Attachment",
+    "paidAmountHintExpenses": "Expenses where the amount paid differs from the expense total."
+  },
+  "statuses": {
+    "invoices": {
+      "open": "Issued",
+      "sent": "Sent",
+      "overdue": "Overdue",
+      "paid": "Paid",
+      "cancelled": "Cancelled",
+      "uncollectible": "Uncollectible"
+    },
+    "estimates": {
+      "open": "Issued",
+      "sent": "Sent",
+      "ordered": "Ordered",
+      "invoiced": "Invoiced",
+      "expired": "Expired",
+      "rejected": "Rejected"
+    },
+    "expenses": {
+      "open": "Received",
+      "overdue": "Overdue",
+      "paid": "Paid"
+    }
+  },
+  "documents": {
+    "invoices": {
+      "invoice": "Invoices",
+      "tax_document": "Tax documents for payments",
+      "proforma": "Proformas",
+      "correction": "Corrections"
+    },
+    "expenses": {
+      "invoice": "Invoice",
+      "bill": "Receipt",
+      "other": "Other"
+    }
+  },
+  "payments": {
+    "bank": "Bank transfer",
+    "card": "Card",
+    "cash": "Cash",
+    "cod": "Cash on delivery",
+    "custom": "Other"
+  },
+  "paidAmounts": {
+    "less": "Underpaid",
+    "more": "Overpaid"
+  },
+  "yesNo": {
+    "yes": "Yes",
+    "no": "No"
+  },
+  "locks": {
+    "unlocked": "Unlocked",
+    "locked": "Locked"
+  },
+  "attachments": {
+    "with": "With an attachment",
+    "without": "Without an attachment"
+  },
+  "rowActions": "Actions",
+  "sortBy": "Sort by",
+  "sorted": {
+    "asc": "{{column}}, ascending",
+    "desc": "{{column}}, descending"
+  },
+  "order": {
+    "desc": "Newest",
+    "asc": "Oldest"
+  },
+  "firstInvoice": "Create your first invoice",
+  "firstInvoiceText": "Choose a client and add the items you’re billing for. You can save a draft as you go.",
+  "noMatches": "Try another filter or return to the full list.",
+  "showAll": "Show all documents",
+  "create": {
+    "invoices": "Create an invoice",
+    "expenses": "Add an expense",
+    "estimates": "Create an estimate"
+  },
+  "filterToggle": "Filters",
+  "matches": "Matching documents · {{total}}",
+  "summaryBeforeFilters": "Searches and filters don’t affect the totals above."
+}

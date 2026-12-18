@@ -1,0 +1,67 @@
+{
+  "selected": "Vybráno {{count}}",
+  "selectAll": "Vybrat vše ({{count}})",
+  "clear": "Zrušit výběr",
+  "select": "Vybrat {{number}} pro hromadnou akci",
+  "actions": {
+    "remind": "Poslat upomínky",
+    "send": "Odeslat",
+    "pay": "Označit jako zaplacené",
+    "print": "Tisk",
+    "tags": "Štítky",
+    "lock": "Zamknout",
+    "unlock": "Odemknout",
+    "delete": "Smazat",
+    "export": "Export"
+  },
+  "confirm": {
+    "remind": "Odeslat upomínky po splatnosti?",
+    "remindText": "Upomínky odešleme jen k fakturám po splatnosti, které ještě nejsou zaplacené. Použijeme text ze šablony.",
+    "send": "Odeslat vybrané faktury emailem?",
+    "sendText": "Každý odběratel dostane fakturu s výchozím textem emailu. Zaplacené faktury a faktury s opravným dokladem se neodešlou.",
+    "delete": "Přesunout vybrané doklady do koše?",
+    "deleteText": "Doklady v koši uchováme 120 dní.",
+    "lock": "Zamknout vybrané doklady?",
+    "unlock": "Odemknout vybrané doklady?"
+  },
+  "pay": {
+    "title": "Označit jako zaplacené",
+    "paidOn": "Datum zaplacení",
+    "onDueDate": "Použít datum splatnosti každého dokladu",
+    "tip": "Při hromadném zadání plateb se emaily s poděkováním neodesílají.",
+    "submit": "Označit jako zaplacené"
+  },
+  "tagsDialog": {
+    "title": "Hromadná úprava štítků",
+    "add": "Přidat štítky",
+    "remove": "Odebrat štítky",
+    "submit": "Upravit doklady"
+  },
+  "result": {
+    "skipped": "Přeskočeno: {{list}}"
+  },
+  "reason": {
+    "INVOICE_NOT_OVERDUE": "není po splatnosti",
+    "CORRECTION_NOT_SENT": "je opravný doklad",
+    "INVOICE_ALREADY_PAID": "je již zaplacená",
+    "INVOICE_STATE_UNCHANGED": "nelze takto změnit",
+    "EXPENSE_STATE_UNCHANGED": "nelze takto změnit",
+    "INVOICE_HAS_CORRECTION": "má opravný daňový doklad",
+    "INVOICE_CANCELLED": "je stornovaná",
+    "EMAIL_REQUIRED": "u odběratele chybí email",
+    "DRAFT_CANNOT_BE_SENT": "je koncept",
+    "EXPENSE_ALREADY_PAID": "je již zaplacený"
+  },
+  "floating": {
+    "selected_one": "{{count}} vybraná",
+    "selected_few": "{{count}} vybrané",
+    "selected_many": "{{count}} vybrané",
+    "selected_other": "{{count}} vybraných",
+    "more": "Další akce",
+    "actions": {
+      "pay": "Zaplaceno"
+    },
+    "shortMore": "Více"
+  },
+  "selectPage": "Vybrat všechny na stránce"
+}

@@ -1,0 +1,98 @@
+{{template "documents.layout" .}}
+
+{{define "body"}}
+<header class="identity">
+<div class="masthead">
+{{if .Logo}}{{template "documents.logo" .}}{{else}}<div class="house">{{.Supplier.Name}}</div>{{end}}
+{{with .Number}}<div class="number">{{.}}</div>{{end}}
+</div>
+<h1>{{.Title}}</h1>
+</header>
+<div class="directory">
+{{template "documents.parties" .}}
+<div class="dates">
+{{range .Dates}}<div><span class="label">{{.Label}}</span><strong>{{.Value}}</strong></div>{{end}}
+</div>
+</div>
+{{template "documents.note" .}}
+{{template "documents.lines" .Lines}}
+<div class="closing">
+{{template "documents.balance" .}}
+{{if or .Payment .QrSvg}}
+<section class="terms">
+<div class="bank">{{template "documents.fields" .Payment}}</div>
+{{if .QrSvg}}<div class="qr-col">{{template "documents.qr" .}}</div>{{end}}
+</section>
+{{end}}
+{{template "documents.footer" .}}
+</div>
+{{end}}
+
+{{define "css"}}
+{{template "documents.print" .}}
+{{.BodoniModa}}
+:root{
+  --night:#0b0c0c;
+  --ink:#f7f6f2;
+  --muted:#c0c0be;
+  --rule:#373838;
+  --tint:color-mix(in srgb,var(--accent) 42%,#faf9f5);
+  --line:color-mix(in srgb,var(--tint) 58%,var(--night));
+  --display:"Bodoni Moda",Georgia,serif;
+  --edge:58px;
+}
+html,body,.paper{background:var(--night)}
+body .paper{padding:52px var(--edge);box-decoration-break:clone}
+.masthead{display:flex;align-items:center;justify-content:space-between;gap:24px;color:var(--tint)}
+.house{font-size:12px;letter-spacing:.21em;text-transform:uppercase}
+.number{font-size:13px;letter-spacing:.14em;text-align:right}
+.logo,.signature img{padding:6px 12px;background:var(--ink)}
+.logo{max-height:40px}
+h1{
+  font:400 clamp(42px, 938px / {{len .Title}}, 134px)/1.12 var(--display);
+  text-align:center;
+  text-transform:uppercase;
+  text-wrap:balance;
+  letter-spacing:-.018em;
+  margin:20px 0 25px;
+}
+.directory{display:grid;grid-template-columns:70% 30%;border-top:1px solid var(--line);padding:26px 0;break-inside:avoid}
+.parties{gap:20px;padding-right:24px}
+.party-name{font:400 20px/1.24 var(--display);letter-spacing:-.025em}
+.label,.lines th,.qr-title,.bank .k,.total span{color:var(--muted);font-weight:400;letter-spacing:.13em;text-transform:uppercase;font-size:10px}
+.parties .kv{font-size:12px;gap:6px;flex-wrap:wrap}
+.parties .kv .k{min-width:0}
+.dates{display:flex;flex-direction:column;justify-content:flex-start;gap:10px;text-align:right}
+.dates .label{display:block;margin:0}
+.dates strong{font-size:14px;font-weight:400}
+.note{font-size:12px;margin:6px 0 0}
+.lines{margin-top:22px}
+.lines th{border-bottom-color:var(--line);letter-spacing:.09em}
+.lines td{padding-block:11px}
+.lines td:last-child{font-weight:400}
+.closing{break-inside:avoid;padding-top:16px}
+.sum-col{max-width:none}
+.vat th{letter-spacing:.07em}
+.vat td{font-size:13px;border:0}
+.total{border-top:1px solid var(--line);padding:17px 0;align-items:center}
+.total span{font-size:12px;letter-spacing:.2em;color:var(--ink)}
+.total strong{font:400 43px/1.2 var(--display);letter-spacing:-.025em;color:var(--tint)}
+.local-total,.paid-note,.reverse-charge{color:var(--ink)}
+.terms{display:flex;align-items:center;gap:30px;border-top:1px solid var(--rule);padding-top:18px}
+.bank{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 26px}
+.bank .kv{display:block;padding:0}
+.bank .k{display:block;max-width:none;margin-bottom:4px}
+.bank .v{font-weight:400;font-size:14px}
+.qr{width:108px;height:108px;padding:12px}
+.qr-title{display:block;font-size:9px;padding-top:7px}
+.footer{line-height:1.55;border:none;letter-spacing:.02em;margin-top:16px}
+{{if and (not .VatTable) (not .Lines.Condensed) (le (len .Lines.Rows) 3)}}
+h1{margin-block:36px 44px}
+.directory{padding-block:42px}
+.lines td{padding-block:19px}
+.total{padding-block:30px}
+.terms{padding-top:30px}
+{{end}}
+@page noir{size:A4;margin:0}
+@media print{body .paper{page:noir}}
+{{end}}

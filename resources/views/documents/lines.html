@@ -1,0 +1,18 @@
+<table class="lines{{if .Condensed}} lines--condensed{{end}}">
+<thead>{{if .Detailed}}<tr>
+<th class="num">{{.Quantity}}</th>
+<th></th>
+<th class="desc" aria-label="{{.Item}}"></th>
+<th class="num">{{.UnitPrice}}</th>
+{{if .VatPayer}}<th class="num">{{.VatRate}}</th><th class="num">{{.Base}}</th>{{end}}
+<th class="num">{{if .VatPayer}}{{.Total}}{{else}}{{.Price}}{{end}}</th>
+</tr>{{else}}<tr><th class="desc" aria-label="{{.Item}}"></th><th class="num">{{.Price}}</th></tr>{{end}}</thead>
+<tbody>{{range .Rows}}{{if $.Detailed}}<tr>
+<td class="num nowrap">{{.Quantity}}</td>
+<td class="nowrap gray">{{.Unit}}</td>
+<td class="desc">{{template "documents.text" .Name}}</td>
+<td class="num nowrap">{{.UnitPrice}}</td>
+{{if $.VatPayer}}<td class="num nowrap">{{.VatRate}}</td><td class="num nowrap">{{.Base}}</td>{{end}}
+<td class="num nowrap">{{.WithVat}}</td>
+</tr>{{else}}<tr><td class="desc">{{template "documents.text" .Name}}</td><td class="num nowrap">{{.Base}}</td></tr>{{end}}{{end}}</tbody>
+</table>

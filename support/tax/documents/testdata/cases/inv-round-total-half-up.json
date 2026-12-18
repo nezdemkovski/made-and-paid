@@ -1,0 +1,54 @@
+{
+  "title": "Total rounding on, .50 rounds up",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "standard",
+      "issue_date": "2025-03-03",
+      "currency": "CZK",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Parita neplátce s.r.o.",
+        "tax_id": {
+          "country": "CZ"
+        }
+      },
+      "customer": {
+        "name": "Asseco Central Europe, a.s.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "24680133"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Konzultace",
+            "price": "100.5"
+          }
+        }
+      ],
+      "totals": null
+    },
+    "round_total": true,
+    "unit_names": [
+      ""
+    ],
+    "exchange_rate": "1",
+    "validate": false
+  },
+  "expected": {
+    "total": "100.5",
+    "rounding": "0.5",
+    "payable": "101",
+    "total_local": "101",
+    "line_sums": [
+      "100.5"
+    ]
+  }
+}

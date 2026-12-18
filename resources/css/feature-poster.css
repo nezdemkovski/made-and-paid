@@ -1,0 +1,144 @@
+@layer components {
+  .feature-poster {
+    @apply mt-10 grid grid-cols-1 gap-3 text-ink lg:grid-cols-12 lg:gap-4;
+    grid-auto-rows: minmax(15rem, auto);
+  }
+  .feature-poster > li {
+    @apply relative isolate overflow-hidden rounded-3xl border-2 border-ink p-6 shadow-print lg:col-span-4 lg:p-8;
+  }
+  .feature-poster > li > b {
+    @apply block text-sm font-bold tracking-wide uppercase;
+  }
+  .feature-poster h3 {
+    @apply mt-2 max-w-[17ch] font-heading text-2xl leading-none font-extrabold tracking-tight text-balance;
+  }
+  .feature-poster > :is(.poster-invoices, .poster-reports) {
+    min-height: 27rem;
+  }
+  .feature-poster > :is(.poster-invoices, .poster-reports) h3 {
+    @apply max-w-[13ch] text-hero;
+  }
+  .poster-sheets {
+    position: absolute;
+    bottom: -4%;
+    left: 50%;
+    translate: -50% 0;
+    width: min(34%, 11rem);
+    aspect-ratio: 0.8;
+    container-type: inline-size;
+  }
+  .poster-sheets > div {
+    @apply absolute inset-0 rounded-xl border-2 border-ink bg-paper shadow-print text-left;
+    padding: 8%;
+    font-size: 7.5cqw;
+    transform-origin: center bottom;
+  }
+  .poster-sheets > .sheet-noir {
+    @apply bg-ink text-paper;
+    rotate: -9deg;
+    translate: -74% 4%;
+  }
+  .poster-sheets > .sheet-band {
+    border-top: 9cqw solid var(--color-vermilion);
+    rotate: 8deg;
+    translate: 74% 4%;
+  }
+  .poster-sheets > .sheet-plain {
+    rotate: -2deg;
+    translate: 0 -5%;
+  }
+  .poster-sheets img {
+    width: 21%;
+  }
+  .poster-sheets .sheet-noir img {
+    filter: var(--mascot-outline);
+  }
+  .poster-sheets b {
+    @apply block;
+    margin-block: 6cqw 5cqw;
+  }
+  .poster-sheets i {
+    @apply block rounded-full bg-current opacity-25;
+    height: 3cqw;
+    margin-top: 4cqw;
+  }
+  .poster-sheets i:nth-of-type(2) {
+    width: 72%;
+  }
+  .poster-sheets i:nth-of-type(3) {
+    width: 46%;
+  }
+  .poster-sheets strong {
+    @apply absolute font-heading font-extrabold;
+    right: 8%;
+    bottom: 7%;
+    font-size: 12cqw;
+  }
+  .poster-sheets > span {
+    @apply absolute border-2 border-ink bg-mint rounded-md shadow-print uppercase font-extrabold;
+    top: 48%;
+    right: -16%;
+    rotate: 12deg;
+    padding: 2% 5%;
+    font-size: 9cqw;
+  }
+  .poster-ledger {
+    @apply absolute inset-x-6 bottom-5 grid font-bold;
+    container-type: inline-size;
+  }
+  .poster-ledger strong {
+    @apply font-heading font-extrabold tabular-nums;
+    font-size: clamp(3.5rem, 19cqw, 6rem);
+    line-height: 1;
+    letter-spacing: -0.055em;
+  }
+  .poster-ledger ul {
+    @apply mb-5 flex flex-wrap gap-2.5;
+  }
+  .poster-ledger li {
+    @apply flex items-center gap-1.5 rounded-full border-2 border-ink bg-mint py-1.5 pr-3.5 pl-2.5;
+  }
+  .poster-ledger [data-flow="out"] {
+    @apply bg-peach;
+  }
+  .poster-ledger svg {
+    @apply size-5;
+  }
+  .poster-icons {
+    @apply absolute right-5 bottom-4 flex items-center;
+  }
+  .poster-icons svg {
+    @apply size-16 lg:size-20;
+  }
+  .poster-icons svg:first-child:not(:only-child) {
+    rotate: -13deg;
+  }
+  .poster-icons svg:last-child:not(:only-child) {
+    rotate: 12deg;
+    margin-left: -1rem;
+  }
+  .poster-icons svg:nth-child(2):not(:last-child) {
+    @apply relative z-10 -ml-4 size-11;
+  }
+  .poster-more ul {
+    @apply mt-5 flex flex-wrap gap-2.5;
+  }
+  .poster-more li {
+    @apply flex items-center gap-2 rounded-full border-2 border-ink bg-paper py-2 pr-4 pl-2.5 font-bold text-ink;
+  }
+  .poster-more svg {
+    @apply size-7;
+  }
+  @media (width >= 64rem) {
+    .feature-poster > .poster-invoices {
+      grid-column: span 7;
+    }
+    .feature-poster > .poster-reports,
+    .feature-poster > .poster-recurring {
+      grid-column: span 5;
+    }
+    .feature-poster > .poster-more {
+      grid-column: span 7;
+    }
+  }
+}

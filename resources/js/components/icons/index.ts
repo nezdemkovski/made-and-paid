@@ -1,0 +1,13 @@
+export type { IconComponent } from "./icon";
+export * from "./access";
+export * from "./actions";
+export * from "./calendar";
+export * from "./communication";
+export * from "./controls";
+export * from "./creative";
+export * from "./devices";
+export * from "./documents";
+export * from "./finance";
+export * from "./sections";
+export * from "./people";
+export * from "./status";

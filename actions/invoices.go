@@ -1,0 +1,568 @@
+package actions
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"fmt"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/numeric"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+
+	"app/models"
+	"app/support/apierr"
+)
+
+var (
+	ErrInvoiceNotFound = apierr.NotFound("INVOICE_NOT_FOUND", "Invoice not found")
+	errInvoiceDeleted  = apierr.BadRequest("INVOICE_DELETED", "The invoice is in the trash")
+	errInvoiceLocked   = apierr.BadRequest("INVOICE_LOCKED", "Unlock the invoice first.")
+	errNotTrashed      = apierr.BadRequest("INVOICE_NOT_DELETED", "The invoice is not in the trash")
+	errHasDocuments    = apierr.BadRequest("PROFORMA_HAS_DOCUMENTS", "The proforma has documents issued from it")
+	errHasCorrection   = apierr.BadRequest("INVOICE_HAS_CORRECTION", "The invoice has a corrective tax document")
+	errSettled         = apierr.BadRequest("TAX_DOCUMENT_SETTLED", "The tax document is already settled")
+	errInvoiceRefused  = apierr.BadRequest("INVOICE_STATE_UNCHANGED", "The invoice does not allow this change.")
+)
+
+type InvoiceForm struct {
+	EditVersion string `json:"edit_version,omitempty"`
+	AutosaveKey string `json:"autosave_key,omitempty"`
+
+	Client                  *ClientAddress                   `json:"client,omitempty"`
+	Lines                   []models.DocumentLine            `json:"lines"`
+	IssuedOn                date.Date                        `json:"issued_on"`
+	ContactID               validation.Sometimes[*int64]     `json:"contact_id,omitzero"`
+	DocumentType            models.DocumentType              `json:"document_type,omitempty"`
+	Draft                   *bool                            `json:"draft,omitempty"`
+	Autosave                bool                             `json:"autosave,omitempty"`
+	NextStep                InvoiceNextStep                  `json:"next_step,omitempty"`
+	Number                  *string                          `json:"number,omitempty"`
+	NumberSeriesID          validation.Sometimes[*int64]     `json:"number_series_id,omitzero"`
+	PaymentReference        validation.Sometimes[*string]    `json:"payment_reference,omitzero"`
+	TaxableFulfillmentDue   validation.Sometimes[*date.Date] `json:"taxable_fulfillment_due,omitzero"`
+	Due                     *int                             `json:"due,omitempty"`
+	DueOn                   *date.Date                       `json:"due_on,omitempty"`
+	PaymentMethod           models.PaymentMethod             `json:"payment_method,omitempty"`
+	CustomPaymentMethod     validation.Sometimes[*string]    `json:"custom_payment_method,omitzero"`
+	HideBankAccount         *bool                            `json:"hide_bank_account,omitempty"`
+	Currency                string                           `json:"currency,omitempty"`
+	ExchangeRate            *numeric.Decimal                 `json:"exchange_rate,omitempty"`
+	Language                models.Language                  `json:"language,omitempty"`
+	BankAccountID           validation.Sometimes[*int64]     `json:"bank_account_id,omitzero"`
+	IbanVisibility          models.IbanVisibility            `json:"iban_visibility,omitempty"`
+	OrderNumber             validation.Sometimes[*string]    `json:"order_number,omitzero"`
+	Theme                   models.Theme                     `json:"theme,omitempty"`
+	ShowAlreadyPaidNote     *bool                            `json:"show_already_paid_note,omitempty"`
+	Fiscalization           *bool                            `json:"fiscalization,omitempty"`
+	Note                    validation.Sometimes[*string]    `json:"note,omitzero"`
+	FooterNote              validation.Sometimes[*string]    `json:"footer_note,omitzero"`
+	RoundTotal              *bool                            `json:"round_total,omitempty"`
+	VatPriceMode            models.VatPriceMode              `json:"vat_price_mode,omitempty"`
+	TransferredTaxLiability *bool                            `json:"transferred_tax_liability,omitempty"`
+	ReverseChargeCode       *string                          `json:"reverse_charge_code,omitempty"`
+	ProformaFollowup        models.ProformaFollowup          `json:"proforma_followup,omitempty"`
+	CustomID                validation.Sometimes[*string]    `json:"custom_id,omitzero"`
+	PrivateNote             validation.Sometimes[*string]    `json:"private_note,omitzero"`
+	ProformaID              *int64                           `json:"proforma_id,omitempty"`
+	TaxDocumentIDs          *[]int64                         `json:"tax_document_ids,omitempty"`
+	CorrectedInvoiceID      *int64                           `json:"corrected_invoice_id,omitempty"`
+	EstimateID              *int64                           `json:"estimate_id,omitempty"`
+	GeneratorID             *int64                           `json:"generator_id,omitempty"`
+	AttachmentIDs           *[]int64                         `json:"attachment_ids,omitempty"`
+	Tags                    *[]string                        `json:"tags,omitempty"`
+}
+
+type InvoiceNextStep string
+
+const (
+	NextNewInvoice InvoiceNextStep = "new_invoice"
+	NextPayment    InvoiceNextStep = "payment"
+	NextEmail      InvoiceNextStep = "email"
+)
+
+var InvoiceNextSteps = []InvoiceNextStep{NextNewInvoice, NextPayment, NextEmail}
+
+func (f *InvoiceForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.AutosaveKey, rule.UUIDVersion(4)),
+		rule.Field(&f.CustomID, rule.Max(255)),
+
+		rule.Field(&f.ReverseChargeCode, rule.Regex(`^[0-9][0-9A-Za-z]{0,2}$`)),
+		rule.Field(&f.NextStep, rule.In(InvoiceNextSteps...)),
+		rule.Field(&f.Lines, rule.Max(500)),
+		rule.Field(&f.IssuedOn, rule.Required),
+		rule.Field(&f.DocumentType, rule.In(models.DocumentTypes...)),
+		rule.Field(&f.Number, rule.Max(50)),
+		rule.Field(&f.PaymentReference, rule.Max(10), rule.Regex(`^\d*$`)),
+		rule.Field(&f.Due, rule.Min(0), rule.Max(365)),
+		rule.Field(&f.PaymentMethod, rule.In(models.PaymentMethods...)),
+		rule.Field(&f.Currency, rule.Func(ValidCurrency)),
+		rule.Field(&f.Language, rule.In(models.Languages...)),
+		rule.Field(&f.IbanVisibility, rule.In(models.IbanVisibilities...)),
+		rule.Field(&f.Theme, rule.In(models.Themes...)),
+		rule.Field(&f.VatPriceMode, rule.In(models.VatPriceModes...)),
+		rule.Field(&f.ProformaFollowup, rule.In(models.ProformaFollowups...)),
+		rule.Field(&f.OrderNumber, rule.Max(100)),
+		rule.Field(&f.TaxDocumentIDs, rule.Max(50)),
+		rule.Field(&f.AttachmentIDs, rule.Max(MaxAttachments)),
+		rule.Field(&f.Tags, rule.Max(MaxDocumentTags), rule.Each(rule.Max(TagNameMaxLength))),
+	)
+}
+
+type createdEvent struct {
+	name   models.EventName
+	detail *string
+}
+
+var invoiceCreated = createdEvent{name: models.EventInvoiceCreated}
+
+func StoreInvoice(ctx context.Context, accountID int64, form InvoiceForm) (int64, error) {
+	return storeInvoice(ctx, accountID, form, invoiceCreated)
+}
+
+func storeInvoice(ctx context.Context, accountID int64, form InvoiceForm, created createdEvent) (int64, error) {
+	if form.ProformaID != nil && form.DocumentType != "" && form.DocumentType != models.DocumentTypeInvoice {
+		return 0, errInvoiceRefused.On("proforma_id")
+	}
+	var id int64
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		var err error
+		id, err = insertInvoice(ctx, accountID, form, nil, created)
+		return err
+	})
+	return id, err
+}
+
+func UpdateInvoice(ctx context.Context, accountID, id int64, form InvoiceForm) error {
+	return updateInvoice(ctx, accountID, id, func(models.Invoice) (InvoiceForm, error) { return form, nil })
+}
+
+func updateInvoice(ctx context.Context, accountID, id int64, formOf func(models.Invoice) (InvoiceForm, error)) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		existing, err := db.SelectOne[models.Invoice](ctx, "select * from invoices where account_id = ? and id = ? for no key update", accountID, id)
+		if err != nil {
+			return notFound[models.Invoice](err)
+		}
+		if existing.SettledByID != nil {
+			return errSettled
+		}
+		if err := AssertInvoiceUnlocked(existing); err != nil {
+			return err
+		}
+		form, err := formOf(existing)
+		if err != nil {
+			return err
+		}
+		if form.Autosave && existing.Draft && form.AutosaveKey == existing.EditVersion.String() {
+			return nil
+		}
+		if err := checkEditVersion(form.EditVersion, existing.EditVersion); err != nil {
+			return err
+		}
+		if !existing.Draft && form.Draft != nil && *form.Draft {
+			return errInvoiceRefused.On("draft")
+		}
+		if form.Currency != "" && form.Currency != existing.Currency && existing.PaidAmount.Sign() != 0 {
+			return errInvoiceRefused.On("currency")
+		}
+		b, err := BuildInvoice(ctx, accountID, form, &existing)
+		if err != nil {
+			return err
+		}
+		if err := assertEetKeeps(ctx, existing, b); err != nil {
+			return err
+		}
+		changedPayable := existing.Payable.Cmp(b.Payable) != 0
+		existing.Payable = b.Payable
+		covered := existing.CoveredBy(existing.PaidAmount)
+		cancelled := existing.Status == models.InvoiceCancelled
+		if existing.Status == models.InvoicePaid && !covered {
+			b.values["status"], b.values["paid_on"] = existing.ReopenedStatus(), nil
+		} else if changedPayable && (existing.Unpaid() || cancelled || existing.Status == models.InvoicePaid) {
+			b.values["paid_on"] = nil
+			if !existing.PaidAmount.IsZero() && covered {
+				paidOn, err := paymentCompletionDate(ctx, invoicePaymentKind, id, b.Payable)
+				if err != nil {
+					return err
+				}
+				b.values["paid_on"] = paidOn
+				if !cancelled {
+					b.values["status"] = models.InvoicePaid
+				}
+			}
+		}
+		b.values["edit_version"] = nextEditVersion(form.Autosave, form.AutosaveKey)
+		if _, err = model.Query[models.Invoice]().WhereEq("id", id).Update(ctx, b.values); err != nil {
+			return fmt.Errorf("update invoice %d: %w", id, err)
+		}
+		if err := syncInvoiceStock(ctx, accountID, id); err != nil {
+			return err
+		}
+		if err := setAttachments(ctx, accountID, InvoiceFiles(id), form.AttachmentIDs); err != nil {
+			return err
+		}
+		if err := setTags(ctx, accountID, invoiceTags, id, form.Tags); err != nil {
+			return err
+		}
+		if err := recordEetSale(ctx, accountID, id); err != nil {
+			return err
+		}
+		if !b.Draft {
+			name := models.EventInvoiceUpdated
+			if existing.Draft {
+				name = models.EventInvoiceCreated
+			}
+			updated, err := Find[models.Invoice](ctx, accountID, id)
+			if err != nil {
+				return err
+			}
+			if err := invoiceEvent(ctx, updated, name, nil); err != nil {
+				return err
+			}
+		}
+		if existing.Draft && !b.Draft && b.EstimateID != nil {
+			if err := markEstimateInvoiced(ctx, accountID, *b.EstimateID, id); err != nil {
+				return err
+			}
+		}
+		if form.TaxDocumentIDs == nil && !existing.Draft {
+			return nil
+		}
+		return settleTaxDocuments(ctx, id)
+	})
+}
+
+func TrashInvoice(ctx context.Context, accountID, id int64) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		i, err := findForUpdate[models.Invoice](ctx, accountID, id)
+		if err != nil {
+			return err
+		}
+		if i.DeletedAt != nil {
+			return errInvoiceDeleted
+		}
+		if err := assertInvoiceAllows(ctx, i, func(a models.InvoiceActions) bool { return a.Delete }); err != nil {
+			return err
+		}
+		if err := assertNoFollowups(ctx, i); err != nil {
+			return err
+		}
+		if err := assertNotInEet(ctx, i.ID); err != nil {
+			return err
+		}
+		if i.SettledByID != nil {
+			return errSettled
+		}
+		if i.DocumentType == models.DocumentTypeTaxDocument && i.ProformaID != nil {
+			if _, err := model.Query[models.InvoicePayment]().WhereEq("invoice_id", *i.ProformaID).
+				WhereEq("tax_document_id", i.ID).Update(ctx, db.Values{"tax_document_id": nil}); err != nil {
+				return err
+			}
+		}
+		if err := moveToTrash[models.Invoice](ctx, i.ID); err != nil {
+			return err
+		}
+		if err := syncInvoiceStock(ctx, accountID, i.ID); err != nil {
+			return err
+		}
+		if _, err = model.Query[models.Invoice]().WhereEq("settled_by_id", i.ID).Update(ctx, db.Values{"settled_by_id": nil}); err != nil {
+			return err
+		}
+		return invoiceEvent(ctx, i, models.EventInvoiceDeleted, nil)
+	})
+}
+
+func RestoreInvoice(ctx context.Context, accountID, id int64) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		i, err := findTrashed(ctx, accountID, id)
+		if err != nil {
+			return err
+		}
+		if i.DocumentType == models.DocumentTypeCorrection {
+			original, err := correctionOriginal(ctx, accountID, i.CorrectedInvoiceID)
+			if err != nil {
+				return err
+			}
+			if original.Currency != i.Currency || ValueOr(original.ContactID, 0) != ValueOr(i.ContactID, 0) {
+				return errInvoiceRefused
+			}
+		}
+		if !i.CanRestore() {
+			return errInvoiceRefused
+		}
+		if !i.Draft {
+			if err := verifyUntaxedAdvance(ctx, i); err != nil {
+				return err
+			}
+		}
+		if err := restoreFromTrash[models.Invoice](ctx, i.ID); err != nil {
+			return err
+		}
+		if err := syncInvoiceStock(ctx, accountID, i.ID); err != nil {
+			return err
+		}
+		return invoiceEvent(ctx, i, models.EventInvoiceRestored, nil)
+	})
+}
+
+func DeleteInvoice(ctx context.Context, accountID, id int64) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		i, err := findTrashed(ctx, accountID, id)
+		if err != nil {
+			return err
+		}
+		return purge[models.Invoice](ctx, i.ID, InvoiceFiles(i.ID))
+	})
+}
+
+func DuplicateInvoice(ctx context.Context, accountID, id int64) (int64, error) {
+	src, err := Find[models.Invoice](ctx, accountID, id)
+	if err != nil {
+		return 0, err
+	}
+	draft := false
+	form := invoiceFormOf(src)
+	form.IssuedOn, form.Draft, form.NumberSeriesID = models.Today(ctx), &draft, sent(src.NumberSeriesID)
+	if src.ProformaFollowup != nil {
+		form.ProformaFollowup = *src.ProformaFollowup
+	}
+	tags, err := InvoiceTagsOf(ctx, src.ID)
+	if err != nil {
+		return 0, err
+	}
+	form.Tags = new(tagNames(tags[src.ID]))
+	return StoreInvoice(ctx, accountID, form)
+}
+
+func invoiceFormOf(src models.Invoice) InvoiceForm {
+	return InvoiceForm{
+		Lines: src.Lines.V, IssuedOn: src.IssuedOn, ContactID: sent(src.ContactID), DocumentType: src.DocumentType, Due: &src.Due,
+		PaymentMethod: src.PaymentMethod, CustomPaymentMethod: sent(src.CustomPaymentMethod), HideBankAccount: &src.HideBankAccount,
+		Currency: src.Currency, ExchangeRate: &src.ExchangeRate, Language: src.Language, BankAccountID: sent(src.BankAccountID),
+		IbanVisibility: src.IbanVisibility, OrderNumber: sent(src.OrderNumber), Theme: src.Theme,
+		ShowAlreadyPaidNote: &src.ShowAlreadyPaidNote, Note: sent(src.Note), FooterNote: sent(src.FooterNote),
+		RoundTotal: &src.RoundTotal, VatPriceMode: src.VatPriceMode, TransferredTaxLiability: &src.TransferredTaxLiability, ReverseChargeCode: src.ReverseChargeCode,
+	}
+}
+
+func LockInvoice(ctx context.Context, accountID, id int64) error {
+	return changeInvoice(ctx, accountID, id, models.EventInvoiceLocked, func(a models.InvoiceActions) bool { return a.Lock }, func(ctx context.Context, _ models.Invoice) (db.Values, error) {
+		return db.Values{"locked_at": date.Now(ctx)}, nil
+	})
+}
+
+func UnlockInvoice(ctx context.Context, accountID, id int64) error {
+	return changeInvoice(ctx, accountID, id, models.EventInvoiceUnlocked, func(a models.InvoiceActions) bool { return a.Unlock }, func(context.Context, models.Invoice) (db.Values, error) {
+		return db.Values{"locked_at": nil}, nil
+	})
+}
+
+func MarkInvoiceSent(ctx context.Context, accountID, id int64) error {
+	return changeInvoice(ctx, accountID, id, models.EventInvoiceSent, func(a models.InvoiceActions) bool { return a.Email }, func(ctx context.Context, i models.Invoice) (db.Values, error) {
+		values := db.Values{"sent_at": date.Now(ctx)}
+		if i.Status == models.InvoiceOpen {
+			values["status"] = models.InvoiceSent
+		}
+		return values, nil
+	})
+}
+
+func CancelInvoice(ctx context.Context, accountID, id int64) error {
+	return changeInvoice(ctx, accountID, id, models.EventInvoiceCancelled, func(a models.InvoiceActions) bool { return a.Cancel }, func(ctx context.Context, i models.Invoice) (db.Values, error) {
+		return db.Values{"status": models.InvoiceCancelled, "cancelled_at": date.Now(ctx)}, recordEetStorno(ctx, i)
+	})
+}
+
+func UncancelInvoice(ctx context.Context, accountID, id int64) error {
+	return changeInvoice(ctx, accountID, id, models.EventInvoiceUncancelled, func(a models.InvoiceActions) bool { return a.UndoCancel }, func(ctx context.Context, i models.Invoice) (db.Values, error) {
+		status := i.ReopenedStatus()
+		if i.PaidOn != nil {
+			status = models.InvoicePaid
+		}
+		return db.Values{"status": status, "cancelled_at": nil}, assertNotInEet(ctx, i.ID)
+	})
+}
+
+func MarkInvoiceUncollectible(ctx context.Context, accountID, id int64) error {
+	return changeInvoice(ctx, accountID, id, models.EventInvoiceUncollectible, func(a models.InvoiceActions) bool { return a.Uncollectible }, func(context.Context, models.Invoice) (db.Values, error) {
+		return db.Values{"status": models.InvoiceUncollectible}, nil
+	})
+}
+
+func MarkInvoiceCollectible(ctx context.Context, accountID, id int64) error {
+	return changeInvoice(ctx, accountID, id, models.EventInvoiceReopened, func(a models.InvoiceActions) bool { return a.UndoUncollectible }, func(_ context.Context, i models.Invoice) (db.Values, error) {
+		return db.Values{"status": i.ReopenedStatus(), "cancelled_at": nil}, nil
+	})
+}
+
+func changeInvoice(ctx context.Context, accountID, id int64, event models.EventName, allowed func(models.InvoiceActions) bool, change func(context.Context, models.Invoice) (db.Values, error)) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		i, err := findForUpdate[models.Invoice](ctx, accountID, id)
+		if err != nil {
+			return err
+		}
+		if i.DeletedAt != nil {
+			return errInvoiceDeleted
+		}
+		if err := assertInvoiceAllows(ctx, i, allowed); err != nil {
+			return err
+		}
+		values, err := change(ctx, i)
+		if err != nil {
+			return err
+		}
+		if _, err = model.Query[models.Invoice]().WhereEq("id", id).Update(ctx, values); err != nil {
+			return err
+		}
+		return invoiceEvent(ctx, i, event, nil)
+	})
+}
+
+func assertInvoiceAllows(ctx context.Context, i models.Invoice, allowed func(models.InvoiceActions) bool) error {
+	today := models.Today(ctx)
+	related, err := relatedInvoices(ctx, i, today)
+	if err != nil {
+		return err
+	}
+	return invoiceAllows(i, today, related, allowed)
+}
+
+func invoiceAllows(i models.Invoice, today date.Date, related []models.RelatedInvoice, allowed func(models.InvoiceActions) bool) error {
+	if allowed(i.Actions(today, related)) {
+		return nil
+	}
+	unlocked := i
+	unlocked.LockedAt = nil
+	switch {
+	case i.LockedAt != nil && allowed(unlocked.Actions(today, related)):
+		return errInvoiceLocked
+	case len(related) > 0 && allowed(i.Actions(today, nil)) && i.DocumentType == models.DocumentTypeProforma:
+		return errHasDocuments
+	case len(related) > 0 && allowed(i.Actions(today, nil)):
+		return errHasCorrection
+	}
+	return errInvoiceRefused
+}
+
+func insertInvoice(ctx context.Context, accountID int64, form InvoiceForm, set db.Values, created createdEvent) (int64, error) {
+	b, err := BuildInvoice(ctx, accountID, form, nil)
+	if err != nil {
+		return 0, err
+	}
+	now := date.Now(ctx)
+	b.values["account_id"], b.values["token"], b.values["status"] = accountID, invoiceToken(), models.InvoiceOpen
+	b.values["created_at"], b.values["updated_at"] = now, now
+	for k, v := range set {
+		b.values[k] = v
+	}
+	if form.Autosave && b.Draft {
+		if previous, err := startDraft(ctx, "invoices", accountID, form.AutosaveKey, b.values); err != nil || previous != 0 {
+			return previous, err
+		}
+	}
+	id, err := db.Table("invoices").InsertGetID(ctx, b.values)
+	if err != nil {
+		return 0, fmt.Errorf("insert invoice: %w", err)
+	}
+	if err := syncInvoiceStock(ctx, accountID, id); err != nil {
+		return 0, err
+	}
+	if err := setAttachments(ctx, accountID, InvoiceFiles(id), form.AttachmentIDs); err != nil {
+		return 0, err
+	}
+	if err := setTags(ctx, accountID, invoiceTags, id, form.Tags); err != nil {
+		return 0, err
+	}
+	if !b.Draft {
+		if err := createdInvoiceEvents(ctx, accountID, id, created); err != nil {
+			return 0, err
+		}
+	}
+	if !b.Draft && b.EstimateID != nil {
+		if err := markEstimateInvoiced(ctx, accountID, *b.EstimateID, id); err != nil {
+			return 0, err
+		}
+	}
+	if err := recordEetSale(ctx, accountID, id); err != nil {
+		return 0, err
+	}
+	return id, settleTaxDocuments(ctx, id)
+}
+
+func createdInvoiceEvents(ctx context.Context, accountID, id int64, created createdEvent) error {
+	i, err := Find[models.Invoice](ctx, accountID, id)
+	if err != nil {
+		return err
+	}
+	if err := invoiceEvent(ctx, i, created.name, created.detail); err != nil {
+		return err
+	}
+	for name, origin := range map[models.EventName]*int64{models.EventInvoiceCorrected: i.CorrectedInvoiceID, models.EventInvoiceIssuedFromProforma: i.ProformaID} {
+		if origin == nil {
+			continue
+		}
+		if err := LogEvent(ctx, accountID, name, EventRefs{InvoiceID: origin, ContactID: i.ContactID, Detail: i.Number}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func findTrashed(ctx context.Context, accountID, id int64) (models.Invoice, error) {
+	i, err := findForUpdate[models.Invoice](ctx, accountID, id)
+	if err != nil {
+		return models.Invoice{}, err
+	}
+	if i.DeletedAt == nil {
+		return models.Invoice{}, errNotTrashed
+	}
+	return i, nil
+}
+
+func AssertInvoiceUnlocked(i models.Invoice) error {
+	if i.DeletedAt != nil {
+		return errInvoiceDeleted
+	}
+	if i.LockedAt != nil {
+		return errInvoiceLocked
+	}
+	return nil
+}
+
+func assertNoFollowups(ctx context.Context, i models.Invoice) error {
+	if i.DocumentType != models.DocumentTypeProforma {
+		return nil
+	}
+	has, err := model.Query[models.Invoice]().WhereEq("proforma_id", i.ID).WhereNull("deleted_at").Exists(ctx)
+	return errIf(err, has, errHasDocuments)
+}
+
+func seriesTypeOf(t models.DocumentType) models.NumberSeriesType {
+	switch t {
+	case models.DocumentTypeProforma:
+		return models.SeriesProforma
+	case models.DocumentTypeTaxDocument:
+		return models.SeriesTaxDocument
+	}
+	return models.SeriesInvoice
+}
+
+func invoiceToken() string {
+	b := make([]byte, 8)
+	_, _ = rand.Read(b)
+	return base64.RawURLEncoding.EncodeToString(b)[:10]
+}
+
+func errIf(err error, cond bool, otherwise error) error {
+	if err != nil {
+		return err
+	}
+	if cond {
+		return otherwise
+	}
+	return nil
+}

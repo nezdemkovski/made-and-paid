@@ -1,0 +1,90 @@
+{
+  "title": "Exports",
+  "generation": {
+    "pending": "Preparing export…",
+    "failed": "Export failed. Try again."
+  },
+  "printHistory": "Print history",
+  "history": "Export history",
+  "historyHint": "Exports are automatically deleted after 90 days.",
+  "historyEmpty": "Nothing here yet",
+  "withoutReceipts": "Skipped (no attachments): {{count}}",
+  "locked": "locked",
+  "kind": {
+    "invoices": "Invoices",
+    "expenses": "Expenses",
+    "recurring": "Recurring invoices"
+  },
+  "form": {
+    "title": {
+      "invoices": "Export invoices",
+      "expenses": "Export expenses",
+      "recurring": "Export recurring invoices"
+    },
+    "selectedTiming": "The export includes any changes to the selected documents up to the start of processing.",
+    "filterTiming": "Documents are selected when processing starts. Date and overdue filters use the day you requested the export.",
+    "format": "Export to file",
+    "period": "Period",
+    "year": "Year",
+    "custom": "Custom date range",
+    "from": "From",
+    "to": "To",
+    "wholeYear": "Whole year",
+    "quarter": "Q{{n}}",
+    "dateColumn": "By date",
+    "client": "For clients",
+    "supplier": "For suppliers",
+    "chooseStatus": "Select at least one invoice status.",
+    "statuses": "Status",
+    "documentType": "Export",
+    "lock": "Lock exported documents",
+    "submit": "Export",
+    "submitLock": "Export and lock",
+    "selected_one": "{{count}} document selected",
+    "selected_other": "{{count}} documents selected"
+  },
+  "format": {
+    "pdf": "Print-ready PDF",
+    "zip": "Individual PDFs (ZIP)",
+    "zipAttachments": "ZIP (attachments only)",
+    "xlsx": "Excel",
+    "csv": "CSV",
+    "isdoc.zip": "ISDOC (ZIP)",
+    "ubl.zip": "Peppol UBL (ZIP)",
+    "xml": "XML"
+  },
+  "dateColumn": {
+    "issued": "Issue date",
+    "paid": "Payment date",
+    "taxable": "Taxable supply date"
+  },
+  "status": {
+    "open": "Issued",
+    "sent": "Sent",
+    "overdue": "Overdue",
+    "paid": "Paid",
+    "cancelled": "Cancelled",
+    "uncollectible": "Uncollectible"
+  },
+  "documentType": {
+    "all": "All",
+    "invoice": "Invoices",
+    "tax_document": "Tax documents",
+    "proforma": "Proformas"
+  },
+  "government": "Government",
+  "vat": {
+    "title": "VAT returns and statements",
+    "text": "VAT return, control statement and recapitulative statement"
+  },
+  "hub": {
+    "choose": "What would you like to export?",
+    "contacts": "Export contacts",
+    "recurringExpenses": "Export recurring expenses",
+    "inventory": "Export all stock",
+    "stocktake": "Stocktake",
+    "past": "Looking for <history>past exports</history>?"
+  },
+  "documents_one": "{{count}} document",
+  "documents_other": "{{count}} documents"
+}

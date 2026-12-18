@@ -1,0 +1,13 @@
+{{with $t := .VatTable}}<table class="vat">
+<tr><th>{{$t.VatRate}}</th><th class="num">{{$t.Base}}</th><th class="num">{{$t.Vat}}</th><th class="num">{{$t.Total}}</th>{{if $t.LocalColumns}}<th class="num">{{$t.BaseLocal}}</th><th class="num">{{$t.VatLocal}}</th>{{end}}</tr>
+{{range $t.Rows}}<tr><td>{{.Rate}}</td><td class="num">{{.Base}}</td><td class="num">{{.Vat}}</td><td class="num">{{.Total}}</td>{{if $t.LocalColumns}}<td class="num">{{.BaseLocal}}</td><td class="num">{{.VatLocal}}</td>{{end}}</tr>{{end}}
+</table>{{end}}
+{{with .Rounding}}<p class="kv small"><span class="k">{{$.RoundingLabel}}</span><span class="v">{{.}}</span></p>{{end}}
+{{with $a := .Advances}}<p class="kv small"><span class="k">{{$a.TotalLabel}}</span><span class="v">{{$a.Total}}</span></p>
+<p class="label adv">{{$a.Label}}</p>
+{{range $a.Items}}<p class="kv small"><span class="k">{{.Label}}</span><span class="v">{{.Value}}</span></p>{{end}}
+{{if $a.ShowVat}}<table class="vat">
+<tr><th>{{$a.VatRate}}</th><th class="num">{{$a.Base}}</th><th class="num">{{$a.Vat}}</th>{{with $.VatTable}}{{if .LocalColumns}}<th class="num">{{.BaseLocal}}</th><th class="num">{{.VatLocal}}</th>{{end}}{{end}}</tr>
+{{range $a.VatRows}}<tr><td>{{.Rate}}</td><td class="num">{{.Base}}</td><td class="num">{{.Vat}}</td>{{if and $.VatTable $.VatTable.LocalColumns}}<td class="num">{{.BaseLocal}}</td><td class="num">{{.VatLocal}}</td>{{end}}</tr>{{end}}
+</table>{{end}}
+<p class="kv"><span class="k">{{$a.PayableLabel}}</span><span></span></p>{{end}}

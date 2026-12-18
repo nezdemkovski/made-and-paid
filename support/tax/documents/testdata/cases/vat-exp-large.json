@@ -1,0 +1,70 @@
+{
+  "title": "Received invoice above 10 000 CZK (KH B.2)",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "standard",
+      "issue_date": "2024-10-09",
+      "currency": "CZK",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Asseco Central Europe, a.s.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "24680133"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Server",
+            "price": "20000"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "21%"
+            }
+          ]
+        },
+        {
+          "i": 0,
+          "quantity": "2",
+          "item": {
+            "name": "Montáž",
+            "price": "1234.565"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "21%"
+            }
+          ]
+        }
+      ],
+      "totals": null
+    },
+    "round_total": false,
+    "unit_names": [
+      "",
+      ""
+    ],
+    "exchange_rate": "1",
+    "validate": false
+  },
+  "expected": {
+    "payable": "27187.65",
+    "vat": [
+      {
+        "percent": 21,
+        "base": "22469.13",
+        "amount": "4718.52"
+      }
+    ]
+  }
+}

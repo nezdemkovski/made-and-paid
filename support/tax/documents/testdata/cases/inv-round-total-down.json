@@ -1,0 +1,74 @@
+{
+  "title": "Total rounding on, rounds down",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "standard",
+      "issue_date": "2025-03-03",
+      "currency": "CZK",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Parita neplátce s.r.o.",
+        "tax_id": {
+          "country": "CZ"
+        }
+      },
+      "customer": {
+        "name": "Asseco Central Europe, a.s.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "24680133"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "2.5",
+          "item": {
+            "name": "Práce",
+            "price": "123.456"
+          }
+        },
+        {
+          "i": 0,
+          "quantity": "0.333",
+          "item": {
+            "name": "Materiál",
+            "price": "99.99999"
+          }
+        },
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Dobropis",
+            "price": "-50.5"
+          }
+        }
+      ],
+      "totals": null
+    },
+    "round_total": true,
+    "unit_names": [
+      "h",
+      "ks",
+      ""
+    ],
+    "exchange_rate": "1",
+    "validate": false
+  },
+  "expected": {
+    "total": "291.44",
+    "rounding": "-0.44",
+    "payable": "291",
+    "total_local": "291",
+    "line_sums": [
+      "308.64",
+      "33.3",
+      "-50.5"
+    ]
+  }
+}

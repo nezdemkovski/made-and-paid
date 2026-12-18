@@ -1,0 +1,81 @@
+@layer components {
+  .studio-opening::before {
+    @apply pointer-events-none absolute inset-0;
+    content: "";
+    --rule: color-mix(in oklch, var(--foreground) 7%, transparent);
+    background-image:
+      linear-gradient(var(--rule) 1px, transparent 1px),
+      linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+    background-position: center;
+    background-size: clamp(24px, 2.2vw, 44px) clamp(24px, 2.2vw, 44px);
+    mask-image: radial-gradient(ellipse 52% 85% at 50% 50%, transparent 36%, black 97%);
+  }
+  html:not(.dark) .studio-opening {
+    background-color: color-mix(in oklch, var(--gold) 30%, var(--paper));
+  }
+  .studio-opening {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+  }
+  .studio-opening .home-hero {
+    margin-top: auto;
+    padding-top: min(2svh, 1rem);
+  }
+  .studio-opening .home-ribbon {
+    margin-top: clamp(0.65rem, 2svh, 1.5rem);
+    --ribbon-limit: 16svh;
+    --ribbon-ground: var(--color-peach);
+  }
+  @media (width >= 48rem) {
+    .studio-opening .home-wordmark {
+      width: min(76%, 101rem, 124svh);
+      margin-top: min(5.5vw, 8svh);
+    }
+    .studio-opening .home-intro {
+      max-width: 39em;
+      margin-block: clamp(0.85rem, 2.4svh, 1.5rem);
+    }
+    .studio-opening .home-hero {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+    }
+    .studio-opening .home-copy {
+      margin: max(1.3svh, 1rem) auto 1svh;
+    }
+  }
+  @media (48rem <= width < 68rem) {
+    .studio-opening .home-copy {
+      max-width: 50%;
+    }
+  }
+  @media (width < 48rem) {
+    .studio-opening .home-headline {
+      font-size: min(10vw, 3rem);
+    }
+    .studio-opening .home-intro {
+      margin-block: 1rem;
+    }
+
+    .studio-opening .home-wordmark {
+      margin-top: auto;
+    }
+    .studio-opening .home-hero {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      flex: 1;
+    }
+    .studio-opening .home-ribbon {
+      margin-top: auto;
+    }
+    .studio-opening .home-copy {
+      margin-bottom: auto;
+      margin-top: 1.25rem;
+      padding-bottom: 1.5rem;
+    }
+  }
+}

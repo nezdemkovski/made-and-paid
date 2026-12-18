@@ -1,0 +1,60 @@
+{
+  "title": "Exporty k DPH",
+  "prevYear": "Minulý rok",
+  "nextYear": "Příští rok",
+  "quarter": "{{quarter}}. čtvrtletí {{year}}",
+  "wholeQuarter": "Celé čtvrtletí",
+  "excludedExpenses": "Vynechané náklady bez DIČ dodavatele ({{count}})",
+  "files": {
+    "vatReturn": "DPH",
+    "controlStatement": "Kontrolní hlášení",
+    "recapitulative": "Souhrnné hlášení",
+    "oss": "OSS",
+    "overview": "Přehled v Excelu"
+  },
+  "filesLabel": "Soubory za období {{period}}",
+  "profile": {
+    "title": "Údaje pro podání",
+    "edit": "Upravit údaje pro podání",
+    "summary": "Finanční úřad {{office}}, pracoviště {{branch}}, CZ-NACE {{nace}}, {{type}}",
+    "missing": "Pro stažení XML doplňte v údajích pro podání kód finančního úřadu.",
+    "missingVat": "Pro stažení XML doplňte DIČ ve fakturačních údajích.",
+    "billing": "Fakturační údaje",
+    "type": "Typ subjektu",
+    "typeAuto": "Podle názvu firmy",
+    "natural_person": "Fyzická osoba",
+    "legal_person": "Právnická osoba",
+    "office": "Kód finančního úřadu",
+    "officeHint": "Tři číslice, např. 451 pro Finanční úřad pro hlavní město Prahu.",
+    "branch": "Kód územního pracoviště",
+    "branchHint": "Čtyři číslice, např. 2001.",
+    "nace": "Hlavní činnost (CZ-NACE)",
+    "naceHint": "Kód ekonomické činnosti, např. 620000.",
+    "rcCode": "Kód předmětu plnění v režimu přenesení daňové povinnosti",
+    "rcCodeHint": "Pro kontrolní hlášení (A.1, B.1), např. 4 pro stavební a montážní práce.",
+    "empty": "nevyplněno",
+    "saved": "Údaje pro podání uloženy"
+  },
+  "year": "Rok",
+  "howTitle": "Jak na exporty k DPH",
+  "howText": "Vyberte podání, třeba „Kontrolní hlášení“, a stáhněte si XML pro elektronické odeslání. V Excelu najdete doklady za vybrané období a jednotlivé řádky přiznání.",
+  "warningTitle": "Upozornění",
+  "warningText": "<strong>Před odesláním zkontrolujte úplnost údajů.</strong> Co v Made & Paid chybí, můžete doplnit přímo v elektronickém formuláři.",
+  "download": {
+    "vatReturn": "Stáhnout přiznání k DPH",
+    "controlStatement": "Stáhnout Kontrolní hlášení",
+    "recapitulative": "Stáhnout Souhrnné hlášení",
+    "overview": "Stáhnout přehled v Excelu pro účely DPH"
+  },
+  "noRecapitulative": "Za toto období nemáte žádné doklady pro souhrnné hlášení.",
+  "ossUnavailable": "Výkaz OSS zatím není k dispozici",
+  "ossCoverage": "Made & Paid zatím pro OSS neeviduje prodej zboží na dálku ani elektronické služby. Před podáním přiznání tyto prodeje zkontrolujte samostatně.",
+  "summary": {
+    "eu": "Fakturace do EU",
+    "euNoRecapitulative": "(bez položek pro souhrnné hlášení)",
+    "outputVat": "Daň na výstupu",
+    "deduction": "Odpočet daně",
+    "ownTax": "Vlastní daň",
+    "excess": "Nadměrný odpočet"
+  }
+}

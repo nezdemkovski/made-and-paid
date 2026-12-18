@@ -1,0 +1,47 @@
+{
+  "title": "Invoice with two tags, unpaid",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "standard",
+      "issue_date": "2025-09-01",
+      "currency": "CZK",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Parita neplátce s.r.o.",
+        "tax_id": {
+          "country": "CZ"
+        }
+      },
+      "customer": {
+        "name": "Fake CSV s.r.o.",
+        "tax_id": {
+          "country": "CZ"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Hosting",
+            "price": "800"
+          }
+        }
+      ],
+      "totals": null
+    },
+    "round_total": false,
+    "unit_names": [
+      ""
+    ],
+    "exchange_rate": "1",
+    "validate": false
+  },
+  "expected": {
+    "payable": "800"
+  }
+}

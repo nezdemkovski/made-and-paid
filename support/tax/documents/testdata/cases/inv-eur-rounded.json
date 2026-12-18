@@ -1,0 +1,74 @@
+{
+  "title": "EUR invoice, rate 24.415, total rounding on",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "standard",
+      "issue_date": "2025-04-07",
+      "currency": "EUR",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Parita neplátce s.r.o.",
+        "tax_id": {
+          "country": "CZ"
+        }
+      },
+      "customer": {
+        "name": "Asseco Central Europe, a.s.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "24680133"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "3",
+          "item": {
+            "name": "Vývoj",
+            "price": "33.333"
+          }
+        },
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Licence",
+            "price": "0.505"
+          }
+        },
+        {
+          "i": 0,
+          "quantity": "2",
+          "item": {
+            "name": "Podpora",
+            "price": "10.125"
+          }
+        }
+      ],
+      "totals": null
+    },
+    "round_total": true,
+    "unit_names": [
+      "h",
+      "",
+      ""
+    ],
+    "exchange_rate": "24.415",
+    "validate": false
+  },
+  "expected": {
+    "total": "120.76",
+    "rounding": "0.24",
+    "payable": "121",
+    "total_local": "2954.22",
+    "line_sums": [
+      "100",
+      "0.51",
+      "20.25"
+    ]
+  }
+}

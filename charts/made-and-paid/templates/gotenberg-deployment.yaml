@@ -1,0 +1,84 @@
+{{- if .Values.gotenberg.enabled }}
+{{- $g := .Values.gotenberg }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "made-and-paid.gotenbergName" . }}
+  labels:
+    {{- include "made-and-paid.labels" . | nindent 4 }}
+    app.kubernetes.io/component: pdf
+spec:
+  replicas: {{ $g.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "made-and-paid.gotenbergSelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "made-and-paid.labels" . | nindent 8 }}
+        app.kubernetes.io/component: pdf
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml $g.podSecurityContext | nindent 8 }}
+      containers:
+        - name: gotenberg
+          image: {{ printf "%s:%s" $g.image.repository $g.image.tag }}
+          imagePullPolicy: {{ $g.image.pullPolicy }}
+          args:
+            - gotenberg
+            - --api-enable-basic-auth
+            {{- toYaml $g.args | nindent 12 }}
+          env:
+            - name: GOTENBERG_API_BASIC_AUTH_USERNAME
+              value: {{ $g.username | quote }}
+            - name: GOTENBERG_API_BASIC_AUTH_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.envSecretName }}
+                  key: PDF_SERVICE_TOKEN
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          # /health stays open without basic auth
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml $g.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml $g.securityContext | nindent 12 }}
+          volumeMounts:
+            # Chromium's profile and the conversion scratch files
+            - name: tmp
+              mountPath: /tmp
+            - name: home
+              mountPath: /home/gotenberg
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: home
+          emptyDir: {}
+      {{- with $g.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $g.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $g.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

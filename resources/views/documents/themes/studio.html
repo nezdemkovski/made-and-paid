@@ -1,0 +1,61 @@
+{{template "documents.layout" .}}
+
+{{define "body"}}
+<header class="identity">
+{{template "documents.cover" .Cover}}
+<div class="heading">{{template "documents.logo" .}}<h1>{{.Title}}</h1><p>{{.Number}}</p></div>
+<svg class="print" viewBox="0 0 360 240" aria-hidden="true">
+<defs>
+<path id="petal" d="M0 60C0 27 27 0 60 0v60z"/>
+<g id="bloom">
+<ellipse cx="0" cy="0" rx="14" ry="56"/>
+<ellipse cx="0" cy="0" rx="14" ry="56" transform="rotate(30)"/>
+<ellipse cx="0" cy="0" rx="14" ry="56" transform="rotate(60)"/>
+</g>
+</defs>
+<path fill="#ffc65e" d="M0 0h120v120H0z"/>
+<g transform="translate(60 60)" fill="#ff613b"><use href="#bloom"/><use href="#bloom" transform="rotate(90)"/><circle r="13" fill="#22202c"/></g>
+<path fill="#fff2d8" d="M120 0h120v120H120z"/>
+<path fill="#201e2a" d="M120 120A120 120 0 0 1 240 0v24a96 96 0 0 0-96 96zm48 0a72 72 0 0 1 72-72v24a48 48 0 0 0-48 48zm48 0a24 24 0 0 1 24-24v24z"/>
+<path fill="#ff6942" d="M240 0h120v120H240z"/>
+<path fill="#ffc65e" d="M240 0h120v120A120 120 0 0 1 240 0"/>
+<circle cx="318" cy="42" r="28" fill="currentColor"/>
+<path fill="#c6b6ff" d="M0 120h120v120H0z"/>
+<path fill="#24202d" d="M0 240v-30h30v-30h30v-30h30v-30h30v120z"/>
+<path fill="#ff6942" d="M120 120h120v120H120z"/>
+<circle cx="180" cy="180" r="60" fill="currentColor"/>
+<path fill="#fff2d8" d="M120 180q60-10 60-60 2 50 60 60-58 5-60 60 0-55-60-60"/>
+<path fill="#201e2a" d="M240 120h120v120H240z"/>
+<g fill="#c6b6ff" transform="translate(240 120)">
+<use href="#petal"/><use href="#petal" x="60"/><use href="#petal" y="60"/><use href="#petal" x="60" y="60"/>
+</g>
+</svg>
+</header>
+{{template "documents.parties" .}}
+<div class="pair terms">
+<div>{{template "documents.fields" .Dates}}</div>
+<div>{{template "documents.fields" .Payment}}</div>
+</div>
+{{template "documents.settlement" .}}
+{{end}}
+
+{{define "css"}}
+{{template "documents.print" .}}
+.identity{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 calc(-1 * var(--edge)) 30px;background:var(--accent);color:{{.OnColor}};color:contrast-color(var(--accent))}
+.cover{position:absolute;inset:0;width:56%;height:100%;opacity:.13}
+.heading{position:relative;padding:26px 0 26px var(--edge);min-width:0}
+.logo{margin-bottom:13px;background:white;padding:5px 9px;border-radius:4px;max-height:48px}
+h1{font-size:{{if gt (len .Title) 11}}38{{else}}76{{end}}px;line-height:1.02;letter-spacing:-.045em}
+.heading p{margin-top:10px;font-size:22px;font-weight:400;letter-spacing:.035em}
+.print{width:44%;flex:none;color:var(--accent)}
+.parties .label{display:flex;align-items:center;gap:8px;color:var(--deep)}
+.parties .label:before{content:"";width:11px;height:11px;background:var(--accent);border-radius:50%}
+.parties>div+div .label:before{background:#ff6942;border-radius:0;transform:rotate(45deg);width:9px;height:9px}
+.party-name{font-size:19px}
+.terms{margin-top:20px;padding-top:14px;border-top:1px solid var(--ink)}
+.lines th{color:var(--deep);border-bottom:2px solid var(--accent)}
+.total{background:var(--wash);padding:14px 18px;border:0;border-radius:0 0 29px 0;font-weight:700}
+.total strong{color:var(--deep);font-size:30px}
+.footer{display:flex;gap:12px;align-items:center;border:none;padding-top:0}
+.footer:before{content:"";flex:none;width:40px;height:13px;background:linear-gradient(to right,var(--accent) 33%,#ff6942 33% 66%,#ffc65e 66%)}
+{{end}}

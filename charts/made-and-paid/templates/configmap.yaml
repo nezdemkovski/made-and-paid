@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "made-and-paid.configName" . }}
+  labels:
+    {{- include "made-and-paid.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app
+data:
+  APP_NAME: {{ .Values.config.appName | quote }}
+  APP_ENV: production
+  MCP_ENABLED: {{ .Values.mcp.enabled | quote }}
+  APP_DEBUG: "false"
+  APP_URL: {{ required "appUrl is required" .Values.appUrl | quote }}
+  ALLOW_SIGNUP: {{ .Values.allowSignup | quote }}
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  SERVER_HOST: 0.0.0.0
+  SERVER_PORT: {{ .Values.service.targetPort | quote }}
+  SERVER_SHUTDOWN_TIMEOUT: {{ .Values.web.shutdownTimeout | quote }}
+  SESSION_DRIVER: database
+  # Shared by every process: rate limits, the scheduler's overlap locks and OnOneRunner
+  CACHE_STORE: database
+  QUEUE_CONNECTION: database
+  INERTIA_SSR: "false"
+  {{- if .Values.reverb.enabled }}
+  BROADCAST_CONNECTION: reverb
+  REVERB_HOST: {{ required "reverb.host is required" .Values.reverb.host | quote }}
+  REVERB_PORT: "443"
+  REVERB_SCHEME: https
+  REVERB_SERVER_HOST: 0.0.0.0
+  REVERB_SERVER_PORT: {{ .Values.reverb.port | quote }}
+  {{- end }}
+  MAIL_MAILER: smtp
+  MAIL_FROM_ADDRESS: {{ required "config.mailFromAddress is required" .Values.config.mailFromAddress | quote }}
+  MAIL_FROM_NAME: {{ .Values.config.mailFromName | quote }}
+  FILESYSTEM_DISK: {{ .Values.storage.driver | quote }}
+  {{- if eq .Values.storage.driver "s3" }}
+  AWS_ENDPOINT: {{ include "made-and-paid.s3Endpoint" . | quote }}
+  AWS_DEFAULT_REGION: {{ .Values.storage.s3.region | quote }}
+  AWS_BUCKET: {{ .Values.storage.s3.bucket | quote }}
+  AWS_USE_PATH_STYLE_ENDPOINT: {{ .Values.storage.s3.usePathStyleEndpoint | quote }}
+  {{- end }}
+  {{- if .Values.gotenberg.enabled }}
+  PDF_SERVICE_URL: {{ printf "http://%s:%v" (include "made-and-paid.gotenbergName" .) .Values.gotenberg.service.port | quote }}
+  PDF_SERVICE_USER: {{ .Values.gotenberg.username | quote }}
+  {{- end }}
+  {{- range $key, $value := .Values.config.extra }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}

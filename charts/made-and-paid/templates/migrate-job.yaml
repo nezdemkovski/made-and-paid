@@ -1,0 +1,73 @@
+{{- if .Values.migrations.enabled }}
+{{- $process := dict "root" . "process" "migrate" }}
+# Runs before the release's other resources exist, so it reads only the env secret and the
+# namespace's default service account
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "made-and-paid.processName" $process }}
+  labels:
+    {{- include "made-and-paid.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app
+    made-and-paid/process: migrate
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: {{ .Values.migrations.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.migrations.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        {{- include "made-and-paid.labels" . | nindent 8 }}
+        app.kubernetes.io/component: app
+        made-and-paid/process: migrate
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      restartPolicy: Never
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: migrate
+          image: {{ include "made-and-paid.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["migrate", "--force"]
+          envFrom:
+            - secretRef:
+                name: {{ .Values.envSecretName }}
+          env:
+            - name: MCP_ENABLED
+              value: "false"
+            - name: APP_URL
+              value: {{ required "appUrl is required" .Values.appUrl | quote }}
+          resources:
+            {{- toYaml .Values.migrations.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

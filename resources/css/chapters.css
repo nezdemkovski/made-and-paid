@@ -1,0 +1,221 @@
+@layer components {
+  .country-spread {
+    @apply grid items-center content-center gap-10 lg:gap-16;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-description {
+    @apply mt-5 text-pretty leading-normal;
+    font-size: var(--home-copy);
+    max-width: 46ch;
+  }
+  .country-currencies {
+    @apply mt-7 flex flex-wrap gap-2.5;
+  }
+  .country-currencies li {
+    @apply rounded-full border-2 border-paper px-3.5 py-1.5 font-heading font-extrabold;
+  }
+  .country-currencies li:first-child {
+    @apply bg-paper text-ink;
+  }
+  .country-card {
+    @apply relative rounded-3xl bg-paper p-6 text-ink lg:p-9;
+    --flag-red: oklch(55% 0.21 27);
+    --flag-blue: oklch(40% 0.12 255);
+    rotate: -2deg;
+    box-shadow: 0.5rem 0.5rem 0 var(--color-gold);
+  }
+  .country-flag {
+    @apply absolute w-36 lg:w-48;
+    right: 4%;
+    bottom: calc(100% - 5.5rem);
+    rotate: 7deg;
+  }
+  .country-first {
+    @apply w-fit rounded-full bg-gold px-3.5 py-1.5 text-sm font-bold;
+    max-width: calc(100% - 9rem);
+  }
+  .country-card h3 {
+    @apply mt-4 font-heading font-extrabold tracking-tight;
+    font-size: var(--home-subtitle);
+    line-height: 1.05;
+  }
+  .country-card dl {
+    @apply mt-6 grid gap-5 border-t-2 border-dashed border-ink pt-6;
+  }
+  .country-card dl > div {
+    @apply relative pl-12;
+  }
+  .country-card dt {
+    @apply text-section font-bold;
+  }
+  .country-card dt svg {
+    @apply absolute top-0 left-0 size-8;
+  }
+  .country-card dd {
+    @apply mt-1 text-pretty;
+  }
+  @media (width < 48rem) {
+    .country-spread {
+      @apply grid-cols-1;
+    }
+    .country-card {
+      @apply mt-16;
+      rotate: none;
+    }
+  }
+  .hosting-spread {
+    @apply grid items-start gap-7 md:gap-16;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    padding-block: var(--home-section-space);
+  }
+  .hosting-spread .home-title {
+    max-width: 9em;
+  }
+  .end-cat span {
+    @apply absolute font-heading font-extrabold select-none;
+    line-height: 1;
+    color: var(--ink);
+    font-size: 10cqw;
+    top: 6%;
+    right: 13%;
+    rotate: 17deg;
+  }
+
+  .home-question {
+    @apply border-b border-current;
+  }
+  .home-question summary {
+    @apply flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-heading text-xl leading-tight font-bold tracking-tight sm:py-6 sm:text-2xl;
+  }
+  .home-question summary::-webkit-details-marker {
+    display: none;
+  }
+  .home-question summary span {
+    @apply grid place-items-center size-9 shrink-0 rounded-full bg-paper border-2 border-ink text-ink;
+  }
+  .home-question[open] summary span {
+    @apply bg-vermilion;
+  }
+  .home-question[open] summary svg {
+    @apply rotate-45;
+  }
+  .home-question:not([open]) summary:hover span {
+    @apply bg-gold;
+  }
+  .home-end {
+    @apply bg-lilac text-ink border-t-2 border-ink;
+    padding-top: var(--home-section-space);
+  }
+  .home-end .home-wrap {
+    @apply relative;
+  }
+  .end-copy {
+    @apply relative z-10;
+    max-width: 58%;
+  }
+  .end-copy .home-title {
+    font-size: var(--home-closing);
+  }
+  .end-signature {
+    @apply relative;
+    margin-top: 1.5rem;
+  }
+  .end-cat {
+    @apply absolute;
+    container-type: inline-size;
+    width: 32%;
+    right: 1%;
+    bottom: 76%;
+  }
+  .end-cat img {
+    @apply w-full h-auto;
+    transform-origin: center 85%;
+  }
+  .end-cat span:nth-of-type(2) {
+    top: -11%;
+    right: 5%;
+    font-size: 13cqw;
+    rotate: -10deg;
+  }
+  .end-cat span:last-child {
+    top: -35%;
+    right: 0;
+    font-size: 16cqw;
+  }
+
+  @media (width < 48rem) {
+    .hosting-spread {
+      @apply grid-cols-1;
+    }
+    .end-copy {
+      @apply max-w-full text-center;
+    }
+    .end-signature {
+      margin-top: 42%;
+    }
+    .end-cat {
+      width: 46%;
+      right: 3%;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    .home[data-moving="true"] :is(.country-card, .end-cat) {
+      animation: home-arrival linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
+    }
+  }
+  @keyframes home-arrival {
+    from {
+      translate: 0 2.75rem;
+      scale: 0.94;
+    }
+  }
+  .home[data-moving="true"] {
+    .home-question summary svg {
+      transition:
+        translate 0.3s ease,
+        rotate 0.3s ease,
+        transform 0.3s ease;
+    }
+    .end-cat img {
+      animation: doze 3.2s ease-in-out infinite;
+    }
+    .end-cat span {
+      animation: snore 3.2s ease-in-out infinite;
+    }
+    .end-cat span:nth-of-type(2) {
+      animation-delay: 0.36s;
+    }
+    .end-cat span:last-child {
+      animation-delay: 0.72s;
+    }
+    .home-question[open] p {
+      animation: answer-in 0.26s ease-out;
+    }
+  }
+  @keyframes doze {
+    50% {
+      scale: 1.02 1.052;
+    }
+  }
+  @keyframes snore {
+    0%,
+    85%,
+    100% {
+      opacity: 0;
+      translate: 0 12%;
+    }
+    45% {
+      opacity: 1;
+      translate: 0 -21%;
+    }
+  }
+  @keyframes answer-in {
+    from {
+      opacity: 0;
+      translate: 0 -0.4rem;
+    }
+  }
+}

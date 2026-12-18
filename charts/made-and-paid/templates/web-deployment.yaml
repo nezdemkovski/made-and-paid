@@ -1,0 +1,99 @@
+{{- $process := dict "root" . "process" "web" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "made-and-paid.processName" $process }}
+  labels:
+    {{- include "made-and-paid.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app
+    made-and-paid/process: web
+spec:
+  replicas: {{ .Values.web.replicaCount }}
+  {{- if include "made-and-paid.localFiles" . }}
+  # A ReadWriteOnce volume: the old pod lets go of it before the new one mounts it
+  strategy:
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "made-and-paid.processSelectorLabels" $process | nindent 6 }}
+  template:
+    metadata:
+      {{- include "made-and-paid.processPodMetadata" $process | nindent 6 }}
+    spec:
+      {{- include "made-and-paid.appPodSettings" $process | trim | nindent 6 }}
+      terminationGracePeriodSeconds: {{ add .Values.web.shutdownTimeout 10 }}
+      {{- if and (eq .Values.storage.driver "s3") .Values.storage.s3.createBucket }}
+      initContainers:
+        # Waits for the object store and creates the bucket if it is missing
+        - name: create-bucket
+          image: {{ printf "%s:%s" .Values.storage.s3.initImage.repository .Values.storage.s3.initImage.tag }}
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-ec"]
+          args:
+            - |
+              attempts=0
+              until aws s3api head-bucket --bucket "$S3_BUCKET"; do
+                aws s3 mb "s3://$S3_BUCKET" && exit 0
+                attempts=$((attempts + 1))
+                if [ "$attempts" -ge 10 ]; then
+                  echo "Cannot access or create bucket $S3_BUCKET at $AWS_ENDPOINT_URL" >&2
+                  exit 1
+                fi
+                sleep 3
+              done
+          env:
+            - name: AWS_ENDPOINT_URL
+              value: {{ include "made-and-paid.s3Endpoint" . | quote }}
+            - name: AWS_DEFAULT_REGION
+              value: {{ .Values.storage.s3.region | quote }}
+            - name: S3_BUCKET
+              value: {{ .Values.storage.s3.bucket | quote }}
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.envSecretName }}
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.envSecretName }}
+                  key: AWS_SECRET_ACCESS_KEY
+            # The AWS CLI writes its cache under $HOME
+            - name: HOME
+              value: /tmp
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      {{- end }}
+      containers:
+        - name: web
+          image: {{ include "made-and-paid.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- include "made-and-paid.appEnv" . | nindent 10 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.probes.liveness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.probes.readiness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+          resources:
+            {{- toYaml .Values.web.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            {{- include "made-and-paid.appVolumeMounts" . | nindent 12 }}
+      volumes:
+        {{- include "made-and-paid.appVolumes" . | nindent 8 }}

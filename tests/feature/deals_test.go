@@ -1,0 +1,414 @@
+package feature_test
+
+import (
+	"net/http"
+	"slices"
+	"testing"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/factory"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/numeric"
+	"go.laravel.com/validation"
+
+	"app/actions"
+	"app/database/factories"
+	"app/models"
+)
+
+type dealStep struct {
+	ID           int64   `json:"id"`
+	Name         string  `json:"name"`
+	AssigneeID   *int64  `json:"assignee_id"`
+	AssigneeName *string `json:"assignee_name"`
+	CompletedOn  *string `json:"completed_on"`
+	Overdue      bool    `json:"overdue"`
+	DueToday     bool    `json:"due_today"`
+}
+
+type dealHistory struct {
+	ID   int64   `json:"id"`
+	Type string  `json:"type"`
+	Kind *string `json:"kind"`
+	Text *string `json:"text"`
+}
+
+type dealView struct {
+	ID          int64         `json:"id"`
+	Name        string        `json:"name"`
+	DealFlowID  int64         `json:"deal_flow_id"`
+	DealStageID int64         `json:"deal_stage_id"`
+	StageName   string        `json:"stage_name"`
+	Status      string        `json:"status"`
+	ClosedOn    *string       `json:"closed_on"`
+	Amount      *string       `json:"amount"`
+	AmountLocal *string       `json:"amount_local"`
+	Currency    string        `json:"currency"`
+	Rate        string        `json:"exchange_rate"`
+	OwnerName   *string       `json:"owner_name"`
+	NextStep    *dealStep     `json:"next_step"`
+	NextSteps   []dealStep    `json:"next_steps"`
+	History     []dealHistory `json:"history"`
+	Assignees   []struct {
+		ID int64 `json:"id"`
+	} `json:"assignees"`
+	Flow struct {
+		Stages []struct {
+			ID    int64  `json:"id"`
+			Name  string `json:"name"`
+			InUse bool   `json:"in_use"`
+		} `json:"stages"`
+	} `json:"flow"`
+}
+
+func dealContact(client *laraveltest.Client, account models.Account, name string) models.Contact {
+	return client.Create(factories.Contact.For(&account).State(func(_ *factory.Faker, c *models.Contact) { c.Name = name }))
+}
+
+func newDealFlow(t *testing.T, client *laraveltest.Client, name string, stages ...string) int64 {
+	t.Helper()
+	if len(stages) == 0 {
+		stages = []string{"Oslovení", "Nabídka poslána", "Vyjednávání", "Finalizace"}
+	}
+	list := []any{}
+	for _, s := range stages {
+		list = append(list, map[string]any{"name": s})
+	}
+	submit(t, client, http.MethodPost, "/settings/deal-flows", map[string]any{"name": name, "stages": list}).AssertOK().AssertFlash("toast.code", "DEAL_FLOW_CREATED")
+	flows := client.Get("/settings/deal-flows").AssertOK().Prop[[]struct {
+		ID   int64  `json:"id"`
+		Name string `json:"name"`
+	}]("flows")
+	return flows[len(flows)-1].ID
+}
+
+func openDeal(t *testing.T, client *laraveltest.Client, fields map[string]any) dealView {
+	t.Helper()
+	return submit(t, client, http.MethodPost, "/deals", fields).AssertInertia("Deals/Show").AssertFlash("toast.code", "DEAL_CREATED").Prop[dealView]("deal")
+}
+
+func dealOf(client *laraveltest.Client, id int64) dealView {
+	return client.Get("/deals/" + itoa(id)).AssertOK().AssertInertia("Deals/Show").Prop[dealView]("deal")
+}
+
+func strangerWithAccount(client *laraveltest.Client) (*laraveltest.Client, models.Account) {
+	user := client.Create(factories.User)
+	account := memberOf(client, user, models.RoleOwner, "Cizí firma")
+	return client.ActingAs(&user), account
+}
+
+func kinds(h []dealHistory) []string {
+	out := []string{}
+	for _, item := range h {
+		if item.Kind != nil {
+			out = append(out, *item.Kind+":"+str(item.Text))
+		} else {
+			out = append(out, "note:"+str(item.Text))
+		}
+	}
+	return out
+}
+
+func TestADealTypeStartsWithTheDefaultStagesAndKeepsStagesThatDealsAreIn(t *testing.T) {
+	client, account := ownerClient(t)
+
+	client.Get("/deals/create").AssertRedirect("/settings/deal-flows/create")
+	client.Get("/settings/deal-flows/create").AssertOK().AssertInertia("DealFlows/Create").
+		AssertProp("values.number", 1).AssertPropMissing("values.stages")
+	submit(t, client.From("/settings/deal-flows/create"), http.MethodPost, "/settings/deal-flows", map[string]any{"name": "Typ 1", "stages": []any{}}).AssertInvalid("stages")
+	submit(t, client.From("/settings/deal-flows/create"), http.MethodPost, "/settings/deal-flows", map[string]any{"name": "Typ 1", "stages": []any{map[string]any{"name": ""}}}).
+		AssertInvalid("stages.0.name")
+	submit(t, client, http.MethodPost, "/settings/deal-flows", map[string]any{"name": "Typ 1", "stages": []any{map[string]any{"name": "A"}}}).AssertInertia("Deals/Create")
+	submit(t, client, http.MethodPost, "/settings/deal-flows", map[string]any{"name": "Typ 2", "stages": []any{map[string]any{"name": "A"}}}).AssertInertia("DealFlows/Index")
+	for _, f := range client.Get("/settings/deal-flows").Prop[[]struct {
+		ID int64 `json:"id"`
+	}]("flows") {
+		submit(t, client, http.MethodDelete, "/settings/deal-flows/"+itoa(f.ID), nil).AssertOK()
+	}
+	flowID := newDealFlow(t, client, "Typ 1")
+	client.Get("/settings/deal-flows/create").AssertOK().AssertProp("values.number", 2)
+
+	buyer := dealContact(client, account, "Asseco")
+	deal := openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": "Nový web", "deal_flow_id": flowID})
+	client.Get("/settings/deal-flows/"+itoa(flowID)+"/edit").AssertOK().AssertInertia("DealFlows/Edit").
+		AssertProp("flow.deal_count", 1).AssertProp("flow.stages.0.in_use", true).AssertProp("flow.stages.1.in_use", false)
+	stages := deal.Flow.Stages
+	path := "/settings/deal-flows/" + itoa(flowID)
+
+	assertFlashedError(submit(t, client.From(path+"/edit"), http.MethodPut, path, map[string]any{"name": "Typ 1", "stages": []any{map[string]any{"id": stages[1].ID, "name": "Jen druhý"}}}),
+		"DEAL_STAGE_IN_USE")
+	submit(t, client, http.MethodPut, path, map[string]any{"name": "Prodej", "stages": []any{
+		map[string]any{"id": stages[0].ID, "name": "První kontakt"}, map[string]any{"name": "Schůzka"}, map[string]any{"id": stages[2].ID, "name": "Vyjednávání"},
+	}}).AssertInertia("DealFlows/Index").AssertProp("flows.0.name", "Prodej")
+	flow := dealOf(client, deal.ID).Flow
+	if len(flow.Stages) != 3 || flow.Stages[0].ID != stages[0].ID || flow.Stages[0].Name != "První kontakt" || flow.Stages[1].Name != "Schůzka" ||
+		flow.Stages[2].ID != stages[2].ID {
+		t.Fatalf("stages: %+v", flow.Stages)
+	}
+
+	assertFlashedError(submit(t, client.From(path+"/edit"), http.MethodDelete, path, nil), "DEAL_FLOW_IN_USE")
+	empty := newDealFlow(t, client, "Prázdný", "Jediný")
+	submit(t, client, http.MethodDelete, "/settings/deal-flows/"+itoa(empty), nil).AssertInertia("DealFlows/Index").AssertPropCount("flows", 1)
+}
+
+func TestADealStartsInTheFirstStageAndIsValuedInTheLocalCurrency(t *testing.T) {
+	client, account := ownerClient(t)
+	client.TravelTo(day(t, "2026-11-05"))
+	buyer := dealContact(client, account, "Asseco")
+	flowID := newDealFlow(t, client, "Typ 1")
+
+	client.Get("/deals/create?contact_id="+itoa(buyer.ID)).AssertOK().AssertInertia("Deals/Create").
+		AssertProp("contacts.0.name", "Asseco").
+		AssertProp("values.contact_id", buyer.ID).AssertProp("values.deal_flow_id", flowID).AssertProp("values.currency", "CZK").
+		AssertProp("values.start_date", "2026-11-05").AssertProp("flows.0.id", flowID)
+	submit(t, client.From("/deals/create"), http.MethodPost, "/deals", map[string]any{"deal_flow_id": flowID}).AssertInvalid("contact_id", "name")
+
+	czk := openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": "Nový web", "deal_flow_id": flowID, "amount": "50000", "exchange_rate": "3", "note": "Volal pan Novák"})
+	if czk.StageName != "Oslovení" || czk.Status != "open" || str(czk.AmountLocal) != "50000.00" || czk.Rate != "1.000000" || str(czk.OwnerName) == "<nil>" {
+		t.Fatalf("deal: %+v", czk)
+	}
+	if got := kinds(czk.History); len(got) != 2 || !slices.Contains(got, "note:Volal pan Novák") || !slices.Contains(got, "stage_changed:Oslovení") {
+		t.Fatalf("history: %v", got)
+	}
+	eur := openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": "Export", "deal_flow_id": flowID, "amount": "1000", "currency": "eur", "exchange_rate": "25.125"})
+	if eur.Currency != "EUR" || str(eur.AmountLocal) != "25125.00" {
+		t.Fatalf("eur deal: %+v", eur)
+	}
+	client.Get("/deals/create?from="+itoa(eur.ID)).AssertOK().AssertProp("values.name", "Export").AssertProp("values.currency", "EUR").AssertProp("values.amount", "1000.00")
+
+	client.Get("/deal-board").AssertOK().AssertInertia("Deals/Board").
+		AssertProp("board.flow_id", flowID).AssertProp("board.columns.0.name", "Oslovení").
+		AssertProp("board.columns.0.total", "75125.00").AssertProp("board.columns.1.total", "0.00").
+		AssertProp("board.columns.0.deals.0.name", "Export")
+	client.Get("/deals").AssertOK().AssertInertia("Deals/Index").AssertProp("status", "open").AssertProp("deals.1.name", "Nový web")
+	client.Get("/deals?contact_id="+itoa(buyer.ID)).AssertOK().AssertProp("deals.0.contact_name", "Asseco")
+
+	other, otherAccount := strangerWithAccount(client)
+	submit(t, other.From("/deals/create"), http.MethodPost, "/deals", map[string]any{"contact_id": buyer.ID, "name": "x", "deal_flow_id": newDealFlow(t, other, "Cizí")}).
+		AssertInvalid("contact_id")
+	other.Get("/deals/create").AssertOK().AssertProp("contacts", []any{})
+	submit(t, other, http.MethodPost, "/deals", map[string]any{"contact_id": dealContact(client, otherAccount, "Další").ID, "name": "x", "deal_flow_id": flowID}).AssertNotFound()
+}
+
+func TestADealMovesThroughStagesClosesAndReopens(t *testing.T) {
+	client, account := ownerClient(t)
+	client.TravelTo(day(t, "2026-11-05"))
+	buyer := dealContact(client, account, "Asseco")
+	flowID := newDealFlow(t, client, "Typ 1")
+	other := newDealFlow(t, client, "Jiný", "A", "B")
+	deal := openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": "Nový web", "deal_flow_id": flowID})
+	path := "/deals/" + itoa(deal.ID)
+	stages := deal.Flow.Stages
+
+	submit(t, client.From("/deal-board"), http.MethodPut, path+"/stage", map[string]any{"deal_stage_id": stages[2].ID}).AssertInertia("Deals/Board")
+	submit(t, client.From(path), http.MethodPut, path+"/stage", map[string]any{"deal_stage_id": stages[2].ID}).AssertInertia("Deals/Show").AssertProp("deal.stage_name", "Vyjednávání")
+	submit(t, client, http.MethodPut, path+"/stage", map[string]any{"deal_stage_id": stages[2].ID}).AssertOK()
+	otherStage := client.Get("/settings/deal-flows/" + itoa(other) + "/edit").Prop[int64]("flow.stages.0.id")
+	submit(t, client.From(path), http.MethodPut, path+"/stage", map[string]any{"deal_stage_id": otherStage}).AssertInvalid("deal_stage_id")
+
+	won := submit(t, client, http.MethodPost, path+"/closure", map[string]any{"status": "won"}).
+		AssertProp("deal.actions", map[string]any{"new_estimate": false, "close": false, "reopen": true, "edit": false}).Prop[dealView]("deal")
+	if won.Status != "won" || str(won.ClosedOn) != "2026-11-05" || won.StageName != "Vyjednávání" {
+		t.Fatalf("won: %+v", won)
+	}
+	if got := kinds(won.History); len(got) != 3 || got[0] != "won:<nil>" || got[1] != "stage_changed:Vyjednávání" || got[2] != "stage_changed:Oslovení" {
+		t.Fatalf("history: %v", got)
+	}
+	assertFlashedError(submit(t, client.From(path), http.MethodPost, path+"/closure", map[string]any{"status": "lost"}), "DEAL_CLOSED")
+	submit(t, client.From(path), http.MethodPost, path+"/closure", map[string]any{"status": "open"}).AssertInvalid("status")
+	client.Get("/deal-board").AssertOK().AssertProp("board.columns.2.deals", []any{})
+	client.Get("/deals?status=won").AssertOK().AssertProp("deals.0.id", deal.ID)
+
+	reopened := submit(t, client, http.MethodDelete, path+"/closure", nil).Prop[dealView]("deal")
+	if reopened.Status != "open" || reopened.ClosedOn != nil || kinds(reopened.History)[0] != "reopened:<nil>" {
+		t.Fatalf("reopened: %+v", reopened)
+	}
+
+	changed := submit(t, client, http.MethodPatch, path, map[string]any{"name": "Web a e-shop", "deal_flow_id": other}).Prop[dealView]("deal")
+	if changed.Name != "Web a e-shop" || changed.DealFlowID != other || changed.StageName != "A" || kinds(changed.History)[0] != "stage_changed:A" {
+		t.Fatalf("changed: %+v", changed)
+	}
+	client.Get(path+"/edit").AssertOK().AssertInertia("Deals/Edit").AssertProp("deal.name", "Web a e-shop").AssertProp("contacts.0.name", "Asseco")
+	submit(t, client, http.MethodPatch, path, map[string]any{"currency": "EUR", "exchange_rate": "25", "amount": "10"}).AssertProp("deal.amount_local", "250.00")
+	submit(t, client, http.MethodPatch, path, map[string]any{"currency": "CZK"}).AssertProp("deal.exchange_rate", "1.000000").AssertProp("deal.name", "Web a e-shop")
+	submit(t, client.From(path+"/edit"), http.MethodPatch, path, map[string]any{"name": nil}).AssertInvalid("name")
+}
+
+func TestADealHasOneNextStepAtATimeAndAHistoryOfNotes(t *testing.T) {
+	client, account := ownerClient(t)
+	client.TravelTo(day(t, "2026-11-05"))
+	buyer := dealContact(client, account, "Asseco")
+	flowID := newDealFlow(t, client, "Typ 1")
+	deal := openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": "Nový web", "deal_flow_id": flowID})
+	path := "/deals/" + itoa(deal.ID)
+	colleague := client.Create(factories.User.State(func(_ *factory.Faker, u *models.User) { u.Name = "Adam Abel" }))
+	client.Create(factories.Invitation.For(&account).State(factories.Member(colleague, models.RoleWrite)))
+	outsider := client.Create(factories.User)
+
+	assignees := dealOf(client, deal.ID).Assignees
+	if len(assignees) != 2 || assignees[1].ID != colleague.ID {
+		t.Fatalf("the owner first, then the members: %+v", assignees)
+	}
+	first := submit(t, client, http.MethodPost, path+"/next-steps", map[string]any{"name": "Poslat nabídku", "due_on": "2026-11-04"}).Prop[dealView]("deal")
+	if first.NextStep == nil || first.NextStep.Name != "Poslat nabídku" || !first.NextStep.Overdue || str(first.NextStep.AssigneeName) == "<nil>" {
+		t.Fatalf("first step: %+v", first.NextStep)
+	}
+	assertFlashedError(submit(t, client.From(path), http.MethodPost, path+"/next-steps", map[string]any{"name": "Druhý", "due_on": "2026-11-06"}), "DEAL_STEP_ACTIVE")
+	step := path + "/next-steps/" + itoa(first.NextStep.ID)
+	submit(t, client.From(path), http.MethodPut, step, map[string]any{"name": "Poslat nabídku", "due_on": "2026-11-05", "assignee_id": outsider.ID}).AssertInvalid("assignee_id")
+	moved := submit(t, client, http.MethodPut, step, map[string]any{"name": "Zavolat", "due_on": "2026-11-05", "assignee_id": colleague.ID}).Prop[dealView]("deal")
+	if moved.NextStep.Name != "Zavolat" || !moved.NextStep.DueToday || moved.NextStep.Overdue || *moved.NextStep.AssigneeID != colleague.ID {
+		t.Fatalf("moved step: %+v", moved.NextStep)
+	}
+	client.Get("/deal-next-steps").AssertOK().AssertInertia("Deals/NextSteps").
+		AssertProp("steps.0.name", "Zavolat").AssertProp("steps.0.deal_name", "Nový web").AssertProp("steps.0.contact_name", "Asseco").AssertProp("steps.0.due_today", true)
+
+	done := submit(t, client, http.MethodPost, step+"/completion", nil).Prop[dealView]("deal")
+	if done.NextStep != nil || str(done.NextSteps[0].CompletedOn) != "2026-11-05" || kinds(done.History)[0] != "step_done:Zavolat" {
+		t.Fatalf("done: %+v", done)
+	}
+	client.Get("/deal-next-steps").AssertOK().AssertProp("steps", []any{})
+	submit(t, client, http.MethodPost, path+"/next-steps", map[string]any{"name": "Follow-up", "due_on": "2026-11-10"}).AssertOK()
+	assertFlashedError(submit(t, client.From(path), http.MethodDelete, step+"/completion", nil), "DEAL_STEP_ACTIVE")
+	second := dealOf(client, deal.ID).NextStep
+	submit(t, client, http.MethodDelete, path+"/next-steps/"+itoa(second.ID), nil).AssertProp("deal.next_step", nil)
+	submit(t, client, http.MethodDelete, step+"/completion", nil).AssertProp("deal.next_step.name", "Zavolat")
+
+	client.TravelTo(day(t, "2026-11-06"))
+	noted := submit(t, client, http.MethodPost, path+"/notes", map[string]any{"text": "Chtějí i e-shop"}).Prop[dealView]("deal")
+	note := noted.History[0]
+	if note.Type != "note" || str(note.Text) != "Chtějí i e-shop" {
+		t.Fatalf("the newest first: %+v", noted.History)
+	}
+	submit(t, client.From(path), http.MethodPost, path+"/notes", map[string]any{"text": ""}).AssertInvalid("text")
+	submit(t, client, http.MethodPut, path+"/notes/"+itoa(note.ID), map[string]any{"text": "Chtějí e-shop"}).AssertProp("deal.history.0.text", "Chtějí e-shop")
+	submit(t, client, http.MethodDelete, path+"/notes/"+itoa(note.ID), nil).AssertOK()
+	client.AssertDatabaseMissing("deal_notes", db.Values{"id": note.ID})
+
+	client.Get("/deals").AssertOK().AssertProp("deals.0.next_step.name", "Zavolat")
+	submit(t, client, http.MethodPost, path+"/closure", map[string]any{"status": "lost"}).AssertOK()
+	client.Get("/deal-next-steps").AssertOK().AssertProp("steps", []any{})
+}
+
+func TestEstimatesLinkToADealThatKeepsItsContact(t *testing.T) {
+	client, account := ownerClient(t)
+	becomeVatPayer(t, client)
+	buyer := dealContact(client, account, "Asseco")
+	flowID := newDealFlow(t, client, "Typ 1")
+	deal := openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": "Nový web", "deal_flow_id": flowID, "currency": "EUR", "exchange_rate": "25"})
+	form := actions.EstimateForm{
+		ContactID: validation.Sometimes[*int64]{Value: &buyer.ID, Present: true}, IssuedOn: date.Of(day(t, "2026-11-02")), DealID: validation.Sometimes[*int64]{Value: &deal.ID, Present: true},
+		Lines: []models.DocumentLine{{Name: "Návrh", Quantity: numeric.FromInt(1), UnitPrice: numeric.MustParse("111.11"), VatRate: numeric.FromInt(21)}},
+	}
+
+	id, err := actions.StoreEstimate(client.Context(), account.ID, form)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.Get("/deals/"+itoa(deal.ID)).AssertOK().AssertProp("deal.estimates.0.id", id).AssertProp("deal.estimates.0.subtotal", "111.11")
+	client.Get("/estimates/"+itoa(id)).AssertOK().AssertProp("estimate.total", "134.44")
+	client.Get("/estimates/create?deal_id="+itoa(deal.ID)).AssertOK().AssertInertia("Estimates/Create").
+		AssertProp("values.deal_id", deal.ID).AssertProp("values.contact_id", buyer.ID).AssertProp("values.currency", "EUR")
+	client.Get("/estimates/create").AssertOK().AssertProp("values.deal_id", nil)
+	estimateList(client, "?deal_id="+itoa(deal.ID)).AssertProp("estimates.total", 1)
+	estimateList(client, "?deal_id="+itoa(deal.ID+1000)).AssertProp("estimates.total", 0)
+	assertErrorPage(stranger(client).Get("/estimates/create?deal_id="+itoa(deal.ID)), http.StatusNotFound)
+
+	draft := true
+	foreign := actions.EstimateForm{IssuedOn: form.IssuedOn, Draft: &draft, DealID: validation.Sometimes[*int64]{Value: &deal.ID, Present: true}}
+	_, otherAccount := strangerWithAccount(client)
+	if _, err := actions.StoreEstimate(client.Context(), otherAccount.ID, foreign); err != actions.ErrDealNotFound {
+		t.Fatalf("another account's deal: %v", err)
+	}
+
+	submit(t, client.From("/deals/"+itoa(deal.ID)), http.MethodDelete, "/contacts/"+itoa(buyer.ID), nil)
+	client.AssertDatabaseHas("contacts", db.Values{"id": buyer.ID})
+	submit(t, client, http.MethodDelete, "/deals/"+itoa(deal.ID), nil).AssertInertia("Deals/Board").AssertFlash("toast.code", "DEAL_DELETED")
+	client.AssertDatabaseHas("estimates", db.Values{"id": id, "deal_id": nil})
+}
+
+func TestAnotherAccountsDealsAreNotFound(t *testing.T) {
+	client, account := ownerClient(t)
+	buyer := dealContact(client, account, "Asseco")
+	flowID := newDealFlow(t, client, "Typ 1")
+	deal := openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": "Nový web", "deal_flow_id": flowID})
+	submit(t, client, http.MethodPost, "/deals/"+itoa(deal.ID)+"/next-steps", map[string]any{"name": "Zavolat", "due_on": "2026-11-05"})
+	noted := submit(t, client, http.MethodPost, "/deals/"+itoa(deal.ID)+"/notes", map[string]any{"text": "Original note"}).Prop[dealView]("deal")
+	other := stranger(client)
+	path := "/deals/" + itoa(deal.ID)
+	step := path + "/next-steps/" + itoa(noted.NextStep.ID)
+	note := path + "/notes/" + itoa(noted.History[0].ID)
+
+	other.Get(path).AssertNotFound()
+	other.Get(path + "/edit").AssertNotFound()
+	other.Get("/deals/create?from=" + itoa(deal.ID)).AssertNotFound()
+	submit(t, other, http.MethodPatch, path, map[string]any{"name": "x"}).AssertNotFound()
+	submit(t, other, http.MethodDelete, path, nil).AssertNotFound()
+	submit(t, other, http.MethodPut, path+"/stage", map[string]any{"deal_stage_id": deal.DealStageID}).AssertNotFound()
+	submit(t, other, http.MethodPost, path+"/closure", map[string]any{"status": "won"}).AssertNotFound()
+	submit(t, other, http.MethodDelete, path+"/closure", nil).AssertNotFound()
+	submit(t, other, http.MethodPost, path+"/next-steps", map[string]any{"name": "x", "due_on": "2026-11-05"}).AssertNotFound()
+	submit(t, other, http.MethodPut, step, map[string]any{"name": "x", "due_on": "2026-11-05"}).AssertNotFound()
+	submit(t, other, http.MethodPost, step+"/completion", nil).AssertNotFound()
+	submit(t, other, http.MethodDelete, step, nil).AssertNotFound()
+	submit(t, other, http.MethodPut, note, map[string]any{"text": "x"}).AssertNotFound()
+	submit(t, other, http.MethodDelete, note, nil).AssertNotFound()
+	submit(t, other, http.MethodPost, path+"/notes", map[string]any{"text": "x"}).AssertNotFound()
+	other.Get("/settings/deal-flows/" + itoa(flowID) + "/edit").AssertNotFound()
+	submit(t, other, http.MethodPut, "/settings/deal-flows/"+itoa(flowID), map[string]any{"name": "x", "stages": []any{map[string]any{"name": "x"}}}).AssertNotFound()
+	submit(t, other, http.MethodDelete, "/settings/deal-flows/"+itoa(flowID), nil).AssertNotFound()
+	other.Get("/deals").AssertOK().AssertProp("deals", []any{})
+	other.Get("/deal-board").AssertOK().AssertProp("board.flows", []any{}).AssertProp("board.flow_id", nil)
+	other.Get("/deal-next-steps").AssertOK().AssertProp("steps", []any{})
+	other.Get("/settings/deal-flows").AssertOK().AssertProp("flows", []any{})
+
+	after := dealOf(client, deal.ID)
+	if after.Name != "Nový web" || after.Status != "open" || after.DealStageID != deal.DealStageID ||
+		after.NextStep == nil || after.NextStep.ID != noted.NextStep.ID || after.NextStep.Name != "Zavolat" || len(after.History) != 2 {
+		t.Fatalf("the other account changed the deal: %+v", after)
+	}
+	client.AssertDatabaseHas("deal_notes", db.Values{"id": noted.History[0].ID, "text": "Original note"})
+	client.AssertDatabaseHas("deal_flows", db.Values{"id": flowID, "name": "Typ 1"})
+}
+
+func TestDealsBelongToContactsAndDealTypesToSettings(t *testing.T) {
+	client, account := ownerClient(t)
+	flowID := newDealFlow(t, client, "Typ 1")
+
+	reader := joined(client, account, models.RoleRead)
+	reader.Get("/deal-board").AssertOK()
+	submit(t, reader, http.MethodPost, "/settings/deal-flows", map[string]any{"name": "x", "stages": []any{map[string]any{"name": "x"}}}).AssertForbidden()
+
+	user := client.Create(factories.User)
+	client.Create(factories.Invitation.For(&account).State(factories.Member(user, models.RoleWrite)).State(onlySections(models.SectionInvoices)))
+	writer := client.ActingAs(&user)
+	writer.Get("/deal-board").AssertOK()
+	writer.Get("/settings/deal-flows/" + itoa(flowID) + "/edit").AssertOK()
+}
+
+func TestForeignDealsNeedARateForTheSelectedCurrency(t *testing.T) {
+	client, account := ownerClient(t)
+	buyer := dealContact(client, account, "Asseco")
+	flow := newDealFlow(t, client, "Sales")
+	form := map[string]any{"contact_id": buyer.ID, "deal_flow_id": flow, "name": "Export", "amount": "33.33", "currency": "EUR"}
+	submit(t, client.From("/deals/create"), http.MethodPost, "/deals", form).AssertInvalid("exchange_rate")
+	client.AssertDatabaseCount("deals", 0)
+	form["exchange_rate"] = "24.495"
+	deal := openDeal(t, client, form)
+	path := "/deals/" + itoa(deal.ID)
+	client.Get(path).AssertProp("deal.amount_local", "816.42")
+	submit(t, client, http.MethodPost, "/settings/exchange-rates", map[string]any{"currency": "EUR", "rate": "24.495"}).AssertRedirect("/settings/exchange-rates")
+	for _, url := range []string{"/deals/create", path + "/edit"} {
+		lookUpOnForm(client, url, "exchangeRate", map[string]any{"rate_currency": "EUR"}).AssertProp("exchangeRate.rate", "24.495000").AssertProp("exchangeRate.fixed", true)
+	}
+	submit(t, client.From(path+"/edit"), http.MethodPatch, path, map[string]any{"currency": "USD"}).AssertInvalid("exchange_rate")
+	client.Get(path).AssertProp("deal.currency", "EUR").AssertProp("deal.amount_local", "816.42")
+	submit(t, client, http.MethodPatch, path, map[string]any{"amount": "100"}).AssertProp("deal.amount_local", "2449.50")
+	submit(t, client, http.MethodPatch, path, map[string]any{"exchange_rate": "24.51"}).AssertProp("deal.amount_local", "2451.00")
+	submit(t, client.From(path+"/edit"), http.MethodPatch, path, map[string]any{"exchange_rate": ""}).AssertInvalid("exchange_rate")
+	client.Get(path).AssertProp("deal.exchange_rate", "24.510000").AssertProp("deal.amount_local", "2451.00")
+	submit(t, client, http.MethodPatch, path, map[string]any{"exchange_rate": "25"}).AssertProp("deal.amount_local", "2500.00")
+	submit(t, client, http.MethodPatch, path, map[string]any{"amount": "33.334", "exchange_rate": "24.4950001"}).AssertProp("deal.amount", "33.33").AssertProp("deal.amount_local", "816.42")
+	submit(t, client, http.MethodPatch, path, map[string]any{"amount": nil}).AssertProp("deal.amount_local", nil)
+}

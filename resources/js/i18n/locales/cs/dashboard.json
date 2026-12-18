@@ -1,0 +1,131 @@
+{
+  "period": {
+    "label": "Období",
+    "months": "Měsíce",
+    "quarters": "Čtvrtletí",
+    "years": "Roky"
+  },
+  "invoices": "Faktury",
+  "expenses": "Náklady",
+  "unpaid": "Nezaplacené",
+  "overdue": "Po splatnosti",
+  "recent": {
+    "empty": "Zatím žádné faktury. <to>Vystavte první</to>.",
+    "all": "Všechny faktury"
+  },
+  "events": "Události",
+  "chart": {
+    "empty": "Za tato období nejsou žádné příjmy ani výdaje.",
+    "ariaLabel": "Vývoj částek v čase",
+    "invoices": "Faktury",
+    "expenses": "Náklady",
+    "total": "Výsledek",
+    "incomes": "Příjmy",
+    "outlays": "Výdaje",
+    "unpaidRow": "Nezaplaceno"
+  },
+  "configure": "Nastavit widgety",
+  "noPanels": "Na Přehledu zatím nemáte žádné widgety.",
+  "tip": "Tip",
+  "planNextYear": "Naplánujte si rok {{year}}",
+  "resume": {
+    "invoice": "Faktura",
+    "estimate": "Nabídka",
+    "invoiceList": "Faktury",
+    "estimateList": "Nabídky",
+    "continue": "Pokračovat",
+    "expires": "Vyprší {{date}}",
+    "empty": "Tady najdete rozpracované faktury a nabídky."
+  },
+  "panels": {
+    "drafts": "Rozpracováno",
+    "vat_turnover": "Obrat pro registraci k DPH",
+    "quick_links": "Rychlé odkazy",
+    "chart": {
+      "issued_on": "Podle data vystavení",
+      "taxable_fulfillment_due": "Podle zdanitelného plnění",
+      "paid_on": "Podle data úhrady",
+      "cashflow": "Cash flow",
+      "issued_on_with_unpaid": "Vystaveno a nezaplaceno"
+    },
+    "unpaid_invoices_and_expenses": "Nezaplacené faktury a náklady",
+    "tax_overview": "Průběžný výpočet odvodů",
+    "bank_account_balances": "Stav na účtech",
+    "todos": "Upozornění",
+    "latest_invoices": "Nejnovější faktury",
+    "expected_cashflow": "Výhled cash flow na 30 dní"
+  },
+  "balances": {
+    "off": "Vyberte účty, jejichž zůstatky chcete vidět. Najdete je v <to>nastavení bankovních účtů</to>.",
+    "updated": "Stav k {{date}} {{time}}"
+  },
+  "todos": {
+    "unpairedPayments": "Nespárované platby",
+    "reminders": "Připomenutí",
+    "others": "Ostatní",
+    "inbox": "Doklady ke zpracování",
+    "events": "Události v účtu",
+    "count_one": "{{count}} položka",
+    "count_few": "{{count}} položky",
+    "count_many": "{{count}} položky",
+    "count_other": "{{count}} položek"
+  },
+  "cashflow": {
+    "hint": "Nezaplacené faktury a náklady podle data splatnosti.",
+    "recurring_one": "Výhled zahrnuje {{count}} plánovanou fakturu.",
+    "recurring_few": "Výhled zahrnuje {{count}} plánované faktury.",
+    "recurring_many": "Výhled zahrnuje {{count}} plánované faktury.",
+    "recurring_other": "Výhled zahrnuje {{count}} plánovaných faktur.",
+    "income": "Příjmy",
+    "expenses": "Výdaje",
+    "net": "Rozdíl",
+    "overdue": "Po splatnosti",
+    "total": "Celkem za 30 dní"
+  },
+  "links": {
+    "edit": "Upravit odkazy",
+    "hint": "Odkaz upravíte kliknutím a přesunete přetažením. Změny se uloží spolu s Přehledem.",
+    "move": "Přesunout {{name}}",
+    "remove": "Odebrat {{name}}",
+    "add": "Přidat odkaz",
+    "destination": "Cíl odkazu",
+    "custom": "Vlastní adresa",
+    "url": "Webová adresa nebo cesta v aplikaci",
+    "invalid": "Webová adresa musí začínat na https:// nebo http:// a cesta v aplikaci na lomítko (/).",
+    "name": "Název odkazu",
+    "optional": "Nepovinné",
+    "apply": "Upravit odkaz",
+    "done": "Hotovo"
+  },
+  "gallery": {
+    "title": "Galerie widgetů",
+    "intro": "Vyberte widget a jeho velikost. Před uložením ho můžete přesunout.",
+    "complete": "Všechny dostupné widgety už máte na Přehledu.",
+    "added": "Na Přehledu",
+    "size": "Velikost widgetu",
+    "small": "Malý",
+    "medium": "Střední",
+    "large": "Velký",
+    "add": "Přidat widget"
+  },
+  "layout": {
+    "title": "Nastavení Přehledu",
+    "intro": "Widgety přesunete přetažením. Změny uvidíte jen vy a jen v této firmě.",
+    "drag": "Přetáhnout widget {{n}}",
+    "remove": "Odebrat widget {{n}}",
+    "add": "Přidat widget",
+    "reset": "Obnovit výchozí"
+  },
+  "previous": "Předchozí období",
+  "next": "Další období",
+  "incoming": "K inkasu",
+  "outgoing": "K úhradě",
+  "emptyInvoices": "Zatím žádné faktury.",
+  "noBalances": "Žádné zůstatky k zobrazení.",
+  "clear": "Nic po splatnosti",
+  "quickExpense": "Zapsat náklad",
+  "quickSubject": "Přidat kontakt",
+  "quickEstimate": "Vystavit nabídku",
+  "quickInbox": "Nahrát účtenky",
+  "quickTemplates": "Použít šablonu"
+}

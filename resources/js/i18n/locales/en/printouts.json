@@ -1,0 +1,12 @@
+{
+  "print": "Print",
+  "hide": "Hide",
+  "show": "Show controls",
+  "notice": "Edits apply only to this printout. The original document stays unchanged.",
+  "printerHint": "Turn off headers and footers in your browser’s print settings.",
+  "deliveryNote": "Delivery note",
+  "order": "Order",
+  "showPrices": "Show prices",
+  "stamp": "Show stamp and signature",
+  "closePreview": "Close preview"
+}

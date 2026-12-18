@@ -1,0 +1,55 @@
+{{template "documents.layout" .}}
+
+{{define "body"}}
+<div class="a-head">
+{{template "documents.cover" .Cover}}
+<div class="a-head-row">
+<div class="a-logo">{{template "documents.logo" .}}</div>
+{{with .QrSvg}}<div class="qr a-qr">{{.}}</div>{{end}}
+</div>
+</div>
+<table class="layout a-title">
+<tr>
+<td class="col-l"><h1 class="title">{{.Title}} {{.Number}}</h1></td>
+<td class="col-r ta-r"><span class="a-due-label">{{.Labels.AmountDue}}</span><div class="a-due">{{.AmountDue}}</div></td>
+</tr>
+</table>
+<table class="layout parties">
+<tr>
+<td class="col-l">{{template "documents.label" (dict "Text" .Labels.Supplier "Color" .OnColor)}}{{template "documents.party" .Supplier}}</td>
+<td class="col-r">{{template "documents.label" (dict "Text" .Labels.Customer "Color" .OnColor)}}{{template "documents.party" .Customer}}</td>
+</tr>
+<tr>
+<td class="col-l pt">{{template "documents.fields" .Payment}}</td>
+<td class="col-r pt">{{template "documents.fields" .Dates}}</td>
+</tr>
+</table>
+{{template "documents.note" .}}
+{{template "documents.lines" .Lines}}
+<div class="bottom">
+<div class="qr-col"></div>
+<div class="sum-col">{{template "documents.total" (dict "Page" . "Class" "total")}}</div>
+</div>
+{{template "documents.footer" .}}
+{{end}}
+
+{{define "css"}}
+html,body{background:{{.Color}}}
+.l-flare{background:{{.Color}};color:{{.OnColor}};padding-top:0}
+.l-flare .gray,.l-flare address,.l-flare .kv .k,.l-flare .lines th,.l-flare .vat th,.l-flare .label{color:{{.OnColor}};opacity:.8}
+.l-flare .lines th,.l-flare .lines td{border-color:{{.OnColor}}33}
+.a-head{position:relative;height:150px;margin:0 -50px 10px}
+.a-head .cover{position:absolute;inset:0;width:100%;height:100%}
+.a-head-row{position:relative;display:flex;justify-content:space-between;align-items:flex-start;padding:24px 50px 0}
+.a-logo .logo{max-height:70px}
+.a-qr{width:110px;height:110px}
+.a-title{margin-bottom:24px}
+.l-flare .title{font-size:26px;font-weight:700;padding-top:22px}
+.a-due-label{font-size:12px;opacity:.85}
+.a-due{font-size:26px;font-weight:700}
+.l-flare .label{font-size:12px;text-transform:uppercase;margin-bottom:10px;font-weight:400}
+.l-flare .label .line{display:block;width:12px;height:1px;margin-bottom:6px}
+.note-spacer{height:24px}
+.l-flare .total{border-color:{{.OnColor}}}
+.l-flare .total strong{color:{{.OnColor}}}
+{{end}}

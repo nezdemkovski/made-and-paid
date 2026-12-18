@@ -1,0 +1,2373 @@
+{
+  "recordedOn": "2026-12-01",
+  "account": "Non-VAT payer, CZK. Reports cover the 2025 calendar year.",
+  "notes": [
+    "The reference form rejects a negative quantity (-1); a negative unit price is the way to enter a negative line.",
+    "Estimates and expenses carry VAT rates and the price mode even on a non-VAT payer account; issued invoices do not.",
+    "The discount (Sleva z faktury) is computed by the form in the browser and saved as an ordinary line 'Sleva 15 %'.",
+    "A foreign-currency payment has its own CZK amount (native_amount), prefilled from the CNB rate of today; the cases enter it explicitly as amount × document rate.",
+    "Estimates are numbered by the current year (NB2026-…) whatever their issue date.",
+    "A non-VAT payer's invoice shows a single informative 0 % row (Základ = subtotal, DPH 0); the cases record it as subtotal.",
+    "Rankings take total minus VAT in CZK: invoice totals include total rounding; expenses count without VAT."
+  ],
+  "parties": {
+    "asseco": {
+      "name": "Asseco Central Europe, a.s.",
+      "registrationNo": "24680133",
+      "vatNo": "CZ24680133",
+      "country": "CZ"
+    },
+    "fakeCsv": {
+      "name": "Fake CSV s.r.o.",
+      "country": "CZ"
+    }
+  },
+  "invoices": [
+    {
+      "key": "inv-decimal-quantity",
+      "title": "Quantity with decimals, unit price with three decimals",
+      "number": "2025-0001",
+      "input": {
+        "client": "asseco",
+        "issuedOn": "2025-03-03",
+        "roundTotal": false,
+        "lines": [
+          {
+            "name": "Práce",
+            "quantity": 2.5,
+            "unitName": "",
+            "unitPrice": 123.456,
+            "vatRate": 0
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [308.64],
+        "rounding": 0,
+        "total": 308.64,
+        "totalLocal": 308.64,
+        "subtotal": 308.64
+      }
+    },
+    {
+      "key": "inv-five-decimals-negative-line",
+      "title": "Five-decimal unit price, three-decimal quantity, negative line, no rounding",
+      "number": "2025-0002",
+      "input": {
+        "client": "asseco",
+        "issuedOn": "2025-03-03",
+        "roundTotal": false,
+        "lines": [
+          {
+            "name": "Práce",
+            "quantity": 2.5,
+            "unitName": "h",
+            "unitPrice": 123.456,
+            "vatRate": 0
+          },
+          {
+            "name": "Materiál",
+            "quantity": 0.333,
+            "unitName": "ks",
+            "unitPrice": 99.99999,
+            "vatRate": 0
+          },
+          {
+            "name": "Dobropis",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": -50.5,
+            "vatRate": 0
+          }
+        ],
+        "payments": [
+          {
+            "paidOn": "2025-07-10",
+            "amount": 291.44
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [308.64, 33.3, -50.5],
+        "rounding": 0,
+        "total": 291.44,
+        "totalLocal": 291.44,
+        "status": "paid",
+        "remaining": 0,
+        "subtotal": 291.44
+      }
+    },
+    {
+      "key": "inv-round-total-down",
+      "title": "Total rounding on, rounds down",
+      "number": "2025-0003",
+      "input": {
+        "client": "asseco",
+        "issuedOn": "2025-03-03",
+        "roundTotal": true,
+        "lines": [
+          {
+            "name": "Práce",
+            "quantity": 2.5,
+            "unitName": "h",
+            "unitPrice": 123.456,
+            "vatRate": 0
+          },
+          {
+            "name": "Materiál",
+            "quantity": 0.333,
+            "unitName": "ks",
+            "unitPrice": 99.99999,
+            "vatRate": 0
+          },
+          {
+            "name": "Dobropis",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": -50.5,
+            "vatRate": 0
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [308.64, 33.3, -50.5],
+        "rounding": -0.44,
+        "total": 291,
+        "totalLocal": 291,
+        "subtotal": 291.44
+      }
+    },
+    {
+      "key": "inv-round-total-half-up",
+      "title": "Total rounding on, .50 rounds up",
+      "number": "2025-0004",
+      "input": {
+        "client": "asseco",
+        "issuedOn": "2025-03-03",
+        "roundTotal": true,
+        "lines": [
+          {
+            "name": "Konzultace",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 100.5,
+            "vatRate": 0
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [100.5],
+        "rounding": 0.5,
+        "total": 101,
+        "totalLocal": 101,
+        "subtotal": 100.5
+      }
+    },
+    {
+      "key": "inv-line-half-up-then-round",
+      "title": "Line total 99.495 rounds half up to 99.50, then total rounding",
+      "number": "2025-0005",
+      "input": {
+        "client": "asseco",
+        "issuedOn": "2025-03-03",
+        "roundTotal": true,
+        "lines": [
+          {
+            "name": "Konzultace",
+            "quantity": 3,
+            "unitName": "",
+            "unitPrice": 33.165,
+            "vatRate": 0
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [99.5],
+        "rounding": 0.5,
+        "total": 100,
+        "totalLocal": 100,
+        "subtotal": 99.5
+      }
+    },
+    {
+      "key": "inv-discount-15",
+      "title": "Discount 15 % of the invoice (Sleva z faktury)",
+      "number": "2025-0006",
+      "input": {
+        "client": "asseco",
+        "issuedOn": "2025-03-03",
+        "roundTotal": false,
+        "discountPercent": 15,
+        "lines": [
+          {
+            "name": "Práce",
+            "quantity": 2.5,
+            "unitName": "",
+            "unitPrice": 123.456,
+            "vatRate": 0
+          },
+          {
+            "name": "Materiál",
+            "quantity": 0.333,
+            "unitName": "",
+            "unitPrice": 99.99999,
+            "vatRate": 0
+          },
+          {
+            "name": "Kabel",
+            "quantity": 3,
+            "unitName": "",
+            "unitPrice": 19.99,
+            "vatRate": 0
+          }
+        ]
+      },
+      "observed": {
+        "discountLines": [
+          {
+            "name": "Sleva 15 %",
+            "quantity": 1,
+            "unitPrice": -60.29,
+            "vatRate": 0
+          }
+        ],
+        "lineTotals": [308.64, 33.3, 59.97, -60.29],
+        "rounding": 0,
+        "total": 341.62,
+        "totalLocal": 341.62,
+        "subtotal": 341.62
+      }
+    },
+    {
+      "key": "inv-eur",
+      "title": "EUR invoice, rate 24.415, no rounding, paid",
+      "number": "2025-0007",
+      "input": {
+        "client": "asseco",
+        "issuedOn": "2025-04-07",
+        "currency": "EUR",
+        "exchangeRate": 24.415,
+        "roundTotal": false,
+        "lines": [
+          {
+            "name": "Vývoj",
+            "quantity": 3,
+            "unitName": "h",
+            "unitPrice": 33.333,
+            "vatRate": 0
+          },
+          {
+            "name": "Licence",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 0.505,
+            "vatRate": 0
+          },
+          {
+            "name": "Podpora",
+            "quantity": 2,
+            "unitName": "",
+            "unitPrice": 10.125,
+            "vatRate": 0
+          }
+        ],
+        "payments": [
+          {
+            "paidOn": "2025-04-20",
+            "amount": 120.76,
+            "amountLocal": 2948.36
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [100, 0.51, 20.25],
+        "rounding": 0,
+        "total": 120.76,
+        "totalLocal": 2948.36,
+        "status": "paid",
+        "subtotal": 120.76
+      }
+    },
+    {
+      "key": "inv-eur-rounded",
+      "title": "EUR invoice, rate 24.415, total rounding on",
+      "number": "2025-0008",
+      "input": {
+        "client": "asseco",
+        "issuedOn": "2025-04-07",
+        "currency": "EUR",
+        "exchangeRate": 24.415,
+        "roundTotal": true,
+        "lines": [
+          {
+            "name": "Vývoj",
+            "quantity": 3,
+            "unitName": "h",
+            "unitPrice": 33.333,
+            "vatRate": 0
+          },
+          {
+            "name": "Licence",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 0.505,
+            "vatRate": 0
+          },
+          {
+            "name": "Podpora",
+            "quantity": 2,
+            "unitName": "",
+            "unitPrice": 10.125,
+            "vatRate": 0
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [100, 0.51, 20.25],
+        "rounding": 0.24,
+        "total": 121,
+        "totalLocal": 2954.22,
+        "subtotal": 120.76
+      }
+    },
+    {
+      "key": "proforma-paid-in-two-payments",
+      "title": "Proforma paid by two payments, followed by a paid final invoice (Zúčtovací faktura)",
+      "number": "1-2025-0001",
+      "input": {
+        "client": "asseco",
+        "issuedOn": "2025-05-05",
+        "documentType": "proforma",
+        "proformaFollowup": "final_invoice_paid",
+        "lines": [
+          {
+            "name": "Záloha na projekt",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 1000,
+            "vatRate": 0
+          },
+          {
+            "name": "Hosting",
+            "quantity": 3,
+            "unitName": "",
+            "unitPrice": 70.185,
+            "vatRate": 0
+          }
+        ],
+        "payments": [
+          {
+            "paidOn": "2025-05-10",
+            "amount": 500,
+            "markAsPaid": false
+          },
+          {
+            "paidOn": "2025-05-20",
+            "amount": 710.56,
+            "markAsPaid": true
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [1000, 210.56],
+        "total": 1210.56,
+        "status": "paid",
+        "paidAmount": 1210.56,
+        "finalInvoice": {
+          "number": "2025-0011",
+          "issuedOn": "2025-05-20",
+          "total": 1210.56,
+          "advancesTotal": 1210.56,
+          "payable": 0,
+          "status": "paid"
+        }
+      }
+    },
+    {
+      "key": "proforma-final-invoice-with-supplement",
+      "title": "Paid proforma followed by a final invoice with an extra line (Faktura s doplněním)",
+      "number": "1-2025-0002",
+      "input": {
+        "client": "asseco",
+        "issuedOn": "2025-05-05",
+        "documentType": "proforma",
+        "proformaFollowup": "final_invoice",
+        "lines": [
+          {
+            "name": "Záloha",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 2500,
+            "vatRate": 0
+          }
+        ],
+        "payments": [
+          {
+            "paidOn": "2025-05-12",
+            "amount": 2500,
+            "markAsPaid": true
+          }
+        ],
+        "finalInvoice": {
+          "issuedOn": "2025-05-25",
+          "lines": [
+            {
+              "name": "Záloha",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": 2500,
+              "vatRate": 0
+            },
+            {
+              "name": "Práce navíc",
+              "quantity": 2,
+              "unitName": "h",
+              "unitPrice": 399.995,
+              "vatRate": 0
+            }
+          ]
+        }
+      },
+      "observed": {
+        "total": 2500,
+        "status": "paid",
+        "finalInvoice": {
+          "number": "2025-0012",
+          "lineTotals": [2500, 799.99],
+          "total": 3299.99,
+          "advancesTotal": 2500,
+          "payable": 799.99,
+          "status": "open"
+        }
+      }
+    },
+    {
+      "key": "inv-partial-payment",
+      "title": "Partial payment leaves the rest to pay",
+      "number": "2025-0009",
+      "input": {
+        "client": "asseco",
+        "issuedOn": "2025-05-05",
+        "lines": [
+          {
+            "name": "Služby",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 1000,
+            "vatRate": 0
+          }
+        ],
+        "payments": [
+          {
+            "paidOn": "2025-05-15",
+            "amount": 300,
+            "markAsPaid": false
+          }
+        ]
+      },
+      "observed": {
+        "total": 1000,
+        "paidAmount": 300,
+        "remaining": 700,
+        "status": "open"
+      }
+    },
+    {
+      "key": "inv-overpayment",
+      "title": "Overpayment (Přeplatek)",
+      "number": "2025-0010",
+      "input": {
+        "client": "asseco",
+        "issuedOn": "2025-05-05",
+        "lines": [
+          {
+            "name": "Služby",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 500,
+            "vatRate": 0
+          }
+        ],
+        "payments": [
+          {
+            "paidOn": "2025-05-15",
+            "amount": 600,
+            "markAsPaid": true
+          }
+        ]
+      },
+      "observed": {
+        "total": 500,
+        "paidAmount": 600,
+        "overpayment": 100,
+        "status": "paid"
+      }
+    },
+    {
+      "key": "inv-tag-web-paid",
+      "title": "Tagged invoice for another client, paid",
+      "number": "2025-0013",
+      "input": {
+        "client": "fakeCsv",
+        "issuedOn": "2025-08-01",
+        "tags": ["web"],
+        "lines": [
+          {
+            "name": "Web",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 1500,
+            "vatRate": 0
+          }
+        ],
+        "payments": [
+          {
+            "paidOn": "2025-08-05",
+            "amount": 1500,
+            "markAsPaid": true
+          }
+        ]
+      },
+      "observed": {
+        "total": 1500,
+        "status": "paid"
+      }
+    },
+    {
+      "key": "inv-tags-web-hosting",
+      "title": "Invoice with two tags, unpaid",
+      "number": "2025-0014",
+      "input": {
+        "client": "fakeCsv",
+        "issuedOn": "2025-09-01",
+        "tags": ["web", "hosting"],
+        "lines": [
+          {
+            "name": "Hosting",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 800,
+            "vatRate": 0
+          }
+        ]
+      },
+      "observed": {
+        "total": 800,
+        "status": "open"
+      }
+    }
+  ],
+  "estimates": [
+    {
+      "key": "est-net",
+      "title": "Rates 21/12/0 with a negative line, prices without VAT",
+      "input": {
+        "issuedOn": "2025-06-02",
+        "vatPriceMode": "without_vat",
+        "roundTotal": false,
+        "lines": [
+          {
+            "name": "Služba A",
+            "quantity": 3,
+            "unitName": "",
+            "unitPrice": 1000,
+            "vatRate": 21
+          },
+          {
+            "name": "Služba B",
+            "quantity": 2,
+            "unitName": "",
+            "unitPrice": 250.555,
+            "vatRate": 12
+          },
+          {
+            "name": "Kniha",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 99.9,
+            "vatRate": 0
+          },
+          {
+            "name": "Sleva",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": -100,
+            "vatRate": 21
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [3000, 501.11, 99.9, -100],
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 2900,
+            "vat": 609
+          },
+          {
+            "rate": 12,
+            "base": 501.11,
+            "vat": 60.13
+          },
+          {
+            "rate": 0,
+            "base": 99.9,
+            "vat": 0
+          }
+        ],
+        "rounding": 0,
+        "total": 4170.14
+      }
+    },
+    {
+      "key": "est-net-rounded",
+      "title": "Same lines without VAT, total rounding on",
+      "input": {
+        "issuedOn": "2025-06-02",
+        "vatPriceMode": "without_vat",
+        "roundTotal": true,
+        "lines": [
+          {
+            "name": "Služba A",
+            "quantity": 3,
+            "unitName": "",
+            "unitPrice": 1000,
+            "vatRate": 21
+          },
+          {
+            "name": "Služba B",
+            "quantity": 2,
+            "unitName": "",
+            "unitPrice": 250.555,
+            "vatRate": 12
+          },
+          {
+            "name": "Kniha",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 99.9,
+            "vatRate": 0
+          },
+          {
+            "name": "Sleva",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": -100,
+            "vatRate": 21
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [3000, 501.11, 99.9, -100],
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 2900,
+            "vat": 609
+          },
+          {
+            "rate": 12,
+            "base": 501.11,
+            "vat": 60.13
+          },
+          {
+            "rate": 0,
+            "base": 99.9,
+            "vat": 0
+          }
+        ],
+        "rounding": -0.14,
+        "total": 4170
+      }
+    },
+    {
+      "key": "est-gross",
+      "title": "Same lines as gross prices (z koncové částky)",
+      "input": {
+        "issuedOn": "2025-06-02",
+        "vatPriceMode": "from_total_with_vat",
+        "roundTotal": false,
+        "lines": [
+          {
+            "name": "Služba A",
+            "quantity": 3,
+            "unitName": "",
+            "unitPrice": 1000,
+            "vatRate": 21
+          },
+          {
+            "name": "Služba B",
+            "quantity": 2,
+            "unitName": "",
+            "unitPrice": 250.555,
+            "vatRate": 12
+          },
+          {
+            "name": "Kniha",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 99.9,
+            "vatRate": 0
+          },
+          {
+            "name": "Sleva",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": -100,
+            "vatRate": 21
+          }
+        ]
+      },
+      "observed": {
+        "netUnitPrices": [826.45, 223.71, 99.9, -82.64],
+        "lineTotals": [2479.34, 447.42, 99.9, -82.64],
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 2396.7,
+            "vat": 503.3
+          },
+          {
+            "rate": 12,
+            "base": 447.42,
+            "vat": 53.69
+          },
+          {
+            "rate": 0,
+            "base": 99.9,
+            "vat": 0
+          }
+        ],
+        "rounding": 0,
+        "total": 3501.01
+      },
+      "ours": {
+        "reason": "grossPerLine",
+        "netUnitPrices": [826.4463, 223.70982, 99.9, 82.6446],
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 2396.69,
+            "vat": 503.31
+          },
+          {
+            "rate": 12,
+            "base": 447.42,
+            "vat": 53.69
+          },
+          {
+            "rate": 0,
+            "base": 99.9,
+            "vat": 0
+          }
+        ]
+      }
+    },
+    {
+      "key": "est-gross-rounded",
+      "title": "Gross prices, total rounding on",
+      "input": {
+        "issuedOn": "2025-06-02",
+        "vatPriceMode": "from_total_with_vat",
+        "roundTotal": true,
+        "lines": [
+          {
+            "name": "Služba A",
+            "quantity": 3,
+            "unitName": "",
+            "unitPrice": 1000,
+            "vatRate": 21
+          },
+          {
+            "name": "Služba B",
+            "quantity": 2,
+            "unitName": "",
+            "unitPrice": 250.555,
+            "vatRate": 12
+          },
+          {
+            "name": "Kniha",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 99.9,
+            "vatRate": 0
+          },
+          {
+            "name": "Sleva",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": -100,
+            "vatRate": 21
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [2479.34, 447.42, 99.9, -82.64],
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 2396.7,
+            "vat": 503.3
+          },
+          {
+            "rate": 12,
+            "base": 447.42,
+            "vat": 53.69
+          },
+          {
+            "rate": 0,
+            "base": 99.9,
+            "vat": 0
+          }
+        ],
+        "rounding": -0.01,
+        "total": 3501
+      },
+      "ours": {
+        "reason": "grossPerLine",
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 2396.69,
+            "vat": 503.31
+          },
+          {
+            "rate": 12,
+            "base": 447.42,
+            "vat": 53.69
+          },
+          {
+            "rate": 0,
+            "base": 99.9,
+            "vat": 0
+          }
+        ]
+      }
+    },
+    {
+      "key": "est-net-tiny",
+      "title": "Tiny amounts without VAT: 1.005 rounds half up, VAT per rate over the sum",
+      "input": {
+        "issuedOn": "2025-06-02",
+        "vatPriceMode": "without_vat",
+        "roundTotal": false,
+        "lines": [
+          {
+            "name": "A",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 0.05,
+            "vatRate": 21
+          },
+          {
+            "name": "B",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 0.05,
+            "vatRate": 21
+          },
+          {
+            "name": "C",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 0.05,
+            "vatRate": 21
+          },
+          {
+            "name": "D",
+            "quantity": 7,
+            "unitName": "",
+            "unitPrice": 0.333,
+            "vatRate": 12
+          },
+          {
+            "name": "E",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 1.005,
+            "vatRate": 21
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [0.05, 0.05, 0.05, 2.33, 1.01],
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 1.16,
+            "vat": 0.24
+          },
+          {
+            "rate": 12,
+            "base": 2.33,
+            "vat": 0.28
+          }
+        ],
+        "rounding": 0,
+        "total": 4.01
+      }
+    },
+    {
+      "key": "est-gross-tiny",
+      "title": "Tiny gross amounts: the base is the sum of per-line rounded net amounts",
+      "input": {
+        "issuedOn": "2025-06-02",
+        "vatPriceMode": "from_total_with_vat",
+        "roundTotal": false,
+        "lines": [
+          {
+            "name": "A",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 0.05,
+            "vatRate": 21
+          },
+          {
+            "name": "B",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 0.05,
+            "vatRate": 21
+          },
+          {
+            "name": "C",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 0.05,
+            "vatRate": 21
+          },
+          {
+            "name": "D",
+            "quantity": 7,
+            "unitName": "",
+            "unitPrice": 0.333,
+            "vatRate": 12
+          },
+          {
+            "name": "E",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 1.005,
+            "vatRate": 21
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [0.04, 0.04, 0.04, 2.08, 0.83],
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 0.95,
+            "vat": 0.21
+          },
+          {
+            "rate": 12,
+            "base": 2.08,
+            "vat": 0.25
+          }
+        ],
+        "rounding": 0,
+        "total": 3.49
+      },
+      "ours": {
+        "reason": "grossPerLine",
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 0.96,
+            "vat": 0.2
+          },
+          {
+            "rate": 12,
+            "base": 2.08,
+            "vat": 0.25
+          }
+        ]
+      }
+    },
+    {
+      "key": "est-eur-vat",
+      "title": "EUR at 25.03 with VAT: CZK VAT from the CZK base, CZK total as CZK bases plus CZK VAT",
+      "input": {
+        "issuedOn": "2025-06-02",
+        "vatPriceMode": "without_vat",
+        "currency": "EUR",
+        "exchangeRate": 25.03,
+        "roundTotal": false,
+        "lines": [
+          {
+            "name": "Vývoj",
+            "quantity": 3,
+            "unitName": "",
+            "unitPrice": 33.333,
+            "vatRate": 21
+          },
+          {
+            "name": "Licence",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 0.505,
+            "vatRate": 12
+          },
+          {
+            "name": "Podpora",
+            "quantity": 2,
+            "unitName": "",
+            "unitPrice": 10.125,
+            "vatRate": 21
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [100, 0.51, 20.25],
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 120.25,
+            "vat": 25.25,
+            "vatLocal": 632.07
+          },
+          {
+            "rate": 12,
+            "base": 0.51,
+            "vat": 0.06,
+            "vatLocal": 1.53
+          }
+        ],
+        "rounding": 0,
+        "total": 146.07,
+        "totalLocal": 3656.23
+      }
+    }
+  ],
+  "expenses": [
+    {
+      "key": "exp-net",
+      "title": "Expense, rates 21/12/0, prices without VAT",
+      "input": {
+        "supplier": "asseco",
+        "issuedOn": "2025-06-10",
+        "dueOn": "2025-06-24",
+        "vatPriceMode": "without_vat",
+        "lines": [
+          {
+            "name": "Služba A",
+            "quantity": 3,
+            "unitName": "",
+            "unitPrice": 1000,
+            "vatRate": 21
+          },
+          {
+            "name": "Služba B",
+            "quantity": 2,
+            "unitName": "",
+            "unitPrice": 250.555,
+            "vatRate": 12
+          },
+          {
+            "name": "Kniha",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 99.9,
+            "vatRate": 0
+          },
+          {
+            "name": "Sleva",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": -100,
+            "vatRate": 21
+          }
+        ]
+      },
+      "observed": {
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 2900,
+            "vat": 609
+          },
+          {
+            "rate": 12,
+            "base": 501.11,
+            "vat": 60.13
+          },
+          {
+            "rate": 0,
+            "base": 99.9,
+            "vat": 0
+          }
+        ],
+        "total": 4170.14
+      }
+    },
+    {
+      "key": "exp-gross",
+      "title": "Expense, gross prices",
+      "input": {
+        "supplier": "asseco",
+        "issuedOn": "2025-06-10",
+        "dueOn": "2025-06-24",
+        "vatPriceMode": "from_total_with_vat",
+        "lines": [
+          {
+            "name": "Služba A",
+            "quantity": 3,
+            "unitName": "",
+            "unitPrice": 1000,
+            "vatRate": 21
+          },
+          {
+            "name": "Služba B",
+            "quantity": 2,
+            "unitName": "",
+            "unitPrice": 250.555,
+            "vatRate": 12
+          },
+          {
+            "name": "Kniha",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 99.9,
+            "vatRate": 0
+          },
+          {
+            "name": "Sleva",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": -100,
+            "vatRate": 21
+          }
+        ]
+      },
+      "observed": {
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 2396.7,
+            "vat": 503.3
+          },
+          {
+            "rate": 12,
+            "base": 447.42,
+            "vat": 53.69
+          },
+          {
+            "rate": 0,
+            "base": 99.9,
+            "vat": 0
+          }
+        ],
+        "total": 3501.01
+      },
+      "ours": {
+        "reason": "grossPerLine",
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 2396.69,
+            "vat": 503.31
+          },
+          {
+            "rate": 12,
+            "base": 447.42,
+            "vat": 53.69
+          },
+          {
+            "rate": 0,
+            "base": 99.9,
+            "vat": 0
+          }
+        ]
+      }
+    },
+    {
+      "key": "exp-eur-partial",
+      "title": "EUR expense at 25.03 with VAT, partly paid",
+      "input": {
+        "supplier": "asseco",
+        "issuedOn": "2025-06-10",
+        "dueOn": "2025-06-24",
+        "vatPriceMode": "without_vat",
+        "currency": "EUR",
+        "exchangeRate": 25.03,
+        "lines": [
+          {
+            "name": "Vývoj",
+            "quantity": 3,
+            "unitName": "",
+            "unitPrice": 33.333,
+            "vatRate": 21
+          },
+          {
+            "name": "Licence",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 0.505,
+            "vatRate": 12
+          },
+          {
+            "name": "Podpora",
+            "quantity": 2,
+            "unitName": "",
+            "unitPrice": 10.125,
+            "vatRate": 21
+          }
+        ],
+        "payments": [
+          {
+            "paidOn": "2025-06-25",
+            "amount": 100,
+            "amountLocal": 2503,
+            "markAsPaid": false
+          }
+        ]
+      },
+      "observed": {
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 120.25,
+            "vat": 25.25,
+            "vatLocal": 632.07
+          },
+          {
+            "rate": 12,
+            "base": 0.51,
+            "vat": 0.06,
+            "vatLocal": 1.53
+          }
+        ],
+        "total": 146.07,
+        "totalLocal": 3656.23,
+        "paidAmount": 100,
+        "remaining": 46.07
+      }
+    },
+    {
+      "key": "exp-rent-paid",
+      "title": "Expense paid in full",
+      "input": {
+        "supplier": "asseco",
+        "issuedOn": "2025-06-10",
+        "dueOn": "2025-06-24",
+        "vatPriceMode": "without_vat",
+        "lines": [
+          {
+            "name": "Nájem",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 2000,
+            "vatRate": 0
+          }
+        ],
+        "payments": [
+          {
+            "paidOn": "2025-06-20",
+            "amount": 2000,
+            "markAsPaid": true
+          }
+        ]
+      },
+      "observed": {
+        "total": 2000,
+        "status": "paid"
+      }
+    },
+    {
+      "key": "exp-not-deductible",
+      "title": "Expense that is not tax deductible, paid (cash flow only)",
+      "input": {
+        "supplier": "asseco",
+        "issuedOn": "2025-07-01",
+        "dueOn": "2025-07-15",
+        "vatPriceMode": "without_vat",
+        "taxDeductible": false,
+        "lines": [
+          {
+            "name": "Oběd",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 500,
+            "vatRate": 0
+          }
+        ],
+        "payments": [
+          {
+            "paidOn": "2025-07-01",
+            "amount": 500,
+            "markAsPaid": true
+          }
+        ]
+      },
+      "observed": {
+        "total": 500,
+        "status": "paid"
+      }
+    }
+  ],
+  "reports2025": {
+    "byIssue": {
+      "months": {
+        "3": [1433.7, 0],
+        "4": [5902.58, 0],
+        "5": [6010.55, 0],
+        "6": [0, 13327.38],
+        "8": [1500, 0],
+        "9": [800, 0]
+      },
+      "totals": [15646.83, 13327.38, 2319.45]
+    },
+    "byTaxable": {
+      "months": {
+        "3": [1433.7, 0],
+        "4": [5902.58, 0],
+        "5": [6010.55, 0],
+        "6": [0, 13327.38],
+        "8": [1500, 0],
+        "9": [800, 0]
+      },
+      "totals": [15646.83, 13327.38, 2319.45]
+    },
+    "byIssueQuarters": {
+      "quarters": {
+        "1": [1433.7, 0],
+        "2": [11913.13, 13327.38],
+        "3": [2300, 0],
+        "4": [0, 0]
+      }
+    },
+    "byPaid": {
+      "months": {
+        "4": [2948.36, 0],
+        "5": [4610.56, 0],
+        "6": [0, 4503],
+        "7": [291.44, 0],
+        "8": [1500, 0]
+      },
+      "totals": [9350.36, 4503, 4847.36]
+    },
+    "cashflow": {
+      "months": {
+        "4": [2948.36, 0],
+        "5": [4610.56, 0],
+        "6": [0, 4503],
+        "7": [291.44, 500],
+        "8": [1500, 0]
+      },
+      "totals": [9350.36, 5003, 4347.36]
+    },
+    "tags": {
+      "untagged": {
+        "income": 13346.83,
+        "expenses": 13327.38,
+        "result": 19.45
+      },
+      "web": {
+        "income": 2300,
+        "expenses": 0,
+        "result": 2300
+      },
+      "hosting": {
+        "income": 800,
+        "expenses": 0,
+        "result": 800
+      }
+    },
+    "rankings": {
+      "customers": [
+        {
+          "name": "Asseco Central Europe, a.s.",
+          "amount": 13346.83,
+          "count": 13
+        },
+        {
+          "name": "Fake CSV s.r.o.",
+          "amount": 2300,
+          "count": 2
+        }
+      ],
+      "debtors": [
+        {
+          "name": "Asseco Central Europe, a.s.",
+          "amount": 5896.47,
+          "count": 8
+        },
+        {
+          "name": "Fake CSV s.r.o.",
+          "amount": 800,
+          "count": 1
+        }
+      ],
+      "suppliers": [
+        {
+          "name": "Asseco Central Europe, a.s.",
+          "amount": 11467.66,
+          "count": 4
+        }
+      ],
+      "creditors": [
+        {
+          "name": "Asseco Central Europe, a.s.",
+          "amount": 9467.66,
+          "count": 3
+        }
+      ]
+    },
+    "ours": {
+      "reason": "grossPerLine",
+      "note": "the expense with gross prices without VAT: 2 944,01 ours, 2 944,02 reference",
+      "suppliers": 11467.65,
+      "creditors": 9467.65
+    }
+  },
+  "inventory": {
+    "key": "inventory-weighted-average",
+    "input": {
+      "name": "Parita zboží",
+      "unitName": "ks",
+      "quantity": 10,
+      "purchasePrice": 100,
+      "retailPrice": 150,
+      "moves": [
+        {
+          "direction": "in",
+          "movedOn": "2025-06-15",
+          "quantity": 5,
+          "price": 130.333
+        },
+        {
+          "direction": "out",
+          "movedOn": "2025-06-20",
+          "quantity": 4,
+          "price": 160
+        },
+        {
+          "direction": "in",
+          "movedOn": "2025-06-25",
+          "quantity": 2.5,
+          "price": 99.99
+        }
+      ]
+    },
+    "observed": {
+      "quantity": 13.5,
+      "averageCost": 108.24,
+      "purchaseValue": 1461.2,
+      "saleValue": 2025,
+      "margin": 27.8,
+      "marginAmount": 41.76,
+      "outMoveMargin": 31.2,
+      "note": "The item's opening stock (10 @ 100) is dated the day it was created (2026-12-01), yet the out move of 2025-06-20 consumes it: the average it takes is 110.11 = (10 × 100 + 5 × 130.333) / 15. Margins are shown with one decimal. The same moves with the opening stock entered as the first receipt (2025-06-01) value the same: 108,24 / 1 461,20 / 31,18 %."
+    }
+  },
+  "vatPayer": {
+    "account": "VAT payer, CZK. Reports cover October 2024.",
+    "parties": {
+      "deCustomer": {
+        "name": "Parita Software GmbH",
+        "street": "Teststraße 1",
+        "city": "Berlin",
+        "zip": "10115",
+        "country": "DE",
+        "vatNo": "DE123456789",
+        "ourVatNo": "DE123456788",
+        "note": "GOBL rejects DE123456789 (German check digit); our account uses DE123456788, the reference accepted the former"
+      }
+    },
+    "invoices": [
+      {
+        "key": "vat-net",
+        "title": "VAT payer, rates 21/12/0 with a negative line, prices without VAT",
+        "number": "2024-0001",
+        "input": {
+          "client": "asseco",
+          "issuedOn": "2024-10-07",
+          "vatPriceMode": "without_vat",
+          "lines": [
+            {
+              "name": "Služba A",
+              "quantity": 3,
+              "unitName": "",
+              "unitPrice": 1000,
+              "vatRate": 21
+            },
+            {
+              "name": "Služba B",
+              "quantity": 2,
+              "unitName": "",
+              "unitPrice": 250.555,
+              "vatRate": 12
+            },
+            {
+              "name": "Kniha",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": 99.9,
+              "vatRate": 0
+            },
+            {
+              "name": "Sleva",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": -100,
+              "vatRate": 21
+            }
+          ]
+        },
+        "observed": {
+          "lineTotals": [3000, 501.11, 99.9, -100],
+          "vatRows": [
+            {
+              "rate": 21,
+              "base": 2900,
+              "vat": 609
+            },
+            {
+              "rate": 12,
+              "base": 501.11,
+              "vat": 60.13
+            },
+            {
+              "rate": 0,
+              "base": 99.9,
+              "vat": 0
+            }
+          ],
+          "rounding": 0,
+          "total": 4170.14,
+          "totalLocal": 4170.14,
+          "controlStatement": "A.5",
+          "vatReturnRows": [1, 2]
+        }
+      },
+      {
+        "key": "vat-gross",
+        "title": "VAT payer, gross prices (z koncové částky)",
+        "number": "2024-0002",
+        "input": {
+          "client": "asseco",
+          "issuedOn": "2024-10-07",
+          "vatPriceMode": "from_total_with_vat",
+          "lines": [
+            {
+              "name": "Služba A",
+              "quantity": 3,
+              "unitName": "",
+              "unitPrice": 1000,
+              "vatRate": 21
+            },
+            {
+              "name": "Služba B",
+              "quantity": 2,
+              "unitName": "",
+              "unitPrice": 250.555,
+              "vatRate": 12
+            },
+            {
+              "name": "Kniha",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": 99.9,
+              "vatRate": 0
+            },
+            {
+              "name": "Sleva",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": -100,
+              "vatRate": 21
+            }
+          ]
+        },
+        "observed": {
+          "netUnitPrices": [826.45, 223.71, 99.9, -82.64],
+          "lineTotals": [2479.34, 447.42, 99.9, -82.64],
+          "vatRows": [
+            {
+              "rate": 21,
+              "base": 2396.7,
+              "vat": 503.3
+            },
+            {
+              "rate": 12,
+              "base": 447.42,
+              "vat": 53.69
+            },
+            {
+              "rate": 0,
+              "base": 99.9,
+              "vat": 0
+            }
+          ],
+          "rounding": 0,
+          "total": 3501.01,
+          "controlStatement": "A.5"
+        },
+        "ours": {
+          "reason": "grossPerLine",
+          "netUnitPrices": [826.4463, 223.70982, 99.9, 82.6446],
+          "vatRows": [
+            {
+              "rate": 21,
+              "base": 2396.69,
+              "vat": 503.31
+            },
+            {
+              "rate": 12,
+              "base": 447.42,
+              "vat": 53.69
+            },
+            {
+              "rate": 0,
+              "base": 99.9,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      {
+        "key": "vat-reverse-charge",
+        "title": "Domestic reverse charge (přenesená daňová povinnost)",
+        "number": "2024-0003",
+        "input": {
+          "client": "asseco",
+          "issuedOn": "2024-10-07",
+          "transferredTaxLiability": true,
+          "lines": [
+            {
+              "name": "Stavební práce",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": 1000,
+              "vatRate": 21
+            }
+          ]
+        },
+        "observed": {
+          "vatRows": [
+            {
+              "rate": 21,
+              "base": 1000,
+              "vat": 0
+            }
+          ],
+          "total": 1000,
+          "controlStatement": "A.1",
+          "vatReturnRows": [25]
+        },
+        "ours": {
+          "reason": "reverseChargeRate",
+          "vatRows": [
+            {
+              "rate": 0,
+              "base": 1000,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      {
+        "key": "vat-eur",
+        "title": "EUR at 25.03 with VAT: VAT in CZK per rate",
+        "number": "2024-0004",
+        "input": {
+          "client": "asseco",
+          "issuedOn": "2024-10-07",
+          "currency": "EUR",
+          "exchangeRate": 25.03,
+          "lines": [
+            {
+              "name": "Vývoj",
+              "quantity": 3,
+              "unitName": "",
+              "unitPrice": 33.333,
+              "vatRate": 21
+            },
+            {
+              "name": "Licence",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": 0.505,
+              "vatRate": 12
+            },
+            {
+              "name": "Podpora",
+              "quantity": 2,
+              "unitName": "",
+              "unitPrice": 10.125,
+              "vatRate": 21
+            }
+          ]
+        },
+        "observed": {
+          "lineTotals": [100, 0.51, 20.25],
+          "vatRows": [
+            {
+              "rate": 21,
+              "base": 120.25,
+              "vat": 25.25,
+              "vatLocal": 632.07
+            },
+            {
+              "rate": 12,
+              "base": 0.51,
+              "vat": 0.06,
+              "vatLocal": 1.53
+            }
+          ],
+          "rounding": 0,
+          "total": 146.07,
+          "totalLocal": 3656.23
+        }
+      },
+      {
+        "key": "vat-rounded",
+        "title": "VAT payer, total rounding on",
+        "number": "2024-0005",
+        "input": {
+          "client": "asseco",
+          "issuedOn": "2024-10-07",
+          "roundTotal": true,
+          "lines": [
+            {
+              "name": "Hotovost",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": 99.99,
+              "vatRate": 21
+            },
+            {
+              "name": "Drobné",
+              "quantity": 3,
+              "unitName": "",
+              "unitPrice": 0.333,
+              "vatRate": 12
+            }
+          ]
+        },
+        "observed": {
+          "lineTotals": [99.99, 1],
+          "vatRows": [
+            {
+              "rate": 21,
+              "base": 99.99,
+              "vat": 21
+            },
+            {
+              "rate": 12,
+              "base": 1,
+              "vat": 0.12
+            }
+          ],
+          "rounding": -0.11,
+          "total": 122
+        }
+      },
+      {
+        "key": "vat-eu-services",
+        "title": "EU customer, services in reverse charge, EUR at 25.03 (souhrnné hlášení)",
+        "number": "2024-0008",
+        "input": {
+          "client": "deCustomer",
+          "supplyCode": "3",
+          "issuedOn": "2024-10-14",
+          "currency": "EUR",
+          "exchangeRate": 25.03,
+          "transferredTaxLiability": true,
+          "lines": [
+            {
+              "name": "Consulting",
+              "quantity": 4,
+              "unitName": "h",
+              "unitPrice": 125.125,
+              "vatRate": 21
+            }
+          ]
+        },
+        "observed": {
+          "lineTotals": [500.5],
+          "vatRows": [
+            {
+              "rate": 21,
+              "base": 500.5,
+              "vat": 0
+            }
+          ],
+          "total": 500.5,
+          "totalLocal": 12527.52,
+          "vatReturnRows": [21]
+        },
+        "ours": {
+          "reason": "reverseChargeRate",
+          "vatRows": [
+            {
+              "rate": 0,
+              "base": 500.5,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      {
+        "key": "vat-discount",
+        "title": "VAT payer, 15 % discount over rates 21/12/0 (one discount line at 21 %)",
+        "number": "2024-0009",
+        "input": {
+          "client": "asseco",
+          "issuedOn": "2024-10-07",
+          "discountPercent": 15,
+          "lines": [
+            {
+              "name": "Služba A",
+              "quantity": 3,
+              "unitName": "",
+              "unitPrice": 1000,
+              "vatRate": 21
+            },
+            {
+              "name": "Služba B",
+              "quantity": 2,
+              "unitName": "",
+              "unitPrice": 250.555,
+              "vatRate": 12
+            },
+            {
+              "name": "Kniha",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": 99.9,
+              "vatRate": 0
+            },
+            {
+              "name": "Sleva 15 %",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": -540.15,
+              "vatRate": 21
+            }
+          ],
+          "discountOf": [
+            {
+              "name": "Služba A",
+              "quantity": 3,
+              "unitName": "",
+              "unitPrice": 1000,
+              "vatRate": 21
+            },
+            {
+              "name": "Služba B",
+              "quantity": 2,
+              "unitName": "",
+              "unitPrice": 250.555,
+              "vatRate": 12
+            },
+            {
+              "name": "Kniha",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": 99.9,
+              "vatRate": 0
+            }
+          ]
+        },
+        "observed": {
+          "discountLines": [
+            {
+              "unitPrice": -540.15,
+              "vatRate": 21
+            }
+          ],
+          "lineTotals": [3000, 501.11, 99.9, -540.15],
+          "vatRows": [
+            {
+              "rate": 21,
+              "base": 2459.85,
+              "vat": 516.57
+            },
+            {
+              "rate": 12,
+              "base": 501.11,
+              "vat": 60.13
+            },
+            {
+              "rate": 0,
+              "base": 99.9,
+              "vat": 0
+            }
+          ],
+          "rounding": 0,
+          "total": 3637.56,
+          "controlStatement": "A.5"
+        },
+        "ours": {
+          "reason": "discountPerRate",
+          "discountLines": [
+            {
+              "unitPrice": -450,
+              "vatRate": 21
+            },
+            {
+              "unitPrice": -75.17,
+              "vatRate": 12
+            },
+            {
+              "unitPrice": -14.99,
+              "vatRate": 0
+            }
+          ]
+        }
+      }
+    ],
+    "proforma": {
+      "key": "vat-proforma-tax-documents",
+      "title": "Proforma paid in two payments: a tax document per payment, then the final invoice deducts them",
+      "number": "1-2024-0001",
+      "input": {
+        "client": "asseco",
+        "issuedOn": "2024-10-10",
+        "proformaFollowup": "tax_document",
+        "lines": [
+          {
+            "name": "Vývoj e-shopu",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 10000,
+            "vatRate": 21
+          },
+          {
+            "name": "Školení",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": 2000,
+            "vatRate": 12
+          }
+        ],
+        "payments": [
+          {
+            "paidOn": "2024-10-15",
+            "amount": 6050,
+            "markAsPaid": false
+          },
+          {
+            "paidOn": "2024-10-25",
+            "amount": 8290,
+            "markAsPaid": true
+          }
+        ],
+        "finalInvoice": {
+          "issuedOn": "2024-10-31"
+        }
+      },
+      "observed": {
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": 10000,
+            "vat": 2100
+          },
+          {
+            "rate": 12,
+            "base": 2000,
+            "vat": 240
+          }
+        ],
+        "total": 14340,
+        "taxDocuments": [
+          {
+            "number": "DDP2024-0001",
+            "taxableOn": "2024-10-15",
+            "total": 6050,
+            "vatRows": [
+              {
+                "rate": 21,
+                "base": 4218.97,
+                "vat": 885.98
+              },
+              {
+                "rate": 12,
+                "base": 843.79,
+                "vat": 101.26
+              }
+            ]
+          },
+          {
+            "number": "DDP2024-0002",
+            "taxableOn": "2024-10-25",
+            "total": 8290,
+            "vatRows": [
+              {
+                "rate": 21,
+                "base": 5781.03,
+                "vat": 1214.02
+              },
+              {
+                "rate": 12,
+                "base": 1156.21,
+                "vat": 138.74
+              }
+            ]
+          }
+        ],
+        "finalInvoice": {
+          "number": "2024-0006",
+          "vatRowsAfterAdvances": [
+            {
+              "rate": 21,
+              "base": 0,
+              "vat": 0
+            },
+            {
+              "rate": 12,
+              "base": 0,
+              "vat": 0
+            }
+          ],
+          "payable": 0
+        }
+      }
+    },
+    "correction": {
+      "key": "vat-correction",
+      "title": "Opravný daňový doklad lowering two lines of the VAT invoice",
+      "number": "2024-0007",
+      "input": {
+        "corrects": "vat-net",
+        "issuedOn": "2024-10-20",
+        "note": "Sleva po reklamaci",
+        "lines": [
+          {
+            "name": "Sleva za Službu A",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": -1000,
+            "vatRate": 21
+          },
+          {
+            "name": "Oprava Služby B",
+            "quantity": 1,
+            "unitName": "",
+            "unitPrice": -50.111,
+            "vatRate": 12
+          }
+        ]
+      },
+      "observed": {
+        "lineTotals": [-1000, -50.11],
+        "vatRows": [
+          {
+            "rate": 21,
+            "base": -1000,
+            "vat": -210
+          },
+          {
+            "rate": 12,
+            "base": -50.11,
+            "vat": -6.01
+          }
+        ],
+        "total": -1266.12,
+        "summary": {
+          "original": {
+            "base": 3501.01,
+            "vat": 669.13,
+            "total": 4170.14
+          },
+          "correction": {
+            "base": -1050.11,
+            "vat": -216.01,
+            "total": -1266.12
+          },
+          "after": {
+            "base": 2450.9,
+            "vat": 453.12,
+            "total": 2904.02
+          }
+        }
+      }
+    },
+    "expenses": [
+      {
+        "key": "vat-exp-small",
+        "title": "Received invoice below 10 000 CZK (KH B.3)",
+        "input": {
+          "supplier": "asseco",
+          "issuedOn": "2024-10-08",
+          "dueOn": "2024-11-15",
+          "originalNumber": "FV-1001",
+          "lines": [
+            {
+              "name": "Notebook",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": 5000,
+              "vatRate": 21
+            },
+            {
+              "name": "Kniha",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": 1000.5,
+              "vatRate": 12
+            }
+          ]
+        },
+        "observed": {
+          "vatRows": [
+            {
+              "rate": 21,
+              "base": 5000,
+              "vat": 1050
+            },
+            {
+              "rate": 12,
+              "base": 1000.5,
+              "vat": 120.06
+            }
+          ],
+          "total": 7170.56,
+          "controlStatement": "B.3",
+          "vatReturnRows": [40, 41]
+        }
+      },
+      {
+        "key": "vat-exp-large",
+        "title": "Received invoice above 10 000 CZK (KH B.2)",
+        "input": {
+          "supplier": "asseco",
+          "issuedOn": "2024-10-09",
+          "dueOn": "2024-11-15",
+          "originalNumber": "FV-1002",
+          "lines": [
+            {
+              "name": "Server",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": 20000,
+              "vatRate": 21
+            },
+            {
+              "name": "Montáž",
+              "quantity": 2,
+              "unitName": "",
+              "unitPrice": 1234.565,
+              "vatRate": 21
+            }
+          ]
+        },
+        "observed": {
+          "vatRows": [
+            {
+              "rate": 21,
+              "base": 22469.13,
+              "vat": 4718.52
+            }
+          ],
+          "total": 27187.65,
+          "controlStatement": "B.2",
+          "vatReturnRows": [40]
+        }
+      },
+      {
+        "key": "vat-exp-reverse-charge",
+        "title": "Received domestic reverse charge, VAT self-assessed (KH B.1)",
+        "input": {
+          "supplier": "asseco",
+          "issuedOn": "2024-10-11",
+          "dueOn": "2024-11-15",
+          "originalNumber": "FV-1003",
+          "transferredTaxLiability": true,
+          "lines": [
+            {
+              "name": "Stavební práce",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": 1000,
+              "vatRate": 21
+            }
+          ]
+        },
+        "observed": {
+          "vatRows": [
+            {
+              "rate": 21,
+              "base": 1000,
+              "vat": 210
+            }
+          ],
+          "total": 1000,
+          "controlStatement": "B.1",
+          "vatReturnRows": [10, 43]
+        }
+      },
+      {
+        "key": "vat-exp-eu-service",
+        "title": "Service from an EU supplier in EUR, VAT self-assessed (ř. 5, KH A.2)",
+        "input": {
+          "supplier": "deCustomer",
+          "issuedOn": "2024-10-12",
+          "dueOn": "2024-11-15",
+          "originalNumber": "DE-77",
+          "transferredTaxLiability": true,
+          "currency": "EUR",
+          "exchangeRate": 25.03,
+          "lines": [
+            {
+              "name": "Cloud služby",
+              "quantity": 1,
+              "unitName": "",
+              "unitPrice": 100,
+              "vatRate": 21
+            }
+          ]
+        },
+        "observed": {
+          "vatRows": [
+            {
+              "rate": 21,
+              "base": 100,
+              "vat": 21,
+              "vatLocal": 525.63
+            }
+          ],
+          "total": 100,
+          "controlStatement": "A.2",
+          "vatReturnRows": [5, 43]
+        }
+      }
+    ],
+    "vatStatementOctober2024": {
+      "period": "10m",
+      "vatReturn": {
+        "euSupplies": 12528,
+        "outputVat": 5318,
+        "deduction": 6625,
+        "ownTax": 0,
+        "excessDeduction": 1307
+      },
+      "recapitulative": [
+        {
+          "country": "DE",
+          "vatNo": "123456789",
+          "code": "3",
+          "count": 1,
+          "amount": 12528
+        }
+      ],
+      "note": "Read from the export page after all October documents (incl. 2024-0009); the XML download is a file the browser pane may not open. Rows: ř.1 daň 4 172 (4 171,94), ř.2 daň 410 (409,59), ř.5 526, ř.10 210, ř.40 5 769, ř.41 120, ř.43 736.",
+      "quarter": {
+        "period": "4q",
+        "outputVat": 5318,
+        "deduction": 6625,
+        "excessDeduction": 1307
+      },
+      "controlStatement": {
+        "note": "Sections shown on each document; our KH XML must have the rows of the sections that list single documents",
+        "A.1": [
+          {
+            "document": "vat-reverse-charge",
+            "base": 1000
+          }
+        ],
+        "A.2": [
+          {
+            "document": "vat-exp-eu-service",
+            "base": 2503,
+            "vat": 525.63
+          }
+        ],
+        "B.1": [
+          {
+            "document": "vat-exp-reverse-charge",
+            "base": 1000,
+            "vat": 210
+          }
+        ],
+        "B.2": [
+          {
+            "document": "vat-exp-large",
+            "base": 22469.13,
+            "vat": 4718.52
+          }
+        ],
+        "B.3": {
+          "base21": 5000,
+          "vat21": 1050,
+          "base12": 1000.5,
+          "vat12": 120.06
+        }
+      }
+    },
+    "reports2024": {
+      "note": "VAT payer: 'Bez DPH' is the default; cash flow has no VAT switch and is with VAT",
+      "october": {
+        "issued": [37106.81, 31972.63],
+        "taxable": [37106.81, 31972.63],
+        "paid": [12000, 0],
+        "cashflow": [14340, 0]
+      },
+      "rankings": {
+        "customers": [
+          {
+            "name": "Asseco Central Europe, a.s.",
+            "amount": 24579.29,
+            "count": 8
+          },
+          {
+            "name": "Parita Software GmbH",
+            "amount": 12527.52,
+            "count": 1
+          }
+        ],
+        "debtors": [
+          {
+            "name": "Asseco Central Europe, a.s.",
+            "amount": 12579.29,
+            "count": 7
+          },
+          {
+            "name": "Parita Software GmbH",
+            "amount": 12527.52,
+            "count": 1
+          }
+        ],
+        "suppliers": [
+          {
+            "name": "Asseco Central Europe, a.s.",
+            "amount": 29469.63,
+            "count": 3
+          },
+          {
+            "name": "Parita Software GmbH",
+            "amount": 2503,
+            "count": 1
+          }
+        ],
+        "creditors": [
+          {
+            "name": "Asseco Central Europe, a.s.",
+            "amount": 29469.63,
+            "count": 3
+          }
+        ]
+      },
+      "ours": {
+        "reason": "grossPerLine",
+        "note": "invoice 2024-0002 with gross prices without VAT: 0,01 below the reference",
+        "octoberIncome": 37106.8,
+        "customersAsseco": 24579.28,
+        "debtorsAsseco": 12579.28
+      },
+      "oursCreditors": {
+        "reason": "creditorsForeign",
+        "extra": [
+          {
+            "name": "Parita Software GmbH",
+            "amount": 2503,
+            "count": 1
+          }
+        ]
+      }
+    }
+  }
+}

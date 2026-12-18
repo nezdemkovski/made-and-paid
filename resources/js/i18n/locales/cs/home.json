@@ -1,0 +1,203 @@
+{
+  "title": "Online fakturace pro OSVČ a malé firmy",
+  "socialTagline": "Open source fakturace pro OSVČ a malé firmy",
+  "description": "Vystavujte faktury, párujte platby a evidujte náklady v Made & Paid. Pro české firmy také ARES, QR platby a přiznání k DPH. Připojit můžete i ChatGPT.",
+  "navigation": "Na této stránce",
+  "questions": "Časté dotazy",
+  "login": "Přihlásit se",
+  "register": "Založit účet",
+  "start": "Založit účet",
+  "hosting": {
+    "title": "Vaše data. Váš server.",
+    "text": "Made & Paid je open source fakturační program. Spusťte ho na vlastním serveru přes Docker nebo v Kubernetes pomocí Helmu. O provoz se vám můžeme postarat i my.",
+    "source": "Open source",
+    "link": "Kód na GitHubu",
+    "nav": "Vlastní hosting",
+    "invite": "Našli jste chybu nebo máte nápad na vylepšení? Uvítáme opravy, nové funkce i lepší překlady.",
+    "contribute": "Jak přispět"
+  },
+  "hero": {
+    "first": "Od zakázky po zaplacení,",
+    "second": "na jednom místě.",
+    "intro": "Vystavujte faktury, párujte platby a mějte přehled o nákladech i skladu. Pracujte v prohlížeči nebo přes ChatGPT, Claude Code či Cursor.",
+    "sprint": "Nechat kocoura proběhnout logem",
+    "paid": "Zaplaceno"
+  },
+  "strip": {
+    "ai": "AI asistenti",
+    "estimates": "Nabídky",
+    "invoices": "Faktury",
+    "expenses": "Náklady",
+    "bank": "Párování plateb",
+    "reports": "Přehledy"
+  },
+  "demo": {
+    "lever": "Zatáhnout za páku",
+    "item": "120 × Night Run",
+    "invoice": {
+      "document": "Faktura"
+    }
+  },
+  "faq": {
+    "countries": {
+      "question": "Ve kterých zemích Made & Paid funguje?",
+      "answer": "Faktury, náklady a platby můžete spravovat pro firmu z kterékoli země. Zemi vyberete při založení firmy a později ji nelze změnit. Podle země se nastaví účetní měna. Místní daňové výkazy zatím připravíte jen pro české firmy."
+    },
+    "bank": {
+      "question": "Jak dostanu do aplikace platby z banky?",
+      "answer": "Nahrajte výpis ve formátu CSV nebo ABO/GPC. Made & Paid porovná částky a platební údaje s fakturami. Nespárované platby můžete zkontrolovat ručně."
+    },
+    "customers": {
+      "question": "Potřebuje zákazník vlastní účet?",
+      "answer": "Ne. Pošlete mu odkaz na fakturu, kterou si otevře v prohlížeči a stáhne jako PDF. U podporovaných plateb můžete přidat i QR kód."
+    },
+    "team": {
+      "question": "Jak předám doklady účetní?",
+      "answer": "Pozvěte účetní do firmy a vyberte, ke kterým částem bude mít přístup. Nebo jí za vybrané období pošlete export faktur a nákladů, třeba v XLSX nebo jako balík PDF."
+    },
+    "currency": {
+      "question": "Můžu fakturovat v eurech?",
+      "answer": "Ano. Na faktuře zvolíte měnu a kurz. Při úhradě v jiné měně můžete zaznamenat i částku, která skutečně přišla na účet."
+    },
+    "api": {
+      "question": "Propojím Made & Paid s e-shopem?",
+      "answer": "Přes API můžete vytvářet kontakty a faktury. Webhook dá vašemu systému vědět třeba ve chvíli, kdy je faktura zaplacená."
+    },
+    "vat": {
+      "question": "Jak podám přiznání k DPH?",
+      "answer": "Pro českou firmu si v Made & Paid stáhnete přiznání k DPH, kontrolní hlášení i souhrnné hlášení ve formátu XML. Příslušný soubor načtěte do EPO, zkontrolujte údaje a podání odešlete přímo tam."
+    },
+    "isdoc": {
+      "question": "Musím přepisovat přijaté faktury?",
+      "answer": "U české firmy nahrajte soubor ISDOC mezi doklady ke zpracování. Zkontrolujte předvyplněné údaje a uložte náklad i s původním souborem."
+    },
+    "ai": {
+      "question": "Můžu Made & Paid používat i bez AI?",
+      "answer": "Ano. Vše zvládnete v prohlížeči. Pokud chcete připojit ChatGPT, Claude Code nebo Cursor, otevřete Nastavení → AI asistenti. Pro každou firmu určíte, jestli asistent může jen číst údaje, nebo i navrhovat změny. Každou změnu schvalujete v Made & Paid."
+    },
+    "hosting": {
+      "question": "Kolik stojí fakturace na vlastním serveru?",
+      "answer": "Za licenci k Made & Paid při provozu podle AGPL-3.0-only nic neplatíte, ani když aplikaci používáte pro podnikání. Hradíte si provoz serveru, úložiště a zálohy."
+    }
+  },
+  "closing": "První fakturu pošlete ještě dnes.",
+  "closed": "Registrace je jen na pozvání. Máte účet?",
+  "top": "Zpět nahoru",
+  "ai": {
+    "try": "Jak to funguje"
+  },
+  "countries": {
+    "nav": "Funguje v každé zemi,",
+    "local": "české daně už umí",
+    "title": "Jakákoli země, jakákoli měna.",
+    "text": "Při založení firmy vyberete zemi. Měnu a jazyk pak zvolíte na každé faktuře zvlášť. České firmy mají navíc k dispozici daňové nástroje.",
+    "first": "První země s místní daňovou podporou",
+    "cz": "Česko",
+    "tax": {
+      "title": "Daně a odvody",
+      "text": "Hlídejte si obrat pro registraci k DPH a připravte si přiznání pro EPO. Jako OSVČ uvidíte i odhad daně z příjmů a odvodů na sociální a zdravotní pojištění."
+    },
+    "business": {
+      "title": "Každodenní fakturace",
+      "text": "Načítejte údaje z ARES a kurzy ČNB, přidejte QR platbu a vyměňujte si faktury ve formátu ISDOC."
+    },
+    "eet": {
+      "title": "EET 2.0",
+      "text": "Nahrajte certifikát a u vybraných faktur zapněte evidenci tržeb. Stav odeslání uvidíte přímo na dokladu."
+    }
+  },
+  "features": {
+    "nav": "Funkce",
+    "title": "Všechno, co jste dosud vedli v Excelu.",
+    "estimates": "Nabídky",
+    "contacts": "Kontakty a obchody",
+    "inventory": "Sklad",
+    "exports": "Export pro účetní",
+    "companies": "Více firem",
+    "dashboard": "Vlastní přehledy",
+    "currency": "Cizí měny",
+    "invoices": {
+      "label": "Faktury",
+      "text": "Faktura ve vašich barvách."
+    },
+    "reports": {
+      "label": "Přehledy",
+      "text": "Víte, co přišlo a co odešlo.",
+      "in": "Přišlo",
+      "out": "Odešlo",
+      "left": "Zůstalo"
+    },
+    "bank": {
+      "label": "Banka",
+      "text": "Nahrajete výpis, platby se spárují."
+    },
+    "reminders": {
+      "label": "Upomínky",
+      "text": "Upomínky odcházejí bez vás."
+    },
+    "inbox": {
+      "label": "Doklady",
+      "text": "Z účtenky náklad na pár kliknutí."
+    },
+    "recurring": {
+      "label": "Pravidelné faktury",
+      "text": "Paušál nastavíte jednou. Faktura se vystaví každý měsíc."
+    },
+    "more": "A k tomu"
+  },
+  "story": {
+    "title": "ChatGPT",
+    "connected": "Propojeno s Made & Paid",
+    "skip": "Přejít na funkce",
+    "stock": "skladem",
+    "draft": "Koncept",
+    "due": "Splatnost 20. března",
+    "total": "Celkem",
+    "paid": "Zaplaceno!",
+    "printing": "Tisk",
+    "rent": "Nájem",
+    "shipping": "Doprava",
+    "out": "Výdaje za březen",
+    "flow": "Březnové cash flow",
+    "balance": "Příjmy 160 000 Kč · Výdaje 30 000 Kč"
+  },
+  "chat": {
+    "stock": {
+      "question": "Máme pro Studio North 120 plakátů Night Run?",
+      "reply": "Ano, <b>skladem je 150 kusů</b>. Po téhle objednávce jich zbude 30."
+    },
+    "draft": {
+      "question": "Super. Připrav z jejich nabídky fakturu se splatností 14 dní.",
+      "reply": "Našel jsem schválenou nabídku. Tady je koncept na <b>60 000 Kč</b>.",
+      "result": "Koncept je uložený. Zatím nic neodešlo."
+    },
+    "paid": {
+      "question": "Právě od nich přišlo 60 000 Kč na hlavní účet. Zapiš platbu k faktuře.",
+      "reply": "K faktuře <b>č. 0042</b> připíšu 60 000 Kč.",
+      "result": "Hotovo. Faktura je zaplacená v plné výši."
+    },
+    "expenses": {
+      "question": "Kolik jsme v březnu utratili?",
+      "reply": "<b>Celkem 30 000 Kč.</b> Víc než polovina šla do Paper Co. za tisk všech 150 plakátů."
+    },
+    "cash": {
+      "question": "A kolik nám přišlo?",
+      "reply": "<b>160 000 Kč</b> včetně platby 60 000 Kč od Studio North. To je <b>o 130 000 Kč víc</b>, než jste utratili."
+    }
+  },
+  "assistant": {
+    "title": "Řiďte firmu z AI aplikace, kterou už používáte.",
+    "text": "Zeptejte se ChatGPT, Clauda nebo Cursoru, co je skladem, kdo nezaplatil nebo jaký byl březen. Nechte ho připravit faktury, zapsat platby a náklady.",
+    "access": "Připojte ChatGPT, Claude Code, Cursor nebo jiného kompatibilního klienta MCP.",
+    "approval": "Sami určíte, co uvidí a co smí měnit.",
+    "optional": "Nepoužíváte AI? Totéž uděláte sami ve webové aplikaci.",
+    "try": "Zkuste se zeptat",
+    "topics": {
+      "stock": "Sklad",
+      "draft": "Faktura",
+      "paid": "Platba",
+      "expenses": "Náklady",
+      "cash": "Cash flow"
+    }
+  }
+}

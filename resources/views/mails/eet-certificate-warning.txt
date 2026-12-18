@@ -1,0 +1,11 @@
+{{if .Locale.IsCzech}}Dobrý den,
+
+certifikát EET pro účet {{.Account}} platí do {{.ExpiresOn}}. Automatická obnova se zatím nezdařila.{{if .Reason}} Certifikační autorita odpověděla: {{.Reason}}{{end}}
+
+Stáhněte si nový certifikát z Daňové informační schránky a nahrajte ho v nastavení EET. Po vypršení platnosti stávajícího certifikátu se odesílání tržeb pozastaví, dokud nebude k dispozici nový.{{else}}Hello,
+
+The EET certificate for {{.Account}} expires on {{.ExpiresOn}}. We couldn't renew it.{{if .Reason}} The certificate authority responded: {{.Reason}}{{end}}
+
+Download a new certificate from the tax portal and upload it in EET settings. Once the current certificate expires, sales reporting will pause until a valid certificate is in place.{{end}}
+
+{{route "eet-settings.edit"}}

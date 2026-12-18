@@ -1,0 +1,671 @@
+@import "react-grid-layout/css/styles.css" layer(base);
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/dm-sans/wght-italic.css";
+@import "./theme.css";
+@import "./home.css";
+
+@source "../js";
+@source "../views";
+
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  body {
+    @apply bg-background text-body text-foreground;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+  }
+  html {
+    @apply font-sans;
+    scroll-padding-block: 1.5rem 7rem;
+    scrollbar-color: var(--scrollbar) transparent;
+  }
+  a {
+    color: var(--primary);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--foreground);
+  }
+  a:not([class]):hover {
+    @apply link-mark;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 720;
+    letter-spacing: -0.03em;
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root *,
+    :root *::before,
+    :root *::after {
+      animation-duration: 0.01ms;
+      transition-duration: 0.01ms;
+    }
+  }
+  button:enabled,
+  [role="button"],
+  [role="menuitem"] {
+    cursor: pointer;
+  }
+  ::selection {
+    background-color: var(--selection);
+  }
+}
+
+@layer components {
+  .writing-field {
+    @apply min-w-0 rounded-lg border border-input bg-field text-foreground outline-none transition-[border-color,box-shadow,background-color] enabled:hover:border-control;
+  }
+  .writing-field:where(:focus-visible, :has([data-slot="input-group-control"]:focus-visible)) {
+    @apply border-foreground shadow-focus;
+  }
+  .writing-field:where(
+    :disabled,
+    [data-disabled],
+    :has([data-slot="input-group-control"]:disabled)
+  ) {
+    @apply cursor-not-allowed border-border bg-muted text-muted-foreground;
+  }
+  .writing-field:where([aria-invalid="true"], :has([aria-invalid="true"])) {
+    @apply border-destructive ring-2 ring-destructive/20;
+  }
+  .choice {
+    @apply relative inline-flex shrink-0 items-center justify-center border border-control bg-field outline-none transition-colors hover:border-foreground focus-visible:shadow-focus aria-invalid:border-destructive data-disabled:cursor-not-allowed data-disabled:opacity-50;
+  }
+  .choice::after {
+    content: "";
+    @apply absolute -inset-1.5;
+  }
+  .choice:is([data-checked], [data-indeterminate]) {
+    @apply border-ink bg-secondary text-ink shadow-lip;
+  }
+  .press-key {
+    @apply border-[1.5px] border-ink font-bold text-action-foreground shadow-key active:shadow-none motion-safe:active:translate-y-0.5;
+  }
+  .press-key:disabled {
+    @apply border-input bg-muted text-muted-foreground shadow-none opacity-100;
+  }
+  .paper-popup {
+    @apply rounded-2xl border-[1.5px] border-overlay-border bg-popover text-popover-foreground shadow-float;
+  }
+  .dialog-backdrop {
+    @apply fixed inset-0 isolate z-50 bg-scrim supports-backdrop-filter:backdrop-blur-xs;
+  }
+  .dialog-panel[data-size="navigation"] {
+    --dialog-from: translateX(-100%);
+  }
+  .activity-feed {
+    @apply flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 pb-4 sm:px-3;
+  }
+  .activity-feed a:not([class]) {
+    @apply font-semibold text-foreground hover:text-primary;
+  }
+  .dialog-panel[data-size="drawer"] {
+    --dialog-from: translateX(100%);
+  }
+  .dialog-panel:not([data-size="navigation"], [data-size="sheet"], [data-size="drawer"]) {
+    --dialog-from: scale(0.97);
+  }
+  .dialog-backdrop,
+  .dialog-panel {
+    @apply transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none;
+    &[data-closed] {
+      opacity: 0;
+      transform: var(--dialog-from, none);
+    }
+    @starting-style {
+      opacity: 0;
+      transform: var(--dialog-from, none);
+    }
+  }
+  .paper-sheet {
+    @apply rounded-3xl border-[1.5px] border-overlay-border bg-card text-card-foreground shadow-dialog;
+  }
+  .note-paper {
+    @apply rounded-r-lg border-l-4 border-secondary bg-highlight px-4 py-3 leading-7 whitespace-pre-wrap wrap-anywhere;
+  }
+  @media (width >= 64rem) {
+    .document-columns {
+      grid-template-rows: auto 1fr;
+    }
+  }
+  .receipt-head::after {
+    @apply pointer-events-none absolute inset-x-0 -bottom-1.5 h-3;
+    background: radial-gradient(circle at center, var(--card) 5px, transparent 5.5px) center / 15px
+      100%;
+    content: "";
+  }
+  .banknote {
+    @apply @container relative isolate grid min-w-0 grid-cols-12 content-center overflow-hidden rounded-2xl border-2 border-summary-border bg-receivable px-5 py-5 text-summary-foreground shadow-key @4xl:px-7;
+  }
+  .banknote-out {
+    @apply bg-payable;
+  }
+  .banknote-portrait {
+    @apply pointer-events-none col-start-9 col-end-13 row-start-1 -my-2 max-h-24 w-full self-center object-contain @md:col-start-8 @md:row-end-3 @md:-my-6 @md:max-h-44;
+  }
+  .banknote-ribbon {
+    @apply relative col-span-full mt-4 flex w-fit max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-full border border-current/25 bg-summary-chip px-3 py-1.5 text-sm font-medium text-summary-foreground transition-colors hover:border-current @max-2xs:text-xs @max-lg:gap-x-1 @max-lg:px-2 @md:col-span-7;
+  }
+  .ticket {
+    background: var(--secondary);
+    color: var(--ink);
+    border-radius: 1.25rem;
+    mask:
+      radial-gradient(circle 5px at 0 50%, transparent 4.5px, black 5px) left / 51% 16px repeat-y,
+      radial-gradient(circle 5px at 100% 50%, transparent 4.5px, black 5px) right / 51% 16px
+        repeat-y;
+  }
+  .index-tree {
+    @apply flex min-h-0 flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-contain;
+    scrollbar-width: thin;
+  }
+  .index-caption {
+    @apply mb-1 px-control text-caption font-semibold tracking-wide text-muted-foreground;
+  }
+  .index-row {
+    @apply flex items-stretch rounded-xl transition-colors hover:bg-sidebar-accent;
+  }
+  .index-link {
+    @apply relative flex min-h-11 items-center gap-2.5 rounded-xl px-2.5 text-base font-semibold leading-tight text-foreground transition-colors focus-visible:-outline-offset-2;
+  }
+  .index-row:has(.index-toggle) .index-link {
+    @apply pr-0;
+  }
+  :not(.index-row) > .index-link:hover {
+    @apply bg-sidebar-accent;
+  }
+  .index-row.is-current,
+  :not(.index-row) > .index-link[aria-current] {
+    @apply bg-sidebar-current font-bold text-sidebar-current-foreground;
+  }
+  .index-row.is-current .index-link {
+    @apply font-bold text-sidebar-current-foreground;
+  }
+  .index-row.is-current :focus-visible,
+  .index-link[aria-current]:focus-visible {
+    outline-color: var(--sidebar-current-foreground);
+  }
+  .index-toggle {
+    @apply grid w-11 shrink-0 cursor-pointer place-items-center rounded-xl text-current/70 transition-colors hover:bg-current/10 hover:text-current focus-visible:-outline-offset-2 desk:w-9;
+  }
+  .index-toggle svg {
+    @apply transition-transform;
+  }
+  .index-toggle[aria-expanded="true"] svg {
+    @apply rotate-180;
+  }
+  .index-branch {
+    @apply relative my-1 ml-5 border-l border-input pl-3;
+  }
+  .index-branch a {
+    @apply relative flex min-h-10 items-center rounded-lg px-2 text-sm leading-tight font-medium text-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:-outline-offset-2 desk:min-h-8;
+  }
+  .index-branch a[aria-current] {
+    @apply bg-selected font-bold text-selected-foreground;
+  }
+  .index-branch a[aria-current]::before {
+    content: "";
+    @apply absolute -left-4 size-2 rounded-full bg-foreground;
+  }
+  .cat-spot {
+    filter: var(--mascot-filter);
+  }
+  .paper-index {
+    @apply sticky top-0 hidden h-dvh w-62 shrink-0 flex-col gap-4 border-r bg-sidebar px-3 py-5 desk:flex 2xl:w-68 2xl:px-4;
+  }
+  .index-tools {
+    @apply mt-auto flex shrink-0 flex-col border-t pt-2;
+  }
+  .index-account {
+    @apply mt-2 border-t pt-2;
+  }
+  .index-compact-bell {
+    @apply hidden;
+  }
+  @media (max-height: 65rem) {
+    .paper-index {
+      @apply gap-3 py-3;
+    }
+    .paper-index .index-tree {
+      @apply gap-2;
+    }
+    .paper-index .index-link {
+      @apply min-h-9.5;
+    }
+    .paper-index .index-branch a {
+      @apply min-h-7.5;
+    }
+  }
+  @media (max-height: 60rem) {
+    .paper-index .index-caption {
+      @apply hidden;
+    }
+    .paper-index .index-link {
+      @apply min-h-9;
+    }
+    .paper-index .index-tree > div + div {
+      @apply border-t pt-2;
+    }
+  }
+  @media (max-height: 56rem) {
+    .paper-index .index-tools {
+      @apply flex-row-reverse items-center;
+    }
+    .paper-index .index-account {
+      @apply mt-0 min-w-0 flex-1 border-t-0 pt-0;
+    }
+    .paper-index .index-tools .index-bell,
+    .paper-index .index-label {
+      @apply hidden;
+    }
+    .paper-index .index-compact-bell {
+      @apply block;
+    }
+    .paper-index .index-counter {
+      @apply absolute -top-1 -right-1;
+    }
+    .paper-index {
+      @apply gap-2 py-2;
+    }
+  }
+  @media (max-height: 51rem) {
+    .paper-index .index-branch a {
+      @apply min-h-7;
+    }
+    .paper-index .index-tree {
+      @apply gap-1;
+    }
+    .paper-index .index-tree > div + div {
+      @apply pt-1;
+    }
+    .paper-index .index-link {
+      @apply min-h-8.5;
+    }
+  }
+  @media (width < 74rem) {
+    html:has(.paper-index) {
+      @apply scroll-pt-16;
+    }
+    .index-label {
+      @apply hidden;
+    }
+    .index-tree {
+      @apply gap-1;
+    }
+    .index-tree .index-caption {
+      @apply hidden;
+    }
+    .index-tree > div + div {
+      @apply border-t pt-1;
+    }
+    .index-tree .index-link {
+      @apply min-h-10;
+    }
+    .index-branch a {
+      @apply min-h-9;
+    }
+  }
+  .ink-line {
+    @apply relative isolate;
+  }
+  .ink-line::before {
+    @apply absolute -inset-x-1 bottom-0 -z-10 h-2.5 -rotate-1 bg-marker;
+    content: "";
+    border-radius: 65% 15% 50% 20%;
+  }
+  .record-row [data-slot="checkbox"] {
+    z-index: 1;
+  }
+  .record-link {
+    @apply font-semibold text-foreground after:absolute after:inset-0 hover:text-primary hover:link-mark;
+  }
+  .record-row :is(a:not(.record-link), button, [role="checkbox"], [data-slot="tooltip-trigger"]) {
+    position: relative;
+  }
+}
+
+@utility link-mark {
+  background-image: linear-gradient(
+    var(--link-mark, var(--marker)),
+    var(--link-mark, var(--marker))
+  );
+  background-repeat: no-repeat;
+  background-position: 0 92%;
+  background-size: 100% 0.42em;
+}
+
+@utility bottom-dock {
+  bottom: max(--spacing(5), env(safe-area-inset-bottom));
+}
+
+@utility max-h-launcher {
+  max-height: min(60dvh, calc(100dvh - 8rem));
+}
+
+@utility max-h-decision {
+  max-height: 60dvh;
+}
+
+@utility max-h-dialog {
+  max-height: calc(100dvh - 2rem);
+}
+
+@media print {
+  body:has(> [data-printout]) > *:not([data-printout]) {
+    display: none !important;
+  }
+  [data-printout] {
+    position: static !important;
+    overflow: visible !important;
+  }
+}
+
+@layer components {
+  .settings-center {
+    @apply flex min-h-0 min-w-0 flex-1;
+  }
+  .settings-editor {
+    @apply flex min-h-0 min-w-0 flex-1 flex-col;
+  }
+  .settings-directory {
+    @apply flex min-h-0 w-full shrink-0 flex-col gap-4 bg-sidebar px-3 pt-5 lg:w-68 lg:border-r lg:border-control xl:w-72;
+  }
+  @media (width < 64rem) {
+    .settings-center[data-menu] .settings-editor,
+    .settings-center:not([data-menu]) .settings-directory {
+      @apply hidden;
+    }
+  }
+  .settings-scope + .settings-scope {
+    @apply mt-4;
+  }
+  .settings-scope-heading {
+    @apply mb-1 flex items-center gap-2.5 px-2 py-2 leading-snug;
+  }
+  .settings-cluster + .settings-cluster {
+    @apply mt-2.5;
+  }
+  .settings-link {
+    @apply flex min-h-11 scroll-my-2 items-center gap-2.5 rounded-lg border border-transparent px-control py-2 text-body leading-tight font-medium text-foreground transition-colors hover:bg-highlight focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground lg:min-h-9;
+    &[aria-current="page"] {
+      @apply border-ink bg-settings-current font-bold text-selected-foreground shadow-lip;
+    }
+  }
+}
+
+@layer components {
+  .settings-scroll {
+    @apply min-h-0 flex-1 overflow-y-auto overscroll-contain bg-card;
+    scrollbar-gutter: stable;
+  }
+  .settings-paper {
+    @apply mx-auto min-h-full w-full max-w-5xl px-gutter py-panel;
+  }
+  .settings-stack {
+    @apply flex min-w-0 flex-col gap-8 sm:gap-9;
+  }
+  .settings-mark {
+    @apply relative isolate grid size-8 shrink-0 place-items-center text-ink;
+  }
+  .settings-mark::before {
+    content: "";
+    @apply absolute -inset-x-0.5 inset-y-0 -z-10 -rotate-6 bg-gold;
+    border-radius: 58% 42% 52% 48% / 44% 56% 44% 56%;
+  }
+  :is(section, fieldset):nth-of-type(3n + 2) > :is(h2, legend) .settings-mark::before {
+    @apply rotate-6 bg-lilac;
+  }
+  :is(section, fieldset):nth-of-type(3n) > :is(h2, legend) .settings-mark::before {
+    @apply -rotate-12 bg-mint;
+  }
+  .settings-row {
+    @apply -mx-2 rounded-lg px-2 transition-colors hover:bg-wash focus-within:bg-wash;
+  }
+  .settings-scroll:has(.settings-split) {
+    @apply flex overflow-hidden;
+    scrollbar-gutter: auto;
+  }
+  .settings-paper:has(.settings-split) {
+    @apply h-full max-w-none p-0;
+  }
+  .settings-paper:has(.settings-empty) {
+    @apply flex flex-col;
+  }
+  .settings-empty {
+    @apply my-auto flex w-full flex-col items-center;
+  }
+  .settings-split {
+    @apply grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-card md:grid-cols-[minmax(15rem,0.83fr)_minmax(0,2fr)] md:grid-rows-1;
+    &[data-empty="true"] {
+      @apply grid-cols-1 grid-rows-1;
+    }
+  }
+  .settings-choices {
+    @apply flex min-h-0 min-w-0 items-center gap-x-2 bg-wash px-3 md:flex-col md:items-stretch md:border-b-0 md:py-5 lg:px-4;
+  }
+  .settings-choices ul {
+    @apply flex min-h-0 min-w-0 flex-1 gap-2 overflow-auto overscroll-contain px-1 py-3 md:flex-col md:py-1;
+    scroll-padding: 0.25rem;
+  }
+  .settings-choice {
+    @apply flex h-full w-full cursor-pointer items-center gap-2.5 rounded-xl border border-transparent px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-foreground md:py-3 lg:text-base;
+    &:is([aria-pressed="true"], [aria-current="page"]) {
+      @apply border-foreground bg-highlight shadow-lip;
+    }
+  }
+  .settings-choice-add {
+    @apply flex size-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-foreground bg-gold text-sm font-bold text-ink shadow-lip transition-colors hover:bg-highlight hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground md:mt-4 md:h-auto md:min-h-11 md:w-full md:bg-card md:px-2 md:py-2 md:text-foreground md:hover:bg-highlight;
+    &[aria-pressed="true"] {
+      @apply bg-highlight text-foreground;
+    }
+  }
+  .toast-position {
+    @apply inset-x-4 bottom-4 mx-auto w-auto sm:right-4 sm:left-auto sm:mx-0 sm:w-full;
+  }
+  body:has(.bottom-dock) .toast-position {
+    bottom: calc(max(--spacing(5), env(safe-area-inset-bottom)) + --spacing(17));
+  }
+  body:has(.settings-scroll) .toast-position {
+    @apply inset-x-4 bottom-24 mx-auto md:bottom-4;
+  }
+  body:has(.settings-scroll[inert]) .toast-position {
+    visibility: hidden;
+  }
+  .settings-list-pager {
+    @apply ml-auto flex items-center gap-2;
+  }
+  .settings-pager .settings-list-pager {
+    @apply justify-center py-4;
+  }
+  .settings-search {
+    @apply flex flex-wrap items-center gap-2 py-3;
+  }
+  .settings-choices .settings-search {
+    @apply md:contents;
+  }
+  .settings-query {
+    @apply min-w-36 flex-1 sm:max-w-xs;
+  }
+  .settings-choices .settings-query {
+    @apply md:flex-none md:pb-3;
+  }
+  .settings-choices .settings-list-pager {
+    @apply md:order-last md:ml-0 md:justify-center md:pt-3;
+  }
+  .settings-save {
+    @apply @container flex flex-wrap items-center justify-end gap-2 bg-wash px-4 py-3 sm:gap-4 sm:px-7 sm:py-4;
+    & > :first-child {
+      margin-inline-end: auto;
+    }
+  }
+}
+
+@layer components {
+  .settings-scroll:has(.invoice-studio) {
+    scrollbar-gutter: auto;
+    @apply flex overflow-hidden;
+  }
+  .settings-paper:has(.invoice-studio) {
+    @apply h-full max-w-none p-0;
+  }
+  .invoice-sample {
+    @apply pointer-events-none relative h-20 overflow-hidden rounded-t-md bg-white;
+    container-type: inline-size;
+  }
+  .invoice-sample iframe {
+    position: absolute;
+    inset: 0;
+    width: 794px;
+    height: 1123px;
+    transform-origin: top left;
+    transform: scale(calc(100cqw / 794px));
+  }
+  .invoice-studio {
+    @apply grid h-full min-h-0 grid-rows-[min(30dvh,14rem)_minmax(0,1fr)] overflow-hidden md:grid-cols-[1fr_1fr] md:grid-rows-1 lg:grid-cols-[1.2fr_1fr];
+  }
+  .invoice-proof {
+    @apply flex min-h-0 min-w-0 flex-col overflow-hidden border-b border-control md:border-r md:border-b-0;
+    background-color: var(--invoice-proof);
+  }
+  .invoice-studio:has(> .invoice-proof[data-expanded="true"]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .invoice-proof[data-expanded="true"] + div {
+    display: none;
+  }
+}
+
+@layer components {
+  .auth-page {
+    @apply flex min-h-dvh flex-1 flex-col bg-background px-4 py-5 sm:p-8;
+    background-image: radial-gradient(var(--auth-dot) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  .auth-paper {
+    @apply grid overflow-hidden rounded-3xl border border-foreground bg-card shadow-dialog md:min-h-144 md:grid-cols-[0.86fr_1.14fr];
+  }
+  .settings-paper:has(.security-panel) {
+    @apply h-full max-w-none p-0;
+  }
+  .settings-scroll:has(.security-panel) {
+    scrollbar-gutter: auto;
+  }
+  .security-panel {
+    @apply grid min-h-full grid-rows-[auto_1fr] bg-card md:grid-cols-[0.8fr_1.2fr] md:grid-rows-1;
+  }
+  .security-content {
+    @apply flex min-w-0 flex-col px-5 py-5 sm:px-8 sm:py-7 md:px-10 lg:p-12;
+  }
+  .vault-art {
+    @apply relative flex min-w-0 flex-col items-center justify-center gap-8 overflow-hidden border-b border-ink bg-gold px-6 text-ink md:border-r md:border-b-0 md:px-7 md:py-8 lg:p-10;
+  }
+  .vault-cat {
+    @apply relative w-full max-w-sm;
+    aspect-ratio: 400 / 348;
+  }
+  .vault-cat img {
+    @apply absolute inset-0 size-full object-contain;
+  }
+  .cat-blink {
+    opacity: 0;
+  }
+  :is(.auth-paper, .security-panel):has([data-password]:is(:focus, [type="text"])) {
+    .cat-eyes {
+      opacity: 0;
+    }
+    .cat-blink {
+      opacity: 1;
+    }
+  }
+  @media (width < 48rem) {
+    .vault-art:has(.vault-cat) {
+      height: clamp(7.5rem, 21dvh, 12rem);
+    }
+    .security-panel .vault-art:has(.vault-cat) {
+      height: clamp(6.5rem, 17dvh, 10.5rem);
+    }
+    .vault-cat {
+      @apply absolute top-2;
+      height: 135%;
+    }
+    .auth-page > div {
+      @apply max-w-lg;
+    }
+  }
+  @media (width < 48rem) and (height < 560px) {
+    .vault-art:has(.vault-cat) {
+      display: none;
+    }
+    .security-panel {
+      @apply grid-rows-1;
+    }
+  }
+}
+
+@layer components {
+  .settings-paper:has(.billing-desk) {
+    @apply max-w-none p-0 md:h-full;
+  }
+  .settings-scroll:has(.billing-desk) {
+    @apply md:flex md:overflow-hidden;
+    scrollbar-gutter: auto;
+  }
+  .billing-desk {
+    @apply grid min-h-full grid-cols-1 bg-card md:h-full md:grid-cols-[minmax(19rem,0.82fr)_minmax(0,1.18fr)] md:grid-rows-1;
+  }
+  .billing-proof {
+    @apply flex min-h-0 min-w-0 flex-col items-center bg-wash p-5 md:overflow-y-auto md:overscroll-contain md:p-7 lg:p-10;
+  }
+  .billing-desk[data-editing="true"] .billing-proof {
+    @apply max-md:order-last;
+  }
+}
+
+@layer components {
+  .command-columns [cmdk-list-sizer]:has([cmdk-group]:not([hidden]) ~ [cmdk-group]:not([hidden])) {
+    @apply grid gap-x-6 gap-y-2 md:grid-cols-2;
+  }
+}
+
+.dashboard-view > .react-grid-layout,
+.dashboard-view .react-grid-item.cssTransforms {
+  transition: none;
+}
+.dashboard-canvas {
+  @apply rounded-2xl;
+  background-image: radial-gradient(var(--color-control) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.dashboard-canvas .react-grid-item.cssTransforms:not(.resizing) {
+  transition-property: transform;
+}
+.react-grid-item.react-grid-placeholder {
+  @apply rounded-2xl border-2 border-dashed border-control bg-highlight opacity-100;
+}
+.dashboard-canvas .react-grid-item > .react-resizable-handle {
+  @apply size-8 touch-none opacity-100;
+}
+.dashboard-canvas .react-grid-item > .react-resizable-handle::after {
+  @apply right-2 bottom-2 size-3 rounded-br-md border-foreground;
+}
+.dashboard-canvas .react-draggable-dragging,
+.dashboard-canvas .resizing {
+  @apply shadow-dialog ring-2 ring-gold;
+}

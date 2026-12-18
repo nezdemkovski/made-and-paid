@@ -1,0 +1,84 @@
+{
+  "title": "Discount 15 % of the invoice (Sleva z faktury)",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "standard",
+      "issue_date": "2025-03-03",
+      "currency": "CZK",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Parita neplátce s.r.o.",
+        "tax_id": {
+          "country": "CZ"
+        }
+      },
+      "customer": {
+        "name": "Asseco Central Europe, a.s.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "24680133"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "2.5",
+          "item": {
+            "name": "Práce",
+            "price": "123.456"
+          }
+        },
+        {
+          "i": 0,
+          "quantity": "0.333",
+          "item": {
+            "name": "Materiál",
+            "price": "99.99999"
+          }
+        },
+        {
+          "i": 0,
+          "quantity": "3",
+          "item": {
+            "name": "Kabel",
+            "price": "19.99"
+          }
+        },
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Sleva 15 %",
+            "price": "-60.29"
+          }
+        }
+      ],
+      "totals": null
+    },
+    "round_total": false,
+    "unit_names": [
+      "",
+      "",
+      "",
+      ""
+    ],
+    "exchange_rate": "1",
+    "validate": false
+  },
+  "expected": {
+    "total": "341.62",
+    "rounding": "0",
+    "payable": "341.62",
+    "total_local": "341.62",
+    "line_sums": [
+      "308.64",
+      "33.3",
+      "59.97",
+      "-60.29"
+    ]
+  }
+}

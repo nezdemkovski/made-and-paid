@@ -1,0 +1,302 @@
+# Made & Paid (self-hosted): one image run three ways: the web server, the queue
+# worker and the scheduler, plus a migration Job before every install and upgrade, Gotenberg
+# rendering PDFs and RustFS holding files. Postgres is external (e.g. a CloudNativePG cluster):
+# pass its URL in the env secret.
+
+# Public origin of the app (APP_URL): links in emails and PDFs, and the only host the server answers
+appUrl: ""
+
+# With public sign-up disabled, use owner:create for the first login, then invite teammates.
+allowSignup: false
+
+mcp:
+  enabled: true
+
+image:
+  repository: ghcr.io/nezdemkovski/made-and-paid
+  pullPolicy: Always
+  # Defaults to appVersion from Chart.yaml.
+  tag: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Existing Secret with the app's secret environment (e.g. from an ExternalSecret). Keys:
+#   MCP_CLIENTS            Optional JSON allowlist replacing the built-in OAuth clients
+#   APP_KEY                base64:… (`docker run --rm -e APP_ENV=local <image> key:generate --show`)
+#   DATABASE_URL           postgres://user:password@host:5432/made_and_paid
+#   PDF_SERVICE_TOKEN      Gotenberg's basic-auth password (openssl rand -hex 32)
+#   MAIL_SMTP_URL          smtp://user:password@host:587 (the instance's mailer; optional)
+#   AWS_ACCESS_KEY_ID      with storage.driver s3 (RustFS root user when rustfs.enabled)
+#   AWS_SECRET_ACCESS_KEY  with storage.driver s3 (RustFS root password when rustfs.enabled)
+#   REVERB_APP_ID          with reverb.enabled, any name (made-and-paid)
+#   REVERB_APP_KEY         with reverb.enabled, public: browsers connect with it (openssl rand -hex 16)
+#   REVERB_APP_SECRET      with reverb.enabled, signs publishes and subscriptions (openssl rand -hex 32)
+# Every key is passed to the app as an environment variable, so other secrets go here too.
+envSecretName: made-and-paid-env
+
+# Plain settings, rendered into the ConfigMap every process reads
+config:
+  appName: Made & Paid
+  logLevel: info
+  mailFromAddress: ""
+  mailFromName: Made & Paid
+  # Any other plain variable, e.g. SESSION_LIFETIME: "129600"
+  extra: {}
+
+# Plain env on top of the ConfigMap and the secret, for every process
+extraEnv: []
+
+serviceAccount:
+  create: true
+  automount: false
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+# The HTTP server
+web:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+  # Seconds a stopping server lets requests finish (SERVER_SHUTDOWN_TIMEOUT); the pod's grace
+  # period is ten seconds longer
+  shutdownTimeout: 20
+
+# `queue:work`: emails, webhooks, PDFs for emails, the scheduled sweeps' jobs
+worker:
+  replicaCount: 1
+  concurrency: 4
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+  # More than twice the longest job's timeout, so a last attempt can still fail cleanly
+  terminationGracePeriodSeconds: 1230
+
+# `schedule:work`: always one replica; its tasks run OnOneRunner through the database cache anyway
+# Live pages: reverb:start pushes the app's broadcasts to browsers over WebSockets. Browsers and
+# the app reach it at https://<host>, which the Ingress or HTTPRoute below routes to its Service
+# (list the host under ingress.tls too). Disabled, pages show what they loaded until a reload.
+reverb:
+  enabled: false
+  host: ""
+  port: 8080
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+scheduler:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 48Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+# `migrate --force` as a Helm pre-install/pre-upgrade Job, before the new pods start
+migrations:
+  enabled: true
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      cpu: "1"
+      memory: 256Mi
+
+# Where uploaded files (attachments, inbox, signatures, exports) live, as FILESYSTEM_DISK: s3 (the
+# bundled RustFS or any S3-compatible store) or local (the PVC below)
+storage:
+  driver: s3
+  s3:
+    # Empty: the bundled RustFS
+    endpoint: ""
+    region: us-east-1
+    bucket: made-and-paid
+    # RustFS and MinIO need path-style URLs
+    usePathStyleEndpoint: true
+    # Create the bucket before the server starts (an init container with the AWS CLI)
+    createBucket: true
+    initImage:
+      repository: amazon/aws-cli
+      tag: 2.44.1
+
+# Bundled RustFS, S3-compatible object storage. Disable it to use an external store
+# (set storage.s3.endpoint).
+rustfs:
+  enabled: true
+  image:
+    repository: rustfs/rustfs
+    tag: 1.0.7
+    pullPolicy: IfNotPresent
+  # The web console on port 9001 (not exposed outside the cluster)
+  console: false
+  persistence:
+    storageClass: ""
+    size: 10Gi
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Uploaded files on a volume (storage/app) when storage.driver is local. The server, the worker and
+# the scheduler all mount it, so a ReadWriteOnce claim keeps every pod on one node.
+persistence:
+  enabled: true
+  # Use an existing PVC instead of creating one
+  existingClaim: ""
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 5Gi
+  annotations: {}
+
+probes:
+  liveness:
+    path: /up
+    initialDelaySeconds: 5
+    periodSeconds: 20
+  readiness:
+    path: /up
+    initialDelaySeconds: 2
+    periodSeconds: 10
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+gotenberg:
+  # Off only when PDF_SERVICE_URL in the env secret points at another Gotenberg
+  enabled: true
+  image:
+    repository: gotenberg/gotenberg
+    tag: 9.14.0-chromium
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  # Basic-auth user; the password is PDF_SERVICE_TOKEN from envSecretName
+  username: made-and-paid
+  # Documents are self-contained (data: URIs): JavaScript off and every outbound request denied
+  args:
+    - --chromium-disable-javascript
+    - "--chromium-deny-list=^(?!data:|about:blank|file:///tmp/).*"
+    - --chromium-deny-private-ips
+    - --chromium-deny-public-ips
+    - --chromium-auto-start
+    - --webhook-disable
+    - --api-body-limit=20MB
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1001
+    runAsGroup: 1001
+    fsGroup: 1001
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+  service:
+    port: 3000
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Gotenberg and RustFS accept traffic only from the app's pods and send none
+networkPolicy:
+  enabled: true
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: made-and-paid.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: made-and-paid-tls
+  #    hosts:
+  #      - made-and-paid.example.com
+
+# Gateway API route, an alternative to the Ingress
+httpRoute:
+  enabled: false
+  annotations: {}
+  parentRefs:
+    - name: gateway
+      sectionName: http
+  hostnames:
+    - made-and-paid.example.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /

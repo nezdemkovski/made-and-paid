@@ -1,0 +1,121 @@
+{{- if .Values.rustfs.enabled }}
+{{- $r := .Values.rustfs }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "made-and-paid.rustfsName" . }}
+  labels:
+    {{- include "made-and-paid.labels" . | nindent 4 }}
+    app.kubernetes.io/component: storage
+spec:
+  # Single node, single disk: RustFS stores objects as plain files under /data
+  replicas: 1
+  serviceName: {{ include "made-and-paid.rustfsName" . }}
+  selector:
+    matchLabels:
+      {{- include "made-and-paid.rustfsSelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "made-and-paid.labels" . | nindent 8 }}
+        app.kubernetes.io/component: storage
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml $r.podSecurityContext | nindent 8 }}
+      containers:
+        - name: rustfs
+          image: {{ printf "%s:%s" $r.image.repository $r.image.tag }}
+          imagePullPolicy: {{ $r.image.pullPolicy }}
+          env:
+            - name: RUSTFS_ADDRESS
+              value: ":9000"
+            - name: RUSTFS_VOLUMES
+              value: /data
+            - name: RUSTFS_CONSOLE_ENABLE
+              value: {{ $r.console | quote }}
+            {{- if $r.console }}
+            - name: RUSTFS_CONSOLE_ADDRESS
+              value: ":9001"
+            {{- end }}
+            - name: RUSTFS_REGION
+              value: {{ .Values.storage.s3.region | quote }}
+            # Root credentials, shared with the app through the env secret
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.envSecretName }}
+                  key: AWS_ACCESS_KEY_ID
+            - name: RUSTFS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.envSecretName }}
+                  key: AWS_SECRET_ACCESS_KEY
+          ports:
+            - name: s3
+              containerPort: 9000
+              protocol: TCP
+            {{- if $r.console }}
+            - name: console
+              containerPort: 9001
+              protocol: TCP
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: s3
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: s3
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml $r.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml $r.securityContext | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: logs
+              mountPath: /logs
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: logs
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+      {{- with $r.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $r.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $r.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+  # The claim is not deleted with the StatefulSet: uploaded files outlive the release
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          {{- include "made-and-paid.rustfsSelectorLabels" . | nindent 10 }}
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        {{- with $r.persistence.storageClass }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $r.persistence.size }}
+{{- end }}

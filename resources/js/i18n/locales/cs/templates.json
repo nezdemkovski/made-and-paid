@@ -1,0 +1,121 @@
+{
+  "new": {
+    "recurringShort": "Nová prav. faktura",
+    "template": "Nová šablona",
+    "recurring": "Nová pravidelná faktura"
+  },
+  "empty": {
+    "recurringTitle": "Vytvořte pravidelnou fakturu",
+    "templateTitle": "Vytvořte šablonu",
+    "recurringText": "Vyberte odběratele, přidejte položky a nastavte, jak často se má faktura vystavovat.",
+    "templateText": "Uložte si údaje, které na fakturách často opakujete. Příště stačí začít ze šablony."
+  },
+  "next": "Příští {{date}}",
+  "editor": {
+    "defaultName": "Šablona",
+    "editRecurring": "Upravit pravidelnou fakturu",
+    "editTemplate": "Upravit šablonu",
+    "newRecurring": "Nová pravidelná faktura",
+    "newTemplate": "Nová šablona",
+    "name": "Název šablony",
+    "auto": "Vystavovat automaticky",
+    "deleteTitle": "Smazat šablonu {{name}}?",
+    "deleteText": "Dříve vystavené faktury zůstanou uložené.",
+    "delete": "Smazat šablonu",
+    "createRecurring": "Vytvořit pravidelnou fakturu",
+    "createTemplate": "Vytvořit šablonu",
+    "startOn": "Kdy začít",
+    "startHint": "Začněte dnes, pokud chcete první fakturu vystavit hned. Jinak vyberte pozdější datum.",
+    "lastDayInMonth": "Vystavovat poslední den v měsíci",
+    "period": "Četnost opakování",
+    "periods": {
+      "7_day": "Týdně",
+      "14_day": "Každé 2 týdny",
+      "1_month": "Měsíčně",
+      "3_month": "Čtvrtletně",
+      "6_month": "Pololetně",
+      "12_month": "Ročně",
+      "custom": "Jiná…"
+    },
+    "customCount": "Počet",
+    "unit": {
+      "day_one": "den",
+      "day_few": "dny",
+      "day_many": "dne",
+      "day_other": "dní",
+      "month_one": "měsíc",
+      "month_few": "měsíce",
+      "month_many": "měsíce",
+      "month_other": "měsíců"
+    },
+    "wantEnd": "Nastavit datum ukončení",
+    "endOn": "Datum ukončení",
+    "sendEmail": "Posílat emailem",
+    "sendEmailHint": "Odběratel dostane každou novou fakturu emailem v době, kterou máte nastavenou pro odesílání.",
+    "proforma": "Vystavit jako proformu",
+    "taxDateEnd": "DUZP k poslednímu dni předchozího měsíce",
+    "taxDateEndHint": "Datum zdanitelného plnění bude vždy poslední den předchozího měsíce.",
+    "variables": "Do popisu můžete vložit den (#d#), měsíc (#m#) a rok (#y#) vystavení. Pro následující měsíc použijte #m+1#."
+  },
+  "detail": {
+    "recurringTitle": "Pravidelná faktura {{name}}",
+    "templateTitle": "Šablona {{name}}",
+    "state": {
+      "active": "Aktivní",
+      "paused": "Zastavená",
+      "finished": "Ukončená"
+    },
+    "nextIssue": "Další faktura se vystaví {{date}}",
+    "firstIssue": "První faktura bude vystavena {{date}}",
+    "start": "Začátek",
+    "period": "Opakování",
+    "noEnd": "Bez data ukončení",
+    "end": "Konec",
+    "emailOn": "Posílá se emailem",
+    "emailOff": "Neposílá se emailem",
+    "due": "Splatnost",
+    "payment": "Platební metoda",
+    "client": "Odběratel",
+    "pause": "Zastavit",
+    "resume": "Spustit",
+    "duplicate": "Duplikovat",
+    "use": "Použít šablonu",
+    "everyDays_one": "každý den",
+    "everyDays_few": "každé {{count}} dny",
+    "everyDays_many": "každých {{count}} dní",
+    "everyDays_other": "každých {{count}} dní",
+    "everyMonths_one": "každý měsíc",
+    "everyMonths_few": "každé {{count}} měsíce",
+    "everyMonths_many": "každých {{count}} měsíců",
+    "everyMonths_other": "každých {{count}} měsíců",
+    "lastDay": "poslední den v měsíci",
+    "proforma": "Vystavuje se jako proforma",
+    "issue": "Vystavit fakturu",
+    "issueTitle": "Vystavit fakturu ze šablony {{name}}?",
+    "issueText": "Faktura se vystaví hned s dnešním datem."
+  },
+  "stats": {
+    "title": "Statistiky pravidelných faktur",
+    "next30Days": "Příštích 30 dní",
+    "restOfYear": "Letos ještě",
+    "year": "Celkem za rok",
+    "withVat": "s DPH {{amount}}",
+    "active_one": "{{count}} aktivní",
+    "active_few": "{{count}} aktivní",
+    "active_many": "{{count}} aktivní",
+    "active_other": "{{count}} aktivních"
+  },
+  "group": {
+    "active": "Aktivní",
+    "inactive": "Neaktivní",
+    "templates": "Jednoduché šablony"
+  },
+  "exportShort": "Export",
+  "search": "Hledaný výraz",
+  "noResults": "Žádné výsledky.",
+  "deleteAll": {
+    "button": "Smazat všechny pravidelné faktury",
+    "confirm": "Smazat všechny pravidelné faktury?"
+  },
+  "allTemplates": "Šablony a pravidelné faktury"
+}

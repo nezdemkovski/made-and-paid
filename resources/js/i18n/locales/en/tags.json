@@ -1,0 +1,25 @@
+{
+  "label": "Tags",
+  "add": "Add tag",
+  "none": "No tags",
+  "placeholder": "Tag name",
+  "remove": "Remove tag {{name}}",
+  "onInvoice": "Invoice tags",
+  "onExpense": "Expense tags",
+  "primaryHint": "Only the first tag counts in reports.",
+  "settings": {
+    "title": "Tags",
+    "new": "New tag",
+    "color": "Pick the tag colour",
+    "colorOption": "Colour (HEX code): {{color}}",
+    "submit": "Add tag",
+    "list": "Tag list",
+    "empty": "You have no tags yet.",
+    "editTitle": "Edit tag",
+    "name": "Name",
+    "deleteTitle": "Delete tag {{name}}?",
+    "deleteDescription": "This tag will be removed from all invoices and expenses.",
+    "add": "Add a new tag",
+    "usage": "Find invoices and expenses by tag. The first tag on each document is used in reports."
+  }
+}

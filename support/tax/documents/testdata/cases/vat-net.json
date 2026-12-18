@@ -1,0 +1,140 @@
+{
+  "title": "VAT payer, rates 21/12/0 with a negative line, prices without VAT",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "standard",
+      "issue_date": "2024-10-07",
+      "currency": "CZK",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Parita plátce s.r.o.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "87654326"
+        },
+        "identities": [
+          {
+            "type": "ICO",
+            "code": "87654326"
+          }
+        ],
+        "addresses": [
+          {
+            "num": "1",
+            "street": "U Testa",
+            "locality": "Praha",
+            "code": "13200",
+            "country": "CZ"
+          }
+        ]
+      },
+      "customer": {
+        "name": "Asseco Central Europe, a.s.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "24680133"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "3",
+          "item": {
+            "name": "Služba A",
+            "price": "1000"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "21%"
+            }
+          ]
+        },
+        {
+          "i": 0,
+          "quantity": "2",
+          "item": {
+            "name": "Služba B",
+            "price": "250.555"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "12%"
+            }
+          ]
+        },
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Kniha",
+            "price": "99.9"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "0%"
+            }
+          ]
+        },
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Sleva",
+            "price": "-100"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "21%"
+            }
+          ]
+        }
+      ],
+      "totals": null
+    },
+    "round_total": false,
+    "unit_names": [
+      "",
+      "",
+      "",
+      ""
+    ],
+    "exchange_rate": "1",
+    "validate": false
+  },
+  "expected": {
+    "rounding": "0",
+    "payable": "4170.14",
+    "total_local": "4170.14",
+    "vat": [
+      {
+        "percent": 21,
+        "base": "2900",
+        "amount": "609"
+      },
+      {
+        "percent": 12,
+        "base": "501.11",
+        "amount": "60.13"
+      },
+      {
+        "percent": 0,
+        "base": "99.9",
+        "amount": "0"
+      }
+    ],
+    "line_sums": [
+      "3000",
+      "501.11",
+      "99.9",
+      "-100"
+    ]
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "title": "Invoicing and bookkeeping for small businesses",
+  "socialTagline": "Open source invoicing for small businesses",
+  "description": "Send invoices, match payments and track expenses with Made & Paid. Connect ChatGPT or Claude Code, or work in your browser. Open source and self-hostable.",
+  "navigation": "On this page",
+  "questions": "FAQs",
+  "login": "Sign in",
+  "register": "Create account",
+  "start": "Create account",
+  "hosting": {
+    "title": "Your data. Your server.",
+    "text": "Made & Paid is open source. Run it on your own server with Docker or deploy it to Kubernetes with Helm. You can also use the app we host.",
+    "source": "Open source",
+    "link": "Code on GitHub",
+    "nav": "Self-hostable",
+    "invite": "Found a bug or have an idea? We welcome fixes, new features and better translations.",
+    "contribute": "How to contribute"
+  },
+  "hero": {
+    "first": "From made to paid,",
+    "second": "in one place.",
+    "intro": "Send invoices, match payments and track expenses and stock. Work in your browser or ask ChatGPT, Claude Code or Cursor.",
+    "sprint": "Send the cat running through the logo",
+    "paid": "Paid"
+  },
+  "strip": {
+    "ai": "AI assistants",
+    "estimates": "Estimates",
+    "invoices": "Invoices",
+    "expenses": "Expenses",
+    "bank": "Payment matching",
+    "reports": "Reports"
+  },
+  "demo": {
+    "lever": "Pull the lever",
+    "item": "120 × Night Run",
+    "invoice": {
+      "document": "Invoice"
+    }
+  },
+  "faq": {
+    "countries": {
+      "question": "Which countries does Made & Paid support?",
+      "answer": "You can invoice clients, record expenses and track payments in any country. Your company’s country sets its accounting currency and can’t be changed later. Local tax reports are currently available for Czech companies only."
+    },
+    "bank": {
+      "question": "How do I import bank payments?",
+      "answer": "Upload a CSV or ABO/GPC statement. Made & Paid checks amounts and payment references against your invoices. You can review unmatched payments separately."
+    },
+    "customers": {
+      "question": "Do my customers need an account?",
+      "answer": "No. Send them a link to open the invoice in a browser and download a PDF. You can include a QR code for supported payments."
+    },
+    "team": {
+      "question": "How do I share records with my accountant?",
+      "answer": "Invite your accountant and choose which sections they can access. You can also export invoices and expenses for a given period as spreadsheets or a bundle of PDFs."
+    },
+    "currency": {
+      "question": "Can I invoice in euros?",
+      "answer": "Yes. Choose the currency and exchange rate on the invoice. If you receive the payment in another currency, you can also record the amount that landed in your bank account."
+    },
+    "api": {
+      "question": "Can I connect my online shop?",
+      "answer": "Use the API to create contacts and invoices. Webhooks can tell your system when an invoice is paid."
+    },
+    "vat": {
+      "question": "Can I file a Czech VAT return from Made & Paid?",
+      "answer": "Made & Paid prepares the XML files for a Czech VAT return, control statement and recapitulative statement. Download the files you need, check them in the Czech tax authority’s EPO portal and submit them there."
+    },
+    "isdoc": {
+      "question": "Do I have to type in supplier invoices?",
+      "answer": "For a Czech company, upload an ISDOC file to your document inbox. Review the prefilled details and save the expense with the original file attached."
+    },
+    "ai": {
+      "question": "Can I use Made & Paid without AI?",
+      "answer": "Yes. You can do everything in the web app. To connect ChatGPT, Claude Code or Cursor, open Settings → AI assistants. Choose which companies to share and whether to allow read-only access or proposed changes. You approve each change in Made & Paid."
+    },
+    "hosting": {
+      "question": "Is Made & Paid free to self-host?",
+      "answer": "You can run Made & Paid for your business under the AGPL-3.0-only license without paying a license fee. You cover the cost of your server, storage and backups."
+    }
+  },
+  "closing": "Send your first invoice today.",
+  "closed": "Registration is by invitation only. Already have an account?",
+  "top": "Back to top",
+  "ai": {
+    "try": "See how it works"
+  },
+  "countries": {
+    "nav": "Works in any country,",
+    "local": "with Czech taxes built in",
+    "title": "Any country, any currency.",
+    "text": "Choose your company’s country at setup. You can select the currency and language on each invoice. Czech companies also get local tax tools.",
+    "first": "First country with local tax tools",
+    "cz": "Czechia",
+    "tax": {
+      "title": "Tax reports",
+      "text": "Track turnover against the VAT registration threshold and export VAT returns for EPO. If you’re self-employed, estimate income tax and social and health insurance contributions."
+    },
+    "business": {
+      "title": "Everyday invoicing",
+      "text": "Look up companies in ARES, use ČNB exchange rates, add payment QR codes and exchange ISDOC invoices."
+    },
+    "eet": {
+      "title": "EET 2.0",
+      "text": "Connect your certificate, turn on sales reporting for an invoice and track its status."
+    }
+  },
+  "features": {
+    "nav": "Features",
+    "title": "Everything you were keeping in a spreadsheet.",
+    "estimates": "Estimates",
+    "contacts": "Clients & deals",
+    "inventory": "Inventory",
+    "exports": "Accounting exports",
+    "companies": "Multiple companies",
+    "dashboard": "Custom dashboards",
+    "currency": "Currencies",
+    "invoices": {
+      "label": "Invoices",
+      "text": "An invoice in your colours."
+    },
+    "reports": {
+      "label": "Reports",
+      "text": "Know what came in and what went out.",
+      "in": "Came in",
+      "out": "Went out",
+      "left": "Left"
+    },
+    "bank": {
+      "label": "Bank",
+      "text": "Upload a statement, payments get matched."
+    },
+    "reminders": {
+      "label": "Reminders",
+      "text": "Reminders go out without you."
+    },
+    "inbox": {
+      "label": "Inbox",
+      "text": "From receipt to expense in a few clicks."
+    },
+    "recurring": {
+      "label": "Recurring",
+      "text": "Set a retainer once. The invoice is issued every month."
+    },
+    "more": "Also inside"
+  },
+  "story": {
+    "title": "ChatGPT",
+    "connected": "Connected to Made & Paid",
+    "skip": "Skip to features",
+    "stock": "in stock",
+    "draft": "Draft",
+    "due": "Due March 20",
+    "total": "Total",
+    "paid": "You got paid.",
+    "printing": "Printing",
+    "rent": "Rent",
+    "shipping": "Shipping",
+    "out": "March expenses paid",
+    "flow": "March cash flow",
+    "balance": "In €6,400   ·   Out €1,200"
+  },
+  "chat": {
+    "stock": {
+      "question": "Do we have 120 Night Run posters for Studio North?",
+      "reply": "Yes. You’ve got <b>150 in stock</b>. That leaves 30 after their order."
+    },
+    "draft": {
+      "question": "Great. Draft an invoice from their quote. Give them two weeks to pay.",
+      "reply": "I found their accepted quote. Here’s the draft for <b>€2,400</b>.",
+      "result": "Draft saved. Nothing has gone out yet."
+    },
+    "paid": {
+      "question": "Their €2,400 just landed in our main account. Record it against that invoice.",
+      "reply": "I’ll apply the €2,400 to invoice <b>#0042</b>.",
+      "result": "Paid in full. Nothing left to collect."
+    },
+    "expenses": {
+      "question": "What did we spend in March?",
+      "reply": "<b>€1,200 went out.</b> More than half went to Paper Co. for the full run of 150 posters."
+    },
+    "cash": {
+      "question": "And how much came in?",
+      "reply": "<b>€6,400</b>, including the €2,400 from Studio North. That’s <b>€5,200 more</b> than you spent."
+    }
+  },
+  "assistant": {
+    "title": "Run your business from the AI app you already use.",
+    "text": "Ask ChatGPT, Claude or Cursor what’s in stock, who hasn’t paid or how March went. Have it draft invoices, record payments and log expenses for you.",
+    "access": "Connect ChatGPT, Claude Code, Cursor or another compatible MCP client.",
+    "approval": "You decide what it can see and what it can change.",
+    "optional": "Don’t use AI? Do all of this yourself in the web app.",
+    "try": "Try a question",
+    "topics": {
+      "stock": "Stock",
+      "draft": "Invoice",
+      "paid": "Payment",
+      "expenses": "Expenses",
+      "cash": "Cash flow"
+    }
+  }
+}

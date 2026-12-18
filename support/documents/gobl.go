@@ -1,0 +1,340 @@
+package documents
+
+import (
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/invopop/gobl/bill"
+	"github.com/invopop/gobl/cal"
+	"github.com/invopop/gobl/catalogues/cef"
+	"github.com/invopop/gobl/cbc"
+	"github.com/invopop/gobl/currency"
+	"github.com/invopop/gobl/l10n"
+	"github.com/invopop/gobl/num"
+	"github.com/invopop/gobl/org"
+	"github.com/invopop/gobl/pay"
+	"github.com/invopop/gobl/tax"
+	"go.laravel.com/date"
+	"go.laravel.com/numeric"
+
+	"app/models"
+	"app/support/money"
+	"app/support/registries"
+	taxdocs "app/support/tax/documents"
+)
+
+const (
+	unnamed                      = "—"
+	vatexExport         cbc.Code = "VATEX-EU-G"
+	vatexIntraCommunity cbc.Code = "VATEX-EU-IC"
+)
+
+var vatexCodes = map[cbc.Key]cbc.Code{tax.KeyExport: vatexExport, tax.KeyIntraCommunity: vatexIntraCommunity}
+
+var paymentKeys = map[models.PaymentMethod]cbc.Key{
+	models.PaymentMethodBank: pay.MeansKeyCreditTransfer,
+	models.PaymentMethodCash: pay.MeansKeyCash,
+	models.PaymentMethodCard: pay.MeansKeyCard,
+	models.PaymentMethodCOD:  pay.MeansKeyCash,
+}
+
+var (
+	countryPrefix = regexp.MustCompile(`^[A-Z]{2}$`)
+	streetNumber  = regexp.MustCompile(`^(.*?)\s+(\d[\w/-]*)$`)
+	whitespace    = regexp.MustCompile(`\s`)
+)
+
+func calDate(d date.Date) cal.Date {
+	if d.IsZero() {
+		return cal.Date{}
+	}
+	return cal.DateOf(d.In(time.UTC))
+}
+
+func trim(s string) string { return strings.TrimSpace(s) }
+
+func value(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+func taxID(country, vatNo string) *tax.Identity {
+	if id, err := registries.ParseVatNo(country, vatNo); err == nil {
+		return id
+	}
+	code := whitespace.ReplaceAllString(vatNo, "")
+	if len(code) >= 2 {
+		if prefix := strings.ToUpper(code[:2]); countryPrefix.MatchString(prefix) {
+			return &tax.Identity{Country: l10n.TaxCountryCode(prefix), Code: cbc.Code(code[2:])}
+		}
+	}
+	return &tax.Identity{Country: l10n.TaxCountryCode(strings.ToUpper(country)), Code: cbc.Code(code)}
+}
+
+type partyOptions struct {
+	country      string
+	registration cbc.Code
+}
+
+func toGoblParty(p models.PartySnapshot, o partyOptions) *org.Party {
+	var address org.Address
+	if street := value(p.Street); street != "" {
+		if m := streetNumber.FindStringSubmatch(street); m != nil {
+			address.Street, address.Number = m[1], m[2]
+		} else {
+			address.Street = street
+		}
+	}
+	address.Locality = value(p.City)
+	address.Code = cbc.Code(whitespace.ReplaceAllString(value(p.Zip), ""))
+	name := p.Name
+	if name == "" {
+		name = unnamed
+	}
+	party := &org.Party{Name: name, TaxID: taxID(o.country, value(p.VatNo))}
+	if no := value(p.RegistrationNo); no != "" {
+		party.Identities = []*org.Identity{{Type: o.registration, Code: cbc.Code(no)}}
+	}
+	if address.Street != "" || address.Locality != "" || address.Code != "" {
+		country := strings.ToUpper(value(p.Country))
+		if country == "" {
+			country = strings.ToUpper(o.country)
+		}
+		address.Country = l10n.ISOCountryCode(country)
+		party.Addresses = []*org.Address{&address}
+	}
+	if email := value(p.Email); email != "" {
+		party.Emails = []*org.Email{{Address: email}}
+	}
+	return party
+}
+
+func advance(description string, d numeric.Decimal, kind taxdocs.AdvanceKind) (*pay.Record, error) {
+	a, err := money.ToAmount(money.Trim(d))
+	if err != nil {
+		return nil, err
+	}
+	r := &pay.Record{Description: description, Amount: a}
+	if kind != "" {
+		r.Meta = cbc.Meta{taxdocs.MetaKeyAdvanceKind: string(kind)}
+	}
+	return r, nil
+}
+
+func toGoblPayment(d Details, t Texts) (*bill.PaymentDetails, error) {
+	number, clearing, _ := strings.Cut(value(d.BankAccountNumber), "/")
+	transfer := pay.CreditTransfer{
+		IBAN:     cbc.Code(whitespace.ReplaceAllString(value(d.IBAN), "")),
+		BIC:      cbc.Code(value(d.SwiftBIC)),
+		Number:   cbc.Code(number),
+		Clearing: cbc.Code(clearing),
+	}
+	method := d.PaymentMethod
+	if method == "" {
+		method = models.PaymentMethodBank
+	}
+	key, ok := paymentKeys[method]
+	if !ok {
+		key = pay.MeansKeyAny
+	}
+	instructions := &pay.Instructions{Key: key, Ref: cbc.Code(value(d.PaymentReference))}
+	if key == pay.MeansKeyCreditTransfer && (transfer.IBAN != "" || transfer.BIC != "" || transfer.Number != "" || transfer.Clearing != "") {
+		instructions.CreditTransfer = []*pay.CreditTransfer{&transfer}
+	}
+	payment := &bill.PaymentDetails{Instructions: instructions}
+	if d.DueOn != nil {
+		due, whole := calDate(*d.DueOn), num.MakePercentage(100, 2)
+		payment.Terms = &pay.Terms{DueDates: []*pay.DueDate{{Date: &due, Percent: &whole}}}
+	}
+	if !d.Deposits.IsZero() {
+		r, err := advance(t.Deposits, d.Deposits, taxdocs.AdvanceDeposit)
+		if err != nil {
+			return nil, err
+		}
+		payment.Advances = append(payment.Advances, r)
+	}
+	if !d.Paid.IsZero() {
+		r, err := advance(t.PaidSoFar, d.Paid, taxdocs.AdvancePayment)
+		if err != nil {
+			return nil, err
+		}
+		payment.Advances = append(payment.Advances, r)
+	}
+	return payment, nil
+}
+
+func isDebit(lines []models.DocumentLine) bool {
+	if len(lines) == 0 {
+		return false
+	}
+	for _, l := range lines {
+		if !l.Quantity.IsZero() && !l.UnitPrice.IsZero() && (l.Quantity.Sign() > 0) != (l.UnitPrice.Sign() > 0) {
+			return false
+		}
+	}
+	return true
+}
+
+func zeroRatedKey(c Calculation, regime string) cbc.Key {
+	if c.Client == nil || c.ReverseCharge {
+		return cbc.KeyEmpty
+	}
+	country := l10n.Code(strings.ToUpper(value(c.Client.Country)))
+	if country == "" || country == l10n.Code(regime) {
+		return cbc.KeyEmpty
+	}
+	eu, on := l10n.Union(l10n.EU), calDate(c.IssuedOn)
+	if !eu.HasMemberOn(on, l10n.Code(regime)) || !eu.HasMemberOn(on, country) {
+		return tax.KeyExport
+	}
+	if value(c.Client.VatNo) == "" {
+		return cbc.KeyEmpty
+	}
+	return tax.KeyIntraCommunity
+}
+
+func toGoblLine(l models.DocumentLine, c Calculation, zeroKey cbc.Key) (*bill.Line, error) {
+	name := l.Name
+	if name == "" {
+		name = unnamed
+	}
+	qty, err := money.ToAmount(money.Trim(l.Quantity))
+	if err != nil {
+		return nil, err
+	}
+	price, err := money.ToAmount(money.Trim(l.UnitPrice))
+	if err != nil {
+		return nil, err
+	}
+	line := &bill.Line{Quantity: qty, Item: &org.Item{Name: name, Price: &price}}
+	if !c.ChargeVat {
+		return line, nil
+	}
+	combo := &tax.Combo{Category: tax.CategoryVAT, Key: tax.KeyReverseCharge}
+	if !c.ReverseCharge && l.VatRate.IsZero() && zeroKey != cbc.KeyEmpty {
+		combo = &tax.Combo{Category: tax.CategoryVAT, Key: zeroKey, Ext: tax.ExtensionsOf(cbc.CodeMap{cef.ExtKeyVATEX: vatexCodes[zeroKey]})}
+	} else if !c.ReverseCharge {
+		p, err := money.ToPercentage(l.VatRate)
+		if err != nil {
+			return nil, err
+		}
+		combo = &tax.Combo{Category: tax.CategoryVAT, Percent: &p}
+	}
+	line.Taxes = tax.Set{combo}
+	return line, nil
+}
+
+func (c Calculation) country() string {
+	regime := strings.ToUpper(c.Regime)
+	if regime == "" {
+		regime = strings.ToUpper(value(c.Supplier.Country))
+	}
+	return regime
+}
+
+func pricingInvoice(c Calculation) (*bill.Invoice, error) {
+	inv, err := toGobl(c)
+	if err != nil {
+		return nil, err
+	}
+	if _, ok := Registry().Get(c.country()); !ok {
+		inv.Regime = tax.Regime{}
+		inv.Supplier.TaxID = nil
+	}
+	return inv, nil
+}
+
+func toGobl(c Calculation) (*bill.Invoice, error) {
+	regime := c.country()
+	registration, _ := Registry().RegistrationIdentity(regime)
+	inv := &bill.Invoice{
+		Regime:    tax.WithRegime(l10n.TaxCountryCode(regime)),
+		Type:      bill.InvoiceTypeStandard,
+		Currency:  currency.Code(c.Currency),
+		IssueDate: calDate(c.IssuedOn),
+		Code:      cbc.Code(value(c.Number)),
+
+		Tax:      &bill.Tax{Rounding: tax.RoundingRuleCurrency},
+		Supplier: toGoblParty(c.Supplier, partyOptions{country: regime, registration: registration}),
+		Lines:    make([]*bill.Line, 0, len(c.Lines)),
+	}
+	switch c.Type {
+	case models.DocumentTypeProforma:
+		inv.Type = bill.InvoiceTypeProforma
+	case models.DocumentTypeCorrection:
+		inv.Type = bill.InvoiceTypeCreditNote
+		if isDebit(c.Lines) {
+			inv.Type = bill.InvoiceTypeDebitNote
+		}
+		if c.Corrects != nil {
+			code := value(c.Corrects.Number)
+			if code == "" {
+				code = unnamed
+			}
+			issued := calDate(c.Corrects.IssuedOn)
+			inv.Preceding = []*org.DocumentRef{{Code: cbc.Code(code), IssueDate: &issued, Reason: trim(value(c.Corrects.Reason))}}
+		}
+	}
+	if c.VatPriceMode == models.VatPriceFromTotalWithVat && !c.ReverseCharge {
+		inv.Tax.PricesInclude = tax.CategoryVAT
+	}
+	var tags []cbc.Key
+	if c.ReverseCharge {
+		tags = append(tags, tax.TagReverseCharge)
+	}
+	if c.Type == models.DocumentTypeTaxDocument {
+		tags = append(tags, tax.TagPrepayment)
+	}
+	inv.SetTags(tags...)
+	if c.Client != nil {
+		country := strings.ToUpper(value(c.Client.Country))
+		if country == "" {
+			country = regime
+		}
+		inv.Customer = toGoblParty(*c.Client, partyOptions{country: country, registration: registration})
+	}
+	zeroKey := zeroRatedKey(c, regime)
+	for _, l := range c.Lines {
+		line, err := toGoblLine(l, c, zeroKey)
+		if err != nil {
+			return nil, err
+		}
+		inv.Lines = append(inv.Lines, line)
+	}
+	if d := c.Details; d != nil {
+		if d.TaxPointDate != nil {
+			op := calDate(*d.TaxPointDate)
+			inv.OperationDate = &op
+		}
+		if order := value(d.OrderNumber); order != "" {
+			inv.Ordering = &bill.Ordering{Code: cbc.Code(order)}
+		}
+		payment, err := toGoblPayment(*d, TextsFor(c.Language))
+		if err != nil {
+			return nil, err
+		}
+		inv.Payment = payment
+		if note := trim(value(d.Note)); note != "" {
+			inv.Notes = []*org.Note{{Key: org.NoteKeyGeneral, Text: note}}
+		}
+		return inv, nil
+	}
+	var deposits []*pay.Record
+	for _, d := range c.Advances {
+		if d.Total.IsZero() {
+			continue
+		}
+		r, err := advance(TextsFor(c.Language).Deposit, d.Total, "")
+		if err != nil {
+			return nil, err
+		}
+		deposits = append(deposits, r)
+	}
+	if len(deposits) > 0 {
+		inv.Payment = &bill.PaymentDetails{Advances: deposits}
+	}
+	return inv, nil
+}

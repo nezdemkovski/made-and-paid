@@ -1,0 +1,3 @@
+﻿Datum;Objem;Měna;Variabilní symbol;Název protiúčtu;Protiúčet;Zpráva pro příjemce;ID pohybu
+01.12.2026;"1 210,00";CZK;0002026001;Klient s.r.o.;19-123457/0800;"Faktura; prosinec";26001
+02.12.2026;-99,00;CZK;;Dodavatel;;Nákup;26002

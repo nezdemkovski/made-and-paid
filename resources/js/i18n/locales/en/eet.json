@@ -1,0 +1,81 @@
+{
+  "title": "Electronic sales records (EET)",
+  "overview": {
+    "settings": "Settings",
+    "notSet": "EET is not set up yet.",
+    "setUp": "Set up EET",
+    "edit": "Edit settings",
+    "disable": "Switch EET off",
+    "disableTitle": "Switch EET off?",
+    "disableText": "Turning off EET deletes your settings and certificate. While EET is off, pending sales are deleted if more than a month has passed since their last update.",
+    "eic": "EET taxpayer ID (EIČ)",
+    "unit": "Recording unit",
+    "register": "Cash register",
+    "invoiceDefault": "Switch on for new invoices",
+    "environment": "Environment",
+    "certificate": "Certificate",
+    "certificateValid": "{{subject}}, valid until {{date}}",
+    "renewalFailed": "The certificate could not be renewed: {{reason}}",
+    "yes": "Yes",
+    "no": "No",
+    "sales": "Sales in EET",
+    "noSales": "No sales yet.",
+    "allSales": "Show all sales",
+    "prepare": "Have your EET certificate (.p12 or .pfx), its password and your recording unit number ready. We’ll test the connection before you start recording sales."
+  },
+  "environment": {
+    "playground": "Test environment (Playground)",
+    "production": "Production"
+  },
+  "form": {
+    "title": "EET settings",
+    "intro": "A test message checks the EET connection without registering a sale.",
+    "certificate": "Certificate",
+    "certificateHint": "Upload a .p12 or .pfx file. We’ll try to renew production certificates automatically before they expire.",
+    "certificateKept": "Current certificate: {{subject}}. Upload a file only if you want to replace it.",
+    "password": "Certificate password",
+    "passwordHint": "The password is shown when you download the certificate in the tax portal.",
+    "eic": "EET taxpayer ID (EIČ)",
+    "eicHint": "Enter your Czech tax ID (DIČ). If you don’t have one, enter CZ followed by your birth number.",
+    "unit": "Recording unit",
+    "unitHint": "The number assigned in the tax portal.",
+    "register": "Cash register",
+    "registerPlaceholder": "E.g. Kasa1",
+    "registerHint": "At most 20 characters without diacritics.",
+    "invoiceDefault": "Switch on for new invoices",
+    "invoiceDefaultHint": "This also applies to new templates and recurring invoices. Enable EET separately on existing ones.",
+    "playground": "Test environment",
+    "playgroundHint": "Sales sent to the EET test environment (Playground) don’t count as reported sales. Turn off test mode to report live sales.",
+    "submit": "Save settings"
+  },
+  "status": {
+    "pending": "Waiting to be recorded in EET",
+    "recorded": "Recorded in EET",
+    "recorded_with_warning": "Recorded with a warning",
+    "waiting_for_certificate": "Awaiting EET certificate renewal",
+    "rejected": "Not recorded",
+    "cancelled": "Cancelled in EET"
+  },
+  "kind": {
+    "sale": "Sale",
+    "storno": "Cancellation"
+  },
+  "sales": {
+    "title": "Sales in EET",
+    "number": "Document",
+    "client": "Client",
+    "soldAt": "Sale time",
+    "total": "Amount",
+    "status": "Status",
+    "pok": "POK"
+  },
+  "invoice": {
+    "switch": "Record in EET",
+    "pok": "POK",
+    "showPok": "Show POK"
+  },
+  "dashboard": {
+    "certificate": "Your EET certificate expires on {{date}}. Automatic renewal failed. Upload a new certificate in EET settings.",
+    "open": "Open the EET settings"
+  }
+}

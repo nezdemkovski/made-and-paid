@@ -1,0 +1,39 @@
+Made & Paid is starting at {{ .Values.appUrl }}: the server ({{ include "made-and-paid.processName" (dict "root" . "process" "web") }}),
+the queue worker ({{ include "made-and-paid.processName" (dict "root" . "process" "worker") }}) and the scheduler ({{ include "made-and-paid.processName" (dict "root" . "process" "scheduler") }}).
+{{- if .Values.migrations.enabled }}
+Migrations ran in the Job {{ include "made-and-paid.processName" (dict "root" . "process" "migrate") }} before the pods started.
+{{- end }}
+
+{{- if .Values.ingress.enabled }}
+Routed by the Ingress {{ include "made-and-paid.fullname" . }}.
+{{- else if .Values.httpRoute.enabled }}
+Routed by the HTTPRoute {{ include "made-and-paid.fullname" . }}.
+{{- else }}
+Point your proxy or tunnel at http://{{ include "made-and-paid.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}
+(the server answers only the host of appUrl; /up answers any).
+{{- if .Values.mcp.enabled }}
+Use the HTTPS origin configured in appUrl. Local HTTP requires mcp.enabled=false.
+{{- else }}
+For local access with appUrl set to http://localhost:{{ .Values.service.targetPort }}:
+
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "made-and-paid.fullname" . }} {{ .Values.service.targetPort }}:{{ .Values.service.port }}
+{{- end }}
+
+{{- end }}
+{{- if and (hasPrefix "https://" .Values.appUrl) (not .Values.config.extra.TRUSTED_PROXIES) }}
+For HTTPS redirects, set config.extra.TRUSTED_PROXIES to the comma-separated IP addresses or CIDRs
+of the proxies that connect to the web pods. Have the ingress overwrite X-Forwarded-Proto with https.
+{{- end }}
+
+The env secret "{{ .Values.envSecretName }}" must hold APP_KEY, DATABASE_URL and PDF_SERVICE_TOKEN,
+and MAIL_SMTP_URL to send email{{ if eq .Values.storage.driver "s3" }}, plus AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY{{ end }}.
+{{- if eq .Values.storage.driver "s3" }}
+Files are stored in the bucket "{{ .Values.storage.s3.bucket }}" at {{ include "made-and-paid.s3Endpoint" . }}.
+{{- end }}
+On an empty installation, create the first company owner:
+
+  kubectl --namespace {{ .Release.Namespace }} exec -it deploy/{{ include "made-and-paid.processName" (dict "root" . "process" "web") }} -- /app/app owner:create
+
+Other commands also run in the web pod:
+
+  kubectl --namespace {{ .Release.Namespace }} exec deploy/{{ include "made-and-paid.processName" (dict "root" . "process" "web") }} -- /app/app todos:scan --help

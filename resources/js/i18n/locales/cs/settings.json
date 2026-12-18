@@ -1,0 +1,596 @@
+{
+  "profileTitle": "Můj profil",
+  "findProfile": "Hledat v profilu",
+  "notificationCompany": "Emailová upozornění pro {{company}}",
+  "changedElsewhere": "Nastavení se mezitím změnilo. Uložením přepíšete změny z druhé relace. Tlačítkem „Vrátit změny“ načtete aktuální hodnoty.",
+  "title": "Nastavení firmy",
+  "menu": {
+    "billing": {
+      "title": "Fakturační údaje",
+      "text": "Firma, adresa, registrace a plátcovství DPH"
+    },
+    "bankAccounts": {
+      "title": "Bankovní účty a párování",
+      "text": "Číslo účtu, IBAN, výchozí účet a párování plateb"
+    },
+    "members": {
+      "title": "Uživatelé a oprávnění",
+      "text": "Pozvánky, přístup kolegů a změna vlastníka"
+    },
+    "tags": {
+      "title": "Štítky",
+      "text": "Barvy a názvy štítků na dokladech"
+    },
+    "dealFlows": {
+      "title": "Typy obchodních případů",
+      "text": "Typy případů a fáze obchodu"
+    },
+    "defaults": {
+      "title": "Výchozí hodnoty dokladů",
+      "text": "Splatnost, měna, jazyk a způsob platby"
+    },
+    "appearance": {
+      "title": "Vzhled faktury",
+      "text": "Logo, razítko, podpis, barva a rozložení faktury"
+    },
+    "documentsOutput": {
+      "title": "PDF a online faktury",
+      "text": "Směnné kurzy, historie online faktur a názvy PDF"
+    },
+    "output": {
+      "title": "QR kódy a PDF",
+      "text": "QR platby, historie online faktur a názvy PDF"
+    },
+    "numbering": {
+      "title": "Číselné řady",
+      "text": "Formát a pořadí čísel dokladů"
+    },
+    "exchange": {
+      "title": "Fixní kurzy",
+      "text": "Pevné kurzy pro cizí měny"
+    },
+    "reports": {
+      "title": "Statistiky",
+      "text": "Jak se počítá plnění cílů"
+    },
+    "filingProfile": {
+      "title": "Údaje pro podání",
+      "text": "Finanční úřad, pracoviště a typ subjektu pro podání DPH."
+    },
+    "taxes": {
+      "title": "Daně a účetnictví",
+      "text": "Způsob účtování a údaje pro finanční úřad"
+    },
+    "advances": {
+      "title": "Zálohy na odvody",
+      "text": "Daň z příjmů, zdravotní a sociální pojištění"
+    },
+    "deductions": {
+      "title": "Odpočty a slevy",
+      "text": "Daňové úlevy pro vybraný rok"
+    },
+    "eet": {
+      "title": "Evidence tržeb (EET)",
+      "text": "Certifikát a odesílání tržeb"
+    },
+    "emails": {
+      "title": "Šablony emailů",
+      "text": "Texty zpráv, upomínek a poděkování"
+    },
+    "sending": {
+      "title": "Odesílání emailů",
+      "text": "Odesílatel, PDF, kopie a automatické upomínky"
+    },
+    "smtp": {
+      "title": "Vlastní SMTP server",
+      "text": "Přihlašovací údaje k poštovnímu serveru"
+    },
+    "integrations": {
+      "title": "Webhooky",
+      "text": "Napojení na jiné aplikace a historie volání"
+    },
+    "user": {
+      "title": "Uživatelský účet",
+      "text": "Jméno, email, heslo a měsíční souhrn"
+    },
+    "preferences": {
+      "title": "Vzhled a jazyk aplikace",
+      "text": "Světlý a tmavý režim, čeština a angličtina"
+    },
+    "notifications": {
+      "title": "Upozornění",
+      "text": "Která upozornění dostanete v ranním souhrnu"
+    },
+    "accounts": {
+      "title": "Moje firmy",
+      "text": "Přepínání, založení nebo zrušení účtu firmy"
+    },
+    "twoFactor": {
+      "title": "Dvoufázové ověření",
+      "text": "Ověřovací aplikace a záchranné kódy"
+    },
+    "sessions": {
+      "title": "Aktivní přihlášení",
+      "text": "Přihlášená zařízení a jejich odhlášení"
+    },
+    "events": {
+      "title": "Důležité události",
+      "text": "Historie přihlášení a změn účtu"
+    },
+    "api": {
+      "title": "API přístupy",
+      "text": "Přístupové údaje a klíče pro aplikace"
+    },
+    "connectedApps": {
+      "title": "AI asistenti",
+      "text": "Připojení asistentů a správa jejich oprávnění"
+    }
+  },
+  "saved": "Nastavení uloženo",
+  "billing": {
+    "title": "Fakturační údaje",
+    "name": "Název firmy nebo jméno a příjmení",
+    "street": "Ulice",
+    "city": "Město",
+    "zip": "PSČ",
+    "country": "Země",
+    "countryFixed": "Podle země se nastaví účetní měna. Pokud podnikáte i v jiné zemi, přidejte další firmu.",
+    "vatMode": "Režim DPH",
+    "registrationNote": "Zápis v rejstříku",
+    "registrationNoteHint": "Např. „Podnikatel vedený v živnostenském rejstříku“.",
+    "contact": "Kontakt",
+    "fullName": "Vystavil (celé jméno)",
+    "email": "Email",
+    "phone": "Telefon",
+    "web": "Web",
+    "propagate": {
+      "title": "Vystavené doklady",
+      "text": "Na dřívějších dokladech zůstávají původní údaje. Vyberte datum a podívejte se, které doklady můžete upravit.",
+      "next": "Zobrazit náhled",
+      "since": "Datum vystavení od",
+      "affects": "Vystaveno od {{date}} včetně",
+      "invoices": "Faktury",
+      "proformas": "Zálohovky",
+      "corrections": "Opravné doklady",
+      "estimates": "Nabídky",
+      "locked_one": "Změna se týká i {{count}} zamčeného dokladu.",
+      "locked_few": "Změna se týká i {{count}} zamčených dokladů.",
+      "locked_many": "Změna se týká i {{count}} zamčených dokladů.",
+      "locked_other": "Změna se týká i {{count}} zamčených dokladů.",
+      "otherVat_one": "Změna se netýká {{count}} dokladu s jiným režimem DPH.",
+      "otherVat_few": "Změna se netýká {{count}} dokladů s jiným režimem DPH.",
+      "otherVat_many": "Změna se netýká {{count}} dokladu s jiným režimem DPH.",
+      "otherVat_other": "Změna se netýká {{count}} dokladů s jiným režimem DPH.",
+      "apply_one": "Upravit {{count}} doklad",
+      "apply_few": "Upravit {{count}} doklady",
+      "apply_many": "Upravit {{count}} dokladu",
+      "apply_other": "Upravit {{count}} dokladů",
+      "none": "Od zvoleného data nemáte žádné doklady k úpravě.",
+      "invalid": "Zadejte platné datum ve formátu dd.mm.rrrr.",
+      "confirm": "U dokladů vystavených od {{date}} včetně nahradíte původní údaje firmy {{name}} aktuálními. Změnu nelze vrátit.",
+      "commit": "Upravit doklady"
+    },
+    "supplier": "Dodavatel",
+    "preview": "Náhled údajů",
+    "copy": "Kopírovat údaje",
+    "copied": "Fakturační údaje zkopírovány",
+    "copyManually": "Označte údaje na kartě a zkopírujte je ručně.",
+    "newDocuments": "Nové doklady",
+    "use": "Nové faktury a nabídky budou obsahovat název firmy, adresu, režim DPH a kontaktní údaje.",
+    "edit": "Upravit fakturační údaje",
+    "removeVat": "Uložením této změny se smaže vaše ID pro DPH.",
+    "removeVat_CZ": "Uložením této změny se smaže vaše DIČ."
+  },
+  "defaults": {
+    "title": "Výchozí hodnoty na faktuře",
+    "due": "Splatnost",
+    "customDue": "Vlastní splatnost ve dnech",
+    "daysUnit": "dní",
+    "unitName": "Měrná jednotka (ks, hod, …)",
+    "paymentMethod": "Platební metoda",
+    "customPaymentMethod": "Jiná platební metoda",
+    "roundTotal": "Automatické zaokrouhlování",
+    "language": "Jazyk faktury",
+    "currency": "Měna",
+    "aresTitle": "Aktualizace kontaktů z ARES",
+    "aresHint": "Každý všední den v noci ověříme u českých kontaktů s IČO název, sídlo, DIČ a právní formu. Vystavené doklady se nezmění.",
+    "registryModes": {
+      "disabled": "Vypnout pro všechny",
+      "on": "Všechny kromě výjimek",
+      "off": "Jen vybrané kontakty"
+    },
+    "defaultVatRate": "Výchozí sazba DPH",
+    "invoiceNote": "Věta před položkami faktury",
+    "footerNote": "Patička faktury",
+    "vatPriceMode": "Zadané ceny",
+    "fixedRate": "Fixní kurz",
+    "customRates": "Vlastní kurzy",
+    "unitNameHint": "Pokud jednotku nechcete předvyplňovat, nechte pole prázdné.",
+    "currencyHint": "Statistiky se zobrazují v měně {{localCurrency}}.",
+    "texts": "Texty na faktuře",
+    "footerPerson": "Živnostník může uvést třeba „Podnikatel vedený v živnostenském rejstříku“.",
+    "footerCompany": "U společnosti opište údaje z obchodního rejstříku podle IČO. Příklad: „Společnost zapsaná u Krajského soudu v Brně, oddíl C, vložka 12345.“",
+    "footerTip": "V patičce je místo i na kontakty, třeba telefon, email nebo web."
+  },
+  "numbering": {
+    "title": "Číselné řady",
+    "types": {
+      "invoice": "Faktury",
+      "proforma": "Zálohovky",
+      "tax_document": "Doklady k přijatým platbám",
+      "estimate": "Nabídky",
+      "expense": "Náklady"
+    },
+    "isDefault": "Výchozí číselná řada",
+    "makeDefault": "Nastavit jako výchozí",
+    "new": "Nová číselná řada",
+    "editTitle": "Upravit číselnou řadu",
+    "deleteTitle": "Smazat číselnou řadu {{format}}?",
+    "deleteDescription": "Vystavené doklady si svá čísla ponechají.",
+    "editor": {
+      "year": "Formát čísla roku",
+      "yearNone": "Bez roku",
+      "month": "Číslo měsíce",
+      "yes": "Ano",
+      "no": "Ne",
+      "position": "Pořadové číslo",
+      "start": "Na začátku",
+      "end": "Na konci",
+      "countYearly": "Počet dokladů ročně",
+      "countMonthly": "Počet dokladů měsíčně",
+      "counts": {
+        "2": "100",
+        "3": "1 000",
+        "4": "10 000",
+        "5": "100 000",
+        "6": "1 mil."
+      },
+      "separator": "Oddělovač",
+      "dash": "Pomlčka",
+      "noSeparator": "Není",
+      "prefix": "Předpona",
+      "nerdLink": "Zadat vlastní formát",
+      "simpleLink": "Jednoduché nastavení",
+      "format": "Formát čísla",
+      "nerdHelp": "#yyyy# rok, #yy# dvojčíslí roku, #mm# měsíc, #d…# pořadové číslo (1–10 číslic, povinné). Mimo tokeny jen pomlčka, číslice a velká písmena A–Z. S #mm# začíná řada každý měsíc od jedničky, jinak každý rok.",
+      "preview": "Ukázka",
+      "makeDefault": "Výchozí řada pro tento typ dokladu",
+      "problems": {
+        "literal": "Mimo tokeny smí být jen pomlčka, číslice a velká písmena A–Z.",
+        "token": "Formát obsahuje neznámý nebo neuzavřený token.",
+        "sequence": "Formát musí obsahovat právě jedno pořadové číslo #d…#."
+      },
+      "type": "Typ dokladu"
+    },
+    "choose": "Zvolte formát číselné řady",
+    "documents": "Typy dokladů"
+  },
+  "appearance": {
+    "title": "Vzhled faktury",
+    "logo": "Logo",
+    "logoHint": "420 × 140 px · PNG, JPG, GIF, SVG do 512 kB",
+    "color": "Barva",
+    "customColor": "Vlastní barva",
+    "tabs": "Vzhled faktury",
+    "preview": "Náhled faktury",
+    "prevTheme": "Předchozí vzhled",
+    "nextTheme": "Další vzhled",
+    "selected": "{{name}}",
+    "theme": "Vybraný vzhled",
+    "chooseTheme": "Vybrat vzhled {{name}}",
+    "cover": "Pozadí hlavičky",
+    "coverN": "Pozadí {{n}}",
+    "spacing": "Řádkování",
+    "airy": "Vzdušné",
+    "condensed": "Kompaktní",
+    "supplierTitle": "Poděkování v patičce",
+    "titles": {
+      "thanks": "Díky!",
+      "thank_you": "Děkujeme",
+      "supplier": "Dodavatel"
+    },
+    "signature": "Razítko a podpis",
+    "signatureHint": "420 × 210 px · PNG, JPG, GIF do 512 kB",
+    "onInvoice": "Na faktuře zobrazit",
+    "qrCode": "QR kód",
+    "qrMessage": "Zpráva pro příjemce platby",
+    "forInvoices": "Na fakturách",
+    "forExpenses": "U nákladů",
+    "qrInvoices": "Zpráva v QR pro faktury",
+    "qrExpenses": "Zpráva v QR pro náklady",
+    "invoiceQr": {
+      "qrplatba": "\"QRPLATBA\"",
+      "client_name": "Jméno odběratele",
+      "account_name": "Jméno účtu"
+    },
+    "expenseQr": {
+      "qrplatba": "\"QRPLATBA\"",
+      "supplier_name": "Jméno dodavatele",
+      "account_name": "Jméno účtu"
+    },
+    "domesticTotals": "Směnný kurz v {{localCurrency}}",
+    "domesticHint": "U cizí měny se zobrazí použitý kurz a částka v {{localCurrency}}. Změny se projeví pouze na nových fakturách.",
+    "onWebinvoice": "Zobrazit na online faktuře",
+    "history": "Historie faktur",
+    "historyMode": {
+      "none": "Nezobrazovat",
+      "last_5": "Posledních 5",
+      "portal": "Klientský portál"
+    },
+    "historyHint": "Pro jednotlivé kontakty můžete zvolit jiné nastavení.",
+    "pdfName": "Název faktury v PDF",
+    "qrHint": "Zákazník kód načte v mobilním bankovnictví a platební údaje se vyplní automaticky.",
+    "qrTruncate": "Zpráva se automaticky zkrátí na 60 znaků a zobrazí se velkými písmeny bez diakritiky.",
+    "qrExpensesHint": "Pomocí QR kódu můžete uhradit i ručně zadaný náklad.",
+    "historyText": {
+      "none": "Odkaz zpřístupní jen tuto fakturu.",
+      "last_5": "Kromě otevřené faktury uvidí každý s odkazem až pět nejnovějších faktur tohoto odběratele. Stornované faktury se nezobrazí.",
+      "portal": "Každý s odkazem uvidí všechny faktury vystavené tomuto odběrateli kromě stornovaných."
+    },
+    "qrOff": "Pro nastavení zprávy zapněte QR kód na fakturách."
+  },
+  "user": {
+    "title": "Uživatelský účet",
+    "email": "Email",
+    "currentPassword": "Současné heslo",
+    "newPassword": "Nové heslo",
+    "links": {
+      "twoFactor": "Dvoufázové ověření",
+      "appearance": "Vzhled",
+      "api": "API přístupy"
+    },
+    "events": {
+      "title": "Důležité události",
+      "empty": "Zatím žádné události.",
+      "kinds": {
+        "user_created": "Přidán uživatel",
+        "signed_in": "Přihlášení přes web",
+        "email_changed": "Změněn přihlašovací email",
+        "password_changed": "Změněno heslo",
+        "two_factor_enabled": "Zapnuto dvoufázové ověření",
+        "two_factor_disabled": "Vypnuto dvoufázové ověření",
+        "monthly_summary_on": "Zapnuto zasílání měsíčních emailů",
+        "monthly_summary_off": "Vypnuto zasílání měsíčních emailů"
+      }
+    },
+    "sessions": {
+      "title": "Aktivní přihlášení",
+      "unknownDevice": "Neznámý prohlížeč",
+      "current": "Tato relace",
+      "signOut": "Odhlásit",
+      "signOutOthers": "Odhlásit ostatní"
+    },
+    "personal": {
+      "title": "Osobní údaje",
+      "name": "Celé jméno",
+      "monthly": "Měsíční souhrn emailem?",
+      "monthlyHint": "Statistiky z vašeho účtu za předchozí měsíc."
+    },
+    "security": {
+      "title": "Přihlašovací údaje",
+      "currentHint": "Nejprve kvůli bezpečnosti zadejte současné heslo.",
+      "newTitle": "Změna emailu nebo hesla",
+      "newPasswordHint": "Nové heslo musí mít alespoň 10 znaků. Pokud pole necháte prázdné, heslo se nezmění. Po změně hesla vás odhlásíme na ostatních zařízeních."
+    }
+  },
+  "members": {
+    "list": "Výpis uživatelů",
+    "invite": "Pozvat uživatele",
+    "send": "Odeslat pozvánku",
+    "save": "Uložit oprávnění",
+    "inviteHint": "Pozvánku pošleme emailem. Kdo ještě nemá účet, nastaví si při přijetí pozvánky heslo.",
+    "email": "Email",
+    "role": "Oprávnění",
+    "forSection": "pro sekci",
+    "roles": {
+      "owner": "Majitel",
+      "write": "Zápis a čtení",
+      "read": "Čtení",
+      "accountant": "Účetní"
+    },
+    "sections": {
+      "invoices": "Faktury",
+      "expenses": "Náklady",
+      "reports": "Statistiky a exporty",
+      "contacts": "Kontakty",
+      "settings": "Nastavení"
+    },
+    "access": {
+      "write": "Zápis",
+      "read": "Čtení"
+    },
+    "accountantNote": "Účetní má přístup ke všem exportům. Může zamykat a odemykat doklady, přidávat a upravovat soukromé poznámky a měnit nastavení daní a účetnictví. Ostatní údaje může jen číst.",
+    "allRead": "Čtení všech údajů, exporty a daně",
+    "noSections": "Jen kontakty a nastavení",
+    "pending": "Pozvánka odeslána",
+    "remove": "Odebrat uživatele",
+    "removeTitle": "Odebrat uživatele {{email}}?",
+    "removeText": "Uživatel ztratí přístup k této firmě. Všechny doklady i ostatní údaje zůstanou uložené.",
+    "invited": "Pozvánka odeslána na {{email}}",
+    "linkTitle": "Pozvánku pošlete sami",
+    "linkText": "Pozvánku se nepodařilo odeslat. Pošlete pozvanému tento odkaz.",
+    "link": "Odkaz na pozvánku",
+    "copy": "Zkopírovat odkaz",
+    "copied": "Odkaz zkopírován",
+    "done": "Hotovo"
+  },
+  "twoFactor": {
+    "code": "Šestimístný kód"
+  },
+  "notifications": {
+    "title": "Upozornění",
+    "intro": "Vyberte, co má obsahovat ranní přehled pro {{email}}.",
+    "toEmail": "Do emailu",
+    "switchLabel": "{{label}} Do emailu",
+    "saved": "Uloženo",
+    "failed": "Uložení selhalo",
+    "categories": {
+      "unpaired_payments": "Nespárované platby",
+      "reminders": "Připomenutí",
+      "others": "Ostatní"
+    },
+    "groups": {
+      "unpaired_payments_incoming": "Příchozí platby",
+      "unpaired_payments_outgoing": "Odchozí platby",
+      "expense_due_date_reminder": "Splatnost nákladu",
+      "deal_next_steps_due_today": "Dnešní úkoly u obchodních případů",
+      "invoice_overdue": "Faktura zůstává po poslední upomínce neuhrazená",
+      "insufficient_inventory": "Vyčerpané zásoby na skladě",
+      "vat_turnover": "Limit obratu pro DPH",
+      "emails": "Emaily",
+      "subjects": "Kontakty",
+      "integrations": "Integrace",
+      "invoice_generators": "Pravidelné faktury",
+      "expense_generators": "Pravidelné náklady",
+      "inbox": "Doklady ke zpracování"
+    },
+    "extra": "Chcete také přehled za celý měsíc? Zapněte si <stats>měsíční statistiky</stats> emailem."
+  },
+  "sudo": {
+    "bank": "Pro změny bankovních účtů zadejte přihlašovací heslo.",
+    "smtp": "Pro nastavení vlastního SMTP serveru zadejte přihlašovací heslo.",
+    "title": "Ověření heslem",
+    "text": "Pro pokračování zadejte své přihlašovací heslo.",
+    "password": "Heslo",
+    "submit": "Ověřit heslo",
+    "billing": "Pro úpravu fakturačních údajů firmy {{company}} zadejte své přihlašovací heslo.",
+    "eet": "Před změnou nastavení EET pro {{company}} zadejte své přihlašovací heslo.",
+    "api": "API klíče umožňují dalším aplikacím přístup k vašim datům. Pro správu klíčů zadejte své heslo.",
+    "action": "Potvrďte svou totožnost. Samotnou akci potvrdíte zvlášť."
+  },
+  "transfer": {
+    "email": "Email nového majitele"
+  },
+  "preferences": {
+    "title": "Předvolby"
+  },
+  "findSetting": "Hledat v nastavení",
+  "noMatch": "Žádné odpovídající nastavení",
+  "groups": {
+    "business": "Firma a tým",
+    "documents": "Faktury a doklady",
+    "tax": "Daně a odvody",
+    "mail": "Emaily klientům",
+    "personal": "Moje nastavení",
+    "security": "Zabezpečení",
+    "payments": "Banka a platby",
+    "workflow": "Organizace práce",
+    "integrations": "Propojení aplikací"
+  },
+  "keywords": {
+    "billing": "supplier dodavatel vat number id company details ico dic address street postcode zip registration business name phone contact adresa ulice psč sídlo telefon název firmy kontakt time zone timezone časové pásmo currency měna",
+    "bankAccounts": "IBAN BIC SWIFT banka bank platby payment matching párování plateb cash registers statement import",
+    "members": "owner účetní team invitation role členové práva převod vlastnictví invite accountant přidat pozvat pozvánka",
+    "tags": "tagy tags labels",
+    "dealFlows": "deals stav stavy pipeline CRM stages phases steps fáze obchodu kroky",
+    "defaults": "days due date faktura invoice položky jednotka sazba dph výchozí účet poznámka payment method rounding splatnost datum lhůta footer text jednotky zaokrouhlení",
+    "appearance": "design template theme signature motiv razítko vzhled faktura invoice logo upload add image color colour change appearance PDF nahrát přidat obrázek změna barvy záhlaví",
+    "output": "faktura invoice qr platba code web historie názvy souborů customer portal klientský portál history QR název PDF",
+    "numbering": "čísla číslování faktur numbering sequence invoice",
+    "exchange": "kurz fixní měna měny devizy EUR USD exchange currency směnné kurzy foreign cizí",
+    "reports": "cíle vystaveno zaplaceno obrat",
+    "filingProfile": "DPH finanční úřad CZ-NACE",
+    "taxes": "daně tax vat dph daňové přiznání paušál export accountant return data box office účetnictví datová schránka finanční úřad poradce OSS",
+    "advances": "social health insurance taxes daně záloha monthly prefill payments zálohy měsíční sociální zdravotní vedlejší činnost",
+    "deductions": "slevy daně děti poplatník tax credits deductions mortgage interest gifts pension life insurance savings investments spouse children hypotéka úroky hypotéky dary životní pojištění důchod penzijní spoření manželka investice",
+    "eet": "eet pokladna certifikát certificate p12 pfx provozovna evidence tržeb",
+    "emails": "email emaily připomínky reminders šablona template faktura invoice",
+    "sending": "email sender bcc cc reply to odesílatel kopie automatic reminders attachment due date thank you automatické upomínky poděkování přílohy PDF",
+    "smtp": "email smtp heslo port server host odesílání",
+    "integrations": "api webhooks integrace aplikací integrations napojení na jiné aplikace",
+    "user": "profile profil osobní údaje login password monthly summary zrušit účet změnit heslo změna hesla email name change reset opt out měsíční souhrn contact details",
+    "preferences": "theme motiv preference dark mode vzhled režim téma jazyk english čeština language",
+    "notifications": "email alerts notifikace oznámení notifications morning summary ranní souhrn",
+    "accounts": "účty nová firma accounts switch company přidat zrušit účet create add close firmu delete smazat odstranit",
+    "twoFactor": "2fa totp mfa dvojí ověření two factor authenticator",
+    "sessions": "device logout session relace zařízení prohlížeče devices logged in sign out remote odhlásit ostatní odhlášení",
+    "events": "history events log login aktivita záznamy security activity přihlášení historie účtu",
+    "api": "oauth token api key client id secret heslo klíč integrace",
+    "connectedApps": "mcp oauth claude cursor chatgpt assistant connected apps disconnect permissions access asistent propojení odpojit oprávnění přístup"
+  },
+  "clearSearch": "Vymazat hledání",
+  "noMatchHint": "Zkuste kratší výraz nebo konkrétní údaj, třeba logo.",
+  "reset": "Vrátit změny",
+  "unsaved": "Neuložené změny",
+  "payTerms": "Platební podmínky",
+  "priceSection": "Měna a ceny",
+  "customTerm": "Vlastní…",
+  "records": "Účetnictví",
+  "filing": "Údaje pro podání",
+  "appLanguage": "Jazyk aplikace",
+  "communicationLanguage": "Oznámení a exporty",
+  "instant": "Změny se ukládají automaticky.",
+  "companyAddress": "Název a adresa",
+  "registration": "Registrace a DPH",
+  "confirmLeave": "Uložit změny?",
+  "discard": "Neukládat",
+  "keepEditing": "Zůstat",
+  "loseEdits": "Pokud odejdete bez uložení, o změny přijdete.",
+  "proof": {
+    "grow": "Přiblížit",
+    "shrink": "Oddálit",
+    "fit": "Celá stránka",
+    "expand": "Zvětšit náhled",
+    "edit": "Pokračovat v úpravách",
+    "layout": "Šablona faktury",
+    "brand": "Logo a podpis",
+    "upload": "Obrázky můžete přetáhnout nebo vybrat. Uloží se hned.",
+    "replace": "Nahradit obrázek",
+    "remove": "Odstranit obrázek „{{name}}“?",
+    "error": "Náhled se nepodařilo načíst. Vaše změny zůstaly zachované.",
+    "hex": "Zadejte barvu v šestnáctkovém formátu, např. #087960."
+  },
+  "rows": {
+    "search": "Hledat v seznamu",
+    "none": "Nic nenalezeno",
+    "range": "{{start}}–{{end}} z {{total}}",
+    "prev": "Předchozí stránka",
+    "next": "Další stránka"
+  },
+  "connections": {
+    "list": "Asistenti",
+    "setup": "Připojit asistenta",
+    "start": "Vyberte asistenta. Při přihlášení mu nastavíte přístup ke každé firmě zvlášť. Bez vašeho schválení v Made & Paid nemůže nic změnit.",
+    "setupHint": "Adresa a návod",
+    "address": "Odkaz pro připojení",
+    "command": "Zkopírujte tento příkaz do terminálu a spusťte ho.",
+    "login": "Pak spusťte tento příkaz a v prohlížeči potvrďte připojení.",
+    "chatgpt": "V nastavení ChatGPT vytvořte aplikaci Made & Paid. Do pole pro adresu serveru vložte odkaz výše. Pak se přihlaste do Made & Paid.",
+    "cursor": "V nastavení Cursoru přidejte nový server s názvem made-and-paid. Jako adresu vložte odkaz výše a přihlaste se do Made & Paid.",
+    "allowlist": "Připojit lze jen schválené asistenty. O návod požádejte správce.",
+    "companyAccess": "Povolit AI asistenty pro tuto firmu",
+    "companyHint": "Vypnutím odpojíte asistenty všem členům této firmy.",
+    "disableTitle": "Zakázat asistenty pro firmu {{company}}?",
+    "disableText": "Pokud přístup znovu povolíte, každý člen si bude muset své asistenty znovu připojit.",
+    "disable": "Zakázat a odpojit",
+    "activity": "Nedávná aktivita",
+    "noCalls": "Zatím žádná aktivita.",
+    "success": "Úspěšně",
+    "failure": "Neúspěšně",
+    "restrict": "Vypněte oprávnění, která chcete odebrat. Uložením zrušíte čekající žádosti o schválení. Další oprávnění přidáte při novém připojení.",
+    "emptySelection": "Ponechte alespoň jedno oprávnění. Pokud chcete asistenta odpojit, nejprve vraťte změny.",
+    "conflict": "Oprávnění se změnila. Obnovte stránku a zkuste to znovu.",
+    "intro": "Tady spravujete asistenty pro všechny své firmy. V každé firmě jim můžete povolit jen to, k čemu máte sami přístup.",
+    "empty": "Zatím nemáte připojeného asistenta. Připojte ho a vyberte, ke kterým firmám bude mít přístup.",
+    "connected": "Připojeno",
+    "lastUsed": "Poslední použití",
+    "expires": "Přístup do",
+    "never": "Nikdy",
+    "permissions": "Oprávnění ({{count}})",
+    "disconnect": "Odpojit",
+    "title": "Odpojit {{app}} od firmy {{company}}?",
+    "description": "Asistent okamžitě ztratí přístup k této firmě. Nevyřízené žádosti o schválení u této firmy vyprší. Ostatní firmy to neovlivní.",
+    "local": "ChatGPT se k Made & Paid na tomto počítači nedostane. Otevřete Made & Paid na veřejné adrese začínající https:// a zkopírujte odkaz tam.",
+    "personal": "Toto připojení můžete používat jen vy. Přístup nastavíte pro každou firmu zvlášť.",
+    "propose": "Může navrhovat změny",
+    "view": "Pouze čtení",
+    "hide": "Skrýt",
+    "manage": "Upravit",
+    "companies_one": "{{count}} firma",
+    "companies_few": "{{count}} firmy",
+    "companies_other": "{{count}} firem",
+    "noAccess": "Bez přístupu přes toto připojení",
+    "blocked": "Vlastník firmy přístup zakázal",
+    "connect": "Připojit"
+  }
+}

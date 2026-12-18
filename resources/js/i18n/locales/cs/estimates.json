@@ -1,0 +1,142 @@
+{
+  "newEstimate": "Nová nabídka",
+  "list": {
+    "title": "Nabídky",
+    "cards": {
+      "all": "Všechny",
+      "active": "Aktivní",
+      "ordered": "Objednané",
+      "invoiced": "Vyfakturované",
+      "expired": "Prošlé",
+      "rejected": "Zamítnuté"
+    },
+    "notes": {
+      "last12Months": "za posledních 12 měsíců",
+      "allTime": "za celou dobu"
+    },
+    "sort": {
+      "issued": "vystavení",
+      "expires": "platnosti",
+      "number": "čísla nabídky"
+    },
+    "emptyTitle": "Vytvořte první nabídku",
+    "emptyText": "Jakmile klient nabídku schválí, můžete z ní rovnou vystavit fakturu nebo zálohovku. Položky ani ceny už nemusíte přepisovat.",
+    "rowLabel": "Nabídka číslo:",
+    "sendEllipsis": "Poslat emailem…",
+    "rowActions": "Více akcí s {{number}}",
+    "viewed": "Zobrazena klientem",
+    "notViewed": "Nezobrazena klientem",
+    "columns": {
+      "number": "Číslo",
+      "status": "Stav",
+      "date": "Datum",
+      "client": "Odběratel",
+      "amount": "Částka",
+      "issued": "Datum",
+      "expires": "Platnost"
+    },
+    "viewLabel": "Přehled nabídek"
+  },
+  "status": {
+    "draft": "Koncept",
+    "open": "Vystavená",
+    "sent": "Odeslaná",
+    "ordered": "Objednaná",
+    "invoiced": "Vyfakturovaná",
+    "expired": "Prošlá",
+    "rejected": "Zamítnutá"
+  },
+  "form": {
+    "newTitle": "Nová nabídka",
+    "editTitle": "Upravit nabídku",
+    "client": "Odběratel",
+    "number": "Číslo nabídky",
+    "issuedOn": "Datum vystavení",
+    "expiresOn": "Platí do",
+    "currency": "Měna",
+    "exchangeRate": "Kurz",
+    "note": "Text nad položkami",
+    "moreOptions": "Další možnosti",
+    "language": "Jazyk nabídky",
+    "orderNumber": "Číslo objednávky",
+    "documentType": "Typ nabídky",
+    "footer": "Patička nabídky",
+    "submit": "Vytvořit nabídku",
+    "save": "Uložit nabídku",
+    "saveDraft": "Uložit jako koncept",
+    "round": "Zaokrouhlit",
+    "unround": "Zrušit zaokrouhlení",
+    "rounding": "Zaokrouhlení {{amount}}"
+  },
+  "documentType": {
+    "estimate": "Estimate",
+    "quote": "Quote"
+  },
+  "detail": {
+    "title": "Nabídka",
+    "webEstimate": "Online nabídka",
+    "pdf": "Stáhnout PDF",
+    "send": "Poslat emailem",
+    "issueInvoice": "Vystavit fakturu",
+    "issueProforma": "Vystavit zálohovku",
+    "duplicate": "Duplikovat",
+    "delete": "Smazat",
+    "deleted": "Nabídka je v koši.",
+    "restore": "Obnovit",
+    "validUntilLabel": "Platí do",
+    "actions": {
+      "order": "Označit jako objednanou",
+      "reject": "Označit jako zamítnutou",
+      "cancel_order": "Zrušit objednávku",
+      "undo_reject": "Zrušit zamítnutí"
+    },
+    "tags": "Štítky na nabídce",
+    "issuedBy": "Vystavil",
+    "lines": "Položky nabídky",
+    "rounding": "Zaokrouhlení",
+    "total": "Celková cena",
+    "exchange": "Cena v měně účtu: {{amount}} · kurz {{rate}} {{localCurrency}} / 1 {{currency}}",
+    "related": "Související doklady",
+    "relatedType": {
+      "invoice": "Faktura",
+      "proforma": "Zálohová faktura",
+      "tax_document": "Daňový doklad",
+      "correction": "Opravný daňový doklad"
+    },
+    "withVat": "{{amount}} s DPH",
+    "table": {
+      "item": "Položka",
+      "vat": "DPH",
+      "price": "Cena"
+    },
+    "events": "Události"
+  },
+  "message": {
+    "linkMissing": "V emailu chybí odkaz na nabídku. Chcete-li ho přidat, vložte do textu #link# nebo samotný odkaz.",
+    "defaultText": "Výchozí text upravíte v sekci",
+    "defaultTextLink": "Šablony emailů"
+  },
+  "trash": {
+    "title": "Koš nabídek",
+    "emptyText": "Koš je prázdný. Nabídky tu můžete obnovit do 120 dnů od smazání."
+  },
+  "web": {
+    "title": "Online nabídka {{number}}",
+    "copyLink": "Zkopírovat odkaz",
+    "copied": "Odkaz zkopírován",
+    "printPdf": "PDF pro tisk",
+    "downloadPdf": "Stáhnout PDF",
+    "total": "Celková cena",
+    "validUntil": "Platí do",
+    "supplier": "Dodavatel",
+    "lines_one": "Položky nabídky ({{count}})",
+    "lines_few": "Položky nabídky ({{count}})",
+    "lines_many": "Položky nabídky ({{count}})",
+    "lines_other": "Položky nabídky ({{count}})",
+    "content": "Obsah nabídky"
+  },
+  "deal": {
+    "title": "Nabídky",
+    "empty": "K obchodnímu případu zatím není žádná nabídka."
+  }
+}

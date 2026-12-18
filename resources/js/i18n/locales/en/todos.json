@@ -1,0 +1,87 @@
+{
+  "excludingVat": "excl. VAT",
+  "title": "Notifications",
+  "attention": "To do",
+  "events": "Events",
+  "completeAll_one": "Mark all ({{count}}) as resolved",
+  "completeAll_other": "Mark all ({{count}}) as resolved",
+  "complete": "Mark as resolved",
+  "showOpen": "Open ({{count}})",
+  "showResolved": "Show resolved",
+  "tabs": {
+    "all": "All",
+    "unpaired_payments": "Unmatched payments",
+    "reminders": "Reminders",
+    "others": "Other",
+    "incoming": "Incoming",
+    "outgoing": "Outgoing"
+  },
+  "empty": {
+    "all": "Nothing to resolve",
+    "allText": "New reminders and payments that need matching will appear here.",
+    "unpaired_payments": "No unmatched payments to resolve",
+    "unpaired_paymentsText": "With <pairing>bank payment matching</pairing> enabled, payments that couldn’t be matched to a document appear here.",
+    "reminders": "No reminders to resolve",
+    "remindersText": "You’ll see expenses due for payment and invoices still unpaid after the final reminder.",
+    "others": "Nothing else to resolve",
+    "othersText": "You’ll see updates here when a scheduled expense is recorded or saved as a draft."
+  },
+  "kind": {
+    "unpaid_incoming": "Unmatched incoming payment {{amount}}",
+    "unpaid_outgoing": "Unmatched outgoing payment {{amount}}",
+    "expense_due": "Expense {{number}} is due on {{date}}",
+    "invoice_overdue": "Invoice {{number}} is still unpaid after the final reminder",
+    "proforma_paid": "Proforma {{number}} paid",
+    "issue_final_invoice": "Issue the invoice",
+    "recurring_draft": "New draft for recurring expense {{name}}",
+    "recurring_expense": "Expense {{number}} created from recurring expense {{name}}",
+    "deal_next_step": "{{deal}} · {{step}} (due {{date}})",
+    "eet_sale_rejected": "Invoice {{number}} was not recorded in EET",
+    "eet_certificate": "EET certificate renewal failed. Upload a new certificate.",
+    "eet_sale_unsent": "Invoice {{number}} has been pending in EET for over a day"
+  },
+  "pair": "Match",
+  "openDraft": "Open draft",
+  "eventLog": {
+    "tabs": {
+      "all": "All",
+      "payments": "Payments",
+      "changes": "Changes",
+      "deleted": "Deleted"
+    },
+    "empty": "No events yet.",
+    "statement": "{{account}}: {{imported}} new transactions, {{paired}} matched, {{unpaired}} unmatched",
+    "titles": {
+      "all": "Events",
+      "payments": "Payments",
+      "changes": "Changes",
+      "deleted": "Deleted"
+    },
+    "todos": "Notifications",
+    "total": "for {{amount}}"
+  },
+  "rss": "RSS",
+  "feed": {
+    "title": "Subscribe via RSS",
+    "help": "Paste the link into your RSS reader. The feed includes items hidden by your filters.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyLabel": "Copy {{label}} RSS link",
+    "private": "Keep these links private. Anyone with a link can read the feed."
+  },
+  "titles": {
+    "all": "Notifications",
+    "unpaired_payments": "Unmatched payments",
+    "reminders": "Reminders",
+    "others": "Other notifications"
+  },
+  "resolvedTitles": {
+    "all": "Resolved notifications",
+    "unpaired_payments": "Resolved unmatched payments",
+    "reminders": "Resolved reminders",
+    "others": "Other resolved notifications"
+  },
+  "reopen": "Mark as unresolved",
+  "resolvedEmpty": "Nothing here yet",
+  "filter": "Filter by type"
+}

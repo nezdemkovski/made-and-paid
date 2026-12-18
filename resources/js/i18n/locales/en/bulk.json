@@ -1,0 +1,65 @@
+{
+  "selected": "{{count}} selected",
+  "selectAll": "Select all ({{count}})",
+  "clear": "Clear selection",
+  "select": "Select {{number}} for a bulk action",
+  "actions": {
+    "remind": "Send reminders",
+    "send": "Send",
+    "pay": "Mark as paid",
+    "print": "Print",
+    "tags": "Tags",
+    "lock": "Lock",
+    "unlock": "Unlock",
+    "delete": "Delete",
+    "export": "Export"
+  },
+  "confirm": {
+    "remind": "Send overdue reminders?",
+    "remindText": "Only clients with overdue balances will receive a reminder. Each reminder uses the template for that invoice.",
+    "send": "Send the selected invoices by email?",
+    "sendText": "Each invoice will be emailed to the client with the default message. Paid invoices and invoices with a corrective document will be skipped.",
+    "delete": "Move the selected documents to the trash?",
+    "deleteText": "Documents stay in the trash for 120 days.",
+    "lock": "Lock the selected documents?",
+    "unlock": "Unlock the selected documents?"
+  },
+  "pay": {
+    "title": "Mark as paid",
+    "paidOn": "Payment date",
+    "onDueDate": "Use each document’s due date as its payment date",
+    "tip": "Recording payments in bulk won’t send thank-you emails.",
+    "submit": "Mark as paid"
+  },
+  "tagsDialog": {
+    "title": "Edit tags in bulk",
+    "add": "Add tags",
+    "remove": "Remove tags",
+    "submit": "Update documents"
+  },
+  "result": {
+    "skipped": "Skipped: {{list}}"
+  },
+  "reason": {
+    "INVOICE_NOT_OVERDUE": "is not overdue",
+    "CORRECTION_NOT_SENT": "is a corrective document",
+    "INVOICE_ALREADY_PAID": "is already paid",
+    "INVOICE_STATE_UNCHANGED": "cannot be changed this way",
+    "EXPENSE_STATE_UNCHANGED": "cannot be changed this way",
+    "INVOICE_HAS_CORRECTION": "has a corrective tax document",
+    "INVOICE_CANCELLED": "is cancelled",
+    "EMAIL_REQUIRED": "no email address for this client",
+    "DRAFT_CANNOT_BE_SENT": "is a draft",
+    "EXPENSE_ALREADY_PAID": "is already paid"
+  },
+  "floating": {
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "more": "More actions",
+    "actions": {
+      "pay": "Paid"
+    },
+    "shortMore": "More"
+  },
+  "selectPage": "Select all on the page"
+}

@@ -1,0 +1,361 @@
+package actions
+
+import (
+	"context"
+	"strconv"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	laravelevent "go.laravel.com/event"
+	"go.laravel.com/model"
+	"go.laravel.com/numeric"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+
+	"app/events"
+	"app/models"
+	"app/support/apierr"
+	"app/support/documents"
+)
+
+var (
+	errDraftUnpaid     = apierr.BadRequest("DRAFT_CANNOT_BE_PAID", "A draft cannot be paid")
+	errNegativePayment = apierr.BadRequest("PAYMENT_AMOUNT_INVALID", "The amount must be positive").On("amount")
+	errPaymentNotFound = apierr.NotFound("PAYMENT_NOT_FOUND", "Payment not found")
+	errPaymentTaxed    = apierr.BadRequest("TAX_DOCUMENT_ALREADY_EXISTS", "The payment already has a tax document")
+)
+
+type InvoicePaymentForm struct {
+	PaidOn           validation.Sometimes[date.Date]       `json:"paid_on"`
+	Amount           validation.Sometimes[numeric.Decimal] `json:"amount"`
+	LocalAmount      *numeric.Decimal                      `json:"local_amount,omitempty"`
+	MarkAsPaid       *bool                                 `json:"mark_as_paid,omitempty"`
+	PaymentReference *string                               `json:"payment_reference,omitempty"`
+	BankAccountID    *int64                                `json:"bank_account_id,omitempty"`
+	AccountAmount    *numeric.Decimal                      `json:"account_amount,omitempty"`
+	ProformaFollowup models.ProformaFollowup               `json:"proforma_followup,omitempty"`
+	SendThankYou     *bool                                 `json:"send_thank_you,omitempty"`
+	SendFinalEmail   *bool                                 `json:"send_invoice_from_proforma_email,omitempty"`
+	SendTaxDocEmail  *bool                                 `json:"send_tax_document_email,omitempty"`
+	BankMovementID   *int64                                `json:"-"`
+}
+
+func (f *InvoicePaymentForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.PaidOn, rule.Required),
+		rule.Field(&f.Amount, rule.Required),
+		rule.Field(&f.PaymentReference, rule.Max(10)),
+		rule.Field(&f.ProformaFollowup, rule.In(models.ProformaFollowups...)),
+	)
+}
+
+func RecordInvoicePayment(ctx context.Context, accountID, id int64, f InvoicePaymentForm) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		i, err := findForUpdate[models.Invoice](ctx, accountID, id)
+		if err != nil {
+			return err
+		}
+		return recordPayment(ctx, i, f)
+	})
+}
+
+func paymentForUpdate(ctx context.Context, accountID, invoiceID, paymentID int64) (models.Invoice, models.InvoicePayment, error) {
+	i, err := findForUpdate[models.Invoice](ctx, accountID, invoiceID)
+	if err != nil {
+		return i, models.InvoicePayment{}, err
+	}
+	if i.DeletedAt != nil {
+		return i, models.InvoicePayment{}, errInvoiceDeleted
+	}
+	payment, err := model.Query[models.InvoicePayment]().WhereEq("invoice_id", i.ID).WhereEq("id", paymentID).LockForUpdate().First(ctx)
+	return i, payment, notFound[models.InvoicePayment](err)
+}
+
+func IssuePaymentTaxDocument(ctx context.Context, accountID, invoiceID, paymentID int64) (int64, error) {
+	var id int64
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		i, payment, err := paymentForUpdate(ctx, accountID, invoiceID, paymentID)
+		if err != nil {
+			return err
+		}
+		if payment.TaxDocumentID != nil {
+			return errPaymentTaxed
+		}
+		if !taxableProforma(i) || payment.Amount.Sign() <= 0 {
+			return errInvoiceRefused
+		}
+		if err := assertNoFinalInvoice(ctx, i.ID); err != nil {
+			return err
+		}
+		company, err := CompanyOf(ctx, accountID)
+		if err != nil {
+			return err
+		}
+		if !company.VatPayer() {
+			return errInvoiceRefused
+		}
+		id, err = issueTaxDocument(ctx, company, i, payment)
+		return err
+	})
+	return id, err
+}
+
+func taxableProforma(i models.Invoice) bool {
+	return i.DocumentType == models.DocumentTypeProforma && i.Supplier.V.VatPayer && !i.Draft && i.DeletedAt == nil && i.Status != models.InvoiceCancelled
+}
+
+func assertNoFinalInvoice(ctx context.Context, proformaID int64) error {
+	has, err := model.Query[models.Invoice]().WhereEq("proforma_id", proformaID).WhereEq("document_type", models.DocumentTypeInvoice).WhereNull("deleted_at").Exists(ctx)
+	return errIf(err, has, errHasDocuments)
+}
+
+func RemoveInvoicePayment(ctx context.Context, accountID, id, paymentID int64) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		i, payment, err := paymentForUpdate(ctx, accountID, id, paymentID)
+		if err != nil {
+			return err
+		}
+		if payment.TaxDocumentID != nil {
+			return errHasDocuments
+		}
+		if i.DocumentType == models.DocumentTypeProforma {
+			if err := assertNoFinalInvoice(ctx, i.ID); err != nil {
+				return err
+			}
+		}
+		removed, err := removePayment(ctx, invoicePaymentKind, id, paymentID)
+		if err != nil {
+			return err
+		}
+		if i.Status == models.InvoicePaid {
+			values := db.Values{}
+			if removed.Paid.IsZero() || !i.CoveredBy(removed.Paid) {
+				values["status"], values["paid_on"] = i.ReopenedStatus(), nil
+			} else {
+				completed, err := paymentCompletionDate(ctx, invoicePaymentKind, id, i.Payable)
+				if err != nil {
+					return err
+				}
+				values["paid_on"] = completed
+			}
+			if _, err = model.Query[models.Invoice]().WhereEq("id", id).Update(ctx, values); err != nil {
+				return err
+			}
+		}
+		return LogEvent(ctx, accountID, models.EventInvoicePaymentRemoved, EventRefs{InvoiceID: &id, ContactID: i.ContactID, RemovedPayments: []PaymentSnapshot{removed.PaymentSnapshot}})
+	})
+}
+
+func PayInvoice(ctx context.Context, accountID, id int64) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		i, err := findForUpdate[models.Invoice](ctx, accountID, id)
+		if err != nil {
+			return err
+		}
+		if i.DeletedAt != nil {
+			return errInvoiceDeleted
+		}
+		today := models.Today(ctx)
+		related, err := relatedInvoices(ctx, i, today)
+		if err != nil {
+			return err
+		}
+		if err := invoiceAllows(i, today, related, func(a models.InvoiceActions) bool { return a.Pay }); err != nil {
+			return err
+		}
+		return recordPaymentAmong(ctx, i, related, InvoicePaymentForm{PaidOn: sent(today), Amount: sent(i.Remaining), MarkAsPaid: new(true)})
+	})
+}
+
+func UnpayInvoice(ctx context.Context, accountID, id int64) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		i, err := findForUpdate[models.Invoice](ctx, accountID, id)
+		if err != nil {
+			return err
+		}
+		if i.DeletedAt != nil {
+			return errInvoiceDeleted
+		}
+		if err := assertInvoiceAllows(ctx, i, func(a models.InvoiceActions) bool { return a.Unpay }); err != nil {
+			return err
+		}
+		return clearPayments(ctx, invoicePaymentKind, accountID, id, models.EventInvoicePaymentRemoved, EventRefs{InvoiceID: &id, ContactID: i.ContactID}, db.Values{"status": i.ReopenedStatus()})
+	})
+}
+
+func recordPayment(ctx context.Context, i models.Invoice, f InvoicePaymentForm) error {
+	related, err := relatedInvoices(ctx, i, models.Today(ctx))
+	if err != nil {
+		return err
+	}
+	return recordPaymentAmong(ctx, i, related, f)
+}
+
+func recordPaymentAmong(ctx context.Context, i models.Invoice, related []models.RelatedInvoice, f InvoicePaymentForm) error {
+	accountID, id := i.AccountID, i.ID
+	if i.DeletedAt != nil {
+		return errInvoiceDeleted
+	}
+	if i.Draft {
+		return errDraftUnpaid
+	}
+	if err := invoiceAllows(i, models.Today(ctx), related, func(a models.InvoiceActions) bool { return a.RecordPayment }); err != nil {
+		return err
+	}
+	if i.DocumentType == models.DocumentTypeProforma && f.ProformaFollowup != "" {
+		if _, err := model.Query[models.Invoice]().WhereEq("id", id).Update(ctx, db.Values{"proforma_followup": f.ProformaFollowup}); err != nil {
+			return err
+		}
+	}
+	paidOn := orStored(f.PaidOn, models.Today(ctx))
+	value := orStored(f.Amount, i.Remaining)
+	if value.Sign() != i.Payable.Sign() || value.Sign() != i.Remaining.Sign() {
+		return apierr.BadRequest("PAYMENT_AMOUNT_INVALID", "The payment must follow the direction of the outstanding balance").On("amount")
+	}
+
+	reference := i.PaymentReference
+	if f.PaymentReference != nil {
+		reference = f.PaymentReference
+	}
+	bank := f.BankAccountID
+	if bank == nil {
+		bank = i.BankAccountID
+	}
+	amounts, err := paymentAmountsOf(ctx, accountID, paymentInput{
+		Currency: i.Currency, Rate: i.ExchangeRate, PaidOn: paidOn, Amount: value, Own: i.BankAccountID, Bank: bank, AccountAmount: f.AccountAmount, LocalAmount: f.LocalAmount,
+	})
+	if err != nil {
+		return err
+	}
+	payment, err := bookPayment(ctx, invoicePaymentKind, accountID, id, i.ContactID, f.BankMovementID, db.Values{
+		"paid_on": paidOn, "amount": amounts.Document, "payment_reference": reference, "bank_account_id": bank, "account_amount": amounts.Bank, "local_amount": amounts.Local,
+	})
+	if err != nil {
+		return err
+	}
+	paymentID, paid := payment.ID, payment.Paid
+
+	full := i.CoveredBy(paid)
+	if f.MarkAsPaid != nil {
+		full = *f.MarkAsPaid
+	}
+	if full {
+		completed, err := payment.completionDate(ctx, invoicePaymentKind, id, i.Payable)
+		if err != nil {
+			return err
+		}
+		if _, err := model.Query[models.Invoice]().WhereEq("id", id).Update(ctx, db.Values{"status": models.InvoicePaid, "paid_on": completed}); err != nil {
+			return err
+		}
+	}
+	event, amount := models.EventInvoicePaymentAdded, value.String()
+	if full {
+		event = models.EventInvoicePaid
+	}
+	if err := LogEvent(ctx, accountID, event, EventRefs{InvoiceID: &id, ContactID: i.ContactID, Detail: &amount, Payment: &payment.PaymentSnapshot}); err != nil {
+		return err
+	}
+	paidEvent := events.InvoicePaid{
+		PaymentID: paymentID,
+		AccountID: accountID, InvoiceID: id, Paid: full, ThankYou: f.SendThankYou, InvoiceFromProforma: f.SendFinalEmail,
+		TaxDocument: f.SendTaxDocEmail,
+	}
+	if i.DocumentType == models.DocumentTypeProforma {
+		received := models.InvoicePayment{ID: paymentID, InvoiceID: id, PaidOn: paidOn, Amount: value, PaymentReference: reference}
+		if paidEvent.FinalInvoiceID, paidEvent.TaxDocumentID, err = proformaFollowups(ctx, accountID, received); err != nil {
+			return err
+		}
+		if full && paidEvent.FinalInvoiceID == nil {
+			key := "proforma-paid:" + strconv.FormatInt(id, 10) + ":" + strconv.FormatInt(paymentID, 10)
+			if err := raiseTodo(ctx, accountID, models.TodoProformaPaid, key, todoRefs{invoiceID: &id}); err != nil {
+				return err
+			}
+		}
+	}
+	return laravelevent.Dispatch(ctx, paidEvent)
+}
+
+func issueTaxDocument(ctx context.Context, company models.Company, p models.Invoice, payment models.InvoicePayment) (int64, error) {
+	f, err := taxDocumentForm(p, payment.Amount, payment.PaidOn, payment.PaymentReference)
+	if err != nil {
+		return 0, err
+	}
+	rate, err := exchangeRateIn(ctx, p.AccountID, CountryCurrency(company.Country), p.Currency, &payment.PaidOn)
+	if err != nil {
+		return 0, err
+	}
+	if rate.currencyUnlisted || (rate.Rate == nil && !CapabilitiesFor(company.Country).DailyExchangeRates) {
+		rate.Rate = &p.ExchangeRate
+	}
+	if rate.Rate == nil {
+		return 0, apierr.BadRequest("TAX_DOCUMENT_EXCHANGE_RATE_REQUIRED", "No exchange rate for the payment date. Set a fixed rate or try again later.")
+	}
+	f.ExchangeRate = rate.Rate
+	id, err := insertInvoice(ctx, p.AccountID, f, db.Values{"status": models.InvoicePaid, "paid_on": payment.PaidOn, "paid_amount": payment.Amount}, invoiceCreated)
+	if err != nil {
+		return 0, err
+	}
+	_, err = model.Query[models.InvoicePayment]().WhereEq("invoice_id", p.ID).WhereEq("id", payment.ID).Update(ctx, db.Values{"tax_document_id": id})
+	return id, err
+}
+
+func proformaFollowups(ctx context.Context, accountID int64, payment models.InvoicePayment) (finalID, taxDocumentID *int64, err error) {
+	p, err := Find[models.Invoice](ctx, accountID, payment.InvoiceID)
+	if err != nil || p.DocumentType != models.DocumentTypeProforma || p.ProformaFollowup == nil {
+		return nil, nil, err
+	}
+	company, err := CompanyOf(ctx, accountID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if *p.ProformaFollowup == models.FollowupTaxDocument && company.VatPayer() {
+		id, err := issueTaxDocument(ctx, company, p, payment)
+		if err != nil {
+			return nil, nil, err
+		}
+		taxDocumentID = &id
+	}
+	if p.Status == models.InvoicePaid && p.PaidOn != nil && *p.ProformaFollowup == models.FollowupFinalInvoicePaid {
+		id, err := insertInvoice(ctx, accountID, finalInvoiceForm(p, *p.PaidOn), db.Values{"status": models.InvoicePaid, "paid_on": *p.PaidOn}, invoiceCreated)
+		if err != nil {
+			return nil, nil, err
+		}
+		finalID = &id
+	}
+	return finalID, taxDocumentID, nil
+}
+
+func fromProforma(p models.Invoice) InvoiceForm {
+	f := invoiceFormOf(p)
+	f.DocumentType, f.Due, f.ShowAlreadyPaidNote = "", nil, nil
+	f.PaymentReference, f.ProformaID = sent(p.PaymentReference), &p.ID
+	return f
+}
+
+func onTheDay(f InvoiceForm, day date.Date) InvoiceForm {
+	zero := 0
+	f.IssuedOn, f.TaxableFulfillmentDue, f.Due, f.DueOn = day, sent(&day), &zero, &day
+	return f
+}
+
+func finalInvoiceForm(p models.Invoice, paidOn date.Date) InvoiceForm {
+	f := onTheDay(fromProforma(p), paidOn)
+	f.DocumentType = models.DocumentTypeInvoice
+	return f
+}
+
+func taxDocumentForm(p models.Invoice, amount numeric.Decimal, paidOn date.Date, paymentReference *string) (InvoiceForm, error) {
+	parts, err := documents.SplitPayment(p.Currency, amount, p.VatRows.V)
+	if err != nil {
+		return InvoiceForm{}, err
+	}
+	name := documents.TaxDocumentLine(p, paidOn, paymentReference)
+	lines := make([]models.DocumentLine, 0, len(parts))
+	for _, part := range parts {
+		lines = append(lines, models.DocumentLine{Name: name, Quantity: numeric.FromInt(1), UnitPrice: part.Amount, VatRate: part.Rate})
+	}
+	f := onTheDay(fromProforma(p), paidOn)
+	no := false
+	f.DocumentType, f.Lines, f.VatPriceMode, f.RoundTotal, f.Note = models.DocumentTypeTaxDocument, lines, models.VatPriceFromTotalWithVat, &no, sent[*string](nil)
+	return f, nil
+}

@@ -1,0 +1,53 @@
+{{template "documents.layout" .}}
+
+{{define "body"}}
+<table class="layout f-head">
+<tr>
+<td class="col-l">{{template "documents.logo" .}}</td>
+<td class="col-r ta-r"><h1 class="f-title">{{.Title}} <span class="accent">{{.Number}}</span></h1></td>
+</tr>
+</table>
+<table class="layout">
+<tr>
+<td class="col-l f-pay">
+<span class="gray">{{.Labels.AmountDue}}</span>
+<div class="f-due accent">{{.AmountDue}}</div>
+{{with .Raw.BankAccount}}<span class="gray">{{$.Labels.BankAccount}}</span><div class="f-account accent">{{.}}</div>{{end}}
+{{template "documents.fields" .PaymentRest}}
+</td>
+<td class="col-r">
+<div class="f-customer">{{template "documents.label" (dict "Text" .Labels.Customer "Color" .Color)}}{{template "documents.party" .Customer}}</div>
+<div class="f-dates">{{template "documents.fields" .Dates}}</div>
+</td>
+</tr>
+</table>
+{{template "documents.note" .}}
+<div class="f-lines">{{template "documents.lines" .Lines}}</div>
+<div class="bottom">
+<div class="qr-col">{{template "documents.qr" .}}</div>
+<div class="sum-col">{{template "documents.total" (dict "Page" . "Class" "total f-total")}}</div>
+</div>
+{{template "documents.foot-supplier" .}}
+{{template "documents.footer" .}}
+{{end}}
+
+{{define "css"}}
+.accent{color:{{.Color}}}
+.f-head{margin-bottom:30px}
+.f-title{font-size:28px;font-weight:400;text-transform:uppercase;letter-spacing:.5px}
+.f-due{font-size:24px;margin-bottom:10px}
+.f-account{font-size:16px;margin-bottom:12px}
+.f-customer{background:#f2f2f2;padding:14px 16px;margin-bottom:14px}
+.f-customer address{margin-bottom:10px}
+.label{font-size:11px;font-weight:400;color:#5e5e5e;text-transform:uppercase;margin-bottom:8px}
+.label .line{display:none}
+.f-dates{padding:0 16px}
+.note-spacer{height:30px}
+.f-lines .lines{border-left:2px solid {{.Color}};border-right:2px solid {{.Color}}}
+.f-lines .lines th:first-child,.f-lines .lines td:first-child{padding-left:10px}
+.f-lines .lines th:last-child,.f-lines .lines td:last-child{padding-right:10px}
+.f-total{border-top:1px solid {{.Color}}}
+.f-total strong{color:{{.Color}}}
+.foot-supplier{margin-top:50px;break-inside:avoid}
+.foot-title{font-size:20px;font-weight:700;margin-bottom:10px}
+{{end}}

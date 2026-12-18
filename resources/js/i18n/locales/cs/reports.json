@@ -1,0 +1,186 @@
+{
+  "title": "Statistiky výnosů a nákladů",
+  "yearTitle": "Statistiky výnosů a nákladů – {{year}} – {{period}} – {{basis}}",
+  "prevYear": "Předchozí rok",
+  "nextYear": "Příští rok",
+  "period": {
+    "label": "Období",
+    "months": "Měsíce",
+    "quarters": "Čtvrtletí",
+    "years": "Roky"
+  },
+  "basis": {
+    "label": "Počítat podle",
+    "issued": "Vystavení",
+    "taxable": "Zdan. plnění",
+    "paid": "Zaplacení",
+    "cashflow": "Cash flow"
+  },
+  "basisTitle": {
+    "issued": "Podle vystavení",
+    "taxable": "Podle zdanitelného plnění",
+    "paid": "Podle zaplacení",
+    "cashflow": "Cash flow"
+  },
+  "columns": {
+    "income": "Výnosy",
+    "expenses": "Náklady",
+    "incomes": "Příjmy",
+    "outlays": "Výdaje",
+    "result": "Výsledek",
+    "yoy": "Meziročně"
+  },
+  "total": "Výsledek",
+  "chartTitle": "Graf příjmů a nákladů",
+  "tableTitle": "Tabulka příjmů a nákladů",
+  "downloadXlsx": "Stáhnout tabulku (Excel)",
+  "currencyNote": "Částky ve statistikách jsou v {{localCurrency}}.",
+  "yoyHint": "Změna oproti stejnému období předchozího roku",
+  "untagged": "Bez štítku",
+  "bucket": {
+    "quarter": "{{q}}. čtvrtletí {{year}}",
+    "quarterShort": "{{q}}. čtvrtletí"
+  },
+  "vat": {
+    "title": "Obrat a povinná registrace k DPH",
+    "turnover": "Obrat v kalendářním roce je <strong>{{amount}}</strong>.",
+    "limit": "Pokud roční obrat překročí {{limit}}, stanete se plátcem DPH od začátku příštího roku. Přihlásit se <em>můžete</em> i dříve. Při překročení {{hardLimit}} se stáváte plátcem <em>už následující den</em>.",
+    "how": "Jak se určuje obrat",
+    "total": "Celkový obrat v tomto roce",
+    "reverseCharge": "Mínus faktury s přenesenou DPH nebo MOSS, které se do obratu nezapočítávají",
+    "counted": "Obrat pro limit DPH",
+    "abroad": "Z toho faktury do zahraničí",
+    "abroadHint": "Tito odběratelé sídlí mimo ČR. Pro posouzení obratu k DPH zkontrolujte místo plnění u každé faktury.",
+    "dating": "O zařazení do roku rozhoduje datum zdanitelného plnění. U dokladů bez něj platí datum vystavení.",
+    "editLimits": "Upravit limity",
+    "limitsTitle": "Limity obratu pro DPH",
+    "limitsHint": "Limity upravte jen při změně zákona.",
+    "limitLabel": "Plátcem od dalšího roku nad",
+    "hardLimitLabel": "Plátcem od dalšího dne nad",
+    "listTotal": "Všechny faktury",
+    "listCounted": "Faktury započítané do obratu pro DPH",
+    "listSum": "Celkem",
+    "listEmpty": "Za rok {{year}} se do obratu nezapočítává žádná faktura."
+  },
+  "detail": {
+    "month": "Měsíc",
+    "quarter": "Čtvrtletí",
+    "year": "Rok",
+    "totalsTitle": "Přehled příjmů a výdajů s grafem",
+    "tagsTitle": "Štítky",
+    "tagsScope": "Zobrazit štítky",
+    "tagsBoth": "Štítky příjmů a nákladů",
+    "tagsIncome": "Štítky příjmů",
+    "tagsExpenses": "Štítky nákladů",
+    "chartType": "Typ grafu",
+    "bar": "Sloupcový graf",
+    "pie": "Koláčový graf",
+    "historyTitle": "Meziroční srovnání",
+    "noDocuments": "V tomto období nejsou žádné doklady."
+  },
+  "tags": {
+    "tag": "Štítek",
+    "picker": "Vyberte štítek",
+    "totalsTitle": "Výnosy a náklady s grafem · {{tag}} · {{year}}",
+    "invoicesTitle": "Faktury za rok {{year}}",
+    "expensesTitle": "Náklady za rok {{year}}",
+    "empty": "V tomto období nejsou žádné doklady",
+    "emptyHint": "Chcete zpětně přidat <invoices>faktury</invoices> nebo <expenses>náklady</expenses>?"
+  },
+  "rankings": {
+    "openValue": "Hodnota neuhrazených dokladů bez DPH. Částečné platby tyto částky nesnižují.",
+    "title": "Žebříčky {{year}}",
+    "unnamed": "Bez jména",
+    "invoiceCount_one": "{{count}} faktura",
+    "invoiceCount_few": "{{count}} faktury",
+    "invoiceCount_many": "{{count}} faktury",
+    "invoiceCount_other": "{{count}} faktur",
+    "expenseCount_one": "{{count}} náklad",
+    "expenseCount_few": "{{count}} náklady",
+    "expenseCount_many": "{{count}} nákladu",
+    "expenseCount_other": "{{count}} nákladů",
+    "newInvoice": "Vystavit novou fakturu",
+    "customers": {
+      "title": "Největší odběratelé",
+      "all": "Všichni odběratelé",
+      "empty": "V roce {{year}} jste nevystavili žádné faktury.",
+      "only": "Jen zaplacené faktury",
+      "onlyDetail": "Jen zaplacené faktury"
+    },
+    "debtors": {
+      "title": "Největší dlužníci",
+      "all": "Všichni dlužníci",
+      "empty": "V roce {{year}} nemáte žádné dlužníky.",
+      "only": "Jen faktury po splatnosti",
+      "onlyDetail": "Jen faktury po splatnosti"
+    },
+    "suppliers": {
+      "title": "Největší dodavatelé",
+      "all": "Všichni dodavatelé",
+      "empty": "V roce {{year}} nemáte žádné náklady.",
+      "only": "Jen zaplacené náklady",
+      "onlyDetail": "Jen zaplacené náklady"
+    },
+    "creditors": {
+      "title": "Největší věřitelé",
+      "all": "Všichni věřitelé",
+      "empty": "Za rok {{year}} nemáte závazky vůči žádnému dodavateli.",
+      "only": "Jen náklady po splatnosti",
+      "onlyDetail": "Jen náklady po splatnosti",
+      "emptyOnly": "Za rok {{year}} nemáte žádné náklady po splatnosti."
+    },
+    "everything": "Vše",
+    "newExpense": "Zadat nový náklad"
+  },
+  "goals": {
+    "title": {
+      "invoices": "Plán příjmů pro rok {{year}}",
+      "expenses": "Plán výdajů pro rok {{year}}",
+      "profits": "Plán výsledku pro rok {{year}}"
+    },
+    "tabs": "Plán",
+    "tab": {
+      "invoices": "Příjmy",
+      "expenses": "Výdaje",
+      "profits": "Výsledek"
+    },
+    "emptyTitle": "Pro rok {{year}} nemáte stanovený plán.",
+    "emptyText": "Nastavte si cílové příjmy nebo výdaje. Uvidíte, jak si vedete oproti plánu.",
+    "planYear": "Naplánovat {{year}}",
+    "edit": "Upravit plán",
+    "editTitle": "Plán na rok {{year}}",
+    "chartLabel": "Plán a skutečnost po měsících",
+    "plan": "Plán",
+    "actual": "Skutečnost",
+    "difference": "Rozdíl",
+    "fulfilment": "Plnění",
+    "basisNote": "Počítáno podle: {{basis}}",
+    "basis": "Počítat podle",
+    "basisHint": "Tato volba platí pro celou firmu.",
+    "prefillTitle": "Vycházet z loňských výsledků",
+    "incomePct": "Příjmy %",
+    "expensePct": "Výdaje %",
+    "prefill": "Předvyplnit plán",
+    "prefillFailed": "Loňské výsledky se nenačetly. Zkuste to znovu.",
+    "incomes": "Příjmy",
+    "expenses": "Výdaje",
+    "note": "Poznámka",
+    "incomesFor": "Příjmy za {{month}}",
+    "expensesFor": "Výdaje za {{month}}",
+    "noteFor": "Poznámka pro {{month}} {{year}}",
+    "save": "Uložit plán"
+  },
+  "pie": {
+    "total": "Celkem",
+    "share": "Podíl"
+  },
+  "vatColumn": {
+    "label": "DPH",
+    "without_vat": "Bez DPH",
+    "with_vat": "Včetně DPH",
+    "vat_only": "Pouze DPH"
+  },
+  "settings": {
+    "title": "Nastavení statistik"
+  }
+}

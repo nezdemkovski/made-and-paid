@@ -1,0 +1,60 @@
+{
+  "title": "VAT exports",
+  "prevYear": "Previous year",
+  "nextYear": "Next year",
+  "quarter": "Q{{quarter}} {{year}}",
+  "wholeQuarter": "Whole quarter",
+  "excludedExpenses": "Expenses excluded because the supplier VAT ID is missing ({{count}})",
+  "files": {
+    "vatReturn": "VAT",
+    "controlStatement": "Control statement",
+    "recapitulative": "Recapitulative statement",
+    "oss": "OSS",
+    "overview": "Excel overview"
+  },
+  "filesLabel": "Files for {{period}}",
+  "profile": {
+    "title": "Filing details",
+    "edit": "Edit filing details",
+    "summary": "Tax office {{office}}, branch {{branch}}, CZ-NACE {{nace}}, {{type}}",
+    "missing": "Add the tax office code in filing details to download XML.",
+    "missingVat": "Add your VAT ID in billing details to download XML.",
+    "billing": "Billing details",
+    "type": "Taxpayer type",
+    "typeAuto": "From the company name",
+    "natural_person": "Natural person",
+    "legal_person": "Legal person",
+    "office": "Tax office code",
+    "officeHint": "Three digits, e.g. 451 for the Prague tax office.",
+    "branch": "Branch code",
+    "branchHint": "Four digits, e.g. 2001.",
+    "nace": "Main activity (CZ-NACE)",
+    "naceHint": "Economic activity code, e.g. 620000.",
+    "rcCode": "Reverse charge supply code",
+    "rcCodeHint": "For the control statement (A.1, B.1), e.g. 4 for construction work.",
+    "empty": "not set",
+    "saved": "Filing details saved"
+  },
+  "year": "Year",
+  "howTitle": "How VAT exports work",
+  "howText": "Choose a filing, such as “Control statement”, to download the XML file for electronic submission. The Excel file lists the documents for the period and the lines of the return.",
+  "warningTitle": "Warning",
+  "warningText": "<strong>Check your return before filing.</strong> You can add any details missing from Made & Paid directly on the electronic form.",
+  "download": {
+    "vatReturn": "Download the VAT return",
+    "controlStatement": "Download the control statement",
+    "recapitulative": "Download the recapitulative statement",
+    "overview": "Download VAT overview (Excel)"
+  },
+  "noRecapitulative": "No documents to include in the recapitulative statement for this period.",
+  "ossUnavailable": "OSS reporting is not available yet",
+  "ossCoverage": "Made & Paid does not track distance sales of goods or electronic services for OSS. Check these sales separately before filing.",
+  "summary": {
+    "eu": "Invoicing to the EU",
+    "euNoRecapitulative": "(no entries for the recapitulative statement)",
+    "outputVat": "Output VAT",
+    "deduction": "VAT deduction",
+    "ownTax": "VAT payable",
+    "excess": "Excess VAT deduction"
+  }
+}

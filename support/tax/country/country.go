@@ -1,0 +1,247 @@
+package country
+
+import (
+	"errors"
+
+	"github.com/invopop/gobl/bill"
+	"github.com/invopop/gobl/cbc"
+	"github.com/invopop/gobl/currency"
+	"github.com/invopop/gobl/num"
+	"github.com/invopop/gobl/tax"
+	"github.com/invopop/gobl/uuid"
+
+	"app/support/tax/decimal"
+)
+
+var ErrUnknownForm = errors.New("country: unknown form")
+
+type InputError struct {
+	Location string
+	Message  string
+	Value    any
+}
+
+func (e *InputError) Error() string { return "country: " + e.Location + ": " + e.Message }
+
+type Country interface {
+	Code() string
+	Profile() Profile
+}
+
+type File struct {
+	ContentType string
+	Data        []byte
+}
+
+type Kind string
+
+const (
+	Issued   Kind = "issued"
+	Received Kind = "received"
+)
+
+type Form string
+
+const (
+	FormReturn           Form = "vat-return"
+	FormControlStatement Form = "control-statement"
+	FormRecapitulative   Form = "recapitulative-statement"
+)
+
+type VATRow struct {
+	Rate num.Percentage
+	Base decimal.Money
+	VAT  decimal.Money
+}
+
+type VATDocument struct {
+	VATPayer          bool
+	Kind              Kind
+	ID                int
+	Number            string
+	Date              string
+	PartyName         string
+	PartyVatNo        string
+	PartyCountry      string
+	ReverseCharge     bool
+	ReverseChargeCode string
+	DeductionPercent  *int
+	Rows              []VATRow
+}
+
+type Period struct {
+	Year    int
+	Month   int
+	Quarter int
+}
+
+type VATSummary struct {
+	OutputVAT       decimal.Money
+	Deduction       decimal.Money
+	Result          decimal.Money
+	EUServices      decimal.Money
+	OwnTax          decimal.Money
+	ExcessDeduction decimal.Money
+	Forms           []Form
+}
+
+type VATProfileDefaults struct {
+	LegalPerson       bool
+	ReverseChargeCode string
+}
+
+type VATFilingsInput struct {
+	Documents        []VATDocument
+	IdentifiedPerson bool
+}
+
+type VATFormOptions[F any] struct {
+	VATFilingsInput
+	Form    Form
+	Period  Period
+	FiledOn string
+	Filer   F
+}
+
+type VATFilings[F any] interface {
+	Country
+	VATFilingForms() []Form
+	VATFilingProfileDefaults(name string) VATProfileDefaults
+	SummarizeVATFilings(in VATFilingsInput) VATSummary
+	VATFilingOverview(in VATFilingsInput) VATOverview
+	WriteVATFiling(opts VATFormOptions[F]) (File, error)
+}
+
+type VATOverview struct {
+	DocumentColumns []string
+	Documents       []VATOverviewDocument
+	ReturnRows      []VATOverviewRow
+}
+
+type VATOverviewDocument struct {
+	Labels           []string
+	DeductionPercent *int
+	Amounts          []decimal.Money
+}
+
+type VATOverviewRow struct {
+	Number string
+	Label  string
+	Base   *int64
+	Tax    *int64
+}
+
+type IncomeTaxInput[S any] struct {
+	Year            int
+	Months          int
+	Income          []decimal.Money
+	Expenses        []decimal.Money
+	CurrentIncome   []decimal.Money
+	CurrentExpenses []decimal.Money
+	Settings        S
+}
+
+type Levy string
+
+const (
+	LevySocial    Levy = "social"
+	LevyHealth    Levy = "health"
+	LevyIncomeTax Levy = "income_tax"
+)
+
+type IncomeTaxRow struct {
+	Kind         Levy
+	Due          decimal.Money
+	Paid         decimal.Money
+	Balance      decimal.Money
+	Difference   decimal.Money
+	Underpayment decimal.Money
+}
+
+type IncomeTaxEstimate[D any] struct {
+	Income   decimal.Money
+	Expenses decimal.Money
+	Profit   decimal.Money
+	Rows     []IncomeTaxRow
+	Details  D
+}
+
+type TaxYear[D any] struct {
+	Years         []int
+	AdvanceMonths []int
+	Details       D
+}
+
+type IncomeTax[S, E, Y any] interface {
+	Country
+	EstimateIncomeTax(in IncomeTaxInput[S]) (IncomeTaxEstimate[E], error)
+	IncomeTaxYear(year int) TaxYear[Y]
+}
+
+type FormatKey string
+
+type Advance struct {
+	Number, Reference string
+	Total             num.Amount
+	ExchangeRate      num.Amount
+	Rows, LocalRows   []VATRow
+}
+
+func DocumentUUID(identity string) uuid.UUID {
+	const oidNamespace uuid.UUID = "6ba7b812-9dad-11d1-80b4-00c04fd430c8"
+	return uuid.V5(oidNamespace, []byte(identity))
+}
+
+type FormatOptions struct {
+	UUID      uuid.UUID
+	UnitNames []string
+	Advances  []Advance
+}
+
+type FormatWriter func(inv *bill.Invoice, options FormatOptions) (File, error)
+
+type Formats interface {
+	Country
+	Formats() map[FormatKey]FormatWriter
+}
+
+type PaymentCode struct {
+	IBAN      string
+	BIC       string
+	Account   string
+	Amount    num.Amount
+	Currency  string
+	Reference string
+	Message   string
+	Number    string
+	Advance   bool
+}
+
+type PaymentCodes interface {
+	Country
+	PaymentCode(p PaymentCode) (string, bool)
+}
+
+type Identities interface {
+	Country
+	RegistrationIdentity() cbc.Code
+}
+
+type Units interface {
+	Country
+	UnitKey(name string) (cbc.Key, bool)
+	UnitName(key cbc.Key) (string, bool)
+}
+
+type LocalTotals struct {
+	Taxes   *tax.Total
+	Sum     num.Amount
+	Tax     num.Amount
+	Payable num.Amount
+}
+
+type LocalCurrency interface {
+	Country
+	LocalTotals(inv *bill.Invoice, to currency.Code) (LocalTotals, error)
+	LocalSettlement(inv *bill.Invoice, to currency.Code, balance VATRow, advances []Advance) (VATRow, error)
+}

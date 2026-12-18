@@ -1,0 +1,75 @@
+{{template "documents.layout" .}}
+
+{{define "body"}}
+<header class="identity">
+<div class="heading"><h1>{{.Title}}</h1><p>{{.Number}}</p></div>
+{{template "documents.logo" .}}
+<svg viewBox="0 0 800 248" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="0" y2="1">
+<stop stop-color="var(--mist)"/><stop offset=".64" stop-color="#fff5de"/>
+</linearGradient>
+<path id="pine" d="M0 0 3 12 2 11 5 17 3 16 7 24 4 22 8 30 5 29 10 36 6 35 11 43 2 42 1 50H-1L-2 42-11 44-6 36-9 37-5 28-8 30-4 22-6 23-3 15-5 17-2 10-3 11Z"/>
+<g id="forest">
+<use href="#pine" transform="translate(0 18) scale(.7)"/><use href="#pine" transform="translate(9 9) scale(.9)"/>
+<use href="#pine" transform="translate(18 24) scale(.55)"/><use href="#pine" transform="translate(25 3)"/>
+<use href="#pine" transform="translate(35 16) scale(.72)"/><use href="#pine" transform="translate(44 23) scale(.6)"/>
+<use href="#pine" transform="translate(53 9) scale(.9)"/><use href="#pine" transform="translate(64 18) scale(.7)"/>
+</g>
+</defs>
+<path fill="url(#sky)" d="M0 0h800v248H0z"/>
+<circle cx="595" cy="111" r="72" fill="#ff9560"/>
+<path fill="#fff5de" d="M395 84q48-2 72-7t48-3q28-6 53 5l72 5ZM643 60l46-6q26-8 54 1l41 5zM300 131l66-9q14-5 33-1l91 10Z"/>
+<path d="M409 58q7 0 12 5 3-7 11-9M436 44q5 0 8 4 4-5 9-6M458 62q4 0 7 3 2-4 7-5" fill="none" stroke="var(--deep)" stroke-width="1.6"/>
+<path fill="var(--far)" d="M0 118l32 16 19-1 48 26 48-15 58 16 13-6 27 9 44-29 12 1 30-18 25 8 43-21 17 3 20-8 40 14 67-22 60 17 64-15 53 20 62-29 18 2v162H0Z"/>
+<path fill="var(--ridge)" d="M0 149l55 8 29 11 68-4 74 9 62-15 25-13 22-7 25 6 62-28 15 3 19-13 20-9 13-10 13-3 8-7 21 18 8 1 39 29 12 5 42-28 21 2 22-8 35 11 30-9 60-45v195H0Z"/>
+<path fill="#fff8e6" d="M422 116l15 3 19-13 20-9 13-10 13-3 8-7-11 21-4-4-23 27 6-14-26 15 3-6-34 19 13-12-52 18zm88-39 21 18 8 1 39 29-34-17-2 6-17-15-2 7z"/>
+<path fill="var(--mid)" d="M0 124l13 6 14 3 30 19 69 17 29 9 43 6 18-3 55 5 48-17 30-1 49-18 31 5 44-21 20-6 27-17 62 32 41-15 12 2 46-31 45 13 74-36v172H0Z"/>
+<path fill="var(--accent)" d="M0 149Q95 166 171 195L296 211Q364 207 447 176L508 162 546 164 632 141 665 138 740 116 800 110V248H0Z"/>
+<g fill="var(--near)">
+<use href="#forest" transform="translate(0 148) scale(1.45)"/><use href="#forest" transform="translate(89 178) scale(.88)"/>
+<use href="#forest" transform="translate(139 191) scale(.67)"/><use href="#forest" transform="translate(181 206) scale(.5)"/>
+<use href="#forest" transform="translate(533 188) scale(.61)"/><use href="#forest" transform="translate(570 171) scale(.85)"/>
+<use href="#forest" transform="translate(622 162) scale(.95)"/><use href="#forest" transform="translate(679 135) scale(1.35)"/>
+<use href="#forest" transform="translate(759 119) scale(1.7)"/>
+<path d="M0 193Q152 198 245 225T482 211Q683 190 800 165V248H0Z"/>
+</g>
+<g fill="var(--deep)">
+<path d="M0 209Q79 217 201 248H0ZM800 186Q718 207 591 248H800Z"/>
+<use href="#forest" transform="translate(-13 146) scale(2.2)"/><use href="#forest" transform="translate(110 205) scale(1.05)"/>
+<use href="#forest" transform="translate(645 196) scale(1.13)"/><use href="#forest" transform="translate(710 131) scale(2.35)"/>
+</g>
+</svg>
+</header>
+<div class="dates">{{range .Dates}}<div><span class="label">{{.Label}}</span><strong>{{.Value}}</strong></div>{{end}}</div>
+{{template "documents.parties" .}}
+{{with .Payment}}<div class="terms">{{template "documents.fields" .}}</div>{{end}}
+{{template "documents.settlement" .}}
+{{end}}
+
+{{define "css"}}
+{{template "documents.print" .}}
+:root{
+  --mist:color-mix(in srgb,var(--accent) 15%,#f9f8ed);
+  --far:color-mix(in srgb,var(--accent) 26%,#fff5de);
+  --ridge:color-mix(in srgb,var(--accent) 47%,#fff5de);
+  --mid:color-mix(in srgb,var(--accent) 72%,#fff5de);
+  --near:color-mix(in srgb,var(--accent) 72%,#0b1821);
+}
+.identity{position:relative;margin:0 calc(-1 * var(--edge));background:var(--mist);padding:36px var(--edge) 132px}
+.identity svg{position:absolute;bottom:-1px;left:0;width:100%}
+.heading{position:relative;z-index:1;max-width:49%;color:var(--deep)}
+h1{font-size:{{if gt (len .Title) 11}}36{{else}}62{{end}}px;line-height:1.04;letter-spacing:-.04em}
+.heading p{font-size:19px;margin-top:3px;letter-spacing:.06em}
+.logo{position:absolute;z-index:1;right:var(--edge);top:25px;max-height:55px;max-width:130px;padding:6px 10px;background:white;border-radius:4px}
+.dates{position:relative;display:flex;justify-content:space-between;gap:12px;background:var(--deep);margin:0 calc(-1 * var(--edge)) 24px;padding:16px var(--edge);color:white}
+.dates .label{display:block;color:white;opacity:.85;font-size:9px;margin:0}
+.dates strong{font-size:16px}
+.label,.lines th{color:var(--deep)}
+.parties .label{border-bottom:1px solid var(--rule);padding-bottom:6px}
+.terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 36px;margin-top:16px;padding:12px 0;border-block:1px solid var(--rule)}
+.lines th{border-bottom:2px solid var(--deep)}
+.lines td{padding-block:9px}
+.total{border-color:var(--deep);font-weight:bold}
+.total strong{color:var(--deep)}
+{{end}}

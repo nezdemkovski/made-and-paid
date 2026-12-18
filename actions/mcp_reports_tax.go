@@ -1,0 +1,119 @@
+package actions
+
+import (
+	"context"
+	"strconv"
+
+	"app/models"
+)
+
+type MCPVATThreshold struct {
+	Year      int    `json:"year"`
+	Currency  string `json:"currency"`
+	Amount    string `json:"amount"`
+	Exceeded  bool   `json:"exceeded"`
+	Limit     string `json:"limit"`
+	HardLimit string `json:"hard_limit"`
+	Share     string `json:"share"`
+}
+
+func MCPVATThresholdOf(ctx context.Context, accountID int64, q MCPReportYear) (MCPVATThreshold, error) {
+	if !q.valid() {
+		return MCPVATThreshold{}, ErrYearNotFound
+	}
+	if !CurrentCapabilities(ctx).VATThreshold {
+		return MCPVATThreshold{}, ErrCountryUnsupported
+	}
+	company, err := CompanyOf(ctx, accountID)
+	if err != nil {
+		return MCPVATThreshold{}, err
+	}
+	r, err := turnoverOf(ctx, accountID, company, turnoverQuery(accountID, q.Year))
+	if err != nil {
+		return MCPVATThreshold{}, err
+	}
+	return MCPVATThreshold{
+		Year: q.Year, Currency: string(reportCurrency(ctx)), Amount: r.Amount.String(), Exceeded: r.Exceeded,
+		Limit: r.Limit.String(), HardLimit: r.HardLimit.String(), Share: r.Share.String(),
+	}, nil
+}
+
+type MCPVATSummary struct {
+	From            string `json:"from"`
+	To              string `json:"to"`
+	Currency        string `json:"currency"`
+	Documents       int    `json:"documents"`
+	ExcludedCount   int    `json:"excluded_count"`
+	OutputVAT       string `json:"output_vat"`
+	Deduction       string `json:"deduction"`
+	Result          string `json:"result"`
+	OwnTax          string `json:"own_tax"`
+	ExcessDeduction string `json:"excess_deduction"`
+}
+
+func MCPVATSummaryOf(ctx context.Context, accountID int64, q MCPReportPeriod) (MCPVATSummary, error) {
+	period, no, err := q.period()
+	if err != nil {
+		return MCPVATSummary{}, err
+	}
+	if period == models.PeriodYears {
+		return MCPVATSummary{}, errVatPeriodInvalid
+	}
+	suffix := "m"
+	if period == models.PeriodQuarters {
+		suffix = "q"
+	}
+	p, err := ParseVatPeriod(q.Year, strconv.Itoa(no)+suffix)
+	if err != nil {
+		return MCPVATSummary{}, err
+	}
+	filings, company, err := vatFilings(ctx, accountID)
+	if err != nil {
+		return MCPVATSummary{}, err
+	}
+	all, err := vatDocuments(ctx, accountID, p.From, p.To)
+	if err != nil {
+		return MCPVATSummary{}, err
+	}
+	docs, omitted := eligibleVATDocuments(all)
+	r := vatSummary(filings, p, docs, omitted, identifiedPerson(company), false)
+	return MCPVATSummary{
+		From: p.From, To: p.To, Currency: string(reportCurrency(ctx)), Documents: r.Documents, ExcludedCount: r.ExcludedCount,
+		OutputVAT: r.OutputVat.String(), Deduction: r.Deduction.String(), Result: r.Result.String(), OwnTax: r.OwnTax.String(), ExcessDeduction: r.ExcessDeduction.String(),
+	}, nil
+}
+
+type MCPTaxAmount struct {
+	Kind    models.TaxKind `json:"kind"`
+	Due     string         `json:"due"`
+	Paid    string         `json:"paid"`
+	Balance string         `json:"balance"`
+}
+
+type MCPIncomeTaxEstimate struct {
+	Year           int                   `json:"year"`
+	Currency       string                `json:"currency"`
+	AccountingType models.AccountingType `json:"accounting_type"`
+	Income         string                `json:"income"`
+	Expenses       string                `json:"expenses"`
+	Profit         string                `json:"profit"`
+	Rows           []MCPTaxAmount        `json:"rows"`
+}
+
+func MCPIncomeTaxEstimateOf(ctx context.Context, accountID int64, q MCPReportYear) (MCPIncomeTaxEstimate, error) {
+	if !q.valid() {
+		return MCPIncomeTaxEstimate{}, ErrYearNotFound
+	}
+	r, err := TaxEstimateOf(ctx, accountID, q.Year)
+	if err != nil {
+		return MCPIncomeTaxEstimate{}, err
+	}
+	out := MCPIncomeTaxEstimate{
+		Year: r.Year, Currency: string(reportCurrency(ctx)), AccountingType: r.AccountingType,
+		Income: r.Income.String(), Expenses: r.Expenses.String(), Profit: r.Profit.String(), Rows: make([]MCPTaxAmount, len(r.Rows)),
+	}
+	for i, row := range r.Rows {
+		out.Rows[i] = MCPTaxAmount{Kind: row.Kind, Due: row.Due.String(), Paid: row.Paid.String(), Balance: row.Balance.String()}
+	}
+	return out, nil
+}

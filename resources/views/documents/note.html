@@ -1,0 +1,1 @@
+{{with .Note}}<div class="note gray">{{with .Label}}<strong>{{.}}:</strong> {{end}}{{template "documents.text" .Lines}}</div>{{else}}<div class="note-spacer"></div>{{end}}

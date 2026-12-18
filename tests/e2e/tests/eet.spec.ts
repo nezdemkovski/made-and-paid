@@ -1,0 +1,84 @@
+import { expect, test } from "../fixtures/test";
+
+import { ACCOUNT_PASSWORD, createAccount, pageFor } from "../fixtures/accounts";
+import type { Account } from "../fixtures/accounts";
+import { createContact } from "../fixtures/contacts";
+import { createInvoice } from "../fixtures/invoices";
+
+test.describe.configure({ mode: "serial" });
+
+let account: Account;
+
+test.beforeAll(async () => {
+  account = await createAccount("Kavárna");
+});
+
+test("sets up EET after the password, verified with a test message", async ({ browser }) => {
+  const page = await pageFor(browser, account);
+  await page.goto("/settings/eet");
+  const empty = page.locator(".settings-empty");
+  await expect(empty.getByRole("heading", { name: "EET is not set up yet." })).toBeVisible();
+
+  await empty.getByRole("link", { name: "Set up EET" }).click();
+  await page.getByRole("textbox", { name: "Password" }).fill(ACCOUNT_PASSWORD);
+  await page.getByRole("button", { name: "Confirm password" }).click();
+
+  await expect(
+    page.getByText("A test message checks the EET connection without registering a sale."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /^Certificate/ }).setInputFiles({
+    name: "CA_EET.p12",
+    mimeType: "application/x-pkcs12",
+    buffer: Buffer.from("test certificate"),
+  });
+  await page.getByLabel("Certificate password").fill("heslo");
+  await page.getByLabel("EET taxpayer ID (EIČ)").fill("CZ25596641");
+  await page.getByLabel("Recording unit").fill("303");
+  await expect(page.getByPlaceholder("E.g. Kasa1")).toBeVisible();
+  await page.getByLabel("Cash register").fill("Kasa1");
+  await page.getByRole("switch", { name: "Switch on for new invoices" }).click();
+  await expect(page.getByRole("switch", { name: "Test environment" })).toBeChecked();
+  await page.getByRole("button", { name: "Save settings" }).click();
+
+  await expect(page).toHaveURL(/\/settings\/eet$/);
+  await expect(page.getByText("The EET settings were saved.")).toBeVisible();
+  await expect(page.getByText("Kasa1")).toBeVisible();
+  await expect(page.getByText("Test environment (Playground)")).toBeVisible();
+});
+
+test("records a new invoice in EET and shows its status and POK", async ({ browser }) => {
+  const contact = await createContact(account.request);
+  const invoice = await createInvoice(account.request, { contact_id: contact.id, price: "1210" });
+  expect(invoice.fiscalization).toBe(true);
+
+  const page = await pageFor(browser, account);
+  await page.goto(`/invoices/${invoice.id}`);
+  const recorded = page.getByRole("button", { name: "Recorded in EET", exact: true });
+  await expect(recorded).toBeVisible({ timeout: 20_000 });
+  await recorded.click();
+  await expect(page.getByText(/POK: [0-9a-f-]+-ff/)).toBeVisible();
+
+  await page.goto("/invoices");
+  await expect(page.getByLabel("Recorded in EET", { exact: true }).first()).toBeVisible();
+
+  await page.goto("/settings/eet");
+  const sales = page.getByRole("region", { name: "Sales in EET" });
+  await expect(sales.getByRole("link", { name: invoice.number! })).toBeVisible();
+  await sales.getByRole("link", { name: "Show all sales" }).click();
+  await expect(page).toHaveURL(/\/bank\/eet-sales$/);
+  await expect(page.getByRole("link", { name: invoice.number! })).toBeVisible();
+
+  await page.goto("/bank");
+  await page
+    .getByRole("navigation", { name: "Bank accounts and cash" })
+    .getByRole("link", { name: "EET sales" })
+    .click();
+  await expect(page).toHaveURL(/\/bank\/eet-sales$/);
+});
+
+test("shows the EET switch in the invoice form's more options", async ({ browser }) => {
+  const page = await pageFor(browser, account);
+  await page.goto("/invoices/create");
+  await page.getByRole("button", { name: /More options/ }).click();
+  await expect(page.getByRole("switch", { name: "Record in EET" })).toBeChecked();
+});

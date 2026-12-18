@@ -1,0 +1,243 @@
+{
+  "title": "Inventory",
+  "newStock": "New stock item",
+  "newPriceList": "New price-list item",
+  "newStockTitle": "New stock item",
+  "newPriceListTitle": "New price-list item",
+  "editTitle": "Edit item",
+  "nav": {
+    "items": "Items",
+    "moves": "Stock movements",
+    "stocktake": "Stocktake",
+    "import": "Import",
+    "export": "Export"
+  },
+  "kind": {
+    "stock": "Stock item",
+    "price_list": "Price-list item"
+  },
+  "filters": {
+    "all": "All items",
+    "stock": "Stock items",
+    "price_list": "Price-list items",
+    "low_quantity": "Running low",
+    "move_in": "Received items",
+    "move_out": "Issued items"
+  },
+  "suggestFor": {
+    "invoices": "Invoices",
+    "expenses": "Expenses",
+    "both": "Both"
+  },
+  "suggestForLong": {
+    "invoices": "In invoice suggestions",
+    "expenses": "In expense suggestions",
+    "both": "In invoice and expense suggestions"
+  },
+  "supplyType": {
+    "goods": "Goods",
+    "service": "Service"
+  },
+  "actions": {
+    "addMove": "Add stock movement",
+    "archive": "Archive",
+    "unarchive": "Unarchive"
+  },
+  "list": {
+    "filters": "Item filters",
+    "search": "Search inventory",
+    "searchPlaceholder": "Name, SKU or product code",
+    "name": "Name",
+    "quantity": "In stock",
+    "code": "Code",
+    "retailPrice": "Sale price",
+    "saleValue": "Stock value at sale price",
+    "noResults": "No matching items.",
+    "emptyTitle": "No inventory items yet",
+    "emptyDescription": "Add a stock item to track quantities. If you just want to reuse a price on invoices, add a price-list item.",
+    "title": "Items overview",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "recent": "in the last 30 days",
+    "moreActions": "More actions for {{name}}",
+    "archived": "Archived",
+    "clear": "Clear the inventory…",
+    "empty": {
+      "all": "You have no items.",
+      "stock": "You have no stock items.",
+      "price_list": "You have no price-list items.",
+      "low_quantity": "No items are running low.",
+      "move_in": "No stock received yet.",
+      "move_out": "No stock issued yet."
+    }
+  },
+  "form": {
+    "name": "Name",
+    "sku": "Internal item code (SKU)",
+    "articleNumber": "Product code",
+    "articleNumberType": "Product code type",
+    "suggestFor": "Suggest on",
+    "supplyType": "Item type",
+    "unitName": "Unit",
+    "unitPlaceholder": "pcs, …",
+    "quantity": "Quantity in stock",
+    "minQuantity": "Minimum quantity",
+    "maxQuantity": "Maximum quantity",
+    "allowBelowZero": "Allow negative stock",
+    "purchasePrice": "Purchase price per unit",
+    "retailPrice": "Sale price per unit",
+    "otherPriceAmount": "Amount without VAT",
+    "currency": "Currency",
+    "removePrice": "Delete price",
+    "addPrice": "Price in another currency",
+    "create": "Add item",
+    "save": "Save item",
+    "minQuantityHint": "Set the quantity at which you usually reorder.",
+    "maxQuantityHint": "For perishable goods, use the quantity you can sell before they expire.",
+    "otherPrices": "Other sale prices",
+    "withoutVat": "without VAT",
+    "purchasePriceLocal": "Purchase price per unit in {{currency}}"
+  },
+  "detail": {
+    "inStock": "In stock:",
+    "archived": "Archived",
+    "facts": "Item details",
+    "purchasePrice": "Purchase price",
+    "averageCost": "Average purchase price",
+    "purchaseValue": "Stock value at cost",
+    "retailPrice": "Sale price",
+    "saleValue": "Stock value at sale price",
+    "margin": "Current margin",
+    "belowZeroAllowed": "Negative stock allowed",
+    "belowZeroForbidden": "Negative stock not allowed",
+    "moves": "Stock movements",
+    "noMoves": "No stock movements for this item yet.",
+    "otherPrices": "Other sale prices",
+    "moreActions": "More item actions…",
+    "notTracked": "Stock is not tracked"
+  },
+  "move": {
+    "direction": "Direction",
+    "in": "Receipt",
+    "out": "Issue",
+    "date": "Date",
+    "quantity": "Quantity in {{unit}}",
+    "units": "units",
+    "note": "Private note",
+    "submit": "Add stock movement",
+    "save": "Save changes",
+    "newTitle": "New stock movement for {{name}}",
+    "editTitle": "Edit stock movement for {{name}}",
+    "purchaseCurrency": "Purchase currency",
+    "purchasePrice": "Purchase price per unit",
+    "retailCurrency": "Sale currency",
+    "retailPrice": "Sale price per unit",
+    "purchasePriceLocal": "Purchase price per unit in {{currency}}",
+    "retailPriceLocal": "Sale price per unit in {{currency}}"
+  },
+  "moves": {
+    "title": "Stock movements",
+    "date": "Date",
+    "quantity": "Quantity",
+    "price": "Price",
+    "margin": "Margin",
+    "note": "Note",
+    "fromDocument": "Stock movement from document",
+    "actions": "More actions",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "empty": "No stock movements this month.",
+    "item": "Item",
+    "count": "Movements",
+    "received": "Received",
+    "issued": "Issued",
+    "expand": "Show movements",
+    "collapse": "Hide movements",
+    "deleteConfirm": "Delete this stock movement?",
+    "month": "Month",
+    "year": "Year",
+    "itemMoves": "Stock movements for {{name}}"
+  },
+  "batch": {
+    "title": "New stock movements",
+    "item": "Item",
+    "quantity": "Quantity",
+    "price": "Unit price",
+    "defaultPrice": "from item",
+    "quantityOf": "Quantity of {{name}}",
+    "priceOf": "Unit price of {{name}}",
+    "remove": "Remove",
+    "receive": "Receive items",
+    "issue": "Issue items",
+    "currency": "Currency",
+    "nativePrice": "Unit price in {{currency}}",
+    "addItem": "Add item",
+    "currencyOf": "Currency for {{name}}",
+    "nativePriceOf": "Unit price for {{name}} in {{currency}}"
+  },
+  "picker": {
+    "trigger": "From inventory",
+    "search": "Search inventory",
+    "placeholder": "Name, SKU or product code",
+    "results": "Inventory items",
+    "inStock": "{{quantity}} {{unit}} in stock",
+    "priceList": "price-list item",
+    "empty": "No matching items."
+  },
+  "stocktake": {
+    "title": "Stocktake",
+    "date": "Export as of",
+    "export": "Export",
+    "columns": "The XLSX file lists each item’s name and SKU (<em>name</em>, <em>sku</em>), product code and code type (<em>article_number</em>, <em>article_number_type</em>), quantity and unit (<em>quantity</em>, <em>unit_name</em>)."
+  },
+  "export": {
+    "title": "Export inventory",
+    "what": "Export",
+    "filters": {
+      "all": "All items",
+      "price_list": "Price-list items only",
+      "stock_items": "Stock items only"
+    },
+    "submit": "Export",
+    "history": "Looking for <history>past exports</history>?"
+  },
+  "import": {
+    "title": "Import inventory items from CSV",
+    "file": "CSV file",
+    "warning": "Importing a matching <em>SKU</em> updates the existing item. <export>Download a backup of your inventory</export> first.",
+    "failed": "Inventory import failed",
+    "codes": {
+      "required": "is required",
+      "invalid": "is not a valid value",
+      "not_a_number": "is not a number",
+      "duplicate": "is repeated in the file",
+      "missing_column": "column missing from the header"
+    },
+    "errorLine": "Row {{row}} / {{field}} – {{message}}",
+    "encoding": "Save the file as UTF-8.",
+    "separator": "Separator",
+    "separators": {
+      "comma": "Comma",
+      "semicolon": "Semicolon"
+    },
+    "columns": "Columns",
+    "submit": "Upload file"
+  },
+  "deleteConfirm": "Delete this item?",
+  "archive": {
+    "title": "Archived items",
+    "item": "Item",
+    "empty": "You have no archived items."
+  },
+  "editPriceListTitle": "Edit price-list item",
+  "clear": {
+    "title": "Delete inventory items",
+    "backup": "<export>Download a backup of your inventory</export> before deleting items.",
+    "priceListHint": "Price-list items have no stock count.",
+    "priceList": "Delete price-list items",
+    "all": "Delete all items",
+    "priceListConfirm": "Delete all price-list items?",
+    "allConfirm": "Clear the inventory? Items with stock movements will be archived. All other items will be deleted.",
+    "done": "Deleted: {{deleted}}. Archived: {{archived}}."
+  }
+}

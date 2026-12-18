@@ -1,0 +1,7 @@
+{{if .Locale.IsCzech}}Dobrý den,
+
+{{.From}} vám chce předat vlastnictví účtu {{.Account}}. Pokud souhlasíte, potvrďte převzetí do 24 hodin pomocí odkazu níže.{{else}}Hello,
+
+{{.From}} invited you to take ownership of {{.Account}}. To accept, follow the link below within 24 hours.{{end}}
+
+{{.URL}}

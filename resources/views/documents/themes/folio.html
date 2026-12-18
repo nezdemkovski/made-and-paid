@@ -1,0 +1,41 @@
+{{template "documents.layout" .}}
+
+{{define "body"}}
+<table class="layout head">
+<tr>
+<td class="col-l">{{template "documents.logo" .}}</td>
+<td class="col-r"><h1 class="title" style="border-color:{{.Color}}">{{.Title}} <span class="gray">{{.Number}}</span></h1></td>
+</tr>
+</table>
+<table class="layout parties">
+<tr>
+<th class="col-l">{{template "documents.label" (dict "Text" .Labels.Supplier "Color" .Color)}}</th>
+<th class="col-r">{{template "documents.label" (dict "Text" .Labels.Customer "Color" .Color)}}</th>
+</tr>
+<tr>
+<td class="col-l">{{template "documents.party" .Supplier}}</td>
+<td class="col-r">{{template "documents.party" .Customer}}</td>
+</tr>
+<tr>
+<td class="col-l pt">{{template "documents.fields" .Payment}}</td>
+<td class="col-r pt">{{template "documents.fields" .Dates}}</td>
+</tr>
+</table>
+{{template "documents.note" .}}
+{{template "documents.lines" .Lines}}
+<div class="bottom">
+<div class="qr-col">{{template "documents.qr" .}}</div>
+<div class="sum-col">{{template "documents.total" (dict "Page" . "Class" "total")}}</div>
+</div>
+{{template "documents.footer" .}}
+{{end}}
+
+{{define "css"}}
+.head{margin-bottom:25px}
+.head .col-l{padding-top:8px!important}
+.title{font-size:24px;font-weight:700;border-top:2px solid #000;padding-top:6px;margin-bottom:4px}
+.label{font-size:13px;font-weight:400;color:#5e5e5e;text-transform:uppercase;margin-bottom:14px}
+.label .line{display:block;width:12px;height:1px;margin-bottom:8px}
+.note-spacer{height:40px}
+.total{border-color:{{.Color}}}
+{{end}}

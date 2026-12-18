@@ -1,0 +1,94 @@
+{
+  "title": "Exporty",
+  "generation": {
+    "pending": "Export se připravuje…",
+    "failed": "Export se nezdařil. Zkuste to znovu."
+  },
+  "printHistory": "Historie tisku",
+  "history": "Historie exportů",
+  "historyHint": "Exporty se automaticky smažou po 90 dnech.",
+  "historyEmpty": "Zatím tu nic není",
+  "withoutReceipts": "Vynecháno bez přílohy ({{count}})",
+  "locked": "uzamčeno",
+  "kind": {
+    "invoices": "Faktury",
+    "expenses": "Náklady",
+    "recurring": "Pravidelné faktury"
+  },
+  "form": {
+    "title": {
+      "invoices": "Export faktur",
+      "expenses": "Export nákladů",
+      "recurring": "Export pravidelných faktur"
+    },
+    "selectedTiming": "Export zachytí vybrané doklady ve stavu, v jakém budou na začátku zpracování.",
+    "filterTiming": "Doklady se vyberou při zahájení exportu. Filtry období a splatnosti se řídí datem zadání exportu.",
+    "format": "Export do souboru",
+    "period": "Za období",
+    "year": "Rok",
+    "custom": "Vlastní období",
+    "from": "Od",
+    "to": "Do",
+    "wholeYear": "Celý rok",
+    "quarter": "{{n}}. čtvrtletí",
+    "dateColumn": "Podle data",
+    "client": "Pro klienty",
+    "supplier": "Pro dodavatele",
+    "chooseStatus": "Vyberte alespoň jeden stav faktury.",
+    "statuses": "Stav",
+    "documentType": "Exportovat",
+    "lock": "Zamknout exportované doklady",
+    "submit": "Exportovat",
+    "submitLock": "Exportovat a zamknout",
+    "selected_one": "Vybrané doklady: {{count}}",
+    "selected_few": "Vybrané doklady: {{count}}",
+    "selected_many": "Vybrané doklady: {{count}}",
+    "selected_other": "Vybrané doklady: {{count}}"
+  },
+  "format": {
+    "pdf": "PDF pro tisk",
+    "zip": "Jednotlivá PDF v ZIPu",
+    "zipAttachments": "ZIP (pouze přílohy)",
+    "xlsx": "Excel",
+    "csv": "CSV",
+    "isdoc.zip": "ISDOC (ZIP)",
+    "ubl.zip": "Peppol UBL (ZIP)",
+    "xml": "XML"
+  },
+  "dateColumn": {
+    "issued": "Vystavení",
+    "paid": "Zaplacení",
+    "taxable": "Zdan. plnění"
+  },
+  "status": {
+    "open": "Vystavené",
+    "sent": "Odeslané",
+    "overdue": "Po splatnosti",
+    "paid": "Zaplacené",
+    "cancelled": "Stornované",
+    "uncollectible": "Nedobytné"
+  },
+  "documentType": {
+    "all": "Vše",
+    "invoice": "Faktury",
+    "tax_document": "Doklady k platbě",
+    "proforma": "Zálohovky"
+  },
+  "government": "Státní správa",
+  "vat": {
+    "title": "Přiznání a hlášení k DPH",
+    "text": "Přiznání k DPH, kontrolní hlášení a souhrnné hlášení"
+  },
+  "hub": {
+    "choose": "Co chcete exportovat?",
+    "contacts": "Export kontaktů",
+    "recurringExpenses": "Export pravidelných nákladů",
+    "inventory": "Export celého skladu",
+    "stocktake": "Skladová inventura",
+    "past": "Hledáte <history>minulé exporty</history>?"
+  },
+  "documents_one": "{{count}} doklad",
+  "documents_few": "{{count}} doklady",
+  "documents_many": "{{count}} dokladu",
+  "documents_other": "{{count}} dokladů"
+}

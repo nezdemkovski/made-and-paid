@@ -1,0 +1,807 @@
+package feature_test
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	gobleet "github.com/invopop/gobl.cz.eet"
+	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/mailtest"
+	"go.laravel.com/model"
+	"go.laravel.com/queuetest"
+	"go.laravel.com/webtest"
+
+	"app/database/factories"
+	"app/listeners"
+	"app/mails"
+	"app/models"
+	"app/services"
+	"app/support/caeet"
+	"app/support/eet"
+	"app/tests"
+	"app/tests/eettest"
+)
+
+type eetSetup struct {
+	client  *laraveltest.Client
+	account models.Account
+	eet     *eettest.Fake
+	queued  *queuetest.Fake
+	sent    int
+}
+
+func eetOwner(t *testing.T) *eetSetup {
+	t.Helper()
+	client, account := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-10"))
+	fake := &eettest.Fake{}
+	services.From(client.Context()).Eet = fake
+	confirmPassword(t, client)
+	return &eetSetup{client: client, account: account, eet: fake, queued: queuetest.New(client)}
+}
+
+func eetFields(overrides map[string]string) url.Values {
+	fields := url.Values{
+		"_method": {"PUT"}, "certificate_password": {"heslo"}, "eic": {"CZ25596641"}, "unit_number": {"303"},
+		"cash_register": {"Kasa1"}, "invoice_default": {"1"}, "playground": {"1"},
+	}
+	for k, v := range overrides {
+		fields.Set(k, v)
+	}
+	return fields
+}
+
+func saveEet(client *laraveltest.Client, overrides map[string]string) *webtest.Response {
+	return client.From("/settings/eet/edit").Upload("/settings/eet", eetFields(overrides),
+		webtest.File{Field: "certificate_file", Name: "CA_EET.p12", Content: []byte("pkcs12 bytes")})
+}
+
+func setUpEet(t *testing.T, s *eetSetup) {
+	t.Helper()
+	saveEet(s.client, nil).AssertRedirect("/settings/eet").AssertFlash("toast.code", "EET_SAVED")
+}
+
+func eetSaleOf(t *testing.T, client *laraveltest.Client, invoiceID int64, kind models.EetSaleKind) models.EetSale {
+	t.Helper()
+	sale, err := model.Query[models.EetSale]().WhereEq("invoice_id", invoiceID).WhereEq("kind", kind).First(client.Context())
+	if err != nil {
+		t.Fatalf("eet %s of invoice %d: %v", kind, invoiceID, err)
+	}
+	return sale
+}
+
+func sendQueued(t *testing.T, s *eetSetup) {
+	t.Helper()
+	pushed := s.queued.Pushed[listeners.SendEetSale]()
+	for _, job := range pushed[s.sent:] {
+		s.client.Attempt(job.Job).AssertSucceeded()
+	}
+	s.sent = len(pushed)
+}
+
+func eetInvoice(t *testing.T, s *eetSetup, overrides map[string]any) invoiceView {
+	t.Helper()
+	return issue(t, s.client, invoiceForm(asseco(t, s.client).ID, overrides))
+}
+
+func TestProductionAlwaysRecordsInEetAndOffersNoTestEnvironment(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"APP_ENV": "production", "MCP_ENABLED": "false", "APP_URL": "http://example.com"}))
+	user := client.Create(factories.User)
+	account := memberOf(client, user, models.RoleOwner, "Moje firma")
+	client = client.ActingAs(&user)
+	client.TravelTo(day(t, "2026-12-10"))
+	fake := &eettest.Fake{}
+	services.From(client.Context()).Eet = fake
+	confirmPassword(t, client)
+
+	client.Get("/settings/eet/edit").AssertOK().AssertProp("settings.playground_available", false).AssertProp("settings.playground", false)
+	saveEet(client, map[string]string{"playground": "1"}).AssertRedirect("/settings/eet")
+
+	client.AssertDatabaseHas("eet_settings", db.Values{"account_id": account.ID, "playground": false})
+	if sent := fake.Sent(); len(sent) != 1 || !sent[0].Production {
+		t.Fatalf("verified outside production %+v", sent)
+	}
+}
+
+func TestEetSetupIsTheOwnersBehindTheConfirmedPassword(t *testing.T) {
+	client, account := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-10"))
+	fake := &eettest.Fake{}
+	services.From(client.Context()).Eet = fake
+
+	accountant := joined(client, account, models.RoleAccountant)
+	assertErrorPage(accountant.Get("/settings/eet"), http.StatusForbidden)
+	saveEet(accountant, nil)
+	client.AssertDatabaseMissing("eet_settings", db.Values{"account_id": account.ID})
+
+	client.Get("/settings/eet").AssertOK().AssertInertia("EetSettings/Show").
+		AssertProp("settings.configured", false).AssertProp("settings.playground", true)
+	saveEet(client, nil).AssertRedirect("/settings/user/confirm-password")
+	client.AssertDatabaseMissing("eet_settings", db.Values{"account_id": account.ID})
+
+	confirmPassword(t, client)
+	saveEet(client, nil).AssertRedirect("/settings/eet").AssertFlash("toast.code", "EET_SAVED")
+	client.Get("/settings/eet").AssertProp("settings.configured", true).AssertProp("settings.eic", "CZ25596641").
+		AssertProp("settings.unit_number", "303").AssertProp("settings.cash_register", "Kasa1").
+		AssertProp("settings.invoice_default", true).AssertProp("settings.certificate_subject", "CN=Fake EET")
+	sent := fake.Sent()
+	if len(sent) != 1 || !sent[0].Verify || sent[0].Production || string(sent[0].Certificate) != "pkcs12 bytes" || sent[0].Password != "heslo" {
+		t.Fatalf("verification messages %+v", sent)
+	}
+	stored, err := db.Table("eet_settings").WhereEq("account_id", account.ID).Value[string](client.Context(), "certificate")
+	if err != nil || strings.Contains(stored, "pkcs12") {
+		t.Fatalf("certificate stored as %q (%v)", stored, err)
+	}
+
+	saveEet(client, map[string]string{"cash_register": "Kasa 2", "playground": "0"}).AssertRedirect("/settings/eet")
+	client.AssertDatabaseHas("eet_settings", db.Values{"account_id": account.ID, "cash_register": "Kasa 2", "playground": false})
+	if sent := fake.Sent(); !sent[len(sent)-1].Production {
+		t.Fatal("the switched off test environment still verified in the Playground")
+	}
+	submit(t, client, http.MethodDelete, "/settings/eet", nil).AssertRedirect("/settings/eet").AssertFlash("toast.code", "EET_DISABLED")
+	client.AssertDatabaseMissing("eet_settings", db.Values{"account_id": account.ID})
+}
+
+func TestARefusedVerificationKeepsEetOff(t *testing.T) {
+	s := eetOwner(t)
+	s.eet.Errors = []error{fmt.Errorf("%w: validation: 6: unit", eet.ErrRefused)}
+
+	res := saveEet(s.client, nil).AssertRedirect("/settings/eet/edit")
+	assertFlashedError(res, "EET_VERIFICATION_REFUSED")
+	s.client.AssertDatabaseMissing("eet_settings", db.Values{"account_id": s.account.ID})
+
+	saveEet(s.client, map[string]string{"cash_register": "Kasa*1", "unit_number": "0"}).AssertRedirectBackWithErrors("cash_register", "unit_number")
+	s.client.From("/settings/eet/edit").Upload("/settings/eet", eetFields(nil)).AssertRedirectBackWithErrors("certificate_file")
+}
+
+func TestAnEicOtherThanTheCertificatesOnlyWarns(t *testing.T) {
+	s := eetOwner(t)
+	s.eet.Certificate = eet.Certificate{TaxID: "CZ11111111", Subject: "CN=CZ11111111", ExpiresAt: day(t, "2029-01-01")}
+
+	saveEet(s.client, nil).AssertRedirect("/settings/eet").
+		AssertFlash("toast.code", "EET_SAVED_EIC_DIFFERS").AssertFlash("toast.params.eic", "CZ11111111")
+	s.client.AssertDatabaseHas("eet_settings", db.Values{"account_id": s.account.ID, "eic": "CZ25596641"})
+}
+
+func TestInvoiceNumbersEetCannotTakeStopTheSetup(t *testing.T) {
+	s := eetOwner(t)
+	submit(t, s.client, http.MethodPost, "/settings/number-series", map[string]any{"type": "invoice", "format": "FAKTURA-ZA-SLUZBY-#yyyy#-#dddd#"}).
+		AssertRedirect("/settings/number-series")
+
+	assertFlashedError(saveEet(s.client, nil), "EET_NUMBER_FORMAT")
+	s.client.AssertDatabaseMissing("eet_settings", db.Values{"account_id": s.account.ID})
+}
+
+func TestASavedInvoiceIsRecordedInEet(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	s.client.Get("/invoices/create").AssertProp("values.fiscalization", true).AssertProp("documentDefaults.fiscalization", true)
+
+	inv := eetInvoice(t, s, map[string]any{"issued_on": "2026-12-01"})
+	sale := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+	if sale.Status != models.EetPending || sale.Number != *inv.Number || sale.Total.String() != "308.64" || !sale.SoldAt.Equal(s.client.Now()) ||
+		sale.Environment != models.EetPlayground || sale.CashRegister != "Kasa1" {
+		t.Fatalf("sale %+v", sale)
+	}
+	s.queued.AssertPushedTimes[listeners.SendEetSale](1)
+	sendQueued(t, s)
+
+	sale = eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+	if sale.Status != models.EetRecorded || sale.Pok == nil || !strings.HasSuffix(*sale.Pok, "-ff") || sale.Attempts != 1 {
+		t.Fatalf("sale after sending %+v", sale)
+	}
+	invoicePage(s.client, inv.ID).AssertProp("invoice.fiscalization", true).AssertProp("invoice.eet_sale.status", "recorded").
+		AssertProp("invoice.eet_sale.pok", *sale.Pok)
+	invoiceList(s.client, "").AssertProp("invoices.data.0.eet_sale.status", "recorded")
+	s.client.AssertDatabaseHas("events", db.Values{"invoice_id": inv.ID, "name": "eet_sale_recorded", "detail": *sale.Pok})
+	s.client.Get("/settings/eet").AssertProp("sales.0.number", *inv.Number)
+	s.client.Get("/bank/eet-sales").AssertOK().AssertInertia("Bank/EetSales").AssertProp("sales.data.0.status", "recorded")
+
+	sent := s.eet.Sent()
+	last := sent[len(sent)-1]
+	if last.Verify || last.Resend || last.Production {
+		t.Fatalf("sale message %+v", last)
+	}
+}
+
+type refusingEet struct{ *eettest.Fake }
+
+func (f refusingEet) Send(ctx context.Context, m eet.Message) (eet.Reply, error) {
+	reply, err := f.Fake.Send(ctx, m)
+	if err != nil {
+		return reply, err
+	}
+	reply.POK = ""
+	reply.TransactionID = "transaction-75"
+	reply.Rejection = &gobleet.ResponseError{Code: 6, Message: "unit refused"}
+	reply.Warnings = []eet.Warning{{Code: 1, Message: "check unit"}}
+	return reply, fmt.Errorf("%w: %w", eet.ErrRefused, reply.Rejection.Err())
+}
+
+func TestEetRejectionDetailsSurviveACorrection(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	ctx := s.client.Context()
+	services.From(ctx).Eet = refusingEet{s.eet}
+	inv := eetInvoice(t, s, nil)
+	sendQueued(t, s)
+	services.From(ctx).Eet = s.eet
+	submit(t, s.client, http.MethodPut, "/invoices/"+itoa(inv.ID), map[string]any{
+		"issued_on": "2026-11-02", "lines": []any{line("Service", "1", "200", "0")},
+	}).AssertRedirect("/invoices/" + itoa(inv.ID))
+	sendQueued(t, s)
+	s.client.AssertDatabaseCount("eet_sale_attempts", 2)
+	s.client.AssertDatabaseHas("eet_sales", db.Values{"invoice_id": inv.ID, "status": models.EetRecorded, "total": "200.00"})
+	ids, err := db.Select[int64](ctx, `select invoice_id from eet_sale_attempts where account_id = ? and status = ?
+		and transaction_id = ? and error_code = ? and request->'header'->>'UUID' = reply->'header'->>'UUID'
+		and reply->'rejection'->>'Message' = 'unit refused' and reply->'warnings'->0->>'code' = '1'`,
+		s.account.ID, models.EetRejected, "transaction-75", "6")
+	if err != nil || len(ids) != 1 || ids[0] != inv.ID {
+		t.Fatalf("rejected message for invoice %d: %v, %v", inv.ID, ids, err)
+	}
+}
+
+func TestEetAttemptsRemainImmutableUntilTheAccountCloses(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	s.client.AssertDatabaseCount("eet_sale_attempts", 0)
+	inv := eetInvoice(t, s, nil)
+	sendQueued(t, s)
+	ctx := s.client.Context()
+	attempts, err := db.Select[string](ctx, `select row_to_json(a)::text from eet_sale_attempts a
+		where account_id = ? and invoice_id = ? and request->'header'->>'UUID' = reply->'header'->>'UUID'
+		and request->'data'->>'Total' = '308.64' and reply->>'pok' is not null`, s.account.ID, inv.ID)
+	if err != nil || len(attempts) != 1 {
+		t.Fatalf("expected one matching request and confirmation: %v", err)
+	}
+	for _, secret := range []string{"heslo", "pkcs12 bytes", "SignatureValue", "X509Certificate"} {
+		if strings.Contains(attempts[0], secret) {
+			t.Fatal("credentials or signature in attempt")
+		}
+	}
+	for _, query := range []string{"update eet_sale_attempts set status = 'pending' where account_id = ?", "delete from eet_sale_attempts where account_id = ?"} {
+		err := db.Transaction(ctx, func(ctx context.Context) error {
+			_, err := db.Exec(ctx, query, s.account.ID)
+			return err
+		})
+		if err == nil || !strings.Contains(err.Error(), "EET sale attempts are immutable") {
+			t.Fatalf("expected immutable attempt: %v", err)
+		}
+	}
+	s.client.Delete("/settings/current-account").AssertRedirect("/login").AssertGuest()
+	s.client.AssertDatabaseCount("eet_sale_attempts", 0)
+}
+
+func TestAForeignInvoiceRecordsItsTotalInCrowns(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	submit(t, s.client, http.MethodPost, "/settings/exchange-rates", map[string]any{"currency": "EUR", "rate": "25.125"}).AssertRedirect("/settings/exchange-rates")
+
+	inv := eetInvoice(t, s, map[string]any{"currency": "EUR", "lines": []any{line("Service", "1", "99.99", "0")}})
+	sendQueued(t, s)
+
+	sale := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+	invoicePage(s.client, inv.ID).AssertProp("invoice.total_local", sale.Total.String())
+	if sale.Status != models.EetRecorded || sale.Total.String() != "2512.25" {
+		t.Fatalf("sale %+v", sale)
+	}
+	sent := s.eet.Sent()
+	client, err := gobleet.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	message, err := client.NewSale(sent[len(sent)-1].Envelope)
+	if err != nil || message.Data.Total != "2512.25" || message.Data.Number != *inv.Number || message.Data.SoldAt != "2026-12-10T13:00:00+01:00" {
+		t.Fatalf("message %+v, %v", message, err)
+	}
+}
+
+func TestOnlyIssuedNonZeroInvoicesWithTheSwitchAreRecorded(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	buyer := asseco(t, s.client)
+
+	for _, form := range []map[string]any{
+		invoiceForm(buyer.ID, map[string]any{"fiscalization": false}),
+		invoiceForm(buyer.ID, map[string]any{"document_type": "proforma"}),
+		invoiceForm(buyer.ID, map[string]any{"lines": []any{line("Zdarma", "1", "0", "21")}}),
+	} {
+		inv := issue(t, s.client, form)
+		s.client.AssertDatabaseMissing("eet_sales", db.Values{"invoice_id": inv.ID})
+	}
+	draft := submit(t, s.client, http.MethodPost, "/invoices", invoiceForm(buyer.ID, map[string]any{"draft": true})).Prop[invoiceView]("invoice")
+	s.client.AssertDatabaseMissing("eet_sales", db.Values{"invoice_id": draft.ID})
+
+	submit(t, s.client, http.MethodPut, "/invoices/"+itoa(draft.ID), invoiceForm(buyer.ID, map[string]any{"draft": false})).
+		AssertRedirect("/invoices/" + itoa(draft.ID))
+	if sale := eetSaleOf(t, s.client, draft.ID, models.EetSaleKindSale); sale.Status != models.EetPending {
+		t.Fatalf("issued draft %+v", sale)
+	}
+}
+
+func TestUnconfirmedSalesAreSentAgainByTheHourlySweep(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	s.eet.Errors = []error{fmt.Errorf("%w: connection: timeout", eet.ErrUnavailable)}
+
+	inv := eetInvoice(t, s, nil)
+	sendQueued(t, s)
+	sale := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+	if sale.Status != models.EetPending || sale.Attempts != 1 || sale.Error == nil {
+		t.Fatalf("sale after a timeout %+v", sale)
+	}
+
+	s.client.Travel(time.Hour)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	sale = eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+	sent := s.eet.Sent()
+	if sale.Status != models.EetRecorded || sale.Attempts != 2 || sale.Error != nil || !sent[len(sent)-1].Resend {
+		t.Fatalf("sale after the sweep %+v", sale)
+	}
+	s.client.AssertDatabaseCount("eet_sale_attempts", 2)
+	s.client.AssertDatabaseHas("eet_sale_attempts", db.Values{"eet_sale_id": sale.ID, "status": models.EetPending, "error_code": "unavailable", "resend": false, "reply": nil})
+	s.client.AssertDatabaseHas("eet_sale_attempts", db.Values{"eet_sale_id": sale.ID, "status": models.EetRecorded, "resend": true})
+	if !sale.SoldAt.Equal(day(t, "2026-12-10")) {
+		t.Fatalf("sold at %s, want the save", sale.SoldAt)
+	}
+}
+
+func TestAnUnusableCertificateLeavesTheSaleWaiting(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	s.eet.Errors = []error{fmt.Errorf("%w: it expired on 2026-12-01", eet.ErrCertificate)}
+
+	inv := eetInvoice(t, s, nil)
+	sendQueued(t, s)
+
+	invoicePage(s.client, inv.ID).AssertProp("invoice.eet_sale.status", "waiting_for_certificate")
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	invoicePage(s.client, inv.ID).AssertProp("invoice.eet_sale.status", "recorded")
+}
+
+func TestARejectedSaleRaisesATodoAndIsSentAgainAfterAFix(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	s.eet.Errors = []error{fmt.Errorf("%w: validation: 3: schema", eet.ErrRefused)}
+
+	inv := eetInvoice(t, s, nil)
+	sendQueued(t, s)
+
+	sale := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+	if sale.Status != models.EetRejected {
+		t.Fatalf("sale %+v", sale)
+	}
+	s.client.AssertDatabaseHas("events", db.Values{"invoice_id": inv.ID, "name": "eet_sale_rejected"})
+	s.client.AssertDatabaseHas("todos", db.Values{"account_id": s.account.ID, "kind": "eet_sale_rejected", "invoice_id": inv.ID, "resolved_at": nil})
+
+	s.client.Travel(time.Minute)
+	submit(t, s.client, http.MethodPut, "/invoices/"+itoa(inv.ID), map[string]any{"issued_on": "2026-11-02", "lines": []any{line("Vývoj", "3", "100", "21")}}).
+		AssertRedirect("/invoices/" + itoa(inv.ID))
+	sale = eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+	if sale.Status != models.EetPending || sale.Total.String() != "300.00" || sale.Attempts != 0 {
+		t.Fatalf("sale after the fix %+v", sale)
+	}
+	s.client.AssertDatabaseMissing("todos", db.Values{"kind": "eet_sale_rejected", "resolved_at": nil})
+	sendQueued(t, s)
+	invoicePage(s.client, inv.ID).AssertProp("invoice.eet_sale.status", "recorded")
+}
+
+func TestARecordedInvoiceKeepsItsFiguresAndStays(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	inv := eetInvoice(t, s, nil)
+	sendQueued(t, s)
+
+	res := submit(t, s.client.From("/invoices/"+itoa(inv.ID)+"/edit"), http.MethodPut, "/invoices/"+itoa(inv.ID),
+		map[string]any{"issued_on": "2026-11-02", "lines": []any{line("Vývoj", "3", "100", "21")}})
+	assertFlashedError(res, "EET_SALE_RECORDED")
+	assertFlashedError(submit(t, s.client.From("/invoices/"+itoa(inv.ID)), http.MethodDelete, "/invoices/"+itoa(inv.ID), nil), "EET_SALE_RECORDED")
+	invoicePage(s.client, inv.ID).AssertProp("invoice.total", inv.Total).AssertProp("invoice.deleted_at", nil)
+
+	submit(t, s.client, http.MethodPut, "/invoices/"+itoa(inv.ID), map[string]any{"issued_on": "2026-11-02", "note": "Děkujeme",
+		"lines": []any{line("Vývoj", "2.5", "123.456", "21")}}).AssertRedirect("/invoices/" + itoa(inv.ID))
+	invoicePage(s.client, inv.ID).AssertProp("invoice.note", "Děkujeme")
+}
+
+func TestANonPayersCancellationRecordsTheSaleNegative(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	inv := eetInvoice(t, s, nil)
+
+	onInvoice(t, s.client, http.MethodPost, inv.ID, "/cancellation", nil)
+	storno := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindStorno)
+	if storno.Total.String() != "-308.64" || storno.Status != models.EetPending {
+		t.Fatalf("storno %+v", storno)
+	}
+	s.client.Attempt(listeners.SendEetSale{SaleID: storno.ID}).AssertSucceeded()
+	if got := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindStorno); got.Status != models.EetPending || got.Attempts != 0 {
+		t.Fatalf("storno sent before the sale %+v", got)
+	}
+
+	sale := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+	s.client.Attempt(listeners.SendEetSale{SaleID: sale.ID}).AssertSucceeded()
+	sendQueued(t, s)
+
+	if got := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindStorno); got.Status != models.EetRecorded || got.Pok == nil {
+		t.Fatalf("storno %+v", got)
+	}
+	s.client.AssertDatabaseCount("eet_sale_attempts", 2)
+	s.client.AssertDatabaseHas("eet_sale_attempts", db.Values{"eet_sale_id": storno.ID, "kind": models.EetSaleKindStorno, "total": "-308.64", "status": models.EetRecorded})
+	invoicePage(s.client, inv.ID).AssertProp("invoice.eet_sale.status", "cancelled")
+	s.client.AssertDatabaseHas("events", db.Values{"invoice_id": inv.ID, "name": "eet_sale_cancelled"})
+	assertFlashedError(submit(t, s.client.From("/invoices/"+itoa(inv.ID)), http.MethodDelete, "/invoices/"+itoa(inv.ID)+"/cancellation", nil), "EET_SALE_RECORDED")
+}
+
+func TestANumberEetCannotTakeIsNotRecorded(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+
+	inv := eetInvoice(t, s, map[string]any{"number": "FAKTURA-ŽLUŤOUČKÁ-2026-000001"})
+
+	sale := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+	if sale.Status != models.EetRejected || sale.Error == nil || !strings.Contains(*sale.Error, "does not fit EET") {
+		t.Fatalf("sale %+v", sale)
+	}
+	s.queued.AssertNotPushed[listeners.SendEetSale]()
+}
+
+func TestTemplatesCarryTheEetSwitchToTheirInvoices(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	buyer := asseco(t, s.client)
+	s.client.Get("/generators/create").AssertProp("values.fiscalization", true)
+
+	with := saveGenerator(t, s.client, generatorForm(buyer.ID, map[string]any{"fiscalization": true}))
+	without := saveGenerator(t, s.client, generatorForm(buyer.ID, map[string]any{"name": "Bez EET", "fiscalization": false}))
+	s.client.Get("/generators/"+itoa(with.ID)+"/edit").AssertProp("values.fiscalization", true)
+
+	for generator, recorded := range map[int64]bool{with.ID: true, without.ID: false} {
+		res := submit(t, s.client, http.MethodPost, "/generators/"+itoa(generator)+"/invoices", nil)
+		inv := res.Prop[invoiceView]("invoice")
+		res.AssertProp("invoice.fiscalization", recorded)
+		exists, err := model.Query[models.EetSale]().WhereEq("invoice_id", inv.ID).Exists(s.client.Context())
+		if err != nil || exists != recorded {
+			t.Fatalf("invoice of generator %d recorded %v, want %v (%v)", generator, exists, recorded, err)
+		}
+	}
+}
+
+func TestSalesWaitWhileEetIsSwitchedOff(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	inv := eetInvoice(t, s, nil)
+	submit(t, s.client, http.MethodDelete, "/settings/eet", nil).AssertRedirect("/settings/eet")
+
+	sendQueued(t, s)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+
+	sale := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+	if sale.Status != models.EetPending || sale.Attempts != 0 {
+		t.Fatalf("sale %+v", sale)
+	}
+	s.client.Get("/invoices/create").AssertProp("values.fiscalization", false).AssertProp("documentDefaults.fiscalization", false)
+}
+
+func TestSalesLeftUnsentAMonthAfterEetIsSwitchedOffAreDropped(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	inv := eetInvoice(t, s, nil)
+	s.eet.Errors = []error{eet.ErrUnavailable}
+	sendQueued(t, s)
+	submit(t, s.client, http.MethodDelete, "/settings/eet", nil).AssertRedirect("/settings/eet")
+
+	s.client.Travel(29 * 24 * time.Hour)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+
+	s.client.Travel(3 * 24 * time.Hour)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	s.client.AssertDatabaseMissing("eet_sales", db.Values{"invoice_id": inv.ID})
+	s.client.AssertDatabaseHas("eet_sale_attempts", db.Values{"invoice_id": inv.ID, "status": models.EetPending})
+}
+
+func eetCertificateExpiresIn(t *testing.T, s *eetSetup, days int) {
+	t.Helper()
+	if _, err := db.Table("eet_settings").WhereEq("account_id", s.account.ID).
+		Update(s.client.Context(), db.Values{"certificate_expires_at": s.client.Now().AddDate(0, 0, days)}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func eetSettingsOf(t *testing.T, s *eetSetup) models.EetSettings {
+	t.Helper()
+	settings, err := model.Query[models.EetSettings]().WhereEq("account_id", s.account.ID).First(s.client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return settings
+}
+
+func renewingCA(t *testing.T, s *eetSetup, ca *caeet.Fake) *caeet.Fake {
+	if _, err := model.Query[models.EetSettings]().WhereEq("account_id", s.account.ID).Update(s.client.Context(), db.Values{"playground": false}); err != nil {
+		t.Fatal(err)
+	}
+	services.From(s.client.Context()).CaEet = ca
+	return ca
+}
+
+func TestAPlaygroundCertificateIsNotRenewed(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	ca := &caeet.Fake{}
+	services.From(s.client.Context()).CaEet = ca
+	eetCertificateExpiresIn(t, s, 10)
+
+	s.client.Command("eet:send-sales").AssertSuccessful()
+
+	if calls := ca.Calls(); len(calls) != 0 {
+		t.Fatalf("renews a Playground certificate %v", calls)
+	}
+}
+
+func TestTheCertificateIsRenewedAMonthBeforeItExpires(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	ca := renewingCA(t, s, &caeet.Fake{
+		Statuses: []caeet.Status{{State: caeet.InProcess, PollAfter: 2 * time.Minute}, {State: caeet.Issued}},
+		Issued:   caeet.Certificate{PKCS12: []byte("renewed pkcs12"), Password: "ABcd1234"},
+	})
+
+	eetCertificateExpiresIn(t, s, 31)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	if calls := ca.Calls(); len(calls) != 0 {
+		t.Fatalf("calls a month and a day ahead %v", calls)
+	}
+
+	eetCertificateExpiresIn(t, s, 29)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	if calls := strings.Join(ca.Calls(), ", "); calls != "not-finished, renew, status request-1" {
+		t.Fatalf("calls %s", calls)
+	}
+	if settings := eetSettingsOf(t, s); settings.RenewalRequestID == nil || *settings.RenewalRequestID != "request-1" {
+		t.Fatalf("settings %+v", settings)
+	}
+
+	s.client.Travel(3 * time.Minute)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	if calls := strings.Join(ca.Calls(), ", "); calls != "not-finished, renew, status request-1, status request-1, claim request-1, ack request-1" {
+		t.Fatalf("calls %s", calls)
+	}
+	settings := eetSettingsOf(t, s)
+	if string(settings.Certificate.Value) != "renewed pkcs12" || settings.CertificatePassword.Value != "ABcd1234" ||
+		settings.CertificateExpiresAt.Year() != 2030 || settings.RenewalRequestID != nil {
+		t.Fatalf("settings after renewal %+v", settings)
+	}
+	s.client.AssertDatabaseHas("events", db.Values{"account_id": s.account.ID, "name": "eet_certificate_renewed"})
+}
+
+func TestARenewalStartedEarlierIsPickedUp(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	ca := renewingCA(t, s, &caeet.Fake{Open: []string{"open-7"}, Statuses: []caeet.Status{{State: caeet.InProcess, PollAfter: time.Minute}}})
+	eetCertificateExpiresIn(t, s, 10)
+
+	s.client.Command("eet:send-sales").AssertSuccessful()
+
+	if calls := strings.Join(ca.Calls(), ", "); calls != "not-finished, status open-7" {
+		t.Fatalf("calls %s", calls)
+	}
+}
+
+func TestARefusedRenewalWarnsTheOwnerOnce(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	emails := mailtest.New(s.client)
+	renewingCA(t, s, &caeet.Fake{
+		Statuses: []caeet.Status{{State: caeet.Rejected, RejectedReason: "Selhání kontroly parametrů žádosti"}, {State: caeet.Issued}},
+		Issued:   caeet.Certificate{PKCS12: []byte("renewed pkcs12"), Password: "ABcd1234"},
+	})
+	eetCertificateExpiresIn(t, s, 25)
+
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	s.client.Command("eet:send-sales").AssertSuccessful()
+
+	settings := eetSettingsOf(t, s)
+	if settings.RenewalError == nil || !strings.Contains(*settings.RenewalError, "Selhání kontroly") || settings.RenewalWarnedAt == nil {
+		t.Fatalf("settings %+v", settings)
+	}
+	sent := emails.Sent[mails.EetCertificateWarning]()
+	if len(sent) != 1 || sent[0].Subject != "EET certificate renewal failed – Moje firma" || sent[0].Mailable.Account != "Moje firma" || !strings.Contains(sent[0].Mailable.Reason, "Selhání kontroly") {
+		t.Fatalf("warnings %+v", sent)
+	}
+	s.client.AssertDatabaseHas("todos", db.Values{"account_id": s.account.ID, "kind": "eet_certificate", "resolved_at": nil})
+	s.client.Get("/dashboard").AssertProp("eetCertificate.reason", *settings.RenewalError)
+
+	s.client.Travel(25 * time.Hour)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	if got := string(eetSettingsOf(t, s).Certificate.Value); got != "renewed pkcs12" {
+		t.Fatalf("certificate after the retry %q", got)
+	}
+	s.client.AssertDatabaseMissing("todos", db.Values{"kind": "eet_certificate", "resolved_at": nil})
+	s.client.Get("/dashboard").AssertProp("eetCertificate", nil)
+}
+
+func TestNoNewCertificateTwentyDaysAheadWarnsTheOwner(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	emails := mailtest.New(s.client)
+	renewingCA(t, s, &caeet.Fake{Statuses: []caeet.Status{{State: caeet.InProcess, PollAfter: time.Second}}})
+
+	eetCertificateExpiresIn(t, s, 21)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	if len(emails.Sent[mails.EetCertificateWarning]()) != 0 {
+		t.Fatal("warned three weeks ahead")
+	}
+	eetCertificateExpiresIn(t, s, 19)
+	s.client.Travel(time.Minute)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	if len(emails.Sent[mails.EetCertificateWarning]()) != 1 {
+		t.Fatal("no warning 19 days ahead")
+	}
+}
+
+func TestASaleWaitingOverADayRaisesATodoUntilItIsRecorded(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	s.eet.Errors = []error{eet.ErrUnavailable, eet.ErrUnavailable}
+	inv := eetInvoice(t, s, nil)
+	sendQueued(t, s)
+
+	s.client.Travel(23 * time.Hour)
+	s.client.Command("todos:scan").AssertSuccessful()
+	s.client.AssertDatabaseMissing("todos", db.Values{"account_id": s.account.ID, "kind": models.TodoEetSaleUnsent})
+
+	s.client.Travel(2 * time.Hour)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	s.client.Command("todos:scan").AssertSuccessful()
+	s.client.AssertDatabaseHas("todos", db.Values{"account_id": s.account.ID, "kind": models.TodoEetSaleUnsent, "invoice_id": inv.ID, "resolved_at": nil})
+
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	s.client.Command("todos:scan").AssertSuccessful()
+	s.client.AssertDatabaseMissing("todos", db.Values{"account_id": s.account.ID, "kind": models.TodoEetSaleUnsent, "resolved_at": nil})
+}
+
+func TestEetRetriesOnlyUseCredentialsForTheOriginalEnvironment(t *testing.T) {
+	for _, production := range []bool{false, true} {
+		t.Run(fmt.Sprintf("production=%t", production), func(t *testing.T) {
+			s := eetOwner(t)
+			configure := func(prod bool, password string) {
+				t.Helper()
+				flag := "1"
+				if prod {
+					flag = "0"
+				}
+				saveEet(s.client, map[string]string{"playground": flag, "certificate_password": password}).AssertRedirect("/settings/eet")
+			}
+			configure(production, "original")
+			inv := eetInvoice(t, s, nil)
+			s.eet.Errors = []error{eet.ErrUnavailable}
+			sendQueued(t, s)
+			sale := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+			configure(!production, "other")
+			sendQueued(t, s)
+			s.client.Attempt(listeners.SendEetSale{SaleID: sale.ID}).AssertSucceeded()
+			s.client.Command("eet:send-sales").AssertSuccessful()
+			if got := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale); got.Status != models.EetPending || got.Attempts != 1 {
+				t.Fatalf("while switched away: %+v", got)
+			}
+			configure(production, "replacement")
+			sendQueued(t, s)
+			configure(!production, "other")
+			sendQueued(t, s)
+			s.client.Command("eet:send-sales").AssertSuccessful()
+			var sent []eet.Message
+			for _, msg := range s.eet.Sent() {
+				if !msg.Verify {
+					sent = append(sent, msg)
+				}
+			}
+			if len(sent) != 2 || sent[0].Production != production || sent[0].Password != "original" || sent[1].Production != production || sent[1].Password != "replacement" || !sent[1].Resend {
+				t.Fatalf("expected just the original and a retry with the replacement certificate, got %d attempts", len(sent))
+			}
+			invoicePage(s.client, inv.ID).AssertProp("invoice.eet_sale.status", "recorded")
+		})
+	}
+}
+
+func TestUndoingCancellationAfterEetRejectionLeavesNoReversal(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	inv := eetInvoice(t, s, nil)
+	onInvoice(t, s.client, http.MethodPost, inv.ID, "/cancellation", nil)
+	s.eet.Errors = []error{eet.ErrRefused}
+	sendQueued(t, s)
+	onInvoice(t, s.client, http.MethodDelete, inv.ID, "/cancellation", nil)
+	s.client.AssertDatabaseMissing("eet_sales", db.Values{"invoice_id": inv.ID, "kind": models.EetSaleKindStorno})
+	path := "/invoices/" + itoa(inv.ID)
+	submit(t, s.client, http.MethodPut, path, map[string]any{"issued_on": "2026-11-02", "lines": []any{line("Vývoj", "3", "100", "21")}}).AssertRedirect(path)
+	sendQueued(t, s)
+	sendQueued(t, s)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	invoicePage(s.client, inv.ID).AssertProp("invoice.eet_sale.status", "recorded")
+	s.client.AssertDatabaseMissing("events", db.Values{"invoice_id": inv.ID, "name": "eet_sale_cancelled"})
+}
+
+func TestARejectionStaysInHistoryAndOnlyAnExplicitCorrectionChangesEnvironment(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	inv := eetInvoice(t, s, nil)
+	path := "/invoices/" + itoa(inv.ID)
+	correct := func() {
+		t.Helper()
+		s.client.Travel(time.Minute)
+		submit(t, s.client, http.MethodPut, path, map[string]any{"issued_on": "2026-11-02", "lines": []any{line("Vývoj", "3", "100", "21")}}).AssertRedirect(path)
+		sendQueued(t, s)
+	}
+	first, second := fmt.Errorf("%w: first", eet.ErrRefused), fmt.Errorf("%w: second", eet.ErrRefused)
+	s.eet.Errors = []error{first}
+	sendQueued(t, s)
+	sale := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+	saveEet(s.client, map[string]string{"playground": "0", "certificate_password": "production"}).AssertRedirect("/settings/eet")
+	sendQueued(t, s)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	if got := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale); got.Status != models.EetRejected || got.Environment != models.EetPlayground || got.Attempts != 1 {
+		t.Fatal("a settings change retried or moved a rejection")
+	}
+	s.eet.Errors = []error{second}
+	correct()
+	correct()
+	confirmed := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+	if confirmed.ID != sale.ID || confirmed.Status != models.EetRecorded || confirmed.Environment != models.EetProduction || confirmed.Attempts != 1 {
+		t.Fatalf("corrected sale %+v", confirmed)
+	}
+	events, err := model.Query[models.Event]().WhereEq("invoice_id", inv.ID).WhereEq("name", models.EventEetSaleRejected).OrderBy("id").Get(s.client.Context())
+	if err != nil || len(events) != 2 || events[0].Detail == nil || *events[0].Detail != first.Error() || events[1].Detail == nil || *events[1].Detail != second.Error() || !events[1].CreatedAt.After(events[0].CreatedAt) {
+		t.Fatalf("rejections %+v, %v", events, err)
+	}
+	s.client.AssertDatabaseCount("eet_sales", 1)
+	s.client.AssertDatabaseCount("eet_sale_attempts", 3)
+	for _, want := range []db.Values{
+		{"environment": models.EetPlayground, "status": models.EetRejected, "error": first.Error(), "total": "308.64", "attempted_at": events[0].CreatedAt},
+		{"environment": models.EetProduction, "status": models.EetRejected, "error": second.Error(), "total": "300.00", "attempted_at": events[1].CreatedAt},
+		{"environment": models.EetProduction, "status": models.EetRecorded, "error": nil, "total": "300.00", "attempted_at": *confirmed.RecordedAt},
+	} {
+		want["account_id"], want["eet_sale_id"], want["resend"] = s.account.ID, sale.ID, false
+		s.client.AssertDatabaseHas("eet_sale_attempts", want)
+	}
+}
+
+func TestAClaimedEetCertificateSurvivesALostAcknowledgement(t *testing.T) {
+	for _, state := range []caeet.State{caeet.Delivering, caeet.Finished} {
+		t.Run(string(state), func(t *testing.T) {
+			s := eetOwner(t)
+			setUpEet(t, s)
+			ca := renewingCA(t, s, &caeet.Fake{
+				Statuses: []caeet.Status{{State: caeet.Issued}, {State: state}},
+				Issued:   caeet.Certificate{PKCS12: []byte("renewed pkcs12"), Password: "ABcd1234"},
+				Errors:   map[string]error{"ack": caeet.ErrUnavailable},
+			})
+			eetCertificateExpiresIn(t, s, 29)
+			s.client.Command("eet:send-sales").AssertFailed()
+			if got := eetSettingsOf(t, s); string(got.Certificate.Value) != "renewed pkcs12" {
+				t.Fatal("replacement was lost")
+			}
+			delete(ca.Errors, "ack")
+			s.client.Travel(time.Hour)
+			s.client.Command("eet:send-sales").AssertSuccessful()
+			s.client.Command("eet:send-sales").AssertSuccessful()
+			want := "not-finished, renew, status request-1, claim request-1, ack request-1, status request-1"
+			if state == caeet.Delivering {
+				want += ", ack request-1"
+			}
+			if got := strings.Join(ca.Calls(), ", "); got != want {
+				t.Fatalf("calls %s", got)
+			}
+			if n, err := model.Query[models.Event]().WhereEq("name", models.EventEetCertificateRenewed).Count(s.client.Context()); err != nil || n != 1 {
+				t.Fatalf("renewal events %d, %v", n, err)
+			}
+		})
+	}
+}

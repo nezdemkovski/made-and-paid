@@ -1,0 +1,125 @@
+{
+  "title": "Gross prices, total rounding on",
+  "accepted": "grossPerLine",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "standard",
+      "issue_date": "2025-06-02",
+      "currency": "CZK",
+      "tax": {
+        "prices_include": "VAT",
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Parita neplátce s.r.o.",
+        "tax_id": {
+          "country": "CZ"
+        }
+      },
+      "customer": {
+        "name": "Asseco Central Europe, a.s.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "24680133"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "3",
+          "item": {
+            "name": "Služba A",
+            "price": "1000"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "21%"
+            }
+          ]
+        },
+        {
+          "i": 0,
+          "quantity": "2",
+          "item": {
+            "name": "Služba B",
+            "price": "250.555"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "12%"
+            }
+          ]
+        },
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Kniha",
+            "price": "99.9"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "0%"
+            }
+          ]
+        },
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Sleva",
+            "price": "-100"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "21%"
+            }
+          ]
+        }
+      ],
+      "totals": null
+    },
+    "round_total": true,
+    "unit_names": [
+      "",
+      "",
+      "",
+      ""
+    ],
+    "exchange_rate": "1",
+    "validate": false
+  },
+  "expected": {
+    "rounding": "-0.01",
+    "payable": "3501",
+    "vat": [
+      {
+        "percent": 21,
+        "base": "2396.69",
+        "amount": "503.31"
+      },
+      {
+        "percent": 12,
+        "base": "447.42",
+        "amount": "53.69"
+      },
+      {
+        "percent": 0,
+        "base": "99.9",
+        "amount": "0"
+      }
+    ],
+    "line_sums": [
+      "2479.34",
+      "447.42",
+      "99.9",
+      "-82.64"
+    ]
+  }
+}

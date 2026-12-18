@@ -1,0 +1,56 @@
+{
+  "title": "Service from an EU supplier in EUR, VAT self-assessed (ř. 5, KH A.2)",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "type": "standard",
+      "issue_date": "2024-10-12",
+      "currency": "EUR",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Parita Software GmbH",
+        "tax_id": {
+          "country": "DE",
+          "code": "123456788"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Cloud služby",
+            "price": "100"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "percent": "21%"
+            }
+          ]
+        }
+      ],
+      "totals": null
+    },
+    "round_total": false,
+    "unit_names": [
+      ""
+    ],
+    "exchange_rate": "25.03",
+    "validate": false
+  },
+  "expected": {
+    "total": "100",
+    "vat": [
+      {
+        "percent": 21,
+        "base": "100",
+        "amount": "21",
+        "local_amount": "525.63"
+      }
+    ]
+  }
+}

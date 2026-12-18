@@ -1,0 +1,37 @@
+{{- $process := dict "root" . "process" "scheduler" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "made-and-paid.processName" $process }}
+  labels:
+    {{- include "made-and-paid.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app
+    made-and-paid/process: scheduler
+spec:
+  # One scheduler: Recreate stops the old one before the new one starts its minute loop
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "made-and-paid.processSelectorLabels" $process | nindent 6 }}
+  template:
+    metadata:
+      {{- include "made-and-paid.processPodMetadata" $process | nindent 6 }}
+    spec:
+      {{- include "made-and-paid.appPodSettings" $process | trim | nindent 6 }}
+      containers:
+        - name: scheduler
+          image: {{ include "made-and-paid.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - schedule:work
+          {{- include "made-and-paid.appEnv" . | nindent 10 }}
+          resources:
+            {{- toYaml .Values.scheduler.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            {{- include "made-and-paid.appVolumeMounts" . | nindent 12 }}
+      volumes:
+        {{- include "made-and-paid.appVolumes" . | nindent 8 }}

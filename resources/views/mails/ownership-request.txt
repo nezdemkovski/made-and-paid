@@ -1,0 +1,13 @@
+{{if .Locale.IsCzech}}Dobrý den,
+
+požádali jste o změnu vlastníka účtu {{.Account}}. Novým vlastníkem má být {{.NewOwner}}. Změnu potvrďte do 24 hodin pomocí odkazu níže.
+
+{{.URL}}
+
+Pokud jste o změnu nežádali, na odkaz neklikejte.{{else}}Hello,
+
+You requested a transfer of {{.Account}} to {{.NewOwner}}. Confirm the transfer within 24 hours.
+
+{{.URL}}
+
+If you didn’t request this transfer, ignore this email.{{end}}

@@ -1,0 +1,52 @@
+{{template "documents.layout" .}}
+
+{{define "body"}}
+<table class="layout v-head">
+<tr>
+<td class="col-l">{{template "documents.logo" .}}</td>
+<td class="col-r ta-r"><h1 class="v-title">{{.Title}} <span>{{.Number}}</span></h1></td>
+</tr>
+</table>
+<div class="v-band">
+<table class="layout">
+<tr>
+<td class="col-l"><span>{{.Labels.AmountDue}}</span><div class="v-due">{{.AmountDue}}</div></td>
+<td class="col-r">{{template "documents.fields" .Payment}}<div class="v-gap"></div>{{template "documents.fields" .Dates}}</td>
+</tr>
+</table>
+</div>
+<div class="v-customer">
+<div>{{template "documents.label" (dict "Text" .Labels.Customer "Color" .Color)}}<h3 class="party-name">{{.Customer.Name}}</h3>
+<table class="layout"><tr><td class="col-l"><address>{{template "documents.text" .Customer.Address}}</address></td><td class="col-r">{{template "documents.fields" .Customer.IDs}}</td></tr></table>
+</div>
+{{with .QrSvg}}<div class="qr v-qr">{{.}}</div>{{end}}
+</div>
+{{template "documents.note" .}}
+{{template "documents.lines" .Lines}}
+<div class="bottom">
+<div class="qr-col"></div>
+<div class="sum-col">{{template "documents.total" (dict "Page" . "Class" "total v-total")}}</div>
+</div>
+{{template "documents.foot-supplier" .}}
+{{template "documents.footer" .}}
+{{end}}
+
+{{define "css"}}
+.v-head{margin-bottom:24px}
+.v-title{font-size:26px;font-weight:700;text-transform:uppercase}
+.v-title span{font-weight:400}
+.v-band{background:{{.Color}};color:{{.OnColor}};margin:0 -50px;padding:18px 50px}
+.v-band .kv .k{color:{{.OnColor}};opacity:.85}
+.v-due{font-size:26px;font-weight:700}
+.v-gap{height:10px}
+.v-customer{display:flex;justify-content:space-between;gap:20px;background:#f0f0f0;margin:0 -50px;padding:16px 50px}
+.v-customer>div:first-child{flex:1}
+.v-customer address{margin-bottom:0}
+.label{font-size:11px;font-weight:400;color:#5e5e5e;margin-bottom:6px}
+.label .line{display:none}
+.v-qr{width:110px;height:110px}
+.note-spacer{height:24px}
+.v-total{border-top:1px solid #ccc;font-size:16px}
+.foot-supplier{margin-top:60px;break-inside:avoid}
+.foot-title{font-size:20px;font-weight:700;margin-bottom:10px}
+{{end}}

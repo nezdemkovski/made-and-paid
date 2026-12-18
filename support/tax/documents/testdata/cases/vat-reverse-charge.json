@@ -1,0 +1,81 @@
+{
+  "title": "Domestic reverse charge (přenesená daňová povinnost)",
+  "accepted": "reverseChargeRate",
+  "request": {
+    "invoice": {
+      "$schema": "https://gobl.org/draft-0/bill/invoice",
+      "$regime": "CZ",
+      "$tags": [
+        "reverse-charge"
+      ],
+      "type": "standard",
+      "issue_date": "2024-10-07",
+      "currency": "CZK",
+      "tax": {
+        "rounding": "currency"
+      },
+      "supplier": {
+        "name": "Parita plátce s.r.o.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "87654326"
+        },
+        "identities": [
+          {
+            "type": "ICO",
+            "code": "87654326"
+          }
+        ],
+        "addresses": [
+          {
+            "num": "1",
+            "street": "U Testa",
+            "locality": "Praha",
+            "code": "13200",
+            "country": "CZ"
+          }
+        ]
+      },
+      "customer": {
+        "name": "Asseco Central Europe, a.s.",
+        "tax_id": {
+          "country": "CZ",
+          "code": "24680133"
+        }
+      },
+      "lines": [
+        {
+          "i": 0,
+          "quantity": "1",
+          "item": {
+            "name": "Stavební práce",
+            "price": "1000"
+          },
+          "taxes": [
+            {
+              "cat": "VAT",
+              "key": "reverse-charge"
+            }
+          ]
+        }
+      ],
+      "totals": null
+    },
+    "round_total": false,
+    "unit_names": [
+      ""
+    ],
+    "exchange_rate": "1",
+    "validate": false
+  },
+  "expected": {
+    "payable": "1000",
+    "vat": [
+      {
+        "percent": 0,
+        "base": "1000",
+        "amount": "0"
+      }
+    ]
+  }
+}

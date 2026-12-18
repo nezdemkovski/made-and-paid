@@ -1,0 +1,24 @@
+{{- if .Values.rustfs.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "made-and-paid.rustfsName" . }}
+  labels:
+    {{- include "made-and-paid.labels" . | nindent 4 }}
+    app.kubernetes.io/component: storage
+spec:
+  type: ClusterIP
+  ports:
+    - port: 9000
+      targetPort: s3
+      protocol: TCP
+      name: s3
+    {{- if .Values.rustfs.console }}
+    - port: 9001
+      targetPort: console
+      protocol: TCP
+      name: console
+    {{- end }}
+  selector:
+    {{- include "made-and-paid.rustfsSelectorLabels" . | nindent 4 }}
+{{- end }}

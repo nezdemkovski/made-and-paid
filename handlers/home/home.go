@@ -1,0 +1,118 @@
+package home
+
+import (
+	"encoding/json"
+	"strings"
+
+	"go.laravel.com/config"
+	"go.laravel.com/head"
+	"go.laravel.com/head/jsonld"
+	"go.laravel.com/inertia"
+	"go.laravel.com/web"
+
+	"app/actions"
+	"app/identity"
+	"app/models"
+	"app/resources"
+)
+
+const (
+	englishPath = "/"
+	czechPath   = "/cs"
+)
+
+type feature struct{ Label, Text string }
+type topic struct{ Title, Text string }
+
+type content struct {
+	SocialTagline, Login, Register, Questions string
+	Assistant                                 struct{ Title, Text, Access, Approval, Optional string }
+	Features                                  struct {
+		Title, Estimates, Contacts, Inventory, Exports, Companies, Dashboard, Currency string
+		Invoices, Reports, Bank, Reminders, Inbox, Recurring                           feature
+	}
+	Countries struct {
+		Title, Text, CZ    string
+		Tax, Business, EET topic
+	}
+	Hosting     struct{ Title, Text, Link string }
+	FAQ         map[string]struct{ Question, Answer string }
+	Title       string
+	Description string
+	Hero        struct{ First, Second, Intro string }
+}
+
+type Page struct {
+	Name     string                   `json:"-"`
+	Path     string                   `json:"-"`
+	Language models.InterfaceLanguage `json:"language"`
+	EN       string                   `json:"en"`
+	CS       string                   `json:"cs"`
+	Content  content                  `json:"-"`
+}
+
+var catalog = []Page{
+	landing("home", englishPath, models.InterfaceEnglish),
+	landing("home.cs", czechPath, models.InterfaceCzech),
+}
+
+func Pages() []Page { return catalog }
+
+func landing(name, path string, lang models.InterfaceLanguage) Page {
+	data, err := resources.Landing.ReadFile("js/i18n/locales/" + string(lang) + "/home.json")
+	if err != nil {
+		panic(err)
+	}
+	page := Page{Name: name, Path: path, Language: lang, EN: englishPath, CS: czechPath}
+	if err := json.Unmarshal(data, &page.Content); err != nil {
+		panic(err)
+	}
+	return page
+}
+
+func (p Page) Show(r *web.Request) *web.Response {
+	open, err := actions.CanSignUp(r, identity.SignUp{})
+	if err != nil {
+		return web.Fail(err)
+	}
+	base := strings.TrimRight(config.From(r).App.URL, "/")
+	locale, alternate := "en_GB", "cs_CZ"
+	if p.Language == models.InterfaceCzech {
+		locale, alternate = alternate, locale
+	}
+	meta := head.Head{
+		Title:       p.Content.Title,
+		Description: p.Content.Description,
+		Canonical:   head.CanonicalURL(base + p.Path),
+		Type:        "website",
+		SiteName:    "Made & Paid",
+		Meta:        map[string]string{"og:locale": locale, "og:locale:alternate": alternate, "og:url": base + p.Path},
+		TwitterCard: "summary_large_image",
+		Images:      []head.Image{{URL: base + "/social/" + string(p.Language) + ".png", Alt: "Made & Paid — " + p.Content.SocialTagline, Width: 1200, Height: 630}},
+		Links: []head.Link{
+			{Rel: "alternate", Href: base + p.EN, Hreflang: "en"},
+			{Rel: "alternate", Href: base + p.CS, Hreflang: "cs"},
+			{Rel: "alternate", Href: base + p.EN, Hreflang: "x-default"},
+		},
+	}
+
+	publisher := map[string]string{"@id": base + "/#organization"}
+	meta.Schemas = []head.Schema{jsonld.Thing{
+		"@type":               "SoftwareApplication",
+		"name":                "Made & Paid",
+		"applicationCategory": "BusinessApplication",
+		"operatingSystem":     "Web",
+		"url":                 base + p.Path,
+		"description":         p.Content.Description,
+		"inLanguage":          string(p.Language),
+		"publisher":           publisher,
+	}, jsonld.Thing{
+		"@type": "WebSite", "@id": base + "/#website", "name": "Made & Paid", "url": base + "/", "inLanguage": []string{"en", "cs"}, "publisher": publisher,
+	}, jsonld.Thing{
+		"@type": "Organization", "@id": publisher["@id"], "name": "Made & Paid", "url": base + "/", "logo": base + "/favicon.svg", "sameAs": []string{"https://github.com/nezdemkovski/made-and-paid"},
+	}}
+	inertia.ViewData(r, "canSignUp", open)
+	head.Merge(r, meta)
+	inertia.ViewData(r, "landing", p)
+	return inertia.Render("Home", inertia.Props{"canSignUp": open, "seo": p})
+}

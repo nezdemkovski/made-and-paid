@@ -1,0 +1,32 @@
+{
+  "title": "Online invoice",
+  "copyLink": "Copy link",
+  "linkCopied": "Link copied",
+  "invoiceFrame": "Invoice",
+  "pdfPrint": "PDF for printing",
+  "download": "Download",
+  "bank": {
+    "title": "Bank transfer",
+    "account": "Account number",
+    "iban": "IBAN",
+    "reference": "Payment reference",
+    "vs": "Variable symbol",
+    "amount": "Amount ({{currency}})",
+    "methods": "Payment methods",
+    "code": "Bank code"
+  },
+  "others": "Other invoices",
+  "proforma": "Proforma invoice",
+  "invoice": "Invoice",
+  "attachments": "Attachments",
+  "portal": "Client portal – all invoices",
+  "paidBanner": "Paid in full",
+  "qr": {
+    "title": "QR payment",
+    "text": "Scan the QR code in your banking app to fill in the payment details."
+  },
+  "downloadFormats": "Download:",
+  "share": "Share page…",
+  "copyValue": "Copy {{label}}",
+  "copied": "Copied"
+}

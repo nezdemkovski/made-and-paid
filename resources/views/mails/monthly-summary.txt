@@ -1,0 +1,21 @@
+{{if .Locale.IsCzech}}Dobrý den,
+
+tady je váš přehled za {{.Period}}.
+{{range .Accounts}}
+{{.Name}}
+- Vystaveno: {{.Income}}
+- Náklady: {{.Expenses}}
+- Výsledek: {{.Result}}
+{{end}}
+Statistiky: {{route "reports.index"}}
+Nastavení měsíčního přehledu: {{route "user.show"}}#user-personal{{else}}Hello,
+
+Here’s your summary for {{.Period}}.
+{{range .Accounts}}
+{{.Name}}
+- Invoiced: {{.Income}}
+- Expenses: {{.Expenses}}
+- Result: {{.Result}}
+{{end}}
+View reports at {{route "reports.index"}}
+Manage monthly summaries at {{route "user.show"}}#user-personal{{end}}

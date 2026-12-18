@@ -1,0 +1,147 @@
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Verify release package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.chart.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Verify release version
+        id: chart
+        run: |
+          version=$(yq '.version' charts/made-and-paid/Chart.yaml)
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          test "$GITHUB_REF_NAME" = "v$version"
+          test "$(git rev-parse HEAD)" = "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          test "$version" = "$(yq '.appVersion' charts/made-and-paid/Chart.yaml)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
+        with:
+          version: v4.3.3
+      - name: Package and render the release chart
+        env:
+          VERSION: ${{ steps.chart.outputs.version }}
+        run: |
+          helm package charts/made-and-paid --destination .helm-packages
+          helm template release ".helm-packages/made-and-paid-$VERSION.tgz" \
+            --set appUrl=https://made-and-paid.example.com \
+            --set config.mailFromAddress=hello@example.com > /dev/null
+
+  checks:
+    needs: package
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: [package, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: packages
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
+        with:
+          version: v4.3.3
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Confirm the release is still at the tip of main
+        run: test "$(git rev-parse HEAD)" = "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        id: metadata
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=sha,format=long
+            type=raw,value=${{ needs.package.outputs.version }}
+      # One image for the server, the queue worker, the scheduler and the migration Job
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        id: image
+        with:
+          context: .
+          build-args: |
+            VITE_SOURCE_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
+            VITE_SOURCE_REVISION=${{ github.sha }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
+      - name: Publish OCI chart
+        env:
+          CHART_VERSION: ${{ needs.package.outputs.version }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export HELM_REGISTRY_CONFIG="$RUNNER_TEMP/helm-registry.json"
+          trap 'rm -f "$HELM_REGISTRY_CONFIG"' EXIT
+          helm package charts/made-and-paid --destination .helm-packages
+          printf '%s' "$GHCR_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm push ".helm-packages/made-and-paid-${CHART_VERSION}.tgz" "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER}/charts"
+      - name: Update latest after both packages are published
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          docker buildx imagetools create --prefer-index=false --tag "$IMAGE:latest" "$IMAGE@$IMAGE_DIGEST"
+          echo "Image digest: \`${IMAGE_DIGEST}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Publish GitHub Release
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Generate notes since the previous stable tag
+        if: github.ref_name != 'v1.0.0'
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4
+        with:
+          version: v2.14.2
+          args: --current
+        env:
+          OUTPUT: release-notes.md
+      - name: Publish release notes without replacing manual edits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "$GITHUB_REF_NAME" <<< "$existing"; then
+            echo "Keeping the existing release for $GITHUB_REF_NAME."
+            exit 0
+          fi
+          notes=release-notes.md
+          if [[ "$GITHUB_REF_NAME" == v1.0.0 ]]; then
+            notes=.github/releases/v1.0.0.md
+          fi
+          test -f "$notes"
+          if ! grep -q '[^[:space:]]' "$notes"; then
+            previous=$(git tag --merged HEAD --sort=-version:refname | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' | sed -n '2p')
+            test -n "$previous"
+            echo "[All changes]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$previous...$GITHUB_REF_NAME)" > "$notes"
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Made & Paid $GITHUB_REF_NAME" --notes-file "$notes"

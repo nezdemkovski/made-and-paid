@@ -1,0 +1,41 @@
+{{- $process := dict "root" . "process" "worker" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "made-and-paid.processName" $process }}
+  labels:
+    {{- include "made-and-paid.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app
+    made-and-paid/process: worker
+spec:
+  replicas: {{ .Values.worker.replicaCount }}
+  {{- if include "made-and-paid.localFiles" . }}
+  strategy:
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "made-and-paid.processSelectorLabels" $process | nindent 6 }}
+  template:
+    metadata:
+      {{- include "made-and-paid.processPodMetadata" $process | nindent 6 }}
+    spec:
+      {{- include "made-and-paid.appPodSettings" $process | trim | nindent 6 }}
+      # SIGTERM stops claiming jobs and waits for the running ones
+      terminationGracePeriodSeconds: {{ .Values.worker.terminationGracePeriodSeconds }}
+      containers:
+        - name: worker
+          image: {{ include "made-and-paid.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - queue:work
+            - {{ printf "--concurrency=%v" .Values.worker.concurrency | quote }}
+          {{- include "made-and-paid.appEnv" . | nindent 10 }}
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            {{- include "made-and-paid.appVolumeMounts" . | nindent 12 }}
+      volumes:
+        {{- include "made-and-paid.appVolumes" . | nindent 8 }}

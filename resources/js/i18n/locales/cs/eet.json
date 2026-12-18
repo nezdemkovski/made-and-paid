@@ -1,0 +1,81 @@
+{
+  "title": "Elektronická evidence tržeb (EET)",
+  "overview": {
+    "settings": "Nastavení",
+    "notSet": "EET zatím není nastavená.",
+    "setUp": "Nastavit EET",
+    "edit": "Upravit nastavení",
+    "disable": "Vypnout EET",
+    "disableTitle": "Vypnout EET?",
+    "disableText": "Vypnutím EET smažete nastavení i certifikát. Při vypnuté EET se neodeslané tržby automaticky smažou po měsíci od poslední změny.",
+    "eic": "EIČ poplatníka",
+    "unit": "Označení evidenční jednotky",
+    "register": "Označení pokladního zařízení",
+    "invoiceDefault": "Zapínat u nových faktur",
+    "environment": "Prostředí",
+    "certificate": "Certifikát",
+    "certificateValid": "{{subject}}, platný do {{date}}",
+    "renewalFailed": "Certifikát se nepodařilo obnovit: {{reason}}",
+    "yes": "Ano",
+    "no": "Ne",
+    "sales": "Tržby v EET",
+    "noSales": "Zatím žádné tržby.",
+    "allSales": "Zobrazit všechny tržby",
+    "prepare": "Připravte si certifikát EET (.p12 nebo .pfx), heslo k němu a číslo evidenční jednotky. Připojení ověříme zkušební zprávou."
+  },
+  "environment": {
+    "playground": "Testovací prostředí (Playground)",
+    "production": "Ostré prostředí"
+  },
+  "form": {
+    "title": "Nastavení EET",
+    "intro": "Připojení k EET ověříme zkušební zprávou. Žádná tržba se při tom nezaeviduje.",
+    "certificate": "Certifikát",
+    "certificateHint": "Nahrajte soubor .p12 nebo .pfx. Před vypršením platnosti se pokusíme certifikát obnovit. U testovacích certifikátů obnova neprobíhá.",
+    "certificateKept": "Aktuální certifikát: {{subject}}. Další soubor nahrajte jen při výměně certifikátu.",
+    "password": "Heslo k certifikátu",
+    "passwordHint": "Heslo se zobrazí při stažení certifikátu v Daňové informační schránce.",
+    "eic": "EIČ poplatníka",
+    "eicHint": "Zadejte DIČ. Pokud ho nemáte, zadejte CZ a za něj rodné číslo.",
+    "unit": "Označení evidenční jednotky",
+    "unitHint": "Číslo přidělené v Daňové informační schránce.",
+    "register": "Označení pokladního zařízení",
+    "registerPlaceholder": "Např. Kasa1",
+    "registerHint": "Nejvýše 20 znaků bez diakritiky.",
+    "invoiceDefault": "Zapínat u nových faktur",
+    "invoiceDefaultHint": "Platí i pro nové šablony a pravidelné faktury. U stávajících zapněte EET jednotlivě.",
+    "playground": "Testovací prostředí",
+    "playgroundHint": "V testovacím prostředí EET (Playground) se tržby neevidují. Pro ostrý provoz testovací režim vypněte.",
+    "submit": "Uložit nastavení"
+  },
+  "status": {
+    "pending": "Čeká na zaevidování v EET",
+    "recorded": "Zaevidováno v EET",
+    "recorded_with_warning": "Zaevidováno s varováním",
+    "waiting_for_certificate": "Čeká se na obnovení certifikátu EET",
+    "rejected": "Nezaevidováno",
+    "cancelled": "Stornováno v EET"
+  },
+  "kind": {
+    "sale": "Tržba",
+    "storno": "Storno"
+  },
+  "sales": {
+    "title": "Tržby v EET",
+    "number": "Doklad",
+    "client": "Odběratel",
+    "soldAt": "Čas tržby",
+    "total": "Částka",
+    "status": "Stav",
+    "pok": "POK"
+  },
+  "invoice": {
+    "switch": "Evidovat v EET",
+    "pok": "POK",
+    "showPok": "Zobrazit POK"
+  },
+  "dashboard": {
+    "certificate": "Certifikát EET vyprší {{date}}. Automatická obnova se nezdařila. Nahrajte nový certifikát v nastavení EET.",
+    "open": "Otevřít nastavení EET"
+  }
+}

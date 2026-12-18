@@ -1,0 +1,57 @@
+:root {
+  --accent:{{.Color}};
+  --ink:#191a1d;
+  --muted:#51545b;
+  --rule:color-mix(in srgb,var(--ink) 18%,white);
+  --wash:color-mix(in srgb,var(--accent) 10%,white);
+  --deep:color-mix(in srgb,var(--accent) 48%,#101118);
+  --edge:52px;
+}
+body{color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.paper{padding:0 var(--edge) 42px;font-size:13px}
+h1{line-height:1;letter-spacing:-.055em}
+.logo{max-width:160px;max-height:58px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
+.pair>div,.identity,.terms,.lines tr,.vat tr,.signature,.footer,.total{break-inside:avoid}
+.label,.lines th,.qr-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.085em;color:var(--muted)}
+.label{margin-bottom:7px}
+.party-name{font-size:17px;font-weight:700;line-height:1.25;letter-spacing:-.02em}
+address{margin:4px 0 8px}
+.gray,address,.kv .k,.vat th{color:var(--muted)}
+.kv{font-size:12px;gap:14px;padding-block:1px}
+.kv .k{flex:0 1 auto;max-width:55%}
+.parties .kv{justify-content:flex-start;gap:8px}
+.parties .kv .k{min-width:50px}
+.parties .kv .v{text-align:left}
+.kv .v{min-width:0}
+.terms .v{font-weight:700}
+.note{margin:18px 0 0;font-style:normal;break-after:avoid}
+.lines{margin:18px 0 0}
+.lines th{padding:9px 0}
+.lines th.desc:before{content:attr(aria-label)}
+.lines td{padding:11px 0;border-color:var(--rule)}
+.lines td:last-child{font-weight:700}
+.lines td.nowrap{font-size:12px}
+.lines :is(td,th).num:not(:first-child){padding-left:15px}
+.lines .num{font-variant-numeric:tabular-nums}
+.lines .desc{min-width:76px}
+.lines td:nth-child(2):not(.num){white-space:normal;min-width:36px;max-width:72px;padding-left:5px}
+.lines.lines--condensed td{padding-block:3px}
+.bottom{padding-top:24px;gap:26px}
+.qr-col:empty{display:none}
+.sum-col{flex:1;width:auto;max-width:74%;min-width:0;margin-left:auto}
+.sum-col.dual-currency{max-width:none;width:100%}
+.vat th{font-size:10px}
+.vat td,.vat th{padding:4px 0 4px 8px}
+.vat td:first-child,.vat th:first-child{padding-left:0}
+.vat td{border-bottom:1px solid var(--rule)}
+.total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-color:var(--ink);font-size:14px;padding:12px 0;margin:2px 0}
+.total strong{font-size:28px;line-height:1.18;letter-spacing:-.02em;color:var(--ink)}
+.local-total{margin:8px 0}
+.qr{border:none;padding:0;width:104px;height:104px}
+.qr-col{text-align:center}
+.qr-title{padding:11px 0 0}
+.footer{break-before:avoid;margin-top:24px;padding-top:12px;border-top:1px solid var(--rule)}
+@page invoice{size:A4;margin:13mm 0}
+@page invoice:first{margin-top:0}
+@media print{body .paper{page:invoice;padding:0 var(--edge)}.lines thead{display:table-header-group}}

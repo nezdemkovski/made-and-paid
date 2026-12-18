@@ -1,0 +1,5 @@
+/.stack
+/test-results
+/playwright-report
+/playwright/.auth
+/results.json

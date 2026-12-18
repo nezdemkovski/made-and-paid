@@ -1,0 +1,209 @@
+{
+  "settings": {
+    "title": "Sending preferences",
+    "sending": "Sending",
+    "senderName": "Sender",
+    "replyTo": "Reply-to email",
+    "replyToHint": "Replies from clients go to this address.",
+    "transportNotice": "Recipients won’t get these messages. The server only {{mode}}.",
+    "transportMode": {
+      "log": "prints them to the log",
+      "memory": "keeps them in memory (tests)",
+      "smtp": "sends them over SMTP",
+      "array": "keeps them in memory (tests)"
+    },
+    "attachments": "Email attachments",
+    "invoicePdf": "Invoice attachments",
+    "estimatePdf": "Estimate attachments",
+    "attachmentsHint": "Clients receive a PDF of the invoice or estimate along with any files you added.",
+    "pdfMode": {
+      "disabled": "Off",
+      "attach": "Attach",
+      "dont_attach": "Don't attach"
+    },
+    "templates": "Email templates",
+    "senderPlaceholder": "E.g. Alex Green or Linden Studio",
+    "senderPreview": "Recipients will see {{sender}}",
+    "pdfModeText": {
+      "disabled": "No attachments are added automatically, even if a contact has them enabled.",
+      "attach": "Include attachments by default. You can turn them off for individual contacts.",
+      "dont_attach": "Include attachments only when enabled in the contact’s settings."
+    }
+  },
+  "kind": {
+    "invoice": "Invoice",
+    "proforma": "Proforma",
+    "due_date_reminder": "Due date reminder",
+    "reminder": "Overdue reminder",
+    "invoice_from_proforma": "Invoice after advance payment",
+    "thank_you": "Thank you",
+    "tax_document": "Tax document for a payment",
+    "estimate": "Estimate"
+  },
+  "template": {
+    "title": "Email text: {{kind}}",
+    "subject": "Subject",
+    "body": "Message",
+    "preview": "Email preview",
+    "reset": "Load the default text",
+    "placeholders": "You can use variables",
+    "placeholder": {
+      "no": "document number",
+      "link": "link to the online document",
+      "payment_reference": "variable symbol",
+      "price": "total amount",
+      "due": "due date",
+      "overdue": "days overdue",
+      "bank": "account number",
+      "note": "note",
+      "expiration": "estimate expiry date"
+    },
+    "custom": "Custom text",
+    "default": "Default text"
+  },
+  "send": {
+    "title": {
+      "invoice": "Send invoice {{number}}",
+      "proforma": "Send proforma invoice {{number}}",
+      "due_date_reminder": "Send a due date reminder for invoice {{number}}",
+      "reminder": "Send a reminder for invoice {{number}}",
+      "invoice_from_proforma": "Send final invoice {{number}}",
+      "thank_you": "Thank the client for paying invoice {{number}}",
+      "tax_document": "Send tax document {{number}}",
+      "estimate": "Send estimate {{number}}"
+    },
+    "client": "Client",
+    "price": "Price",
+    "markOnly": "Only mark as sent",
+    "subject": "Subject",
+    "to": "Recipient email",
+    "cc": "Cc",
+    "ccHint": "Enter up to three addresses, separated by commas or semicolons.",
+    "body": "Message",
+    "attachPdf": "Attach PDF",
+    "linkMissing": "Add #link# to include the document link, or send the message without it.",
+    "submit": {
+      "invoice": "Send email",
+      "proforma": "Send email",
+      "due_date_reminder": "Send reminder",
+      "reminder": "Send reminder",
+      "invoice_from_proforma": "Send email",
+      "thank_you": "Send thanks",
+      "tax_document": "Send email",
+      "estimate": "Send email"
+    },
+    "normalEmail": "Send the invoice without a reminder"
+  },
+  "automation": {
+    "windowToggle": "Set a time window for sending emails",
+    "windowHint": "Messages queued outside these hours go out when sending resumes.",
+    "since": "Start sending",
+    "until": "Stop sending",
+    "title": "Email automation",
+    "mode": {
+      "disabled": "Off",
+      "send": "Send",
+      "dont_send": "Don't send"
+    },
+    "dueDate": "Due date reminders",
+    "dueDateDays": "Days before due date",
+    "dueDateHint": "Only invoices marked “Sent” qualify for a reminder.",
+    "overdue": "Overdue reminders",
+    "overdueDays": "Days after due date",
+    "repeated": "Repeat reminders",
+    "repeatedHint": "We send up to three reminders a week apart until the invoice is paid. If it’s still unpaid a week after the third reminder, we’ll let you know.",
+    "proforma": "Invoice after advance payment",
+    "thankYou": "Thank clients for paying",
+    "trigger": {
+      "proforma": {
+        "automatic": "Automatically once the client pays the full advance",
+        "manual": "Manually when you mark the proforma as paid"
+      },
+      "thankYou": {
+        "automatic": "Automatically once the client pays the invoice",
+        "manual": "Manually when you mark the invoice as paid"
+      }
+    },
+    "range": "Sending hours",
+    "modeText": {
+      "dueDate": {
+        "disabled": "You can still send due date reminders manually.",
+        "send": "Send due date reminders by default. You can turn them off for individual contacts.",
+        "dont_send": "Send due date reminders only when enabled in the contact’s settings."
+      },
+      "overdue": {
+        "disabled": "You can still send overdue reminders manually.",
+        "send": "Send overdue reminders by default. You can turn them off for individual contacts.",
+        "dont_send": "Send overdue reminders only when enabled in the contact’s settings."
+      }
+    },
+    "dueDateWarning_zero": "If you enable reminders, they’ll go out on the due date.",
+    "dueDateWarning_one": "When enabled, reminders also apply to sent invoices due within {{count}} day.",
+    "dueDateWarning_other": "When enabled, reminders also apply to sent invoices due within {{count}} days.",
+    "proformaHint": "Applies only if the advance covers the full price and the final invoice is issued as soon as the client pays."
+  },
+  "scheduled": {
+    "title": "Scheduled emails",
+    "empty": "No emails scheduled",
+    "sendAt": "Goes out {{at}}",
+    "to": "To {{to}}",
+    "sendNow": "Send now",
+    "cancel": "Cancel",
+    "automatic": "automatic",
+    "emptyNow": "By default, invoices and reminders go out <strong>immediately</strong>.",
+    "emptyWindow": "Choose your <strong>sending hours</strong> in <settings>Sending preferences</settings>. Messages waiting for those hours will appear here."
+  },
+  "overview": {
+    "sender": "Sender",
+    "replyTo": "Replies to",
+    "invoicePdf": "Invoice PDF",
+    "estimatePdf": "Estimate PDF",
+    "window": "Email sending hours",
+    "notSet": "Not set",
+    "link": {
+      "invoice": "Link to the online invoice",
+      "estimate": "Link to the online estimate"
+    },
+    "attached": {
+      "invoice": "Link to the online invoice with a PDF attached ({{mode}})",
+      "estimate": "Link to the online estimate with a PDF attached ({{mode}})"
+    },
+    "manual": "Sent manually · {{kinds}}",
+    "edit": "Edit",
+    "transport": "Who sends the emails",
+    "instance": "Made & Paid sends email through its default mail server.",
+    "instanceAlternative": "Want to send emails from your own address? Connect your mail server using <smtp>SMTP</smtp>.",
+    "ownSmtp": "Your mail server ({{host}}) sends messages from your address.",
+    "documents": "Documents",
+    "followUp": "Reminders and payments",
+    "versions": "Custom versions",
+    "messages": "Messages"
+  },
+  "smtp": {
+    "title": "Custom SMTP server",
+    "intro": "Your mail server delivers messages from your address. If it rejects your login details, Made & Paid turns off custom SMTP and switches to the default mail server.",
+    "from": "Email address",
+    "prefill": "Prefill",
+    "host": "Server address",
+    "port": "Port",
+    "secure": "Encrypted connection (SSL/TLS)",
+    "secureHint": "Usually on for port 465 and off for port 587. When off, the connection still uses STARTTLS if the server offers it.",
+    "domain": "Domain",
+    "domainHint": "Optional name the app uses to identify itself to the mail server (HELO).",
+    "login": "Sign-in",
+    "user": "User name",
+    "userHint": "Usually your email address.",
+    "password": "Email password",
+    "passwordHint": "If your email uses two-step verification, use an app password.",
+    "passwordSet": "Leave this field blank to keep your saved password.",
+    "senderTitle": "Sender",
+    "senderName": "Sender name",
+    "submit": "Set up sending",
+    "disable": "Turn off",
+    "disableTitle": "Turn off sending through your own SMTP?",
+    "disableText": "The default mail server will send your messages. You’ll keep your current SMTP settings."
+  },
+  "connection": "Server connection",
+  "templateLanguage": "Template language",
+  "insertHint": "Click a field to insert it at the cursor in the subject or message."
+}

@@ -1,0 +1,17 @@
+{{if .Locale.IsCzech}}Dobré ráno,
+
+tady je souhrn upozornění z účtu {{.Account}} za {{.Day}}.
+{{range .Sections}}
+{{.Title}} ({{len .Lines}})
+{{range .Lines}}- {{.}}
+{{end}}{{end}}
+Všechna upozornění: {{route "todos.index"}}
+Nastavení upozornění: {{route "notification-settings.show"}}{{else}}Good morning,
+
+Here are your notifications for {{.Account}} on {{.Day}}.
+{{range .Sections}}
+{{.Title}} ({{len .Lines}})
+{{range .Lines}}- {{.}}
+{{end}}{{end}}
+View all notifications at {{route "todos.index"}}
+Manage notifications at {{route "notification-settings.show"}}{{end}}

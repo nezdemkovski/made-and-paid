@@ -1,0 +1,19 @@
+{{- if .Values.reverb.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "made-and-paid.processName" (dict "root" . "process" "reverb") }}
+  labels:
+    {{- include "made-and-paid.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app
+    made-and-paid/process: reverb
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.reverb.port }}
+      targetPort: reverb
+      protocol: TCP
+      name: reverb
+  selector:
+    {{- include "made-and-paid.processSelectorLabels" (dict "root" . "process" "reverb") | nindent 4 }}
+{{- end }}

@@ -1,0 +1,202 @@
+package feature_test
+
+import (
+	"net/http"
+	"strings"
+	"testing"
+
+	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/webtest"
+
+	"app/models"
+	"app/support/smtp/smtptest"
+)
+
+func emailSettingsForm(overrides map[string]any) map[string]any {
+	form := map[string]any{
+		"invoice_pdf_attachments": "disabled", "estimate_pdf_attachments": "disabled", "scheduled_emails_enabled": false,
+		"send_emails_since": "06:00", "send_emails_until": "22:00", "due_date_reminders": "disabled", "due_date_reminder_days": 3,
+		"overdue_reminders": "disabled", "overdue_reminder_days": 3, "repeated_reminders": false,
+		"invoice_from_proforma_email": "manual", "thank_you_email": "manual",
+	}
+	for k, v := range overrides {
+		form[k] = v
+	}
+	return form
+}
+
+func saveEmailSettings(t *testing.T, client *laraveltest.Client, overrides map[string]any) *webtest.Response {
+	t.Helper()
+	return submit(t, client, http.MethodPut, "/settings/emails", emailSettingsForm(overrides)).
+		AssertRedirect("/settings/emails").AssertInertia("EmailSettings/Show").AssertFlash("toast.code", "EMAIL_SETTINGS_SAVED")
+}
+
+func emailSettingsPage(client *laraveltest.Client) *webtest.Response {
+	return client.Get("/settings/emails").AssertOK().AssertInertia("EmailSettings/Show")
+}
+
+func smtpForm(stub *smtptest.Server, overrides map[string]any) map[string]any {
+	form := map[string]any{
+		"smtp_host": stub.Host, "smtp_port": stub.Port, "smtp_secure": false, "smtp_from": "faktury@seznam.cz",
+		"smtp_user": "faktury@seznam.cz", "smtp_password": "tajne-heslo", "sender_name": "Faktury",
+	}
+	for k, v := range overrides {
+		form[k] = v
+	}
+	return form
+}
+
+func TestANewAccountSendsThroughTheInstanceAndSendsRemindersByHand(t *testing.T) {
+	client, account := ownerClient(t)
+
+	emailSettingsPage(client).
+		AssertProp("settings.sender", account.Name+" <hello@example.com>").
+		AssertProp("settings.own_smtp", false).AssertProp("settings.mailer", "log").
+		AssertProp("settings.invoice_pdf_attachments", "disabled").AssertProp("settings.send_emails_since", "06:00").
+		AssertProp("settings.manual_kinds", []any{"due_date_reminder", "reminder", "invoice_from_proforma", "thank_you"}).
+		AssertProp("templates.5.kind", "thank_you").AssertProp("templates.5.custom_languages", []any{})
+	client.Get("/settings/emails/edit").AssertOK().AssertInertia("EmailSettings/Edit").
+		AssertProp("sendingTimes.16", "08:00").AssertProp("automationModes", []any{"disabled", "send", "dont_send"})
+}
+
+func TestTheSenderAttachmentsAndAutomationAreSaved(t *testing.T) {
+	client, _ := ownerClient(t)
+	confirmPassword(t, client)
+	submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"email": "ucetni@mojefirma.cz"})).AssertRedirect("/settings/company")
+
+	saveEmailSettings(t, client, map[string]any{
+		"sender_name": "Jan Novák", "invoice_pdf_attachments": "attach", "thank_you_email": "automatic",
+		"scheduled_emails_enabled": true, "send_emails_since": "08:00",
+	}).
+		AssertProp("settings.sender", "Jan Novák <hello@example.com>").AssertProp("settings.reply_to_address", "ucetni@mojefirma.cz").
+		AssertProp("settings.invoice_pdf_attachments", "attach").AssertProp("settings.send_emails_since", "08:00").
+		AssertProp("settings.scheduled_emails_enabled", true).
+		AssertProp("settings.manual_kinds", []any{"due_date_reminder", "reminder", "invoice_from_proforma"})
+}
+
+func TestInvalidEmailSettingsAreRefused(t *testing.T) {
+	client, _ := ownerClient(t)
+
+	submit(t, client.From("/settings/emails/edit"), http.MethodPut, "/settings/emails", emailSettingsForm(map[string]any{
+		"send_emails_since": "08:15", "reply_to": "neplatny-email", "due_date_reminders": "always", "overdue_reminder_days": 61,
+	})).AssertRedirectBackWithErrors("send_emails_since", "reply_to", "due_date_reminders", "overdue_reminder_days")
+	emailSettingsPage(client).AssertProp("settings.send_emails_since", "06:00")
+}
+
+func TestAnEmailTemplateIsSavedPerLanguageAndResetToTheDefault(t *testing.T) {
+	client, _ := ownerClient(t)
+	page := func(language string) *webtest.Response {
+		return client.Get("/settings/email-templates/thank_you/edit?language=" + language).AssertOK().AssertInertia("EmailTemplates/Edit")
+	}
+
+	page("en").AssertProp("template.subject", "[Paid] Invoice No. #no#").AssertProp("template.custom", false).
+		AssertProp("template.default_subject", "[Paid] Invoice No. #no#")
+	submit(t, client, http.MethodPut, "/settings/email-templates/thank_you", map[string]any{"language": "en", "subject": "Thanks for invoice #no#", "body": "Thanks!"}).
+		AssertRedirect("/settings/email-templates/thank_you/edit?language=en").AssertFlash("toast.code", "EMAIL_TEMPLATE_SAVED").
+		AssertProp("template.subject", "Thanks for invoice #no#").AssertProp("template.custom", true).
+		AssertProp("template.default_subject", "[Paid] Invoice No. #no#")
+	page("cz").AssertProp("template.subject", "[Zaplacena] Faktura č. #no#").AssertProp("template.custom", false)
+	client.Get("/settings/email-templates/thank_you/edit").AssertOK().AssertProp("template.language", "cz")
+	emailSettingsPage(client).AssertProp("templates.5.custom_languages", []any{"en"})
+
+	submit(t, client, http.MethodDelete, "/settings/email-templates/thank_you?language=en", nil).
+		AssertRedirect("/settings/email-templates/thank_you/edit?language=en").AssertFlash("toast.code", "EMAIL_TEMPLATE_RESET").
+		AssertProp("template.subject", "[Paid] Invoice No. #no#").AssertProp("template.custom", false)
+	client.AssertDatabaseCount("email_templates", 0)
+}
+
+func TestAnEmailTemplateNeedsAKnownKindASubjectAndABody(t *testing.T) {
+	client, _ := ownerClient(t)
+
+	assertErrorPage(client.Get("/settings/email-templates/newsletter/edit"), http.StatusNotFound)
+	client.Get("/settings/email-templates/invoice/edit?language=pl").AssertOK().AssertProp("template.language", "cz")
+	submit(t, client.From("/settings/email-templates/invoice/edit"), http.MethodPut, "/settings/email-templates/invoice",
+		map[string]any{"language": "cz", "subject": "", "body": ""}).AssertRedirectBackWithErrors("subject", "body")
+}
+
+func TestTheSmtpPresetIsLookedUpByTheAddress(t *testing.T) {
+	client, _ := ownerClient(t)
+	confirmPassword(t, client)
+
+	client.Get("/settings/smtp/edit?email=Faktury@Seznam.cz").AssertOK().AssertInertia("SmtpSettings/Edit").AssertPropMissing("smtpPreset").
+		ReloadOnly("smtpPreset").
+		AssertProp("smtpPreset", map[string]any{"smtp_host": "smtp.seznam.cz", "smtp_port": float64(465), "smtp_secure": true, "smtp_user": "faktury@seznam.cz"})
+}
+
+func TestOwnSmtpIsVerifiedAndItsPasswordKeptSecret(t *testing.T) {
+	client, _ := ownerClient(t)
+	confirmPassword(t, client)
+	stub := smtptest.Start(t, "tajne-heslo")
+
+	res := submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).
+		AssertRedirect("/settings/emails").AssertFlash("toast.code", "SMTP_ENABLED").
+		AssertProp("settings.own_smtp", true).AssertPropMissing("settings.smtp_password_set").
+		AssertProp("settings.smtp_host", "127.0.0.1").AssertProp("settings.sender", "Faktury <faktury@seznam.cz>")
+	edit := client.Get("/settings/smtp/edit").AssertOK().AssertProp("settings.smtp_password_set", true)
+	for _, body := range []string{res.Body, edit.Body} {
+		if strings.Contains(body, "tajne-heslo") {
+			t.Error("a page shows the SMTP password")
+		}
+	}
+	client.AssertDatabaseMissing("email_settings", db.Values{"smtp_password": "tajne-heslo"})
+
+	submit(t, client.From("/settings/smtp/edit"), http.MethodPut, "/settings/smtp", smtpForm(stub, map[string]any{"smtp_password": "spatne", "sender_name": "Rejected"})).
+		AssertRedirectBackWithErrors("smtp_password").AssertFlash("error.code", "SMTP_AUTH_FAILED")
+	emailSettingsPage(client).AssertProp("settings.own_smtp", true).AssertProp("settings.sender", "Faktury <faktury@seznam.cz>")
+
+	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, map[string]any{"smtp_password": nil, "sender_name": "Účtárna"})).
+		AssertRedirect("/settings/emails").AssertProp("settings.sender", "Účtárna <faktury@seznam.cz>")
+	client.Get("/settings/smtp/edit").AssertOK().AssertProp("settings.smtp_password_set", true)
+	client.AssertDatabaseMissing("email_settings", db.Values{"smtp_password": "tajne-heslo"})
+
+	submit(t, client, http.MethodDelete, "/settings/smtp", nil).
+		AssertRedirect("/settings/emails").AssertFlash("toast.code", "SMTP_DISABLED").AssertProp("settings.own_smtp", false).
+		AssertProp("settings.sender", "Účtárna <hello@example.com>")
+}
+
+func TestInvalidOrUnreachableSmtpSettingsAreRefused(t *testing.T) {
+	client, _ := ownerClient(t)
+	confirmPassword(t, client)
+	stub := smtptest.Start(t, "tajne-heslo")
+	from := client.From("/settings/smtp/edit")
+
+	submit(t, from, http.MethodPut, "/settings/smtp", smtpForm(stub, map[string]any{"smtp_port": 1})).
+		AssertRedirectBackWithErrors("smtp_host").AssertFlash("error.code", "SMTP_CONNECTION_FAILED")
+	submit(t, from, http.MethodPut, "/settings/smtp", smtpForm(stub, map[string]any{"smtp_host": "", "smtp_from": "x", "smtp_port": 70000})).
+		AssertRedirectBackWithErrors("smtp_host", "smtp_from", "smtp_port")
+	emailSettingsPage(client).AssertProp("settings.own_smtp", false).AssertProp("settings.smtp_host", nil)
+}
+
+func TestOnlyTheOwnerSetsUpSmtpAndTheSettingsSectionChangesEmails(t *testing.T) {
+	client, account := ownerClient(t)
+	stub := smtptest.Start(t, "tajne-heslo")
+	writer := joined(client, account, models.RoleWrite)
+	reader := joined(client, account, models.RoleRead)
+
+	writer.Get("/settings/emails").AssertOK()
+	saveEmailSettings(t, writer, map[string]any{"sender_name": "Kolega"})
+	writer.Get("/settings/smtp/edit").AssertForbidden()
+	submit(t, writer, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertForbidden()
+	submit(t, reader, http.MethodPut, "/settings/emails", emailSettingsForm(nil)).AssertForbidden()
+	submit(t, reader, http.MethodPut, "/settings/email-templates/invoice", map[string]any{"language": "cz", "subject": "S", "body": "B"}).AssertForbidden()
+	emailSettingsPage(client).AssertProp("settings.sender_name", "Kolega").AssertProp("settings.own_smtp", false)
+}
+
+func TestAnotherAccountsEmailSettingsStayTheirOwn(t *testing.T) {
+	client, _ := ownerClient(t)
+	other := stranger(client)
+	saveEmailSettings(t, other, map[string]any{"sender_name": "Cizí"})
+	const edit = "/settings/email-templates/invoice/edit?language=cz"
+	submit(t, other, http.MethodPut, "/settings/email-templates/invoice", map[string]any{"language": "cz", "subject": "Cizí #no#", "body": "B"}).
+		AssertRedirect(edit).AssertProp("template.subject", "Cizí #no#")
+
+	saveEmailSettings(t, client, map[string]any{"sender_name": "Moje"})
+	submit(t, client, http.MethodPut, "/settings/email-templates/invoice", map[string]any{"language": "cz", "subject": "Moje #no#", "body": "B"}).
+		AssertRedirect(edit).AssertProp("template.subject", "Moje #no#")
+	submit(t, client, http.MethodDelete, "/settings/email-templates/invoice?language=cz", nil).
+		AssertRedirect(edit).AssertProp("template.custom", false)
+
+	emailSettingsPage(other).AssertProp("settings.sender_name", "Cizí")
+	other.Get(edit).AssertOK().AssertProp("template.subject", "Cizí #no#")
+}

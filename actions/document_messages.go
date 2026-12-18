@@ -1,0 +1,68 @@
+package actions
+
+import (
+	"context"
+
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+
+	"app/models"
+)
+
+type MessageForm struct {
+	Kind      models.EmailKind `json:"kind,omitempty"`
+	To        *string          `json:"to,omitempty"`
+	Cc        *string          `json:"cc,omitempty"`
+	Subject   *string          `json:"subject,omitempty"`
+	Body      *string          `json:"body,omitempty"`
+	AttachPdf *bool            `json:"attach_pdf,omitempty"`
+}
+
+func (f *MessageForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Kind, rule.In(models.EmailKinds...)),
+		rule.Field(&f.To, rule.Max(1000)),
+		rule.Field(&f.Cc, rule.Max(1000)),
+		rule.Field(&f.Subject, rule.Filled, rule.Max(255)),
+		rule.Field(&f.Body, rule.Filled, rule.Max(20000)),
+	)
+}
+
+func (f MessageForm) over(d EmailDraft) EmailForm {
+	e := EmailForm{Kind: d.Kind, To: d.To, Subject: d.Subject, Body: d.Body, AttachPdf: d.AttachPdf}
+	if d.Cc != "" {
+		e.Cc = &d.Cc
+	}
+	if f.To != nil {
+		e.To = *f.To
+	}
+	if f.Cc != nil {
+		e.Cc = f.Cc
+	}
+	if f.Subject != nil {
+		e.Subject = *f.Subject
+	}
+	if f.Body != nil {
+		e.Body = *f.Body
+	}
+	if f.AttachPdf != nil {
+		e.AttachPdf = *f.AttachPdf
+	}
+	return e
+}
+
+func SendInvoiceMessage(ctx context.Context, accountID, id int64, f MessageForm) (models.EmailMessage, error) {
+	d, err := InvoiceEmailDraftOf(ctx, accountID, id, f.Kind)
+	if err != nil {
+		return models.EmailMessage{}, err
+	}
+	return SendInvoiceEmail(ctx, accountID, id, f.over(d))
+}
+
+func SendEstimateMessage(ctx context.Context, accountID, id int64, f MessageForm) (models.EmailMessage, error) {
+	d, err := EstimateEmailDraftOf(ctx, accountID, id)
+	if err != nil {
+		return models.EmailMessage{}, err
+	}
+	return SendEstimateEmail(ctx, accountID, id, f.over(d))
+}

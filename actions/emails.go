@@ -1,0 +1,616 @@
+package actions
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/cache"
+	"go.laravel.com/config"
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/mail"
+	"go.laravel.com/model"
+	"go.laravel.com/storage"
+	"go.laravel.com/urls"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+
+	"app/mails"
+	"app/models"
+	"app/services"
+	"app/support/apierr"
+	"app/support/documents"
+	"app/support/emails"
+	"app/support/smtp"
+)
+
+var (
+	ErrEmailNotFound       = apierr.NotFound("EMAIL_NOT_FOUND", "Email not found")
+	errEmailRequired       = apierr.BadRequest("EMAIL_REQUIRED", "Enter the recipient's email")
+	errEmailInvalid        = apierr.BadRequest("EMAIL_INVALID", "Invalid email address")
+	errEmailTooMany        = apierr.BadRequest("EMAIL_TOO_MANY", "Too many addresses")
+	errDraftNotSent        = apierr.BadRequest("DRAFT_CANNOT_BE_SENT", "A draft cannot be sent")
+	errSmtpNotConfigured   = apierr.BadRequest("SMTP_NOT_CONFIGURED", "Set up an SMTP server")
+	errEmailFailed         = apierr.BadRequest("EMAIL_FAILED", "The email could not be sent")
+	errEmailInProgress     = apierr.Conflict("EMAIL_IN_PROGRESS", "This email is already being sent")
+	errEmailCancelled      = apierr.Conflict("EMAIL_CANCELLED", "The email is no longer due")
+	errEmailRetryScheduled = apierr.Conflict("EMAIL_RETRY_SCHEDULED", "Delivery failed. We will try again automatically.")
+)
+
+type EmailForm struct {
+	deferDelivery bool
+	Kind          models.EmailKind `json:"kind,omitempty"`
+	To            string           `json:"to"`
+	Cc            *string          `json:"cc,omitempty"`
+	Subject       string           `json:"subject"`
+	Body          string           `json:"body"`
+	AttachPdf     bool             `json:"attach_pdf"`
+}
+
+func (f *EmailForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Kind, rule.In(models.EmailKinds...)),
+		rule.Field(&f.To, rule.Max(1000)),
+		rule.Field(&f.Cc, rule.Max(1000)),
+		rule.Field(&f.Subject, rule.Required, rule.Max(255)),
+		rule.Field(&f.Body, rule.Required, rule.Max(20000)),
+	)
+}
+
+type EmailDraft struct {
+	Kind      models.EmailKind `json:"kind"`
+	To        string           `json:"to"`
+	Cc        string           `json:"cc"`
+	Subject   string           `json:"subject"`
+	Body      string           `json:"body"`
+	AttachPdf bool             `json:"attach_pdf"`
+}
+
+type ScheduledEmail struct {
+	models.EmailMessage
+	InvoiceNumber  *string `json:"invoice_number"`
+	EstimateNumber *string `json:"estimate_number"`
+}
+
+type emailSource struct {
+	automatic bool
+	id        *int64
+}
+
+type emailRefs struct {
+	contactID  *int64
+	invoiceID  *int64
+	estimateID *int64
+}
+
+func InvoiceEmailDraftOf(ctx context.Context, accountID, id int64, kind models.EmailKind) (EmailDraft, error) {
+	i, err := Find[models.Invoice](ctx, accountID, id)
+	if err != nil {
+		return EmailDraft{}, err
+	}
+	if kind == "" || !slices.Contains(models.InvoiceEmailKinds, kind) {
+		kind = models.DocumentEmailKind(i.DocumentType)
+	}
+	return emailDraft(ctx, accountID, kind, i.Language, i.ContactID, i.Client.V.Email)
+}
+
+func EstimateEmailDraftOf(ctx context.Context, accountID, id int64) (EmailDraft, error) {
+	e, err := Find[models.Estimate](ctx, accountID, id)
+	if err != nil {
+		return EmailDraft{}, err
+	}
+	return emailDraft(ctx, accountID, models.EmailEstimate, e.Language, e.ContactID, e.Client.V.Email)
+}
+
+func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, language models.Language, contactID *int64, snapshotEmail *string) (EmailDraft, error) {
+	t, err := EmailTemplateOf(ctx, accountID, kind, language)
+	if err != nil {
+		return EmailDraft{}, err
+	}
+	s, err := EmailSettingsOf(ctx, accountID)
+	if err != nil {
+		return EmailDraft{}, err
+	}
+	var c models.Contact
+	if contactID != nil {
+		c, err = Find[models.Contact](ctx, accountID, *contactID)
+		if err != nil && !errors.Is(err, ErrContactNotFound) {
+			return EmailDraft{}, err
+		}
+	}
+	return EmailDraft{
+		Kind: kind, To: ValueOr(c.Email, ValueOr(snapshotEmail, "")), Cc: ValueOr(c.EmailCopy, ""),
+		Subject: t.Subject, Body: ValueOr(c.EmailBody(kind), t.Body), AttachPdf: s.AttachesPdf(kind, c),
+	}, nil
+}
+
+func SendInvoiceEmail(ctx context.Context, accountID, id int64, f EmailForm) (models.EmailMessage, error) {
+	i, err := Find[models.Invoice](ctx, accountID, id)
+	if err != nil {
+		return models.EmailMessage{}, err
+	}
+	if f.Kind == "" || !slices.Contains(models.InvoiceEmailKinds, f.Kind) {
+		f.Kind = models.DocumentEmailKind(i.DocumentType)
+	}
+	return sendInvoiceEmail(ctx, i, f, emailSource{})
+}
+
+func sendInvoiceEmail(ctx context.Context, i models.Invoice, f EmailForm, source emailSource) (models.EmailMessage, error) {
+	if i.DeletedAt != nil {
+		return models.EmailMessage{}, errInvoiceDeleted
+	}
+	if i.Draft {
+		return models.EmailMessage{}, errDraftNotSent
+	}
+	if i.Status == models.InvoiceCancelled {
+		return models.EmailMessage{}, errInvoiceRefused
+	}
+	vars, err := invoiceVariables(ctx, i)
+	if err != nil {
+		return models.EmailMessage{}, err
+	}
+	return storeEmail(ctx, i.AccountID, emailRefs{invoiceID: &i.ID, contactID: i.ContactID}, vars, f, source)
+}
+
+func SendEstimateEmail(ctx context.Context, accountID, id int64, f EmailForm) (models.EmailMessage, error) {
+	e, err := Find[models.Estimate](ctx, accountID, id)
+	if err != nil {
+		return models.EmailMessage{}, err
+	}
+	if e.DeletedAt != nil {
+		return models.EmailMessage{}, ErrEstimateDeleted
+	}
+	if !e.Actions().Email {
+		return models.EmailMessage{}, errDraftNotSent
+	}
+	f.Kind = models.EmailEstimate
+	vars, err := estimateVariables(ctx, e)
+	if err != nil {
+		return models.EmailMessage{}, err
+	}
+	return storeEmail(ctx, accountID, emailRefs{estimateID: &e.ID, contactID: e.ContactID}, vars, f, emailSource{})
+}
+
+func ScheduledEmailsOf(ctx context.Context, accountID int64) ([]ScheduledEmail, error) {
+	return db.Table("email_messages").
+		LeftJoin("invoices", "invoices.id", "=", "email_messages.invoice_id").
+		LeftJoin("estimates", "estimates.id", "=", "email_messages.estimate_id").
+		Select("email_messages.*").
+		SelectRaw("invoices.number as invoice_number, estimates.number as estimate_number").
+		WhereEq("email_messages.account_id", accountID).WhereEq("email_messages.status", models.EmailScheduled).
+		OrderBy("email_messages.scheduled_for").OrderBy("email_messages.id").
+		Get[ScheduledEmail](ctx)
+}
+
+func SendScheduledEmailNow(ctx context.Context, accountID, id int64) error {
+	return changeScheduledEmail(ctx, accountID, id, deliverEmail)
+}
+
+func CancelScheduledEmail(ctx context.Context, accountID, id int64) error {
+	return changeScheduledEmail(ctx, accountID, id, func(ctx context.Context, m models.EmailMessage) error {
+		pending, err := db.Table("mail_deliveries").WhereEq("email_message_id", id).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if pending {
+			return errEmailInProgress
+		}
+		return model.Update(ctx, &m, db.Values{"status": models.EmailCancelled})
+	})
+}
+
+func emailLock(id int64) *cache.AtomicLock {
+	return cache.Use("database").Lock(fmt.Sprintf("email:%d", id), 5*time.Minute)
+}
+
+func changeScheduledEmail(ctx context.Context, accountID, id int64, change func(context.Context, models.EmailMessage) error) error {
+	acquired, err := emailLock(id).Run(ctx, func(ctx context.Context) error {
+		m, err := model.Query[models.EmailMessage]().WhereEq("account_id", accountID).WhereEq("id", id).
+			WhereEq("status", models.EmailScheduled).First(ctx)
+		if db.IsNotFound(err) {
+			return ErrEmailNotFound
+		}
+		if err != nil {
+			return err
+		}
+		return change(ctx, m)
+	})
+	if err == nil && !acquired {
+		return errEmailInProgress
+	}
+	return err
+}
+
+func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[string]string, f EmailForm, source emailSource) (models.EmailMessage, error) {
+	to, err := parseRecipients(f.To, "to")
+	if err != nil {
+		return models.EmailMessage{}, err
+	}
+	if len(to) == 0 {
+		return models.EmailMessage{}, errEmailRequired.On("to")
+	}
+	cc, err := parseRecipients(ValueOr(f.Cc, ""), "cc")
+	if err != nil {
+		return models.EmailMessage{}, err
+	}
+	s, err := EmailSettingsOf(ctx, accountID)
+	if err != nil {
+		return models.EmailMessage{}, err
+	}
+	if err := assertCanSend(ctx, s); err != nil {
+		return models.EmailMessage{}, err
+	}
+	now := date.Now(ctx)
+	window := emails.Window{Enabled: s.ScheduledEmailsEnabled, Since: s.SendEmailsSince, Until: s.SendEmailsUntil}
+	sendAt := emails.NextSendTime(window, now, models.AccountLocation(ctx))
+	m := models.EmailMessage{
+		AccountID: accountID, RecipientContactID: refs.contactID, InvoiceID: refs.invoiceID, EstimateID: refs.estimateID, Kind: f.Kind, Status: models.EmailScheduled,
+		To: strings.Join(to, ", "), Subject: emails.Fill(f.Subject, vars), Body: emails.Fill(f.Body, vars),
+		AttachPdf: f.AttachPdf, Automatic: source.automatic, CreatedAt: now, UpdatedAt: now,
+	}
+	if len(cc) > 0 {
+		m.Cc = new(strings.Join(cc, ", "))
+	}
+	if f.deferDelivery || sendAt.After(now) {
+		m.ScheduledFor = &sendAt
+	}
+	if source.id != nil {
+		var created bool
+		m, created, err = model.FirstOrCreate[models.EmailMessage](ctx, db.Values{
+			"account_id": accountID, "invoice_id": refs.invoiceID, "kind": f.Kind, "source_id": *source.id,
+		}, db.Values{
+			"automatic": true, "recipient_contact_id": m.RecipientContactID, "status": m.Status, "to": m.To, "cc": m.Cc, "subject": m.Subject, "body": m.Body,
+			"attach_pdf": m.AttachPdf, "scheduled_for": m.ScheduledFor,
+		})
+		if err == nil && !created && (f.Kind == models.EmailReminder || f.Kind == models.EmailDueDateReminder) {
+			return models.EmailMessage{}, nil
+		}
+	} else {
+		err = model.Create(ctx, &m)
+	}
+	if err != nil {
+		return models.EmailMessage{}, err
+	}
+	if m.Status != models.EmailScheduled || m.ScheduledFor != nil {
+		return m, nil
+	}
+	if err := DeliverEmail(ctx, m.ID); err != nil {
+		accepted, lookupErr := db.Table("mail_deliveries").WhereEq("email_message_id", m.ID).Value[*time.Time](ctx, "accepted_at")
+		if lookupErr != nil || accepted == nil {
+			return models.EmailMessage{}, err
+		}
+		laravel.Report(ctx, fmt.Errorf("record accepted email %d: %w", m.ID, err))
+		m.Status, m.SentAt = models.EmailSent, accepted
+		return m, nil
+	}
+	return model.Find[models.EmailMessage](ctx, m.ID)
+}
+
+func parseRecipients(value, field string) ([]string, error) {
+	list, err := emails.ParseAddresses(value, emails.MaxCopies)
+	if invalid, ok := errors.AsType[*emails.InvalidAddressError](err); ok {
+		return nil, errEmailInvalid.On(field).With("address", invalid.Address)
+	}
+	if err != nil {
+		return nil, errEmailTooMany.On(field)
+	}
+	return list, nil
+}
+
+func assertCanSend(ctx context.Context, s models.EmailSettings) error {
+	if config.From(ctx).Mail.Mailer == SmtpMailer && !s.OwnSmtp() && services.From(ctx).Smtp == nil {
+		return errSmtpNotConfigured
+	}
+	return nil
+}
+
+func DeliverEmail(ctx context.Context, id int64) error {
+	_, err := emailLock(id).Run(ctx, func(ctx context.Context) error {
+		m, err := model.Find[models.EmailMessage](ctx, id)
+		if err != nil || m.Status != models.EmailScheduled || m.ScheduledFor != nil && m.ScheduledFor.After(date.Now(ctx)) {
+			return err
+		}
+		err = deliverEmail(ctx, m)
+		if errors.Is(err, errEmailRetryScheduled) || errors.Is(err, errEmailCancelled) {
+			return nil
+		}
+		return err
+	})
+	return err
+}
+
+func deliverEmail(ctx context.Context, m models.EmailMessage) error {
+	return deliverOnce(ctx, db.Values{"email_message_id": m.ID}, func() error {
+		s, err := EmailSettingsOf(ctx, m.AccountID)
+		if err != nil {
+			return err
+		}
+		doc, due, err := emailDocumentFor(ctx, m, s)
+		if err != nil {
+			return err
+		}
+		if !due {
+			if err := model.Update(ctx, &m, db.Values{"status": models.EmailCancelled}); err != nil {
+				return err
+			}
+			if err := announceChange(ctx, m.AccountID); err != nil {
+				return err
+			}
+			return errEmailCancelled
+		}
+		if err := recordEmailAttempt(ctx, &m); err != nil {
+			return err
+		}
+		if err := sendEmail(ctx, m, s, doc); err != nil {
+			if errors.Is(err, smtp.ErrDeliveryUnknown) {
+				return errors.Join(errEmailInProgress, err)
+			}
+			if _, again := emails.Retries(m.Attempts); m.Automatic && again {
+				return retryEmail(ctx, m, s, err)
+			}
+			if failure := failEmail(ctx, m, s, err); failure != nil {
+				return errors.Join(err, failure)
+			}
+			return errEmailFailed.With("reason", err.Error())
+		}
+		return nil
+	}, func(ctx context.Context, now time.Time) error {
+		if err := model.Update(ctx, &m, db.Values{"status": models.EmailSent, "sent_at": now, "error": nil}); err != nil {
+			return err
+		}
+		if err := announceChange(ctx, m.AccountID); err != nil {
+			return err
+		}
+		if m.EstimateID != nil {
+			return markEstimateEmailed(ctx, m.AccountID, *m.EstimateID, now)
+		}
+		if m.InvoiceID == nil {
+			return nil
+		}
+		i, err := findForUpdate[models.Invoice](ctx, m.AccountID, *m.InvoiceID)
+		if err != nil {
+			return err
+		}
+		if m.Kind.DeliversDocument() {
+			values := db.Values{"sent_at": now}
+			if i.Status == models.InvoiceOpen {
+				values["status"] = models.InvoiceSent
+			}
+			if err := model.Update(ctx, &i, values); err != nil {
+				return err
+			}
+		}
+		return invoiceEvent(ctx, i, m.Kind.Event(), &m.To)
+	})
+}
+
+func sendEmail(ctx context.Context, m models.EmailMessage, s models.EmailSettings, doc emailDocument) error {
+	mailer, sender, err := accountMail(ctx, s)
+	if err != nil {
+		return err
+	}
+	to, err := emails.ParseAddresses(m.To, emails.MaxCopies)
+	if err != nil {
+		return err
+	}
+	cc, err := emails.ParseAddresses(ValueOr(m.Cc, ""), emails.MaxCopies)
+	if err != nil {
+		return err
+	}
+	document := mails.Document{Sender: sender, Kind: m.Kind, Subject: m.Subject, Text: m.Body}
+	if m.AttachPdf {
+		if document.Files, err = emailAttachments(ctx, doc); err != nil {
+			return err
+		}
+	}
+	for _, a := range to {
+		mailer = mailer.To(mail.Addr(a))
+	}
+	for _, a := range cc {
+		mailer = mailer.CC(mail.Addr(a))
+	}
+	return mailer.Send(ctx, document)
+}
+
+func ownSmtpServer(s models.EmailSettings) *smtp.Server {
+	if !s.OwnSmtp() {
+		return nil
+	}
+	server := &smtp.Server{
+		Host: *s.SmtpHost, Port: smtpPort(s), Secure: s.SmtpSecure, User: ValueOr(s.SmtpUser, ""), Domain: ValueOr(s.SmtpDomain, ""),
+	}
+	if s.SmtpPassword != nil {
+		server.Password = s.SmtpPassword.Value
+	}
+	return server
+}
+
+func accountMail(ctx context.Context, s models.EmailSettings) (*mail.Mailer, mails.Sender, error) {
+	from, err := senderOf(ctx, s)
+	if err != nil {
+		return nil, mails.Sender{}, err
+	}
+	sender := mails.Sender{From: mail.Addr(from.address, from.name), Smtp: ownSmtpServer(s)}
+	if from.replyTo != nil {
+		sender.ReplyTo = new(mail.Addr(*from.replyTo))
+	}
+	if s.OwnSmtp() {
+		return mail.Use("smtp"), sender, nil
+	}
+	return mail.To(), sender, nil
+}
+
+func smtpPort(s models.EmailSettings) int {
+	return ValueOr(s.SmtpPort, smtp.DefaultPort(s.SmtpSecure))
+}
+
+type emailDocument struct {
+	invoice  *models.Invoice
+	estimate *models.Estimate
+}
+
+func emailDocumentFor(ctx context.Context, m models.EmailMessage, s models.EmailSettings) (emailDocument, bool, error) {
+	if m.InvoiceID != nil {
+		i, err := Find[models.Invoice](ctx, m.AccountID, *m.InvoiceID)
+		if err != nil || i.DeletedAt != nil || i.Draft || i.Status == models.InvoiceCancelled || ValueOr(i.ContactID, 0) != ValueOr(m.RecipientContactID, 0) {
+			return emailDocument{}, false, err
+		}
+		if !m.Automatic && m.ScheduledFor != nil {
+			switch m.Kind {
+			case models.EmailDueDateReminder, models.EmailReminder:
+				if !i.Unpaid() {
+					return emailDocument{}, false, nil
+				}
+			case models.EmailThankYou:
+				if i.Status != models.InvoicePaid {
+					return emailDocument{}, false, nil
+				}
+			}
+		}
+		due, err := automaticEmailDue(ctx, m, s)
+		return emailDocument{invoice: &i}, due, err
+	}
+	if m.EstimateID != nil {
+		e, err := Find[models.Estimate](ctx, m.AccountID, *m.EstimateID)
+		if err != nil || !e.Actions().Email || ValueOr(e.ContactID, 0) != ValueOr(m.RecipientContactID, 0) {
+			return emailDocument{}, false, err
+		}
+		return emailDocument{estimate: &e}, true, nil
+	}
+	return emailDocument{}, false, nil
+}
+
+func emailAttachments(ctx context.Context, doc emailDocument) ([]mail.Attachment, error) {
+	var pdf []byte
+	var name string
+	var owner FileOwner
+	var err error
+	switch {
+	case doc.invoice != nil:
+		pdf, name, err = InvoicePDF(ctx, *doc.invoice)
+		owner = InvoiceFiles(doc.invoice.ID)
+	case doc.estimate != nil:
+		pdf, name, err = EstimatePDF(ctx, *doc.estimate)
+		owner = EstimateFiles(doc.estimate.ID)
+	default:
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	out := []mail.Attachment{mail.AttachData(pdf, name).WithMime("application/pdf")}
+	files, err := model.Query[models.File]().WhereEq(owner.column(), owner.id).Oldest().OrderBy("id").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range files {
+		raw, err := storage.GetWithLimit(ctx, f.Path, attachmentsMaxBytes)
+		if err != nil {
+			return nil, fmt.Errorf("read attachment %d: %w", f.ID, err)
+		}
+		out = append(out, mail.AttachData(raw, f.Name).WithMime(f.MimeType))
+	}
+	return out, nil
+}
+
+func recordEmailAttempt(ctx context.Context, m *models.EmailMessage) error {
+	attempts := m.Attempts + 1
+	values := db.Values{"attempts": attempts}
+	if pause, again := emails.Retries(attempts); m.Automatic && again {
+		values["scheduled_for"] = date.Now(ctx).Add(pause)
+	}
+	return model.Update(ctx, m, values)
+}
+
+func retryEmail(ctx context.Context, m models.EmailMessage, s models.EmailSettings, cause error) error {
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		if err := disableRejectedSmtp(ctx, s, cause); err != nil {
+			return err
+		}
+		_, err := model.Query[models.EmailMessage]().WhereEq("id", m.ID).Update(ctx, db.Values{"error": cause.Error()})
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	laravel.Report(ctx, fmt.Errorf("email %d, attempt %d, is retried: %w", m.ID, m.Attempts, cause))
+	return errEmailRetryScheduled
+}
+
+func failEmail(ctx context.Context, m models.EmailMessage, s models.EmailSettings, cause error) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := disableRejectedSmtp(ctx, s, cause); err != nil {
+			return err
+		}
+		if err := model.Update(ctx, &m, db.Values{"status": models.EmailFailed, "error": cause.Error()}); err != nil {
+			return err
+		}
+		if err := announceChange(ctx, m.AccountID); err != nil {
+			return err
+		}
+		if m.InvoiceID == nil {
+			return nil
+		}
+		i, err := Find[models.Invoice](ctx, m.AccountID, *m.InvoiceID)
+		if err != nil {
+			return err
+		}
+		return invoiceEvent(ctx, i, models.EventInvoiceEmailFailed, &m.To)
+	})
+}
+
+func disableRejectedSmtp(ctx context.Context, s models.EmailSettings, cause error) error {
+	if !s.OwnSmtp() || !smtp.IsAuthFailure(cause) {
+		return nil
+	}
+	if err := model.Update(ctx, &s, db.Values{"smtp_enabled": false}); err != nil {
+		return err
+	}
+	return LogEvent(ctx, s.AccountID, models.EventSmtpDisabled, EventRefs{Detail: s.SmtpHost})
+}
+
+func markEstimateEmailed(ctx context.Context, accountID, id int64, now time.Time) error {
+	e, err := Find[models.Estimate](ctx, accountID, id)
+	if err != nil {
+		return err
+	}
+	if e.SentAt == nil {
+		if _, err := model.Query[models.Estimate]().WhereEq("id", id).Update(ctx, db.Values{"sent_at": now}); err != nil {
+			return err
+		}
+	}
+	return estimateEvent(ctx, e, models.EventEstimateEmailed)
+}
+
+func invoiceVariables(ctx context.Context, i models.Invoice) (map[string]string, error) {
+	link, err := PublicInvoiceURL(ctx, i)
+	if err != nil {
+		return nil, err
+	}
+	bank := ValueOr(i.BankAccountNumber, "")
+	if bank == "" {
+		bank = ValueOr(i.IBAN, "")
+	}
+	return map[string]string{
+		"no": ValueOr(i.Number, ""), "link": link, "payment_reference": ValueOr(i.PaymentReference, ""),
+		"price": documents.FormatMoney(i.Total, i.Currency, i.Language), "due": documents.FormatDate(i.DueOn, i.Language),
+		"overdue": strconv.Itoa(i.OverdueDays(models.Today(ctx))), "bank": bank, "note": ValueOr(i.Note, ""),
+	}, nil
+}
+
+func estimateVariables(ctx context.Context, e models.Estimate) (map[string]string, error) {
+	link, err := urls.Route(ctx, "public-estimates.show", "token", e.Token)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]string{
+		"no": ValueOr(e.Number, ""), "link": link, "expiration": documents.FormatDate(e.ExpiresOn, e.Language),
+		"price": documents.FormatMoney(e.Total, e.Currency, e.Language), "note": ValueOr(e.Note, ""),
+	}, nil
+}

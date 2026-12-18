@@ -1,0 +1,1 @@
+{{range .}}{{if .Label}}<p class="kv{{if .Wide}} kv--wide{{end}}"><span class="k">{{.Label}}</span><span class="v">{{.Value}}</span></p>{{else}}<p class="kv">{{.Value}}</p>{{end}}{{end}}

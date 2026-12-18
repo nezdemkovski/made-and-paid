@@ -1,0 +1,75 @@
+# Made & Paid
+
+Keep only decisions that are hard to infer from the code. Put business examples in tests.
+Link to existing instructions instead of repeating them.
+
+## Product boundaries
+
+- A company can use the full shared product without a local tax module. Name capabilities by
+  purpose. Only the issuer’s permanent country selects local rules. Never infer them from the
+  customer, currency, document language or interface language.
+- Check membership permissions, country capabilities and OAuth scopes independently. Recheck
+  access in the target company when executing queued work or retrying an approved MCP request.
+  Approval covers one exact change. Retries must be idempotent. Drafting, issuing and sending
+  an invoice each require separate approval.
+- Localize public landing URLs only. Keep application routes identical across languages.
+  Exclude account pages, shared documents and downloads from indexing.
+- Avoid compatibility paths for superseded pre-release formats. Keep the baseline migration
+  intact. Add schema changes in new migrations and preserve existing installations.
+
+## Financial correctness
+
+- Verify Czech accounting and tax changes against authoritative sources for the applicable
+  period. Keep estimates within verified years. An empty report cannot establish that a user
+  has no filing obligation.
+- Use GOBL for financial calculations and exact decimals for database arithmetic. The browser
+  may convert amounts to numbers for chart geometry only. Reject unsupported precision.
+- **Operand order can change the result.** GOBL’s `a.Add(b)` and `Percentage.Of(a)` can round to
+  the precision of `a`. Use the decimal helpers for intermediate results. Round half away from
+  zero at the required boundary.
+- GOBL mutates documents during calculation. Copy inputs unless the caller explicitly transfers
+  ownership through an `Owned` function. Review GOBL upgrades separately from other changes.
+
+## Implementation choices
+
+- Before using a Laravel for Go API, consult the installed framework docs and load the matching
+  `laravel/go` skill. Prefer built-in features that cover the required behaviour.
+- Write code in English. Omit comments, including doc comments. Keep directives and upstream
+  shadcn comments. Omit generated attribution and co-author trailers from commits and PRs.
+- Use Conventional Commits (`type(scope): summary`, scope optional). Release notes come from
+  commit subjects, including direct pushes to `main`. Use `feat`, `fix` or `perf` for user-facing
+  changes. Mark breaking changes with `!` and explain the upgrade in the commit body.
+- Define closed sets once as typed constants in Go or `as const` objects with derived types in
+  TypeScript. Reuse members in comparisons, defaults, lookups and SQL parameters. Leave
+  translation keys, URLs, CSS classes and form field names as strings.
+- Write original Czech and English copy together for small business owners. Use English as
+  the fallback. Preserve explicit translations. Check all supported languages of changed
+  documents and emails. Distinguish saved, scheduled, sent and delivered.
+- Add control variants to shared components. Use semantic colour pairs, type and spacing tokens.
+  Keep print colours, user branding and fixed artwork separate from the UI palette.
+- Define new colour roles in OKLCH for both themes. Measure contrast after blending against
+  the rendered background. Require 4.5:1 for normal text and 3:1 for large text, meaningful
+  graphics, control boundaries and focus indicators. Give status a cue beyond colour.
+- Preserve the opening wordmark and running cat animation and the closing logo with the
+  sleeping cat. Respect reduced motion.
+
+## Tests and verification
+
+- Name the concrete regression a test would catch. Extend a neighbouring scenario where possible.
+  Skip trivial getters, framework internals, source-text checks, test counts and assertions
+  about imaginary or removed features.
+- Prefer HTTP feature tests with real PostgreSQL. Test pure calculations beside the code and
+  browser behaviour in Playwright. Fake external effects and use synthetic data. Keep broad
+  simulations, mutation campaigns and load tests outside the normal suite.
+- For a rejection, start from a valid request and change one condition. Assert the exact error
+  and verify that no forbidden write or queued work occurred. For success, check the visible
+  result and relevant side effects, including events and exported values.
+- Reproduce bugs before fixing them. For new coverage, temporarily break the behaviour,
+  confirm the intended failure and restore it. Derive expected amounts independently and
+  exercise rounding boundaries.
+- Exercise shared workflows with CZ/CZK, DE/EUR and US/USD. Vary the interface language and
+  customer country independently. Check isolation across companies and memberships.
+- For palette changes extend the [contrast suite](tests/e2e/tests/theme-contrast.spec.ts)
+  and inspect both themes with keyboard focus, hover, selection and errors.
+- Before every push, run the [full local checks](CONTRIBUTING.md#local-checks) and fix failures.
+  Browser tests recreate their database. Use a disposable one.

@@ -1,0 +1,159 @@
+{
+  "title": "Deals",
+  "new": "New deal",
+  "newTitle": "New deal",
+  "editTitle": "Edit deal",
+  "saved": "Deal saved.",
+  "deleted": "Deal deleted.",
+  "nav": {
+    "active": "Active",
+    "nextSteps": "Next steps",
+    "won": "Won",
+    "lost": "Lost",
+    "estimates": "Estimates"
+  },
+  "status": {
+    "open": "Active",
+    "won": "Won",
+    "lost": "Lost"
+  },
+  "intro": {
+    "title": "How do you close a deal?",
+    "text": "Each stage gets its own column on the board. Try starting with Enquiry, Estimate and Negotiation.",
+    "start": "Set up deal stages"
+  },
+  "board": {
+    "total": "Total value:",
+    "deal": "Deal:",
+    "subject": "Contact:",
+    "value": "Approximate value:",
+    "empty": "No deals",
+    "stage": "Stage:",
+    "scrollLeft": "Scroll left",
+    "scrollRight": "Scroll right"
+  },
+  "list": {
+    "label": "Deals",
+    "deal": "Deal",
+    "subject": "Contact",
+    "status": "Status",
+    "date": "Date",
+    "value": "Value"
+  },
+  "closed": {
+    "open": "Active deals",
+    "won": "Won deals",
+    "lost": "Lost deals",
+    "wonEmpty": "No deals won yet",
+    "lostEmpty": "No deals lost yet",
+    "openEmpty": "No active deals yet",
+    "deal": "Deal:",
+    "stage": "Stage:",
+    "date": "Date:",
+    "subject": "Contact:",
+    "value": "Value:"
+  },
+  "nextSteps": {
+    "empty": "No upcoming steps.",
+    "dueBy": "Due by",
+    "today": "Today",
+    "deal": "Deal:"
+  },
+  "form": {
+    "subject": "Client",
+    "name": "Name",
+    "flow": "Deal type",
+    "flowHint": "Edit the name and stages in Settings → Deal pipelines.",
+    "amount": "Approximate value",
+    "currency": "Currency",
+    "exchangeRate": "Exchange rate",
+    "startDate": "Start date",
+    "note": "Opening note",
+    "create": "Create deal",
+    "save": "Save deal",
+    "newFlow": "New deal type"
+  },
+  "detail": {
+    "value": "Approximate value:",
+    "subject": "Client:",
+    "newEstimate": "Estimate",
+    "won": "Won",
+    "lost": "Lost",
+    "reopen": "Reopen",
+    "stages": "Deal stages",
+    "stageState": {
+      "past": "Previous stage",
+      "current": "Current stage",
+      "future": "Future stage"
+    },
+    "deleteTitle": "Delete this deal?",
+    "deleteDescription": "This cannot be undone.",
+    "newEstimateSr": "New",
+    "owner": "Handled by",
+    "moreActions": "More deal actions…"
+  },
+  "nextStep": {
+    "title": "Next step",
+    "tip": "What’s next? Try adding a call with the client, then pick who’ll make it and set a due date.",
+    "due": "Due",
+    "name": "Next step",
+    "placeholder": "Call the client",
+    "add": "Add next step",
+    "dueBy": "Due by",
+    "markDone": "Mark as done",
+    "undo": "Mark as incomplete",
+    "edit": "Edit next step",
+    "delete": "Delete next step",
+    "tipTitle": "Tip",
+    "user": "User",
+    "done": "Done",
+    "deleteConfirm": "Delete this step?",
+    "cancelEdit": "Cancel changes"
+  },
+  "history": {
+    "title": "History",
+    "newNote": "New note",
+    "addNote": "Add note",
+    "noteText": "Note text",
+    "deleteNote": "Delete note",
+    "created": "Deal created",
+    "stageChanged": "Stage changed to {{name}}",
+    "stepDone": "Step completed: {{name}}",
+    "won": "Closed as won",
+    "lost": "Closed as lost",
+    "reopened": "Reopened",
+    "editNote": "Edit note",
+    "deleteNoteConfirm": "Delete this note?",
+    "cancelEdit": "Cancel editing the note"
+  },
+  "flows": {
+    "title": "Deal types",
+    "empty": "No deal types yet.",
+    "add": "Add deal type",
+    "new": "New deal type",
+    "edit": "Edit deal type",
+    "intro": "Name this deal type and arrange its stages in the order you use them.",
+    "inUse_one": "Your changes will also affect {{count}} existing deal.",
+    "inUse_other": "Your changes will also affect {{count}} existing deals.",
+    "name": "Deal type name",
+    "defaultName": "Type {{n}}",
+    "stages": "Stages",
+    "stageName": "Stage {{n}}",
+    "defaultStages": {
+      "reach": "Reached out",
+      "proposal": "Proposal sent",
+      "negotiation": "Negotiation",
+      "closing": "Closing"
+    },
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeStage": "Delete stage",
+    "addStage": "Add stage",
+    "save": "Save",
+    "introTitle": "What kinds of deals do you handle?",
+    "inUseAdvice": "To try a different process without changing existing deals, create a <new>new deal type</new>.",
+    "stageInUse": "You can’t delete a stage while deals are in it. If you rename it, those deals will show the new name."
+  },
+  "moveDeal": "Move deal {{name}}",
+  "moveTo": "Move to stage"
+}

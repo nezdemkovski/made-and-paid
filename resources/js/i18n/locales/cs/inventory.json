@@ -1,0 +1,245 @@
+{
+  "title": "Sklad",
+  "newStock": "Nová skladová položka",
+  "newPriceList": "Nová ceníková položka",
+  "newStockTitle": "Nová skladová položka",
+  "newPriceListTitle": "Nová ceníková položka",
+  "editTitle": "Upravit položku",
+  "nav": {
+    "items": "Položky",
+    "moves": "Pohyby",
+    "stocktake": "Inventura",
+    "import": "Import",
+    "export": "Export"
+  },
+  "kind": {
+    "stock": "Skladová položka",
+    "price_list": "Ceníková položka"
+  },
+  "filters": {
+    "all": "Všechny položky",
+    "stock": "Skladové položky",
+    "price_list": "Ceníkové položky",
+    "low_quantity": "Docházející položky",
+    "move_in": "Naskladněné položky",
+    "move_out": "Vyskladněné položky"
+  },
+  "suggestFor": {
+    "invoices": "Faktury",
+    "expenses": "Náklady",
+    "both": "Oboje"
+  },
+  "suggestForLong": {
+    "invoices": "V návrzích na fakturách",
+    "expenses": "V návrzích u nákladů",
+    "both": "V návrzích na fakturách i u nákladů"
+  },
+  "supplyType": {
+    "goods": "Zboží",
+    "service": "Služba"
+  },
+  "actions": {
+    "addMove": "Přidat pohyb",
+    "archive": "Archivovat",
+    "unarchive": "Odarchivovat"
+  },
+  "list": {
+    "filters": "Filtry položek",
+    "search": "Hledat ve skladu",
+    "searchPlaceholder": "Název, SKU nebo kód produktu",
+    "name": "Název",
+    "quantity": "Skladem",
+    "code": "Kód",
+    "retailPrice": "Prodejní cena",
+    "saleValue": "Prodejní hodnota",
+    "noResults": "Žádná položka neodpovídá hledání.",
+    "emptyTitle": "Sklad je zatím prázdný",
+    "emptyDescription": "Chcete sledovat zásoby? Přidejte skladovou položku. Pokud potřebujete jen rychle vyplnit cenu na faktuře, stačí položka v ceníku.",
+    "title": "Přehled položek",
+    "count_one": "{{count}} položka",
+    "count_few": "{{count}} položky",
+    "count_many": "{{count}} položky",
+    "count_other": "{{count}} položek",
+    "recent": "za posledních 30 dní",
+    "moreActions": "Další akce – {{name}}",
+    "archived": "Archivované",
+    "clear": "Vymazat sklad…",
+    "empty": {
+      "all": "Nemáte žádné položky.",
+      "stock": "Nemáte žádné skladové položky.",
+      "price_list": "Nemáte žádné ceníkové položky.",
+      "low_quantity": "Žádné položky nedocházejí.",
+      "move_in": "Zatím jste nic nenaskladnili.",
+      "move_out": "Zatím jste nic nevyskladnili."
+    }
+  },
+  "form": {
+    "name": "Název",
+    "sku": "Interní kód položky (SKU)",
+    "articleNumber": "Kód produktu",
+    "articleNumberType": "Typ kódu produktu",
+    "suggestFor": "Nabízet při zadávání",
+    "supplyType": "Typ položky",
+    "unitName": "Měrná jednotka",
+    "unitPlaceholder": "ks, …",
+    "quantity": "Množství skladem",
+    "minQuantity": "Minimální množství",
+    "maxQuantity": "Maximální množství",
+    "allowBelowZero": "Povolit záporný stav zásob",
+    "purchasePrice": "Nákupní cena za jednotku",
+    "retailPrice": "Prodejní cena za jednotku",
+    "otherPriceAmount": "Částka bez DPH",
+    "currency": "Měna",
+    "removePrice": "Smazat cenu",
+    "addPrice": "Nacenit v jiné měně",
+    "create": "Přidat položku",
+    "save": "Uložit položku",
+    "minQuantityHint": "Nastavte si hranici, při které je čas doplnit zásoby.",
+    "maxQuantityHint": "U zboží s omezenou trvanlivostí zadejte množství, které stihnete prodat před expirací.",
+    "otherPrices": "Další prodejní ceny",
+    "withoutVat": "bez DPH",
+    "purchasePriceLocal": "Nákupní cena za jednotku v {{currency}}"
+  },
+  "detail": {
+    "inStock": "Skladem:",
+    "archived": "Archivovaná",
+    "facts": "Údaje o položce",
+    "purchasePrice": "Nákupní cena",
+    "averageCost": "Průměrná nákupní cena",
+    "purchaseValue": "Nákupní hodnota zásob",
+    "retailPrice": "Prodejní cena",
+    "saleValue": "Prodejní hodnota zásob",
+    "margin": "Aktuální marže",
+    "belowZeroAllowed": "Vyskladnění do mínusu povoleno",
+    "belowZeroForbidden": "Vyskladnění do mínusu zakázáno",
+    "moves": "Pohyby",
+    "noMoves": "Položka zatím nemá žádné pohyby.",
+    "otherPrices": "Další prodejní ceny",
+    "moreActions": "Více akcí s položkou…",
+    "notTracked": "Skladové zásoby se nesledují"
+  },
+  "move": {
+    "direction": "Směr",
+    "in": "Naskladnění",
+    "out": "Vyskladnění",
+    "date": "Datum",
+    "quantity": "Množství v {{unit}}",
+    "units": "jednotkách",
+    "note": "Soukromá poznámka",
+    "submit": "Přidat pohyb",
+    "save": "Uložit změny",
+    "newTitle": "Nový pohyb {{name}}",
+    "editTitle": "Upravit pohyb {{name}}",
+    "purchaseCurrency": "Nákupní měna",
+    "purchasePrice": "Nákupní cena za jednotku",
+    "retailCurrency": "Prodejní měna",
+    "retailPrice": "Prodejní cena za jednotku",
+    "purchasePriceLocal": "Nákupní cena za jednotku v {{currency}}",
+    "retailPriceLocal": "Prodejní cena za jednotku v {{currency}}"
+  },
+  "moves": {
+    "title": "Přehled pohybů",
+    "date": "Datum",
+    "quantity": "Množství",
+    "price": "Cena",
+    "margin": "Marže",
+    "note": "Poznámka",
+    "fromDocument": "Pohyb vytvořený dokladem",
+    "actions": "Více akcí",
+    "previousMonth": "Předchozí měsíc",
+    "nextMonth": "Příští měsíc",
+    "empty": "V tomto měsíci nejsou žádné pohyby.",
+    "item": "Položka",
+    "count": "Pohyby",
+    "received": "Naskladněno",
+    "issued": "Vyskladněno",
+    "expand": "Rozbalit pohyby",
+    "collapse": "Sbalit pohyby",
+    "deleteConfirm": "Opravdu chcete pohyb smazat?",
+    "month": "Měsíc",
+    "year": "Rok",
+    "itemMoves": "Pohyby {{name}}"
+  },
+  "batch": {
+    "title": "Nové skladové pohyby",
+    "item": "Položka",
+    "quantity": "Množství",
+    "price": "Cena za MJ",
+    "defaultPrice": "z položky",
+    "quantityOf": "Množství {{name}}",
+    "priceOf": "Cena za MJ {{name}}",
+    "remove": "Odebrat",
+    "receive": "Naskladnit položky",
+    "issue": "Vyskladnit položky",
+    "currency": "Měna",
+    "nativePrice": "Cena za MJ v {{currency}}",
+    "addItem": "Přidat položku",
+    "currencyOf": "Měna {{name}}",
+    "nativePriceOf": "Cena za MJ v {{currency}} {{name}}"
+  },
+  "picker": {
+    "trigger": "Ze skladu",
+    "search": "Hledat ve skladu",
+    "placeholder": "Název, SKU nebo kód produktu",
+    "results": "Položky skladu",
+    "inStock": "skladem {{quantity}} {{unit}}",
+    "priceList": "ceníková položka",
+    "empty": "Žádná položka neodpovídá hledání."
+  },
+  "stocktake": {
+    "title": "Inventura skladu",
+    "date": "Export k datu",
+    "export": "Exportovat",
+    "columns": "V souboru XLSX najdete název a interní kód položky (<em>name</em>, <em>sku</em>), kód produktu a typ kódu (<em>article_number</em>, <em>article_number_type</em>), množství a měrnou jednotku (<em>quantity</em>, <em>unit_name</em>)."
+  },
+  "export": {
+    "title": "Export skladu",
+    "what": "Exportovat",
+    "filters": {
+      "all": "Všechny položky",
+      "price_list": "Pouze ceníkové položky",
+      "stock_items": "Pouze skladové položky"
+    },
+    "submit": "Exportovat",
+    "history": "Hledáte <history>minulé exporty</history>?"
+  },
+  "import": {
+    "title": "Importovat položky skladu z CSV",
+    "file": "CSV soubor",
+    "warning": "Pokud už ve skladu máte položku se stejným <em>SKU</em>, import ji aktualizuje. Nejdřív si <export>stáhněte zálohu skladu</export>.",
+    "failed": "Import položek se nezdařil",
+    "codes": {
+      "required": "je povinná položka",
+      "invalid": "je neplatná hodnota",
+      "not_a_number": "není číslo",
+      "duplicate": "se v souboru opakuje",
+      "missing_column": "chybí sloupec v záhlaví"
+    },
+    "errorLine": "Řádek {{row}} / {{field}} – {{message}}",
+    "encoding": "Uložte soubor v kódování UTF-8.",
+    "separator": "Oddělovač",
+    "separators": {
+      "comma": "Čárka",
+      "semicolon": "Středník"
+    },
+    "columns": "Sloupce",
+    "submit": "Nahrát soubor"
+  },
+  "deleteConfirm": "Opravdu chcete smazat tuto položku?",
+  "archive": {
+    "title": "Archivované položky",
+    "item": "Položka",
+    "empty": "Nemáte žádné archivované položky."
+  },
+  "editPriceListTitle": "Upravit ceníkovou položku",
+  "clear": {
+    "title": "Smazání skladových položek",
+    "backup": "Před smazáním si <export>stáhněte zálohu skladu</export>.",
+    "priceListHint": "U položek v ceníku se množství nesleduje.",
+    "priceList": "Smazat ceníkové položky",
+    "all": "Smazat všechny položky",
+    "priceListConfirm": "Opravdu chcete smazat ceníkové položky?",
+    "allConfirm": "Opravdu chcete smazat všechny skladové položky? Položky s pohyby budou archivovány, ostatní smazány.",
+    "done": "Smazané položky: {{deleted}}, archivované: {{archived}}."
+  }
+}

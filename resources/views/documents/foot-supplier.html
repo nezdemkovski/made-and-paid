@@ -1,0 +1,8 @@
+<div class="foot-supplier">
+<h2 class="foot-title">{{.Labels.SupplierTitle}}</h2>
+<table class="layout"><tr>
+<td class="col-l"><h3 class="party-name">{{.Supplier.Name}}</h3><address>{{template "documents.text" .Supplier.Address}}</address></td>
+<td class="col-r">{{template "documents.fields" .Supplier.IDs}}</td>
+</tr></table>
+{{with .Supplier.Note}}<p class="small gray">{{.}}</p>{{end}}
+</div>

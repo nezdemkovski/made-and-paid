@@ -1,0 +1,182 @@
+{
+  "title": "Revenue and cost statistics",
+  "yearTitle": "Revenue and cost statistics – {{year}} – {{period}} – {{basis}}",
+  "prevYear": "Previous year",
+  "nextYear": "Next year",
+  "period": {
+    "label": "Period",
+    "months": "Months",
+    "quarters": "Quarters",
+    "years": "Years"
+  },
+  "basis": {
+    "label": "Reporting basis",
+    "issued": "Issue date",
+    "taxable": "Taxable supply date",
+    "paid": "Payment date",
+    "cashflow": "Cash flow"
+  },
+  "basisTitle": {
+    "issued": "By issue date",
+    "taxable": "By taxable supply date",
+    "paid": "By payment date",
+    "cashflow": "Cash flow"
+  },
+  "columns": {
+    "income": "Revenue",
+    "expenses": "Costs",
+    "incomes": "Income",
+    "outlays": "Outlays",
+    "result": "Result",
+    "yoy": "Year on year"
+  },
+  "total": "Result",
+  "chartTitle": "Income and cost chart",
+  "tableTitle": "Income and cost table",
+  "downloadXlsx": "Download table (Excel)",
+  "currencyNote": "All amounts are shown in {{localCurrency}}.",
+  "yoyHint": "Change from the same period last year",
+  "untagged": "Untagged",
+  "bucket": {
+    "quarter": "Q{{q}} {{year}}",
+    "quarterShort": "Q{{q}}"
+  },
+  "vat": {
+    "title": "Turnover and mandatory VAT registration",
+    "turnover": "Turnover in the calendar year is <strong>{{amount}}</strong>.",
+    "limit": "If your turnover exceeds {{limit}} in a calendar year, you become a VAT payer at the start of the next year. You <em>can</em> register earlier. If you exceed {{hardLimit}}, you become a VAT payer <em>the next day</em>.",
+    "how": "How turnover is calculated",
+    "total": "Total turnover this year",
+    "reverseCharge": "Minus reverse-charge and MOSS invoices, which do not count toward the VAT limit",
+    "counted": "Turnover for the VAT limit",
+    "abroad": "Of which invoiced to customers abroad",
+    "abroadHint": "These customers are based outside Czechia. Check the place of supply on each invoice when assessing VAT turnover.",
+    "dating": "The taxable supply date determines the reporting year. If it’s missing, the issue date applies.",
+    "editLimits": "Edit limits",
+    "limitsTitle": "VAT turnover limits",
+    "limitsHint": "Only update these thresholds when the law changes.",
+    "limitLabel": "VAT applies next year if over",
+    "hardLimitLabel": "VAT applies the next day if over",
+    "listTotal": "All invoices",
+    "listCounted": "Invoices that count towards VAT registration",
+    "listSum": "Total",
+    "listEmpty": "No invoices count towards VAT registration for {{year}}."
+  },
+  "detail": {
+    "month": "Month",
+    "quarter": "Quarter",
+    "year": "Year",
+    "totalsTitle": "Income and expenses",
+    "tagsTitle": "Tags",
+    "tagsScope": "Show tags",
+    "tagsBoth": "Income and cost tags",
+    "tagsIncome": "Income tags",
+    "tagsExpenses": "Cost tags",
+    "chartType": "Chart type",
+    "bar": "Bar chart",
+    "pie": "Pie chart",
+    "historyTitle": "Year-on-year comparison",
+    "noDocuments": "There are no documents in this period."
+  },
+  "tags": {
+    "tag": "Tag",
+    "picker": "Choose a tag",
+    "totalsTitle": "Revenue and costs · {{tag}} · {{year}}",
+    "invoicesTitle": "Invoices for {{year}}",
+    "expensesTitle": "Expenses for {{year}}",
+    "empty": "No documents for this period",
+    "emptyHint": "Add <invoices>invoices</invoices> or <expenses>expenses</expenses> for this period."
+  },
+  "rankings": {
+    "openValue": "Net value of open documents. Partial payments do not reduce these amounts.",
+    "title": "Rankings {{year}}",
+    "unnamed": "No name",
+    "invoiceCount_one": "{{count}} invoice",
+    "invoiceCount_other": "{{count}} invoices",
+    "expenseCount_one": "{{count}} expense",
+    "expenseCount_other": "{{count}} expenses",
+    "newInvoice": "Issue a new invoice",
+    "customers": {
+      "title": "Top customers",
+      "all": "All customers",
+      "empty": "You issued no invoices in {{year}}.",
+      "only": "Paid invoices only",
+      "onlyDetail": "Paid invoices only"
+    },
+    "debtors": {
+      "title": "Top debtors",
+      "all": "All debtors",
+      "empty": "You have no debtors in {{year}}.",
+      "only": "Overdue invoices only",
+      "onlyDetail": "Overdue invoices only"
+    },
+    "suppliers": {
+      "title": "Top suppliers",
+      "all": "All suppliers",
+      "empty": "You have no expenses in {{year}}.",
+      "only": "Paid expenses only",
+      "onlyDetail": "Paid expenses only"
+    },
+    "creditors": {
+      "title": "Top creditors",
+      "all": "All creditors",
+      "empty": "No outstanding supplier payments for {{year}}.",
+      "only": "Overdue expenses only",
+      "onlyDetail": "Overdue expenses only",
+      "emptyOnly": "You have no overdue expenses for {{year}}."
+    },
+    "everything": "All",
+    "newExpense": "Add a new expense"
+  },
+  "goals": {
+    "title": {
+      "invoices": "Income plan for {{year}}",
+      "expenses": "Expense plan for {{year}}",
+      "profits": "Profit target for {{year}}"
+    },
+    "tabs": "Plan",
+    "tab": {
+      "invoices": "Income",
+      "expenses": "Expenses",
+      "profits": "Result"
+    },
+    "emptyTitle": "You have no plan for {{year}}.",
+    "emptyText": "Set an income or spending target to see how actual results compare.",
+    "planYear": "Plan {{year}}",
+    "edit": "Edit plan",
+    "editTitle": "Plan for {{year}}",
+    "chartLabel": "Plan and actuals by month",
+    "plan": "Plan",
+    "actual": "Actual",
+    "difference": "Difference",
+    "fulfilment": "Fulfilment",
+    "basisNote": "Reporting basis: {{basis}}",
+    "basis": "Reporting basis",
+    "basisHint": "This setting applies to everyone in the company.",
+    "prefillTitle": "Use last year’s results",
+    "incomePct": "Income %",
+    "expensePct": "Expenses %",
+    "prefill": "Prefill plan",
+    "prefillFailed": "Couldn’t load last year’s results. Try again.",
+    "incomes": "Income",
+    "expenses": "Expenses",
+    "note": "Note",
+    "incomesFor": "Income for {{month}}",
+    "expensesFor": "Expenses for {{month}}",
+    "noteFor": "Note for {{month}} {{year}}",
+    "save": "Save plan"
+  },
+  "pie": {
+    "total": "Total",
+    "share": "Share"
+  },
+  "vatColumn": {
+    "label": "VAT",
+    "without_vat": "Without VAT",
+    "with_vat": "Including VAT",
+    "vat_only": "VAT only"
+  },
+  "settings": {
+    "title": "Report settings"
+  }
+}

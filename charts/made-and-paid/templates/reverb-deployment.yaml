@@ -1,0 +1,43 @@
+{{- if .Values.reverb.enabled }}
+{{- $process := dict "root" . "process" "reverb" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "made-and-paid.processName" $process }}
+  labels:
+    {{- include "made-and-paid.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app
+    made-and-paid/process: reverb
+spec:
+  # One server: reverb:start keeps its channels in memory, so a second replica would split the subscribers
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "made-and-paid.processSelectorLabels" $process | nindent 6 }}
+  template:
+    metadata:
+      {{- include "made-and-paid.processPodMetadata" $process | nindent 6 }}
+    spec:
+      {{- include "made-and-paid.appPodSettings" $process | trim | nindent 6 }}
+      containers:
+        - name: reverb
+          image: {{ include "made-and-paid.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - reverb:start
+          {{- include "made-and-paid.appEnv" . | nindent 10 }}
+          ports:
+            - name: reverb
+              containerPort: {{ .Values.reverb.port }}
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /up
+              port: reverb
+          resources:
+            {{- toYaml .Values.reverb.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+{{- end }}

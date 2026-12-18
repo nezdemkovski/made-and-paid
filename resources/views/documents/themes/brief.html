@@ -1,0 +1,74 @@
+{{template "documents.layout" .}}
+
+{{define "body"}}
+<header class="identity">
+<div class="details">
+<div class="heading">
+<div><h1>{{.Title}}</h1><p>{{.Number}}</p></div>
+{{template "documents.logo" .}}
+</div>
+{{template "documents.parties" .}}
+{{if .QrSvg}}<div class="dates">{{template "documents.fields" .Dates}}</div>{{end}}
+</div>
+<div class="ticket">
+<div class="stub">
+<svg viewBox="0 0 42 42" aria-hidden="true"><path d="M6 36 35 7M7 7h28v28" fill="none" stroke="currentColor" stroke-width="6"/></svg>
+<h2 class="label">{{.Labels.AmountDue}}</h2>
+<strong>{{.AmountDue}}</strong>
+</div>
+<div class="terms">
+{{template "documents.fields" .Payment}}
+{{if .QrSvg}}
+<div class="scan">{{template "documents.qr" .}}</div>
+{{else}}
+<div class="dates">{{template "documents.fields" .Dates}}</div>
+{{end}}
+</div>
+</div>
+</header>
+{{template "documents.note" .}}
+{{template "documents.lines" .Lines}}
+<div class="bottom">{{template "documents.balance" .}}</div>
+{{template "documents.footer" .}}
+{{end}}
+
+{{define "css"}}
+{{template "documents.print" .}}
+:root{--ink:#1d1b19;--edge:44px}
+.identity{display:grid;grid-template-columns:minmax(0,1fr) 42%;gap:30px;padding:40px 0 8px}
+.details{display:flex;flex-direction:column;justify-content:space-between;gap:22px;padding:6px 0}
+.heading{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.logo{max-width:95px;max-height:52px}
+h1{font-size:{{if gt (len .Title) 11}}36{{else}}58{{end}}px;letter-spacing:-.045em}
+.heading p{font-size:19px;color:var(--muted);margin-top:5px}
+.parties{gap:20px}
+.parties .label{border-top:2px solid var(--ink);padding-top:9px}
+.parties .kv{gap:4px;flex-wrap:wrap}
+.parties .kv .k{min-width:0}
+.party-name{font-size:16px}
+.dates{border-top:1px solid var(--rule);padding-top:10px}
+.dates .kv{font-size:13px;padding-block:3px}
+.dates .kv:last-child,.dates .kv:last-child .k{color:var(--ink);font-weight:bold}
+.ticket{overflow:hidden;border-radius:20px;background:var(--wash);display:flex;flex-direction:column;position:relative}
+.stub{background:var(--accent);color:{{.OnColor}};color:contrast-color(var(--accent));padding:22px 24px}
+.stub .label{color:inherit;margin:2px 0 10px}
+.stub svg{float:right;width:25px}
+.stub strong{font-size:31px;letter-spacing:-.045em;line-height:1.15}
+.terms{position:relative;flex:1;padding:20px 24px 27px;border-top:2px dashed color-mix(in srgb,var(--ink) 44%,transparent)}
+.terms:before,.terms:after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:white}
+.terms:before{left:-11px}
+.terms:after{right:-11px}
+.terms .kv{padding-block:3px;gap:8px}
+.terms .dates{margin-top:14px}
+.terms .dates .kv{font-size:12px}
+.details:not(:has(.dates)){justify-content:flex-start;gap:36px}
+.ticket:after{content:"";position:absolute;bottom:0;height:12px;width:100%;background:repeating-linear-gradient(-55deg,var(--accent) 0 5px,transparent 5px 10px)}
+.scan{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:flex-end;gap:12px;margin:14px 0 5px}
+.qr{padding:13px;border-radius:8px;width:122px;height:122px}
+.qr-title{padding:0 0 4px;font-size:11px;color:var(--ink)}
+.lines th{color:var(--ink);border-block:1.5px solid var(--ink)}
+.lines td{border-bottom-style:dashed}
+.bottom{padding-top:20px}
+.total{border-width:0;align-items:center;font-size:16px;font-weight:700}
+.total strong{background:var(--accent);color:{{.OnColor}};color:contrast-color(var(--accent));border-radius:8px;padding:8px 14px}
+{{end}}
