@@ -170,14 +170,22 @@ func TestTheWeightedAverageCostMarginsAndAMonthsOverview(t *testing.T) {
 		t.Fatalf("moves: %+v", after.Moves)
 	}
 
+	other := addStock(t, client, "SR-0", map[string]any{"quantity": "0"})
+	movedStock(t, client, other.ID, map[string]any{"direction": "in", "moved_on": "2025-12-20", "quantity": "4", "price": "30"})
+	movedStock(t, client, other.ID, map[string]any{"direction": "out", "moved_on": "2026-01-10", "quantity": "2", "price": "50"})
+
 	client.Get("/inventory-moves?year=2026&month=1").AssertOK().AssertInertia("InventoryMoves/Index").
 		AssertProp("overview.previous", map[string]any{"year": 2025, "month": 12}).
 		AssertProp("overview.next", map[string]any{"year": 2026, "month": 2}).
 		AssertProp("overview.years.0", 2010).AssertProp("overview.years.16", 2026).
-		AssertProp("overview.items.0.count", 2).
-		AssertProp("overview.items.0.received", "10.000").AssertProp("overview.items.0.issued", "-5.000").
-		AssertProp("overview.items.0.margin", "20.0").AssertProp("overview.items.0.moves.1.margin", "20.0").
-		AssertPropCount("overview.items", 1)
+		AssertPropCount("overview.items", 2).
+		AssertProp("overview.items.0.inventory_item_id", other.ID).
+		AssertProp("overview.items.0.count", 1).AssertProp("overview.items.0.issued", "-2.000").
+		AssertProp("overview.items.0.margin", "40.0").
+		AssertProp("overview.items.1.inventory_item_id", item.ID).
+		AssertProp("overview.items.1.count", 2).
+		AssertProp("overview.items.1.received", "10.000").AssertProp("overview.items.1.issued", "-5.000").
+		AssertProp("overview.items.1.margin", "20.0").AssertProp("overview.items.1.moves.1.margin", "20.0")
 	client.Get("/inventory-moves").AssertOK().AssertProp("overview.month", 2).AssertProp("overview.items", []any{})
 	client.Get("/inventory-moves?month=13").AssertOK().AssertProp("overview.month", 2)
 }

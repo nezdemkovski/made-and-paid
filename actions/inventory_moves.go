@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"slices"
 	"time"
 
 	"go.laravel.com/date"
@@ -471,31 +470,32 @@ func InventoryMovesOverviewOf(ctx context.Context, accountID int64, q InventoryM
 		return o, err
 	}
 	var ids []int64
-	for _, r := range rows {
-		if !slices.Contains(ids, r.InventoryItemID) {
-			ids = append(ids, r.InventoryItemID)
+	periodByItem := make(map[int64][]*overviewRow)
+	for i := range rows {
+		row := &rows[i]
+		id := row.InventoryItemID
+		if len(periodByItem[id]) == 0 {
+			ids = append(ids, id)
 		}
+		periodByItem[id] = append(periodByItem[id], row)
 	}
-	history, err := model.Query[models.InventoryMove]().WhereEq("account_id", accountID).WhereIn("inventory_item_id", ids).
-		Where("moved_on", "<=", to).Get(ctx)
-	if err != nil {
-		return o, err
+	history := db.Table("inventory_moves").WhereEq("account_id", accountID).WhereIn("inventory_item_id", ids).
+		Where("moved_on", "<=", to).Select("id", "inventory_item_id", "moved_on", "quantity", "price", "opening")
+	historyByItem := make(map[int64][]models.InventoryMove, len(ids))
+	for move, err := range history.Cursor[models.InventoryMove](ctx) {
+		if err != nil {
+			return o, err
+		}
+		id := move.InventoryItemID
+		historyByItem[id] = append(historyByItem[id], move)
 	}
 	for _, id := range ids {
-		var inPeriod []overviewRow
-		var periodIDs []int64
-		for _, r := range rows {
-			if r.InventoryItemID == id {
-				inPeriod, periodIDs = append(inPeriod, r), append(periodIDs, r.ID)
-			}
+		inPeriod := periodByItem[id]
+		periodIDs := make([]int64, len(inPeriod))
+		for i, row := range inPeriod {
+			periodIDs[i] = row.ID
 		}
-		var past []models.InventoryMove
-		for _, m := range history {
-			if m.InventoryItemID == id {
-				past = append(past, m)
-			}
-		}
-		v := valuate(ctx, past, inPeriod[0].RetailPrice, periodIDs)
+		v := valuate(ctx, historyByItem[id], inPeriod[0].RetailPrice, periodIDs)
 		margins := map[int64]*numeric.Decimal{}
 		for _, m := range v.Margins {
 			margins[int64(m.ID)] = optionalDecimal(m.Margin)
