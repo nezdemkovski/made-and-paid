@@ -50,12 +50,18 @@ const bundles = {
   [Language.English]: () => import("./locales/en"),
 };
 
-export const loadLanguage = async (language: Language) => {
-  if (i18n.hasResourceBundle(language, "common")) return;
-  const { default: messages } = await bundles[language]();
+const publicBundles = {
+  [Language.Czech]: () => import("./locales/cs-public"),
+  [Language.English]: () => import("./locales/en-public"),
+};
+
+let activeBundles = publicBundles;
+
+const loadLanguage = async (language: Language) => {
+  const { default: messages } = await activeBundles[language]();
   for (const [path, resource] of Object.entries(messages)) {
     const ns = path.slice(path.lastIndexOf("/") + 1, -".json".length);
-    i18n.addResourceBundle(language, ns, resource);
+    if (!i18n.hasResourceBundle(language, ns)) i18n.addResourceBundle(language, ns, resource);
   }
 };
 
@@ -89,10 +95,18 @@ void i18n.use(initReactI18next).init({
   returnNull: false,
 });
 
-export const i18nReady =
-  initial === DEFAULT_LANGUAGE
-    ? loadLanguage(initial)
-    : Promise.all([loadLanguage(initial), loadLanguage(DEFAULT_LANGUAGE)]);
+const loadLanguages = (language: Language) =>
+  language === DEFAULT_LANGUAGE
+    ? loadLanguage(language)
+    : Promise.all([loadLanguage(language), loadLanguage(DEFAULT_LANGUAGE)]);
+
+export const i18nReady = loadLanguages(initial);
+
+let appLanguages: ReturnType<typeof loadLanguages> | undefined;
+export const loadAppLanguages = () => {
+  activeBundles = bundles;
+  return (appLanguages ??= loadLanguages(requestedLanguage));
+};
 
 const syncHtml = (language: string) => {
   if (typeof document === "undefined") return;

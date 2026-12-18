@@ -1,21 +1,30 @@
 import { listenForSettingsHistory } from "@/features/settings/lib/use-settings-history";
 import { isSettingsPage } from "@/features/settings/lib/settings-layout";
 import "../css/app.css";
-import { createInertiaApp } from "@inertiajs/react";
+import { createInertiaApp, type ResolvedComponent } from "@inertiajs/react";
 
 import { withApp } from "./app-providers";
-import { i18nReady } from "@/i18n";
-import AppLayout from "@/layouts/app-layout";
+import { i18nReady, loadAppLanguages } from "@/i18n";
 import GuestLayout from "@/layouts/guest-layout";
 import type { SharedProps } from "@/types/shared";
-import SettingsLayout from "@/layouts/settings-layout";
 import { listenForFlash } from "@/lib/flash";
-import { liveTransport } from "@/lib/live";
 
 const GUEST = /^(Auth|MCPApprovals|Invitations|PublicOwnershipTransfers)\//;
 const BARE = /^Public(Invoices|Estimates)\//;
 
-await i18nReady;
+const pages = import.meta.glob<ResolvedComponent>("./pages/**/*.tsx", { import: "default" });
+let workspace: typeof import("./workspace-layouts") | undefined;
+
+function guestPage(name: string, page?: { component: string; url: string }) {
+  return GUEST.test(name) && !(page && isSettingsPage(page));
+}
+
+async function preparePage(name: string, guest: boolean) {
+  if (name === "Home" || guest) return i18nReady;
+  if (BARE.test(name) || workspace) return loadAppLanguages();
+  [workspace] = await Promise.all([import("./workspace-layouts"), loadAppLanguages()]);
+}
+
 listenForFlash();
 listenForSettingsHistory();
 
@@ -23,7 +32,12 @@ const appName = import.meta.env.VITE_APP_NAME || "Made & Paid";
 
 void createInertiaApp({
   serverHead: true,
-  live: liveTransport(),
+  resolve: async (name, page) => {
+    const load = pages[`./pages/${name}.tsx`];
+    if (!load) throw new Error(`Page not found: ${name}`);
+    const [component] = await Promise.all([load(), preparePage(name, guestPage(name, page))]);
+    return component;
+  },
   defaults: {
     visitOptions: (href, options) =>
       options.async && options.only?.length && href === window.location.href
@@ -36,12 +50,13 @@ void createInertiaApp({
   },
   layout: (name, page) => {
     if (name === "Home" || BARE.test(name)) return undefined;
-    if (isSettingsPage(page)) return [AppLayout, SettingsLayout];
-    if (GUEST.test(name)) return GuestLayout;
+    if (guestPage(name, page)) return GuestLayout;
     if (name === "Error" && !(page.props as Partial<SharedProps>).auth?.user) {
       return [GuestLayout, { surface: true }];
     }
-    return AppLayout;
+    if (!workspace) throw new Error(`Missing workspace for ${name}`);
+    const { AppLayout, SettingsLayout } = workspace;
+    return isSettingsPage(page) ? [AppLayout, SettingsLayout] : AppLayout;
   },
   withApp,
 });
