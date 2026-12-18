@@ -3,7 +3,7 @@ import { VatRateSelect } from "@/components/common/vat-rate-select";
 import { usePreview } from "@/features/documents/lib/preview";
 import { PaymentMethods } from "@/features/payments/components/payment-methods";
 import { ContactType } from "@/types/contacts";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { InertiaFormProps } from "@inertiajs/react";
 import { EllipsisIcon, PaperclipIcon, XIcon } from "@/components/icons";
@@ -192,7 +192,7 @@ export function ExpenseForm({
   );
   useLookup("hints", { original_number: v.original_number?.trim() ?? "" });
   const { result, retry, current } = usePreview(
-    { ...expensePreviewQuery(v), ...(isdoc && { isdoc }) },
+    useMemo(() => ({ ...expensePreviewQuery(v), ...(isdoc && { isdoc }) }), [v, isdoc]),
     options.preview,
   );
   const totals = result ?? emptyPreview(v);

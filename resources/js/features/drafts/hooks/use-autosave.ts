@@ -1,5 +1,5 @@
 import type { FlashData } from "@/types/flash";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router } from "@inertiajs/react";
 
 import { useDebounced } from "@/lib/use-debounced";
@@ -19,9 +19,10 @@ export function useAutosave({
   editVersion?: string;
   delay?: number;
 }) {
-  const json = data && JSON.stringify(data);
-  const debounced = useDebounced(json, delay);
-  const last = useRef(json);
+  const disabled = data === null;
+  const snapshot = useDebounced(data, delay);
+  const debounced = useMemo(() => snapshot && JSON.stringify(snapshot), [snapshot]);
+  const last = useRef(debounced);
   const id = useRef(draftId);
   const version = useRef(editVersion);
   const running = useRef<Promise<void>>(Promise.resolve());
@@ -78,12 +79,12 @@ export function useAutosave({
   );
 
   useEffect(() => {
-    if (debounced === null || stopped.current || failed) return;
+    if (disabled || debounced === null || stopped.current || failed) return;
     running.current = running.current.then(async () => {
       if (stopped.current || pending.current || debounced === last.current) return;
       await send({ json: debounced, key: crypto.randomUUID() });
     });
-  }, [debounced, failed, send]);
+  }, [disabled, debounced, failed, send]);
 
   return {
     conflict,

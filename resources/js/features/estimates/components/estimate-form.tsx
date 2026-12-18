@@ -1,6 +1,6 @@
 import { usePreview } from "@/features/documents/lib/preview";
 import { ContactType } from "@/types/contacts";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { InertiaFormProps } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
@@ -121,7 +121,10 @@ export function EstimateForm({
       ? null
       : { number_series_id: v.number_series_id ?? "", issued_on: v.issued_on },
   );
-  const { result, retry } = usePreview(estimatePreviewQuery(v), options.preview);
+  const { result, retry } = usePreview(
+    useMemo(() => estimatePreviewQuery(v), [v]),
+    options.preview,
+  );
   const totals = result ?? EMPTY_PREVIEW;
 
   return (

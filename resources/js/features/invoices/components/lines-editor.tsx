@@ -324,6 +324,7 @@ const LineEditor = memo(function LineEditor({
 }) {
   const { t } = useTranslation("invoices");
   const errorID = useId();
+  const [target, setTarget] = useState(false);
   const update = (patch: Partial<DocumentLine>) =>
     change((lines) => lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const remove = () =>
@@ -339,13 +340,27 @@ const LineEditor = memo(function LineEditor({
           "grid grid-cols-[2.5rem_1fr_1fr_2.5rem] items-start gap-2 max-md:items-center max-md:gap-x-3",
           cols,
           drag === i && "opacity-50",
+          target &&
+            drag !== null &&
+            drag !== i &&
+            "relative after:absolute after:inset-x-0 after:h-0.5 after:bg-primary",
+          target && drag !== null && drag !== i && (drag < i ? "after:bottom-0" : "after:top-0"),
         )}
         onDragOver={(e) => {
+          if (drag === null) return;
           e.preventDefault();
-          if (drag !== null && drag !== i) {
-            change((lines) => move(lines, drag, i));
-            setDrag(i);
-          }
+          setTarget(true);
+        }}
+        onDragLeave={(e) => {
+          if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)))
+            setTarget(false);
+        }}
+        onDrop={(e) => {
+          if (drag === null) return;
+          e.preventDefault();
+          setTarget(false);
+          setDrag(null);
+          if (drag !== i) change((lines) => move(lines, drag, i));
         }}
       >
         <Button

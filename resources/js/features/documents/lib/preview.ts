@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { router } from "@inertiajs/react";
 import type { RequestPayload } from "@inertiajs/core";
 
@@ -34,7 +34,7 @@ export function usePreview<T>(data: RequestPayload, preview: Lookup<T> | undefin
   const { url } = useWorkspacePage();
   const path = url.split("?")[0];
   const paused = useInBackground();
-  const body = JSON.stringify(data);
+  const body = useMemo(() => JSON.stringify(data), [data]);
   const [calculated, setCalculated] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);

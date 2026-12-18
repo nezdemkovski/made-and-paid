@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type { InertiaFormProps } from "@inertiajs/react";
 
 import { useAutosave } from "@/features/drafts/hooks/use-autosave";
@@ -26,8 +27,12 @@ export function useDocumentSave<V>({
   id?: number | null;
   editVersion?: string;
 }) {
+  const draftInput = useMemo(
+    () => (enabled ? toInput(form.data, true) : null),
+    [enabled, form.data, toInput],
+  );
   const autosave = useAutosave({
-    data: enabled ? toInput(form.data, true) : null,
+    data: draftInput,
     storeUrl,
     draftId: id,
     editVersion,

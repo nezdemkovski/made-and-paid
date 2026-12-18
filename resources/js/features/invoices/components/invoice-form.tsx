@@ -3,7 +3,7 @@ import { usePaymentReference } from "@/features/payments/lib/use-payment-referen
 import { usePreview } from "@/features/documents/lib/preview";
 import { PaymentMethods } from "@/features/payments/components/payment-methods";
 import { ContactType } from "@/types/contacts";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { InertiaFormProps } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
@@ -195,7 +195,10 @@ export function InvoiceForm<T extends InvoiceValues>({
           issued_on: v.issued_on,
         },
   );
-  const { result, retry } = usePreview(invoicePreviewQuery(v), options.preview);
+  const { result, retry } = usePreview(
+    useMemo(() => invoicePreviewQuery(v), [v]),
+    options.preview,
+  );
   useLookup(
     "unsettledTaxDocuments",
     v.settlement && v.contact_id ? { contact_id: v.contact_id } : null,

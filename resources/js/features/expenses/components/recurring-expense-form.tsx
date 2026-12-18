@@ -4,7 +4,7 @@ import { PaymentMethods } from "@/features/payments/components/payment-methods";
 import { SelectChoice } from "@/lib/select-choice";
 import { TodoCreatedAs } from "@/types/todos";
 import { ContactType } from "@/types/contacts";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { InertiaFormProps } from "@inertiajs/react";
 import { InfoIcon } from "@/components/icons";
 import { useTranslation } from "react-i18next";
@@ -116,7 +116,10 @@ export function RecurringExpenseForm({
   const chargesVat = defaults.charges_vat;
   const canReverseCharge = defaults.can_reverse_charge;
 
-  const { result: totals, retry } = usePreview(recurringPreviewQuery(v), options.preview);
+  const { result: totals, retry } = usePreview(
+    useMemo(() => recurringPreviewQuery(v), [v]),
+    options.preview,
+  );
   const reverseCharge = totals?.transferred_tax_liability ?? false;
 
   const fieldError = (key: string) =>
