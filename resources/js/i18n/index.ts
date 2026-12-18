@@ -62,6 +62,7 @@ export const loadLanguage = async (language: Language) => {
 const STORAGE_KEY = "language";
 
 const storedLanguage = (): Language => {
+  if (typeof window === "undefined") return DEFAULT_LANGUAGE;
   try {
     const v = localStorage.getItem(STORAGE_KEY) ?? navigator.language.split("-")[0];
     return SUPPORTED_LANGUAGES.includes(v as Language) ? (v as Language) : DEFAULT_LANGUAGE;

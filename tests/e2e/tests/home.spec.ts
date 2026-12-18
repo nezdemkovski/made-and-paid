@@ -216,3 +216,35 @@ test("visitors can switch the landing language without JavaScript", async ({
     await page.close();
   }
 });
+
+for (const path of ["/", "/cs"]) {
+  test(`the landing hero at ${path} survives hydration`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    const scripts = Promise.withResolvers<void>();
+    await page.route("**/*", async (route) => {
+      if (route.request().resourceType() === "script") await scripts.promise;
+      await route.continue();
+    });
+    try {
+      await page.goto(path, { waitUntil: "commit" });
+      const heading = page.getByRole("heading", { level: 1 });
+      await expect(heading).toContainText(
+        path === "/" ? "From made to paid" : "Od zakázky po zaplacení",
+      );
+      await expect(page.locator("header a[href='/register']")).toBeVisible();
+      const hero = await heading.elementHandle();
+      scripts.resolve();
+      await page.waitForLoadState("load");
+      await page.locator("header button").last().click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      expect(await hero.evaluate((node) => node.isConnected)).toBe(true);
+      expect(errors).toEqual([]);
+    } finally {
+      scripts.resolve();
+    }
+  });
+}

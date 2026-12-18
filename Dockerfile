@@ -46,6 +46,7 @@ COPY --from=binary /out/app /app/app
 COPY --from=binary --chown=65532:65532 /out/storage /app/storage
 COPY public /app/public
 COPY --from=assets /src/public/build /app/public/build
+COPY --from=assets /src/bootstrap/ssr/home-*.html /app/bootstrap/ssr/
 ENV APP_ENV=production \
     APP_DEBUG=false \
     APP_BASE_PATH=/app \

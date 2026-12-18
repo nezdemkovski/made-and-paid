@@ -178,6 +178,7 @@ function Ribbon({ moving }: { moving: boolean }) {
       });
     };
     lay();
+    stops.current!.dataset.ready = "";
     let current = true;
     void document.fonts.ready.then(() => current && lay());
     return () => {
@@ -323,9 +324,6 @@ function Closing({ canSignUp }: Props) {
 }
 
 export default function Home({ canSignUp }: Props) {
-  useLayoutEffect(() => {
-    document.getElementById("landing-summary")?.remove();
-  }, []);
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
   const moving = !reduced;
 

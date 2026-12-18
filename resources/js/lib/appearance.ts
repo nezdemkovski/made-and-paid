@@ -10,6 +10,7 @@ const media =
   typeof window === "undefined" ? null : window.matchMedia("(prefers-color-scheme: dark)");
 
 const stored = (): Appearance => {
+  if (typeof window === "undefined") return AppTheme.Auto;
   try {
     const v = localStorage.getItem(KEY);
     return v === AppTheme.Light || v === AppTheme.Dark ? v : AppTheme.Auto;
@@ -44,5 +45,5 @@ export const useAppearance = () =>
       return () => listeners.delete(cb);
     },
     read,
-    read,
+    () => AppTheme.Auto,
   );

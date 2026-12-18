@@ -113,6 +113,12 @@ func (p Page) Show(r *web.Request) *web.Response {
 	}}
 	inertia.ViewData(r, "canSignUp", open)
 	head.Merge(r, meta)
-	inertia.ViewData(r, "landing", p)
+	if r.Header.Get("X-Inertia") == "" {
+		landing, err := p.snapshot(r, open)
+		if err != nil {
+			return web.Fail(err)
+		}
+		inertia.ViewData(r, "landing", landing)
+	}
 	return inertia.Render("Home", inertia.Props{"canSignUp": open, "seo": p})
 }

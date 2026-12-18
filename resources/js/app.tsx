@@ -3,8 +3,7 @@ import { isSettingsPage } from "@/features/settings/lib/settings-layout";
 import "../css/app.css";
 import { createInertiaApp } from "@inertiajs/react";
 
-import { Toaster } from "@/components/ui/toast";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { withApp } from "./app-providers";
 import { i18nReady } from "@/i18n";
 import AppLayout from "@/layouts/app-layout";
 import GuestLayout from "@/layouts/guest-layout";
@@ -44,9 +43,5 @@ void createInertiaApp({
     }
     return AppLayout;
   },
-  withApp: (app) => (
-    <TooltipProvider delay={200}>
-      <Toaster>{app}</Toaster>
-    </TooltipProvider>
-  ),
+  withApp,
 });

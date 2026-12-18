@@ -8,7 +8,7 @@
     "dev:queue": "go run github.com/air-verse/air@v1.67.7 -tmp_dir storage/framework/air-queue -build.args_bin queue:work",
     "dev:reverb": "go run . reverb:start",
     "dev:vite": "vp dev",
-    "build": "vp build",
+    "build": "vp build && vp build --ssr resources/js/landing.tsx && node bootstrap/ssr/landing.js",
     "social:build": "node scripts/social-cards.mjs",
     "types:check": "tsc --noEmit",
     "test:release": "node --test tests/release/release.test.mjs",

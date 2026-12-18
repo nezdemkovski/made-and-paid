@@ -191,6 +191,9 @@
     scale: tan(atan2(min(max(100cqw, 62rem) * 208 / 1600, var(--ribbon-limit, 100svh)), 208px));
     transform-origin: 50% 0;
   }
+  .home-ribbon-stops:not([data-ready]) {
+    visibility: hidden;
+  }
   .home [data-offscreen] .home-ribbon-stops {
     display: none;
   }

@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 
@@ -24,6 +25,19 @@ rmSync(`${stackDir}/storage/app/private/files`, { recursive: true, force: true }
 
 if (!process.env.E2E_SKIP_BUILD) {
   run("pnpm", ["exec", "vp", "build", "--outDir", `${stackDir}/public/build`, "--emptyOutDir"]);
+
+  const landing = join(stackDir, "bootstrap/ssr");
+  run("pnpm", [
+    "exec",
+    "vp",
+    "build",
+    "--ssr",
+    "resources/js/landing.tsx",
+    "--outDir",
+    landing,
+    "--emptyOutDir",
+  ]);
+  run("node", [join(landing, "landing.js")]);
 
   const gotmp = mkdtempSync(`${stackDir}/gotmp-`);
   try {

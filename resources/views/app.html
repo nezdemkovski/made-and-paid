@@ -28,66 +28,72 @@
         {{.Head}}
     </head>
     <body class="antialiased">
+        {{if and (not .SSR) .Data.landing .Data.landing.HTML}}
+        {{.Data.landing.Body .Body}}
+        {{else}}
         {{if not .SSR}}{{with .Data.landing}}
-        <main id="landing-summary" class="home-wrap py-8">
-            <a href="{{.Path}}" class="font-bold">Made &amp; Paid</a>
-            <article class="mx-auto max-w-3xl py-10">
-                <h1 class="home-title">{{.Content.Hero.First}} {{.Content.Hero.Second}}</h1>
-                <p class="mt-6 text-lg">{{.Content.Hero.Intro}}</p>
-                <p class="my-4">
-                    {{if $.Data.canSignUp}}<a href="/register">{{.Content.Register}}</a> · {{end}}
-                    <a href="/login">{{.Content.Login}}</a>
-                </p>
-                {{with .Content}}
-                <section class="grid gap-3 py-6">
-                    <h2 class="text-2xl font-bold">{{.Assistant.Title}}</h2>
-                    <p>{{.Assistant.Text}}</p>
-                    <p>{{.Assistant.Access}} {{.Assistant.Approval}} {{.Assistant.Optional}}</p>
-                </section>
-                {{with .Features}}
-                <section class="grid gap-3 py-6">
-                    <h2 class="text-2xl font-bold">{{.Title}}</h2>
-                    <ul>
-                        <li>{{.Invoices.Label}} — {{.Invoices.Text}}</li>
-                        <li>{{.Bank.Label}} — {{.Bank.Text}}</li>
-                        <li>{{.Reports.Label}} — {{.Reports.Text}}</li>
-                        <li>{{.Inbox.Label}} — {{.Inbox.Text}}</li>
-                        <li>{{.Reminders.Label}} — {{.Reminders.Text}}</li>
-                        <li>{{.Recurring.Label}} — {{.Recurring.Text}}</li>
-                    </ul>
-                    <p>{{.Estimates}} · {{.Contacts}} · {{.Inventory}} · {{.Exports}} · {{.Companies}} · {{.Dashboard}} · {{.Currency}}</p>
-                </section>
-                {{end}}
-                {{with .Countries}}
-                <section class="grid gap-3 py-6">
-                    <h2 class="text-2xl font-bold">{{.Title}}</h2>
-                    <p>{{.Text}}</p>
-                    <h3 class="font-bold">{{.CZ}}</h3>
-                    <p>{{.Business.Text}}</p>
-                    <p>{{.Tax.Text}}</p>
-                    <h3 class="font-bold">{{.EET.Title}}</h3>
-                    <p>{{.EET.Text}}</p>
-                </section>
-                {{end}}
-                <section class="grid gap-3 py-6">
-                    <h2 class="text-2xl font-bold">{{.Hosting.Title}}</h2>
-                    <p>{{.Hosting.Text}}</p>
-                    <a href="https://github.com/nezdemkovski/made-and-paid">{{.Hosting.Link}}</a>
-                </section>
-                <section class="grid gap-3 py-6">
-                    <h2 class="text-2xl font-bold">{{.Questions}}</h2>
-                    {{range .FAQ}}
-                    <details><summary class="font-bold">{{.Question}}</summary><p>{{.Answer}}</p></details>
+        <noscript>
+            <main class="home-wrap py-8">
+                <a href="{{.Path}}" class="font-bold">Made &amp; Paid</a>
+                <article class="mx-auto max-w-3xl py-10">
+                    <h1 class="home-title">{{.Content.Hero.First}} {{.Content.Hero.Second}}</h1>
+                    <p class="mt-6 text-lg">{{.Content.Hero.Intro}}</p>
+                    <p class="my-4">
+                        {{if $.Data.canSignUp}}<a href="/register">{{.Content.Register}}</a> · {{end}}
+                        <a href="/login">{{.Content.Login}}</a>
+                    </p>
+                    {{with .Content}}
+                    <section class="grid gap-3 py-6">
+                        <h2 class="text-2xl font-bold">{{.Assistant.Title}}</h2>
+                        <p>{{.Assistant.Text}}</p>
+                        <p>{{.Assistant.Access}} {{.Assistant.Approval}} {{.Assistant.Optional}}</p>
+                    </section>
+                    {{with .Features}}
+                    <section class="grid gap-3 py-6">
+                        <h2 class="text-2xl font-bold">{{.Title}}</h2>
+                        <ul>
+                            <li>{{.Invoices.Label}} — {{.Invoices.Text}}</li>
+                            <li>{{.Bank.Label}} — {{.Bank.Text}}</li>
+                            <li>{{.Reports.Label}} — {{.Reports.Text}}</li>
+                            <li>{{.Inbox.Label}} — {{.Inbox.Text}}</li>
+                            <li>{{.Reminders.Label}} — {{.Reminders.Text}}</li>
+                            <li>{{.Recurring.Label}} — {{.Recurring.Text}}</li>
+                        </ul>
+                        <p>{{.Estimates}} · {{.Contacts}} · {{.Inventory}} · {{.Exports}} · {{.Companies}} · {{.Dashboard}} · {{.Currency}}</p>
+                    </section>
                     {{end}}
-                </section>
-                {{end}}
-            </article>
-            <nav class="grid gap-3">
-                <a href="{{.EN}}" hreflang="en" lang="en">English</a>
-                <a href="{{.CS}}" hreflang="cs" lang="cs">Čeština</a>
-            </nav>
-        </main>
+                    {{with .Countries}}
+                    <section class="grid gap-3 py-6">
+                        <h2 class="text-2xl font-bold">{{.Title}}</h2>
+                        <p>{{.Text}}</p>
+                        <h3 class="font-bold">{{.CZ}}</h3>
+                        <p>{{.Business.Text}}</p>
+                        <p>{{.Tax.Text}}</p>
+                        <h3 class="font-bold">{{.EET.Title}}</h3>
+                        <p>{{.EET.Text}}</p>
+                    </section>
+                    {{end}}
+                    <section class="grid gap-3 py-6">
+                        <h2 class="text-2xl font-bold">{{.Hosting.Title}}</h2>
+                        <p>{{.Hosting.Text}}</p>
+                        <a href="https://github.com/nezdemkovski/made-and-paid">{{.Hosting.Link}}</a>
+                    </section>
+                    <section class="grid gap-3 py-6">
+                        <h2 class="text-2xl font-bold">{{.Questions}}</h2>
+                        {{range .FAQ}}
+                        <details><summary class="font-bold">{{.Question}}</summary><p>{{.Answer}}</p></details>
+                        {{end}}
+                    </section>
+                    {{end}}
+                </article>
+                <nav class="grid gap-3">
+                    <a href="{{.EN}}" hreflang="en" lang="en">English</a>
+                    <a href="{{.CS}}" hreflang="cs" lang="cs">Čeština</a>
+                </nav>
+            </main>
+        </noscript>
         {{end}}{{end}}
         {{.Body}}
+        {{end}}
     </body>
 </html>
