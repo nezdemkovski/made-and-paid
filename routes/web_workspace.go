@@ -4,6 +4,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/accountrevision"
 	"app/handlers/dashboard"
 	"app/handlers/dashboardlayout"
 	"app/handlers/events"
@@ -16,6 +17,7 @@ import (
 )
 
 func workspaceRoutes(route *routing.Router) {
+	route.Get("/account-revision", accountrevision.Show).Name("account-revision.show")
 	route.Get("/dashboard", dashboard.Show).Name("dashboard")
 	route.Put("/dashboard/layout", dashboardlayout.Update).Name("dashboard-layout.update")
 	route.Delete("/dashboard/layout", dashboardlayout.Destroy).Name("dashboard-layout.destroy")

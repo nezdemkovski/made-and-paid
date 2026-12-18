@@ -8,7 +8,25 @@ import { configureEcho, echo, echoIsConfigured } from "@laravel/echo-react";
 const HTTPS = "https";
 const CATCH_UP_MS = 2000;
 
+type AccountRevision = { accountId: number; revision: number };
+
+async function hasChanged(snapshot: AccountRevision) {
+  try {
+    const response = await fetch("/account-revision", {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return true;
+    const current: AccountRevision = await response.json();
+    return current.accountId !== snapshot.accountId || current.revision !== snapshot.revision;
+  } catch {
+    return true;
+  }
+}
+
 type ReverbClient = {
+  snapshot?: AccountRevision;
   key: string;
   host: string;
   port: number;
@@ -37,15 +55,24 @@ export function liveTransport() {
   const subscribe: LiveTransport["subscribe"] = (channel, event, handler) => {
     const stop = transport.subscribe(channel, event, handler);
     if (channel.type !== "private" || !channel.name.startsWith("accounts.")) return stop;
+    const snapshot = reverb.snapshot;
+    let active = true;
     let pending = true;
     echo()
       .private(channel.name)
       .subscribed(() => {
         if (!pending) return;
         pending = false;
-        handler({});
+        if (!snapshot || channel.name !== `accounts.${snapshot.accountId}`) {
+          handler({});
+          return;
+        }
+        void hasChanged(snapshot).then((changed) => {
+          if (active && changed) handler({});
+        });
       });
     return () => {
+      active = false;
       pending = false;
       stop();
     };

@@ -31,6 +31,16 @@ func subscribeTo(client *laraveltest.Client, accountID int64) *webtest.Response 
 	})
 }
 
+func TestRevisionTracksOnlyChangesInTheCurrentCompany(t *testing.T) {
+	client, account := ownerClient(t)
+	client.NewBrowser().GetJSON("/account-revision").AssertUnauthorized()
+	client.GetJSON("/account-revision").AssertOK().AssertJSONPath("accountId", account.ID).AssertJSONPath("revision", 0)
+	addContact(t, client, map[string]any{"name": "Studio"})
+	client.GetJSON("/account-revision").AssertOK().AssertJSONPath("revision", 1)
+	other, company := strangerWithAccount(client.NewBrowser())
+	other.GetJSON("/account-revision").AssertOK().AssertJSONPath("accountId", company.ID).AssertJSONPath("revision", 0)
+}
+
 func TestAChangeInTheAccountIsAnnouncedOnItsChannel(t *testing.T) {
 	client, account := ownerClient(t)
 	broadcasts := broadcasttest.New(client)
