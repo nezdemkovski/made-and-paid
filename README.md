@@ -167,7 +167,8 @@ helm upgrade --install made-and-paid ./charts/made-and-paid \
   --set-string image.tag="$IMAGE_TAG" --wait
 ```
 
-If you omit `image.tag`, the chart uses its `appVersion` for the application and the migration job.
+Published charts pin the application and migration job to the release version.
+The source chart defaults to `latest`. Set `image.tag` to pin a specific build.
 Helm runs migrations before install and upgrade and prints
 the command to create the first owner. For local HTTP only, set `mcp.enabled=false`.
 

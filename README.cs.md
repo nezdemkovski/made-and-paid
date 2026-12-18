@@ -171,7 +171,8 @@ helm upgrade --install made-and-paid ./charts/made-and-paid \
   --set-string image.tag="$IMAGE_TAG" --wait
 ```
 
-Pokud `image.tag` vynecháte, chart použije hodnotu `appVersion` pro aplikaci i pro migrační úlohu.
+Ve vydaném chartu používají aplikace i migrační úloha verzi daného vydání.
+Chart z repozitáře používá ve výchozím nastavení `latest`. Konkrétní verzi zvolíte pomocí `image.tag`.
 Helm spustí migrace před instalací i aktualizací a vypíše příkaz pro vytvoření prvního vlastníka.
 Pouze při lokálním provozu přes HTTP nastavte `mcp.enabled=false`.
 

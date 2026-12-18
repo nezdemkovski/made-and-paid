@@ -26,11 +26,10 @@ jobs:
       - name: Verify release version
         id: chart
         run: |
-          version=$(yq '.version' charts/made-and-paid/Chart.yaml)
+          version="${GITHUB_REF_NAME#v}"
           [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           test "$GITHUB_REF_NAME" = "v$version"
           test "$(git rev-parse HEAD)" = "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
-          test "$version" = "$(yq '.appVersion' charts/made-and-paid/Chart.yaml)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Require successful main CI for the tagged commit
         env:
@@ -50,7 +49,7 @@ jobs:
         env:
           VERSION: ${{ steps.chart.outputs.version }}
         run: |
-          helm package charts/made-and-paid --destination .helm-packages
+          helm package charts/made-and-paid --version "$VERSION" --app-version "$VERSION" --destination .helm-packages
           helm template release ".helm-packages/made-and-paid-$VERSION.tgz" \
             --set appUrl=https://made-and-paid.example.com \
             --set config.mailFromAddress=hello@example.com > /dev/null
@@ -98,14 +97,14 @@ jobs:
           labels: ${{ steps.metadata.outputs.labels }}
       - name: Publish OCI chart
         env:
-          CHART_VERSION: ${{ needs.package.outputs.version }}
+          VERSION: ${{ needs.package.outputs.version }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           export HELM_REGISTRY_CONFIG="$RUNNER_TEMP/helm-registry.json"
           trap 'rm -f "$HELM_REGISTRY_CONFIG"' EXIT
-          helm package charts/made-and-paid --destination .helm-packages
+          helm package charts/made-and-paid --version "$VERSION" --app-version "$VERSION" --destination .helm-packages
           printf '%s' "$GHCR_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          helm push ".helm-packages/made-and-paid-${CHART_VERSION}.tgz" "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER}/charts"
+          helm push ".helm-packages/made-and-paid-${VERSION}.tgz" "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER}/charts"
       - name: Update latest after both packages are published
         env:
           IMAGE: ghcr.io/${{ github.repository }}
