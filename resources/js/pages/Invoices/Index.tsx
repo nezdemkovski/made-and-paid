@@ -54,7 +54,8 @@ interface Props {
   tabs?: InvoiceTabs;
 }
 
-const LIST_PROPS = ["invoices", "filters", "tabs", "facets"];
+const PAGE_PROPS = ["invoices", "filters", "focus"];
+const LIST_PROPS = [...PAGE_PROPS, "tabs", "facets"];
 
 const TABS: Record<TabFilter, { icon: IconComponent; note: "last12Months" | "allTime" }> = {
   [InvoiceFilter.All]: { icon: FilesIcon, note: "last12Months" },
@@ -83,7 +84,8 @@ export default function Index({
   );
   const localCurrency = useLocalCurrency();
   const { filter } = filters;
-  const { visit, sortBy } = useListFilters("/invoices", filters, LIST_PROPS);
+  const pageProps = facets && tabs ? PAGE_PROPS : LIST_PROPS;
+  const { visit, sortBy } = useListFilters("/invoices", filters, LIST_PROPS, pageProps);
   const bulk = useBulkSelection(
     ListKind.Invoices,
     invoices.data.map((i) => i.id),
@@ -183,7 +185,7 @@ export default function Index({
             ))}
           </div>
           {invoices.data.length === 0 && <ListEmpty kind={ListKind.Invoices} />}
-          <Pagination links={invoices.links} neutral />
+          <Pagination links={invoices.links} only={pageProps} neutral />
           <div className="flex justify-center p-3.5">
             <ListTrashLink kind={ListKind.Invoices} />
           </div>

@@ -34,18 +34,19 @@ export function useListFilters<F extends { q?: string; sort?: string; order?: So
   path: string,
   filters: F,
   only?: string[],
+  sortOnly = only,
 ) {
   const visit = useCallback(
-    (patch: Partial<F> | { sort: F["sort"]; order?: SortOrder }) =>
+    (patch: Partial<F> | { sort: F["sort"]; order?: SortOrder }, props = only) =>
       router.get(path, Object.fromEntries(Object.entries({ ...filters, ...patch }).filter(kept)), {
         preserveState: true,
         preserveScroll: true,
         replace: true,
-        only,
+        only: props,
       }),
     [path, filters, only],
   );
   const sortBy = (sort: F["sort"], order: SortOrder) =>
-    visit({ sort, order: order === SortOrder.Asc ? SortOrder.Asc : undefined });
+    visit({ sort, order: order === SortOrder.Asc ? SortOrder.Asc : undefined }, sortOnly);
   return { visit, sortBy };
 }

@@ -42,7 +42,8 @@ type Filters = ListFilters & {
   order?: SortOrder;
 };
 
-const LIST_PROPS = ["expenses", "filters", "summary", "facets"];
+const PAGE_PROPS = ["expenses", "filters", "month"];
+const LIST_PROPS = [...PAGE_PROPS, "summary", "facets"];
 
 interface Props {
   expenses: Paginator<ExpenseView>;
@@ -76,7 +77,8 @@ export default function Index({
   const localCurrency = useLocalCurrency();
   const { filter } = filters;
   const dated = filters.period || filters.date_from || filters.date_to;
-  const { visit, sortBy } = useListFilters("/expenses", filters, LIST_PROPS);
+  const pageProps = facets && summary ? PAGE_PROPS : LIST_PROPS;
+  const { visit, sortBy } = useListFilters("/expenses", filters, LIST_PROPS, pageProps);
 
   const bulk = useBulkSelection(
     ListKind.Expenses,
@@ -229,7 +231,7 @@ export default function Index({
                 ))}
               </div>
               {expenses.data.length === 0 && <ListEmpty kind={ListKind.Expenses} />}
-              <Pagination links={expenses.links} neutral />
+              <Pagination links={expenses.links} only={pageProps} neutral />
               <div className="flex justify-center p-3.5">
                 <ListTrashLink kind={ListKind.Expenses} />
               </div>
