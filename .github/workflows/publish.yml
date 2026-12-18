@@ -56,6 +56,8 @@ jobs:
 
   publish:
     needs: package
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
@@ -154,3 +156,10 @@ jobs:
           fi
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "Made & Paid $GITHUB_REF_NAME" --notes-file "$notes"
+
+  deploy:
+    needs: [publish, release]
+    if: vars.RAILWAY_DEPLOY_ENABLED == 'true'
+    uses: ./.github/workflows/railway-config.yml
+    with:
+      digest: ${{ needs.publish.outputs.digest }}

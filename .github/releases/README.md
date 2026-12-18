@@ -13,4 +13,19 @@ Leave [Chart.yaml](../../charts/made-and-paid/Chart.yaml) unchanged.
 
 The workflow publishes Docker and Helm to GHCR, updates `latest` and creates a GitHub
 Release. You can edit the notes under **Releases**. Rerunning the release job preserves
-manual edits. Railway deployment remains separate.
+manual edits.
+
+## Railway production
+
+To enable deployment, create a Railway project token scoped to the production environment.
+Save it as the `RAILWAY_TOKEN` secret in the GitHub `production` environment and set the
+repository variable `RAILWAY_DEPLOY_ENABLED` to `true`. Restrict the environment to the
+`main` branch and release tags matching `v*.*.*`.
+
+After GitHub Release succeeds, the workflow checks that `latest` matches the published
+digest. It deploys `web` first so migrations and the health check finish before `worker`,
+`scheduler` and `reverb` start updating. Each deployment must succeed with that digest.
+A failed deployment stops the rollout. Already updated services keep running.
+
+To retry the current image manually, run **Deploy to Railway** from `main`. Select
+**Apply .railway configuration before deploying** only for infrastructure changes.

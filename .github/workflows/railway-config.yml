@@ -1,27 +1,41 @@
 name: Deploy to Railway
 
 on:
+  workflow_call:
+    inputs:
+      digest:
+        type: string
+        required: true
   workflow_dispatch:
+    inputs:
+      apply_config:
+        description: Apply .railway configuration before deploying
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: ${{ github.event_name == 'workflow_dispatch' && 'release' || 'railway-production' }}
   cancel-in-progress: false
 
 jobs:
-  railway-config:
-    name: Apply Railway configuration
-    if: github.ref == 'refs/heads/main' && vars.RAILWAY_DEPLOY_ENABLED == 'true'
+  deploy:
+    name: Deploy production
+    if: >-
+      vars.RAILWAY_DEPLOY_ENABLED == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && inputs.digest != ''))
     runs-on: ubuntu-latest
     environment: production
-    timeout-minutes: 10
-    permissions:
-      contents: read
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        if: inputs.apply_config
         with:
           go-version-file: .railway/go.mod
           cache: false
@@ -29,30 +43,25 @@ jobs:
         with:
           node-version: 26
       - run: npm install --global @railway/cli@5.89.2
-      - name: Plan and apply the pushed configuration
+      - name: Verify the published image
+        env:
+          EXPECTED_DIGEST: ${{ inputs.digest }}
+        run: |
+          digest=$(docker buildx imagetools inspect "ghcr.io/$GITHUB_REPOSITORY:latest" --format '{{.Manifest.Digest}}')
+          test -n "$digest"
+          if [[ -n "$EXPECTED_DIGEST" && "$digest" != "$EXPECTED_DIGEST" ]]; then
+            echo "::error::The latest image no longer matches this release."
+            exit 1
+          fi
+          echo "IMAGE_DIGEST=$digest" >> "$GITHUB_ENV"
+      - name: Apply Railway configuration
+        if: inputs.apply_config
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: |
           railway config plan --environment production --out "$RUNNER_TEMP/railway-plan.json" > /dev/null
           railway config apply --environment production --plan "$RUNNER_TEMP/railway-plan.json" --yes
-
-  deploy-railway:
-    name: Deploy to Railway
-    needs: railway-config
-    if: github.ref == 'refs/heads/main' && vars.RAILWAY_DEPLOY_ENABLED == 'true'
-    runs-on: ubuntu-latest
-    environment: production
-    timeout-minutes: 20
-    permissions: {}
-    steps:
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 26
-      - run: npm install --global @railway/cli@5.89.2
-      - name: Deploy published images
+      - name: Deploy the image and verify each service
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-        run: |
-          for service in web worker scheduler reverb; do
-            railway redeploy --from-source --service "$service" --yes
-          done
+        run: bash .github/scripts/deploy-railway.sh
