@@ -206,8 +206,24 @@ test("direct settings links keep the dashboard behind the dialog across reloads"
     await expect(page).toHaveURL(/\/settings\/user\/sessions$/);
     await expect(invoice(first.id)).toBeVisible();
     await expect(invoice(second.id)).toHaveCount(0);
-    await page.reload();
-    await expect(invoice(second.id)).toBeVisible();
+    const pending = Promise.withResolvers<void>();
+    const resume = Promise.withResolvers<void>();
+    await page.route("**/settings/user/sessions", async (route) => {
+      if (route.request().headers()["x-inertia-partial-data"]?.includes("workspaceDashboard")) {
+        pending.resolve();
+        await resume.promise;
+      }
+      await route.continue();
+    });
+    try {
+      await page.reload();
+      await pending.promise;
+      await page.getByRole("link", { name: "Billing details", exact: true }).click();
+      await expect(page).toHaveURL(/\/settings\/company$/);
+      await expect(invoice(second.id)).toBeVisible();
+    } finally {
+      resume.resolve();
+    }
     await expect(background.locator('[data-slot="skeleton"]')).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/\/dashboard$/);

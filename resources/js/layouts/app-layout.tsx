@@ -6,6 +6,7 @@ import {
   lazy,
   memo,
   Suspense,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useState,
@@ -104,26 +105,37 @@ function AccountLayout({ children, width, title, parentHref }: LayoutProps) {
   const address = usePageAddress(page.url);
   const notifications = page.component === "Todos/Index" || page.component === "Events/Index";
   const overlay = notifications || isSettingsPage(page);
-  const [workspace, setWorkspace] = useState<Workspace | null>(() => {
-    const dashboard = page.props.workspaceDashboard;
-    if (!overlay || !dashboard) return null;
-    return {
-      address: "/dashboard",
-      page: {
-        ...page,
-        component: "Dashboard",
-        url: "/dashboard",
-        props: { ...page.props, ...dashboard },
-      },
-      covered: true,
-      visitKey: null,
-      children: <Dashboard {...dashboard} />,
-    };
-  });
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const holdScroll = useWorkspaceScroll(workspace?.address);
+  const dashboard = page.props.workspaceDashboard;
+  const waitingForWidgets = (
+    workspace?.page.initialDeferredProps ?? workspace?.page.deferredProps
+  )?.workspace?.some(
+    (key) => workspace?.page.props[key.slice("workspaceDashboard.".length)] === undefined,
+  );
+  const interrupted = overlay && !dashboard && waitingForWidgets;
+  useEffect(() => {
+    if (interrupted) router.reload({ only: ["workspaceDashboard"] });
+  }, [interrupted, address]);
 
   if (overlay) {
-    if (workspace && !workspace.covered) setWorkspace({ ...workspace, covered: true });
+    if (
+      dashboard &&
+      (!workspace || (waitingForWidgets && workspace.page.props.workspaceDashboard !== dashboard))
+    ) {
+      setWorkspace({
+        address: "/dashboard",
+        page: {
+          ...page,
+          component: "Dashboard",
+          url: "/dashboard",
+          props: { ...page.props, ...dashboard },
+        },
+        covered: true,
+        visitKey: null,
+        children: <Dashboard {...dashboard} />,
+      });
+    } else if (workspace && !workspace.covered) setWorkspace({ ...workspace, covered: true });
   } else if (
     workspace?.page !== page ||
     workspace.address !== address ||

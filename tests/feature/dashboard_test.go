@@ -303,13 +303,21 @@ func TestDirectOverlaysLoadTheVisibleDashboardOnlyOnEntry(t *testing.T) {
 	withBalance(t, client, "Private", "owner", "99")
 	withBalance(t, client, "Shared", "everyone", "50")
 	client.Get("/settings").AssertOK().
+		AssertProp("workspaceDashboard.layout.custom", false).
+		AssertPropMissing("workspaceDashboard.bankBalances").
+		AssertDeferred("workspaceDashboard.bankBalances", "workspaceDashboard.chart_issued_on").
+		LoadDeferredGroups("workspace").
+		AssertPropMissing("workspaceDashboard.panelPreview").
 		AssertProp("workspaceDashboard.bankBalances.0.name", "Private").
 		AssertProp("workspaceDashboard.bankBalances.1.name", "Shared").
 		AssertProp("workspaceDashboard.chart_issued_on.period", "months").
 		AssertPropMissing("workspaceDashboard.cashflow")
 	reader := joined(client, account, models.RoleRead)
 	for _, path := range []string{"/settings/user", "/todos", "/events"} {
-		reader.Get(path).AssertOK().AssertPropCount("workspaceDashboard.bankBalances", 1).AssertProp("workspaceDashboard.bankBalances.0.name", "Shared")
+		reader.Get(path).AssertOK().
+			AssertDeferred("workspaceDashboard.bankBalances").
+			LoadDeferredGroups("workspace").
+			AssertPropCount("workspaceDashboard.bankBalances", 1).AssertProp("workspaceDashboard.bankBalances.0.name", "Shared")
 		asInertia(client).Get(path).AssertOK().AssertPropMissing("workspaceDashboard")
 	}
 }

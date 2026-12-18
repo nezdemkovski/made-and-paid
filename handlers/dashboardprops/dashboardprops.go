@@ -29,9 +29,11 @@ var panelProps = map[models.DashboardPanel]panelProp{
 }
 
 func Snapshot(ctx context.Context) (inertia.Props, error) {
-	return propsOf(ctx, nil, func(load inertia.Func) *inertia.Prop {
-		return inertia.Lazy(load)
+	props, err := propsOf(ctx, nil, func(load inertia.Func) *inertia.Prop {
+		return inertia.Defer(load, "workspace")
 	})
+	delete(props, "panelPreview")
+	return props, err
 }
 
 func Live(ctx context.Context, query url.Values) (inertia.Props, error) {

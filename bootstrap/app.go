@@ -122,8 +122,12 @@ func share(r *web.Request) (inertia.Props, error) {
 		"todos":                liveInAccount(r, inertia.Lazy(actions.CurrentTodoBadge)),
 		"accounts":             inertia.Lazy(actions.AccountChoices),
 	}
-	if r.Is("settings", "settings/*", "todos", "events") && r.Header.Get("X-Inertia") == "" && models.CurrentAccountID(r) != 0 {
-		props["workspaceDashboard"] = inertia.Lazy(dashboardprops.Snapshot)
+	if r.Is("settings", "settings/*", "todos", "events") && models.CurrentAccountID(r) != 0 {
+		if r.Header.Get("X-Inertia") == "" {
+			props["workspaceDashboard"] = inertia.Lazy(dashboardprops.Snapshot)
+		} else {
+			props["workspaceDashboard"] = inertia.Optional(dashboardprops.Snapshot)
+		}
 	}
 	return props, nil
 }
