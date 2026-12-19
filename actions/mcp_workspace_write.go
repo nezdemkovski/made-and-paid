@@ -20,7 +20,7 @@ type MCPBillingFields struct {
 	Street     *string            `json:"street,omitempty"`
 	City       *string            `json:"city,omitempty"`
 	Zip        *string            `json:"zip,omitempty"`
-	Identities models.Identities  `json:"identities,omitempty" jsonschema:"Identifiers as type and code; types for each country are in the company context's identity_types."`
+	Identities *models.Identities `json:"identities,omitempty" jsonschema:"Identifiers as type and code; types for each country are in the company context's identity_types. On update the list replaces the stored identifiers. Changing the country requires resending the identifiers without the types the new country doesn't use; send [] to remove them all."`
 	VatNo      *string            `json:"vat_no,omitempty"`
 }
 

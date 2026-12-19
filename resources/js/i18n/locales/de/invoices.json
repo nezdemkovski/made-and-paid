@@ -351,7 +351,7 @@
       },
       "SUPPLIER_VAT_ID_INVALID": {
         "title": "Ihre USt-IdNr.",
-        "hint": "Die Rechnung behält die USt-IdNr., mit der sie ausgestellt wurde. Korrigieren Sie sie in den Firmeneinstellungen."
+        "hint": "Korrigieren Sie sie in den Firmeneinstellungen und wenden Sie sie dann auf die seit dieser Rechnung ausgestellten Dokumente an."
       },
       "CONTACT_ADDRESS_REQUIRED": {
         "title": "Adresse des Kunden",
@@ -381,6 +381,7 @@
     "otherTitle": "Weitere Angaben",
     "otherHint": "Die Rechnung enthält Angaben, die dieses Format nicht akzeptiert. Prüfen Sie die Rechnung und die Angaben des Kunden.",
     "ask": "Bitten Sie jemanden, der diese Angaben bearbeiten darf, sie zu ergänzen.",
+    "askCorrect": "Bitten Sie jemanden, der Rechnungen ausstellen darf, eine Korrekturrechnung auszustellen.",
     "locked": "Die Rechnung ist gesperrt. Entsperren Sie sie, um sie zu ändern.",
     "settled": "Dieser Beleg ist mit einer späteren Rechnung abgerechnet und lässt sich nicht mehr ändern.",
     "settledCorrect": "Diese Rechnung lässt sich nicht mehr ändern. Stellen Sie stattdessen eine Korrekturrechnung aus.",

@@ -351,7 +351,7 @@
       },
       "SUPPLIER_VAT_ID_INVALID": {
         "title": "Your VAT ID",
-        "hint": "The invoice keeps the VAT ID it was issued with. Fix it in company settings."
+        "hint": "Fix it in company settings, then apply it to documents issued since this invoice."
       },
       "CONTACT_ADDRESS_REQUIRED": {
         "title": "Customer’s address",
@@ -381,6 +381,7 @@
     "otherTitle": "Other details",
     "otherHint": "The invoice has details this format doesn’t accept. Check the invoice and the customer’s details.",
     "ask": "Ask someone who can edit this to fill it in.",
+    "askCorrect": "Ask someone who can issue invoices to issue a corrective document.",
     "locked": "The invoice is locked. Unlock it to make changes.",
     "settled": "This document is settled by a later invoice and can no longer be changed.",
     "settledCorrect": "This invoice can no longer be changed. Issue a corrective document instead.",

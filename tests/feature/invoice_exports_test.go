@@ -78,6 +78,22 @@ func TestAnEInvoiceTakesTheAddressAddedToTheContactAfterIssue(t *testing.T) {
 	submit(t, client, http.MethodPut, "/contacts/"+itoa(moved.ID), map[string]any{"name": "Přestěhovaný", "country": "SK", "street": "Hlavná 1", "city": "Košice", "zip": "040 01"}).
 		AssertRedirect("/contacts/" + itoa(moved.ID))
 	client.GetJSON(movedPath).AssertUnprocessable().AssertJSONPath("faults", []any{"CONTACT_ADDRESS_REQUIRED"})
+
+	partial := addContact(t, client, map[string]any{"name": "Bez PSČ", "street": "Stará 3", "city": "Olomouc"})
+	partialPath := "/invoices/" + itoa(issue(t, client, invoiceForm(partial.ID, nil)).ID) + "/exports/peppol-ubl"
+	submit(t, client, http.MethodPut, "/contacts/"+itoa(partial.ID), map[string]any{"name": "Bez PSČ", "street": "Nová 9", "city": "Ostrava", "zip": "702 00"}).
+		AssertRedirect("/contacts/" + itoa(partial.ID))
+	partialPeppol := string(client.Get(partialPath).AssertOK().Body)
+	for _, want := range []string{"<cbc:StreetName>Stará 3</cbc:StreetName>", "<cbc:CityName>Olomouc</cbc:CityName>"} {
+		if !strings.Contains(partialPeppol, want) {
+			t.Errorf("the Peppol UBL lacks the issued %s", want)
+		}
+	}
+	for _, unwanted := range []string{"Nová 9", "Ostrava", "70200"} {
+		if strings.Contains(partialPeppol, unwanted) {
+			t.Errorf("the Peppol UBL mixes the current %s into the issued address", unwanted)
+		}
+	}
 }
 
 func TestAZeroRatedExportIsClassifiedInPeppol(t *testing.T) {

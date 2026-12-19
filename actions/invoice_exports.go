@@ -92,14 +92,13 @@ func withCurrentAddresses(ctx context.Context, i *models.Invoice) error {
 }
 
 func completeAddress(p *models.PartySnapshot, street, city, zip *string) {
-	for _, field := range []struct {
-		issued  **string
-		current *string
-	}{{&p.Street, street}, {&p.City, city}, {&p.Zip, zip}} {
-		if blank(*field.issued) && !blank(field.current) {
-			*field.issued = field.current
-		}
+	if !blank(p.Street) || !blank(p.City) || !blank(p.Zip) {
+		return
 	}
+	if blank(street) || blank(city) || blank(zip) {
+		return
+	}
+	p.Street, p.City, p.Zip = street, city, zip
 }
 
 func blank(s *string) bool { return ValueOr(s, "") == "" }

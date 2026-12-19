@@ -78,7 +78,7 @@ func TestANewFormatReachesItsCountryWithoutOtherChanges(t *testing.T) {
 	r.Register(plain{"XB"})
 
 	caps := r.Profile("xn").Capabilities
-	if fmt.Sprint(caps.InvoiceFormats) != "[novel shared]" || caps.ReadableFormat != "novel" {
+	if fmt.Sprint(caps.InvoiceFormats) != "[novel shared]" || caps.ReadableFormat != "novel" || caps.ExpenseFormat != "" {
 		t.Errorf("capabilities %+v", caps)
 	}
 	if got := r.Archives("XN"); fmt.Sprint(got) != "[novel.zip shared.zip]" {

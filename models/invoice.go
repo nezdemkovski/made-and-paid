@@ -178,21 +178,22 @@ type RelatedInvoice struct {
 }
 
 type InvoiceActions struct {
-	Restore           bool       `json:"restore"`
-	Email             bool       `json:"email"`
-	EmailKind         *EmailKind `json:"email_kind"`
-	RecordPayment     bool       `json:"record_payment"`
-	Edit              bool       `json:"edit"`
-	Lock              bool       `json:"lock"`
-	Unlock            bool       `json:"unlock"`
-	Unpay             bool       `json:"unpay"`
-	Pay               bool       `json:"pay"`
-	Correct           bool       `json:"correct"`
-	UndoCancel        bool       `json:"undo_cancel"`
-	Cancel            bool       `json:"cancel"`
-	UndoUncollectible bool       `json:"undo_uncollectible"`
-	Uncollectible     bool       `json:"uncollectible"`
-	Delete            bool       `json:"delete"`
+	Restore            bool       `json:"restore"`
+	Email              bool       `json:"email"`
+	EmailKind          *EmailKind `json:"email_kind"`
+	RecordPayment      bool       `json:"record_payment"`
+	Edit               bool       `json:"edit"`
+	Lock               bool       `json:"lock"`
+	Unlock             bool       `json:"unlock"`
+	Unpay              bool       `json:"unpay"`
+	Pay                bool       `json:"pay"`
+	Correct            bool       `json:"correct"`
+	CorrectAfterUnlock bool       `json:"correct_after_unlock"`
+	UndoCancel         bool       `json:"undo_cancel"`
+	Cancel             bool       `json:"cancel"`
+	UndoUncollectible  bool       `json:"undo_uncollectible"`
+	Uncollectible      bool       `json:"uncollectible"`
+	Delete             bool       `json:"delete"`
 }
 
 type InvoiceView struct {
@@ -317,21 +318,22 @@ func (i Invoice) Actions(today date.Date, related []RelatedInvoice) InvoiceActio
 		emailKind = new(EmailDueDateReminder)
 	}
 	return InvoiceActions{
-		Restore:           i.CanRestore(),
-		Email:             !i.Draft && i.Status != InvoiceCancelled,
-		EmailKind:         emailKind,
-		RecordPayment:     unpaid && !taxDocument,
-		Edit:              !locked && i.SettledByID == nil,
-		Lock:              !i.Draft && !locked,
-		Unlock:            locked,
-		Unpay:             status == DisplayPaid && !proformaWithDocuments && !taxDocument,
-		Pay:               unpaid,
-		Correct:           canCorrect && !locked,
-		UndoCancel:        !keepsHistory && i.Status == InvoiceCancelled,
-		Cancel:            i.SettledByID == nil && !keepsHistory && i.Status != InvoiceCancelled && !i.Draft,
-		UndoUncollectible: i.Status == InvoiceUncollectible,
-		Uncollectible:     i.DisplayStatus(today) == DisplayOverdue,
-		Delete:            !locked && !hasCorrection,
+		Restore:            i.CanRestore(),
+		Email:              !i.Draft && i.Status != InvoiceCancelled,
+		EmailKind:          emailKind,
+		RecordPayment:      unpaid && !taxDocument,
+		Edit:               !locked && i.SettledByID == nil,
+		Lock:               !i.Draft && !locked,
+		Unlock:             locked,
+		Unpay:              status == DisplayPaid && !proformaWithDocuments && !taxDocument,
+		Pay:                unpaid,
+		Correct:            canCorrect && !locked,
+		CorrectAfterUnlock: canCorrect && locked,
+		UndoCancel:         !keepsHistory && i.Status == InvoiceCancelled,
+		Cancel:             i.SettledByID == nil && !keepsHistory && i.Status != InvoiceCancelled && !i.Draft,
+		UndoUncollectible:  i.Status == InvoiceUncollectible,
+		Uncollectible:      i.DisplayStatus(today) == DisplayOverdue,
+		Delete:             !locked && !hasCorrection,
 	}
 }
 

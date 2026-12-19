@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/dialog";
 import { useAccess } from "@/features/navigation/lib/shell-props";
 import type { Refusal } from "@/features/invoices/lib/download-export";
-import { DocumentType } from "@/types/invoices";
 import { Section } from "@/types/shared";
 
 const Group = {
@@ -48,22 +47,21 @@ type Missing = keyof typeof missing;
 
 const isMissing = (code: string): code is Missing => code in missing;
 
+const VatFault = {
+  Supplier: "SUPPLIER_VAT_ID_INVALID",
+  Contact: "CONTACT_VAT_ID_INVALID",
+} as const satisfies Record<string, Missing>;
+
 type Invoice = {
   id: number;
   contact_id: number | null;
+  issued_on: string;
   locked_at: string | null;
-  document_type: DocumentType;
-  supplier: { vat_payer: boolean };
-  actions: { edit: boolean; unlock: boolean; correct: boolean };
+  actions: { edit: boolean; unlock: boolean; correct: boolean; correct_after_unlock: boolean };
 };
 
 type Fix = { label: string; href?: string; onClick?: () => void };
 type Remedy = { fixes: Fix[]; notes: string[] };
-
-const VatFault = {
-  [Group.Company]: "SUPPLIER_VAT_ID_INVALID",
-  [Group.Contact]: "CONTACT_VAT_ID_INVALID",
-} as const satisfies Partial<Record<FixGroup, Missing>>;
 
 export function EInvoiceRefusal({
   refusal,
@@ -101,50 +99,54 @@ export function EInvoiceRefusal({
     if (!can.correct) return { fixes: [], notes: [t("eInvoice.settled")] };
     return { fixes: [correct], notes: [t("eInvoice.settledCorrect")] };
   };
-  const vatFollowUp = (group: keyof typeof VatFault): Remedy => {
-    const correctable =
-      invoice.supplier.vat_payer && invoice.document_type === DocumentType.Invoice;
-    const unlockable = !!invoice.locked_at && can.unlock && correctable;
-    const remedy: Remedy = { fixes: [], notes: [] };
-    if (writes(Section.Invoices) && can.correct) {
-      remedy.fixes.push(correct);
-      remedy.notes.push(t("eInvoice.vatCorrect"));
-    } else if (writes(Section.Invoices) && unlockable) {
-      remedy.fixes.push(unlock);
-      remedy.notes.push(t("eInvoice.lockedCorrect"));
+  const contactVatFollowUp = (): Remedy => {
+    const correctable = can.correct || can.correct_after_unlock;
+    if (!writes(Section.Invoices)) {
+      return {
+        fixes: [],
+        notes: [correctable ? t("eInvoice.askCorrect") : t("eInvoice.vatFuture")],
+      };
     }
-    if (group === Group.Company && writes(Section.Settings)) {
-      remedy.fixes.push({
-        label: t("eInvoice.fix.propagate"),
-        href: "/settings/company/documents/edit",
-      });
+    if (can.correct) return { fixes: [correct], notes: [t("eInvoice.vatCorrect")] };
+    if (can.correct_after_unlock && can.unlock) {
+      return { fixes: [unlock], notes: [t("eInvoice.lockedCorrect")] };
     }
-    if (remedy.fixes.length === 0) {
-      remedy.notes.push(can.correct || unlockable ? t("eInvoice.ask") : t("eInvoice.vatFuture"));
-    }
-    return remedy;
+    return { fixes: [], notes: [t("eInvoice.vatFuture")] };
   };
   const sourceRemedy = (allowed: boolean, label: string, href: string): Remedy =>
     allowed ? { fixes: [{ label, href }], notes: [] } : { fixes: [], notes: [t("eInvoice.ask")] };
-  const remedies: Record<FixGroup, () => Remedy> = {
-    [Group.Company]: () =>
-      sourceRemedy(writes(Section.Settings), t("eInvoice.fix.company"), "/settings/company"),
-    [Group.Contact]: () =>
-      sourceRemedy(
-        writes(Section.Contacts),
-        t("eInvoice.fix.contact"),
-        `/contacts/${invoice.contact_id}/edit`,
-      ),
-    [Group.Invoice]: invoiceRemedy,
-  };
-  const remedyOf = (group: FixGroup, codes: string[]): Remedy => {
-    const remedy = remedies[group]();
-    if (group === Group.Invoice || !codes.includes(VatFault[group])) return remedy;
-    const next = vatFollowUp(group);
+  const companyRemedy = (codes: string[]): Remedy => {
+    const remedy = sourceRemedy(
+      writes(Section.Settings),
+      t("eInvoice.fix.company"),
+      "/settings/company",
+    );
+    if (!codes.includes(VatFault.Supplier) || remedy.fixes.length === 0) return remedy;
     return {
-      fixes: [...remedy.fixes, ...next.fixes],
-      notes: [...new Set([...remedy.notes, ...next.notes])],
+      fixes: [
+        ...remedy.fixes,
+        {
+          label: t("eInvoice.fix.propagate"),
+          href: `/settings/company/documents/edit?since=${invoice.issued_on}`,
+        },
+      ],
+      notes: remedy.notes,
     };
+  };
+  const contactRemedy = (codes: string[]): Remedy => {
+    const remedy = sourceRemedy(
+      writes(Section.Contacts),
+      t("eInvoice.fix.contact"),
+      `/contacts/${invoice.contact_id}/edit`,
+    );
+    if (!codes.includes(VatFault.Contact)) return remedy;
+    const next = contactVatFollowUp();
+    return { fixes: [...remedy.fixes, ...next.fixes], notes: [...remedy.notes, ...next.notes] };
+  };
+  const remedies: Record<FixGroup, (codes: string[]) => Remedy> = {
+    [Group.Company]: companyRemedy,
+    [Group.Contact]: contactRemedy,
+    [Group.Invoice]: invoiceRemedy,
   };
   const groups = Object.values(Group)
     .map((group) => ({ group, codes: refusal.codes.filter((code) => groupOf(code) === group) }))
@@ -163,7 +165,7 @@ export function EInvoiceRefusal({
         <div className="divide-y border-t">
           {groups.map(({ group, codes }) => {
             const { fixes, notes } =
-              group === Group.Other ? { fixes: [], notes: [] } : remedyOf(group, codes);
+              group === Group.Other ? { fixes: [], notes: [] } : remedies[group](codes);
             return (
               <section key={group} className="flex flex-col gap-control py-panel">
                 <div className="flex flex-wrap items-center justify-between gap-control">

@@ -351,7 +351,7 @@
       },
       "SUPPLIER_VAT_ID_INVALID": {
         "title": "Vaše DIČ",
-        "hint": "Faktura si ponechává DIČ, se kterým byla vystavena. Opravte ho v nastavení firmy."
+        "hint": "Opravte ho v nastavení firmy a pak ho použijte na doklady vystavené od této faktury."
       },
       "CONTACT_ADDRESS_REQUIRED": {
         "title": "Adresa odběratele",
@@ -381,6 +381,7 @@
     "otherTitle": "Další údaje",
     "otherHint": "Faktura obsahuje údaje, které tento formát nepřijímá. Zkontrolujte fakturu a údaje odběratele.",
     "ask": "Požádejte o doplnění někoho, kdo to může upravit.",
+    "askCorrect": "Požádejte někoho, kdo může vystavovat faktury, o vystavení opravného dokladu.",
     "locked": "Faktura je zamčená. Pro úpravy ji odemkněte.",
     "settled": "Doklad je vyúčtovaný pozdější fakturou a už ho nejde změnit.",
     "settledCorrect": "Fakturu už nejde změnit. Místo toho vystavte opravný doklad.",
