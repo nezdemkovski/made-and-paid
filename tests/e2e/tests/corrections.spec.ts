@@ -47,11 +47,11 @@ test.describe("corrective tax documents", () => {
 
   test.beforeAll(async () => {
     vat = await createAccount("Opravy", {
-      registration_no: "55667783",
+      identities: [{ type: "cz-ico", code: "55667783" }],
       vat_no: "CZ55667783",
       vat_mode: "vat_payer",
     });
-    contactId = (await createContact(vat.request, { name: "Klient", registration_no: null })).id;
+    contactId = (await createContact(vat.request, { name: "Klient", identities: [] })).id;
   });
 
   test.afterAll(async () => {

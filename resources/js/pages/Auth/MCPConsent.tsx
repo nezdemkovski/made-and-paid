@@ -9,9 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Initials } from "@/components/common/initials";
 import { OfflineAccessScope } from "@/types/mcp";
+import { identityText, type Identity } from "@/lib/identities";
 
 interface Props {
-  companies: { id: number; name: string; registration_no: string | null }[];
+  companies: { id: number; name: string; identities: Identity[] }[];
   nonce: string;
   offline: boolean;
   scopes: string[];
@@ -98,9 +99,9 @@ export default function MCPConsent({
                       <Initials name={c.name} />
                       <span className="min-w-0 flex-1 wrap-anywhere">
                         {c.name}
-                        {c.registration_no && (
+                        {c.identities.length > 0 && (
                           <span className="block text-xs text-muted-foreground">
-                            {c.registration_no}
+                            {c.identities.map(identityText).join(" · ")}
                           </span>
                         )}
                       </span>

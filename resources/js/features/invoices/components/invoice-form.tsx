@@ -39,7 +39,8 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { date, decimalInput, money } from "@/lib/format";
-import { dueOptions, languageOptions, registrationNumberLabel } from "@/lib/labels";
+import { dueOptions, languageOptions } from "@/lib/labels";
+import { identityText, registrationIdentity, useIdentityTypes } from "@/lib/identities";
 import { decimalString } from "@/lib/amount";
 import { useExchangeRate, useRevealOnError } from "@/lib/document-form";
 import { DateInput } from "@/components/common/date-input";
@@ -158,6 +159,11 @@ export function InvoiceForm<T extends InvoiceValues>({
   const loadedRates = useExchangeRate(form, localCurrency);
   const defaults = options.documentDefaults;
   const contact = options.contacts.find((c) => c.id === v.contact_id);
+  const registration = registrationIdentity(
+    useIdentityTypes(),
+    contact?.identities,
+    contact?.country,
+  );
 
   const set = (patch: Partial<InvoiceValues>) => form.setData((prev) => ({ ...prev, ...patch }));
 
@@ -233,14 +239,13 @@ export function InvoiceForm<T extends InvoiceValues>({
               </div>
               {fieldError("contact_id")}
             </FormRow>
-            {contact && (contact.street || contact.registration_no) && (
+            {contact && (contact.street || registration) && (
               <FormRow label="">
                 <span className="text-sm text-muted-foreground">
                   {[contact.street, [contact.zip, contact.city].filter(Boolean).join(" ")]
                     .filter(Boolean)
                     .join(", ")}
-                  {contact.registration_no &&
-                    ` · ${registrationNumberLabel(contact.country)} ${contact.registration_no}`}
+                  {registration && ` · ${identityText(registration)}`}
                 </span>
               </FormRow>
             )}

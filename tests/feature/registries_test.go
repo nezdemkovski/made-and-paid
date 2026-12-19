@@ -39,13 +39,13 @@ func TestACompanyIsLookedUpInTheRegistryOfTheAccountsCountry(t *testing.T) {
 	client, _ := ownerClient(t)
 	ares := httpclienttest.New(client).Respond(aresURL+"/27082440", httpclienttest.JSON(aresSubject))
 
-	lookUp(client, "registryCompany", "registration_no=270%2082%20440").
+	lookUp(client, "registryCompany", "registration=270%2082%20440").
 		AssertProp("registryCompany.name", "Alza.cz a.s.").
 		AssertProp("registryCompany.street", "Jankovcova 1522/53").
 		AssertProp("registryCompany.city", "Praha - Holešovice").
 		AssertProp("registryCompany.zip", "170 00").
 		AssertProp("registryCompany.country", "CZ").
-		AssertProp("registryCompany.registration_no", "27082440").
+		AssertProp("registryCompany.identities", []any{map[string]any{"type": "cz-ico", "code": "27082440"}}).
 		AssertProp("registryCompany.vat_no", "CZ27082440").
 		AssertProp("registryCompany.vat_payer", true)
 	ares.AssertSentCount(1)
@@ -57,7 +57,7 @@ func TestACompanyWithoutADICIsNoVatPayer(t *testing.T) {
 		"ico": "12345678", "obchodniJmeno": "Jan Novák", "sidlo": map[string]any{"nazevObce": "Kotěhůlky", "cisloDomovni": 7},
 	}))
 
-	lookUp(client, "registryCompany", "registration_no=12345678").
+	lookUp(client, "registryCompany", "registration=12345678").
 		AssertProp("registryCompany.street", "Kotěhůlky 7").
 		AssertProp("registryCompany.city", "Kotěhůlky").
 		AssertProp("registryCompany.zip", nil).
@@ -72,10 +72,10 @@ func TestRegistryLookupsFailWithTheirReason(t *testing.T) {
 		Respond(aresURL+"/00000002", httpclienttest.Status(http.StatusInternalServerError)).
 		Respond(aresURL+"/00000003", httpclienttest.FailedConnection())
 
-	lookUp(client, "registryCompany", "registration_no=12x").AssertProp("registryCompany.error.code", "INVALID_REGISTRATION_NO")
-	lookUp(client, "registryCompany", "registration_no=000001").AssertProp("registryCompany.error.code", "REGISTRY_NOT_FOUND")
-	lookUp(client, "registryCompany", "registration_no=000002").AssertProp("registryCompany.error.code", "REGISTRY_UNAVAILABLE")
-	lookUp(client, "registryCompany", "registration_no=000003").AssertProp("registryCompany.error.code", "REGISTRY_UNAVAILABLE")
+	lookUp(client, "registryCompany", "registration=12x").AssertProp("registryCompany.error.code", "INVALID_REGISTRATION_NO")
+	lookUp(client, "registryCompany", "registration=000001").AssertProp("registryCompany.error.code", "REGISTRY_NOT_FOUND")
+	lookUp(client, "registryCompany", "registration=000002").AssertProp("registryCompany.error.code", "REGISTRY_UNAVAILABLE")
+	lookUp(client, "registryCompany", "registration=000003").AssertProp("registryCompany.error.code", "REGISTRY_UNAVAILABLE")
 	lookUp(client, "registryCompany", "").AssertProp("registryCompany", nil)
 }
 
@@ -87,7 +87,7 @@ func TestTheRegistryIsSearchedByNameOrRegistrationNumber(t *testing.T) {
 
 	lookUp(client, "registrySuggestions", "search=alza").
 		AssertProp("registrySuggestions.0.name", "Alza.cz a.s.").
-		AssertProp("registrySuggestions.0.registration_no", "27082440").
+		AssertProp("registrySuggestions.0.registration", "27082440").
 		AssertProp("registrySuggestions.0.address", "Jankovcova 1522/53, 170 00 Praha - Holešovice")
 	lookUp(client, "registrySuggestions", "search=27082440").AssertProp("registrySuggestions.0.name", "Alza.cz a.s.")
 
@@ -115,7 +115,7 @@ func TestACountryWithoutARegistryIsUnsupported(t *testing.T) {
 	ares := httpclienttest.New(client)
 	companyIn(t, client, account, "DE")
 
-	lookUp(client, "registryCompany", "registration_no=27082440").AssertProp("registryCompany.error.code", "COUNTRY_UNSUPPORTED")
+	lookUp(client, "registryCompany", "registration=27082440").AssertProp("registryCompany.error.code", "COUNTRY_UNSUPPORTED")
 	ares.AssertNothingSent()
 }
 
@@ -158,7 +158,7 @@ func TestReadersLookUpCompanies(t *testing.T) {
 	httpclienttest.New(client).Respond(aresURL+"/*", httpclienttest.JSON(aresSubject))
 
 	reader := joined(client, account, models.RoleRead)
-	reader.Get("/contacts/create?registration_no=27082440").AssertOK().ReloadOnly("registryCompany").
+	reader.Get("/contacts/create?registration=27082440").AssertOK().ReloadOnly("registryCompany").
 		AssertProp("registryCompany.name", "Alza.cz a.s.")
 }
 
@@ -167,7 +167,7 @@ func TestRegistryRefreshHonorsAccountAndContactPreferences(t *testing.T) {
 	client.TravelTo(day(t, "2026-12-15"))
 	fx := httpclienttest.New(client).Respond(aresURL+"/27082440", httpclienttest.JSON(aresSubject)).PreventStrayRequests()
 	add := func(name string, setting any) contact {
-		return addContact(t, client, map[string]any{"name": name, "registration_no": "27082440", "update_from_ares": setting, "email": "billing@example.com", "city": "Brno"})
+		return addContact(t, client, map[string]any{"name": name, "identities": ico("27082440"), "update_from_ares": setting, "email": "billing@example.com", "city": "Brno"})
 	}
 	optedIn := add("Opted in", true)
 	inherited := add("Inherited", nil)
@@ -197,8 +197,8 @@ func TestRegistryRefreshRejectsUnrelatedResults(t *testing.T) {
 	client, _ := ownerClient(t)
 	_, other := strangerWithAccount(client.NewBrowser())
 	fx := httpclienttest.New(client).Respond(aresURL+"/24680133", httpclienttest.JSON(aresSubject)).PreventStrayRequests()
-	c := addContact(t, client, map[string]any{"name": "Keep", "registration_no": "24680133", "city": "Brno"})
-	addContact(t, client, map[string]any{"name": "Foreign", "country": "SK", "registration_no": "27082440"})
+	c := addContact(t, client, map[string]any{"name": "Keep", "identities": ico("24680133"), "city": "Brno"})
+	addContact(t, client, map[string]any{"name": "Foreign", "country": "SK", "identities": partyIdentity("sk-ico", "27082440")})
 	client.Attempt(jobs.RefreshAresContact{AccountID: other.ID, ContactID: c.ID}).AssertSucceeded()
 	client.Command("contacts:refresh-ares").AssertSuccessful()
 	fx.AssertSentCount(1)

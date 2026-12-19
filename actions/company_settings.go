@@ -42,7 +42,7 @@ type CompanyForm struct {
 	Country          string                       `json:"country" transform:"uppercase"`
 	TimeZone         validation.Sometimes[string] `json:"time_zone,omitzero"`
 	LocalCurrency    validation.Sometimes[string] `json:"local_currency,omitzero"`
-	RegistrationNo   *string                      `json:"registration_no,omitempty"`
+	Identities       models.Identities            `json:"identities,omitempty"`
 	VatNo            *string                      `json:"vat_no,omitempty"`
 	VatMode          models.VatMode               `json:"vat_mode"`
 	RegistrationNote *string                      `json:"registration_note,omitempty"`
@@ -74,6 +74,9 @@ func UpdateCompany(ctx context.Context, accountID int64, form CompanyForm) error
 	if company.Country != form.Country {
 		return &web.InputError{Fields: validation.Errors{{Field: "country", Messages: []string{"Create a separate company to use another country."}}}}
 	}
+	if err := checkIdentities(company.Country, form.Identities); err != nil {
+		return err
+	}
 
 	vatNo := form.VatNo
 	if form.VatMode == models.VatModeNonPayer {
@@ -87,7 +90,7 @@ func UpdateCompany(ctx context.Context, accountID int64, form CompanyForm) error
 		}
 		values := db.Values{
 			"full_name": form.FullName, "street": form.Street, "city": form.City,
-			"zip": form.Zip, "registration_no": withoutSpaces(form.RegistrationNo),
+			"zip": form.Zip, "identities": db.NewJSON(NormalizedIdentities(company.Country, form.Identities)),
 			"vat_no": vatNo, "vat_mode": form.VatMode, "registration_note": form.RegistrationNote,
 			"email": form.Email, "phone": form.Phone, "web": form.Web,
 		}

@@ -55,7 +55,7 @@ func PropagateBillingDetails(ctx context.Context, accountID int64, since date.Da
 	updated := 0
 	err = db.Transaction(ctx, func(ctx context.Context) error {
 		for _, table := range []string{"invoices", "estimates"} {
-			res, err := db.Exec(ctx, "update "+table+" set supplier = supplier || ?::jsonb, updated_at = ? where account_id = ? and issued_on >= ?"+
+			res, err := db.Exec(ctx, "update "+table+" set supplier = (supplier - 'identities') || ?::jsonb, updated_at = ? where account_id = ? and issued_on >= ?"+
 				" and draft = false and deleted_at is null and "+snapshotVatMode+" = ?",
 				db.NewJSON(supplier), date.Now(ctx), accountID, since, supplier.VatMode)
 			if err != nil {

@@ -4,30 +4,31 @@ import (
 	"context"
 	"net/http"
 
+	"app/models"
 	"app/support/apierr"
 )
 
 type RegistryCompany struct {
-	LegalForm      *string `json:"legal_form"`
-	Name           string  `json:"name"`
-	Street         *string `json:"street"`
-	City           *string `json:"city"`
-	Zip            *string `json:"zip"`
-	Country        string  `json:"country"`
-	RegistrationNo string  `json:"registration_no"`
-	VatNo          *string `json:"vat_no"`
-	VatPayer       bool    `json:"vat_payer"`
+	LegalForm  *string           `json:"legal_form"`
+	Name       string            `json:"name"`
+	Street     *string           `json:"street"`
+	City       *string           `json:"city"`
+	Zip        *string           `json:"zip"`
+	Country    string            `json:"country"`
+	Identities models.Identities `json:"identities"`
+	VatNo      *string           `json:"vat_no"`
+	VatPayer   bool              `json:"vat_payer"`
 }
 
 type RegistrySuggestion struct {
-	Name           string `json:"name"`
-	RegistrationNo string `json:"registration_no"`
-	Address        string `json:"address"`
+	Name         string `json:"name"`
+	Registration string `json:"registration"`
+	Address      string `json:"address"`
 }
 
 type Registry interface {
 	Search(ctx context.Context, query string) ([]RegistrySuggestion, error)
-	Lookup(ctx context.Context, registrationNo string) (RegistryCompany, error)
+	Lookup(ctx context.Context, registration string) (RegistryCompany, error)
 }
 
 var (

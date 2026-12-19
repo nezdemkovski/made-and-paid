@@ -81,7 +81,7 @@ func checkVatDownloads(t *testing.T, period filingPeriod, person string, contact
 	saveCompany(t, client, map[string]any{
 		"name": name, "full_name": "Jana Testova", "phone": contact.phone, "email": contact.email,
 		"street": "Lípa 123", "city": "Praha", "zip": "110 00",
-		"vat_mode": "vat_payer", "registration_no": "87654326", "vat_no": "CZ87654326",
+		"vat_mode": "vat_payer", "identities": ico("87654326"), "vat_no": "CZ87654326",
 	})
 	if contact.name != "no-office" {
 		submit(t, client.From("/settings/vat-filing-profile"), http.MethodPut, "/settings/vat-filing-profile", map[string]any{

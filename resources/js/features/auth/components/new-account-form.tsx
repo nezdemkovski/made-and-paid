@@ -2,7 +2,21 @@ import { CountryCode } from "@/types/countries";
 import { SettingsGroup } from "@/types/settings";
 import { CompanyRegion } from "@/features/auth/components/company-region";
 import type { CountryDefaults } from "@/types/settings";
-import { registrationNumberLabel, vatIdLabel } from "@/lib/labels";
+import { vatIdLabel } from "@/lib/labels";
+import {
+  declaredIdentities,
+  retypedIdentities,
+  identityCode,
+  identityError,
+  identityHint,
+  identityLabel,
+  identityTypesOf,
+  isRegistration,
+  useIdentityTypes,
+  withoutSpaces,
+  type Identity,
+  type IdentityType,
+} from "@/lib/identities";
 import { NativeSelectOption } from "@/components/ui/native-select";
 import { SettingsDetail } from "@/features/settings/components/settings-split";
 import { SettingsArt } from "@/features/settings/components/settings-art";
@@ -22,7 +36,7 @@ const NON_PAYER: VatMode = VatMode.NonVatPayer;
 
 interface Values {
   name: string;
-  registration_no: string;
+  identities: Identity[];
   street: string;
   city: string;
   zip: string;
@@ -34,6 +48,13 @@ interface Values {
 }
 
 const orNull = (v: string) => v.trim() || null;
+
+const identitiesFor = (identities: Identity[], types: IdentityType[]) =>
+  types.flatMap((type) => {
+    const raw = identityCode(identities, type.key);
+    const code = isRegistration(type) ? withoutSpaces(raw) : raw.trim();
+    return code ? [{ type: type.key, code }] : [];
+  });
 
 export interface NewAccountOptions {
   countryVatModes: Record<string, VatMode[]>;
@@ -58,7 +79,7 @@ export function NewAccountForm({
   const { t: tc } = useTranslation();
   const form = useForm<Values>({
     name: "",
-    registration_no: "",
+    identities: [],
     street: "",
     city: "",
     zip: "",
@@ -69,7 +90,7 @@ export function NewAccountForm({
     vat_no: "",
   });
   const { data, errors } = form;
-  const text = (key: "name" | "registration_no" | "street" | "city" | "zip" | "vat_no") => ({
+  const text = (key: "name" | "street" | "city" | "zip" | "vat_no") => ({
     id: `account-${key}`,
     "aria-invalid": !!errors[key],
     value: data[key],
@@ -77,6 +98,36 @@ export function NewAccountForm({
   });
   const error = (key: keyof Values) =>
     errors[key] && <FieldError className="w-full">{errors[key]}</FieldError>;
+  const identityTypes = useIdentityTypes();
+  const types = identityTypesOf(identityTypes, data.country);
+  const identityRow = (type: IdentityType) => {
+    const message = identityError(errors, data.identities, type.key);
+    return (
+      <FormRow
+        key={type.key}
+        label={identityLabel(type.key)}
+        htmlFor={`account-identities-${type.key}`}
+        hint={identityHint(type.key)}
+      >
+        <Input
+          id={`account-identities-${type.key}`}
+          aria-invalid={!!message}
+          inputMode={
+            isRegistration(type) && data.country === CountryCode.Czechia ? "numeric" : "text"
+          }
+          className="w-40"
+          value={identityCode(data.identities, type.key)}
+          onChange={(e) =>
+            form.setData(
+              "identities",
+              declaredIdentities(data.identities, types, { type: type.key, code: e.target.value }),
+            )
+          }
+        />
+        {message && <FieldError className="w-full">{message}</FieldError>}
+      </FormRow>
+    );
+  };
   return (
     <SettingsForm
       form={form}
@@ -86,7 +137,7 @@ export function NewAccountForm({
       onSave={() => {
         form.transform((v) => ({
           name: v.name.trim(),
-          registration_no: orNull(v.registration_no.replace(/\s/g, "")),
+          identities: identitiesFor(v.identities, identityTypesOf(identityTypes, v.country)),
           street: orNull(v.street),
           city: orNull(v.city),
           zip: orNull(v.zip),
@@ -132,6 +183,12 @@ export function NewAccountForm({
                 form.setData({
                   ...data,
                   country,
+                  identities: retypedIdentities(
+                    identityTypes,
+                    data.identities,
+                    data.country,
+                    country,
+                  ),
                   time_zone: defaults.time_zone,
                   local_currency: defaults.confirm_currency ? "" : defaults.local_currency,
                   vat_mode: modesFor(country).includes(data.vat_mode) ? data.vat_mode : NON_PAYER,
@@ -152,14 +209,7 @@ export function NewAccountForm({
               onChange={(key, value) => form.setData(key, value)}
             />
           )}
-          <FormRow label={registrationNumberLabel(data.country)} htmlFor="account-registration_no">
-            <Input
-              inputMode={data.country === CountryCode.Czechia ? "numeric" : "text"}
-              className="w-40"
-              {...text("registration_no")}
-            />
-            {error("registration_no")}
-          </FormRow>
+          {data.country && types.filter(isRegistration).map(identityRow)}
           <FormRow label={t("signup.street")} htmlFor="account-street">
             <Input {...text("street")} />
             {error("street")}
@@ -187,6 +237,7 @@ export function NewAccountForm({
               {error("vat_no")}
             </FormRow>
           )}
+          {data.country && types.filter((type) => !isRegistration(type)).map(identityRow)}
         </FieldGroup>
       </SettingsDetail>
     </SettingsForm>

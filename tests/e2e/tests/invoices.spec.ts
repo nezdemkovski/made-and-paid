@@ -1,7 +1,13 @@
 import { expect, test } from "../fixtures/test";
 import type { APIRequestContext } from "@playwright/test";
 
-import { createAccount, pageFor } from "../fixtures/accounts";
+import {
+  acceptInvitation,
+  createAccount,
+  invite,
+  pageFor,
+  updateCompany,
+} from "../fixtures/accounts";
 import { app, unique } from "../fixtures/app";
 import { createContact } from "../fixtures/contacts";
 import {
@@ -18,7 +24,7 @@ import {
   vatPayerBooks,
 } from "../fixtures/document-cases";
 import type { Books, Doc, LineBody } from "../fixtures/document-cases";
-import { createInvoice, payInvoice } from "../fixtures/invoices";
+import { createInvoice, invoiceOf, lockInvoice, payInvoice } from "../fixtures/invoices";
 
 const invoicesOf = async (request: APIRequestContext, contactId: number) =>
   (await app(request).props(`/invoices?contact_id=${contactId}`)).invoices.data as unknown[];
@@ -269,6 +275,158 @@ test.describe("totals of a non-VAT payer's invoices", () => {
     await page.context().close();
     expect([doc.paid_amount, doc.overpayment]).toEqual([money(600), money(100)]);
   });
+});
+
+test("an e-invoice download says what is missing and where to fill it in", async ({ browser }) => {
+  const company = await createAccount("E-faktury");
+  const customer = await createContact(company.request);
+  const invoice = await createInvoice(company.request, { contact_id: customer.id });
+  const email = `${unique("ctenar").replace(/\W+/g, "-")}@fakturace.test`.toLowerCase();
+  const { token } = await invite(company.request, { email, role: "read", sections: ["invoices"] });
+  const reader = await acceptInvitation(token, {
+    email,
+    name: "Čtenář",
+    password: "ctenar-password-123",
+  });
+  const page = await pageFor(browser, company);
+  const readerPage = await pageFor(browser, { email, request: reader });
+  try {
+    await page.goto(`/invoices/${invoice.id}`);
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download ISDOC" }).click();
+    expect((await downloading).suggestedFilename()).toBe(`${invoice.number}.isdoc`);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Download Peppol UBL" }).click();
+    const refusal = page.getByRole("dialog", { name: "Peppol UBL needs a few more details" });
+    const inSettings = refusal.locator("section").filter({ hasText: "In company settings" });
+    await expect(inSettings).toContainText("Your address");
+    await expect(inSettings.getByRole("link", { name: "Company settings" })).toHaveAttribute(
+      "href",
+      /\/settings\/company$/,
+    );
+    await expect(refusal.locator("section")).toHaveCount(1);
+    await refusal.getByRole("button", { name: "Close" }).click();
+    await expect(refusal).toHaveCount(0);
+
+    const dueDateFault = async (on: typeof page) =>
+      on.route(`**/invoices/${invoice.id}/exports/peppol-ubl`, (route) =>
+        route.fulfill({
+          status: 422,
+          json: { code: "DOCUMENT_INVALID", faults: ["DOCUMENT_DUE_DATE_REQUIRED"] },
+        }),
+      );
+    await lockInvoice(company.request, invoice.id);
+    await dueDateFault(page);
+    await page.reload();
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Download Peppol UBL" }).click();
+    const onInvoice = refusal.locator("section").filter({ hasText: "On the invoice" });
+    await expect(onInvoice).toContainText("Due date");
+    await expect(onInvoice).toContainText("The invoice is locked. Unlock it to make changes.");
+    await expect(onInvoice.getByRole("link")).toHaveCount(0);
+    await onInvoice.getByRole("button", { name: "Unlock invoice" }).click();
+    await expect(onInvoice.getByRole("link", { name: "Edit invoice" })).toHaveAttribute(
+      "href",
+      new RegExp(`/invoices/${invoice.id}/edit$`),
+    );
+    await expect(onInvoice).not.toContainText("The invoice is locked.");
+    expect((await invoiceOf(company.request, invoice.id)).locked_at).toBeNull();
+
+    await readerPage.goto(`/invoices/${invoice.id}`);
+    await readerPage.getByRole("button", { name: "More", exact: true }).click();
+    await readerPage.getByRole("menuitem", { name: "Download Peppol UBL" }).click();
+    const asked = readerPage.getByRole("dialog", { name: "Peppol UBL needs a few more details" });
+    await expect(asked).toContainText("Ask someone who can edit this to fill it in.");
+    await expect(asked.getByRole("link")).toHaveCount(0);
+    await asked.getByRole("button", { name: "Close" }).click();
+
+    await dueDateFault(readerPage);
+    await readerPage.getByRole("button", { name: "More", exact: true }).click();
+    await readerPage.getByRole("menuitem", { name: "Download Peppol UBL" }).click();
+    await expect(asked.locator("section").filter({ hasText: "On the invoice" })).toContainText(
+      "Ask someone who can edit this to fill it in.",
+    );
+    await expect(asked.getByRole("link")).toHaveCount(0);
+    await expect(asked.getByRole("button", { name: "Unlock invoice" })).toHaveCount(0);
+    await asked.getByRole("button", { name: "Close" }).click();
+
+    const fault = async (on: typeof page, id: number, code: string) =>
+      on.route(`**/invoices/${id}/exports/peppol-ubl`, (route) =>
+        route.fulfill({ status: 422, json: { code: "DOCUMENT_INVALID", faults: [code] } }),
+      );
+    const refuse = async (on: typeof page, id: number) => {
+      await on.goto(`/invoices/${id}`);
+      await on.getByRole("button", { name: "More", exact: true }).click();
+      await on.getByRole("menuitem", { name: "Download Peppol UBL" }).click();
+      return on.getByRole("dialog", { name: "Peppol UBL needs a few more details" });
+    };
+
+    await fault(page, invoice.id, "SUPPLIER_VAT_ID_INVALID");
+    const supplierVat = (await refuse(page, invoice.id))
+      .locator("section")
+      .filter({ hasText: "In company settings" });
+    await expect(supplierVat).toContainText(
+      "Fix it in company settings, then apply it to documents issued since this invoice.",
+    );
+    await expect(supplierVat.getByRole("link", { name: "Company settings" })).toBeVisible();
+    await expect(
+      supplierVat.getByRole("link", { name: "Apply to issued documents" }),
+    ).toHaveAttribute(
+      "href",
+      new RegExp(`/settings/company/documents/edit\\?since=${invoice.issued_on}$`),
+    );
+    await expect(supplierVat.getByRole("link", { name: "Corrective document" })).toHaveCount(0);
+    await expect(supplierVat.getByRole("button", { name: "Unlock invoice" })).toHaveCount(0);
+
+    await fault(readerPage, invoice.id, "SUPPLIER_VAT_ID_INVALID");
+    const askedSupplier = await refuse(readerPage, invoice.id);
+    await expect(askedSupplier).toContainText("Ask someone who can edit this to fill it in.");
+    await expect(askedSupplier.getByRole("link")).toHaveCount(0);
+
+    await updateCompany(company.request, {
+      identities: [{ type: "cz-ico", code: "87654326" }],
+      vat_no: "CZ87654326",
+      vat_mode: "vat_payer",
+    });
+    const taxed = await createInvoice(company.request, { contact_id: customer.id });
+    await fault(page, taxed.id, "CONTACT_VAT_ID_INVALID");
+    const contactVat = (await refuse(page, taxed.id))
+      .locator("section")
+      .filter({ hasText: "In the customer’s contact" });
+    await expect(contactVat).toContainText(
+      "The invoice keeps the VAT ID it was issued with. Fix it in the customer’s contact.",
+    );
+    await expect(contactVat.getByRole("link", { name: "Corrective document" })).toHaveAttribute(
+      "href",
+      new RegExp(`/invoices/create\\?correction_of=${taxed.id}$`),
+    );
+
+    await lockInvoice(company.request, taxed.id);
+    const lockedVat = (await refuse(page, taxed.id))
+      .locator("section")
+      .filter({ hasText: "In the customer’s contact" });
+    await expect(lockedVat.getByRole("button", { name: "Unlock invoice" })).toBeVisible();
+    await expect(lockedVat).toContainText(
+      "The invoice is locked. Unlock it, then issue a corrective document.",
+    );
+    await expect(lockedVat.getByRole("link", { name: "Corrective document" })).toHaveCount(0);
+
+    await fault(readerPage, taxed.id, "CONTACT_VAT_ID_INVALID");
+    const askedContact = await refuse(readerPage, taxed.id);
+    await expect(askedContact).toContainText(
+      "Ask someone who can issue invoices to issue a corrective document.",
+    );
+    await expect(askedContact.getByRole("link")).toHaveCount(0);
+    await expect(askedContact.getByRole("button", { name: "Unlock invoice" })).toHaveCount(0);
+  } finally {
+    await readerPage.context().close();
+    await page.context().close();
+    await reader.dispose();
+    await company.request.dispose();
+  }
 });
 
 test.describe("totals of a VAT payer's invoices", () => {

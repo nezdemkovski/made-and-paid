@@ -27,8 +27,6 @@ func TestPartialUpdateMatrix(t *testing.T) {
 			"street":                           "Oak",
 			"city":                             "Brno",
 			"zip":                              "12345",
-			"registration_no":                  "12345678",
-			"local_tax_id":                     "1234",
 			"payment_reference":                "4242",
 			"due":                              float64(25),
 			"currency":                         "EUR",

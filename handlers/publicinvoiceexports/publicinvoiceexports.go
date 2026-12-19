@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	"app/models"
+	"app/support/tax/country"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -14,9 +14,9 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	data, name, err := actions.InvoiceExport(r, i, models.DocumentFormat(r.PathValue("format")))
+	doc, err := actions.InvoiceExport(r, i, country.FormatKey(r.PathValue("format")))
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.Attachment(name, bytes.NewReader(data)).WithHeader("Content-Type", "application/xml; charset=utf-8")
+	return web.Attachment(doc.Name, bytes.NewReader(doc.Data)).WithHeader("Content-Type", doc.ContentType)
 }

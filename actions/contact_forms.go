@@ -36,9 +36,8 @@ type ContactForm struct {
 	City                         *string                   `json:"city,omitempty"`
 	Zip                          *string                   `json:"zip,omitempty"`
 	Country                      string                    `json:"country" transform:"uppercase"`
-	RegistrationNo               *string                   `json:"registration_no,omitempty"`
+	Identities                   models.Identities         `json:"identities"`
 	VatNo                        *string                   `json:"vat_no,omitempty" transform:"uppercase"`
-	LocalTaxID                   *string                   `json:"local_tax_id,omitempty"`
 	PaymentReference             *string                   `json:"payment_reference,omitempty"`
 	Due                          *int                      `json:"due,omitempty"`
 	Currency                     *string                   `json:"currency,omitempty" transform:"uppercase"`
@@ -110,7 +109,7 @@ func (f *ContactForm) changes() ContactChanges {
 		Type: sent(f.Type), Name: sent(f.Name), FullName: sent(f.FullName), Email: sent(f.Email),
 		EmailCopy: sent(f.EmailCopy), Phone: sent(f.Phone), Web: sent(f.Web), Street: sent(f.Street),
 		City: sent(f.City), Zip: sent(f.Zip), Country: sent(f.Country),
-		RegistrationNo: sent(f.RegistrationNo), VatNo: sent(f.VatNo), LocalTaxID: sent(f.LocalTaxID),
+		Identities: sent(f.Identities), VatNo: sent(f.VatNo),
 		PaymentReference: sent(f.PaymentReference), Due: sent(f.Due), Currency: sent(f.Currency),
 		Language: sent(f.Language), BankAccount: sent(f.BankAccount), IBAN: sent(f.IBAN),
 		SwiftBIC: sent(f.SwiftBIC), HasDeliveryAddress: sent(f.HasDeliveryAddress),
@@ -135,8 +134,8 @@ func (f ContactChanges) values(ctx context.Context, country string) (db.Values, 
 	v := db.Values{
 		"type": f.Type, "name": f.Name, "full_name": f.FullName, "email": f.Email,
 		"email_copy": f.EmailCopy, "phone": f.Phone, "web": f.Web, "street": f.Street, "city": f.City,
-		"zip": f.Zip, "country": f.Country, "registration_no": f.RegistrationNo, "vat_no": f.VatNo,
-		"local_tax_id": f.LocalTaxID, "payment_reference": f.PaymentReference, "due": f.Due,
+		"zip": f.Zip, "country": f.Country, "vat_no": f.VatNo,
+		"payment_reference": f.PaymentReference, "due": f.Due,
 		"currency": f.Currency, "language": f.Language, "bank_account": f.BankAccount, "iban": f.IBAN,
 		"swift_bic": f.SwiftBIC, "has_delivery_address": f.HasDeliveryAddress,
 		"delivery_name": f.DeliveryName, "delivery_street": f.DeliveryStreet,
@@ -160,8 +159,11 @@ func (f ContactChanges) values(ctx context.Context, country string) (db.Values, 
 	} else if f.Country.Present {
 		v["update_from_ares"] = nil
 	}
-	if number := f.RegistrationNo.Value; number != nil {
-		v["registration_no"] = strings.Join(strings.Fields(*number), "")
+	if f.Identities.Present {
+		if err := checkIdentities(country, f.Identities.Value); err != nil {
+			return nil, err
+		}
+		v["identities"] = db.NewJSON(NormalizedIdentities(country, f.Identities.Value))
 	}
 	if copyTo := f.EmailCopy.Value; copyTo != nil {
 		copies, _ := emails.ParseAddresses(*copyTo, emails.MaxCopies)

@@ -1,5 +1,6 @@
 import type { DocumentTag } from "@/i18n/languages.gen";
 import type { ContactType } from "@/types/contacts";
+import type { Identity } from "@/lib/identities";
 
 export type DocumentLanguage = DocumentTag;
 export const VatPriceMode = {
@@ -49,9 +50,8 @@ export interface PartySnapshot {
   city: string | null;
   zip: string | null;
   country: string | null;
-  registration_no: string | null;
+  identities?: Identity[];
   vat_no: string | null;
-  local_tax_id?: string;
   email?: string;
   phone?: string;
   web?: string;
@@ -92,7 +92,7 @@ export interface NumberPreview {
 }
 
 export interface Attachment {
-  isdoc?: boolean;
+  structured?: boolean;
   id: number;
   name: string;
   mime_type: string;
@@ -124,7 +124,7 @@ export interface DocumentContactOption {
   city: string | null;
   zip: string | null;
   country: string;
-  registration_no: string | null;
+  identities: Identity[];
   vat_no: string | null;
   due: number | null;
   currency: string | null;

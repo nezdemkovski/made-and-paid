@@ -1,5 +1,6 @@
 import type { EmailDocument, EmailPlaceholder } from "@/types/emails";
 import type { Lookup } from "@/types/shared";
+import type { Identity } from "@/lib/identities";
 import type { RankingRow } from "@/types/reports";
 
 export const RegistryUpdateMode = { Disabled: "disabled", On: "on", Off: "off" } as const;
@@ -31,9 +32,8 @@ export interface Contact {
   city: string | null;
   zip: string | null;
   country: string;
-  registration_no: string | null;
+  identities: Identity[];
   vat_no: string | null;
-  local_tax_id: string | null;
   payment_reference: string | null;
   due: number | null;
   currency: string | null;
@@ -75,7 +75,7 @@ export interface ContactWithCounts extends Contact {
 
 export interface RegistrySuggestion {
   name: string;
-  registration_no: string;
+  registration: string;
   address: string;
 }
 
@@ -85,7 +85,7 @@ export interface RegistryCompany {
   city: string | null;
   zip: string | null;
   country: string;
-  registration_no: string;
+  identities: Identity[];
   vat_no: string | null;
   vat_payer: boolean;
 }
@@ -102,7 +102,7 @@ export type ContactFormProps = {
   vies?: { vat_no: string; result: ViesResult } | null;
   duplicate?: {
     country: string;
-    registration_no: string;
+    registration: string;
     contact: { id: number; name: string } | null;
   };
 };

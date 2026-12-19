@@ -11,7 +11,7 @@ test("the invoice, cash receipt and two payments preserve all three dinar decima
   const company = await createAccount("Dinar", { country: "KW" });
   const page = await pageFor(browser, company);
   try {
-    const customer = await createContact(company.request, { country: "KW", registration_no: null });
+    const customer = await createContact(company.request, { country: "KW", identities: [] });
     const [cash] = await ledgerAccounts(company.request);
     expect(cash?.currency).toBe("KWD");
     const inv = await createInvoice(company.request, {
@@ -60,7 +60,7 @@ test("yen totals have no decimal places on the invoice and delivery note", async
   const company = await createAccount("Yen", { country: "JP" });
   const page = await pageFor(browser, company);
   try {
-    const customer = await createContact(company.request, { country: "JP", registration_no: null });
+    const customer = await createContact(company.request, { country: "JP", identities: [] });
     const inv = await createInvoice(company.request, { contact_id: customer.id, price: "123" });
     await page.goto(`/invoices/${inv.id}`);
     await expect(page.getByText(/(JP)?¥\s*123/).first()).toBeVisible();

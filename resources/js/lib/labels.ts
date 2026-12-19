@@ -2,11 +2,11 @@ import { CountryCode } from "@/types/countries";
 import { intlLocale, t } from "@/i18n";
 import { countryName, languageName } from "@/lib/format";
 
-export const registrationNumberLabel = (country: string | null | undefined) =>
-  t("identifiers.registrationNumber", { context: country ?? "" });
-
 export const vatIdLabel = (country: string | null | undefined) =>
   t("identifiers.vatId", { context: country ?? "" });
+
+export const invoiceFormatLabel = (format: string) =>
+  t(`invoiceFormat.${format}` as "invoiceFormat.isdoc", { defaultValue: format });
 
 export const statusLabel = (s: string) => t(`status.${s}` as "status.paid");
 

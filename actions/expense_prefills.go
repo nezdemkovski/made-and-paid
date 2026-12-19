@@ -114,7 +114,7 @@ func prefilled(ctx context.Context, accountID int64, q ExpensePrefillQuery, p Ex
 		if err != nil {
 			return ExpensePrefill{}, err
 		}
-		file := inbox.File.Inbox()
+		file := inbox.File.Inbox(StructuredSuffix(ctx, accountID))
 		p.InboxFile, p.InboxFileID = &file, &file.ID
 	case q.FileID != 0:
 		inbox, err = PrefillFromUpload(ctx, accountID, q.FileID)
@@ -139,9 +139,10 @@ func prefilled(ctx context.Context, accountID int64, q ExpensePrefillQuery, p Ex
 	if inbox.ContactID != nil {
 		p.ContactID = inbox.ContactID
 	} else if supplier := doc.Supplier; supplier != nil && supplier.Name != "" {
+		country := ValueOr(supplier.Country, currentCountry(ctx))
 		p.SuggestedSupplier = &ContactForm{
-			Type: models.ContactSupplier, Name: supplier.Name, RegistrationNo: supplier.RegistrationNo, VatNo: supplier.VatNo,
-			Street: supplier.Street, City: supplier.City, Zip: supplier.Zip, Country: ValueOr(supplier.Country, currentCountry(ctx)),
+			Type: models.ContactSupplier, Name: supplier.Name, Identities: receivedIdentities(country, supplier.RegistrationNo), VatNo: supplier.VatNo,
+			Street: supplier.Street, City: supplier.City, Zip: supplier.Zip, Country: country,
 		}
 	}
 	p.OriginalNumber, p.PaymentReference = cmp.Or(doc.Number, p.OriginalNumber), cmp.Or(doc.PaymentReference, p.PaymentReference)

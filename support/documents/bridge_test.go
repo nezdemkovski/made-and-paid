@@ -2,6 +2,7 @@ package documents
 
 import (
 	"errors"
+	"github.com/invopop/gobl/org"
 	"testing"
 
 	"github.com/invopop/gobl/cbc"
@@ -11,6 +12,7 @@ import (
 
 	"app/models"
 	"app/support/apierr"
+	"app/support/tax/country"
 	taxdocs "app/support/tax/documents"
 	"app/support/tax/regimes"
 )
@@ -216,7 +218,7 @@ func TestCompaniesCanPriceDocumentsInTheirOwnCurrencyAndUSD(t *testing.T) {
 			}
 			result, err := Calculate(Calculation{
 				IssuedOn: issued, Currency: currency, ExchangeRate: rate,
-				Supplier: models.PartySnapshot{Name: "Seller", Country: &code, RegistrationNo: new("12345679")},
+				Supplier: models.PartySnapshot{Name: "Seller", Country: &code, Identities: registrationOf(code, "12345679")},
 				Client:   &models.PartySnapshot{Name: "Customer", Country: &code},
 				Type:     models.DocumentTypeInvoice, ChargeVat: true, VatPriceMode: models.VatPriceWithoutVat, Validate: true,
 				Lines: []models.DocumentLine{{Name: "Service", Quantity: numeric.MustParse("2.5"), UnitPrice: numeric.FromInt(40), VatRate: numeric.FromInt(19)}},
@@ -225,5 +227,31 @@ func TestCompaniesCanPriceDocumentsInTheirOwnCurrencyAndUSD(t *testing.T) {
 				t.Errorf("%s %s to %s: total %s local %s, expected 119 and %s, error %v", code, currency, local, result.Total, result.TotalLocal, expected, err)
 			}
 		}
+	}
+}
+
+func registrationOf(code, number string) models.Identities {
+	t, _ := country.RegistrationType(code)
+	return models.Identities{{Type: t.Key, Code: number}}
+}
+
+func TestOnlyTheIssuersRegistrationIsTypedAsACzechICO(t *testing.T) {
+	t.Parallel()
+	inv, err := toGobl(Calculation{
+		Regime: "CZ", Currency: "CZK",
+		Supplier: models.PartySnapshot{Name: "Seller", Country: new("CZ"), Identities: registrationOf("CZ", "12345679")},
+		Client: &models.PartySnapshot{Name: "Kunde", Country: new("DE"), Identities: models.Identities{
+			{Type: "registration", Code: "HRB 123"}, {Type: "local-tax-number", Code: "12/345/67890"},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	supplier, customer := inv.Supplier.Identities, inv.Customer.Identities
+	if len(supplier) != 1 || supplier[0].Type != "ICO" || supplier[0].Scope != org.IdentityScopeLegal {
+		t.Fatalf("supplier identities %+v", supplier)
+	}
+	if len(customer) != 1 || customer[0].Type != "" || customer[0].Scope != org.IdentityScopeLegal || customer[0].Code != "HRB 123" {
+		t.Fatalf("customer identities %+v", customer)
 	}
 }

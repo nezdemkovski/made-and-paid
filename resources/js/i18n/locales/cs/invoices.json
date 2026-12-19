@@ -181,6 +181,7 @@
       "undoCancel": "Zrušit storno",
       "cancel": "Stornovat",
       "createTemplate": "Vytvořit šablonu",
+      "eInvoice": "Stáhnout {{format}}",
       "createRecurring": "Vytvořit pravidelnou fakturu",
       "undoUncollectible": "Zrušit označení nedobytné faktury",
       "markUncollectible": "Označit jako nedobytnou",
@@ -324,5 +325,68 @@
     "continue": "Pokračovat…",
     "delete": "Smazat koncept",
     "autosaved": "Koncept uložen automaticky"
+  },
+  "eInvoice": {
+    "preparing": "Připravuji {{format}}…",
+    "title": "{{format}} potřebuje ještě pár údajů",
+    "description": "Doplňte je a {{format}} stáhněte znovu.",
+    "group": {
+      "company": "V nastavení firmy",
+      "contact": "V kontaktu odběratele",
+      "invoice": "Na faktuře",
+      "other": "Ostatní"
+    },
+    "fix": {
+      "invoice": "Upravit fakturu",
+      "company": "Nastavení firmy",
+      "contact": "Upravit kontakt",
+      "unlock": "Odemknout fakturu",
+      "correct": "Opravný doklad",
+      "propagate": "Použít na vystavené doklady"
+    },
+    "missing": {
+      "SUPPLIER_ADDRESS_REQUIRED": {
+        "title": "Vaše adresa",
+        "hint": "Ulice, PSČ a město."
+      },
+      "SUPPLIER_VAT_ID_INVALID": {
+        "title": "Vaše DIČ",
+        "hint": "Opravte ho v nastavení firmy a pak ho použijte na doklady vystavené od této faktury."
+      },
+      "CONTACT_ADDRESS_REQUIRED": {
+        "title": "Adresa odběratele",
+        "hint": "Ulice, PSČ a město."
+      },
+      "CONTACT_VAT_ID_INVALID": {
+        "title": "DIČ odběratele",
+        "hint": "Faktura si ponechává DIČ, se kterým byla vystavena. Opravte ho v kontaktu odběratele."
+      },
+      "DOCUMENT_DUE_DATE_REQUIRED": {
+        "title": "Datum splatnosti",
+        "hint": "Kdy má být faktura zaplacena."
+      },
+      "BANK_ACCOUNT_INVALID": {
+        "title": "Bankovní účet",
+        "hint": "Vyberte bankovní účet s IBAN."
+      },
+      "DOCUMENT_LINES_INVALID": {
+        "title": "Položky faktury",
+        "hint": "Zkontrolujte množství, ceny a sazby DPH."
+      },
+      "EXCHANGE_RATE_INVALID": {
+        "title": "Směnný kurz",
+        "hint": "Zadejte kurz měny faktury."
+      }
+    },
+    "otherTitle": "Další údaje",
+    "otherHint": "Faktura obsahuje údaje, které tento formát nepřijímá. Zkontrolujte fakturu a údaje odběratele.",
+    "ask": "Požádejte o doplnění někoho, kdo to může upravit.",
+    "askCorrect": "Požádejte někoho, kdo může vystavovat faktury, o vystavení opravného dokladu.",
+    "locked": "Faktura je zamčená. Pro úpravy ji odemkněte.",
+    "settled": "Doklad je vyúčtovaný pozdější fakturou a už ho nejde změnit.",
+    "settledCorrect": "Fakturu už nejde změnit. Místo toho vystavte opravný doklad.",
+    "vatCorrect": "Pak vystavte opravný doklad s opraveným DIČ.",
+    "lockedCorrect": "Faktura je zamčená. Odemkněte ji a vystavte opravný doklad.",
+    "vatFuture": "Tuto fakturu už nejde změnit. Oprava se projeví na dalších dokladech."
   }
 }

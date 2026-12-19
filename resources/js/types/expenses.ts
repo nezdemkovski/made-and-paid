@@ -199,9 +199,7 @@ export interface ExpensePrefill extends ExpenseValues {
   isdoc: IsdocTotals | null;
   suggested_supplier:
     | (Pick<DocumentContactOption, "name" | "type" | "country"> &
-        Partial<
-          Pick<DocumentContactOption, "registration_no" | "vat_no" | "street" | "city" | "zip">
-        >)
+        Partial<Pick<DocumentContactOption, "identities" | "vat_no" | "street" | "city" | "zip">>)
     | null;
 }
 

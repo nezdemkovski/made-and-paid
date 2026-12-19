@@ -106,22 +106,22 @@ func contactDocumentLanguage(ctx context.Context, accountID, contactID int64, fa
 }
 
 type ContactOption struct {
-	ID             int64              `json:"id"`
-	Name           string             `json:"name"`
-	Type           models.ContactType `json:"type"`
-	Street         *string            `json:"street"`
-	City           *string            `json:"city"`
-	Zip            *string            `json:"zip"`
-	Country        string             `json:"country"`
-	RegistrationNo *string            `json:"registration_no"`
-	VatNo          *string            `json:"vat_no"`
-	Due            *int               `json:"due"`
-	Currency       *string            `json:"currency"`
-	Language       *models.Language   `json:"language"`
+	ID         int64                      `json:"id"`
+	Name       string                     `json:"name"`
+	Type       models.ContactType         `json:"type"`
+	Street     *string                    `json:"street"`
+	City       *string                    `json:"city"`
+	Zip        *string                    `json:"zip"`
+	Country    string                     `json:"country"`
+	Identities db.JSON[models.Identities] `json:"identities"`
+	VatNo      *string                    `json:"vat_no"`
+	Due        *int                       `json:"due"`
+	Currency   *string                    `json:"currency"`
+	Language   *models.Language           `json:"language"`
 }
 
 var contactOptionColumns = []string{
-	"id", "name", "type", "street", "city", "zip", "country", "registration_no", "vat_no", "due", "currency", "language",
+	"id", "name", "type", "street", "city", "zip", "country", "identities", "vat_no", "due", "currency", "language",
 }
 
 func ContactOptionsOf(ctx context.Context, accountID int64, types ...models.ContactType) ([]ContactOption, error) {

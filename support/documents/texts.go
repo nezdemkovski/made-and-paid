@@ -5,6 +5,7 @@ import (
 
 	"app/lang"
 	"app/models"
+	"app/support/tax/country"
 )
 
 type Texts struct {
@@ -129,6 +130,32 @@ func textsFor(tag lang.Tag, variableSymbol bool) Texts {
 
 func (t Texts) message(key string, args ...any) string {
 	return t.tag.T("documents."+key, args...)
+}
+
+func (t Texts) identityFields(p models.PartySnapshot) (registered, other []Field) {
+	issued := value(p.Country)
+	if issued == "" {
+		issued = t.tag.Language().Country
+	}
+	for _, kind := range country.IdentityTypes(issued) {
+		code := p.Identities.Code(kind.Key)
+		if code == "" {
+			continue
+		}
+		field := Field{Label: t.tag.T("identities." + kind.Key), Value: code}
+		if kind.Role == country.IdentityRegistration {
+			registered = append(registered, field)
+		} else {
+			other = append(other, field)
+		}
+	}
+	return registered, other
+}
+
+func customerIDs(t Texts, c models.PartySnapshot) []Field {
+	registered, other := t.identityFields(c)
+	ids := append(registered, fields(Field{Label: t.partyLabel("vatNo", value(c.Country)), Value: value(c.VatNo)})...)
+	return append(ids, other...)
 }
 
 func (t Texts) partyLabel(key, country string) string {

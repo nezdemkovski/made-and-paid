@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/invopop/gobl/bill"
-	"github.com/invopop/gobl/cbc"
 	"github.com/invopop/gobl/currency"
 	"github.com/invopop/gobl/l10n"
 
@@ -33,14 +32,12 @@ var (
 	_ IncomeTax             = Czechia{}
 	_ country.Formats       = Czechia{}
 	_ country.Units         = Czechia{}
-	_ country.Identities    = Czechia{}
 	_ country.PaymentCodes  = Czechia{}
 	_ country.LocalCurrency = Czechia{}
 )
 
 func Register(r *country.Registry) {
 	r.Register(Czechia{})
-	r.RegisterReader(FormatISDOC, isdoc.Parse)
 }
 
 func (Czechia) Code() string { return code.String() }
@@ -59,14 +56,11 @@ func (Czechia) Profile() country.Profile {
 			PaymentQRCode:             true,
 			VATReportingFields:        true,
 			RegistrationGuidance:      true,
-			LocalInvoiceFormat:        FormatISDOC,
 			CompanyRegistry:           true,
 		},
 		Defaults: country.Defaults{DocumentLanguage: "cs", CashRegisterName: "Pokladna"},
 	}
 }
-
-func (Czechia) RegistrationIdentity() cbc.Code { return isdoc.IdentityTypeICO }
 
 func (Czechia) PaymentCodes() []country.PaymentCodeWriter {
 	return []country.PaymentCodeWriter{{Format: spayd.Format, Encode: spayd.Encode}}
@@ -148,8 +142,11 @@ func (Czechia) IncomeTaxYear(year int) country.TaxYear[incometax.YearInfo] {
 	return info
 }
 
-func (c Czechia) Formats() map[country.FormatKey]country.FormatWriter {
-	return map[country.FormatKey]country.FormatWriter{FormatISDOC: c.writeISDOC}
+func (c Czechia) Formats() []country.Format {
+	return []country.Format{{
+		Key: FormatISDOC, Suffix: ".isdoc", ContentType: xmlContentType, Archive: "isdoc.zip",
+		Write: c.writeISDOC, Read: isdoc.Parse,
+	}}
 }
 
 func (c Czechia) writeISDOC(inv *bill.Invoice, opts country.FormatOptions) (country.File, error) {

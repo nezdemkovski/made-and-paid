@@ -11,7 +11,7 @@ test("invoice history uses the company clock even when the browser is in Prague"
   const owner = await createAccount("Island Studio", { country: "US", time_zone: timeZone });
   const page = await pageFor(browser, owner);
   try {
-    const contact = await createContact(owner.request, { country: "US", registration_no: null });
+    const contact = await createContact(owner.request, { country: "US", identities: [] });
     const invoice = await createInvoice(owner.request, { contact_id: contact.id });
     const path = "/invoices/" + invoice.id;
     const { events } = await app(owner.request).props(path);

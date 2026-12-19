@@ -7,7 +7,8 @@ import { inner } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { countryName, mapUrl, zipCode } from "@/lib/format";
-import { flag, registrationNumberLabel, vatIdLabel } from "@/lib/labels";
+import { flag, vatIdLabel } from "@/lib/labels";
+import { identityLabel, registrationIdentity, useIdentityTypes } from "@/lib/identities";
 import { cn } from "cn";
 import { ContactType } from "@/types/contacts";
 import type { Contact } from "@/types/contacts";
@@ -83,6 +84,7 @@ export function SubjectRow({ s, compact }: { s: Contact; compact?: boolean }) {
   const hasDelivery =
     s.has_delivery_address && !!(s.delivery_street || s.delivery_city || s.delivery_name);
   const hasPerson = !!(s.full_name || s.phone);
+  const registration = registrationIdentity(useIdentityTypes(), s.identities, s.country);
   return (
     <li
       className={cn(
@@ -107,10 +109,10 @@ export function SubjectRow({ s, compact }: { s: Contact; compact?: boolean }) {
           compact ? "hidden" : "md:order-none md:w-36 md:flex-none md:pl-0 lg:w-44",
         )}
       >
-        {s.registration_no && (
+        {registration && (
           <span className="mr-2 inline-block md:mr-0 md:block">
-            {registrationNumberLabel(s.country)}:{" "}
-            <span className="text-foreground">{s.registration_no}</span>
+            {identityLabel(registration.type)}:{" "}
+            <span className="text-foreground">{registration.code}</span>
           </span>
         )}
         {s.vat_no && (

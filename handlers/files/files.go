@@ -19,7 +19,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	inertia.Flash(r, "uploadedFile", f.Uploaded())
+	inertia.Flash(r, "uploadedFile", f.Uploaded(actions.StructuredSuffix(r, models.CurrentAccountID(r))))
 	return web.Back()
 }
 

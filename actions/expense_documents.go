@@ -10,12 +10,17 @@ import (
 	"app/support/tax/country"
 )
 
+func expenseDocumentFormat(code string) (country.Format, bool) {
+	return documents.Registry().Format(CapabilitiesFor(code).ExpenseFormat)
+}
+
 func ExpenseIsdoc(ctx context.Context, e models.Expense) ([]byte, string, error) {
 	company, err := CompanyOf(ctx, e.AccountID)
 	if err != nil {
 		return nil, "", err
 	}
-	if !CapabilitiesFor(company.Country).SupportsLocalFormat(models.DocumentFormatIsdoc) {
+	format, ok := expenseDocumentFormat(company.Country)
+	if !ok {
 		return nil, "", ErrFormatNotFound
 	}
 	customer, err := SupplierOf(ctx, e.AccountID)
@@ -41,9 +46,9 @@ func ExpenseIsdoc(ctx context.Context, e models.Expense) ([]byte, string, error)
 			BankAccountNumber: e.BankAccountNumber, IBAN: e.IBAN, SwiftBIC: e.SwiftBIC, Paid: e.PaidAmount,
 		},
 	}
-	file, err := documents.Export(calc, models.DocumentFormatIsdoc)
+	file, err := documents.Export(calc, format.Key)
 	if err != nil {
 		return nil, "", err
 	}
-	return file.Data, models.DocumentFormatIsdoc.FileName(numberOr(e.Number, e.ID)), nil
+	return file.Data, format.FileName(numberOr(e.Number, e.ID)), nil
 }

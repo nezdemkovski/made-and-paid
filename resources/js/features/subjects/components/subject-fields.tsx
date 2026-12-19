@@ -1,4 +1,16 @@
-import { registrationNumberLabel, vatIdLabel } from "@/lib/labels";
+import { vatIdLabel } from "@/lib/labels";
+import {
+  declaredIdentities,
+  retypedIdentities,
+  identityCode,
+  identityError,
+  identityHint,
+  identityLabel,
+  identityTypesOf,
+  isRegistration,
+  useIdentityTypes,
+  type IdentityType,
+} from "@/lib/identities";
 import { useWorkspacePage } from "@/lib/workspace";
 import { ViesResult } from "@/types/contacts";
 import { Link, type InertiaPrecognitiveFormProps } from "@inertiajs/react";
@@ -16,6 +28,7 @@ import { cn } from "cn";
 import type { ContactFormProps } from "@/types/contacts";
 
 const id = (key: keyof ContactValues) => `s-${key}`;
+const identityId = (key: string) => `s-identities-${key}`;
 const useFormProps = () => useWorkspacePage<ContactFormProps>().props;
 
 function ViesStatus({ vatNo, country }: { vatNo: string; country: string }) {
@@ -64,11 +77,11 @@ function DuplicateWarning({
   const { t } = useTranslation("subjects");
   const { duplicate } = useFormProps();
   const term = registrationNo.replace(/\s/g, "");
-  useLookup("duplicate", term.length >= 6 ? { registration_no: term, country } : null, 400);
+  useLookup("duplicate", term.length >= 6 ? { registration: term, country } : null, 400);
   if (
     term.length < 6 ||
     duplicate?.country !== country ||
-    duplicate.registration_no !== term ||
+    duplicate.registration !== term ||
     !duplicate.contact
   )
     return null;
@@ -98,6 +111,46 @@ export function SubjectFields({
   });
   const error = (k: keyof ContactValues) =>
     errors[k] && <FieldError className="w-full">{errors[k]}</FieldError>;
+  const identityTypes = useIdentityTypes();
+  const types = identityTypesOf(identityTypes, value.country);
+  const identityRow = (type: IdentityType) => {
+    const code = identityCode(value.identities, type.key);
+    const message = identityError(errors, value.identities, type.key);
+    return (
+      <FormRow
+        key={type.key}
+        label={identityLabel(type.key)}
+        htmlFor={identityId(type.key)}
+        hint={identityHint(type.key)}
+      >
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              id={identityId(type.key)}
+              value={code}
+              aria-invalid={!!message}
+              onChange={(e) =>
+                onChange({
+                  identities: declaredIdentities(value.identities, types, {
+                    type: type.key,
+                    code: e.target.value,
+                  }),
+                })
+              }
+              className="max-w-40"
+            />
+            {isRegistration(type) && registry && (
+              <AresButton registrationNo={code || null} onPick={onChange} />
+            )}
+          </div>
+          {isRegistration(type) && code && (
+            <DuplicateWarning registrationNo={code} country={value.country} />
+          )}
+          {message && <FieldError className="w-full">{message}</FieldError>}
+        </div>
+      </FormRow>
+    );
+  };
 
   return (
     <>
@@ -130,23 +183,21 @@ export function SubjectFields({
           className="w-full max-w-sm"
           value={value.country}
           onChange={(e) =>
-            onChange({ country: e.target.value, ...(registry && { update_from_ares: null }) })
+            onChange({
+              country: e.target.value,
+              identities: retypedIdentities(
+                identityTypes,
+                value.identities,
+                value.country,
+                e.target.value,
+              ),
+              ...(registry && { update_from_ares: null }),
+            })
           }
         />
         {error("country")}
       </FormRow>
-      <FormRow label={registrationNumberLabel(value.country)} htmlFor={id("registration_no")}>
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Input {...text("registration_no")} className="max-w-40" />
-            {registry && <AresButton registrationNo={value.registration_no} onPick={onChange} />}
-          </div>
-          {value.registration_no && (
-            <DuplicateWarning registrationNo={value.registration_no} country={value.country} />
-          )}
-          {error("registration_no")}
-        </div>
-      </FormRow>
+      {types.filter(isRegistration).map(identityRow)}
       <FormRow label={vatIdLabel(value.country)} htmlFor={id("vat_no")}>
         <div className="flex flex-col gap-1">
           <Input {...text("vat_no")} className="max-w-40" />
@@ -154,14 +205,7 @@ export function SubjectFields({
           {error("vat_no")}
         </div>
       </FormRow>
-      <FormRow
-        label={t("fields.localTaxId", { context: value.country })}
-        htmlFor={id("local_tax_id")}
-        hint={t("hints.localTaxId", { context: value.country })}
-      >
-        <Input {...text("local_tax_id")} className="max-w-40" />
-        {error("local_tax_id")}
-      </FormRow>
+      {types.filter((type) => !isRegistration(type)).map(identityRow)}
     </>
   );
 }

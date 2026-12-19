@@ -167,12 +167,14 @@ func NewInvoicePage(in PageInput) (InvoicePage, error) {
 		}
 	}
 
-	supplierIDs := fields(Field{Label: t.partyLabel("regNo", value(s.Country)), Value: value(s.RegistrationNo)})
+	registered, other := t.identityFields(s)
+	supplierIDs := registered
 	if vatPayer || (s.VatMode == models.VatModeIdentifiedPerson && value(s.VatNo) != "") {
 		supplierIDs = append(supplierIDs, fields(Field{Label: t.partyLabel("vatNo", value(s.Country)), Value: value(s.VatNo)})...)
 	} else {
 		supplierIDs = append(supplierIDs, Field{Value: t.NotVatPayer})
 	}
+	supplierIDs = append(supplierIDs, other...)
 
 	paymentRest := []Field{}
 	if showIban {
@@ -234,12 +236,8 @@ func NewInvoicePage(in PageInput) (InvoicePage, error) {
 			SupplierTitle: t.SupplierTitles[look.SupplierTitle], IssuedOn: t.IssuedOn, TaxableOn: t.TaxableOn, DueOn: t.DueOn,
 			BankAccount: t.BankAccount, PaymentReference: t.PaymentReference, PaymentMethod: t.PaymentMethod,
 		},
-		Supplier: PageParty{Name: s.Name, Address: addressOf(s, lang, crossBorder), IDs: supplierIDs, Note: value(in.RegistrationNote)},
-		Customer: PageParty{Name: c.Name, Address: addressOf(c, lang, crossBorder), IDs: fields(
-			Field{Label: t.partyLabel("regNo", value(c.Country)), Value: value(c.RegistrationNo)},
-			Field{Label: t.partyLabel("vatNo", value(c.Country)), Value: value(c.VatNo)},
-			Field{Label: t.partyLabel("localTaxID", value(c.Country)), Value: value(c.LocalTaxID)},
-		)},
+		Supplier:    PageParty{Name: s.Name, Address: addressOf(s, lang, crossBorder), IDs: supplierIDs, Note: value(in.RegistrationNote)},
+		Customer:    PageParty{Name: c.Name, Address: addressOf(c, lang, crossBorder), IDs: customerIDs(t, c)},
 		Payment:     payment,
 		PaymentRest: paymentRest,
 		Dates:       fields(dates...),

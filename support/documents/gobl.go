@@ -1,6 +1,7 @@
 package documents
 
 import (
+	"cmp"
 	"regexp"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"app/models"
 	"app/support/money"
 	"app/support/registries"
+	"app/support/tax/country"
 	taxdocs "app/support/tax/documents"
 )
 
@@ -75,8 +77,7 @@ func taxID(country, vatNo string) *tax.Identity {
 }
 
 type partyOptions struct {
-	country      string
-	registration cbc.Code
+	country string
 }
 
 func toGoblParty(p models.PartySnapshot, o partyOptions) *org.Party {
@@ -95,9 +96,7 @@ func toGoblParty(p models.PartySnapshot, o partyOptions) *org.Party {
 		name = unnamed
 	}
 	party := &org.Party{Name: name, TaxID: taxID(o.country, value(p.VatNo))}
-	if no := value(p.RegistrationNo); no != "" {
-		party.Identities = []*org.Identity{{Type: o.registration, Code: cbc.Code(no)}}
-	}
+	party.Identities = goblIdentities(p, cmp.Or(strings.ToUpper(value(p.Country)), strings.ToUpper(o.country)))
 	if address.Street != "" || address.Locality != "" || address.Code != "" {
 		country := strings.ToUpper(value(p.Country))
 		if country == "" {
@@ -249,7 +248,6 @@ func pricingInvoice(c Calculation) (*bill.Invoice, error) {
 
 func toGobl(c Calculation) (*bill.Invoice, error) {
 	regime := c.country()
-	registration, _ := Registry().RegistrationIdentity(regime)
 	inv := &bill.Invoice{
 		Regime:    tax.WithRegime(l10n.TaxCountryCode(regime)),
 		Type:      bill.InvoiceTypeStandard,
@@ -258,7 +256,7 @@ func toGobl(c Calculation) (*bill.Invoice, error) {
 		Code:      cbc.Code(value(c.Number)),
 
 		Tax:      &bill.Tax{Rounding: tax.RoundingRuleCurrency},
-		Supplier: toGoblParty(c.Supplier, partyOptions{country: regime, registration: registration}),
+		Supplier: toGoblParty(c.Supplier, partyOptions{country: regime}),
 		Lines:    make([]*bill.Line, 0, len(c.Lines)),
 	}
 	switch c.Type {
@@ -294,7 +292,7 @@ func toGobl(c Calculation) (*bill.Invoice, error) {
 		if country == "" {
 			country = regime
 		}
-		inv.Customer = toGoblParty(*c.Client, partyOptions{country: country, registration: registration})
+		inv.Customer = toGoblParty(*c.Client, partyOptions{country: country})
 	}
 	zeroKey := zeroRatedKey(c, regime)
 	for _, l := range c.Lines {
@@ -337,4 +335,22 @@ func toGobl(c Calculation) (*bill.Invoice, error) {
 		inv.Payment = &bill.PaymentDetails{Advances: deposits}
 	}
 	return inv, nil
+}
+
+func goblIdentities(p models.PartySnapshot, issued string) []*org.Identity {
+	var out []*org.Identity
+	for _, kind := range country.IdentityTypes(issued) {
+		code := p.Identities.Code(kind.Key)
+		if code == "" {
+			continue
+		}
+		id := &org.Identity{Type: kind.Gobl, Code: cbc.Code(code)}
+		if kind.Role == country.IdentityRegistration {
+			id.Scope = org.IdentityScopeLegal
+		} else if kind.Gobl == "" {
+			continue
+		}
+		out = append(out, id)
+	}
+	return out
 }

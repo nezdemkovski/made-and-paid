@@ -106,11 +106,20 @@ func lookUpOnForm(client *laraveltest.Client, path, prop string, form map[string
 
 func becomeVatPayer(t *testing.T, client *laraveltest.Client) {
 	t.Helper()
-	saveCompany(t, client, map[string]any{"vat_mode": "vat_payer", "registration_no": "87654326", "vat_no": "CZ87654326"})
+	saveCompany(t, client, map[string]any{"vat_mode": "vat_payer", "identities": ico("87654326"), "vat_no": "CZ87654326"})
 }
 
 func asseco(t *testing.T, client *laraveltest.Client) contact {
-	return addContact(t, client, map[string]any{"name": "Asseco Central Europe, a.s.", "registration_no": "24680133", "vat_no": "CZ24680133", "street": "Třebohostická 5", "city": "Praha", "zip": "100 00"})
+	page := client.Get("/contacts/create").AssertOK()
+	types := page.Prop[map[string][]struct {
+		Key string `json:"key"`
+	}]("identityTypes")
+	kinds, ok := types[page.Prop[string]("account.country")]
+	if !ok {
+		kinds = types["*"]
+	}
+	registration := models.Identities{{Type: kinds[0].Key, Code: "24680133"}}
+	return addContact(t, client, map[string]any{"name": "Asseco Central Europe, a.s.", "identities": registration, "vat_no": "CZ24680133", "street": "Třebohostická 5", "city": "Praha", "zip": "100 00"})
 }
 
 func TestAForeignInvoiceRequiresAnEnteredOrFixedExchangeRate(t *testing.T) {
@@ -135,7 +144,7 @@ func TestAnInvoiceIsNumberedSnapshotsItsPartiesAndIsCalculated(t *testing.T) {
 		AssertProp("invoice.due_on", "2026-11-16").
 		AssertProp("invoice.supplier.name", account.Name).
 		AssertProp("invoice.client.name", "Asseco Central Europe, a.s.").
-		AssertProp("invoice.client.registration_no", "24680133").
+		AssertProp("invoice.client.identities.0.code", "24680133").
 		AssertProp("invoice.lines.0.vat_rate", "0").
 		AssertProp("invoice.subtotal", "308.64").
 		AssertProp("invoice.total", "308.64").

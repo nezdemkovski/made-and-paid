@@ -13,7 +13,10 @@ import (
 )
 
 func companyForm(overrides map[string]any) map[string]any {
-	form := map[string]any{"name": "Nová firma s.r.o.", "country": "CZ", "vat_mode": "vat_payer", "registration_no": "123 45 679", "vat_no": "CZ12345679"}
+	form := map[string]any{"name": "Nová firma s.r.o.", "country": "CZ", "vat_mode": "vat_payer", "identities": ico("123 45 679"), "vat_no": "CZ12345679"}
+	if country, ok := overrides["country"]; ok && country != "CZ" {
+		form["identities"] = []any{}
+	}
 	for k, v := range overrides {
 		form[k] = v
 	}
@@ -38,7 +41,7 @@ func TestANewCompanyStartsCzechAndNotAVatPayer(t *testing.T) {
 func companyIn(t *testing.T, client *laraveltest.Client, account models.Account, country string) {
 	t.Helper()
 	if _, err := db.Table("companies").WhereEq("account_id", account.ID).Update(client.Context(), db.Values{
-		"country": country, "time_zone": models.CompanyDefaults[country].TimeZone, "vat_mode": models.VatModeNonPayer, "vat_no": nil, "registration_no": nil,
+		"country": country, "time_zone": models.CompanyDefaults[country].TimeZone, "vat_mode": models.VatModeNonPayer, "vat_no": nil, "identities": db.NewJSON(models.Identities{}),
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +83,7 @@ func TestBillingDetailsRenameTheAccountAndAreCleanedUp(t *testing.T) {
 
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"name": "  Nová firma s.r.o. ", "street": "  "})).
 		AssertRedirect("/settings/company").AssertFlash("toast.code", "COMPANY_SAVED").
-		AssertProp("company.name", "Nová firma s.r.o.").AssertProp("company.registration_no", "12345679").
+		AssertProp("company.name", "Nová firma s.r.o.").AssertProp("company.identities.0.code", "12345679").
 		AssertProp("company.street", nil).AssertProp("company.vat_payer", true).
 		AssertProp("account.name", "Nová firma s.r.o.")
 

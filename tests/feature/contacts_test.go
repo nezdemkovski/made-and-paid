@@ -13,10 +13,10 @@ import (
 )
 
 type contact struct {
-	ID             int64   `json:"id"`
-	Name           string  `json:"name"`
-	Type           string  `json:"type"`
-	RegistrationNo *string `json:"registration_no"`
+	ID         int64             `json:"id"`
+	Name       string            `json:"name"`
+	Type       string            `json:"type"`
+	Identities models.Identities `json:"identities"`
 }
 
 type contactPage struct {
@@ -47,11 +47,11 @@ func TestAContactIsAddedWithDefaultsAndCleanedUp(t *testing.T) {
 	client, account := ownerClient(t)
 
 	created := submit(t, client, http.MethodPost, "/contacts", map[string]any{
-		"name": "  Asseco Central Europe, a.s. ", "registration_no": "246 80 133", "vat_no": "cz24680133",
+		"name": "  Asseco Central Europe, a.s. ", "identities": ico("246 80 133"), "vat_no": "cz24680133",
 		"email": "fakturace@asseco.cz", "street": " ", "iban": "cz6508000000192000145399",
 	}).AssertRedirectContains("/contacts/").AssertFlash("toast.code", "CONTACT_CREATED").
 		AssertProp("contact.name", "Asseco Central Europe, a.s.").AssertProp("contact.type", "customer").
-		AssertProp("contact.country", "CZ").AssertProp("contact.registration_no", "24680133").
+		AssertProp("contact.country", "CZ").AssertProp("contact.identities.0.code", "24680133").
 		AssertProp("contact.vat_no", "CZ24680133").AssertProp("contact.street", nil).
 		AssertProp("contact.suggestion_enabled", true).Prop[contact]("contact")
 
@@ -94,7 +94,7 @@ func TestContactsAreListedByNameAndSearched(t *testing.T) {
 	client, _ := ownerClient(t)
 	addContact(t, client, map[string]any{"name": "zeta s.r.o.", "type": "supplier"})
 	addContact(t, client, map[string]any{"name": "Alfa a.s.", "email": "info@alfa.cz"})
-	addContact(t, client, map[string]any{"name": "Beta", "type": "both", "registration_no": "12345678"})
+	addContact(t, client, map[string]any{"name": "Beta", "type": "both", "identities": ico("12345678")})
 	addContact(t, client, map[string]any{"name": "Archiv", "archived": true})
 
 	all := contactsAt(client, "/contacts")
@@ -194,20 +194,20 @@ func TestAContactCopiesEmailsToAtMostThreeAddresses(t *testing.T) {
 func TestDuplicateContactsMatchRegistrationNumbersWithinOneCountry(t *testing.T) {
 	client, account := ownerClient(t)
 	first := client.Create(factories.Contact.For(account), func(c *models.Contact) {
-		c.Name, c.RegistrationNo = "Asseco", new("24680133")
+		c.Name, c.Identities = "Asseco", db.NewJSON(models.Identities{{Type: "cz-ico", Code: "24680133"}})
 	})
 	foreign := stranger(client)
-	addContact(t, foreign, map[string]any{"name": "Cizí", "registration_no": "11111111"})
+	addContact(t, foreign, map[string]any{"name": "Cizí", "identities": ico("11111111")})
 
-	client.Get("/contacts/create?country=DE&registration_no=24680133").ReloadOnly("duplicate").AssertProp("duplicate.contact", nil)
-	addContact(t, client, map[string]any{"country": "DE", "name": "Other business", "registration_no": "24680133"})
-	client.Get("/contacts/create?country=DE&registration_no=24680133").ReloadOnly("duplicate").AssertProp("duplicate.country", "DE").AssertProp("duplicate.contact.name", "Other business")
+	client.Get("/contacts/create?country=DE&registration=24680133").ReloadOnly("duplicate").AssertProp("duplicate.contact", nil)
+	addContact(t, client, map[string]any{"country": "DE", "name": "Other business", "identities": partyIdentity("registration", "24680133")})
+	client.Get("/contacts/create?country=DE&registration=24680133").ReloadOnly("duplicate").AssertProp("duplicate.country", "DE").AssertProp("duplicate.contact.name", "Other business")
 	mergeCandidates(client, first.ID).AssertPropCount("merge.candidates", 0)
-	client.Get("/contacts/create?registration_no=246%2080%20133").AssertPropMissing("duplicate").
+	client.Get("/contacts/create?registration=246%2080%20133").AssertPropMissing("duplicate").
 		ReloadOnly("duplicate").AssertProp("duplicate.contact.name", "Asseco")
-	client.Get("/contacts/"+itoa(first.ID)+"/edit?registration_no=24680133").ReloadOnly("duplicate").AssertProp("duplicate.contact", nil)
-	client.Get("/contacts/create?registration_no=").ReloadOnly("duplicate").AssertProp("duplicate.contact", nil)
-	client.Get("/contacts/create?registration_no=11111111").ReloadOnly("duplicate").AssertProp("duplicate.contact", nil)
+	client.Get("/contacts/"+itoa(first.ID)+"/edit?registration=24680133").ReloadOnly("duplicate").AssertProp("duplicate.contact", nil)
+	client.Get("/contacts/create?registration=").ReloadOnly("duplicate").AssertProp("duplicate.contact", nil)
+	client.Get("/contacts/create?registration=11111111").ReloadOnly("duplicate").AssertProp("duplicate.contact", nil)
 }
 
 func TestAContactIsAVCard(t *testing.T) {
@@ -246,3 +246,9 @@ func TestReadersSeeContactsButCannotChangeThem(t *testing.T) {
 	reader.Get("/contacts").AssertOK().AssertInertia("Contacts/Index")
 	assertErrorPage(submit(t, reader, http.MethodPost, "/contacts", map[string]any{"name": "Alfa"}), http.StatusForbidden)
 }
+
+func partyIdentity(kind, code string) []map[string]any {
+	return []map[string]any{{"type": kind, "code": code}}
+}
+
+func ico(code string) []map[string]any { return partyIdentity("cz-ico", code) }

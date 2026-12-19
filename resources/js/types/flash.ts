@@ -20,7 +20,7 @@ export interface IssuedCredential {
   client_secret: string;
 }
 
-export type UploadedFile = Attachment & { isdoc: boolean };
+export type UploadedFile = Attachment & { structured: boolean };
 
 export interface FlashData {
   toast?: Toast;

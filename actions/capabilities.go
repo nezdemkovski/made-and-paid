@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"slices"
 
 	"app/models"
 	"app/support/documents"
@@ -10,8 +11,8 @@ import (
 
 type CountryCapabilities country.Capabilities
 
-func (c CountryCapabilities) SupportsLocalFormat(format models.DocumentFormat) bool {
-	return format != "" && c.LocalInvoiceFormat == country.FormatKey(format)
+func (c CountryCapabilities) SupportsFormat(format country.FormatKey) bool {
+	return slices.Contains(c.InvoiceFormats, format)
 }
 
 func CapabilitiesFor(code string) CountryCapabilities {

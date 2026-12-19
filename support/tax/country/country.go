@@ -200,9 +200,20 @@ type FormatOptions struct {
 
 type FormatWriter func(inv *bill.Invoice, options FormatOptions) (File, error)
 
+type Format struct {
+	Key         FormatKey
+	Suffix      string
+	ContentType string
+	Archive     string
+	Write       FormatWriter
+	Read        FormatReader
+}
+
+func (f Format) FileName(name string) string { return name + f.Suffix }
+
 type Formats interface {
 	Country
-	Formats() map[FormatKey]FormatWriter
+	Formats() []Format
 }
 
 type PaymentCode struct {
@@ -235,11 +246,6 @@ type EncodedPaymentCode struct {
 type PaymentCodes interface {
 	Country
 	PaymentCodes() []PaymentCodeWriter
-}
-
-type Identities interface {
-	Country
-	RegistrationIdentity() cbc.Code
 }
 
 type Units interface {

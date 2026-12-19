@@ -77,10 +77,12 @@ import { foreignAccountOf } from "@/features/payments/lib/payment-values";
 import { InvoicePaymentDialog } from "@/features/invoices/components/invoice-payment-dialog";
 import type { PaymentEmailDefaults } from "@/features/invoices/components/invoice-payment-dialog";
 import { invoicePdfUrl, webInvoicePath } from "@/features/invoices/lib/urls";
+import { downloadExport, type Refusal } from "@/features/invoices/lib/download-export";
+import { EInvoiceRefusal } from "@/features/invoices/components/e-invoice-refusal";
 import { InvoicePrintoutLinks } from "@/features/printouts/components/printout-links";
 import { DocumentTags } from "@/features/tags/components/document-tags";
 import { date, money, number } from "@/lib/format";
-import { flag, paymentMethodLabel, statusLabel } from "@/lib/labels";
+import { flag, invoiceFormatLabel, paymentMethodLabel, statusLabel } from "@/lib/labels";
 import { cn } from "cn";
 import { EmailKind } from "@/types/emails";
 import type { CashVoucher } from "@/types/documents";
@@ -140,8 +142,9 @@ export default function Show({
   const [emailKind, setEmailKind] = useState<EmailKind | undefined>(props.emailKind ?? undefined);
   const [addressOpen, setAddressOpen] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
   const reference = usePaymentReference();
-  const { supports } = useAccess();
+  const { supports, invoiceFormats } = useAccess();
   useCatchUp(inv.eet_sale?.status === EetSaleStatus.Pending, ["invoice", "events"]);
 
   const path = `/invoices/${inv.id}`;
@@ -324,6 +327,21 @@ export default function Show({
                       {t("detail.actions.cancel")}
                     </DropdownMenuItem>
                   )}
+                  {!inv.draft &&
+                    invoiceFormats.map((format) => (
+                      <DropdownMenuItem
+                        key={format}
+                        onClick={() =>
+                          void downloadExport(
+                            `${path}/exports/${format}`,
+                            invoiceFormatLabel(format),
+                          ).then((found) => found && setRefusal(found))
+                        }
+                      >
+                        <FileDownIcon />
+                        {t("detail.actions.eInvoice", { format: invoiceFormatLabel(format) })}
+                      </DropdownMenuItem>
+                    ))}
                   <DropdownMenuItem render={<Link href={`/generators/create?from=${inv.id}`} />}>
                     <FileTextIcon />
                     {t("detail.actions.createTemplate")}
@@ -393,6 +411,9 @@ export default function Show({
       }
     >
       {confirmDialog}
+      {refusal && (
+        <EInvoiceRefusal refusal={refusal} invoice={inv} onClose={() => setRefusal(null)} />
+      )}
       {dialog === DocumentDialog.Payment && can.record_payment && (
         <InvoicePaymentDialog
           invoice={inv}

@@ -20,7 +20,7 @@ func TestAPIUserListsOnlyAcceptedAccountsWithTheirOwnSectionsInOneQuery(t *testi
 	pending := client.Create(factories.Account)
 	client.Create(factories.Invitation.For(&pending), func(m *models.Membership) { m.Email = user.Email })
 	memberOf(client, client.Create(factories.User), models.RoleOwner, "Other")
-	if _, err := db.Table("companies").WhereEq("account_id", first.ID).Update(client.Context(), db.Values{"registration_no": "12345678"}); err != nil {
+	if _, err := db.Table("companies").WhereEq("account_id", first.ID).Update(client.Context(), db.Values{"identities": db.NewJSON(models.Identities{{Type: "cz-ico", Code: "12345678"}})}); err != nil {
 		t.Fatal(err)
 	}
 	api := apiAs(t, apiOwner{guest: client}, &user)
@@ -30,9 +30,9 @@ func TestAPIUserListsOnlyAcceptedAccountsWithTheirOwnSectionsInOneQuery(t *testi
 	}
 	before := reads()
 	api.Get("/api/user").AssertOK().AssertJSONCount("accounts", 2).
-		AssertJSONPath("accounts.0.id", float64(first.ID)).AssertJSONPath("accounts.0.registration_no", "12345678").
+		AssertJSONPath("accounts.0.id", float64(first.ID)).AssertJSONPath("accounts.0.identities.0.code", "12345678").
 		AssertJSONCount("accounts.0.sections", 5).
-		AssertJSONPath("accounts.1.id", float64(second.ID)).AssertJSONPath("accounts.1.registration_no", nil).
+		AssertJSONPath("accounts.1.id", float64(second.ID)).AssertJSONPath("accounts.1.identities", []any{}).
 		AssertJSONPath("accounts.1.sections", []any{"invoices", "contacts", "settings"}).
 		AssertJSONMissingPath("accounts.0.membership_id").AssertJSONMissingPath("accounts.0.mcp_disabled")
 	if n := reads() - before; n != 1 {

@@ -245,6 +245,7 @@ export interface InvoiceActions {
   unpay: boolean;
   pay: boolean;
   correct: boolean;
+  correct_after_unlock: boolean;
   undo_cancel: boolean;
   cancel: boolean;
   undo_uncollectible: boolean;

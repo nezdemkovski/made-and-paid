@@ -35,7 +35,7 @@ func TestPublicInvoiceExportsUseTheIssuersCountry(t *testing.T) {
 	invoice := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "100", "0")}}))
 	path := "/public/invoices/" + invoice.Token
 	visitor, _ := strangerWithAccount(client.NewBrowser())
-	visitor.Get(path).AssertOK().AssertPropMissing("issuerCapabilities.localInvoiceFormat").AssertProp("issuerCapabilities.automaticPaymentReference", false).AssertProp("paymentCode", nil)
+	visitor.Get(path).AssertOK().AssertProp("issuerCapabilities.invoiceFormats", []any{"peppol-ubl"}).AssertPropMissing("issuerCapabilities.readableFormat").AssertProp("issuerCapabilities.automaticPaymentReference", false).AssertProp("paymentCode", nil)
 	visitor.Get(path + "/exports/isdoc").AssertNotFound()
 	client.Get("/invoices/" + itoa(invoice.ID) + "/exports/isdoc").AssertNotFound()
 }

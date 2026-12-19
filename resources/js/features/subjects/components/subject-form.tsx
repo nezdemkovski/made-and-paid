@@ -118,17 +118,8 @@ export function SubjectForm({
   const [expanded, setExpanded] = useState(false);
   const extendedErrors = Object.entries(errors).filter(
     ([key]) =>
-      ![
-        "name",
-        "email",
-        "country",
-        "registration_no",
-        "vat_no",
-        "local_tax_id",
-        "street",
-        "city",
-        "zip",
-      ].includes(key),
+      !key.startsWith("identities") &&
+      !["name", "email", "country", "vat_no", "street", "city", "zip"].includes(key),
   );
   const more = expanded || extendedErrors.length > 0;
   const jump = (key: (typeof shortcuts)[number]) => {

@@ -17,7 +17,7 @@ func TestRegistryUpdatesRequireACompanyWithThatRegistry(t *testing.T) {
 			companyIn(t, o.guest, o.account, country)
 			api := apiAs(t, o, &o.user)
 			path := accountPath(o.account, "/contacts")
-			c := api.PostJSON(path, map[string]any{"country": "CZ", "name": "Buyer", "registration_no": "27082440"}).AssertCreated().JSON[contact]()
+			c := api.PostJSON(path, map[string]any{"country": "CZ", "name": "Buyer", "identities": ico("27082440")}).AssertCreated().JSON[contact]()
 			change := map[string]any{"country": "CZ", "name": "Changed", "update_from_ares": true}
 			assertAPIError(api.PatchJSON(path+"/"+itoa(c.ID), change), http.StatusUnprocessableEntity, "COUNTRY_UNSUPPORTED")
 			assertAPIError(api.PostJSON(path, change), http.StatusUnprocessableEntity, "COUNTRY_UNSUPPORTED")

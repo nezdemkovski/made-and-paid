@@ -3,6 +3,7 @@ package feature_test
 import (
 	"testing"
 
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
 	"app/models"
@@ -39,7 +40,11 @@ func TestTheAPIDownloadsOnlyAttachmentsOfTheRequestedDocument(t *testing.T) {
 func TestDocumentClientAddressPrintsWithoutChangingTheContact(t *testing.T) {
 	o := newAPIOwner(t)
 	api := apiAs(t, o, &o.user)
-	buyer := apiContact(o, "Buyer", func(c *models.Contact) { c.Street = new("Original 42"); c.City = new("Praha") })
+	buyer := apiContact(o, "Buyer", func(c *models.Contact) {
+		c.Street = new("Original 42")
+		c.City = new("Praha")
+		c.Identities = db.NewJSON(models.Identities{{Type: "cz-ico", Code: "24680133"}})
+	})
 	next := apiContact(o, "Second", func(c *models.Contact) { c.Street = new("Second 99") })
 	for _, kind := range []string{"invoices", "estimates"} {
 		fields := map[string]any{"client": map[string]any{"street": "Alternate 17", "city": "Brno", "zip": "60000", "country": "cz"}}
@@ -53,6 +58,9 @@ func TestDocumentClientAddressPrintsWithoutChangingTheContact(t *testing.T) {
 		api.PatchJSON(item, map[string]any{"note": "Changed"}).AssertOK().AssertJSONPath("client.street", "Alternate 17")
 		api.PatchJSON(item, map[string]any{"client": map[string]any{"city": "Ostrava", "zip": nil}}).AssertOK().AssertJSONPath("client.city", "Ostrava").AssertJSONPath("client.zip", nil)
 		o.web.Get("/" + kind + "/" + itoa(id) + "/html").AssertOK().AssertSee("Alternate 17").AssertSee("Ostrava").AssertDontSee("Original 42")
+		api.PatchJSON(item, map[string]any{"client": map[string]any{"country": "sk"}}).AssertOK().
+			AssertJSONPath("client.identities", []any{map[string]any{"type": "sk-ico", "code": "24680133"}})
+		o.web.Get("/" + kind + "/" + itoa(id) + "/html").AssertOK().AssertSee("24680133")
 		api.PatchJSON(item, map[string]any{"client": map[string]any{"country": "INVALID"}}).AssertUnprocessable()
 		api.PatchJSON(item, map[string]any{"contact_id": next.ID}).AssertOK().AssertJSONPath("client.name", "Second").AssertJSONPath("client.street", "Second 99")
 	}

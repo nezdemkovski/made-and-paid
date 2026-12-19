@@ -18,9 +18,9 @@ func mergeCandidates(client *laraveltest.Client, id int64) *webtest.Response {
 func TestAContactMergesAnotherWithEverythingItHas(t *testing.T) {
 	client, account := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-03"))
-	keep := addContact(t, client, map[string]any{"name": "Dvojnik s.r.o.", "registration_no": "24680133", "city": "Praha", "email": ""})
+	keep := addContact(t, client, map[string]any{"name": "Dvojnik s.r.o.", "identities": ico("24680133"), "city": "Praha", "email": ""})
 	other := addContact(t, client, map[string]any{"name": " DVOJNIK S.R.O. ", "type": "supplier", "city": "Brno", "phone": "123456789", "email": "dvojnik@example.com", "due": 30})
-	sameIco := addContact(t, client, map[string]any{"name": "Jiné jméno", "registration_no": "246 80 133"})
+	sameIco := addContact(t, client, map[string]any{"name": "Jiné jméno", "identities": ico("246 80 133")})
 	addContact(t, client, map[string]any{"name": "Někdo jiný"})
 
 	inv := sell(t, client, other.ID, "2026-11-02", "1000", nil)
@@ -40,7 +40,7 @@ func TestAContactMergesAnotherWithEverythingItHas(t *testing.T) {
 	submit(t, client, http.MethodPost, "/contacts/"+itoa(keep.ID)+"/merges", map[string]any{"other_id": other.ID}).
 		AssertRedirect("/contacts/"+itoa(keep.ID)).AssertFlash("toast.code", "CONTACTS_MERGED").
 		AssertProp("contact.name", "Dvojnik s.r.o.").AssertProp("contact.type", "both").AssertProp("contact.city", "Praha").
-		AssertProp("contact.email", nil).AssertProp("contact.phone", nil).AssertProp("contact.due", 30).AssertProp("contact.registration_no", "24680133")
+		AssertProp("contact.email", nil).AssertProp("contact.phone", nil).AssertProp("contact.due", 30).AssertProp("contact.identities.0.code", "24680133")
 	estimatePage(client, est.ID).AssertProp("estimate.client.city", "Brno").AssertProp("estimate.total", "121.00")
 	for table, id := range map[string]int64{"invoices": inv.ID, "estimates": est.ID, "expenses": exp.ID, "generators": gen.ID, "deals": deal.ID} {
 		client.AssertDatabaseHas(table, db.Values{"id": id, "contact_id": keep.ID})

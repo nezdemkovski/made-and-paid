@@ -14,7 +14,13 @@ import { taxYearOf } from "../fixtures/taxes";
 async function secondSession(page: Page, vat = false) {
   const account = await createAccount(
     "Concurrent",
-    vat ? { vat_mode: "vat_payer", registration_no: "87654326", vat_no: "CZ87654326" } : {},
+    vat
+      ? {
+          vat_mode: "vat_payer",
+          identities: [{ type: "cz-ico", code: "87654326" }],
+          vat_no: "CZ87654326",
+        }
+      : {},
   );
   const session = await signedIn(account.email, ACCOUNT_PASSWORD);
   await page.context().addCookies((await session.request.storageState()).cookies);

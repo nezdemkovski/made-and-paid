@@ -3,6 +3,7 @@ package actions
 import (
 	"cmp"
 	"context"
+	"reflect"
 
 	"go.laravel.com/db"
 
@@ -12,16 +13,15 @@ import (
 )
 
 type MCPBillingFields struct {
-	Type           models.ContactType `json:"type,omitempty" jsonschema:"customer, supplier or both."`
-	Country        string             `json:"country,omitempty" jsonschema:"Two-letter country code."`
-	FullName       *string            `json:"full_name,omitempty"`
-	Email          *string            `json:"email,omitempty"`
-	Street         *string            `json:"street,omitempty"`
-	City           *string            `json:"city,omitempty"`
-	Zip            *string            `json:"zip,omitempty"`
-	RegistrationNo *string            `json:"registration_no,omitempty"`
-	VatNo          *string            `json:"vat_no,omitempty"`
-	LocalTaxID     *string            `json:"local_tax_id,omitempty"`
+	Type       models.ContactType `json:"type,omitempty" jsonschema:"customer, supplier or both."`
+	Country    string             `json:"country,omitempty" jsonschema:"Two-letter country code."`
+	FullName   *string            `json:"full_name,omitempty"`
+	Email      *string            `json:"email,omitempty"`
+	Street     *string            `json:"street,omitempty"`
+	City       *string            `json:"city,omitempty"`
+	Zip        *string            `json:"zip,omitempty"`
+	Identities *models.Identities `json:"identities,omitempty" jsonschema:"Identifiers as type and code; types for each country are in the company context's identity_types. On update the list replaces the stored identifiers. Changing the country requires resending the identifiers without the types the new country doesn't use; send [] to remove them all."`
+	VatNo      *string            `json:"vat_no,omitempty"`
 }
 
 type MCPNewContact struct {
@@ -34,7 +34,7 @@ func MCPCreateContact(ctx context.Context, accountID int64, input MCPNewContact)
 	if err != nil {
 		return 0, err
 	}
-	duplicate, err := DuplicateContact(ctx, accountID, ContactRegistration{Country: form.Country, RegistrationNo: ValueOr(form.RegistrationNo, "")}, 0)
+	duplicate, err := DuplicateContact(ctx, accountID, ContactRegistration{Country: form.Country, Registration: RegistrationCode(form.Identities)}, 0)
 	if err != nil {
 		return 0, err
 	}
@@ -52,7 +52,7 @@ type MCPContactUpdate struct {
 }
 
 func MCPUpdateContact(ctx context.Context, accountID int64, input MCPContactUpdate) (int64, error) {
-	if input.Name == nil && input.MCPBillingFields == (MCPBillingFields{}) {
+	if input.Name == nil && reflect.ValueOf(input.MCPBillingFields).IsZero() {
 		return 0, apierr.BadRequest("NO_CONTACT_CHANGES", "Supply at least one billing field")
 	}
 	changes, err := MCPForm[ContactChanges](ctx, input)

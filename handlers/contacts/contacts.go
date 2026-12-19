@@ -153,10 +153,10 @@ func form(r *web.Request, component string, props inertia.Props, except int64) *
 		return actions.SearchRegistry(ctx, accountID, lookup.Search)
 	}))
 	props["registryCompany"] = inertia.Optional(apierr.Lookup(func(ctx context.Context) (*registries.RegistryCompany, error) {
-		if lookup.RegistrationNo == "" {
+		if lookup.Registration == "" {
 			return nil, nil
 		}
-		company, err := actions.LookUpCompany(ctx, accountID, lookup.RegistrationNo)
+		company, err := actions.LookUpCompany(ctx, accountID, lookup.Registration)
 		return &company, err
 	}))
 	props["vies"] = inertia.Optional(func(ctx context.Context) (*registries.VIESCheck, error) {

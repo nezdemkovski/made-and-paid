@@ -1,9 +1,22 @@
 {
   "identifiers": {
-    "registrationNumber": "Registernummer",
-    "registrationNumber_CZ": "IČO",
     "vatId": "USt-IdNr.",
     "vatId_CZ": "DIČ"
+  },
+  "invoiceFormat": {
+    "isdoc": "ISDOC",
+    "peppol-ubl": "Peppol UBL"
+  },
+  "identities": {
+    "registration": "Registernummer",
+    "local-tax-number": "Lokale Steuernummer",
+    "cz-ico": "IČO",
+    "sk-ico": "IČO",
+    "sk-dic": "Slowakische Steuernummer (DIČ)"
+  },
+  "identityHints": {
+    "local-tax-number": "Geben Sie die lokale Steuernummer ein, wenn sie von der USt-IdNr. abweicht.",
+    "sk-dic": "Geben Sie hier die slowakische Steuernummer (DIČ) ein. Die USt-IdNr. mit dem Präfix SK gehört in das Feld USt-IdNr."
   },
   "autosaveFailed": "Automatisches Speichern fehlgeschlagen. Ihre Änderungen sind noch im Formular.",
   "openLatest": "Neueste Version öffnen",
@@ -785,7 +798,10 @@
       "formatLiteral": "Das Nummernformat darf nur Bindestriche, Ziffern und Großbuchstaben A–Z enthalten",
       "formatToken": "Unbekannter Platzhalter #{{token}}# im Nummernformat",
       "formatSequence": "Das Nummernformat muss genau eine laufende Nummer #d…# enthalten",
-      "resetInvalid": "Dieser Link ist ungültig oder abgelaufen. Prüfen Sie Ihre E-Mail-Adresse oder fordern Sie einen neuen Link an."
+      "resetInvalid": "Dieser Link ist ungültig oder abgelaufen. Prüfen Sie Ihre E-Mail-Adresse oder fordern Sie einen neuen Link an.",
+      "identityType": "Wählen Sie eine Kennung, die in diesem Land verwendet wird.",
+      "identityOnce": "Geben Sie jede Kennung nur einmal ein.",
+      "identityLength": "Die Kennung darf höchstens 255 Zeichen lang sein."
     },
     "attributes": {
       "name": "Name",
@@ -805,7 +821,6 @@
       "street": "Straße",
       "city": "Ort",
       "zip": "PLZ",
-      "registration_no": "Registernummer",
       "vat_no": "USt-IdNr.",
       "phone": "Telefon",
       "web": "Website",

@@ -29,7 +29,7 @@ const (
 	InboxMaxFiles         = 250
 	InboxMaxFileKilobytes = 4096
 
-	isdocReadLimit = 16 << 20
+	structuredReadLimit = 16 << 20
 )
 
 var (
@@ -93,8 +93,9 @@ func InboxOverviewOf(ctx context.Context, accountID int64) (InboxOverview, error
 		Files: make([]models.InboxFile, 0, len(files)), Drafts: make([]models.ExpenseView, 0, len(drafts)),
 		Limits: InboxLimits{MaxFiles: InboxMaxFiles, RemainingFiles: max(0, InboxMaxFiles-len(files)), MaxFileBytes: InboxMaxFileKilobytes << 10},
 	}
+	suffix := StructuredSuffix(ctx, accountID)
 	for _, f := range files {
-		o.Files = append(o.Files, f.Inbox())
+		o.Files = append(o.Files, f.Inbox(suffix))
 	}
 	for _, e := range drafts {
 		o.Drafts = append(o.Drafts, e.View(today))
@@ -212,8 +213,9 @@ func inboxWebhook(ctx context.Context, accountID int64, event models.WebhookEven
 		if err != nil {
 			return nil, err
 		}
+		suffix := StructuredSuffix(ctx, accountID)
 		if expenseID == nil {
-			return f.Inbox(), nil
+			return f.Inbox(suffix), nil
 		}
 		expense, err := webhookBody(ctx, accountID, EventRefs{ExpenseID: expenseID})
 		if err != nil {
@@ -222,7 +224,7 @@ func inboxWebhook(ctx context.Context, accountID int64, event models.WebhookEven
 		return struct {
 			models.InboxFile
 			Expense map[string]any `json:"expense"`
-		}{f.Inbox(), expense}, nil
+		}{f.Inbox(suffix), expense}, nil
 	})
 }
 
@@ -292,7 +294,7 @@ func InboxCandidates(ctx context.Context, accountID int64, term string) ([]model
 	p := "%" + term + "%"
 	list, err := model.Query[models.Expense]().
 		WhereEq("account_id", accountID).WhereEq("draft", false).WhereNull("deleted_at").WhereNull("locked_at").
-		WhereRaw("(number ilike ? or original_number ilike ? or supplier->>'name' ilike ? or supplier->>'registration_no' ilike ? or supplier->>'vat_no' ilike ? or lines::text ilike ?)", p, p, p, p, p, p).
+		WhereRaw("(number ilike ? or original_number ilike ? or supplier->>'name' ilike ? or "+models.IdentityCodeLike("supplier->'identities'")+" or supplier->>'vat_no' ilike ? or lines::text ilike ?)", p, p, p, p, p, p).
 		OrderByDesc("issued_on").OrderByDesc("id").Limit(20).Get(ctx)
 	today := models.Today(ctx)
 	for _, e := range list {
@@ -335,7 +337,7 @@ func PrefillFromInbox(ctx context.Context, accountID, fileID int64) (InboxPrefil
 				return err
 			}
 		}
-		p, err = readIsdoc(ctx, accountID, f)
+		p, err = readStructured(ctx, accountID, f)
 		return err
 	})
 	return p, err
@@ -349,23 +351,41 @@ func PrefillFromUpload(ctx context.Context, accountID, fileID int64) (InboxPrefi
 	if f.Attached() {
 		return InboxPrefill{}, ErrFileNotFound
 	}
-	return readIsdoc(ctx, accountID, f)
+	return readStructured(ctx, accountID, f)
 }
 
-func readIsdoc(ctx context.Context, accountID int64, f models.File) (InboxPrefill, error) {
-	p := InboxPrefill{File: f}
-	if !CurrentCapabilities(ctx).SupportsLocalFormat(models.DocumentFormatIsdoc) || !f.MayBeIsdoc() || f.Size > isdocReadLimit {
-		return p, nil
+func StructuredSuffix(ctx context.Context, accountID int64) string {
+	code := currentCountry(ctx)
+	if code == "" {
+		company, err := CompanyOf(ctx, accountID)
+		if err != nil {
+			return ""
+		}
+		code = company.Country
 	}
-	read, ok := documents.Registry().Reader(country.FormatKey(models.DocumentFormatIsdoc))
+	format, ok := readableFormat(code)
 	if !ok {
+		return ""
+	}
+	return format.Suffix
+}
+
+func readableFormat(code string) (country.Format, bool) {
+	format, ok := documents.Registry().Format(CapabilitiesFor(code).ReadableFormat)
+	return format, ok && format.Read != nil
+}
+
+func readStructured(ctx context.Context, accountID int64, f models.File) (InboxPrefill, error) {
+	p := InboxPrefill{File: f}
+	format, ok := readableFormat(currentCountry(ctx))
+	if !ok || !f.MayBeStructured(format.Suffix) || f.Size > structuredReadLimit {
 		return p, nil
 	}
-	raw, err := storage.GetWithLimit(ctx, f.Path, isdocReadLimit)
+	raw, err := storage.GetWithLimit(ctx, f.Path, structuredReadLimit)
 	if err != nil {
 		return p, fmt.Errorf("read file %d: %w", f.ID, err)
 	}
-	doc, ok := read(raw)
+	doc, ok := format.Read(raw)
 	if !ok {
 		return p, nil
 	}
@@ -396,15 +416,26 @@ func attachToExpense(ctx context.Context, accountID, fileID, expenseID int64) er
 }
 
 func existingSupplierID(ctx context.Context, accountID int64, s country.ReceivedParty) (*int64, error) {
-	for _, field := range []struct {
-		column string
-		value  *string
-	}{{"registration_no", s.RegistrationNo}, {"vat_no", s.VatNo}} {
-		if field.value == nil || *field.value == "" {
+	for _, match := range []func(*model.Builder[models.Contact]) *model.Builder[models.Contact]{
+		func(q *model.Builder[models.Contact]) *model.Builder[models.Contact] {
+			ids, ok := registrationMatch(ValueOr(s.Country, currentCountry(ctx)), ValueOr(s.RegistrationNo, ""))
+			if !ok {
+				return nil
+			}
+			return q.WhereJSONContains("identities", ids)
+		},
+		func(q *model.Builder[models.Contact]) *model.Builder[models.Contact] {
+			if ValueOr(s.VatNo, "") == "" {
+				return nil
+			}
+			return q.WhereEq("vat_no", *s.VatNo)
+		},
+	} {
+		q := match(model.Query[models.Contact]().WhereEq("account_id", accountID))
+		if q == nil {
 			continue
 		}
-		found, err := model.Query[models.Contact]().WhereEq("account_id", accountID).
-			WhereEq(field.column, *field.value).OrderBy("id").First(ctx)
+		found, err := q.OrderBy("id").First(ctx)
 		if err == nil {
 			return &found.ID, nil
 		}

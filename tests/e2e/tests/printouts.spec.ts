@@ -51,7 +51,13 @@ test.describe("printouts", () => {
     page,
     request,
   }) => {
-    const customer = await createContact(request, { country: "SK", local_tax_id: "2021234567" });
+    const customer = await createContact(request, {
+      country: "SK",
+      identities: [
+        { type: "sk-ico", code: "12345678" },
+        { type: "sk-dic", code: "2021234567" },
+      ],
+    });
     const inv = await createInvoice(request, {
       contact_id: customer.id,
       language: "en",

@@ -33,8 +33,6 @@
     "city": "City",
     "zip": "Postal code",
     "country": "Country",
-    "localTaxId": "Local tax ID",
-    "localTaxId_SK": "Slovak tax ID",
     "paymentReference": "Fixed variable symbol",
     "due": "Payment terms",
     "currency": "Currency",
@@ -170,9 +168,7 @@
     "paymentReference": "All invoices for this customer will use this payment reference instead of the invoice number.",
     "emailToggle": "Enable this option for the company under Settings → Sending preferences. Then you can adjust it here for this contact.",
     "updateFromAres": "Requires a registration number. Disabling updates for everyone overrides this choice.",
-    "suggestionEnabled": "Turn this off to hide the contact from suggestions when creating documents.",
-    "localTaxId": "Enter the local tax ID if it differs from the VAT ID.",
-    "localTaxId_SK": "Enter the Slovak tax ID here. The VAT ID starting with SK goes in the VAT ID field."
+    "suggestionEnabled": "Turn this off to hide the contact from suggestions when creating documents."
   },
   "emailTexts": {
     "customEmailText": "Invoice",

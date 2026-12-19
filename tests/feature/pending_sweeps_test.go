@@ -14,12 +14,12 @@ import (
 func TestPendingRegistryRefreshesAreUniquePerContact(t *testing.T) {
 	client, account := ownerClient(t)
 	other, second := strangerWithAccount(client.NewBrowser())
-	fields := map[string]any{"name": "Customer", "registration_no": "27082440"}
+	fields := map[string]any{"name": "Customer", "identities": ico("27082440")}
 	first := addContact(t, client, fields)
 	foreign := addContact(t, other, fields)
 	queued := queuetest.New(client)
 	client.Command("contacts:refresh-ares").AssertSuccessful()
-	newcomer := addContact(t, client, map[string]any{"name": "New", "registration_no": "24680133"})
+	newcomer := addContact(t, client, map[string]any{"name": "New", "identities": ico("24680133")})
 	client.Command("contacts:refresh-ares").AssertSuccessful()
 
 	queued.AssertPushedTimes[jobs.RefreshAresContact](3)

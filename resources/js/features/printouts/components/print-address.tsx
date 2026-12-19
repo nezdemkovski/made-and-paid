@@ -5,7 +5,7 @@ import type { PartySnapshot } from "@/types/documents";
 
 export type Party = Pick<
   PartySnapshot,
-  "name" | "country" | "street" | "city" | "zip" | "registration_no" | "vat_no" | "local_tax_id"
+  "name" | "country" | "street" | "city" | "zip" | "identities" | "vat_no"
 >;
 
 export const PrintAddress = ({
@@ -27,19 +27,14 @@ export const PrintAddress = ({
     {p.country && otherCountry && p.country !== otherCountry && (
       <div>{countryName(p.country, docFor(lang).locale)}</div>
     )}
-    {p.registration_no && (
-      <div>
-        {docFor(lang).regNo(p.country)}: {p.registration_no}
+    {p.identities?.map((identity) => (
+      <div key={identity.type}>
+        {docFor(lang).identity(identity.type)}: {identity.code}
       </div>
-    )}
+    ))}
     {p.vat_no && (
       <div>
         {docFor(lang).vatNo(p.country)}: {p.vat_no}
-      </div>
-    )}
-    {p.local_tax_id && (
-      <div>
-        {docFor(lang).localTaxId(p.country)}: {p.local_tax_id}
       </div>
     )}
   </div>

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -288,6 +289,14 @@ func percent(p *num.Percentage) numeric.Decimal {
 	return money.FromPercentage(*p)
 }
 
+type faultTarget struct{ field, code string }
+
+var faultRules = map[string]faultTarget{
+	"GOBL-EU-EN16931-BILL-INVOICE-04": {"supplier_address", "SUPPLIER_ADDRESS_REQUIRED"},
+	"GOBL-EU-EN16931-BILL-INVOICE-05": {"client_address", "CONTACT_ADDRESS_REQUIRED"},
+	"GOBL-EU-EN16931-BILL-INVOICE-07": {"due_on", "DOCUMENT_DUE_DATE_REQUIRED"},
+}
+
 var faultFields = []struct {
 	path  *regexp.Regexp
 	field string
@@ -300,7 +309,10 @@ var faultFields = []struct {
 	{regexp.MustCompile(`^payment\.instructions`), "bank_account_id", "BANK_ACCOUNT_INVALID"},
 }
 
-func faultOf(path string) (field, code string) {
+func faultOf(rule, path string) (field, code string) {
+	if f, ok := faultRules[rule]; ok {
+		return f.field, f.code
+	}
 	for _, f := range faultFields {
 		if f.path.MatchString(path) {
 			return f.field, f.code
@@ -320,20 +332,33 @@ func refused(err error) error {
 	}
 	fields := map[string][]string{}
 	codes := map[string]bool{}
-	var messages []string
+	var known, messages, unmapped []string
 	for _, f := range ge.Faults().List() {
 		paths := f.Paths()
 		if len(paths) == 0 {
 			paths = []string{""}
 		}
 		for _, p := range paths {
-			field, code := faultOf(strings.TrimPrefix(strings.TrimPrefix(p, goblDocPath), "."))
+			field, code := faultOf(string(f.Code()), strings.TrimPrefix(strings.TrimPrefix(p, goblDocPath), "."))
 			fields[field] = append(fields[field], f.Message())
 			codes[code] = true
+			if code != "" && !slices.Contains(known, code) {
+				known = append(known, code)
+			}
+			if code == "" && !slices.Contains(unmapped, f.Message()) {
+				unmapped = append(unmapped, f.Message())
+			}
 		}
 		messages = append(messages, f.Message())
 	}
 	e := ErrDocumentInvalid.With("errors", fields)
+	if codes[""] && len(known) > 0 {
+		known = append(known, ErrDocumentInvalid.Code)
+		messages = unmapped
+	}
+	if len(known) > 0 {
+		e = e.With("faults", known)
+	}
 	if len(codes) == 1 && !codes[""] {
 		for code := range codes {
 			e = e.With("fault", code)

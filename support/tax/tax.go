@@ -10,7 +10,7 @@ import (
 func NewRegistry() *country.Registry {
 	reg := country.NewRegistry()
 	countries.Register(reg)
-	reg.RegisterFormat(peppol.Key, peppol.WriteOwned)
+	reg.RegisterFormat(peppol.Format)
 	reg.RegisterPaymentCode(country.PaymentCodeWriter{Format: epc.Format, Encode: epc.Encode})
 	return reg
 }

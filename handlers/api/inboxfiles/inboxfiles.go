@@ -55,7 +55,8 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(page.Map(func(f models.File) models.InboxFile { return f.Inbox() }))
+	suffix := actions.StructuredSuffix(r, models.CurrentAccountID(r))
+	return web.JSON(page.Map(func(f models.File) models.InboxFile { return f.Inbox(suffix) }))
 }
 
 func Store(r *web.Request) *web.Response {
@@ -115,5 +116,5 @@ func inboxFile(r *web.Request, id int64, status int) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(f.Inbox()).WithStatus(status)
+	return web.JSON(f.Inbox(actions.StructuredSuffix(r, models.CurrentAccountID(r)))).WithStatus(status)
 }

@@ -17,7 +17,7 @@ import (
 func clientWithInvoices(t *testing.T, client *laraveltest.Client) (string, invoiceView, invoiceView) {
 	t.Helper()
 	name := "Hledaný klient"
-	buyer := addContact(t, client, map[string]any{"name": name, "country": "SK", "registration_no": "12345679"})
+	buyer := addContact(t, client, map[string]any{"name": name, "country": "SK", "identities": partyIdentity("sk-ico", "12345679")})
 	paid := issue(t, client, invoiceForm(buyer.ID, map[string]any{"issued_on": "2026-12-01", "note": "Projekt Orion", "lines": []any{line("Analýza", "1", "5000", "0")}}))
 	open := issue(t, client, invoiceForm(buyer.ID, map[string]any{"issued_on": "2026-10-20", "lines": []any{line("Analýza", "1", "1000", "0")}}))
 	onInvoice(t, client, http.MethodPost, paid.ID, "/paid", nil)

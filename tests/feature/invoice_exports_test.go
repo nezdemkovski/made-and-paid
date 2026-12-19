@@ -3,6 +3,7 @@ package feature_test
 import (
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -17,7 +18,7 @@ func withBankAccount(client *laraveltest.Client) {
 
 func TestAVatPayersInvoiceAsIsdocAndPeppol(t *testing.T) {
 	client, _ := ownerClient(t)
-	saveCompany(t, client, map[string]any{"registration_no": "87654326", "vat_no": "CZ87654326", "street": "Dlouhá 12", "city": "Praha", "zip": "110 00"})
+	saveCompany(t, client, map[string]any{"identities": ico("87654326"), "vat_no": "CZ87654326", "street": "Dlouhá 12", "city": "Praha", "zip": "110 00"})
 	withBankAccount(client)
 	buyer := asseco(t, client)
 	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"order_number": "OBJ-42", "lines": []any{line("Služba A", "3", "1000", "21"), line("Služba B", "2", "250.555", "12")}}))
@@ -39,18 +40,65 @@ func TestAVatPayersInvoiceAsIsdocAndPeppol(t *testing.T) {
 
 	peppol := string(client.Get("/invoices/"+itoa(inv.ID)+"/exports/peppol-ubl").AssertOK().
 		AssertHeader("Content-Disposition", `attachment; filename="2026-0001-ubl.xml"`).Body)
-	for _, want := range []string{"<cbc:ID>2026-0001</cbc:ID>", "Asseco Central Europe, a.s.", "OBJ-42", `<cbc:PayableAmount currencyID="CZK">4191.24</cbc:PayableAmount>`} {
+	for _, want := range []string{
+		"<cbc:ID>2026-0001</cbc:ID>", "Asseco Central Europe, a.s.", "OBJ-42", `<cbc:PayableAmount currencyID="CZK">4191.24</cbc:PayableAmount>`,
+	} {
 		if !strings.Contains(peppol, want) {
 			t.Errorf("the Peppol UBL lacks %s", want)
 		}
+	}
+	legal := regexp.MustCompile(`<cac:AccountingCustomerParty>(?s:.*)<cac:PartyLegalEntity>\s*<cbc:RegistrationName>Asseco Central Europe, a.s.</cbc:RegistrationName>\s*<cbc:CompanyID>24680133</cbc:CompanyID>`)
+	if !legal.MatchString(peppol) {
+		t.Error("the Peppol UBL lacks the client's registration number as its legal entity ID")
 	}
 
 	client.GetJSON("/invoices/"+itoa(inv.ID)+"/exports/pdf").AssertNotFound().AssertJSONPath("code", "FORMAT_NOT_FOUND")
 }
 
+func TestAnEInvoiceTakesTheAddressAddedToTheContactAfterIssue(t *testing.T) {
+	client, _ := ownerClient(t)
+	saveCompany(t, client, map[string]any{"identities": ico("87654326"), "vat_no": "CZ87654326", "street": "Dlouhá 12", "city": "Praha", "zip": "110 00"})
+	buyer := addContact(t, client, map[string]any{"name": "Bez adresy"})
+	inv := issue(t, client, invoiceForm(buyer.ID, nil))
+	path := "/invoices/" + itoa(inv.ID) + "/exports/peppol-ubl"
+	client.GetJSON(path).AssertUnprocessable().AssertJSONPath("faults", []any{"CONTACT_ADDRESS_REQUIRED"})
+
+	submit(t, client, http.MethodPut, "/contacts/"+itoa(buyer.ID), map[string]any{"name": "Bez adresy", "street": "Nová 7", "city": "Brno", "zip": "602 00"}).
+		AssertRedirect("/contacts/" + itoa(buyer.ID))
+	peppol := string(client.Get(path).AssertOK().Body)
+	for _, want := range []string{"<cbc:StreetName>Nová 7</cbc:StreetName>", "<cbc:CityName>Brno</cbc:CityName>"} {
+		if !strings.Contains(peppol, want) {
+			t.Errorf("the Peppol UBL lacks %s", want)
+		}
+	}
+	client.Get("/invoices/" + itoa(inv.ID) + "/html").AssertOK().AssertDontSee("Nová 7")
+
+	moved := addContact(t, client, map[string]any{"name": "Přestěhovaný"})
+	movedPath := "/invoices/" + itoa(issue(t, client, invoiceForm(moved.ID, nil)).ID) + "/exports/peppol-ubl"
+	submit(t, client, http.MethodPut, "/contacts/"+itoa(moved.ID), map[string]any{"name": "Přestěhovaný", "country": "SK", "street": "Hlavná 1", "city": "Košice", "zip": "040 01"}).
+		AssertRedirect("/contacts/" + itoa(moved.ID))
+	client.GetJSON(movedPath).AssertUnprocessable().AssertJSONPath("faults", []any{"CONTACT_ADDRESS_REQUIRED"})
+
+	partial := addContact(t, client, map[string]any{"name": "Bez PSČ", "street": "Stará 3", "city": "Olomouc"})
+	partialPath := "/invoices/" + itoa(issue(t, client, invoiceForm(partial.ID, nil)).ID) + "/exports/peppol-ubl"
+	submit(t, client, http.MethodPut, "/contacts/"+itoa(partial.ID), map[string]any{"name": "Bez PSČ", "street": "Nová 9", "city": "Ostrava", "zip": "702 00"}).
+		AssertRedirect("/contacts/" + itoa(partial.ID))
+	partialPeppol := string(client.Get(partialPath).AssertOK().Body)
+	for _, want := range []string{"<cbc:StreetName>Stará 3</cbc:StreetName>", "<cbc:CityName>Olomouc</cbc:CityName>"} {
+		if !strings.Contains(partialPeppol, want) {
+			t.Errorf("the Peppol UBL lacks the issued %s", want)
+		}
+	}
+	for _, unwanted := range []string{"Nová 9", "Ostrava", "70200"} {
+		if strings.Contains(partialPeppol, unwanted) {
+			t.Errorf("the Peppol UBL mixes the current %s into the issued address", unwanted)
+		}
+	}
+}
+
 func TestAZeroRatedExportIsClassifiedInPeppol(t *testing.T) {
 	client, _ := ownerClient(t)
-	saveCompany(t, client, map[string]any{"registration_no": "87654326", "vat_no": "CZ87654326", "street": "Dlouhá 12", "city": "Praha", "zip": "110 00"})
+	saveCompany(t, client, map[string]any{"identities": ico("87654326"), "vat_no": "CZ87654326", "street": "Dlouhá 12", "city": "Praha", "zip": "110 00"})
 	withBankAccount(client)
 	for _, tc := range []struct{ name, country, vatNo, category, reason string }{
 		{"Acme Inc.", "US", "", "<cbc:ID>G</cbc:ID>", "VATEX-EU-G"},

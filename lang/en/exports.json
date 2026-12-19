@@ -19,7 +19,7 @@
     "customer": "Customer",
     "registrationNo": "Registration number",
     "vatNo": "VAT ID",
-    "localTaxId": "Local tax ID",
+    "otherIdentities": "Other identifiers",
     "issuedOn": "Issue date",
     "taxDate": "Tax date",
     "dueOn": "Due date",

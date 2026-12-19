@@ -224,7 +224,10 @@ func addCaseParties(t *testing.T, client *laraveltest.Client, parties map[string
 			vatNo = p.OurVatNo
 		}
 		fields := map[string]any{"name": p.Name, "country": p.Country}
-		for k, v := range map[string]string{"registration_no": p.RegistrationNo, "vat_no": vatNo, "street": p.Street, "city": p.City, "zip": p.Zip} {
+		if p.RegistrationNo != "" {
+			fields["identities"] = ico(p.RegistrationNo)
+		}
+		for k, v := range map[string]string{"vat_no": vatNo, "street": p.Street, "city": p.City, "zip": p.Zip} {
 			if v != "" {
 				fields[k] = v
 			}

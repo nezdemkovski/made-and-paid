@@ -181,7 +181,7 @@ func TestTheAPIUploadsInboxFilesAsDataURLsOrFormsAndTurnsThemIntoExpenses(t *tes
 	files := accountPath(o.account, "/inbox/files")
 
 	isdoc := api.PostJSON(files, map[string]any{"attachment": dataURL("application/xml", isdocInvoice("FV-117", "27082440", "Konzultant s.r.o.", "false")), "filename": "FV-117.isdoc"}).
-		AssertCreated().AssertJSONPath("name", "FV-117.isdoc").AssertJSONPath("isdoc", true).AssertJSONPath("status", "new").
+		AssertCreated().AssertJSONPath("name", "FV-117.isdoc").AssertJSONPath("structured", true).AssertJSONPath("status", "new").
 		JSON[inboxFileView]()
 	unnamed := api.PostJSON(files, map[string]any{"attachment": dataURL("application/pdf", pdf)}).AssertCreated().
 		AssertJSONPath("name", "attachment.pdf").AssertJSONPath("mime_type", "application/pdf").JSON[inboxFileView]()
@@ -341,7 +341,10 @@ func TestAnExpenseDraftReservesItsManualNumberWithoutAdvancingTheSeries(t *testi
 
 func TestTheAPIExpenseSearchIncludesSupplierIdentifiersAndPrivateNotes(t *testing.T) {
 	o := newAPIOwner(t)
-	supplier := apiContact(o, "AlphaSearch", func(c *models.Contact) { c.RegistrationNo = new("27082440"); c.VatNo = new("CZ12345679") })
+	supplier := apiContact(o, "AlphaSearch", func(c *models.Contact) {
+		c.Identities = db.NewJSON(models.Identities{{Type: "cz-ico", Code: "27082440"}})
+		c.VatNo = new("CZ12345679")
+	})
 	other := apiContact(o, "Other")
 	api := apiAs(t, o, &o.user)
 	target := apiRecord(t, api, o.account, expenseForm(supplier.ID, map[string]any{"private_note": "Note_Search%"}))

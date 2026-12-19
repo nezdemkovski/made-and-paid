@@ -1,7 +1,21 @@
 {
   "identifiers": {
-    "registrationNumber": "Registration number",
     "vatId": "VAT ID"
+  },
+  "invoiceFormat": {
+    "isdoc": "ISDOC",
+    "peppol-ubl": "Peppol UBL"
+  },
+  "identities": {
+    "registration": "Registration number",
+    "local-tax-number": "Local tax ID",
+    "cz-ico": "Registration number",
+    "sk-ico": "Registration number",
+    "sk-dic": "Slovak tax ID"
+  },
+  "identityHints": {
+    "local-tax-number": "Enter the local tax ID if it differs from the VAT ID.",
+    "sk-dic": "Enter the Slovak tax ID here. The VAT ID starting with SK goes in the VAT ID field."
   },
   "autosaveFailed": "Autosave failed. Your changes are still in this form.",
   "openLatest": "Open latest version",
@@ -783,7 +797,10 @@
       "formatLiteral": "The number format may contain only hyphens, digits and capital letters A–Z",
       "formatToken": "Unknown token #{{token}}# in the number format",
       "formatSequence": "The number format must contain exactly one sequence number #d…#",
-      "resetInvalid": "This link is invalid or expired. Check your email address or request a new link."
+      "resetInvalid": "This link is invalid or expired. Check your email address or request a new link.",
+      "identityType": "Choose an identifier used in this country.",
+      "identityOnce": "Enter each identifier only once.",
+      "identityLength": "The identifier may not be longer than 255 characters."
     },
     "attributes": {
       "name": "name",
@@ -803,7 +820,6 @@
       "street": "street",
       "city": "city",
       "zip": "postal code",
-      "registration_no": "registration number",
       "vat_no": "VAT ID",
       "phone": "phone",
       "web": "web",

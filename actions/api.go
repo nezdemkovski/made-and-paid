@@ -172,36 +172,40 @@ func APIRequestCountsOf(ctx context.Context, accountID int64) (APIRequestCounts,
 }
 
 type UserAccount struct {
-	MCPDisabled    bool             `json:"-"`
-	MembershipID   int64            `json:"-"`
-	ID             int64            `json:"id"`
-	Name           string           `json:"name"`
-	RegistrationNo *string          `json:"registration_no"`
-	Role           models.Role      `json:"role"`
-	Sections       []models.Section `json:"sections"`
-	Default        bool             `json:"default"`
+	MCPDisabled  bool              `json:"-"`
+	MembershipID int64             `json:"-"`
+	ID           int64             `json:"id"`
+	Name         string            `json:"name"`
+	Identities   models.Identities `json:"identities"`
+	Role         models.Role       `json:"role"`
+	Sections     []models.Section  `json:"sections"`
+	Default      bool              `json:"default"`
 }
 
 func UserAccountsOf(ctx context.Context, userID int64) ([]UserAccount, error) {
 	type row struct {
 		models.Membership
-		Name           string
-		MCPDisabled    bool
-		RegistrationNo *string
+		Name        string
+		MCPDisabled bool
+		Identities  *db.JSON[models.Identities]
 	}
 	memberships, err := model.Query[models.Membership]().Scope(models.AcceptedMemberships(userID)).
 		Join("accounts", "accounts.id", "=", "memberships.account_id").
 		LeftJoin("companies", "companies.account_id", "=", "memberships.account_id").
 		OrderBy("id").
-		Select("id", "account_id", "role", "sections", "is_default", "accounts.name", "accounts.mcp_disabled", "companies.registration_no").Get[row](ctx)
+		Select("id", "account_id", "role", "sections", "is_default", "accounts.name", "accounts.mcp_disabled", "companies.identities").Get[row](ctx)
 	if err != nil {
 		return nil, fmt.Errorf("accounts of user %d: %w", userID, err)
 	}
 	out := make([]UserAccount, 0, len(memberships))
 	for _, m := range memberships {
+		ids := models.Identities{}
+		if m.Identities != nil {
+			ids = m.Identities.V
+		}
 		out = append(out, UserAccount{
 			MembershipID: m.ID, MCPDisabled: m.MCPDisabled,
-			ID: m.AccountID, Name: m.Name, RegistrationNo: m.RegistrationNo, Role: m.Role,
+			ID: m.AccountID, Name: m.Name, Identities: ids, Role: m.Role,
 			Sections: models.ViewableSections(models.WithMembership(ctx, m.Membership)), Default: m.IsDefault,
 		})
 	}

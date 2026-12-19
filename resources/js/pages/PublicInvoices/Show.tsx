@@ -1,4 +1,4 @@
-import { LocalInvoiceFormat } from "@/types/shared";
+import { Fragment } from "react";
 import type { CountryCapabilities } from "@/types/shared";
 import { WebinvoiceHistory } from "@/types/contacts";
 import { PaymentMethod } from "@/types/documents";
@@ -19,7 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { currencyPrecision, money, number } from "@/lib/format";
-import { statusLabel } from "@/lib/labels";
+import { invoiceFormatLabel, statusLabel } from "@/lib/labels";
 import { PublicAttachments } from "@/features/files/components/public-attachments";
 import { notify } from "@/lib/notify";
 import { useQrSvg } from "@/lib/use-qr-svg";
@@ -198,16 +198,17 @@ export default function Show({
           )}
           {paymentCode && unpaid && <QrPayment code={paymentCode} />}
           <PublicAttachments files={attachments} path={path} />
-          <div className="text-center text-sm">
-            {t("downloadFormats")}{" "}
-            {issuerCapabilities.localInvoiceFormat === LocalInvoiceFormat.Isdoc && (
-              <>
-                <a href={`${path}/exports/isdoc`}>ISDOC</a>
-                {" · "}
-              </>
-            )}
-            <a href={`${path}/exports/peppol-ubl`}>Peppol UBL</a>
-          </div>
+          {issuerCapabilities.invoiceFormats.length > 0 && (
+            <div className="text-center text-sm">
+              {t("downloadFormats")}{" "}
+              {issuerCapabilities.invoiceFormats.map((format, i) => (
+                <Fragment key={format}>
+                  {i > 0 && " · "}
+                  <a href={`${path}/exports/${format}`}>{invoiceFormatLabel(format)}</a>
+                </Fragment>
+              ))}
+            </div>
+          )}
           {otherInvoices.length > 0 && (
             <>
               <Separator />

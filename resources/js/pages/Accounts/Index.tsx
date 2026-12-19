@@ -1,5 +1,5 @@
 import { SettingsGroup } from "@/types/settings";
-import { registrationNumberLabel } from "@/lib/labels";
+import { identityText, registrationIdentity, useIdentityTypes } from "@/lib/identities";
 import { SettingsSplit, SettingsDetail } from "@/features/settings/components/settings-split";
 import { SettingsArt } from "@/features/settings/components/settings-art";
 import { useRecordEditor } from "@/features/settings/lib/pending-changes";
@@ -55,6 +55,11 @@ export default function Index({
     fromShortcut || accounts.length === 0,
   );
   const current = editor.current;
+  const registration = registrationIdentity(
+    useIdentityTypes(),
+    current?.identities,
+    current?.country,
+  );
   const clearShortcut = () => {
     if (fromShortcut)
       router.replace({ url: "/settings/accounts", preserveState: true, preserveScroll: true });
@@ -75,7 +80,7 @@ export default function Index({
           title: a.name,
           detail: a.current ? t("accounts.current") : t(`members.roles.${a.role}`),
           icon: <Initials name={a.name} />,
-          keywords: a.registration_no ?? undefined,
+          keywords: a.identities.map((identity) => identity.code).join(" ") || undefined,
           star: a.default ? t("accounts.isDefault") : undefined,
           onSelect: () => {
             editor.pick(a.id);
@@ -96,10 +101,7 @@ export default function Index({
           <SettingsDetail
             title={current.name}
             icon={<SettingsArt group={SettingsGroup.Business} />}
-            hint={
-              current.registration_no &&
-              `${registrationNumberLabel(current.country)} ${current.registration_no}`
-            }
+            hint={registration && identityText(registration)}
           >
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="soft">{t(`members.roles.${current.role}`)}</Badge>

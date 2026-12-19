@@ -1,4 +1,4 @@
-import { registrationNumberLabel } from "@/lib/labels";
+import { identityText, registrationIdentity, useIdentityTypes } from "@/lib/identities";
 import { Initials } from "@/components/common/initials";
 import { ContactType } from "@/types/contacts";
 import { useEffect, useMemo, useState } from "react";
@@ -19,7 +19,9 @@ type ContactSearch = { limited: boolean; kind: ContactType };
 
 const matches = (c: ContactOption, query: string) => {
   const q = query.toLowerCase();
-  return [c.name, c.registration_no, c.vat_no].some((v) => v?.toLowerCase().includes(q));
+  return [c.name, ...c.identities.map((identity) => identity.code), c.vat_no].some((v) =>
+    v?.toLowerCase().includes(q),
+  );
 };
 
 export function SubjectCombobox({
@@ -40,6 +42,15 @@ export function SubjectCombobox({
   search?: ContactSearch;
 }) {
   const { t } = useTranslation("subjects");
+  const identityTypes = useIdentityTypes();
+  const registrationLine = (c: ContactOption) => {
+    const registration = registrationIdentity(identityTypes, c.identities, c.country);
+    return (
+      registration && (
+        <span className="text-xs text-muted-foreground">{identityText(registration)}</span>
+      )
+    );
+  };
   const selected = useMemo(() => contacts.find((c) => c.id === value) ?? null, [contacts, value]);
   const [query, setQuery] = useState<string | null>(null);
   const [remote] = useState(!!search?.limited);
@@ -81,11 +92,7 @@ export function SubjectCombobox({
                 <Initials name={c.name} />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate">{c.name}</span>
-                  {c.registration_no && (
-                    <span className="text-xs text-muted-foreground">
-                      {registrationNumberLabel(c.country)} {c.registration_no}
-                    </span>
-                  )}
+                  {registrationLine(c)}
                 </span>
               </ComboboxItem>
             )}

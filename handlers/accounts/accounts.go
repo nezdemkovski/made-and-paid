@@ -15,16 +15,16 @@ import (
 )
 
 type NewAccount struct {
-	Name           string         `json:"name"`
-	Street         *string        `json:"street,omitempty"`
-	City           *string        `json:"city,omitempty"`
-	Zip            *string        `json:"zip,omitempty"`
-	Country        string         `json:"country" transform:"uppercase"`
-	TimeZone       string         `json:"time_zone,omitempty"`
-	LocalCurrency  string         `json:"local_currency,omitempty" transform:"uppercase"`
-	RegistrationNo *string        `json:"registration_no,omitempty"`
-	VatNo          *string        `json:"vat_no,omitempty"`
-	VatMode        models.VatMode `json:"vat_mode,omitempty"`
+	Name          string            `json:"name"`
+	Street        *string           `json:"street,omitempty"`
+	City          *string           `json:"city,omitempty"`
+	Zip           *string           `json:"zip,omitempty"`
+	Country       string            `json:"country" transform:"uppercase"`
+	TimeZone      string            `json:"time_zone,omitempty"`
+	LocalCurrency string            `json:"local_currency,omitempty" transform:"uppercase"`
+	Identities    models.Identities `json:"identities,omitempty"`
+	VatNo         *string           `json:"vat_no,omitempty"`
+	VatMode       models.VatMode    `json:"vat_mode,omitempty"`
 }
 
 func (f *NewAccount) Rules() validation.Rules {
@@ -60,7 +60,7 @@ func Store(r *web.Request) *web.Response {
 
 	account, err := actions.CreateOwnAccount(r, *models.CurrentUser(r), actions.AccountProfile{
 		Name: form.Name, Street: form.Street, City: form.City, Zip: form.Zip, Country: form.Country, TimeZone: form.TimeZone,
-		RegistrationNo: form.RegistrationNo, VatNo: form.VatNo, VatMode: form.VatMode,
+		Identities: form.Identities, VatNo: form.VatNo, VatMode: form.VatMode,
 	})
 	if err != nil {
 		return web.Fail(err)

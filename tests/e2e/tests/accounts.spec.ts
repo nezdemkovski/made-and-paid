@@ -82,11 +82,11 @@ test("keeps an open contact form in its company when another tab switches accoun
 });
 
 test("refuses a second account with the same IČO", async () => {
-  await updateCompany(owner.request, { registration_no: "12345679" });
+  await updateCompany(owner.request, { identities: [{ type: "cz-ico", code: "12345679" }] });
   const res = await app(owner.request).send("POST", "/settings/accounts", {
     name: "Kopie",
     country: "CZ",
-    registration_no: "12345679",
+    identities: [{ type: "cz-ico", code: "12345679" }],
     vat_mode: "non_vat_payer",
   });
   expect(res.status).toBe(409);

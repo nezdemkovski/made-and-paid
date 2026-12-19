@@ -3,6 +3,7 @@ package migrations
 import (
 	"context"
 
+	"go.laravel.com/db"
 	"go.laravel.com/schema"
 )
 
@@ -93,7 +94,7 @@ func createSettingsTables(ctx context.Context) error {
 		table.String("zip").Nullable()
 		table.String("country")
 		table.String("time_zone")
-		table.String("registration_no").Nullable()
+		table.JSONB("identities").Default(db.Raw("'[]'::jsonb"))
 		table.String("vat_no").Nullable()
 		table.String("vat_mode")
 		table.Text("registration_note").Nullable()

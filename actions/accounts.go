@@ -5,9 +5,9 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"slices"
-	"strings"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/date"
@@ -24,19 +24,19 @@ const MaxOwnAccounts = 5
 
 var (
 	errAccountLimit                    = apierr.BadRequest("ACCOUNT_LIMIT", "You can own at most 5 accounts")
-	errAccountRegistrationNumberExists = apierr.Conflict("ACCOUNT_REGISTRATION_NUMBER_EXISTS", "You already have an account with this registration number").On("registration_no")
+	errAccountRegistrationNumberExists = apierr.Conflict("ACCOUNT_REGISTRATION_NUMBER_EXISTS", "You already have an account with this registration number")
 )
 
 type AccountProfile struct {
-	Name           string
-	Street         *string
-	City           *string
-	Zip            *string
-	Country        string
-	TimeZone       string
-	RegistrationNo *string
-	VatNo          *string
-	VatMode        models.VatMode
+	Name       string
+	Street     *string
+	City       *string
+	Zip        *string
+	Country    string
+	TimeZone   string
+	Identities models.Identities
+	VatNo      *string
+	VatMode    models.VatMode
 }
 
 func CreateAccount(ctx context.Context, e identity.UserRegistered) error {
@@ -52,7 +52,7 @@ func createAccount(ctx context.Context, userID int64, email, name string, isDefa
 			if err != nil {
 				return err
 			}
-			if err := checkNewAccount(ctx, userID, company.Country, company.RegistrationNo); err != nil {
+			if err := checkNewAccount(ctx, userID, company.Country, company.Identities.V); err != nil {
 				return err
 			}
 			email = current.Email
@@ -89,14 +89,14 @@ func checkOwnershipLimit(ctx context.Context, userID int64) error {
 	return nil
 }
 
-func checkNewAccount(ctx context.Context, userID int64, country string, registrationNo *string) error {
+func checkNewAccount(ctx context.Context, userID int64, country string, ids models.Identities) error {
 	if err := checkOwnershipLimit(ctx, userID); err != nil {
 		return err
 	}
-	if registrationNo != nil {
+	if match, ok := registrationMatch(country, RegistrationCode(ids)); ok {
 		taken, err := db.Table("memberships").Join("companies", "companies.account_id", "=", "memberships.account_id").
 			WhereEq("memberships.user_id", userID).WhereNotNull("memberships.accepted_at").
-			WhereEq("companies.country", country).WhereEq("companies.registration_no", *registrationNo).Exists(ctx)
+			WhereEq("companies.country", country).WhereJSONContains("companies.identities", match).Exists(ctx)
 		if err != nil {
 			return err
 		}
@@ -108,26 +108,21 @@ func checkNewAccount(ctx context.Context, userID int64, country string, registra
 }
 
 func CreateOwnAccount(ctx context.Context, user models.User, p AccountProfile) (models.Account, error) {
-	registrationNo := withoutSpaces(p.RegistrationNo)
+	if err := checkIdentities(p.Country, p.Identities); err != nil {
+		return models.Account{}, err
+	}
 	vatNo := p.VatNo
 	if p.VatMode == models.VatModeNonPayer {
 		vatNo = nil
 	}
-	return createAccount(ctx, user.ID, user.Email, p.Name, false, models.Company{
+	account, err := createAccount(ctx, user.ID, user.Email, p.Name, false, models.Company{
 		Street: p.Street, City: p.City, Zip: p.Zip, Country: p.Country, TimeZone: p.TimeZone,
-		RegistrationNo: registrationNo, VatNo: vatNo, VatMode: p.VatMode,
+		Identities: db.NewJSON(NormalizedIdentities(p.Country, p.Identities)), VatNo: vatNo, VatMode: p.VatMode,
 	})
-}
-
-func withoutSpaces(s *string) *string {
-	if s == nil {
-		return nil
+	if errors.Is(err, errAccountRegistrationNumberExists) {
+		return account, errAccountRegistrationNumberExists.On(fmt.Sprintf("identities.%d.code", registrationIndex(p.Country, p.Identities)))
 	}
-	t := strings.Join(strings.Fields(*s), "")
-	if t == "" {
-		return nil
-	}
-	return &t
+	return account, err
 }
 
 func AcceptInvitation(ctx context.Context, token string, userID int64, email string) (bool, error) {
@@ -157,13 +152,13 @@ func HashToken(token string) string {
 }
 
 type AccountChoice struct {
-	ID             int64       `json:"id" db:"id"`
-	Name           string      `json:"name" db:"name"`
-	Country        string      `json:"country" db:"country"`
-	RegistrationNo *string     `json:"registration_no" db:"registration_no"`
-	Role           models.Role `json:"role" db:"role"`
-	Current        bool        `json:"current" db:"-"`
-	Default        bool        `json:"default" db:"is_default"`
+	ID         int64                      `json:"id" db:"id"`
+	Name       string                     `json:"name" db:"name"`
+	Country    string                     `json:"country" db:"country"`
+	Identities db.JSON[models.Identities] `json:"identities" db:"identities"`
+	Role       models.Role                `json:"role" db:"role"`
+	Current    bool                       `json:"current" db:"-"`
+	Default    bool                       `json:"default" db:"is_default"`
 }
 
 type CurrentAccount struct {
@@ -185,7 +180,7 @@ var AccountChoices = laravel.Once(func(ctx context.Context) ([]AccountChoice, er
 	out, err := db.Table("memberships").
 		Join("accounts", "accounts.id", "=", "memberships.account_id").
 		Join("companies", "companies.account_id", "=", "memberships.account_id").
-		Select("accounts.id", "accounts.name", "companies.country", "companies.registration_no", "memberships.role", "memberships.is_default").
+		Select("accounts.id", "accounts.name", "companies.country", "companies.identities", "memberships.role", "memberships.is_default").
 		WhereEq("memberships.user_id", user.ID).WhereNotNull("memberships.accepted_at").
 		OrderBy("memberships.id").Get[AccountChoice](ctx)
 	if err != nil {

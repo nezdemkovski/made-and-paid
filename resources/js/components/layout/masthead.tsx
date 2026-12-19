@@ -1,5 +1,5 @@
 import { Hotkeys } from "@/features/navigation/lib/hotkeys";
-import { registrationNumberLabel } from "@/lib/labels";
+import { identityLabel, registrationIdentity, useIdentityTypes } from "@/lib/identities";
 import { sourceUrl } from "@/lib/source";
 import { useInBackground, useWorkspaceAddress } from "@/lib/workspace";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -278,7 +278,11 @@ function AccountMenu() {
   const language = currentLanguage();
   const { auth, account, accounts } = useShellProps();
   const name = account?.name || auth.user?.name || "";
-  const registration = accounts?.find((a) => a.current)?.registration_no;
+  const registration = registrationIdentity(
+    useIdentityTypes(),
+    accounts?.find((a) => a.current)?.identities,
+    account?.country,
+  );
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -297,7 +301,7 @@ function AccountMenu() {
           <span className="block truncate text-sm font-bold">{name}</span>
           {registration && (
             <span className="block truncate text-xs text-muted-foreground">
-              {registrationNumberLabel(account?.country)}: {registration}
+              {identityLabel(registration.type)}: {registration.code}
             </span>
           )}
         </span>

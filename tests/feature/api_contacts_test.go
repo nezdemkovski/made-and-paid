@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -64,11 +65,11 @@ func TestTheAPIShowsCreatesUpdatesAndDeletesAContact(t *testing.T) {
 	api := apiAs(t, o, &o.user)
 
 	created := api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{
-		"name": "Nový odběratel", "registration_no": "123 45 678", "email": "info@novy.cz", "email_copy": "a@novy.cz,b@novy.cz",
+		"name": "Nový odběratel", "identities": ico("123 45 678"), "email": "info@novy.cz", "email_copy": "a@novy.cz,b@novy.cz",
 		"street": "Dlouhá 1", "city": "Praha", "zip": "11000", "due": 30,
 	}).AssertCreated().
 		AssertJSONPath("name", "Nový odběratel").AssertJSONPath("type", "customer").AssertJSONPath("country", "CZ").
-		AssertJSONPath("registration_no", "12345678").AssertJSONPath("email_copy", "a@novy.cz, b@novy.cz").
+		AssertJSONPath("identities.0.code", "12345678").AssertJSONPath("email_copy", "a@novy.cz, b@novy.cz").
 		AssertJSONPath("due", float64(30)).AssertJSONPath("suggestion_enabled", true)
 	id := int64(created.JSON[models.Contact]().ID)
 	o.guest.AssertDatabaseHas("events", db.Values{"account_id": o.account.ID, "contact_id": id, "name": string(models.EventContactCreated)})
@@ -79,7 +80,7 @@ func TestTheAPIShowsCreatesUpdatesAndDeletesAContact(t *testing.T) {
 	api.PatchJSON(path, map[string]any{"name": "Přejmenovaný", "type": "both", "street": nil}).AssertOK().
 		AssertJSONPath("name", "Přejmenovaný").AssertJSONPath("type", "both").AssertJSONPath("street", nil).
 		AssertJSONPath("city", "Praha").AssertJSONPath("email", "info@novy.cz").AssertJSONPath("due", float64(30)).
-		AssertJSONPath("registration_no", "12345678")
+		AssertJSONPath("identities.0.code", "12345678")
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": id, "name": "Přejmenovaný", "city": "Praha", "street": nil, "due": 30})
 
 	api.DeleteJSON(path).AssertNoContent()
@@ -121,7 +122,7 @@ func TestContactChangesValidateBankCodesAndUseTheEffectiveVatCountry(t *testing.
 	c := apiContact(o, "Alfa", func(c *models.Contact) {
 		c.Country = "GR"
 		c.SuggestionEnabled = false
-		c.RegistrationNo = new("A 123")
+		c.Identities = db.NewJSON(models.Identities{{Type: "registration", Code: "A 123"}})
 	})
 	path := accountPath(o.account, "/contacts/"+itoa(c.ID))
 	for key, bad := range map[string]string{"iban": "CZ6508000000192000145398", "swift_bic": "FIO", "vat_no": "24680133"} {
@@ -134,13 +135,35 @@ func TestContactChangesValidateBankCodesAndUseTheEffectiveVatCountry(t *testing.
 		AssertUnprocessable().AssertJSONPathWhere[[]any]("errors.swift_bic", func(m []any) bool { return len(m) == 1 })
 	api.PatchJSON(path, map[string]any{"vat_no": "094014201", "iban": "cz6508000000192000145399", "swift_bic": "fiobczpp"}).
 		AssertOK().AssertJSONPath("vat_no", "094014201").AssertJSONPath("iban", "CZ6508000000192000145399").
-		AssertJSONPath("swift_bic", "FIOBCZPP").AssertJSONPath("registration_no", "A 123").AssertJSONPath("suggestion_enabled", false)
+		AssertJSONPath("swift_bic", "FIOBCZPP").AssertJSONPath("identities.0.code", "A 123").AssertJSONPath("suggestion_enabled", false)
 	api.PatchJSON(path, map[string]any{"country": "DE"}).AssertUnprocessable().
 		AssertJSONPathWhere[[]any]("errors.vat_no", func(m []any) bool { return len(m) == 1 })
-	api.PatchJSON(path, map[string]any{"country": "cz", "vat_no": "24680133", "registration_no": "246 80 133"}).
-		AssertOK().AssertJSONPath("country", "CZ").AssertJSONPath("vat_no", "24680133").AssertJSONPath("registration_no", "24680133")
-	api.PatchJSON(path, map[string]any{"country": "GR", "vat_no": nil, "iban": "", "swift_bic": nil}).
-		AssertOK().AssertJSONPath("vat_no", nil).AssertJSONPath("iban", nil).AssertJSONPath("swift_bic", nil)
+	api.PatchJSON(path, map[string]any{"country": "cz", "vat_no": "24680133", "identities": ico("246 80 133")}).
+		AssertOK().AssertJSONPath("country", "CZ").AssertJSONPath("vat_no", "24680133").AssertJSONPath("identities.0.code", "24680133")
+	api.PatchJSON(path, map[string]any{"country": "GR", "vat_no": nil, "iban": "", "swift_bic": nil, "identities": partyIdentity("registration", "A 123")}).
+		AssertOK().AssertJSONPath("identities.0.type", "registration").AssertJSONPath("vat_no", nil).AssertJSONPath("iban", nil).AssertJSONPath("swift_bic", nil)
+}
+
+func TestMovingAContactToAnotherCountryKeepsItsRegistrationNumber(t *testing.T) {
+	o := newAPIOwner(t)
+	api := apiAs(t, o, &o.user)
+	c := apiContact(o, "Alfa", func(c *models.Contact) {
+		c.Identities = db.NewJSON(models.Identities{{Type: "cz-ico", Code: "24680133"}})
+	})
+	path := accountPath(o.account, "/contacts/"+itoa(c.ID))
+
+	api.PatchJSON(path, map[string]any{"country": "SK"}).AssertOK().AssertJSONPath("country", "SK").
+		AssertJSONPath("identities", []any{map[string]any{"type": "sk-ico", "code": "24680133"}})
+	slovak := []map[string]any{{"type": "sk-ico", "code": "24680133"}, {"type": "sk-dic", "code": "2020123456"}}
+	api.PatchJSON(path, map[string]any{"identities": slovak}).AssertOK()
+	api.PatchJSON(path, map[string]any{"country": "CZ"}).AssertUnprocessable().
+		AssertJSONPath("error.code", "VALIDATION_FAILED").
+		AssertInvalidMessage("identities.1.type", "Choose an identifier used in this country.").
+		AssertJSONPathWhere[map[string]any]("errors", func(m map[string]any) bool { return !hasError("identities.0.type")(m) })
+	o.guest.AssertDatabaseHas("contacts", db.Values{"id": c.ID, "country": "SK"})
+	api.Get(path).AssertOK().AssertJSONPath("identities", []any{map[string]any{"type": "sk-ico", "code": "24680133"}, map[string]any{"type": "sk-dic", "code": "2020123456"}})
+	api.PatchJSON(path, map[string]any{"country": "CZ", "identities": ico("24680133")}).AssertOK().
+		AssertJSONPath("country", "CZ").AssertJSONPath("identities", []any{map[string]any{"type": "cz-ico", "code": "24680133"}})
 }
 
 func TestTheAPIRefusesToDeleteAContactWithDocuments(t *testing.T) {
@@ -293,15 +316,35 @@ func TestNewAPIContactsUseTheCompanyCountryUnlessSpecified(t *testing.T) {
 	api.PostJSON(path, map[string]any{"name": "Foreign", "country": "CZ"}).AssertCreated().AssertJSONPath("country", "CZ")
 }
 
-func TestContactLocalTaxIDIsIndependentOfRegistrationAndVAT(t *testing.T) {
+func TestContactIdentitiesAreTypedByTheContactsCountry(t *testing.T) {
 	o := newAPIOwner(t)
 	api := apiAs(t, o, &o.user)
 	path := accountPath(o.account, "/contacts")
-	contact := api.PostJSON(path, map[string]any{
-		"name": "Studio", "country": "SK", "registration_no": "12345678", "local_tax_id": "0012345678",
-	}).AssertCreated().AssertJSONPath("local_tax_id", "0012345678").JSON[models.Contact]()
-	o.guest.AssertDatabaseHas("contacts", db.Values{"id": contact.ID, "local_tax_id": "0012345678", "vat_no": nil})
+	slovak := []map[string]any{{"type": "sk-ico", "code": " 123 456 78 "}, {"type": "sk-dic", "code": " 0012345678 "}}
+	contact := api.PostJSON(path, map[string]any{"name": "Studio", "country": "SK", "identities": slovak}).AssertCreated().
+		AssertJSONPath("identities", []any{map[string]any{"type": "sk-ico", "code": "12345678"}, map[string]any{"type": "sk-dic", "code": "0012345678"}}).
+		AssertJSONPath("vat_no", nil).JSON[models.Contact]()
 	path += "/" + itoa(contact.ID)
-	api.PatchJSON(path, map[string]any{"name": "Design"}).AssertOK().AssertJSONPath("local_tax_id", "0012345678")
-	api.PatchJSON(path, map[string]any{"local_tax_id": nil}).AssertOK().AssertJSONPath("local_tax_id", nil).AssertJSONPath("registration_no", "12345678")
+	api.PatchJSON(path, map[string]any{"name": "Design"}).AssertOK().AssertJSONPath("identities.1.code", "0012345678")
+	api.PatchJSON(path, map[string]any{"identities": partyIdentity("sk-ico", "12345678")}).AssertOK().
+		AssertJSONPath("identities", []any{map[string]any{"type": "sk-ico", "code": "12345678"}})
+
+	api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{"name": "Wrong", "country": "SK", "identities": []map[string]any{{"type": "sk-dic", "code": "1"}, {"type": "cz-ico", "code": "12345678"}}}).
+		AssertUnprocessable().AssertJSONPath("error.code", "VALIDATION_FAILED").
+		AssertInvalidMessage("identities.1.type", "Choose an identifier used in this country.").
+		AssertJSONPathWhere[map[string]any]("errors", func(m map[string]any) bool { return !hasError("identities.0.type")(m) })
+	api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{"name": "Twice", "country": "SK", "identities": []map[string]any{{"type": "sk-dic", "code": "1"}, {"type": "sk-dic", "code": "2"}}}).
+		AssertUnprocessable().AssertJSONPath("error.code", "VALIDATION_FAILED").
+		AssertInvalidMessage("identities.1.type", "Enter each identifier only once.")
+	api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{"name": "Long", "country": "SK", "identities": partyIdentity("sk-dic", strings.Repeat("1", 256))}).
+		AssertUnprocessable().AssertJSONPath("error.code", "VALIDATION_FAILED").
+		AssertInvalidMessage("identities.0.code", "The identifier may not be longer than 255 characters.")
+	o.guest.AssertDatabaseCount("contacts", 1)
+}
+
+func hasError(field string) func(map[string]any) bool {
+	return func(errors map[string]any) bool {
+		messages, ok := errors[field].([]any)
+		return ok && len(messages) == 1
+	}
 }

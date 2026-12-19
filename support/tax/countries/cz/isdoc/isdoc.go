@@ -81,7 +81,7 @@ func (w *writer) party(p *org.Party) {
 	w.open("Party")
 	ico := ""
 	for _, id := range p.Identities {
-		if id.Type == IdentityTypeICO {
+		if id.Type == IdentityTypeICO || id.Scope == org.IdentityScopeLegal {
 			ico = id.Code.String()
 		}
 	}

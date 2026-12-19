@@ -181,6 +181,7 @@
       "undoCancel": "Stornierung aufheben",
       "cancel": "Stornieren",
       "createTemplate": "Vorlage erstellen",
+      "eInvoice": "{{format}} herunterladen",
       "createRecurring": "Wiederkehrende Rechnung erstellen",
       "undoUncollectible": "Status „uneinbringlich“ entfernen",
       "markUncollectible": "Als uneinbringlich markieren",
@@ -324,5 +325,68 @@
     "continue": "Fortsetzen…",
     "delete": "Entwurf löschen",
     "autosaved": "Entwurf automatisch gespeichert"
+  },
+  "eInvoice": {
+    "preparing": "{{format}} wird erstellt …",
+    "title": "Für {{format}} fehlen noch Angaben",
+    "description": "Ergänzen Sie sie und laden Sie {{format}} erneut herunter.",
+    "group": {
+      "company": "In den Firmeneinstellungen",
+      "contact": "Im Kontakt des Kunden",
+      "invoice": "Auf der Rechnung",
+      "other": "Sonstiges"
+    },
+    "fix": {
+      "invoice": "Rechnung bearbeiten",
+      "company": "Firmeneinstellungen",
+      "contact": "Kontakt bearbeiten",
+      "unlock": "Rechnung entsperren",
+      "correct": "Korrekturrechnung",
+      "propagate": "Auf ausgestellte Dokumente anwenden"
+    },
+    "missing": {
+      "SUPPLIER_ADDRESS_REQUIRED": {
+        "title": "Ihre Adresse",
+        "hint": "Straße, Postleitzahl und Ort."
+      },
+      "SUPPLIER_VAT_ID_INVALID": {
+        "title": "Ihre USt-IdNr.",
+        "hint": "Korrigieren Sie sie in den Firmeneinstellungen und wenden Sie sie dann auf die seit dieser Rechnung ausgestellten Dokumente an."
+      },
+      "CONTACT_ADDRESS_REQUIRED": {
+        "title": "Adresse des Kunden",
+        "hint": "Straße, Postleitzahl und Ort."
+      },
+      "CONTACT_VAT_ID_INVALID": {
+        "title": "USt-IdNr. des Kunden",
+        "hint": "Die Rechnung behält die USt-IdNr., mit der sie ausgestellt wurde. Korrigieren Sie sie im Kontakt des Kunden."
+      },
+      "DOCUMENT_DUE_DATE_REQUIRED": {
+        "title": "Fälligkeitsdatum",
+        "hint": "Bis wann die Rechnung bezahlt werden soll."
+      },
+      "BANK_ACCOUNT_INVALID": {
+        "title": "Bankkonto",
+        "hint": "Wählen Sie ein Bankkonto mit IBAN."
+      },
+      "DOCUMENT_LINES_INVALID": {
+        "title": "Rechnungspositionen",
+        "hint": "Prüfen Sie Mengen, Preise und Steuersätze."
+      },
+      "EXCHANGE_RATE_INVALID": {
+        "title": "Wechselkurs",
+        "hint": "Geben Sie den Kurs der Rechnungswährung ein."
+      }
+    },
+    "otherTitle": "Weitere Angaben",
+    "otherHint": "Die Rechnung enthält Angaben, die dieses Format nicht akzeptiert. Prüfen Sie die Rechnung und die Angaben des Kunden.",
+    "ask": "Bitten Sie jemanden, der diese Angaben bearbeiten darf, sie zu ergänzen.",
+    "askCorrect": "Bitten Sie jemanden, der Rechnungen ausstellen darf, eine Korrekturrechnung auszustellen.",
+    "locked": "Die Rechnung ist gesperrt. Entsperren Sie sie, um sie zu ändern.",
+    "settled": "Dieser Beleg ist mit einer späteren Rechnung abgerechnet und lässt sich nicht mehr ändern.",
+    "settledCorrect": "Diese Rechnung lässt sich nicht mehr ändern. Stellen Sie stattdessen eine Korrekturrechnung aus.",
+    "vatCorrect": "Stellen Sie danach eine Korrekturrechnung mit der korrigierten USt-IdNr. aus.",
+    "lockedCorrect": "Die Rechnung ist gesperrt. Entsperren Sie sie und stellen Sie dann eine Korrekturrechnung aus.",
+    "vatFuture": "Diese Rechnung lässt sich nicht mehr ändern. Die Korrektur gilt für künftige Belege."
   }
 }

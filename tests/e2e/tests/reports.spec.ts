@@ -297,7 +297,7 @@ test("lists the invoices behind the VAT turnover", async () => {
     name: "Kunde GmbH",
     country: "DE",
     vat_no: "DE123456788",
-    registration_no: null,
+    identities: [],
   });
   await invoice(german.id, `${Y}-06-01`, "700");
   await page.goto(`/reports?year=${Y}`);
@@ -339,7 +339,7 @@ test("switches the table between amounts without VAT, with VAT and VAT only", as
   const payer = await createAccount("Statistiky DPH", {
     vat_mode: "vat_payer",
     vat_no: "CZ87654326",
-    registration_no: "87654326",
+    identities: [{ type: "cz-ico", code: "87654326" }],
   });
   const client = await createContact(payer.request, { name: "Plátce a.s.", country: "CZ" });
   await createInvoice(payer.request, {

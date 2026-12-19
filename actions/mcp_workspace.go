@@ -21,9 +21,12 @@ type MCPContactDetail struct {
 }
 
 func MCPContactOf(ctx context.Context, accountID int64, input MCPIDQuery) (MCPContactDetail, error) {
-	c, err := db.Table("contacts").WhereEq("account_id", accountID).WhereEq("id", input.ID).WhereEq("archived", false).
-		Select("id", "name", "country", "registration_no", "vat_no", "full_name", "street", "city", "zip").First[MCPContactDetail](ctx)
-	return c, notFound[models.Contact](err)
+	r, err := db.Table("contacts").WhereEq("account_id", accountID).WhereEq("id", input.ID).WhereEq("archived", false).
+		Select("id", "name", "country", "identities", "vat_no", "full_name", "street", "city", "zip").First[mcpContactRow](ctx)
+	if err != nil {
+		return MCPContactDetail{}, notFound[models.Contact](err)
+	}
+	return MCPContactDetail{MCPContact: r.contact(), Street: r.Street, City: r.City, Zip: r.Zip}, nil
 }
 
 type MCPUninvoicedContact struct {

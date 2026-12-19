@@ -17,22 +17,6 @@ const (
 
 var DocumentTypes = []DocumentType{DocumentTypeInvoice, DocumentTypeProforma, DocumentTypeTaxDocument, DocumentTypeCorrection}
 
-type DocumentFormat string
-
-const (
-	DocumentFormatIsdoc     DocumentFormat = "isdoc"
-	DocumentFormatPeppolUbl DocumentFormat = "peppol-ubl"
-)
-
-var DocumentFormats = []DocumentFormat{DocumentFormatIsdoc, DocumentFormatPeppolUbl}
-
-func (f DocumentFormat) FileName(number string) string {
-	if f == DocumentFormatIsdoc {
-		return number + ".isdoc"
-	}
-	return number + "-ubl.xml"
-}
-
 type DocumentLine struct {
 	ID              string          `json:"id,omitempty"`
 	Name            string          `json:"name"`
@@ -48,20 +32,19 @@ func (l *DocumentLine) Rules() validation.Rules {
 }
 
 type PartySnapshot struct {
-	Name           string  `json:"name"`
-	Street         *string `json:"street"`
-	City           *string `json:"city"`
-	Zip            *string `json:"zip"`
-	Country        *string `json:"country"`
-	RegistrationNo *string `json:"registration_no"`
-	VatNo          *string `json:"vat_no"`
-	LocalTaxID     *string `json:"local_tax_id,omitempty"`
-	Email          *string `json:"email,omitempty"`
-	Phone          *string `json:"phone,omitempty"`
-	Web            *string `json:"web,omitempty"`
-	FullName       *string `json:"full_name,omitempty"`
-	VatPayer       bool    `json:"vat_payer"`
-	VatMode        VatMode `json:"vat_mode,omitempty"`
+	Name       string     `json:"name"`
+	Street     *string    `json:"street"`
+	City       *string    `json:"city"`
+	Zip        *string    `json:"zip"`
+	Country    *string    `json:"country"`
+	Identities Identities `json:"identities,omitempty"`
+	VatNo      *string    `json:"vat_no"`
+	Email      *string    `json:"email,omitempty"`
+	Phone      *string    `json:"phone,omitempty"`
+	Web        *string    `json:"web,omitempty"`
+	FullName   *string    `json:"full_name,omitempty"`
+	VatPayer   bool       `json:"vat_payer"`
+	VatMode    VatMode    `json:"vat_mode,omitempty"`
 }
 
 type VatRow struct {

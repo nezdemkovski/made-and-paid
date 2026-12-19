@@ -7,7 +7,7 @@ func TestHistoricalDeductionIsStable(t *testing.T) {
 	c.TravelTo(day(t, "2026-12-20"))
 	becomeVatPayer(t, c)
 	setFilingTaxOffice(t, c)
-	b := addContact(t, c, map[string]any{"name": "Supplier", "vat_no": "CZ25596641", "registration_no": "25596641"})
+	b := addContact(t, c, map[string]any{"name": "Supplier", "vat_no": "CZ25596641", "identities": ico("25596641")})
 	record(t, c, expenseForm(b.ID, map[string]any{"issued_on": "2026-11-02", "lines": []any{line("X", "1", "20000", "21")}}))
 	if got := vatPeriods(c, "2026")["11m"].Deduction; got != "4200.00" {
 		t.Fatalf("November deduction %s, want 4200.00", got)

@@ -51,8 +51,9 @@ export function CashReceipt({
               <TableHead className="w-40">{incoming ? d.receivedFrom : d.paidTo}</TableHead>
               <TableCell>
                 {counterparty.name}
-                {counterparty.registration_no &&
-                  `, ${d.regNo(counterparty.country)} ${counterparty.registration_no}`}
+                {counterparty.identities?.map(
+                  (identity) => `, ${d.identity(identity.type)} ${identity.code}`,
+                )}
               </TableCell>
             </TableRow>
             <TableRow>

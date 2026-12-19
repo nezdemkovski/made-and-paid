@@ -1,4 +1,5 @@
 import type { VatMode } from "@/types/documents";
+import type { Identity } from "@/lib/identities";
 
 export const SettingsGroup = {
   Business: "business",
@@ -31,7 +32,7 @@ export interface CompanyProfile {
   zip: string | null;
   country: string;
   time_zone: string;
-  registration_no: string | null;
+  identities: Identity[];
   vat_no: string | null;
   vat_mode: VatMode;
   registration_note: string | null;
