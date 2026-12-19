@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"net/url"
@@ -378,10 +379,14 @@ func TestOnlyADigitReferenceCountsAsTheSameReferenceAsAMovement(t *testing.T) {
 			})
 			inv := issue(t, client, form)
 			issue(t, client, form)
+			bare := maps.Clone(form)
+			delete(bare, "payment_reference")
+			issue(t, client, bare)
 			imported(t, client, ledger.ID, "vypis.gpc", gpc(gpcLine{amount: 100, vs: "202407", name: "Buyer"}), nil)
 			m := unpairedOf(client, "incoming")[0]
 			pairingCandidates(client, "/bank/movements/"+itoa(m.ID), "").
-				AssertProp("candidates.0.id", inv.ID).AssertProp("candidates.0.exact", tc.exact).AssertProp("candidates.1.exact", tc.exact)
+				AssertProp("candidates.0.id", inv.ID).AssertProp("candidates.0.exact", tc.exact).AssertProp("candidates.1.exact", tc.exact).
+				AssertPropCount("candidates", 3).AssertProp("candidates.2.exact", false)
 		})
 	}
 }

@@ -397,7 +397,7 @@ func PairingCandidates(ctx context.Context, accountID, id int64, q string) ([]Pa
 		return nil, err
 	}
 	reference := statements.PaymentReference(ValueOr(m.PaymentReference, ""))
-	sameVs := `(? <> '' and payment_reference ~ '^\s*\d+\s*$' and ltrim(btrim(payment_reference), '0') = ?)`
+	sameVs := `(? <> '' and coalesce(ltrim(payment_reference, '0'), '') = ?)`
 	diff := `abs(remaining - abs(?::numeric))`
 
 	open := openSideOf(m)
