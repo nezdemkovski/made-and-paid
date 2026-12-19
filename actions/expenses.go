@@ -11,7 +11,6 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
-	"go.laravel.com/validation/rule"
 
 	"app/models"
 	"app/support/apierr"
@@ -65,26 +64,7 @@ type ExpenseForm struct {
 }
 
 func (f *ExpenseForm) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.CustomID, rule.Max(255)),
-
-		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
-		rule.Field(&f.VATDeductionPercent, rule.Between(0, 100)),
-		rule.Field(&f.Lines, rule.Max(500)),
-		rule.Field(&f.IssuedOn, rule.Required),
-		rule.Field(&f.ReceivedOn, rule.Required),
-		rule.Field(&f.Number, rule.Max(50)),
-		rule.Field(&f.OriginalNumber, rule.Max(100)),
-		rule.Field(&f.IBAN, rule.Func(ValidIBAN)),
-		rule.Field(&f.SwiftBIC, rule.Func(ValidBIC)),
-		rule.Field(&f.PaymentReference, paymentReferenceLength, paymentReferencePattern),
-		rule.Field(&f.DocumentType, rule.In(models.ExpenseDocumentTypes...)),
-		rule.Field(&f.PaymentMethod, rule.In(models.PaymentMethods...)),
-		rule.Field(&f.Currency, rule.Func(ValidCurrency)),
-		rule.Field(&f.VatPriceMode, rule.In(models.VatPriceModes...)),
-		rule.Field(&f.AttachmentIDs, rule.Max(MaxAttachments)),
-		rule.Field(&f.Tags, rule.Max(MaxDocumentTags), rule.Each(rule.Max(TagNameMaxLength))),
-	)
+	return rulesFor(f, expenseRules)
 }
 
 type BuiltExpense struct {
