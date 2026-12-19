@@ -137,6 +137,8 @@ your backups. All processes need the same key and access to the same database an
 - Run `migrate --force` before starting the new version. On the first installation, run
   `docker exec -it <web-container> /app/app owner:create` from the host.
   Keep `ALLOW_SIGNUP=false` for invitation-only access, including on an empty database.
+- To count visits with [Plausible](https://plausible.io), set `PLAUSIBLE_URL` to its origin.
+  Add a site named after the `APP_URL` host. Without it, no analytics are sent.
 
 | Run the same image as | Container arguments |
 | --- | --- |
