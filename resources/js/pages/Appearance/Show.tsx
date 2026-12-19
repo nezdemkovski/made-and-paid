@@ -462,17 +462,19 @@ function OptionsEditor({
   return (
     <SettingsForm form={form} onSave={(done) => save(AppearanceTab.Options, done)}>
       <SettingsSection icon={qr ? QrCodeIcon : FileTextIcon} title={t("appearance.onInvoice")}>
+        <div className="flex items-center gap-3">
+          <Switch
+            id="qr"
+            checked={v.show_qr}
+            onCheckedChange={(show_qr) => form.setData("show_qr", show_qr)}
+          />
+          <Label htmlFor="qr">{t("appearance.qrCode")}</Label>
+        </div>
+        <p className="-mt-3 text-sm text-muted-foreground">
+          {t(qr ? "appearance.qrHint" : "appearance.qrEuroHint")}
+        </p>
         {qr && (
           <>
-            <div className="flex items-center gap-3">
-              <Switch
-                id="qr"
-                checked={v.show_qr}
-                onCheckedChange={(show_qr) => form.setData("show_qr", show_qr)}
-              />
-              <Label htmlFor="qr">{t("appearance.qrCode")}</Label>
-            </div>
-            <p className="-mt-3 text-sm text-muted-foreground">{t("appearance.qrHint")}</p>
             <h3 className="pt-4 font-bold">{t("appearance.qrMessage")}</h3>
             <div className="grid gap-6 sm:grid-cols-2">
               <div className="flex flex-col gap-2">
@@ -512,7 +514,7 @@ function OptionsEditor({
             </div>
           </>
         )}
-        <div className={cn("flex items-center gap-3", qr && "pt-4")}>
+        <div className="flex items-center gap-3 pt-4">
           <Switch
             id="domestic"
             checked={v.domestic_totals}

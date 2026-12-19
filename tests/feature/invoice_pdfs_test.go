@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -86,6 +87,36 @@ func TestTheQrPaymentOfACzkInvoiceWithAnIban(t *testing.T) {
 	}
 	fresh := issue(t, client, invoiceForm(buyer.ID, nil))
 	assertLacks(t, htmlOf(client, fresh.ID), `class="qr"`)
+}
+
+func TestTheQrPaymentOutsideCzechiaIsASepaTransferInEuros(t *testing.T) {
+	for _, tc := range []struct {
+		country, currency, want string
+	}{
+		{country: "DE", currency: "EUR", want: "BCD\n002\n1\nSCT\nCOBADEFFXXX\nMoje firma\nDE89370400440532013000\nEUR100.00\n\n\n2026-0001 BUYER"},
+		{country: "US", currency: "USD"},
+	} {
+		t.Run(tc.country, func(t *testing.T) {
+			client, account := ownerClient(t)
+			companyIn(t, client, account, tc.country)
+			client.Post("/settings/user/confirm-password", url.Values{"password": {factoryPassword}}).AssertValid()
+			submit(t, client, http.MethodPost, "/settings/bank-accounts", map[string]any{"name": "Commerzbank", "currency": tc.currency, "iban": "DE89370400440532013000", "swift_bic": "COBADEFFXXX"}).
+				AssertRedirect("/settings/bank-accounts").AssertValid()
+			buyer := addContact(t, client, map[string]any{"name": "Buyer", "country": "CZ"})
+			inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": tc.currency, "lines": []any{line("Design", "1", "100", "0")}}))
+			token := tokenOf(t, client, inv.ID)
+
+			page := client.Get("/public/invoices/"+token).AssertOK().AssertProp("issuerCapabilities.paymentQRCode", false)
+			client.GetJSON("/public/invoices/"+token+"/spayd").AssertNotFound().AssertJSONPath("code", "INVOICE_SPAYD_MISSING")
+			if tc.want == "" {
+				page.AssertProp("paymentCode", nil)
+				assertLacks(t, htmlOf(client, inv.ID), `class="qr"`)
+				return
+			}
+			page.AssertProp("paymentCode", tc.want)
+			assertContains(t, htmlOf(client, inv.ID), `<div class="qr"><svg xmlns="http://www.w3.org/2000/svg"`)
+		})
+	}
 }
 
 func TestAnInvoicePaidInCashHasNoQrPayment(t *testing.T) {

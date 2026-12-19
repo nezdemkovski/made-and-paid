@@ -206,6 +206,7 @@ type Formats interface {
 }
 
 type PaymentCode struct {
+	Name      string
 	IBAN      string
 	BIC       string
 	Account   string

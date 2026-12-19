@@ -24,7 +24,7 @@ func InvoicePaymentCode(i models.Invoice, message string) *country.EncodedPaymen
 		return nil
 	}
 	code, ok := Registry().PaymentCode(value(i.Supplier.V.Country), country.PaymentCode{
-		IBAN: value(i.IBAN), BIC: value(i.SwiftBIC), Account: value(i.BankAccountNumber), Amount: amount, Currency: i.Currency,
+		Name: i.Supplier.V.Name, IBAN: value(i.IBAN), BIC: value(i.SwiftBIC), Account: value(i.BankAccountNumber), Amount: amount, Currency: i.Currency,
 		Reference: value(i.PaymentReference), Message: message, Number: value(i.Number),
 		Advance: i.DocumentType == models.DocumentTypeProforma,
 	})

@@ -313,6 +313,7 @@
     "historyHint": "You can change this for individual contacts.",
     "pdfName": "Invoice PDF filename",
     "qrHint": "Customers can scan the code in their banking app to fill in payment details.",
+    "qrEuroHint": "Printed on invoices in euros that are paid to an IBAN. Customers can scan the code in their banking app to fill in payment details.",
     "qrTruncate": "The message is shortened to 60 characters and converted to uppercase without accents.",
     "qrExpensesHint": "You can also pay manually entered expenses by scanning a QR code.",
     "historyText": {

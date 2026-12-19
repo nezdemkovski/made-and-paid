@@ -320,6 +320,7 @@
     "historyHint": "Pro jednotlivé kontakty můžete zvolit jiné nastavení.",
     "pdfName": "Název faktury v PDF",
     "qrHint": "Zákazník kód načte v mobilním bankovnictví a platební údaje se vyplní automaticky.",
+    "qrEuroHint": "Tiskne se na faktury v eurech placené na IBAN. Zákazník kód načte v mobilním bankovnictví a platební údaje se vyplní automaticky.",
     "qrTruncate": "Zpráva se automaticky zkrátí na 60 znaků a zobrazí se velkými písmeny bez diakritiky.",
     "qrExpensesHint": "Pomocí QR kódu můžete uhradit i ručně zadaný náklad.",
     "historyText": {

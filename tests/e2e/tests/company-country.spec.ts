@@ -65,7 +65,13 @@ for (const [country, currency] of [
 
       await page.goto("/settings/appearance?tab=options");
       await expect(page.locator("#domestic")).toBeVisible();
-      await expect(page.locator("#qr")).toHaveCount(czech);
+      await expect(page.locator("#qr")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Zpráva pro příjemce platby" })).toHaveCount(
+        czech,
+      );
+      await expect(page.getByText("Tiskne se na faktury v eurech placené na IBAN.")).toHaveCount(
+        1 - czech,
+      );
 
       await page.goto("/contacts/create");
       await expect(page.locator("#s-country")).toHaveValue(country);
