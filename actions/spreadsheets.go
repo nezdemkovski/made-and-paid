@@ -9,60 +9,24 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/lang"
 	"app/models"
-	"app/support/feeds"
 	"app/support/spreadsheet"
 	"app/support/tax/country"
 )
-
-type SheetLanguage string
-
-const (
-	SheetCzech   SheetLanguage = "cs"
-	SheetEnglish SheetLanguage = "en"
-	SheetGerman  SheetLanguage = "de"
-)
-
-var SheetLanguages = []SheetLanguage{SheetCzech, SheetEnglish, SheetGerman}
-
-type sheetLabels struct {
-	file, sheet, period, income, expenses, result, yoy, total string
-	months                                                    [12]string
-	quarter                                                   func(q, year string) string
-}
-
-var sheetLanguages = map[feeds.Locale]SheetLanguage{feeds.Czech: SheetCzech, feeds.English: SheetEnglish, feeds.German: SheetGerman}
-
-var yearSheetLabels = map[SheetLanguage]sheetLabels{
-	SheetCzech: {
-		file: "statistiky", sheet: "Statistiky", period: "Období", income: "Výnosy", expenses: "Náklady", result: "Výsledek", yoy: "Meziročně", total: "Celkem",
-		months:  [12]string{"Leden", "Únor", "Březen", "Duben", "Květen", "Červen", "Červenec", "Srpen", "Září", "Říjen", "Listopad", "Prosinec"},
-		quarter: func(q, year string) string { return q + ". čtvrtletí " + year },
-	},
-	SheetEnglish: {
-		file: "statistics", sheet: "Statistics", period: "Period", income: "Revenue", expenses: "Costs", result: "Result", yoy: "Year on year", total: "Total",
-		months:  [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
-		quarter: func(q, year string) string { return "Q" + q + " " + year },
-	},
-	SheetGerman: {
-		file: "auswertung", sheet: "Auswertung", period: "Zeitraum", income: "Erlöse", expenses: "Kosten", result: "Ergebnis", yoy: "Vorjahresvergleich", total: "Gesamt",
-		months:  [12]string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"},
-		quarter: func(q, year string) string { return q + ". Quartal " + year },
-	},
-}
 
 var (
 	quarterKey = regexp.MustCompile(`^(\d{4})-Q(\d)$`)
 	monthKey   = regexp.MustCompile(`^(\d{4})-(\d{2})$`)
 )
 
-func (l sheetLabels) row(key string) string {
+func reportRowLabel(language lang.Tag, key string) string {
 	if m := quarterKey.FindStringSubmatch(key); m != nil {
-		return l.quarter(m[2], m[1])
+		return language.T("calendar.quarter", "quarter", m[2], "year", m[1])
 	}
 	if m := monthKey.FindStringSubmatch(key); m != nil {
 		month, _ := strconv.Atoi(m[2])
-		return l.months[month-1] + " " + m[1]
+		return language.T("calendar.monthYear", "month", language.T("calendar.month."+strconv.Itoa(month)), "year", m[1])
 	}
 	return key
 }
@@ -74,23 +38,25 @@ func optionalNumber(d *numeric.Decimal) spreadsheet.Cell {
 	return spreadsheet.Number(d.String())
 }
 
-func YearReportSheet(ctx context.Context, accountID int64, f ReportFilters, language SheetLanguage) ([]byte, string, error) {
-	l, ok := yearSheetLabels[language]
+func YearReportSheet(ctx context.Context, accountID int64, f ReportFilters, requested string) ([]byte, string, error) {
+	language, ok := lang.Match(requested, lang.Communication())
 	if !ok {
 		ctx, err := withPersonalLanguage(ctx)
 		if err != nil {
 			return nil, "", err
 		}
-		language = sheetLanguages[noticeLocale(ctx)]
-		l = yearSheetLabels[language]
+		language = noticeLanguage(ctx)
 	}
 	report, err := YearReportOf(ctx, accountID, f)
 	if err != nil {
 		return nil, "", err
 	}
 	f = report.Filters()
-	yoy := l.yoy + " (%)"
-	rows := [][]spreadsheet.Cell{spreadsheet.Texts(l.period, l.income, yoy, l.expenses, yoy, l.result, yoy)}
+	yoy := language.T("exports.statistics.yoy")
+	rows := [][]spreadsheet.Cell{spreadsheet.Texts(
+		language.T("exports.statistics.period"), language.T("exports.statistics.income"), yoy,
+		language.T("exports.statistics.expenses"), yoy, language.T("exports.statistics.result"), yoy,
+	)}
 	row := func(label string, r ReportRow) []spreadsheet.Cell {
 		return []spreadsheet.Cell{
 			spreadsheet.Text(label), spreadsheet.Number(r.Income.String()), optionalNumber(r.IncomeYoy),
@@ -99,17 +65,17 @@ func YearReportSheet(ctx context.Context, accountID int64, f ReportFilters, lang
 		}
 	}
 	for _, r := range report.Rows {
-		rows = append(rows, row(l.row(r.Key), r))
+		rows = append(rows, row(reportRowLabel(language, r.Key), r))
 	}
-	rows = append(rows, row(l.total, report.Totals))
+	rows = append(rows, row(language.T("exports.columns.total"), report.Totals))
 	data, err := spreadsheet.XLSX(spreadsheet.Sheet{
-		Name: l.sheet + " " + strconv.Itoa(f.Year), Rows: rows, BoldLastRow: true, Widths: []float64{22, 16, 16, 16, 16, 16, 16},
+		Name: language.T("exports.statistics.sheet", "year", f.Year), Rows: rows, BoldLastRow: true, Widths: []float64{22, 16, 16, 16, 16, 16, 16},
 	})
 	suffix := ""
 	if f.Basis != models.ReportIssued {
 		suffix = "-" + string(f.Basis)
 	}
-	return data, fmt.Sprintf("%s-%d-%s%s.xlsx", l.file, f.Year, f.Period, suffix), err
+	return data, fmt.Sprintf("%s-%d-%s%s.xlsx", language.T("exports.statistics.file"), f.Year, f.Period, suffix), err
 }
 
 func filingAmount(v *int64) spreadsheet.Cell {
@@ -152,7 +118,7 @@ func ExpenseGeneratorsSheet(ctx context.Context, accountID int64) ([]byte, strin
 	if err != nil {
 		return nil, "", err
 	}
-	text := noticeLocale(ctx).Text
+	language := noticeLanguage(ctx)
 	list, err := model.Query[models.ExpenseGenerator]().WhereEq("account_id", accountID).OrderByDesc("active").OrderByDesc("id").Get(ctx)
 	if err != nil {
 		return nil, "", err
@@ -161,27 +127,13 @@ func ExpenseGeneratorsSheet(ctx context.Context, accountID int64) ([]byte, strin
 	if err != nil {
 		return nil, "", err
 	}
-	var header []spreadsheet.Cell
-	if noticeLocale(ctx).IsCzech() {
-		header = spreadsheet.Texts(
-			"Název", "Dodavatel", "Aktivní", "Vytvořit jako", "Začátek", "Interval", "Jednotka", "Příští vytvoření", "Konec", "Měna", "Bez DPH", "Celkem",
-		)
-	} else if noticeLocale(ctx).IsGerman() {
-		header = spreadsheet.Texts(
-			"Name", "Lieferant", "Aktiv", "Erstellen als", "Beginn", "Intervall", "Einheit", "Nächste Erstellung", "Ende", "Währung",
-			"Netto", "Gesamt",
-		)
-	} else {
-		header = spreadsheet.Texts(
-			"Name", "Supplier", "Active", "Create as", "Start", "Interval", "Unit", "Next date", "End", "Currency",
-			"Subtotal", "Total",
-		)
-	}
-	rows := [][]spreadsheet.Cell{header}
+	rows := [][]spreadsheet.Cell{columnHeader(language, "",
+		"name", "supplier", "active", "createAs", "start", "interval", "unit", "nextCreation", "end", "currency", "excludingTax", "total",
+	)}
 	for _, g := range views {
-		as := text("Náklad", "Expense", "Ausgabe")
+		as := language.T("exports.expenseGenerators.expense")
 		if g.Draft {
-			as = text("Koncept", "Draft", "Entwurf")
+			as = language.T("exports.expenseGenerators.draft")
 		}
 		unit := recurrenceUnitLabel(ctx, g.PeriodUnit, g.PeriodCount)
 		startOn := g.StartOn
@@ -191,28 +143,10 @@ func ExpenseGeneratorsSheet(ctx context.Context, accountID int64) ([]byte, strin
 			spreadsheet.Text(g.Currency), spreadsheet.Number(g.Subtotal.String()), spreadsheet.Number(g.Total.String()),
 		})
 	}
-	data, err := spreadsheet.XLSX(spreadsheet.Sheet{Name: text("Pravidelné náklady", "Recurring expenses", "Wiederkehrende Ausgaben"), Rows: rows})
-	return data, text("pravidelne-naklady.xlsx", "recurring-expenses.xlsx", "wiederkehrende-ausgaben.xlsx"), err
+	data, err := spreadsheet.XLSX(spreadsheet.Sheet{Name: language.T("exports.expenseGenerators.sheet"), Rows: rows})
+	return data, language.T("exports.expenseGenerators.file"), err
 }
 
 func recurrenceUnitLabel(ctx context.Context, unit models.RecurrenceUnit, count int) string {
-	text := noticeLocale(ctx).Text
-	if unit == models.RecurrenceDay {
-		switch count {
-		case 1:
-			return text("den", "day", "Tag")
-		case 2, 3, 4:
-			return text("dny", "days", "Tage")
-		default:
-			return text("dní", "days", "Tage")
-		}
-	}
-	switch count {
-	case 1:
-		return text("měsíc", "month", "Monat")
-	case 2, 3, 4:
-		return text("měsíce", "months", "Monate")
-	default:
-		return text("měsíců", "months", "Monate")
-	}
+	return noticeLanguage(ctx).T("exports.recurrence."+string(unit), "count", count)
 }

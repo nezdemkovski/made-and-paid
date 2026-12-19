@@ -1,6 +1,12 @@
 import { CountryCode } from "@/types/countries";
-import { DocumentLanguage } from "@/types/documents";
-import { currentLanguage, intlLocale, Language, Locale, t } from "@/i18n";
+import {
+  DEFAULT_LANGUAGE,
+  dateDisplayOf,
+  intlLocale,
+  languageOfLocale,
+  languages,
+  t,
+} from "@/i18n";
 
 const cache = new Map<string, unknown>();
 const cached = <T>(key: string, make: () => T): T => {
@@ -70,36 +76,36 @@ export const storedDecimalInput = (n: string) => {
 
 const parts = (d: string) => d.slice(0, 10).split("-");
 
+const utcDay = (d: string) => {
+  const [y, m, day] = parts(d);
+  return new Date(Date.UTC(Number(y), Number(m) - 1, Number(day)));
+};
+
 export const date = (d: string | null | undefined, locale = intlLocale()) => {
   if (!d) return "";
-  const [y, m, day] = parts(d);
-  if (locale === Locale.English) {
-    return cached(
-      "date",
-      () =>
-        new Intl.DateTimeFormat(Locale.English, {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-          timeZone: "UTC",
-        }),
-    ).format(new Date(Date.UTC(Number(y), Number(m) - 1, Number(day))));
-  }
-  if (locale === Locale.Czech) return `${day}. ${m}. ${y}`;
-  return `${day}.${m}.${y}`;
+  return cached(
+    `date:${locale}`,
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        ...dateDisplayOf(languageOfLocale(locale)),
+        timeZone: "UTC",
+      }),
+  ).format(utcDay(d));
 };
 
 export const shortDate = (d: string | null | undefined) => {
   if (!d) return "";
-  const [y, m, day] = parts(d);
-  switch (currentLanguage()) {
-    case Language.English:
-      return `${day}/${m}/${y!.slice(2)}`;
-    case Language.Czech:
-      return `${day}. ${m}. ${y!.slice(2)}`;
-    default:
-      return `${day}.${m}.${y!.slice(2)}`;
-  }
+  const locale = intlLocale();
+  return cached(
+    `shortDate:${locale}`,
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        day: "2-digit",
+        month: "2-digit",
+        year: "2-digit",
+        timeZone: "UTC",
+      }),
+  ).format(utcDay(d));
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -116,7 +122,7 @@ const clockParts = (iso: string, timeZone?: string) => {
   const clock = cached(
     `clock:${timeZone}`,
     () =>
-      new Intl.DateTimeFormat(Locale.English, {
+      new Intl.DateTimeFormat(languages[DEFAULT_LANGUAGE].intl, {
         timeZone,
         year: "numeric",
         month: "2-digit",
@@ -182,13 +188,12 @@ export const countryName = (code: string | null | undefined, locale = intlLocale
 };
 
 export const languageName = (code: string) => {
-  const iso = code === DocumentLanguage.Cz ? "cs" : code;
   try {
     const names = cached(
       "language",
       () => new Intl.DisplayNames(intlLocale(), { type: "language" }),
     );
-    return capitalize(names.of(iso) ?? code);
+    return capitalize(names.of(code) ?? code);
   } catch {
     return code;
   }

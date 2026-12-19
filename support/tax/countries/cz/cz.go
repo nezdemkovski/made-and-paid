@@ -62,7 +62,7 @@ func (Czechia) Profile() country.Profile {
 			LocalInvoiceFormat:        FormatISDOC,
 			CompanyRegistry:           true,
 		},
-		Defaults: country.Defaults{DocumentLanguage: "cz", CashRegisterName: "Pokladna"},
+		Defaults: country.Defaults{DocumentLanguage: "cs", CashRegisterName: "Pokladna"},
 	}
 }
 

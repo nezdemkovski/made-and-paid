@@ -11,7 +11,7 @@ import (
 )
 
 type LanguageQuery struct {
-	Lang actions.SheetLanguage `json:"lang"`
+	Lang string `json:"lang"`
 }
 
 func Show(r *web.Request) *web.Response {

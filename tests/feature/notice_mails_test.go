@@ -8,7 +8,6 @@ import (
 
 	"app/mails"
 	"app/models"
-	"app/support/feeds"
 	"app/support/notifications"
 	"app/tests"
 )
@@ -23,7 +22,7 @@ func renderedText(t *testing.T, mailable mail.Mailable) (string, string) {
 }
 
 func TestTheDigestMailListsItsSections(t *testing.T) {
-	subject, text := renderedText(t, mails.NotificationDigest{Locale: feeds.Czech, Account: "Moje firma", Day: "02. 12. 2026", Sections: []notifications.Section{
+	subject, text := renderedText(t, mails.NotificationDigest{Locale: "cs", Account: "Moje firma", Day: "02. 12. 2026", Sections: []notifications.Section{
 		{Group: models.NotifyExpenseDueDateReminder, Title: "Splatnost nákladu", Lines: []string{"N1", "N2"}},
 		{Group: models.NotifyInvoiceOverdue, Title: "Faktura zůstává po poslední upomínce neuhrazená", Lines: []string{"2026-0001"}},
 	}})
@@ -35,7 +34,7 @@ func TestTheDigestMailListsItsSections(t *testing.T) {
 }
 
 func TestTheMonthlySummaryMailSeparatesTheAccounts(t *testing.T) {
-	subject, text := renderedText(t, mails.MonthlySummary{Locale: feeds.Czech, Period: "leden 2026", Accounts: []mails.AccountMonth{
+	subject, text := renderedText(t, mails.MonthlySummary{Locale: "cs", Period: "leden 2026", Accounts: []mails.AccountMonth{
 		{Name: "Moje firma", Income: "1 000,00 Kč", Expenses: "250,00 Kč", Result: "750,00 Kč"},
 		{Name: "Druhá", Income: "0,00 Kč", Expenses: "0,00 Kč", Result: "0,00 Kč"},
 	}})
@@ -51,12 +50,12 @@ func TestGermanReadersGetGermanNoticeMails(t *testing.T) {
 		message       mail.Mailable
 		subject, body string
 	}{
-		{mails.Invitation{Locale: feeds.German, Account: "Studio", Token: "sample"}, "Einladung zu Studio", "Guten Tag,\n\nSie wurden zu Studio eingeladen."},
-		{mails.NotificationDigest{Locale: feeds.German, Account: "Studio", Day: "02.12.2026"}, "Benachrichtigungen – Studio", "für Studio vom 02.12.2026."},
-		{mails.MonthlySummary{Locale: feeds.German, Period: "Januar 2026", Accounts: []mails.AccountMonth{{Name: "Studio", Income: "1.000,00 €"}}}, "Monatsübersicht für Januar 2026", "- In Rechnung gestellt: 1.000,00 €"},
-		{mails.OwnershipOffer{Locale: feeds.German, Account: "Studio", From: "Sam"}, "Inhaberschaft übernehmen: Studio", "Sam möchte Ihnen die Inhaberschaft von Studio übertragen."},
-		{mails.OwnershipRequest{Locale: feeds.German, Account: "Studio", NewOwner: "Sam"}, "Inhaberwechsel bestätigen: Studio", "Neuer Inhaber soll Sam werden."},
-		{mails.EetCertificateWarning{Locale: feeds.German, Account: "Studio"}, "EET-Zertifikat konnte nicht erneuert werden – Studio", "das EET-Zertifikat für Studio ist bis"},
+		{mails.Invitation{Locale: "de", Account: "Studio", Token: "sample"}, "Einladung zu Studio", "Guten Tag,\n\nSie wurden zu Studio eingeladen."},
+		{mails.NotificationDigest{Locale: "de", Account: "Studio", Day: "02.12.2026"}, "Benachrichtigungen – Studio", "für Studio vom 02.12.2026."},
+		{mails.MonthlySummary{Locale: "de", Period: "Januar 2026", Accounts: []mails.AccountMonth{{Name: "Studio", Income: "1.000,00 €"}}}, "Monatsübersicht für Januar 2026", "- In Rechnung gestellt: 1.000,00 €"},
+		{mails.OwnershipOffer{Locale: "de", Account: "Studio", From: "Sam"}, "Inhaberschaft übernehmen: Studio", "Sam möchte Ihnen die Inhaberschaft von Studio übertragen."},
+		{mails.OwnershipRequest{Locale: "de", Account: "Studio", NewOwner: "Sam"}, "Inhaberwechsel bestätigen: Studio", "Neuer Inhaber soll Sam werden."},
+		{mails.EetCertificateWarning{Locale: "de", Account: "Studio"}, "EET-Zertifikat konnte nicht erneuert werden – Studio", "das EET-Zertifikat für Studio ist bis"},
 	} {
 		subject, body := renderedText(t, tc.message)
 		if subject != tc.subject || !strings.Contains(body, tc.body) {

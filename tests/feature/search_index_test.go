@@ -10,6 +10,7 @@ import (
 
 	"go.laravel.com/laraveltest"
 
+	"app/lang"
 	"app/tests"
 )
 
@@ -75,7 +76,11 @@ func TestRobotsDirectsCrawlersToOnlyPublicLandingPages(t *testing.T) {
 	if err := xml.Unmarshal([]byte(response.Body), &index); err != nil {
 		t.Fatal(err)
 	}
-	expected := []string{searchOrigin + "/", searchOrigin + "/cs", searchOrigin + "/de"}
+	var expected []string
+	for _, l := range lang.Landing() {
+		expected = append(expected, searchOrigin+l.Landing)
+	}
+	slices.Sort(expected)
 	slices.Sort(index.Locations)
 	if !slices.Equal(index.Locations, expected) {
 		t.Fatalf("sitemap URLs = %v, want %v", index.Locations, expected)

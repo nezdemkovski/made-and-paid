@@ -4,6 +4,7 @@ import (
 	"errors"
 	"reflect"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -70,7 +71,7 @@ func TestDefaultTemplatesAreInTheDocumentsLanguageWithTheAccountsName(t *testing
 	}
 	for _, l := range models.Languages {
 		for _, k := range models.EmailKinds {
-			if d := DefaultTemplate(k, l, "X"); d.Subject == "" || d.Body == "" {
+			if d := DefaultTemplate(k, l, "X"); strings.HasPrefix(d.Subject, "emails.") || !strings.HasSuffix(d.Body, "\nX") {
 				t.Errorf("%s %s has no default", l, k)
 			}
 		}

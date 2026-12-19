@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"app/lang"
 )
 
 const ContentType = "application/rss+xml; charset=utf-8"
@@ -44,8 +46,8 @@ type rssGUID struct {
 	Value       string `xml:",chardata"`
 }
 
-func (l Locale) RSS(link, description string, items []Item) (string, error) {
-	channel := rssChannel{Title: "Made & Paid", Link: xmlText(link), Description: xmlText(description), Language: l.Text(string(Czech), string(English), string(German))}
+func RSS(tag lang.Tag, link, description string, items []Item) (string, error) {
+	channel := rssChannel{Title: "Made & Paid", Link: xmlText(link), Description: xmlText(description), Language: string(tag.Language().Tag)}
 	for _, i := range items {
 		channel.Items = append(channel.Items, rssItem{
 			Title: xmlText(i.Title), Description: xmlText(i.Description), Link: xmlText(i.Link),

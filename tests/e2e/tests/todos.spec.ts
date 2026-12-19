@@ -28,7 +28,7 @@ const line = (unit_price: string) => documentLine(unit_price, "Service");
 test.beforeAll(async () => {
   account = await createAccount("Upozornění");
   api = account.request;
-  await app(api).expectOk("PUT", "/settings/interface", { app_theme: "auto", language: "cz" });
+  await app(api).expectOk("PUT", "/settings/interface", { app_theme: "auto", language: "cs" });
 });
 
 test.afterAll(async () => {

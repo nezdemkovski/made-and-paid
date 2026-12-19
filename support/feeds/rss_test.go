@@ -8,7 +8,7 @@ import (
 )
 
 func TestTheFeedLeavesOutCharactersXMLCannotHold(t *testing.T) {
-	out, err := Czech.RSS("https://example.com", "Události", []Item{{Title: "Faktura\x00\x0b 1", Description: "Zaplaceno\x1f\ufffe", At: time.Now()}})
+	out, err := RSS(czech, "https://example.com", "Události", []Item{{Title: "Faktura\x00\x0b 1", Description: "Zaplaceno\x1f\ufffe", At: time.Now()}})
 	if err != nil {
 		t.Fatal(err)
 	}

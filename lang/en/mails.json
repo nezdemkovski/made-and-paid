@@ -1,0 +1,38 @@
+{
+  "greeting": "Hello,",
+  "morning": "Good morning,",
+  "invitation": {
+    "subject": "Invitation to {{account}}",
+    "body": "You’ve been invited to join {{account}}. Follow this link to set your password."
+  },
+  "ownershipRequest": {
+    "subject": "Confirm ownership transfer for {{account}}",
+    "body": "You requested a transfer of {{account}} to {{owner}}. Confirm the transfer within 24 hours.",
+    "ignore": "If you didn’t request this transfer, ignore this email."
+  },
+  "ownershipOffer": {
+    "subject": "Accept ownership of {{account}}",
+    "body": "{{from}} invited you to take ownership of {{account}}. To accept, follow the link below within 24 hours."
+  },
+  "eetCertificate": {
+    "subject": "EET certificate renewal failed – {{account}}",
+    "body": "The EET certificate for {{account}} expires on {{date}}. We couldn't renew it.",
+    "reason": "The certificate authority responded: {{reason}}",
+    "action": "Download a new certificate from the tax portal and upload it in EET settings. Once the current certificate expires, sales reporting will pause until a valid certificate is in place."
+  },
+  "monthlySummary": {
+    "subject": "Monthly summary for {{period}}",
+    "intro": "Here’s your summary for {{period}}.",
+    "income": "Invoiced",
+    "expenses": "Expenses",
+    "result": "Result",
+    "reports": "View reports at {{url}}",
+    "settings": "Manage monthly summaries at {{url}}"
+  },
+  "digest": {
+    "subject": "Notifications – {{account}}",
+    "intro": "Here are your notifications for {{account}} on {{day}}.",
+    "all": "View all notifications at {{url}}",
+    "settings": "Manage notifications at {{url}}"
+  }
+}

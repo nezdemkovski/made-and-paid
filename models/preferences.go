@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"go.laravel.com/model"
+
+	"app/lang"
 )
 
 type MenuItem string
@@ -21,14 +23,7 @@ var MenuItems = []MenuItem{MenuItemInvoices, MenuItemExpenses, MenuItemDeals, Me
 
 type InterfaceLanguage string
 
-const (
-	InterfaceCzech          InterfaceLanguage = "cs"
-	InterfaceEnglish        InterfaceLanguage = "en"
-	InterfaceGerman         InterfaceLanguage = "de-DE"
-	InterfaceAustrianGerman InterfaceLanguage = "de-AT"
-)
-
-var InterfaceLanguages = []InterfaceLanguage{InterfaceCzech, InterfaceEnglish, InterfaceGerman, InterfaceAustrianGerman}
+var InterfaceLanguages = lang.As[InterfaceLanguage](lang.Interface())
 
 type AppTheme string
 

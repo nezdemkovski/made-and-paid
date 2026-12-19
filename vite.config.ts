@@ -6,6 +6,31 @@ import react from "@vitejs/plugin-react";
 import laravel from "laravel-vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
+import { catalogChunk } from "./resources/js/i18n/catalogs";
+import { registryFile, writeLanguageTypes } from "./scripts/language-types.mjs";
+
+const languageTypes = () => ({
+  name: "language-types",
+  buildStart: writeLanguageTypes,
+  configureServer(server: {
+    config: { logger: { error(message: string): void } };
+    watcher: {
+      add(file: string): void;
+      on(event: "change", listener: (file: string) => void): void;
+    };
+  }) {
+    server.watcher.add(registryFile);
+    server.watcher.on("change", (file) => {
+      if (file !== registryFile) return;
+      try {
+        writeLanguageTypes();
+      } catch (error) {
+        server.config.logger.error(`lang/languages.json: ${String(error)}`);
+      }
+    });
+  },
+});
+
 const gridTemplates = ["grid-cols-*", "grid-rows-*"];
 
 function allowValues(file: string, ...allow: string[]) {
@@ -35,6 +60,7 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            { name: catalogChunk, test: /resources\/js\/i18n\/locales\// },
             { name: "icons", test: /resources\/js\/components\/icons\//, minShareCount: 2 },
             {
               name: "controls",
@@ -164,6 +190,7 @@ export default defineConfig({
     ],
   },
   plugins: lazyPlugins(() => [
+    languageTypes(),
     laravel({
       input: ["resources/css/app.css", "resources/js/app.tsx"],
       refresh: false,

@@ -118,7 +118,7 @@ func TestDocumentDefaultsComeFromTheCountry(t *testing.T) {
 	czech, _ := ownerClient(t)
 	czech.Get("/settings/documents").AssertOK().AssertInertia("Settings/Documents").
 		AssertProp("settings.currency", "CZK").AssertProp("settings.default_vat_rate", 21).
-		AssertProp("settings.due", 14).AssertProp("settings.language", "cz").AssertProp("vatPayer", false)
+		AssertProp("settings.due", 14).AssertProp("settings.language", "cs").AssertProp("vatPayer", false)
 	becomeVatPayer(t, czech)
 	czech.Get("/settings/documents").AssertOK().AssertProp("vatPayer", true)
 

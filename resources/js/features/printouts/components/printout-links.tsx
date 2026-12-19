@@ -9,10 +9,10 @@ import { Switch } from "@/components/ui/switch";
 import { CashReceipt } from "@/features/printouts/components/cash-receipt";
 import { DeliveryNote } from "@/features/printouts/components/delivery-note";
 import { PrintPage } from "@/features/printouts/components/print-page";
-import { DOC, docLanguage } from "@/features/printouts/lib/doc";
+import { docFor } from "@/features/printouts/lib/doc";
 import { date, money } from "@/lib/format";
 import { useReload } from "@/lib/lookups";
-import { DocumentLanguage } from "@/types/documents";
+import { DEFAULT_LANGUAGE } from "@/i18n";
 import type { CashVoucher } from "@/types/documents";
 import type { ExpenseDetail } from "@/types/expenses";
 import type { InvoiceDetail } from "@/types/invoices";
@@ -79,8 +79,8 @@ export function InvoicePrintoutLinks({
   const [open, setOpen] = useState<Printout | null>(null);
   const loadThen = useLoadThen();
   const close = () => setOpen(null);
-  const lang = docLanguage(cashReceipt?.language ?? invoice.language);
-  const d = DOC[lang];
+  const lang = cashReceipt?.language ?? invoice.language;
+  const d = docFor(lang);
   return (
     <>
       <PrintLink label={t("detail.deliveryNote")} onOpen={() => setOpen(Printout.Delivery)} />
@@ -121,8 +121,8 @@ export function ExpensePrintoutLinks({
   const { t } = useTranslation("expenses");
   const [open, setOpen] = useState(false);
   const loadThen = useLoadThen();
-  const lang = docLanguage(cashVoucher?.language ?? DocumentLanguage.En);
-  const d = DOC[lang];
+  const lang = cashVoucher?.language ?? DEFAULT_LANGUAGE;
+  const d = docFor(lang);
   const none = {
     country: null,
     street: null,

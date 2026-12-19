@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"slices"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -9,8 +10,8 @@ import (
 	"go.laravel.com/validation/rule"
 
 	"app/identity"
+	"app/lang"
 	"app/models"
-	"app/support/feeds"
 )
 
 const (
@@ -74,7 +75,7 @@ type PreferencesForm struct {
 func (f *PreferencesForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.InterfaceLanguage, rule.Required, rule.In(models.InterfaceLanguages...)),
-		rule.Field(&f.Language, rule.Required, rule.In(models.LanguageEnglish, models.LanguageCzech, models.LanguageGerman)),
+		rule.Field(&f.Language, rule.Required, rule.In(lang.As[models.Language](lang.Communication())...)),
 		rule.Field(&f.AppTheme, rule.Required, rule.In(models.AppThemes...)),
 	)
 }
@@ -93,19 +94,16 @@ func WithNoticeLanguage(ctx context.Context, language models.Language) context.C
 	return context.WithValue(ctx, noticeLanguageKey{}, language)
 }
 
-func noticeLocale(ctx context.Context) feeds.Locale {
+func noticeLanguage(ctx context.Context) lang.Tag {
 	language, _ := ctx.Value(noticeLanguageKey{}).(models.Language)
-	return notificationLocale(language)
+	return readerLanguage(language)
 }
 
-func notificationLocale(language models.Language) feeds.Locale {
-	switch language {
-	case models.LanguageCzech:
-		return feeds.Czech
-	case models.LanguageGerman:
-		return feeds.German
+func readerLanguage(language models.Language) lang.Tag {
+	if slices.Contains(lang.Communication(), language.Tag()) {
+		return language.Tag()
 	}
-	return feeds.English
+	return lang.English
 }
 
 func withPersonalLanguage(ctx context.Context) (context.Context, error) {

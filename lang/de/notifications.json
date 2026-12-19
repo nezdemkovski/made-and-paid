@@ -1,0 +1,20 @@
+{
+  "group": {
+    "unpaired_payments_incoming": "Nicht zugeordnete eingehende Zahlungen",
+    "unpaired_payments_outgoing": "Nicht zugeordnete ausgehende Zahlungen",
+    "expense_due_date_reminder": "Fällige Ausgaben",
+    "deal_next_steps_due_today": "Nächster Schritt im Deal",
+    "invoice_overdue": "Nach der letzten Zahlungserinnerung weiterhin offen",
+    "insufficient_inventory": "Nicht mehr auf Lager",
+    "vat_turnover": "Umsatzgrenze für die Umsatzsteuer",
+    "emails": "E-Mails",
+    "subjects": "Kontakte",
+    "integrations": "Integrationen",
+    "invoice_generators": "Wiederkehrende Rechnungen",
+    "expense_generators": "Wiederkehrende Ausgaben",
+    "inbox": "Belegeingang"
+  },
+  "paymentReference": "Verwendungszweck {{reference}}",
+  "stepDue": "fällig am {{date}}",
+  "due": "fällig am {{date}}"
+}

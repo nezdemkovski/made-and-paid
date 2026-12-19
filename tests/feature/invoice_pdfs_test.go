@@ -24,7 +24,7 @@ func TestTheInvoiceHtmlIsWrittenInTheInvoicesLanguage(t *testing.T) {
 		language string
 		texts    []string
 	}{
-		{"cz", []string{`<html lang="cs">`, "Faktura 2026-0001", "Dodavatel", "Odběratel", "Datum splatnosti", "16. 11. 2026", "Neplátce DPH", "308,64 Kč", "Převodem"}},
+		{"cs", []string{`<html lang="cs">`, "Faktura 2026-0001", "Dodavatel", "Odběratel", "Datum splatnosti", "16. 11. 2026", "Neplátce DPH", "308,64 Kč", "Převodem"}},
 		{"sk", []string{`<html lang="sk">`, "Faktúra 2026-0002", "Dodávateľ", "Odberateľ", "Dátum splatnosti", "Variabilný symbol", "Neplatiteľ DPH", "308,64 CZK", "Prevodom"}},
 		{"en", []string{`<html lang="en">`, "Invoice 2026-0003", "Supplier", "Customer", "Due date", "16/11/2026", "Not a VAT payer", "CZK 308.64", "Bank transfer"}},
 		{"de", []string{`<html lang="de">`, "Rechnung 2026-0004", "Lieferant", "Kunde", "Fälligkeitsdatum", "16.11.2026", "Nicht umsatzsteuerpflichtig", "308,64 CZK", "Überweisung"}},

@@ -7,13 +7,18 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"app/database/factories"
+	"app/lang"
 	"app/models"
 	"app/tests"
 )
 
 func TestSearchEnginesCanIndexTheLandingPagesButNotAccountScreens(t *testing.T) {
 	client, guest, _ := ownerAndGuest(t)
-	for _, path := range []string{"/", "/cs", "/robots.txt", "/sitemap.xml"} {
+	paths := []string{"/robots.txt", "/sitemap.xml"}
+	for _, l := range lang.Landing() {
+		paths = append(paths, l.Landing)
+	}
+	for _, path := range paths {
 		guest.Get(path).AssertOK().AssertHeaderMissing("X-Robots-Tag")
 	}
 	guest.Get("/login").AssertOK().AssertHeader("X-Robots-Tag", "noindex, nofollow")

@@ -12,21 +12,9 @@ import (
 
 	"app/actions"
 	"app/identity"
-	"app/models"
+	"app/lang"
 	"app/resources"
 )
-
-const (
-	englishPath = "/"
-	czechPath   = "/cs"
-	germanPath  = "/de"
-)
-
-var locales = map[models.InterfaceLanguage]struct{ og, alternate, hreflang string }{
-	models.InterfaceEnglish: {"en_GB", "cs_CZ", "en"},
-	models.InterfaceCzech:   {"cs_CZ", "en_GB", "cs"},
-	models.InterfaceGerman:  {"de_DE", "en_GB", "de"},
-}
 
 type feature struct{ Label, Text string }
 type topic struct{ Title, Text string }
@@ -49,35 +37,65 @@ type content struct {
 	Hero        struct{ First, Second, Intro string }
 }
 
-type Page struct {
-	Name     string                   `json:"-"`
-	Path     string                   `json:"-"`
-	Language models.InterfaceLanguage `json:"language"`
-	EN       string                   `json:"en"`
-	CS       string                   `json:"cs"`
-	DE       string                   `json:"de-DE"`
-	Content  content                  `json:"-"`
+type Link struct {
+	Tag  lang.Tag
+	Name string
+	Path string
 }
 
-var catalog = []Page{
-	landing("home", englishPath, models.InterfaceEnglish),
-	landing("home.cs", czechPath, models.InterfaceCzech),
-	landing("home.de", germanPath, models.InterfaceGerman),
+type Page struct {
+	Name       string              `json:"-"`
+	Path       string              `json:"-"`
+	Language   lang.Tag            `json:"language"`
+	Interface  lang.Tag            `json:"-"`
+	Alternates map[lang.Tag]string `json:"alternates"`
+	Content    content             `json:"-"`
+	Links      []Link              `json:"-"`
+	locale     string
+	alternate  string
 }
+
+var catalog = pages()
 
 func Pages() []Page { return catalog }
 
-func landing(name, path string, lang models.InterfaceLanguage) Page {
-	data, err := resources.Landing.ReadFile("js/i18n/locales/" + locales[lang].hreflang + "/home.json")
-	if err != nil {
-		panic(err)
+func pages() []Page {
+	languages := lang.Landing()
+	links := make([]Link, 0, len(languages))
+	alternates := make(map[lang.Tag]string, len(languages))
+	for _, l := range languages {
+		links = append(links, Link{Tag: l.Tag, Name: l.Name, Path: l.Landing})
+		alternates[l.Tag] = l.Landing
 	}
-	page := Page{Name: name, Path: path, Language: lang, EN: englishPath, CS: czechPath, DE: germanPath}
-	if err := json.Unmarshal(data, &page.Content); err != nil {
-		panic(err)
+	out := make([]Page, 0, len(languages))
+	for _, l := range languages {
+		name := "home"
+		if l.Landing != "/" {
+			name += "." + string(l.Tag)
+		}
+		shown, ok := lang.Match(string(l.Tag), lang.Interface())
+		if !ok {
+			shown = lang.English
+		}
+		page := Page{Name: name, Path: l.Landing, Language: l.Tag, Interface: shown, Alternates: alternates, Links: links, locale: ogLocale(l)}
+		for _, other := range languages {
+			if other.Tag != l.Tag && (page.alternate == "" || other.Tag == lang.English) {
+				page.alternate = ogLocale(other)
+			}
+		}
+		data, err := resources.Landing.ReadFile("js/i18n/locales/" + string(l.Tag) + "/home.json")
+		if err != nil {
+			panic(err)
+		}
+		if err := json.Unmarshal(data, &page.Content); err != nil {
+			panic(err)
+		}
+		out = append(out, page)
 	}
-	return page
+	return out
 }
+
+func ogLocale(l lang.Language) string { return strings.ReplaceAll(l.Intl, "-", "_") }
 
 func (p Page) Show(r *web.Request) *web.Response {
 	open, err := actions.CanSignUp(r, identity.SignUp{})
@@ -91,15 +109,17 @@ func (p Page) Show(r *web.Request) *web.Response {
 		Canonical:   head.CanonicalURL(base + p.Path),
 		Type:        "website",
 		SiteName:    "Made & Paid",
-		Meta:        map[string]string{"og:locale": locales[p.Language].og, "og:locale:alternate": locales[p.Language].alternate, "og:url": base + p.Path},
+		Meta:        map[string]string{"og:locale": p.locale, "og:locale:alternate": p.alternate, "og:url": base + p.Path},
 		TwitterCard: "summary_large_image",
-		Images:      []head.Image{{URL: base + "/social/" + locales[p.Language].hreflang + ".png", Alt: "Made & Paid — " + p.Content.SocialTagline, Width: 1200, Height: 630}},
-		Links: []head.Link{
-			{Rel: "alternate", Href: base + p.EN, Hreflang: "en"},
-			{Rel: "alternate", Href: base + p.CS, Hreflang: "cs"},
-			{Rel: "alternate", Href: base + p.DE, Hreflang: "de"},
-			{Rel: "alternate", Href: base + p.EN, Hreflang: "x-default"},
-		},
+		Images:      []head.Image{{URL: base + "/social/" + string(p.Language) + ".png", Alt: "Made & Paid — " + p.Content.SocialTagline, Width: 1200, Height: 630}},
+	}
+	inLanguage := make([]lang.Tag, 0, len(p.Links))
+	for _, link := range p.Links {
+		meta.Links = append(meta.Links, head.Link{Rel: "alternate", Href: base + link.Path, Hreflang: string(link.Tag)})
+		inLanguage = append(inLanguage, link.Tag)
+	}
+	if fallback, ok := p.Alternates[lang.English]; ok {
+		meta.Links = append(meta.Links, head.Link{Rel: "alternate", Href: base + fallback, Hreflang: "x-default"})
 	}
 
 	publisher := map[string]string{"@id": base + "/#organization"}
@@ -110,10 +130,10 @@ func (p Page) Show(r *web.Request) *web.Response {
 		"operatingSystem":     "Web",
 		"url":                 base + p.Path,
 		"description":         p.Content.Description,
-		"inLanguage":          locales[p.Language].hreflang,
+		"inLanguage":          p.Language,
 		"publisher":           publisher,
 	}, jsonld.Thing{
-		"@type": "WebSite", "@id": base + "/#website", "name": "Made & Paid", "url": base + "/", "inLanguage": []string{"en", "cs", "de"}, "publisher": publisher,
+		"@type": "WebSite", "@id": base + "/#website", "name": "Made & Paid", "url": base + "/", "inLanguage": inLanguage, "publisher": publisher,
 	}, jsonld.Thing{
 		"@type": "Organization", "@id": publisher["@id"], "name": "Made & Paid", "url": base + "/", "logo": base + "/favicon.svg", "sameAs": []string{"https://github.com/nezdemkovski/made-and-paid"},
 	}}

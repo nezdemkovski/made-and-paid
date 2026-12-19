@@ -13,7 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PrintPage } from "@/features/printouts/components/print-page";
-import { DOC, docLanguage } from "@/features/printouts/lib/doc";
+import { docFor } from "@/features/printouts/lib/doc";
 import { date, money, number } from "@/lib/format";
 import { PrintAddress } from "@/features/printouts/components/print-address";
 import type { InvoiceDetail } from "@/types/invoices";
@@ -36,8 +36,8 @@ export function DeliveryNote({
   const { t } = useTranslation("printouts");
   const [kind, setKind] = useState<NoteKind>(NoteKind.Delivery);
   const [prices, setPrices] = useState(true);
-  const lang = docLanguage(inv.language);
-  const d = DOC[lang];
+  const lang = inv.language;
+  const d = docFor(lang);
   return (
     <PrintPage
       locale={d.locale}

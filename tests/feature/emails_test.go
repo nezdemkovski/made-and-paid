@@ -442,7 +442,7 @@ func TestDraftPdfNamesFollowTheDocumentLanguage(t *testing.T) {
 	customer := emailedCustomer(t, client)
 	for _, tc := range []struct{ language, invoice, estimate string }{
 		{"en", "draft", "estimate"},
-		{"cz", "koncept", "nabidka"},
+		{"cs", "koncept", "nabidka"},
 		{"de", "entwurf", "angebot"},
 	} {
 		for _, kind := range draftKinds {

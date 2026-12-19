@@ -1,85 +1,73 @@
-import { Locale } from "@/i18n";
-import { CountryCode } from "@/types/countries";
-import { DocumentLanguage } from "@/types/documents";
+import { chainOf, languages } from "@/i18n";
+import type english from "@/i18n/locales/en/printouts.json";
+import type { DocumentLanguage } from "@/types/documents";
 
-export type DocLanguage = typeof DocumentLanguage.Cz | typeof DocumentLanguage.En;
+type Key = keyof typeof english.document;
+type Messages = Partial<Record<string, string>>;
 
-export const docLanguage = (lang: DocumentLanguage): DocLanguage =>
-  lang === DocumentLanguage.Cz || lang === DocumentLanguage.Sk
-    ? DocumentLanguage.Cz
-    : DocumentLanguage.En;
+const catalogs = import.meta.glob<Messages>("../../../i18n/locales/*/printouts.json", {
+  eager: true,
+  import: "document",
+});
 
-export const DOC = {
-  [DocumentLanguage.Cz]: {
-    locale: Locale.Czech,
-    deliveryNote: "Dodací list",
-    orderConfirmation: "Potvrzení objednávky",
-    supplier: "Dodavatel",
-    customer: "Odběratel",
-    deliveryDate: "Datum dodání",
-    issuedOn: "Datum vystavení",
-    regNo: (country: string | null) =>
-      country === CountryCode.Czechia ? "IČO" : "Registrační číslo",
-    vatNo: (country: string | null) => (country === CountryCode.Czechia ? "DIČ" : "ID pro DPH"),
-    localTaxId: (country: string | null) =>
-      country === CountryCode.Slovakia ? "SK DIČ" : "Místní daňové číslo",
-    quantity: "Počet",
-    item: "Položka",
-    unitPrice: "Cena za MJ",
-    total: "Celkem",
-    summary: "Sumář",
-    forSupplier: "Za dodavatele:",
-    forCustomer: "Za odběratele:",
-    on: "Dne:",
-    incomeReceipt: (no: string) => `Příjmový pokladní doklad k faktuře č. ${no}`,
-    expenseVoucher: (no: string) => `Výdajový pokladní doklad k nákladu č. ${no}`,
-    receiptNo: "Číslo dokladu",
-    date: "Datum",
-    receivedFrom: "Přijato od",
-    paidTo: "Vyplaceno",
-    amount: "Celkem",
-    inWords: "Slovy",
-    purpose: "Účel platby",
-    purposeInvoice: (no: string) => `Úhrada faktury č. ${no}`,
-    purposeExpense: (no: string) => `Úhrada nákladu č. ${no}`,
-    received: "Přijal",
-    paid: "Zaplatil",
-    copySupplier: "Pro dodavatele",
-    copyCustomer: "Pro odběratele",
-  },
-  [DocumentLanguage.En]: {
-    locale: Locale.English,
-    deliveryNote: "Delivery note",
-    orderConfirmation: "Order confirmation",
-    supplier: "Supplier",
-    customer: "Customer",
-    deliveryDate: "Delivery date",
-    issuedOn: "Issue date",
-    regNo: () => "Registration number",
-    vatNo: () => "VAT ID",
-    localTaxId: () => "Local tax ID",
-    quantity: "Qty",
-    item: "Item",
-    unitPrice: "Unit price",
-    total: "Total",
-    summary: "Summary",
-    forSupplier: "For the supplier:",
-    forCustomer: "For the customer:",
-    on: "Date:",
-    incomeReceipt: (no: string) => `Cash receipt for invoice No. ${no}`,
-    expenseVoucher: (no: string) => `Cash payment voucher for expense No. ${no}`,
-    receiptNo: "Receipt No.",
-    date: "Date",
-    receivedFrom: "Received from",
-    paidTo: "Paid to",
-    amount: "Total",
-    inWords: "In words",
-    purpose: "Purpose",
-    purposeInvoice: (no: string) => `Payment of invoice No. ${no}`,
-    purposeExpense: (no: string) => `Payment of expense No. ${no}`,
-    received: "Received by",
-    paid: "Paid by",
-    copySupplier: "Supplier's copy",
-    copyCustomer: "Customer's copy",
-  },
+const catalogOf = (tag: string) => catalogs[`../../../i18n/locales/${tag}/printouts.json`] ?? {};
+
+const fill = (message: string, values: Record<string, string> = {}) =>
+  message.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, name: string) => values[name] ?? match);
+
+const labels = (language: DocumentLanguage) => {
+  const layers = chainOf(language).map(catalogOf);
+  const find = (...keys: string[]) =>
+    layers
+      .flatMap((layer) => keys.map((key) => layer[key]))
+      .find((message) => message !== undefined);
+  const text = (key: Key, values?: Record<string, string>) => fill(find(key) ?? key, values);
+  const forCountry = (key: Key) => (country: string | null) =>
+    fill(find(`${key}_${country ?? languages[language].country}`, key) ?? key);
+  return {
+    locale: languages[language].intl,
+    deliveryNote: text("deliveryNote"),
+    orderConfirmation: text("orderConfirmation"),
+    supplier: text("supplier"),
+    customer: text("customer"),
+    deliveryDate: text("deliveryDate"),
+    issuedOn: text("issuedOn"),
+    regNo: forCountry("regNo"),
+    vatNo: forCountry("vatNo"),
+    localTaxId: forCountry("localTaxId"),
+    quantity: text("quantity"),
+    item: text("item"),
+    unitPrice: text("unitPrice"),
+    total: text("total"),
+    summary: text("summary"),
+    forSupplier: text("forSupplier"),
+    forCustomer: text("forCustomer"),
+    on: text("on"),
+    incomeReceipt: (no: string) => text("incomeReceipt", { no }),
+    expenseVoucher: (no: string) => text("expenseVoucher", { no }),
+    receiptNo: text("receiptNo"),
+    date: text("date"),
+    receivedFrom: text("receivedFrom"),
+    paidTo: text("paidTo"),
+    amount: text("amount"),
+    inWords: text("inWords"),
+    purpose: text("purpose"),
+    purposeInvoice: (no: string) => text("purposeInvoice", { no }),
+    purposeExpense: (no: string) => text("purposeExpense", { no }),
+    received: text("received"),
+    paid: text("paid"),
+    copySupplier: text("copySupplier"),
+    copyCustomer: text("copyCustomer"),
+  };
+};
+
+const cache = new Map<DocumentLanguage, ReturnType<typeof labels>>();
+
+export const docFor = (language: DocumentLanguage) => {
+  let found = cache.get(language);
+  if (!found) {
+    found = labels(language);
+    cache.set(language, found);
+  }
+  return found;
 };

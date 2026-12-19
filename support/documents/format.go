@@ -5,40 +5,16 @@ import (
 
 	"go.laravel.com/numeric"
 
+	"app/lang"
 	"app/models"
 	"app/support/money"
 )
 
 const nbsp = " "
 
-type numberStyle struct {
-	group, decimal string
-	symbols        map[string]string
-	symbolFirst    bool
-}
+type numberStyle lang.Format
 
-var (
-	czechStyle = numberStyle{group: nbsp, decimal: ",", symbols: map[string]string{
-		"CZK": "Kč", "EUR": "€", "USD": "US$", "GBP": "£", "AUD": "AU$", "CAD": "CA$", "JPY": "JP¥", "CNY": "CN¥",
-	}}
-	slovakStyle  = numberStyle{group: nbsp, decimal: ",", symbols: map[string]string{"EUR": "€"}}
-	germanStyle  = numberStyle{group: ".", decimal: ",", symbols: map[string]string{"EUR": "€", "USD": "$", "GBP": "£", "AUD": "AU$", "CAD": "CA$", "JPY": "¥", "CNY": "CN¥"}}
-	englishStyle = numberStyle{group: ",", decimal: ".", symbolFirst: true, symbols: map[string]string{
-		"EUR": "€", "USD": "US$", "GBP": "£", "AUD": "A$", "CAD": "CA$", "JPY": "JP¥", "CNY": "CN¥",
-	}}
-)
-
-func styleOf(l models.Language) numberStyle {
-	switch l {
-	case models.LanguageSlovak:
-		return slovakStyle
-	case models.LanguageGerman:
-		return germanStyle
-	case models.LanguageCzech:
-		return czechStyle
-	}
-	return englishStyle
-}
+func styleOf(l models.Language) numberStyle { return numberStyle(l.Tag().Format()) }
 
 func FormatMoney(amount numeric.Decimal, currency string, l models.Language) string {
 	places := int(money.Precision(currency))
@@ -51,11 +27,11 @@ func formatUnitPrice(amount numeric.Decimal, currency string, l models.Language)
 
 func (s numberStyle) currency(amount numeric.Decimal, currency string, minFraction, maxFraction int) string {
 	sign, digits := split(s.number(amount, minFraction, maxFraction))
-	symbol, known := s.symbols[currency]
+	symbol, known := s.Symbols[currency]
 	if !known {
 		symbol = currency
 	}
-	if !s.symbolFirst {
+	if !s.SymbolFirst {
 		return sign + digits + nbsp + symbol
 	}
 	if !known {
@@ -83,9 +59,9 @@ func (s numberStyle) number(d numeric.Decimal, minFraction, maxFraction int) str
 	for len(fraction) < minFraction {
 		fraction += "0"
 	}
-	out := sign + grouped(whole, s.group)
+	out := sign + grouped(whole, s.Group)
 	if fraction != "" {
-		out += s.decimal + fraction
+		out += s.Decimal + fraction
 	}
 	return out
 }

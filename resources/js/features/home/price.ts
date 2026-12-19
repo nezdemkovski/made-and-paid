@@ -1,17 +1,17 @@
-import { currentLanguage, intlLocale, Language } from "@/i18n";
+import { intlLocale, t } from "@/i18n";
 
-const crownsPerEuro = 25;
-
-const local = () => currentLanguage() === Language.Czech;
-
-export const localAmount = (euros: number) => (local() ? euros * crownsPerEuro : euros);
-
-export function price(euros: number) {
-  return new Intl.NumberFormat(intlLocale(), {
+const sampleFormat = (maximumFractionDigits?: number) =>
+  new Intl.NumberFormat(intlLocale(), {
     style: "currency",
-    currency: local() ? "CZK" : "EUR",
-    maximumFractionDigits: 0,
-  }).format(localAmount(euros));
-}
+    currency: t("home:prices.currency"),
+    maximumFractionDigits,
+  });
 
-export const currencySign = () => (local() ? "Kč" : "€");
+export const localAmount = (euros: number) => euros * Number(t("home:prices.perEuro"));
+
+export const price = (euros: number) => sampleFormat(0).format(localAmount(euros));
+
+export const currencySign = () =>
+  sampleFormat()
+    .formatToParts(0)
+    .find((part) => part.type === "currency")?.value;

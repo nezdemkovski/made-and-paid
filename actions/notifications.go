@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
+	"app/lang"
 	"app/mails"
 	"app/models"
 	"app/services"
@@ -182,8 +183,8 @@ func sendPendingDigest(ctx context.Context, r digestRecipient, today date.Date) 
 		return false, err
 	}
 	ctx = models.WithMembership(ctx, models.Membership{AccountID: r.AccountID, Role: d.Role, Sections: d.Sections})
-	locale := notificationLocale(ValueOr(d.Language, models.LanguageEnglish))
-	sections, err := digestSections(ctx, r.AccountID, d.EmailGroups.V, today, locale)
+	language := readerLanguage(ValueOr(d.Language, models.LanguageEnglish))
+	sections, err := digestSections(ctx, r.AccountID, d.EmailGroups.V, today, language)
 	if err != nil {
 		return false, err
 	}
@@ -199,11 +200,11 @@ func sendPendingDigest(ctx context.Context, r digestRecipient, today date.Date) 
 		return false, err
 	}
 	return true, deliverOnce(ctx, db.Values{"notification_setting_id": r.SettingID, "period": today.String()}, func() error {
-		return notifyByMail(ctx, d.Email, mails.NotificationDigest{Locale: locale, Account: account.Name, Day: locale.Date(today.AddDays(-1)), Sections: sections})
+		return notifyByMail(ctx, d.Email, mails.NotificationDigest{Locale: language, Account: account.Name, Day: feeds.Date(language, today.AddDays(-1)), Sections: sections})
 	}, record)
 }
 
-func digestSections(ctx context.Context, accountID int64, groups []models.NotificationGroup, today date.Date, locale feeds.Locale) ([]notifications.Section, error) {
+func digestSections(ctx context.Context, accountID int64, groups []models.NotificationGroup, today date.Date, language lang.Tag) ([]notifications.Section, error) {
 	location := models.AccountLocation(ctx)
 	from := today.AddDays(-1).In(location)
 	before, beforeID := today.In(location), int64(0)
@@ -218,7 +219,7 @@ func digestSections(ctx context.Context, accountID int64, groups []models.Notifi
 		for _, todo := range todos {
 			t := feedTodo(todo)
 			if g, ok := notifications.GroupOf(t); ok && slices.Contains(groups, g) {
-				lines[g] = append(lines[g], notifications.Describe(locale, t))
+				lines[g] = append(lines[g], notifications.Describe(language, t))
 			}
 		}
 		if len(todos) < todosShown {
@@ -244,7 +245,7 @@ func digestSections(ctx context.Context, accountID int64, groups []models.Notifi
 			lines[models.NotifyDealNextStepsDueToday] = append(lines[models.NotifyDealNextStepsDueToday], s.Deal+": "+s.Name)
 		}
 	}
-	return notifications.Sections(locale, groups, lines), nil
+	return notifications.Sections(language, groups, lines), nil
 }
 
 type summaryRecipient struct {
@@ -295,7 +296,7 @@ func sendMonthlySummary(ctx context.Context, userID int64, on *date.Date) (bool,
 		return false, err
 	}
 	previous := start.AddDate(0, -1, 0)
-	locale := notificationLocale(p.Language)
+	language := readerLanguage(p.Language)
 	accounts := []mails.AccountMonth{}
 	for _, m := range memberships {
 		accountCtx, err := EnterAccount(ctx, m)
@@ -319,8 +320,8 @@ func sendMonthlySummary(ctx context.Context, userID int64, on *date.Date) (bool,
 			return false, err
 		}
 		accounts = append(accounts, mails.AccountMonth{
-			Name: m.Account.Name, Income: locale.Money(r.Totals.Income, currency), Expenses: locale.Money(r.Totals.Expenses, currency),
-			Result: locale.Money(r.Totals.Result, currency),
+			Name: m.Account.Name, Income: feeds.Money(language, r.Totals.Income, currency), Expenses: feeds.Money(language, r.Totals.Expenses, currency),
+			Result: feeds.Money(language, r.Totals.Result, currency),
 		})
 	}
 	record := func(ctx context.Context, _ time.Time) error {
@@ -329,9 +330,9 @@ func sendMonthlySummary(ctx context.Context, userID int64, on *date.Date) (bool,
 	if len(accounts) == 0 {
 		return false, record(ctx, time.Time{})
 	}
-	period := locale.Text(fmt.Sprintf("%s %d", months[previous.Month()-1], previous.Year()), previous.Format("January 2006"), fmt.Sprintf("%s %d", germanMonths[previous.Month()-1], previous.Year()))
+	period := language.T("calendar.monthYear", "month", language.T(fmt.Sprintf("calendar.monthInText.%d", previous.Month())), "year", previous.Year())
 	return true, deliverOnce(ctx, db.Values{"user_id": u.ID, "period": month}, func() error {
-		return notifyByMail(ctx, u.Email, mails.MonthlySummary{Locale: locale, Period: period, Accounts: accounts})
+		return notifyByMail(ctx, u.Email, mails.MonthlySummary{Locale: language, Period: period, Accounts: accounts})
 	}, record)
 }
 
@@ -340,25 +341,21 @@ func SendInvitationEmail(ctx context.Context, accountID int64, to, token string)
 	if err != nil {
 		return err
 	}
-	locale, err := recipientLocale(ctx, to)
+	language, err := recipientLanguage(ctx, to)
 	if err != nil {
 		return err
 	}
-	return notifyByMail(ctx, to, mails.Invitation{Locale: locale, Account: account.Name, Token: token})
+	return notifyByMail(ctx, to, mails.Invitation{Locale: language, Account: account.Name, Token: token})
 }
 
-func recipientLocale(ctx context.Context, email string) (feeds.Locale, error) {
+func recipientLanguage(ctx context.Context, email string) (lang.Tag, error) {
 	language, err := db.SelectOne[models.Language](ctx, `select p.language from users u
 		join user_preferences p on p.user_id = u.id where u.email = ?`, email)
 	if db.IsNotFound(err) {
-		return feeds.English, nil
+		return lang.English, nil
 	}
-	return notificationLocale(language), err
+	return readerLanguage(language), err
 }
-
-var months = []string{"leden", "únor", "březen", "duben", "květen", "červen", "červenec", "srpen", "září", "říjen", "listopad", "prosinec"}
-
-var germanMonths = []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"}
 
 func notifyByMail(ctx context.Context, to string, m mail.Mailable) error {
 	if config.From(ctx).Mail.Mailer == SmtpMailer && services.From(ctx).Smtp == nil {

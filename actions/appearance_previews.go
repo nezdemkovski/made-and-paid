@@ -23,15 +23,8 @@ func AppearancePreviewHTML(ctx context.Context, accountID int64, f AppearanceFor
 	}
 	rate := documentDefaultsFrom(dc.company, dc.settings).VatRate.Percent()
 	draft := true
-	first, second := "Design", "Consulting"
-	switch dc.settings.Language {
-	case models.LanguageCzech:
-		first, second = "Malování zdí", "Štukování"
-	case models.LanguageSlovak:
-		first, second = "Dizajn", "Poradenstvo"
-	case models.LanguageGerman:
-		second = "Beratung"
-	}
+	tag := dc.settings.Language.Tag()
+	first, second := tag.T("documents.sampleLines.first"), tag.T("documents.sampleLines.second")
 	form := InvoiceForm{Draft: &draft, Currency: dc.local, IssuedOn: models.Today(ctx), Lines: []models.DocumentLine{
 		{Name: first, Quantity: numeric.FromInt(10), UnitName: "h", UnitPrice: numeric.FromInt(550), VatRate: rate},
 		{Name: second, Quantity: numeric.FromInt(2), UnitName: "h", UnitPrice: numeric.FromInt(550), VatRate: rate},

@@ -1,0 +1,38 @@
+{
+  "greeting": "Dobrý den,",
+  "morning": "Dobré ráno,",
+  "invitation": {
+    "subject": "Pozvánka do fakturace {{account}}",
+    "body": "máte pozvánku do účtu {{account}}. Přes odkaz níže si nastavíte heslo."
+  },
+  "ownershipRequest": {
+    "subject": "Potvrďte předání účtu {{account}}",
+    "body": "požádali jste o změnu vlastníka účtu {{account}}. Novým vlastníkem má být {{owner}}. Změnu potvrďte do 24 hodin pomocí odkazu níže.",
+    "ignore": "Pokud jste o změnu nežádali, na odkaz neklikejte."
+  },
+  "ownershipOffer": {
+    "subject": "Převzetí účtu {{account}}",
+    "body": "{{from}} vám chce předat vlastnictví účtu {{account}}. Pokud souhlasíte, potvrďte převzetí do 24 hodin pomocí odkazu níže."
+  },
+  "eetCertificate": {
+    "subject": "Certifikát pro EET se nepodařilo obnovit – {{account}}",
+    "body": "certifikát EET pro účet {{account}} platí do {{date}}. Automatická obnova se zatím nezdařila.",
+    "reason": "Certifikační autorita odpověděla: {{reason}}",
+    "action": "Stáhněte si nový certifikát z Daňové informační schránky a nahrajte ho v nastavení EET. Po vypršení platnosti stávajícího certifikátu se odesílání tržeb pozastaví, dokud nebude k dispozici nový."
+  },
+  "monthlySummary": {
+    "subject": "Měsíční souhrn za {{period}}",
+    "intro": "tady je váš přehled za {{period}}.",
+    "income": "Vystaveno",
+    "expenses": "Náklady",
+    "result": "Výsledek",
+    "reports": "Statistiky: {{url}}",
+    "settings": "Nastavení měsíčního přehledu: {{url}}"
+  },
+  "digest": {
+    "subject": "Souhrn upozornění – {{account}}",
+    "intro": "tady je souhrn upozornění z účtu {{account}} za {{day}}.",
+    "all": "Všechna upozornění: {{url}}",
+    "settings": "Nastavení upozornění: {{url}}"
+  }
+}

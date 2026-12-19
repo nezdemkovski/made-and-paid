@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/home"
+	"app/lang"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -18,9 +19,12 @@ func Show(r *web.Request) *web.Response {
 > Open source invoicing and bookkeeping with local tax tools for Czech businesses.
 > Fakturace a evidence nákladů s daňovými nástroji pro české firmy a OSVČ.
 
-## English / Čeština
-
 `)
+	var names []string
+	for _, l := range lang.Landing() {
+		names = append(names, l.Name)
+	}
+	fmt.Fprintf(&index, "## %s\n\n", strings.Join(names, " / "))
 	for _, page := range home.Pages() {
 		fmt.Fprintf(&index, "- [%s](%s%s): %s\n", page.Content.Title, base, page.Path, page.Content.Description)
 	}

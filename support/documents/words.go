@@ -9,6 +9,7 @@ import (
 	"github.com/invopop/gobl/currency"
 	"go.laravel.com/numeric"
 
+	"app/lang"
 	"app/models"
 	"app/support/money"
 )
@@ -25,27 +26,44 @@ var (
 	enTens = []string{"", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"}
 )
 
+type spelling func(whole, minor int64, code, fraction string) string
+
+var spellings = map[lang.Tag]spelling{
+	models.LanguageCzech.Tag(): czechAmount,
+	lang.English:               englishAmount,
+}
+
 func AmountInWords(amount numeric.Decimal, code string, language models.Language) string {
 	amount = money.WithPrecision(amount, code)
 	whole, minor := wholeAndMinor(amount)
 	fraction := strconv.FormatInt(minor, 10) + "/1" + strings.Repeat("0", amount.Scale())
-	crowns := currency.Code(code) == currency.CZK
-	if language == models.LanguageCzech || language == models.LanguageSlovak {
-		unit := code
-		if crowns {
-			unit = czScale(whole, "koruna česká", "koruny české", "korun českých")
+	for _, tag := range language.Tag().Lineage() {
+		if spell, ok := spellings[tag]; ok {
+			return capitalize(spell(whole, minor, code, fraction))
 		}
-		tail := ""
-		switch {
-		case minor > 0 && crowns:
-			tail = " a " + strconv.FormatInt(minor, 10) + " " + czScale(minor, "haléř", "haléře", "haléřů")
-		case minor > 0:
-			tail = " " + fraction
-		}
-		return capitalize(czWords(whole) + " " + unit + tail)
 	}
+	return ""
+}
+
+func czechAmount(whole, minor int64, code, fraction string) string {
+	crowns := currency.Code(code) == currency.CZK
 	unit := code
 	if crowns {
+		unit = czScale(whole, "koruna česká", "koruny české", "korun českých")
+	}
+	tail := ""
+	switch {
+	case minor > 0 && crowns:
+		tail = " a " + strconv.FormatInt(minor, 10) + " " + czScale(minor, "haléř", "haléře", "haléřů")
+	case minor > 0:
+		tail = " " + fraction
+	}
+	return czWords(whole) + " " + unit + tail
+}
+
+func englishAmount(whole, minor int64, code, fraction string) string {
+	unit := code
+	if currency.Code(code) == currency.CZK {
 		unit = "Czech crowns"
 		if whole == 1 {
 			unit = "Czech crown"
@@ -55,7 +73,7 @@ func AmountInWords(amount numeric.Decimal, code string, language models.Language
 	if minor > 0 {
 		tail = " and " + fraction
 	}
-	return capitalize(enWords(whole) + " " + unit + tail)
+	return enWords(whole) + " " + unit + tail
 }
 
 func wholeAndMinor(amount numeric.Decimal) (int64, int64) {
