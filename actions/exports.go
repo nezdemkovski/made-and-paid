@@ -12,13 +12,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
+	"app/lang"
 	"app/models"
 	"app/support/apierr"
 	"app/support/spreadsheet"
@@ -411,15 +411,14 @@ func lockExportedDocuments(ctx context.Context, e models.Export, out exportFile)
 }
 
 func exportFileName(ctx context.Context, f ExportForm, today date.Date) string {
-	text := noticeLocale(ctx).Text
+	language := noticeLanguage(ctx)
 	if f.InvoiceBundle {
-		return text("faktury.pdf", "invoices.pdf", "rechnungen.pdf")
+		return language.T("exports.invoices.bundle")
 	}
 	prefix := map[models.ExportKind]string{
-		models.ExportInvoices: text("faktury", "invoices", "rechnungen"), models.ExportExpenses: text("naklady", "expenses", "ausgaben"),
-		models.ExportRecurring: text("pravidelne-faktury", "recurring-invoices", "wiederkehrende-rechnungen"),
+		models.ExportInvoices: "exports.invoices.file", models.ExportExpenses: "exports.expenses.file", models.ExportRecurring: "exports.recurring.file",
 	}[f.Kind]
-	return prefix + "-" + today.String() + "." + string(f.Format)
+	return language.T(prefix) + "-" + today.String() + "." + string(f.Format)
 }
 
 func SafeFileName(s string) string {
@@ -480,13 +479,13 @@ func invoicesExport(ctx context.Context, accountID int64, f ExportForm, today da
 		if terr != nil {
 			return exportFile{}, terr
 		}
-		out.data, err = tableFile(ctx, f.Format, noticeLocale(ctx).Text("Faktury", "Invoices", "Rechnungen"), table)
+		out.data, err = tableFile(ctx, f.Format, noticeLanguage(ctx).T("exports.invoices.sheet"), table)
 	}
 	return out, err
 }
 
 func csvFormat(ctx context.Context) spreadsheet.CSVFormat {
-	if locale := noticeLocale(ctx); locale.IsCzech() || locale.IsGerman() {
+	if noticeLanguage(ctx).Format().Decimal == "," {
 		return spreadsheet.DecimalComma
 	}
 	return spreadsheet.DecimalPoint
@@ -506,11 +505,36 @@ func dateCell(d *date.Date) spreadsheet.Cell {
 	return spreadsheet.Text(d.String())
 }
 
-func referenceLabel(ctx context.Context) string {
+func paymentReferenceColumn(ctx context.Context) string {
 	if CurrentCapabilities(ctx).AutomaticPaymentReference {
-		return "VS"
+		return "paymentReferenceAutomatic"
 	}
-	return "Reference platby"
+	return "paymentReference"
+}
+
+func columnHeader(language lang.Tag, country string, keys ...string) []spreadsheet.Cell {
+	cells := make([]spreadsheet.Cell, len(keys))
+	for i, key := range keys {
+		key = "exports.columns." + key
+		if variant := key + "_" + country; country != "" && language.Has(variant) {
+			key = variant
+		}
+		cells[i] = spreadsheet.Text(language.T(key))
+	}
+	return cells
+}
+
+func sharedCountry[T any](rows []T, country func(T) string) string {
+	if len(rows) == 0 {
+		return ""
+	}
+	shared := country(rows[0])
+	for _, r := range rows[1:] {
+		if country(r) != shared {
+			return ""
+		}
+	}
+	return shared
 }
 
 func invoiceTable(ctx context.Context, rows []models.Invoice) ([][]spreadsheet.Cell, error) {
@@ -523,32 +547,11 @@ func invoiceTable(ctx context.Context, rows []models.Invoice) ([][]spreadsheet.C
 		return nil, err
 	}
 	today := models.Today(ctx)
-	var header []spreadsheet.Cell
-	if noticeLocale(ctx).IsCzech() {
-		registration, vat := "IČO", "DIČ"
-		if slices.ContainsFunc(rows, func(r models.Invoice) bool {
-			return ValueOr(r.Client.V.Country, "") != l10n.CZ.String()
-		}) {
-			registration, vat = "Registrační číslo", "ID pro DPH"
-		}
-		header = spreadsheet.Texts(
-			"Číslo", "Typ", "Odběratel", registration, vat, "Místní daňové číslo", "Vystaveno", "DUZP", "Splatnost", "Zaplaceno", referenceLabel(ctx), "Měna", "Kurz",
-			"Základ", "DPH", "Celkem", "Zbývá", "Stav", "Štítky",
-		)
-	} else if noticeLocale(ctx).IsGerman() {
-		header = spreadsheet.Texts(
-			"Nummer", "Belegart", "Kunde", "Registernummer", "USt-IdNr.", "Steuernummer", "Rechnungsdatum", "Leistungsdatum", "Fälligkeitsdatum",
-			"Bezahlt am", "Verwendungszweck", "Währung", "Wechselkurs", "Netto", "Steuer", "Gesamt", "Offen",
-			"Status", "Schlagwörter",
-		)
-	} else {
-		header = spreadsheet.Texts(
-			"Number", "Type", "Customer", "Registration number", "VAT ID", "Local tax ID", "Issue date", "Tax date", "Due date",
-			"Paid on", "Payment reference", "Currency", "Exchange rate", "Subtotal", "Tax", "Total", "Remaining",
-			"Status", "Tags",
-		)
-	}
-	out := [][]spreadsheet.Cell{header}
+	country := sharedCountry(rows, func(r models.Invoice) string { return ValueOr(r.Client.V.Country, "") })
+	out := [][]spreadsheet.Cell{columnHeader(noticeLanguage(ctx), country,
+		"number", "type", "customer", "registrationNo", "vatNo", "localTaxId", "issuedOn", "taxDate", "dueOn", "paidOn",
+		paymentReferenceColumn(ctx), "currency", "exchangeRate", "subtotal", "tax", "total", "remaining", "status", "tags",
+	)}
 	for _, r := range rows {
 		names := tagNames(tags[r.ID])
 		client := r.Client.V
@@ -711,7 +714,7 @@ func expensesExport(ctx context.Context, accountID int64, f ExportForm, today da
 	case models.ExportXml:
 		out.data, err = expensesXML(rows)
 	default:
-		out.data, err = tableFile(ctx, f.Format, noticeLocale(ctx).Text("Náklady", "Expenses", "Ausgaben"), expenseTable(ctx, rows))
+		out.data, err = tableFile(ctx, f.Format, noticeLanguage(ctx).T("exports.expenses.sheet"), expenseTable(ctx, rows))
 	}
 	if f.LockExported {
 		out.versions = make(map[int64]time.Time, len(rows))
@@ -730,30 +733,16 @@ func supplierName(e models.Expense) (string, *string) {
 }
 
 func expenseTable(ctx context.Context, rows []models.Expense) [][]spreadsheet.Cell {
-	var header []spreadsheet.Cell
-	if noticeLocale(ctx).IsCzech() {
-		registration := "IČO"
-		if slices.ContainsFunc(rows, func(r models.Expense) bool {
-			return r.Supplier == nil || ValueOr(r.Supplier.V.Country, "") != l10n.CZ.String()
-		}) {
-			registration = "Registrační číslo"
+	country := sharedCountry(rows, func(r models.Expense) string {
+		if r.Supplier == nil {
+			return ""
 		}
-		header = spreadsheet.Texts(
-			"Číslo", "Původní číslo", "Dodavatel", registration, "Popis", "Vystaveno", "DUZP", "Splatnost", "Zaplaceno", referenceLabel(ctx), "Měna",
-			"Základ", "DPH", "Celkem",
-		)
-	} else if noticeLocale(ctx).IsGerman() {
-		header = spreadsheet.Texts(
-			"Nummer", "Originalnummer", "Lieferant", "Registernummer", "Beschreibung", "Rechnungsdatum", "Leistungsdatum",
-			"Fälligkeitsdatum", "Bezahlt am", "Verwendungszweck", "Währung", "Netto", "Steuer", "Gesamt",
-		)
-	} else {
-		header = spreadsheet.Texts(
-			"Number", "Original number", "Supplier", "Registration number", "Description", "Issue date", "Tax date",
-			"Due date", "Paid on", "Payment reference", "Currency", "Subtotal", "Tax", "Total",
-		)
-	}
-	out := [][]spreadsheet.Cell{header}
+		return ValueOr(r.Supplier.V.Country, "")
+	})
+	out := [][]spreadsheet.Cell{columnHeader(noticeLanguage(ctx), country,
+		"number", "originalNumber", "supplier", "registrationNo", "description", "issuedOn", "taxDate", "dueOn", "paidOn",
+		paymentReferenceColumn(ctx), "currency", "subtotal", "tax", "total",
+	)}
 	for _, r := range rows {
 		name, registrationNo := supplierName(r)
 		out = append(out, []spreadsheet.Cell{
@@ -788,17 +777,8 @@ func recurringExport(ctx context.Context, accountID int64, format models.ExportF
 	if err != nil {
 		return exportFile{}, err
 	}
-	var header []spreadsheet.Cell
-	if noticeLocale(ctx).IsCzech() {
-		header = spreadsheet.Texts(
-			"Název", "Aktivní", "Začátek", "Interval", "Příští vystavení", "Konec", "Posílat emailem", "Měna", "Celkem",
-		)
-	} else if noticeLocale(ctx).IsGerman() {
-		header = spreadsheet.Texts("Name", "Aktiv", "Beginn", "Intervall", "Nächste Ausstellung", "Ende", "Per E-Mail senden", "Währung", "Gesamt")
-	} else {
-		header = spreadsheet.Texts("Name", "Active", "Start", "Interval", "Next issue date", "End", "Send by email", "Currency", "Total")
-	}
-	table := [][]spreadsheet.Cell{header}
+	language := noticeLanguage(ctx)
+	table := [][]spreadsheet.Cell{columnHeader(language, "", "name", "active", "start", "interval", "nextIssue", "end", "sendEmail", "currency", "total")}
 	for _, g := range rows {
 		unit := recurrenceUnitLabel(ctx, g.PeriodUnit, g.PeriodCount)
 		table = append(table, []spreadsheet.Cell{
@@ -807,15 +787,15 @@ func recurringExport(ctx context.Context, accountID int64, format models.ExportF
 			spreadsheet.Text(yesNo(ctx, g.SendEmail)), spreadsheet.Text(g.Currency), spreadsheet.Number(g.Total.String()),
 		})
 	}
-	data, err := tableFile(ctx, format, noticeLocale(ctx).Text("Pravidelné faktury", "Recurring invoices", "Wiederkehrende Rechnungen"), table)
+	data, err := tableFile(ctx, format, language.T("exports.recurring.sheet"), table)
 	return exportFile{data: data, count: len(rows)}, err
 }
 
 func yesNo(ctx context.Context, v bool) string {
 	if v {
-		return noticeLocale(ctx).Text("ano", "yes", "ja")
+		return noticeLanguage(ctx).T("exports.yes")
 	}
-	return noticeLocale(ctx).Text("ne", "no", "nein")
+	return noticeLanguage(ctx).T("exports.no")
 }
 
 func ExportsOf(ctx context.Context, accountID int64, bundles bool) ([]models.ExportView, error) {

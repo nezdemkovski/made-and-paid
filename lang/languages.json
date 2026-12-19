@@ -11,10 +11,23 @@
     "landing": "/",
     "format": {
       "date": "02/01/2006",
+      "dateDisplay": {
+        "day": "numeric",
+        "month": "short",
+        "year": "numeric"
+      },
       "group": ",",
       "decimal": ".",
       "symbolFirst": true,
-      "symbols": { "EUR": "€", "USD": "US$", "GBP": "£", "AUD": "A$", "CAD": "CA$", "JPY": "JP¥", "CNY": "CN¥" }
+      "symbols": {
+        "EUR": "€",
+        "USD": "US$",
+        "GBP": "£",
+        "AUD": "A$",
+        "CAD": "CA$",
+        "JPY": "JP¥",
+        "CNY": "CN¥"
+      }
     }
   },
   {
@@ -29,9 +42,23 @@
     "landing": "/cs",
     "format": {
       "date": "02. 01. 2006",
-      "group": " ",
+      "dateDisplay": {
+        "day": "2-digit",
+        "month": "2-digit",
+        "year": "numeric"
+      },
+      "group": " ",
       "decimal": ",",
-      "symbols": { "CZK": "Kč", "EUR": "€", "USD": "US$", "GBP": "£", "AUD": "AU$", "CAD": "CA$", "JPY": "JP¥", "CNY": "CN¥" }
+      "symbols": {
+        "CZK": "Kč",
+        "EUR": "€",
+        "USD": "US$",
+        "GBP": "£",
+        "AUD": "AU$",
+        "CAD": "CA$",
+        "JPY": "JP¥",
+        "CNY": "CN¥"
+      }
     }
   },
   {
@@ -43,9 +70,16 @@
     "documents": true,
     "format": {
       "date": "02. 01. 2006",
-      "group": " ",
+      "dateDisplay": {
+        "day": "2-digit",
+        "month": "2-digit",
+        "year": "numeric"
+      },
+      "group": " ",
       "decimal": ",",
-      "symbols": { "EUR": "€" }
+      "symbols": {
+        "EUR": "€"
+      }
     }
   },
   {
@@ -59,10 +93,24 @@
     "landing": "/de",
     "format": {
       "date": "02.01.2006",
+      "dateDisplay": {
+        "day": "2-digit",
+        "month": "2-digit",
+        "year": "numeric"
+      },
       "group": ".",
       "decimal": ",",
-      "symbols": { "EUR": "€", "USD": "$", "GBP": "£", "AUD": "AU$", "CAD": "CA$", "JPY": "¥", "CNY": "CN¥" }
-    }
+      "symbols": {
+        "EUR": "€",
+        "USD": "$",
+        "GBP": "£",
+        "AUD": "AU$",
+        "CAD": "CA$",
+        "JPY": "¥",
+        "CNY": "CN¥"
+      }
+    },
+    "capitalizedNouns": true
   },
   {
     "tag": "de-DE",

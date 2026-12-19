@@ -42,9 +42,13 @@ Link to existing instructions instead of repeating them.
 - Define closed sets once as typed constants in Go or `as const` objects with derived types in
   TypeScript. Reuse members in comparisons, defaults, lookups and SQL parameters. Leave
   translation keys, URLs, CSS classes and form field names as strings.
-- Write original Czech and English copy together for small business owners. Use English as
-  the fallback. Preserve explicit translations. Check all supported languages of changed
-  documents and emails. Distinguish saved, scheduled, sent and delivered.
+- Write original copy for small business owners in every supported language together. Use
+  English as the fallback. Preserve explicit translations. Check all supported languages of
+  changed documents and emails. Distinguish saved, scheduled, sent and delivered.
+- Add a language as data only: an entry in [lang/languages.json](lang/languages.json) and its
+  catalogs in `lang/<tag>` and `resources/js/i18n/locales/<tag>`. Never branch on a language in
+  code. A regional variant holds only the words that differ from its parent. Choose legal terms
+  by the issuer's country, not by the reader's language.
 - Add control variants to shared components. Use semantic colour pairs, type and spacing tokens.
   Keep print colours, user branding and fixed artwork separate from the UI palette.
 - Define new colour roles in OKLCH for both themes. Measure contrast after blending against

@@ -109,16 +109,16 @@ func RequestTransfer(ctx context.Context, accountID int64, from models.User, ema
 	if req.NewURL, err = urls.Route(ctx, "public-ownership-transfers.show", "token", newToken); err != nil {
 		return TransferRequest{}, err
 	}
-	ownerLocale, err := recipientLocale(ctx, from.Email)
+	ownerLanguage, err := recipientLanguage(ctx, from.Email)
 	if err != nil {
 		return req, err
 	}
-	newLocale, err := recipientLocale(ctx, email)
+	newLanguage, err := recipientLanguage(ctx, email)
 	if err != nil {
 		return req, err
 	}
-	ownerErr := notifyByMail(ctx, from.Email, mails.OwnershipRequest{Locale: ownerLocale.Tag(), Account: account.Name, NewOwner: email, URL: req.OwnerURL})
-	newErr := notifyByMail(ctx, email, mails.OwnershipOffer{Locale: newLocale.Tag(), From: from.Name, Account: account.Name, URL: req.NewURL})
+	ownerErr := notifyByMail(ctx, from.Email, mails.OwnershipRequest{Locale: ownerLanguage, Account: account.Name, NewOwner: email, URL: req.OwnerURL})
+	newErr := notifyByMail(ctx, email, mails.OwnershipOffer{Locale: newLanguage, From: from.Name, Account: account.Name, URL: req.NewURL})
 	req.Emailed = ownerErr == nil && newErr == nil
 	return req, errors.Join(ownerErr, newErr)
 }

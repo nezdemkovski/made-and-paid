@@ -1,0 +1,95 @@
+{
+  "invoices": {
+    "file": "invoices",
+    "bundle": "invoices.pdf",
+    "sheet": "Invoices"
+  },
+  "expenses": {
+    "file": "expenses",
+    "sheet": "Expenses",
+    "folder": "expense"
+  },
+  "recurring": {
+    "file": "recurring-invoices",
+    "sheet": "Recurring invoices"
+  },
+  "columns": {
+    "number": "Number",
+    "type": "Type",
+    "customer": "Customer",
+    "registrationNo": "Registration number",
+    "vatNo": "VAT ID",
+    "localTaxId": "Local tax ID",
+    "issuedOn": "Issue date",
+    "taxDate": "Tax date",
+    "dueOn": "Due date",
+    "paidOn": "Paid on",
+    "paymentReference": "Payment reference",
+    "paymentReferenceAutomatic": "Payment reference",
+    "currency": "Currency",
+    "exchangeRate": "Exchange rate",
+    "subtotal": "Subtotal",
+    "tax": "Tax",
+    "total": "Total",
+    "remaining": "Remaining",
+    "status": "Status",
+    "tags": "Tags",
+    "originalNumber": "Original number",
+    "supplier": "Supplier",
+    "description": "Description",
+    "name": "Name",
+    "active": "Active",
+    "start": "Start",
+    "interval": "Interval",
+    "nextIssue": "Next issue date",
+    "end": "End",
+    "sendEmail": "Send by email",
+    "createAs": "Create as",
+    "unit": "Unit",
+    "nextCreation": "Next date",
+    "excludingTax": "Subtotal",
+    "paymentDate": "Payment date",
+    "amount": "Amount",
+    "source": "Source",
+    "counterparty": "Counterparty",
+    "counterpartyAccount": "Counterparty account",
+    "note": "Note"
+  },
+  "yes": "yes",
+  "no": "no",
+  "recurrence": {
+    "day_one": "day",
+    "day_other": "days",
+    "month_one": "month",
+    "month_other": "months"
+  },
+  "statistics": {
+    "file": "statistics",
+    "sheet": "Statistics {{year}}",
+    "period": "Period",
+    "income": "Revenue",
+    "expenses": "Costs",
+    "result": "Result",
+    "yoy": "Year on year (%)"
+  },
+  "expenseGenerators": {
+    "expense": "Expense",
+    "draft": "Draft",
+    "sheet": "Recurring expenses",
+    "file": "recurring-expenses.xlsx"
+  },
+  "bank": {
+    "transaction": "Transaction",
+    "start": "start",
+    "today": "today"
+  },
+  "inventory": {
+    "file": "inventory.csv",
+    "stocktakeSheet": "Stocktake {{date}}",
+    "stocktakeFile": "stocktake-{{date}}.xlsx",
+    "stocktakeNote": "Stocktake (import)"
+  },
+  "contacts": {
+    "file": "contacts"
+  }
+}

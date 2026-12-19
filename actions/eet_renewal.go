@@ -16,6 +16,7 @@ import (
 	"app/services"
 	"app/support/caeet"
 	"app/support/eet"
+	"app/support/feeds"
 )
 
 const (
@@ -219,10 +220,10 @@ func mailEetCertificateWarning(ctx context.Context, s models.EetSettings) error 
 	if err != nil {
 		return err
 	}
-	locale := notificationLocale(ValueOr(owner.Language, models.LanguageEnglish))
+	language := readerLanguage(ValueOr(owner.Language, models.LanguageEnglish))
 	return notifyByMail(ctx, owner.Email, mails.EetCertificateWarning{
-		Locale: locale.Tag(), Account: owner.Account,
-		ExpiresOn: locale.Date(date.Of(s.CertificateExpiresAt.In(models.AccountLocation(ctx)))),
+		Locale: language, Account: owner.Account,
+		ExpiresOn: feeds.Date(language, date.Of(s.CertificateExpiresAt.In(models.AccountLocation(ctx)))),
 		Reason:    ValueOr(s.RenewalError, ""),
 	})
 }

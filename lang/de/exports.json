@@ -1,0 +1,95 @@
+{
+  "invoices": {
+    "file": "rechnungen",
+    "bundle": "rechnungen.pdf",
+    "sheet": "Rechnungen"
+  },
+  "expenses": {
+    "file": "ausgaben",
+    "sheet": "Ausgaben",
+    "folder": "ausgabe"
+  },
+  "recurring": {
+    "file": "wiederkehrende-rechnungen",
+    "sheet": "Wiederkehrende Rechnungen"
+  },
+  "columns": {
+    "number": "Nummer",
+    "type": "Belegart",
+    "customer": "Kunde",
+    "registrationNo": "Registernummer",
+    "vatNo": "USt-IdNr.",
+    "localTaxId": "Steuernummer",
+    "issuedOn": "Rechnungsdatum",
+    "taxDate": "Leistungsdatum",
+    "dueOn": "Fälligkeitsdatum",
+    "paidOn": "Bezahlt am",
+    "paymentReference": "Verwendungszweck",
+    "paymentReferenceAutomatic": "Verwendungszweck",
+    "currency": "Währung",
+    "exchangeRate": "Wechselkurs",
+    "subtotal": "Netto",
+    "tax": "Steuer",
+    "total": "Gesamt",
+    "remaining": "Offen",
+    "status": "Status",
+    "tags": "Schlagwörter",
+    "originalNumber": "Originalnummer",
+    "supplier": "Lieferant",
+    "description": "Beschreibung",
+    "name": "Name",
+    "active": "Aktiv",
+    "start": "Beginn",
+    "interval": "Intervall",
+    "nextIssue": "Nächste Ausstellung",
+    "end": "Ende",
+    "sendEmail": "Per E-Mail senden",
+    "createAs": "Erstellen als",
+    "unit": "Einheit",
+    "nextCreation": "Nächste Erstellung",
+    "excludingTax": "Netto",
+    "paymentDate": "Zahlungsdatum",
+    "amount": "Betrag",
+    "source": "Beleg",
+    "counterparty": "Gegenpartei",
+    "counterpartyAccount": "Konto der Gegenpartei",
+    "note": "Notiz"
+  },
+  "yes": "ja",
+  "no": "nein",
+  "recurrence": {
+    "day_one": "Tag",
+    "day_other": "Tage",
+    "month_one": "Monat",
+    "month_other": "Monate"
+  },
+  "statistics": {
+    "file": "auswertung",
+    "sheet": "Auswertung {{year}}",
+    "period": "Zeitraum",
+    "income": "Erlöse",
+    "expenses": "Kosten",
+    "result": "Ergebnis",
+    "yoy": "Vorjahresvergleich (%)"
+  },
+  "expenseGenerators": {
+    "expense": "Ausgabe",
+    "draft": "Entwurf",
+    "sheet": "Wiederkehrende Ausgaben",
+    "file": "wiederkehrende-ausgaben.xlsx"
+  },
+  "bank": {
+    "transaction": "Kontobewegung",
+    "start": "beginn",
+    "today": "heute"
+  },
+  "inventory": {
+    "file": "lager.csv",
+    "stocktakeSheet": "Inventur {{date}}",
+    "stocktakeFile": "inventur-{{date}}.xlsx",
+    "stocktakeNote": "Inventur (Import)"
+  },
+  "contacts": {
+    "file": "kontakte"
+  }
+}

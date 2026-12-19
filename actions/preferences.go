@@ -2,6 +2,7 @@ package actions
 
 import (
 	"app/lang"
+	"slices"
 
 	"context"
 
@@ -12,7 +13,6 @@ import (
 
 	"app/identity"
 	"app/models"
-	"app/support/feeds"
 )
 
 const (
@@ -109,25 +109,10 @@ func noticeLanguage(ctx context.Context) lang.Tag {
 }
 
 func readerLanguage(language models.Language) lang.Tag {
-	if _, ok := lang.Lookup(language.Tag()); ok {
+	if slices.Contains(lang.Communication(), language.Tag()) {
 		return language.Tag()
 	}
 	return lang.English
-}
-
-func noticeLocale(ctx context.Context) feeds.Locale {
-	language, _ := ctx.Value(noticeLanguageKey{}).(models.Language)
-	return notificationLocale(language)
-}
-
-func notificationLocale(language models.Language) feeds.Locale {
-	switch language {
-	case models.LanguageCzech:
-		return feeds.Czech
-	case models.LanguageGerman:
-		return feeds.German
-	}
-	return feeds.English
 }
 
 func withPersonalLanguage(ctx context.Context) (context.Context, error) {

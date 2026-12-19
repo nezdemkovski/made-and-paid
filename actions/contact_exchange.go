@@ -263,7 +263,7 @@ func ContactExportOf(ctx context.Context, accountID int64, format ContactExportF
 		return ContactExport{}, err
 	}
 	data, err := write(ctx, accountID)
-	return ContactExport{FileName: noticeLocale(ctx).Text("kontakty.", "contacts.", "kontakte.") + string(format), ContentType: contentType, Data: data}, err
+	return ContactExport{FileName: noticeLanguage(ctx).T("exports.contacts.file") + "." + string(format), ContentType: contentType, Data: data}, err
 }
 
 func ContactsCSV(ctx context.Context, accountID int64) ([]byte, error) {

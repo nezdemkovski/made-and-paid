@@ -92,26 +92,26 @@ func EventsFeed(ctx context.Context, token string) (string, error) {
 		return "", err
 	}
 	local := CountryCurrency(currentCountry(ctx))
-	locale := notificationLocale(ValueOr(m.Language, models.LanguageEnglish))
+	language := readerLanguage(ValueOr(m.Language, models.LanguageEnglish))
 	items := make([]feeds.Item, 0, len(events))
 	for _, e := range events {
 		link, err := feedLink(ctx, e.InvoiceID, e.ExpenseID, e.ContactID, "events.index")
 		if err != nil {
 			return "", err
 		}
-		description := locale.EventText(e.Name, e.Detail, cmp.Or(ValueOr(e.DocumentCurrency, ""), local))
+		description := feeds.EventText(language, e.Name, e.Detail, cmp.Or(ValueOr(e.DocumentCurrency, ""), local))
 		if e.ContactName != nil {
 			description += " – " + *e.ContactName
 		}
 		if e.DocumentTotal != nil {
-			description += locale.Text(" – na ", " – ", " – ") + locale.Money(*e.DocumentTotal, ValueOr(e.DocumentCurrency, ""))
+			description += language.T("feeds.events.total", "amount", feeds.Money(language, *e.DocumentTotal, ValueOr(e.DocumentCurrency, "")))
 		}
 		items = append(items, feeds.Item{
 			Title: cmp.Or(ValueOr(e.InvoiceNumber, ""), ValueOr(e.ExpenseNumber, ""), "Made & Paid"), Description: description,
 			Link: link, GUID: home + "#" + strconv.FormatInt(e.ID, 10), At: e.CreatedAt,
 		})
 	}
-	return locale.RSS(home, locale.Text("Poslední události", "Recent events", "Letzte Ereignisse"), items)
+	return feeds.RSS(language, home, language.T("feeds.events.title"), items)
 }
 
 func TodosFeed(ctx context.Context, token string) (string, error) {
@@ -131,7 +131,7 @@ func TodosFeed(ctx context.Context, token string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	locale := notificationLocale(ValueOr(m.Language, models.LanguageEnglish))
+	language := readerLanguage(ValueOr(m.Language, models.LanguageEnglish))
 	items := make([]feeds.Item, 0, feedSize)
 	for _, t := range todos[:min(len(todos), feedSize)] {
 		link, err := feedLink(ctx, t.InvoiceID, t.ExpenseID, nil, "todos.index")
@@ -142,11 +142,11 @@ func TodosFeed(ctx context.Context, token string) (string, error) {
 			return "", err
 		}
 		items = append(items, feeds.Item{
-			Title: cmp.Or(ValueOr(t.InvoiceNumber, ""), ValueOr(t.ExpenseNumber, ""), "Made & Paid"), Description: locale.TodoText(feedTodo(t)),
+			Title: cmp.Or(ValueOr(t.InvoiceNumber, ""), ValueOr(t.ExpenseNumber, ""), "Made & Paid"), Description: feeds.TodoText(language, feedTodo(t)),
 			Link: link, GUID: home + "#" + strconv.FormatInt(t.ID, 10), At: t.CreatedAt,
 		})
 	}
-	return locale.RSS(home, locale.Text("Poslední důležité události", "Recent tasks", "Aktuelle Aufgaben"), items)
+	return feeds.RSS(language, home, language.T("feeds.todos.title"), items)
 }
 
 func feedLink(ctx context.Context, invoiceID, expenseID, contactID *int64, fallback string) (string, error) {

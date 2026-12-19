@@ -22,6 +22,11 @@ func TestTheYearsStatisticsDownloadAsASpreadsheet(t *testing.T) {
 		AssertHeader("Content-Disposition", `attachment; filename="statistics-2026-quarters-paid.xlsx"`).Body)
 	assertContains(t, english["xl/worksheets/sheet1.xml"], "Revenue", "Q4 2026", "Total")
 
+	austrian := zipped(t, client.Get("/reports/sheet?year=2026&period=quarters&lang=de-AT").AssertOK().
+		AssertHeader("Content-Disposition", `attachment; filename="auswertung-2026-quarters.xlsx"`).Body)
+	assertContains(t, austrian["xl/workbook.xml"], `<sheet name="Auswertung 2026"`)
+	assertContains(t, austrian["xl/worksheets/sheet1.xml"], "Vorjahresvergleich (%)", "4. Quartal 2026", "Gesamt")
+
 	other := stranger(client)
 	if body := zipped(t, other.Get("/reports/sheet?year=2026").AssertOK().Body)["xl/worksheets/sheet1.xml"]; strings.Contains(body, "1500.00") {
 		t.Fatal("another account's invoice is in the statistics")
