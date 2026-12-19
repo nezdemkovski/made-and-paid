@@ -18,7 +18,7 @@ import {
   vatPayerBooks,
 } from "../fixtures/document-cases";
 import type { Books, Doc, LineBody } from "../fixtures/document-cases";
-import { createInvoice, payInvoice } from "../fixtures/invoices";
+import { createInvoice, invoiceOf, lockInvoice, payInvoice } from "../fixtures/invoices";
 
 const invoicesOf = async (request: APIRequestContext, contactId: number) =>
   (await app(request).props(`/invoices?contact_id=${contactId}`)).invoices.data as unknown[];
@@ -305,12 +305,46 @@ test("an e-invoice download says what is missing and where to fill it in", async
     await refusal.getByRole("button", { name: "Close" }).click();
     await expect(refusal).toHaveCount(0);
 
+    const dueDateFault = async (on: typeof page) =>
+      on.route(`**/invoices/${invoice.id}/exports/peppol-ubl`, (route) =>
+        route.fulfill({
+          status: 422,
+          json: { code: "DOCUMENT_INVALID", faults: ["DOCUMENT_DUE_DATE_REQUIRED"] },
+        }),
+      );
+    await lockInvoice(company.request, invoice.id);
+    await dueDateFault(page);
+    await page.reload();
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Download Peppol UBL" }).click();
+    const onInvoice = refusal.locator("section").filter({ hasText: "On the invoice" });
+    await expect(onInvoice).toContainText("Due date");
+    await expect(onInvoice).toContainText("The invoice is locked. Unlock it to make changes.");
+    await expect(onInvoice.getByRole("link")).toHaveCount(0);
+    await onInvoice.getByRole("button", { name: "Unlock invoice" }).click();
+    await expect(onInvoice.getByRole("link", { name: "Edit invoice" })).toHaveAttribute(
+      "href",
+      new RegExp(`/invoices/${invoice.id}/edit$`),
+    );
+    await expect(onInvoice).not.toContainText("The invoice is locked.");
+    expect((await invoiceOf(company.request, invoice.id)).locked_at).toBeNull();
+
     await readerPage.goto(`/invoices/${invoice.id}`);
     await readerPage.getByRole("button", { name: "More", exact: true }).click();
     await readerPage.getByRole("menuitem", { name: "Download Peppol UBL" }).click();
     const asked = readerPage.getByRole("dialog", { name: "Peppol UBL needs a few more details" });
     await expect(asked).toContainText("Ask someone who can edit this to fill it in.");
     await expect(asked.getByRole("link")).toHaveCount(0);
+    await asked.getByRole("button", { name: "Close" }).click();
+
+    await dueDateFault(readerPage);
+    await readerPage.getByRole("button", { name: "More", exact: true }).click();
+    await readerPage.getByRole("menuitem", { name: "Download Peppol UBL" }).click();
+    await expect(asked.locator("section").filter({ hasText: "On the invoice" })).toContainText(
+      "Ask someone who can edit this to fill it in.",
+    );
+    await expect(asked.getByRole("link")).toHaveCount(0);
+    await expect(asked.getByRole("button", { name: "Unlock invoice" })).toHaveCount(0);
   } finally {
     await readerPage.context().close();
     await page.context().close();

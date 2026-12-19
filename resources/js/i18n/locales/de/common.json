@@ -800,7 +800,8 @@
       "formatSequence": "Das Nummernformat muss genau eine laufende Nummer #d…# enthalten",
       "resetInvalid": "Dieser Link ist ungültig oder abgelaufen. Prüfen Sie Ihre E-Mail-Adresse oder fordern Sie einen neuen Link an.",
       "identityType": "Wählen Sie eine Kennung, die in diesem Land verwendet wird.",
-      "identityOnce": "Geben Sie jede Kennung nur einmal ein."
+      "identityOnce": "Geben Sie jede Kennung nur einmal ein.",
+      "identityLength": "Die Kennung darf höchstens 255 Zeichen lang sein."
     },
     "attributes": {
       "name": "Name",

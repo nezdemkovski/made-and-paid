@@ -799,7 +799,8 @@
       "formatSequence": "The number format must contain exactly one sequence number #d…#",
       "resetInvalid": "This link is invalid or expired. Check your email address or request a new link.",
       "identityType": "Choose an identifier used in this country.",
-      "identityOnce": "Enter each identifier only once."
+      "identityOnce": "Enter each identifier only once.",
+      "identityLength": "The identifier may not be longer than 255 characters."
     },
     "attributes": {
       "name": "name",

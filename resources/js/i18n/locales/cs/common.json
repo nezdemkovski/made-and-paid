@@ -810,7 +810,8 @@
       "formatSequence": "Formát čísla musí obsahovat právě jedno pořadové číslo #d…#",
       "resetInvalid": "Odkaz neplatí nebo vypršel. Zkontrolujte email nebo si vyžádejte nový odkaz.",
       "identityType": "Vyberte identifikátor, který se v této zemi používá.",
-      "identityOnce": "Každý identifikátor zadejte jen jednou."
+      "identityOnce": "Každý identifikátor zadejte jen jednou.",
+      "identityLength": "Identifikátor může mít nejvýše 255 znaků."
     },
     "attributes": {
       "name": "název",

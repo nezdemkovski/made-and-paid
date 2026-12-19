@@ -84,7 +84,7 @@
     "createdBy": "Zadal",
     "printouts": "Tiskové výstupy",
     "voucher": "Výdajový doklad",
-    "isdocHint": "Soubor ISDOC obsahuje údaje o nákladu. Účetní je může načíst do účetního programu bez přepisování.",
+    "isdocHint": "Soubor {{format}} obsahuje údaje o nákladu. Účetní je může načíst do účetního programu bez přepisování.",
     "item": "Položka"
   },
   "fields": {

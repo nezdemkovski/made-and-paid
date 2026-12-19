@@ -72,6 +72,12 @@ func TestAnEInvoiceTakesTheAddressAddedToTheContactAfterIssue(t *testing.T) {
 		}
 	}
 	client.Get("/invoices/" + itoa(inv.ID) + "/html").AssertOK().AssertDontSee("Nová 7")
+
+	moved := addContact(t, client, map[string]any{"name": "Přestěhovaný"})
+	movedPath := "/invoices/" + itoa(issue(t, client, invoiceForm(moved.ID, nil)).ID) + "/exports/peppol-ubl"
+	submit(t, client, http.MethodPut, "/contacts/"+itoa(moved.ID), map[string]any{"name": "Přestěhovaný", "country": "SK", "street": "Hlavná 1", "city": "Košice", "zip": "040 01"}).
+		AssertRedirect("/contacts/" + itoa(moved.ID))
+	client.GetJSON(movedPath).AssertUnprocessable().AssertJSONPath("faults", []any{"CONTACT_ADDRESS_REQUIRED"})
 }
 
 func TestAZeroRatedExportIsClassifiedInPeppol(t *testing.T) {

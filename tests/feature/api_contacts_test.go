@@ -154,9 +154,16 @@ func TestMovingAContactToAnotherCountryKeepsItsRegistrationNumber(t *testing.T) 
 
 	api.PatchJSON(path, map[string]any{"country": "SK"}).AssertOK().AssertJSONPath("country", "SK").
 		AssertJSONPath("identities", []any{map[string]any{"type": "sk-ico", "code": "24680133"}})
-	api.PatchJSON(path, map[string]any{"identities": []map[string]any{{"type": "sk-ico", "code": "24680133"}, {"type": "sk-dic", "code": "2020123456"}}}).AssertOK()
-	api.PatchJSON(path, map[string]any{"country": "CZ"}).AssertOK().
-		AssertJSONPath("identities", []any{map[string]any{"type": "cz-ico", "code": "24680133"}})
+	slovak := []map[string]any{{"type": "sk-ico", "code": "24680133"}, {"type": "sk-dic", "code": "2020123456"}}
+	api.PatchJSON(path, map[string]any{"identities": slovak}).AssertOK()
+	api.PatchJSON(path, map[string]any{"country": "CZ"}).AssertUnprocessable().
+		AssertJSONPath("error.code", "VALIDATION_FAILED").
+		AssertInvalidMessage("identities.1.type", "Choose an identifier used in this country.").
+		AssertJSONPathWhere[map[string]any]("errors", func(m map[string]any) bool { return !hasError("identities.0.type")(m) })
+	o.guest.AssertDatabaseHas("contacts", db.Values{"id": c.ID, "country": "SK"})
+	api.Get(path).AssertOK().AssertJSONPath("identities", []any{map[string]any{"type": "sk-ico", "code": "24680133"}, map[string]any{"type": "sk-dic", "code": "2020123456"}})
+	api.PatchJSON(path, map[string]any{"country": "CZ", "identities": ico("24680133")}).AssertOK().
+		AssertJSONPath("country", "CZ").AssertJSONPath("identities", []any{map[string]any{"type": "cz-ico", "code": "24680133"}})
 }
 
 func TestTheAPIRefusesToDeleteAContactWithDocuments(t *testing.T) {
@@ -331,7 +338,7 @@ func TestContactIdentitiesAreTypedByTheContactsCountry(t *testing.T) {
 		AssertInvalidMessage("identities.1.type", "Enter each identifier only once.")
 	api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{"name": "Long", "country": "SK", "identities": partyIdentity("sk-dic", strings.Repeat("1", 256))}).
 		AssertUnprocessable().AssertJSONPath("error.code", "VALIDATION_FAILED").
-		AssertInvalidMessage("identities.0.code", "The identities.0.code field must not be greater than 255 characters.")
+		AssertInvalidMessage("identities.0.code", "The identifier may not be longer than 255 characters.")
 	o.guest.AssertDatabaseCount("contacts", 1)
 }
 

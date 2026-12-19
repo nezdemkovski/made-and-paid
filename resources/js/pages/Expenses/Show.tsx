@@ -51,7 +51,7 @@ import {
 import { DocumentEvents } from "@/features/documents/components/document-details";
 import { TrashAlert } from "@/features/documents/components/document-header";
 import { ExpensePaymentDialog } from "@/features/expenses/components/expense-payment-dialog";
-import { expenseIsdocUrl } from "@/features/countries/cz/isdoc/urls";
+import { expenseEInvoiceUrl } from "@/features/expenses/lib/urls";
 import { DocumentAttachments } from "@/features/files/components/document-attachments";
 import { DocumentTags } from "@/features/tags/components/document-tags";
 import { date, money, number } from "@/lib/format";
@@ -79,7 +79,7 @@ export default function Show({ expense: e, tags, events, cashVoucher, ...props }
   const { t } = useTranslation("expenses");
   const { t: tc } = useTranslation();
   const reference = usePaymentReference();
-  const { structuredFormat } = useAccess();
+  const { expenseFormat } = useAccess();
   const { t: tt } = useTranslation("tags");
   const [confirm, confirmDialog] = useConfirm();
   const path = `/expenses/${e.id}`;
@@ -426,10 +426,13 @@ export default function Show({ expense: e, tags, events, cashVoucher, ...props }
           </h2>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
             <ExpensePrintoutLinks expense={e} cashVoucher={cashVoucher} />
-            {structuredFormat && (
+            {expenseFormat && (
               <li>
-                <a href={expenseIsdocUrl(e.id)} title={t("detail.isdocHint")}>
-                  {structuredFormat}
+                <a
+                  href={expenseEInvoiceUrl(e.id)}
+                  title={t("detail.isdocHint", { format: expenseFormat })}
+                >
+                  {expenseFormat}
                 </a>
               </li>
             )}

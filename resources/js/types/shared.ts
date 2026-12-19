@@ -61,6 +61,7 @@ export interface CountryCapabilities extends Record<CountryFeature, boolean> {
   fiscalization: Fiscalization;
   invoiceFormats: string[];
   readableFormat?: string;
+  expenseFormat?: string;
 }
 
 export interface CurrentAccount {

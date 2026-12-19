@@ -341,7 +341,8 @@
       "company": "Firmeneinstellungen",
       "contact": "Kontakt bearbeiten",
       "unlock": "Rechnung entsperren",
-      "correct": "Korrekturrechnung"
+      "correct": "Korrekturrechnung",
+      "propagate": "Auf ausgestellte Dokumente anwenden"
     },
     "missing": {
       "SUPPLIER_ADDRESS_REQUIRED": {
@@ -350,7 +351,7 @@
       },
       "SUPPLIER_VAT_ID_INVALID": {
         "title": "Ihre USt-IdNr.",
-        "hint": "Die Rechnung behält die USt-IdNr., mit der sie ausgestellt wurde. Korrigieren Sie sie in den Firmeneinstellungen und stellen Sie dann eine Korrekturrechnung aus."
+        "hint": "Die Rechnung behält die USt-IdNr., mit der sie ausgestellt wurde. Korrigieren Sie sie in den Firmeneinstellungen."
       },
       "CONTACT_ADDRESS_REQUIRED": {
         "title": "Adresse des Kunden",
@@ -358,7 +359,7 @@
       },
       "CONTACT_VAT_ID_INVALID": {
         "title": "USt-IdNr. des Kunden",
-        "hint": "Die Rechnung behält die USt-IdNr., mit der sie ausgestellt wurde. Korrigieren Sie sie im Kontakt des Kunden und stellen Sie dann eine Korrekturrechnung aus."
+        "hint": "Die Rechnung behält die USt-IdNr., mit der sie ausgestellt wurde. Korrigieren Sie sie im Kontakt des Kunden."
       },
       "DOCUMENT_DUE_DATE_REQUIRED": {
         "title": "Fälligkeitsdatum",
@@ -382,6 +383,9 @@
     "ask": "Bitten Sie jemanden, der diese Angaben bearbeiten darf, sie zu ergänzen.",
     "locked": "Die Rechnung ist gesperrt. Entsperren Sie sie, um sie zu ändern.",
     "settled": "Dieser Beleg ist mit einer späteren Rechnung abgerechnet und lässt sich nicht mehr ändern.",
-    "settledCorrect": "Diese Rechnung lässt sich nicht mehr ändern. Stellen Sie stattdessen eine Korrekturrechnung aus."
+    "settledCorrect": "Diese Rechnung lässt sich nicht mehr ändern. Stellen Sie stattdessen eine Korrekturrechnung aus.",
+    "vatCorrect": "Stellen Sie danach eine Korrekturrechnung mit der korrigierten USt-IdNr. aus.",
+    "lockedCorrect": "Die Rechnung ist gesperrt. Entsperren Sie sie und stellen Sie dann eine Korrekturrechnung aus.",
+    "vatFuture": "Diese Rechnung lässt sich nicht mehr ändern. Die Korrektur gilt für künftige Belege."
   }
 }

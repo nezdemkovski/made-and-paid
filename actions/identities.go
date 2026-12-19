@@ -64,6 +64,24 @@ func retypedIdentities(from, to string, ids models.Identities) models.Identities
 	return NormalizedIdentities(to, out)
 }
 
+func movedIdentities(from, to string, ids models.Identities) (models.Identities, error) {
+	var failed validation.Errors
+	for i, id := range ids {
+		if strings.TrimSpace(id.Code) == "" {
+			continue
+		}
+		if _, ok := country.RetypedIdentity(from, to, id.Type); !ok {
+			failed = append(failed, validation.FieldError{Field: fmt.Sprintf("identities.%d.type", i), Messages: []string{unusedIdentityMessage}})
+		}
+	}
+	if len(failed) > 0 {
+		return nil, &web.InputError{Fields: failed}
+	}
+	return retypedIdentities(from, to, ids), nil
+}
+
+const unusedIdentityMessage = "Choose an identifier used in this country."
+
 func WithRegistration(countryCode string, ids models.Identities, code string) models.Identities {
 	key := registrationKey(countryCode)
 	if key == "" {
@@ -91,7 +109,7 @@ func checkIdentities(countryCode string, ids models.Identities) error {
 		field := fmt.Sprintf("identities.%d.type", i)
 		switch {
 		case !slices.ContainsFunc(declared, func(t country.IdentityType) bool { return t.Key == id.Type }):
-			failed = append(failed, validation.FieldError{Field: field, Messages: []string{"Choose an identifier used in this country."}})
+			failed = append(failed, validation.FieldError{Field: field, Messages: []string{unusedIdentityMessage}})
 		case seen[id.Type] && strings.TrimSpace(id.Code) != "":
 			failed = append(failed, validation.FieldError{Field: field, Messages: []string{"Enter each identifier only once."}})
 		}
@@ -99,8 +117,7 @@ func checkIdentities(countryCode string, ids models.Identities) error {
 			seen[id.Type] = true
 		}
 		if len(id.Code) > 255 {
-			field := fmt.Sprintf("identities.%d.code", i)
-			failed = append(failed, validation.FieldError{Field: field, Messages: []string{"The " + field + " field must not be greater than 255 characters."}})
+			failed = append(failed, validation.FieldError{Field: fmt.Sprintf("identities.%d.code", i), Messages: []string{"The identifier may not be longer than 255 characters."}})
 		}
 	}
 	if len(failed) > 0 {

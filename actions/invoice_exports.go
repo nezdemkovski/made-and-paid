@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
 	"go.laravel.com/db"
 
@@ -82,18 +83,23 @@ func withCurrentAddresses(ctx context.Context, i *models.Invoice) error {
 		return err
 	}
 	client := i.Client.V
+	if !strings.EqualFold(ValueOr(client.Country, ""), contact.Country) {
+		return nil
+	}
 	completeAddress(&client, contact.Street, contact.City, contact.Zip)
 	i.Client = db.NewJSON(client)
 	return nil
 }
 
 func completeAddress(p *models.PartySnapshot, street, city, zip *string) {
-	issued := []*string{p.Street, p.City, p.Zip}
-	current := []*string{street, city, zip}
-	if !slices.ContainsFunc(issued, blank) || slices.ContainsFunc(current, blank) {
-		return
+	for _, field := range []struct {
+		issued  **string
+		current *string
+	}{{&p.Street, street}, {&p.City, city}, {&p.Zip, zip}} {
+		if blank(*field.issued) && !blank(field.current) {
+			*field.issued = field.current
+		}
 	}
-	p.Street, p.City, p.Zip = street, city, zip
 }
 
 func blank(s *string) bool { return ValueOr(s, "") == "" }

@@ -363,17 +363,22 @@ func StructuredSuffix(ctx context.Context, accountID int64) string {
 		}
 		code = company.Country
 	}
-	format, ok := documents.Registry().Format(CapabilitiesFor(code).ReadableFormat)
-	if !ok || format.Read == nil {
+	format, ok := readableFormat(code)
+	if !ok {
 		return ""
 	}
 	return format.Suffix
 }
 
+func readableFormat(code string) (country.Format, bool) {
+	format, ok := documents.Registry().Format(CapabilitiesFor(code).ReadableFormat)
+	return format, ok && format.Read != nil
+}
+
 func readStructured(ctx context.Context, accountID int64, f models.File) (InboxPrefill, error) {
 	p := InboxPrefill{File: f}
-	format, ok := documents.Registry().Format(CurrentCapabilities(ctx).ReadableFormat)
-	if !ok || format.Read == nil || !f.MayBeStructured(format.Suffix) || f.Size > structuredReadLimit {
+	format, ok := readableFormat(currentCountry(ctx))
+	if !ok || !f.MayBeStructured(format.Suffix) || f.Size > structuredReadLimit {
 		return p, nil
 	}
 	raw, err := storage.GetWithLimit(ctx, f.Path, structuredReadLimit)

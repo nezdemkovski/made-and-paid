@@ -11,8 +11,7 @@ import (
 )
 
 func expenseDocumentFormat(code string) (country.Format, bool) {
-	format, ok := documents.Registry().Format(CapabilitiesFor(code).ReadableFormat)
-	return format, ok && format.Write != nil
+	return documents.Registry().Format(CapabilitiesFor(code).ExpenseFormat)
 }
 
 func ExpenseIsdoc(ctx context.Context, e models.Expense) ([]byte, string, error) {

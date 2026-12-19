@@ -40,9 +40,11 @@ function permissions(account: CurrentAccount | null, access: Access | null) {
   const writes = (section: Section) => access?.writable_sections.includes(section) ?? false;
   const seesMenuItem = (item: MenuItem) => access?.menu_items.includes(item) ?? false;
   const readable = account?.capabilities.readableFormat;
+  const expense = account?.capabilities.expenseFormat;
   return {
     owner: access?.owner ?? false,
     structuredFormat: readable ? invoiceFormatLabel(readable) : null,
+    expenseFormat: expense ? invoiceFormatLabel(expense) : null,
     invoiceFormats: account?.capabilities.invoiceFormats ?? [],
     supports,
     sees,

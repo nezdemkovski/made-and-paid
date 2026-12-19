@@ -84,7 +84,7 @@
     "createdBy": "Entered by",
     "printouts": "Printouts",
     "voucher": "Cash disbursement voucher",
-    "isdocHint": "Your accountant can import the ISDOC file directly into their accounting software.",
+    "isdocHint": "Your accountant can import the {{format}} file directly into their accounting software.",
     "item": "Item"
   },
   "fields": {

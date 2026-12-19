@@ -84,7 +84,7 @@
     "createdBy": "Erfasst von",
     "printouts": "Ausdrucke",
     "voucher": "Auszahlungsbeleg",
-    "isdocHint": "Ihre Buchhaltung kann die ISDOC-Datei direkt in ihre Buchhaltungssoftware importieren.",
+    "isdocHint": "Ihre Buchhaltung kann die {{format}}-Datei direkt in ihre Buchhaltungssoftware importieren.",
     "item": "Position"
   },
   "fields": {

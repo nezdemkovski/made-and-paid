@@ -341,7 +341,8 @@
       "company": "Company settings",
       "contact": "Edit contact",
       "unlock": "Unlock invoice",
-      "correct": "Corrective document"
+      "correct": "Corrective document",
+      "propagate": "Apply to issued documents"
     },
     "missing": {
       "SUPPLIER_ADDRESS_REQUIRED": {
@@ -350,7 +351,7 @@
       },
       "SUPPLIER_VAT_ID_INVALID": {
         "title": "Your VAT ID",
-        "hint": "The invoice keeps the VAT ID it was issued with. Fix it in company settings, then issue a corrective document."
+        "hint": "The invoice keeps the VAT ID it was issued with. Fix it in company settings."
       },
       "CONTACT_ADDRESS_REQUIRED": {
         "title": "Customer’s address",
@@ -358,7 +359,7 @@
       },
       "CONTACT_VAT_ID_INVALID": {
         "title": "Customer’s VAT ID",
-        "hint": "The invoice keeps the VAT ID it was issued with. Fix it in the customer’s contact, then issue a corrective document."
+        "hint": "The invoice keeps the VAT ID it was issued with. Fix it in the customer’s contact."
       },
       "DOCUMENT_DUE_DATE_REQUIRED": {
         "title": "Due date",
@@ -382,6 +383,9 @@
     "ask": "Ask someone who can edit this to fill it in.",
     "locked": "The invoice is locked. Unlock it to make changes.",
     "settled": "This document is settled by a later invoice and can no longer be changed.",
-    "settledCorrect": "This invoice can no longer be changed. Issue a corrective document instead."
+    "settledCorrect": "This invoice can no longer be changed. Issue a corrective document instead.",
+    "vatCorrect": "Then issue a corrective document with the corrected VAT ID.",
+    "lockedCorrect": "The invoice is locked. Unlock it, then issue a corrective document.",
+    "vatFuture": "This invoice can no longer be changed. The fix applies to future documents."
   }
 }

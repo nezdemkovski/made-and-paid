@@ -193,6 +193,7 @@ const TEMPLATES: [template: string, key: string][] = [
   ["The number format must contain exactly one sequence number #d…#", "messages.formatSequence"],
   ["Choose an identifier used in this country.", "messages.identityType"],
   ["Enter each identifier only once.", "messages.identityOnce"],
+  ["The identifier may not be longer than 255 characters.", "messages.identityLength"],
 ];
 
 interface Compiled {

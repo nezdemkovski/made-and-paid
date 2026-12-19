@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { useAccess } from "@/features/navigation/lib/shell-props";
 import type { Refusal } from "@/features/invoices/lib/download-export";
+import { DocumentType } from "@/types/invoices";
 import { Section } from "@/types/shared";
 
 const Group = {
@@ -51,11 +52,18 @@ type Invoice = {
   id: number;
   contact_id: number | null;
   locked_at: string | null;
+  document_type: DocumentType;
+  supplier: { vat_payer: boolean };
   actions: { edit: boolean; unlock: boolean; correct: boolean };
 };
 
 type Fix = { label: string; href?: string; onClick?: () => void };
-type Remedy = { fix?: Fix; note?: string };
+type Remedy = { fixes: Fix[]; notes: string[] };
+
+const VatFault = {
+  [Group.Company]: "SUPPLIER_VAT_ID_INVALID",
+  [Group.Contact]: "CONTACT_VAT_ID_INVALID",
+} as const satisfies Partial<Record<FixGroup, Missing>>;
 
 export function EInvoiceRefusal({
   refusal,
@@ -74,32 +82,50 @@ export function EInvoiceRefusal({
     return group === Group.Contact && !invoice.contact_id ? Group.Invoice : group;
   };
   const path = `/invoices/${invoice.id}`;
+  const can = invoice.actions;
+  const unlock: Fix = {
+    label: t("eInvoice.fix.unlock"),
+    onClick: () => router.delete(`${path}/lock`, { preserveScroll: true }),
+  };
+  const correct: Fix = {
+    label: t("eInvoice.fix.correct"),
+    href: `/invoices/create?correction_of=${invoice.id}`,
+  };
   const invoiceRemedy = (): Remedy => {
-    const can = invoice.actions;
-    if (!writes(Section.Invoices)) return { note: t("eInvoice.ask") };
-    if (can.edit) return { fix: { label: t("eInvoice.fix.invoice"), href: `${path}/edit` } };
+    if (!writes(Section.Invoices)) return { fixes: [], notes: [t("eInvoice.ask")] };
+    if (can.edit)
+      return { fixes: [{ label: t("eInvoice.fix.invoice"), href: `${path}/edit` }], notes: [] };
     if (invoice.locked_at) {
-      return {
-        note: t("eInvoice.locked"),
-        fix: can.unlock
-          ? {
-              label: t("eInvoice.fix.unlock"),
-              onClick: () => router.delete(`${path}/lock`, { preserveScroll: true }),
-            }
-          : undefined,
-      };
+      return { fixes: can.unlock ? [unlock] : [], notes: [t("eInvoice.locked")] };
     }
-    if (!can.correct) return { note: t("eInvoice.settled") };
-    return {
-      note: t("eInvoice.settledCorrect"),
-      fix: {
-        label: t("eInvoice.fix.correct"),
-        href: `/invoices/create?correction_of=${invoice.id}`,
-      },
-    };
+    if (!can.correct) return { fixes: [], notes: [t("eInvoice.settled")] };
+    return { fixes: [correct], notes: [t("eInvoice.settledCorrect")] };
+  };
+  const vatFollowUp = (group: keyof typeof VatFault): Remedy => {
+    const correctable =
+      invoice.supplier.vat_payer && invoice.document_type === DocumentType.Invoice;
+    const unlockable = !!invoice.locked_at && can.unlock && correctable;
+    const remedy: Remedy = { fixes: [], notes: [] };
+    if (writes(Section.Invoices) && can.correct) {
+      remedy.fixes.push(correct);
+      remedy.notes.push(t("eInvoice.vatCorrect"));
+    } else if (writes(Section.Invoices) && unlockable) {
+      remedy.fixes.push(unlock);
+      remedy.notes.push(t("eInvoice.lockedCorrect"));
+    }
+    if (group === Group.Company && writes(Section.Settings)) {
+      remedy.fixes.push({
+        label: t("eInvoice.fix.propagate"),
+        href: "/settings/company/documents/edit",
+      });
+    }
+    if (remedy.fixes.length === 0) {
+      remedy.notes.push(can.correct || unlockable ? t("eInvoice.ask") : t("eInvoice.vatFuture"));
+    }
+    return remedy;
   };
   const sourceRemedy = (allowed: boolean, label: string, href: string): Remedy =>
-    allowed ? { fix: { label, href } } : { note: t("eInvoice.ask") };
+    allowed ? { fixes: [{ label, href }], notes: [] } : { fixes: [], notes: [t("eInvoice.ask")] };
   const remedies: Record<FixGroup, () => Remedy> = {
     [Group.Company]: () =>
       sourceRemedy(writes(Section.Settings), t("eInvoice.fix.company"), "/settings/company"),
@@ -110,6 +136,15 @@ export function EInvoiceRefusal({
         `/contacts/${invoice.contact_id}/edit`,
       ),
     [Group.Invoice]: invoiceRemedy,
+  };
+  const remedyOf = (group: FixGroup, codes: string[]): Remedy => {
+    const remedy = remedies[group]();
+    if (group === Group.Invoice || !codes.includes(VatFault[group])) return remedy;
+    const next = vatFollowUp(group);
+    return {
+      fixes: [...remedy.fixes, ...next.fixes],
+      notes: [...new Set([...remedy.notes, ...next.notes])],
+    };
   };
   const groups = Object.values(Group)
     .map((group) => ({ group, codes: refusal.codes.filter((code) => groupOf(code) === group) }))
@@ -127,22 +162,28 @@ export function EInvoiceRefusal({
         </DialogHeader>
         <div className="divide-y border-t">
           {groups.map(({ group, codes }) => {
-            const { fix, note } = group === Group.Other ? {} : remedies[group]();
+            const { fixes, notes } =
+              group === Group.Other ? { fixes: [], notes: [] } : remedyOf(group, codes);
             return (
               <section key={group} className="flex flex-col gap-control py-panel">
-                <div className="flex items-center justify-between gap-control">
+                <div className="flex flex-wrap items-center justify-between gap-control">
                   <h3 className="text-caption font-medium text-muted-foreground">
                     {t(`eInvoice.group.${group}`)}
                   </h3>
-                  {fix?.href && (
-                    <ButtonLink variant="outline" size="sm" href={fix.href}>
-                      {fix.label}
-                    </ButtonLink>
-                  )}
-                  {fix?.onClick && (
-                    <Button variant="outline" size="sm" onClick={fix.onClick}>
-                      {fix.label}
-                    </Button>
+                  {fixes.length > 0 && (
+                    <div className="flex flex-wrap gap-control">
+                      {fixes.map((fix) =>
+                        fix.href ? (
+                          <ButtonLink key={fix.label} variant="outline" size="sm" href={fix.href}>
+                            {fix.label}
+                          </ButtonLink>
+                        ) : (
+                          <Button key={fix.label} variant="outline" size="sm" onClick={fix.onClick}>
+                            {fix.label}
+                          </Button>
+                        ),
+                      )}
+                    </div>
                   )}
                 </div>
                 <ul className="flex flex-col gap-control">
@@ -165,7 +206,11 @@ export function EInvoiceRefusal({
                     );
                   })}
                 </ul>
-                {note && <p className="text-sm text-muted-foreground">{note}</p>}
+                {notes.map((note) => (
+                  <p key={note} className="text-sm text-muted-foreground">
+                    {note}
+                  </p>
+                ))}
               </section>
             );
           })}

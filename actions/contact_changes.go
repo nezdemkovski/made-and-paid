@@ -103,7 +103,11 @@ func changeContact(ctx context.Context, accountID, id int64, changes ContactChan
 			}
 		}
 		if changes.Country.Present && !changes.Identities.Present {
-			changes.Identities = validation.Sometimes[models.Identities]{Present: true, Value: retypedIdentities(contact.Country, country, contact.Identities.V)}
+			moved, err := movedIdentities(contact.Country, country, contact.Identities.V)
+			if err != nil {
+				return err
+			}
+			changes.Identities = validation.Sometimes[models.Identities]{Present: true, Value: moved}
 		}
 		values, err := changes.values(ctx, country)
 		if err != nil {
