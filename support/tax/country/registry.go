@@ -1,6 +1,7 @@
 package country
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -9,6 +10,7 @@ import (
 	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/cbc"
 	"github.com/invopop/gobl/currency"
+	"go.laravel.com/date"
 )
 
 type Registry struct {
@@ -155,4 +157,12 @@ func (r *Registry) LocalTotals(code string, inv *bill.Invoice, to currency.Code)
 	}
 	t, err := l.LocalTotals(inv, to)
 	return t, true, err
+}
+
+func (r *Registry) ExchangeRateOn(ctx context.Context, code, currency string, day date.Date) (ExchangeRate, bool) {
+	e, ok := Capability[ExchangeRates](r, code)
+	if !ok {
+		return ExchangeRate{}, false
+	}
+	return e.ExchangeRateOn(ctx, currency, day)
 }

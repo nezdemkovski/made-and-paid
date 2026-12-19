@@ -1,6 +1,7 @@
 package cz
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"regexp"
@@ -9,7 +10,9 @@ import (
 	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/currency"
 	"github.com/invopop/gobl/l10n"
+	"go.laravel.com/date"
 
+	"app/support/tax/countries/cz/cnb"
 	"app/support/tax/countries/cz/incometax"
 	"app/support/tax/countries/cz/isdoc"
 	"app/support/tax/countries/cz/localcurrency"
@@ -34,6 +37,7 @@ var (
 	_ country.Units         = Czechia{}
 	_ country.PaymentCodes  = Czechia{}
 	_ country.LocalCurrency = Czechia{}
+	_ country.ExchangeRates = Czechia{}
 )
 
 func Register(r *country.Registry) {
@@ -50,7 +54,6 @@ func (Czechia) Profile() country.Profile {
 			VATFilings:                true,
 			IncomeTax:                 true,
 			VATThreshold:              true,
-			DailyExchangeRates:        true,
 			AutomaticPaymentReference: true,
 			DomesticBankLookup:        true,
 			PaymentQRCode:             true,
@@ -65,6 +68,11 @@ func (Czechia) Profile() country.Profile {
 
 func (Czechia) PaymentCodes() []country.PaymentCodeWriter {
 	return []country.PaymentCodeWriter{{Format: spayd.Format, Encode: spayd.Encode}}
+}
+
+func (Czechia) ExchangeRateOn(ctx context.Context, currency string, day date.Date) (country.ExchangeRate, bool) {
+	t, ok := cnb.RateOn(ctx, currency, day)
+	return country.ExchangeRate{PublishedOn: t.Date, Rate: t.Rate}, ok
 }
 
 func (Czechia) LocalTotals(inv *bill.Invoice, to currency.Code) (country.LocalTotals, error) {

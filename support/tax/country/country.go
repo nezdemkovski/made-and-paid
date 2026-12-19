@@ -1,6 +1,7 @@
 package country
 
 import (
+	"context"
 	"errors"
 
 	"github.com/invopop/gobl/bill"
@@ -9,6 +10,7 @@ import (
 	"github.com/invopop/gobl/num"
 	"github.com/invopop/gobl/tax"
 	"github.com/invopop/gobl/uuid"
+	"go.laravel.com/date"
 
 	"app/support/tax/decimal"
 )
@@ -265,4 +267,14 @@ type LocalCurrency interface {
 	Country
 	LocalTotals(inv *bill.Invoice, to currency.Code) (LocalTotals, error)
 	LocalSettlement(inv *bill.Invoice, to currency.Code, balance VATRow, advances []Advance) (VATRow, error)
+}
+
+type ExchangeRate struct {
+	PublishedOn date.Date
+	Rate        *num.Amount
+}
+
+type ExchangeRates interface {
+	Country
+	ExchangeRateOn(ctx context.Context, currency string, day date.Date) (ExchangeRate, bool)
 }

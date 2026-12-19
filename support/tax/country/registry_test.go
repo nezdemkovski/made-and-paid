@@ -1,12 +1,15 @@
 package country
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"testing"
 
 	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/cbc"
+	"github.com/invopop/gobl/num"
+	"go.laravel.com/date"
 )
 
 type plain struct{ code string }
@@ -50,6 +53,11 @@ func (formatted) UnitKey(name string) (cbc.Key, bool) {
 	return "piece", true
 }
 func (formatted) UnitName(cbc.Key) (string, bool) { return "", false }
+
+func (formatted) ExchangeRateOn(_ context.Context, currency string, day date.Date) (ExchangeRate, bool) {
+	rate := num.MakeAmount(2451, 2)
+	return ExchangeRate{PublishedOn: day, Rate: &rate}, currency == "EUR"
+}
 
 func (formatted) RegistrationIdentity() cbc.Code { return "REG" }
 
@@ -102,8 +110,9 @@ func TestProfileFollowsTheRegisteredModule(t *testing.T) {
 	t.Parallel()
 	r := registry()
 	base := Profile{
-		Capabilities: Capabilities{Fiscalization: FiscalizationNone, InvoiceFormats: []FormatKey{"omega"}},
-		Defaults:     Defaults{DocumentLanguage: "en", CashRegisterName: "Cash register"},
+		Capabilities:     Capabilities{Fiscalization: FiscalizationNone, InvoiceFormats: []FormatKey{"omega"}},
+		Defaults:         Defaults{DocumentLanguage: "en", CashRegisterName: "Cash register"},
+		PaymentReference: PaymentReference{MaxLength: PaymentReferenceMaxLength},
 	}
 	for _, code := range []string{"XB", "XC", ""} {
 		if got := r.Profile(code); !reflect.DeepEqual(got, base) {
@@ -113,6 +122,7 @@ func TestProfileFollowsTheRegisteredModule(t *testing.T) {
 	want := base
 	want.Capabilities.InvoiceFormats = []FormatKey{"zeta", "alpha", "omega"}
 	want.Capabilities.DomesticBankLookup = true
+	want.Capabilities.DailyExchangeRates = true
 	want.Defaults.DocumentLanguage = "de"
 	if got := r.Profile("xa"); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
@@ -268,5 +278,18 @@ func TestRefusesAPaymentCodeFormatTwice(t *testing.T) {
 			}()
 			r.RegisterPaymentCode(PaymentCodeWriter{Format: format})
 		})
+	}
+}
+
+func TestExchangeRatesComeFromTheIssuersCountry(t *testing.T) {
+	t.Parallel()
+	r := registry()
+	day, _ := date.Parse("2026-11-03")
+	got, ok := r.ExchangeRateOn(context.Background(), "xa", "EUR", day)
+	if !ok || got.Rate.String() != "24.51" || got.PublishedOn != day {
+		t.Errorf("XA: got %+v, %v", got, ok)
+	}
+	if got, ok := r.ExchangeRateOn(context.Background(), "XB", "EUR", day); ok {
+		t.Errorf("XB has no exchange rates, got %+v", got)
 	}
 }
