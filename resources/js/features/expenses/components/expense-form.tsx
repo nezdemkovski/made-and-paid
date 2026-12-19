@@ -1,7 +1,6 @@
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
 import { VatRateSelect } from "@/components/common/vat-rate-select";
 import { usePreview } from "@/features/documents/lib/preview";
-import { PaymentMethods } from "@/features/payments/components/payment-methods";
 import { ContactType } from "@/types/contacts";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -9,7 +8,6 @@ import type { InertiaFormProps } from "@inertiajs/react";
 import { EllipsisIcon, PaperclipIcon, XIcon } from "@/components/icons";
 import { useTranslation } from "react-i18next";
 
-import { CurrencyOptions } from "@/components/common/currency-options";
 import { DateInput } from "@/components/common/date-input";
 import {
   EditorHeading,
@@ -44,7 +42,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { expensePreviewQuery, hasOtherAccount } from "@/features/expenses/lib/expense-values";
 import { ExpenseSubmitNext } from "@/features/expenses/lib/submit-next";
 import { AttachmentsField } from "@/features/files/components/attachments-field";
-import { TotalBar } from "@/features/invoices/components/invoice-form";
+import { TotalBar } from "@/features/documents/components/total-bar";
+import {
+  CurrencyRateField,
+  ExpensePaymentMethodFields,
+  SupplierAccountFields,
+} from "@/features/expenses/components/expense-payment-fields";
 import { ExpenseVatFields } from "@/features/vat-reporting/components/expense-vat-fields";
 import { ExpenseRounding } from "@/features/expenses/components/expense-rounding";
 import { AmountInput, LinesEditor } from "@/features/invoices/components/lines-editor";
@@ -52,10 +55,8 @@ import { useLocalCurrency } from "@/features/navigation/lib/shell-props";
 import { SubjectCombobox } from "@/features/subjects/components/subject-combobox";
 import { lookupValue, useLookup } from "@/lib/lookups";
 import { TagPicker } from "@/features/tags/components/tag-picker";
-import { decimalString } from "@/lib/amount";
 import { useAccess } from "@/features/navigation/lib/shell-props";
 import { StructuredInvoiceComparison } from "@/features/expenses/components/structured-invoice-comparison";
-import { decimalInput } from "@/lib/format";
 import { expenseDocumentTypeOptions } from "@/lib/labels";
 import { useExchangeRate, useRevealOnError } from "@/lib/document-form";
 import { cn } from "cn";
@@ -175,10 +176,6 @@ export function ExpenseForm({
 
   const set = (patch: Partial<ExpenseValues>) => form.setData((prev) => ({ ...prev, ...patch }));
 
-  const changeCurrency = (currency: string) => {
-    if (currency === v.currency) return;
-    set({ currency, exchange_rate: "" });
-  };
   const fieldError = (key: string) =>
     errors[key] && <FieldError className="w-full">{errors[key]}</FieldError>;
 
@@ -468,29 +465,14 @@ export function ExpenseForm({
                 onCheckedChange={(remind) => set({ remind_due_date: remind })}
               />
             </FormRow>
-            <FormRow label={t("fields.currency")} htmlFor="currency">
-              <NativeSelect
-                id="currency"
-                className="w-28"
-                value={v.currency}
-                onChange={(e) => changeCurrency(e.target.value)}
-              >
-                <CurrencyOptions currencies={options.currencies} />
-              </NativeSelect>
-              {v.currency !== localCurrency && (
-                <Input
-                  key={`${v.currency}-${loadedRates}`}
-                  aria-label={t("fields.exchangeRate")}
-                  aria-invalid={!!errors.exchange_rate}
-                  inputMode="decimal"
-                  className="w-28 text-right"
-                  defaultValue={Number(v.exchange_rate) > 0 ? decimalInput(v.exchange_rate) : ""}
-                  onChange={(e) => set({ exchange_rate: decimalString(e.target.value, "") })}
-                />
-              )}
-              {fieldError("currency")}
-              {fieldError("exchange_rate")}
-            </FormRow>
+            <CurrencyRateField
+              values={v}
+              set={set}
+              errors={errors}
+              currencies={options.currencies}
+              localCurrency={localCurrency}
+              loadedRates={loadedRates}
+            />
             {defaults.can_reverse_charge && (
               <FormRow label={tc("vat.reverseCharge")} htmlFor="reverseCharge">
                 <Switch
@@ -543,61 +525,15 @@ export function ExpenseForm({
             </FormRow>
             {otherAccount && (
               <>
-                <FormRow label={t("fields.bankAccountNumber")} htmlFor="accountNumber">
-                  <Input
-                    id="accountNumber"
-                    className="w-56"
-                    aria-invalid={!!errors.bank_account_number}
-                    value={v.bank_account_number ?? ""}
-                    onChange={(e) => set({ bank_account_number: e.target.value || null })}
-                  />
-                  {fieldError("bank_account_number")}
-                </FormRow>
-                <FormRow label="IBAN" htmlFor="iban">
-                  <Input
-                    id="iban"
-                    className="w-72"
-                    aria-invalid={!!errors.iban}
-                    value={v.iban ?? ""}
-                    onChange={(e) => set({ iban: e.target.value || null })}
-                  />
-                  {fieldError("iban")}
-                </FormRow>
-                <FormRow label="SWIFT/BIC" htmlFor="swift">
-                  <Input
-                    id="swift"
-                    className="w-44"
-                    aria-invalid={!!errors.swift_bic}
-                    value={v.swift_bic ?? ""}
-                    onChange={(e) => set({ swift_bic: e.target.value || null })}
-                  />
-                  {fieldError("swift_bic")}
-                </FormRow>
+                <SupplierAccountFields values={v} set={set} errors={errors} />
               </>
             )}
-            <FormRow label={t("fields.paymentMethod")}>
-              <div className="flex w-full min-w-0 flex-col gap-2">
-                <PaymentMethods
-                  label={t("fields.paymentMethod")}
-                  value={v.payment_method}
-                  methods={options.paymentMethods}
-                  onChange={(payment_method) => set({ payment_method })}
-                />
-                {fieldError("payment_method")}
-              </div>
-            </FormRow>
-            {v.payment_method === PaymentMethod.Custom && (
-              <FormRow label={t("fields.customPaymentMethod")} htmlFor="customPayment">
-                <Input
-                  id="customPayment"
-                  className="w-56"
-                  aria-invalid={!!errors.custom_payment_method}
-                  value={v.custom_payment_method ?? ""}
-                  onChange={(e) => set({ custom_payment_method: e.target.value || null })}
-                />
-                {fieldError("custom_payment_method")}
-              </FormRow>
-            )}
+            <ExpensePaymentMethodFields
+              values={v}
+              set={set}
+              errors={errors}
+              methods={options.paymentMethods}
+            />
             <FormRow
               label={t("fields.taxDeductible")}
               htmlFor="deductible"

@@ -1,6 +1,5 @@
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
 import { usePreview } from "@/features/documents/lib/preview";
-import { PaymentMethods } from "@/features/payments/components/payment-methods";
 import { SelectChoice } from "@/lib/select-choice";
 import { TodoCreatedAs } from "@/types/todos";
 import { ContactType } from "@/types/contacts";
@@ -9,7 +8,6 @@ import type { InertiaFormProps } from "@inertiajs/react";
 import { InfoIcon } from "@/components/icons";
 import { useTranslation } from "react-i18next";
 
-import { CurrencyOptions } from "@/components/common/currency-options";
 import { DateInput } from "@/components/common/date-input";
 import {
   EditorHeading,
@@ -33,7 +31,12 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { hasOtherAccount } from "@/features/expenses/lib/expense-values";
 import { recurringPreviewQuery } from "@/features/expenses/lib/recurring-input";
-import { TotalBar } from "@/features/invoices/components/invoice-form";
+import { TotalBar } from "@/features/documents/components/total-bar";
+import {
+  CurrencyRateField,
+  ExpensePaymentMethodFields,
+  SupplierAccountFields,
+} from "@/features/expenses/components/expense-payment-fields";
 import { ExpenseVatFields } from "@/features/vat-reporting/components/expense-vat-fields";
 import { ExpenseRounding } from "@/features/expenses/components/expense-rounding";
 import { LinesEditor } from "@/features/invoices/components/lines-editor";
@@ -42,12 +45,9 @@ import { SubjectCombobox } from "@/features/subjects/components/subject-combobox
 
 import { TagPicker } from "@/features/tags/components/tag-picker";
 import { PERIOD_PRESETS, PeriodPreset, presetOf } from "@/features/templates/lib/generator-values";
-import { decimalString } from "@/lib/amount";
-import { decimalInput } from "@/lib/format";
 import { dueOptions, expenseDocumentTypeOptions } from "@/lib/labels";
 import { useExchangeRate, useRevealOnError } from "@/lib/document-form";
 import { cn } from "cn";
-import { PaymentMethod } from "@/types/documents";
 import type { ExpenseGeneratorFormProps, ExpenseGeneratorValues } from "@/types/expense-generators";
 import type { ExpenseDocumentType } from "@/types/expenses";
 import type { RecurrenceUnit } from "@/types/generators";
@@ -334,32 +334,14 @@ export function RecurringExpenseForm({
                 onCheckedChange={(remind_due_date) => set({ remind_due_date })}
               />
             </FormRow>
-            <FormRow label={t("fields.currency")} htmlFor="currency">
-              <NativeSelect
-                id="currency"
-                className="w-28"
-                value={v.currency}
-                onChange={(e) => {
-                  const currency = e.target.value;
-                  set({ currency, exchange_rate: "" });
-                }}
-              >
-                <CurrencyOptions currencies={options.currencies} />
-              </NativeSelect>
-              {v.currency !== localCurrency && (
-                <Input
-                  aria-label={t("fields.exchangeRate")}
-                  aria-invalid={!!errors.exchange_rate}
-                  inputMode="decimal"
-                  className="w-28 text-right"
-                  key={`${v.currency}-${loadedRates}`}
-                  defaultValue={Number(v.exchange_rate) > 0 ? decimalInput(v.exchange_rate) : ""}
-                  onChange={(e) => set({ exchange_rate: decimalString(e.target.value, "") })}
-                />
-              )}
-              {fieldError("currency")}
-              {fieldError("exchange_rate")}
-            </FormRow>
+            <CurrencyRateField
+              values={v}
+              set={set}
+              errors={errors}
+              currencies={options.currencies}
+              localCurrency={localCurrency}
+              loadedRates={loadedRates}
+            />
             <FormRow toggle label={t("fields.taxDeductible")} htmlFor="deductible">
               <Switch
                 id="deductible"
@@ -381,61 +363,15 @@ export function RecurringExpenseForm({
             </FormRow>
             {otherAccount && (
               <>
-                <FormRow label={t("fields.bankAccountNumber")} htmlFor="accountNumber">
-                  <Input
-                    id="accountNumber"
-                    className="w-56"
-                    aria-invalid={!!errors.bank_account_number}
-                    value={v.bank_account_number ?? ""}
-                    onChange={(e) => set({ bank_account_number: e.target.value || null })}
-                  />
-                  {fieldError("bank_account_number")}
-                </FormRow>
-                <FormRow label="IBAN" htmlFor="iban">
-                  <Input
-                    id="iban"
-                    className="w-72"
-                    aria-invalid={!!errors.iban}
-                    value={v.iban ?? ""}
-                    onChange={(e) => set({ iban: e.target.value || null })}
-                  />
-                  {fieldError("iban")}
-                </FormRow>
-                <FormRow label="SWIFT/BIC" htmlFor="swift">
-                  <Input
-                    id="swift"
-                    className="w-44"
-                    aria-invalid={!!errors.swift_bic}
-                    value={v.swift_bic ?? ""}
-                    onChange={(e) => set({ swift_bic: e.target.value || null })}
-                  />
-                  {fieldError("swift_bic")}
-                </FormRow>
+                <SupplierAccountFields values={v} set={set} errors={errors} />
               </>
             )}
-            <FormRow label={t("fields.paymentMethod")}>
-              <div className="flex w-full min-w-0 flex-col gap-2">
-                <PaymentMethods
-                  label={t("fields.paymentMethod")}
-                  value={v.payment_method}
-                  methods={options.paymentMethods}
-                  onChange={(payment_method) => set({ payment_method })}
-                />
-                {fieldError("payment_method")}
-              </div>
-            </FormRow>
-            {v.payment_method === PaymentMethod.Custom && (
-              <FormRow label={t("fields.customPaymentMethod")} htmlFor="customPayment">
-                <Input
-                  id="customPayment"
-                  className="w-56"
-                  aria-invalid={!!errors.custom_payment_method}
-                  value={v.custom_payment_method ?? ""}
-                  onChange={(e) => set({ custom_payment_method: e.target.value || null })}
-                />
-                {fieldError("custom_payment_method")}
-              </FormRow>
-            )}
+            <ExpensePaymentMethodFields
+              values={v}
+              set={set}
+              errors={errors}
+              methods={options.paymentMethods}
+            />
             {canReverseCharge && (
               <FormRow toggle label={tc("vat.reverseCharge")} htmlFor="reverseCharge">
                 <Switch

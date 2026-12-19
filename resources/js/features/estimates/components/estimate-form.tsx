@@ -27,7 +27,7 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { estimatePreviewQuery } from "@/features/estimates/lib/estimate-values";
 import { AttachmentsField } from "@/features/files/components/attachments-field";
-import { TotalBar } from "@/features/invoices/components/invoice-form";
+import { TotalBar } from "@/features/documents/components/total-bar";
 import { LinesEditor } from "@/features/invoices/components/lines-editor";
 import { useLocalCurrency } from "@/features/navigation/lib/shell-props";
 import { SubjectCombobox } from "@/features/subjects/components/subject-combobox";
