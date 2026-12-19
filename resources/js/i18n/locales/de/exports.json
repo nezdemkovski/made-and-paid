@@ -1,0 +1,90 @@
+{
+  "title": "Exporte",
+  "generation": {
+    "pending": "Export wird vorbereitet…",
+    "failed": "Export fehlgeschlagen. Versuchen Sie es erneut."
+  },
+  "printHistory": "Druckverlauf",
+  "history": "Exportverlauf",
+  "historyHint": "Exporte werden nach 90 Tagen automatisch gelöscht.",
+  "historyEmpty": "Hier ist noch nichts",
+  "withoutReceipts": "Ausgelassen (ohne Anhänge): {{count}}",
+  "locked": "gesperrt",
+  "kind": {
+    "invoices": "Rechnungen",
+    "expenses": "Ausgaben",
+    "recurring": "Wiederkehrende Rechnungen"
+  },
+  "form": {
+    "title": {
+      "invoices": "Rechnungen exportieren",
+      "expenses": "Ausgaben exportieren",
+      "recurring": "Wiederkehrende Rechnungen exportieren"
+    },
+    "selectedTiming": "Der Export enthält alle Änderungen an den ausgewählten Belegen bis zum Beginn der Verarbeitung.",
+    "filterTiming": "Die Belege werden zu Beginn der Verarbeitung ausgewählt. Datums- und Überfälligkeitsfilter beziehen sich auf den Tag, an dem Sie den Export angefordert haben.",
+    "format": "Dateiformat",
+    "period": "Zeitraum",
+    "year": "Jahr",
+    "custom": "Eigener Zeitraum",
+    "from": "Von",
+    "to": "Bis",
+    "wholeYear": "Ganzes Jahr",
+    "quarter": "Q{{n}}",
+    "dateColumn": "Nach Datum",
+    "client": "Kunde",
+    "supplier": "Lieferant",
+    "chooseStatus": "Wählen Sie mindestens einen Rechnungsstatus aus.",
+    "statuses": "Status",
+    "documentType": "Belegart",
+    "lock": "Exportierte Belege sperren",
+    "submit": "Exportieren",
+    "submitLock": "Exportieren und sperren",
+    "selected_one": "{{count}} Beleg ausgewählt",
+    "selected_other": "{{count}} Belege ausgewählt"
+  },
+  "format": {
+    "pdf": "Druckfertiges PDF",
+    "zip": "Einzelne PDFs (ZIP)",
+    "zipAttachments": "ZIP (nur Anhänge)",
+    "xlsx": "Excel",
+    "csv": "CSV",
+    "isdoc.zip": "ISDOC (ZIP)",
+    "ubl.zip": "Peppol UBL (ZIP)",
+    "xml": "XML"
+  },
+  "dateColumn": {
+    "issued": "Ausstellungsdatum",
+    "paid": "Zahlungsdatum",
+    "taxable": "Leistungsdatum"
+  },
+  "status": {
+    "open": "Ausgestellt",
+    "sent": "Versendet",
+    "overdue": "Überfällig",
+    "paid": "Bezahlt",
+    "cancelled": "Storniert",
+    "uncollectible": "Uneinbringlich"
+  },
+  "documentType": {
+    "all": "Alle",
+    "invoice": "Rechnungen",
+    "tax_document": "Steuerbelege",
+    "proforma": "Vorauszahlungsrechnungen"
+  },
+  "government": "Behörden",
+  "vat": {
+    "title": "USt-Erklärungen und Meldungen",
+    "text": "USt-Erklärung, Kontrollmeldung und Zusammenfassende Meldung"
+  },
+  "hub": {
+    "choose": "Was möchten Sie exportieren?",
+    "contacts": "Kontakte exportieren",
+    "recurringExpenses": "Wiederkehrende Ausgaben exportieren",
+    "inventory": "Gesamten Bestand exportieren",
+    "stocktake": "Inventur",
+    "past": "Suchen Sie <history>frühere Exporte</history>?"
+  },
+  "documents_one": "{{count}} Beleg",
+  "documents_other": "{{count}} Belege"
+}

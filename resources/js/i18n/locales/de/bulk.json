@@ -1,0 +1,65 @@
+{
+  "selected": "{{count}} ausgewählt",
+  "selectAll": "Alle auswählen ({{count}})",
+  "clear": "Auswahl aufheben",
+  "select": "{{number}} für Sammelaktion auswählen",
+  "actions": {
+    "remind": "Zahlungserinnerungen senden",
+    "send": "Senden",
+    "pay": "Als bezahlt markieren",
+    "print": "Drucken",
+    "tags": "Schlagwörter",
+    "lock": "Sperren",
+    "unlock": "Entsperren",
+    "delete": "Löschen",
+    "export": "Exportieren"
+  },
+  "confirm": {
+    "remind": "Zahlungserinnerungen für überfällige Rechnungen senden?",
+    "remindText": "Nur Kunden mit überfälligen Beträgen erhalten eine Zahlungserinnerung. Für jede Erinnerung wird die Vorlage der jeweiligen Rechnung verwendet.",
+    "send": "Ausgewählte Rechnungen per E-Mail senden?",
+    "sendText": "Jede Rechnung geht mit dem Standardtext per E-Mail an den Kunden. Bezahlte Rechnungen und Rechnungen mit Korrekturrechnung werden übersprungen.",
+    "delete": "Ausgewählte Dokumente in den Papierkorb verschieben?",
+    "deleteText": "Dokumente bleiben 120 Tage im Papierkorb.",
+    "lock": "Ausgewählte Dokumente sperren?",
+    "unlock": "Ausgewählte Dokumente entsperren?"
+  },
+  "pay": {
+    "title": "Als bezahlt markieren",
+    "paidOn": "Zahlungsdatum",
+    "onDueDate": "Fälligkeitsdatum des jeweiligen Dokuments als Zahlungsdatum verwenden",
+    "tip": "Wenn Sie mehrere Zahlungen auf einmal erfassen, werden keine Dankes-E-Mails versendet.",
+    "submit": "Als bezahlt markieren"
+  },
+  "tagsDialog": {
+    "title": "Schlagwörter der Auswahl bearbeiten",
+    "add": "Schlagwörter hinzufügen",
+    "remove": "Schlagwörter entfernen",
+    "submit": "Dokumente aktualisieren"
+  },
+  "result": {
+    "skipped": "Übersprungen: {{list}}"
+  },
+  "reason": {
+    "INVOICE_NOT_OVERDUE": "ist nicht überfällig",
+    "CORRECTION_NOT_SENT": "ist eine Korrekturrechnung",
+    "INVOICE_ALREADY_PAID": "ist bereits bezahlt",
+    "INVOICE_STATE_UNCHANGED": "lässt sich so nicht ändern",
+    "EXPENSE_STATE_UNCHANGED": "lässt sich so nicht ändern",
+    "INVOICE_HAS_CORRECTION": "hat eine Korrekturrechnung",
+    "INVOICE_CANCELLED": "ist storniert",
+    "EMAIL_REQUIRED": "ohne E-Mail-Adresse des Kunden",
+    "DRAFT_CANNOT_BE_SENT": "ist ein Entwurf",
+    "EXPENSE_ALREADY_PAID": "ist bereits bezahlt"
+  },
+  "floating": {
+    "selected_one": "{{count}} ausgewählt",
+    "selected_other": "{{count}} ausgewählt",
+    "more": "Weitere Aktionen",
+    "actions": {
+      "pay": "Bezahlt"
+    },
+    "shortMore": "Mehr"
+  },
+  "selectPage": "Alle auf der Seite auswählen"
+}

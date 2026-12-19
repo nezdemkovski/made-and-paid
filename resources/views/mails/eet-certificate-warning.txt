@@ -2,7 +2,11 @@
 
 certifikát EET pro účet {{.Account}} platí do {{.ExpiresOn}}. Automatická obnova se zatím nezdařila.{{if .Reason}} Certifikační autorita odpověděla: {{.Reason}}{{end}}
 
-Stáhněte si nový certifikát z Daňové informační schránky a nahrajte ho v nastavení EET. Po vypršení platnosti stávajícího certifikátu se odesílání tržeb pozastaví, dokud nebude k dispozici nový.{{else}}Hello,
+Stáhněte si nový certifikát z Daňové informační schránky a nahrajte ho v nastavení EET. Po vypršení platnosti stávajícího certifikátu se odesílání tržeb pozastaví, dokud nebude k dispozici nový.{{else if .Locale.IsGerman}}Guten Tag,
+
+das EET-Zertifikat für {{.Account}} ist bis {{.ExpiresOn}} gültig. Die automatische Erneuerung ist bisher fehlgeschlagen.{{if .Reason}} Antwort der Zertifizierungsstelle: {{.Reason}}{{end}}
+
+Laden Sie im tschechischen Steuerportal (Daňová informační schránka) ein neues Zertifikat herunter und anschließend in den EET-Einstellungen hoch. Sobald das aktuelle Zertifikat abläuft, wird die Übermittlung der Umsätze ausgesetzt, bis ein gültiges Zertifikat vorliegt.{{else}}Hello,
 
 The EET certificate for {{.Account}} expires on {{.ExpiresOn}}. We couldn't renew it.{{if .Reason}} The certificate authority responded: {{.Reason}}{{end}}
 

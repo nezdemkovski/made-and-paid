@@ -1,0 +1,243 @@
+{
+  "title": "Lager",
+  "newStock": "Neuer Lagerartikel",
+  "newPriceList": "Neuer Preislistenartikel",
+  "newStockTitle": "Neuer Lagerartikel",
+  "newPriceListTitle": "Neuer Preislistenartikel",
+  "editTitle": "Artikel bearbeiten",
+  "nav": {
+    "items": "Artikel",
+    "moves": "Lagerbewegungen",
+    "stocktake": "Inventur",
+    "import": "Import",
+    "export": "Export"
+  },
+  "kind": {
+    "stock": "Lagerartikel",
+    "price_list": "Preislistenartikel"
+  },
+  "filters": {
+    "all": "Alle Artikel",
+    "stock": "Lagerartikel",
+    "price_list": "Preislistenartikel",
+    "low_quantity": "Bestand knapp",
+    "move_in": "Zugänge",
+    "move_out": "Abgänge"
+  },
+  "suggestFor": {
+    "invoices": "Rechnungen",
+    "expenses": "Ausgaben",
+    "both": "Beides"
+  },
+  "suggestForLong": {
+    "invoices": "Wird bei Rechnungen vorgeschlagen",
+    "expenses": "Wird bei Ausgaben vorgeschlagen",
+    "both": "Wird bei Rechnungen und Ausgaben vorgeschlagen"
+  },
+  "supplyType": {
+    "goods": "Ware",
+    "service": "Dienstleistung"
+  },
+  "actions": {
+    "addMove": "Lagerbewegung hinzufügen",
+    "archive": "Archivieren",
+    "unarchive": "Aus Archiv holen"
+  },
+  "list": {
+    "filters": "Artikelfilter",
+    "search": "Lager durchsuchen",
+    "searchPlaceholder": "Name, Artikelnummer oder Produktcode",
+    "name": "Name",
+    "quantity": "Bestand",
+    "code": "Code",
+    "retailPrice": "Verkaufspreis",
+    "saleValue": "Lagerwert zu Verkaufspreisen",
+    "noResults": "Keine passenden Artikel.",
+    "emptyTitle": "Noch keine Artikel im Lager",
+    "emptyDescription": "Legen Sie einen Lagerartikel an, um Bestände zu verfolgen. Wenn Sie nur einen Preis auf Rechnungen wiederverwenden möchten, genügt ein Preislistenartikel.",
+    "title": "Artikelübersicht",
+    "count_one": "{{count}} Artikel",
+    "count_other": "{{count}} Artikel",
+    "recent": "in den letzten 30 Tagen",
+    "moreActions": "Weitere Aktionen für {{name}}",
+    "archived": "Archiviert",
+    "clear": "Lager leeren…",
+    "empty": {
+      "all": "Sie haben keine Artikel.",
+      "stock": "Sie haben keine Lagerartikel.",
+      "price_list": "Sie haben keine Preislistenartikel.",
+      "low_quantity": "Bei keinem Artikel wird der Bestand knapp.",
+      "move_in": "Noch keine Zugänge.",
+      "move_out": "Noch keine Abgänge."
+    }
+  },
+  "form": {
+    "name": "Name",
+    "sku": "Interne Artikelnummer (SKU)",
+    "articleNumber": "Produktcode",
+    "articleNumberType": "Art des Produktcodes",
+    "suggestFor": "Vorschlagen bei",
+    "supplyType": "Artikelart",
+    "unitName": "Einheit",
+    "unitPlaceholder": "Stk., …",
+    "quantity": "Bestand",
+    "minQuantity": "Mindestbestand",
+    "maxQuantity": "Höchstbestand",
+    "allowBelowZero": "Negativen Bestand erlauben",
+    "purchasePrice": "Einkaufspreis pro Einheit",
+    "retailPrice": "Verkaufspreis pro Einheit",
+    "otherPriceAmount": "Betrag ohne USt.",
+    "currency": "Währung",
+    "removePrice": "Preis löschen",
+    "addPrice": "Preis in weiterer Währung",
+    "create": "Artikel hinzufügen",
+    "save": "Artikel speichern",
+    "minQuantityHint": "Legen Sie die Menge fest, ab der Sie normalerweise nachbestellen.",
+    "maxQuantityHint": "Bei verderblicher Ware geben Sie die Menge an, die Sie vor Ablauf der Haltbarkeit verkaufen können.",
+    "otherPrices": "Weitere Verkaufspreise",
+    "withoutVat": "ohne USt.",
+    "purchasePriceLocal": "Einkaufspreis pro Einheit in {{currency}}"
+  },
+  "detail": {
+    "inStock": "Bestand:",
+    "archived": "Archiviert",
+    "facts": "Artikeldetails",
+    "purchasePrice": "Einkaufspreis",
+    "averageCost": "Durchschnittlicher Einkaufspreis",
+    "purchaseValue": "Lagerwert zu Einkaufspreisen",
+    "retailPrice": "Verkaufspreis",
+    "saleValue": "Lagerwert zu Verkaufspreisen",
+    "margin": "Aktuelle Marge",
+    "belowZeroAllowed": "Negativer Bestand erlaubt",
+    "belowZeroForbidden": "Negativer Bestand nicht erlaubt",
+    "moves": "Lagerbewegungen",
+    "noMoves": "Für diesen Artikel gibt es noch keine Lagerbewegungen.",
+    "otherPrices": "Weitere Verkaufspreise",
+    "moreActions": "Weitere Artikelaktionen…",
+    "notTracked": "Bestand wird nicht geführt"
+  },
+  "move": {
+    "direction": "Richtung",
+    "in": "Zugang",
+    "out": "Abgang",
+    "date": "Datum",
+    "quantity": "Menge in {{unit}}",
+    "units": "Einheiten",
+    "note": "Interne Notiz",
+    "submit": "Lagerbewegung hinzufügen",
+    "save": "Änderungen speichern",
+    "newTitle": "Neue Lagerbewegung für {{name}}",
+    "editTitle": "Lagerbewegung für {{name}} bearbeiten",
+    "purchaseCurrency": "Einkaufswährung",
+    "purchasePrice": "Einkaufspreis pro Einheit",
+    "retailCurrency": "Verkaufswährung",
+    "retailPrice": "Verkaufspreis pro Einheit",
+    "purchasePriceLocal": "Einkaufspreis pro Einheit in {{currency}}",
+    "retailPriceLocal": "Verkaufspreis pro Einheit in {{currency}}"
+  },
+  "moves": {
+    "title": "Lagerbewegungen",
+    "date": "Datum",
+    "quantity": "Menge",
+    "price": "Preis",
+    "margin": "Marge",
+    "note": "Notiz",
+    "fromDocument": "Lagerbewegung aus Beleg",
+    "actions": "Weitere Aktionen",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "empty": "In diesem Monat gibt es keine Lagerbewegungen.",
+    "item": "Artikel",
+    "count": "Bewegungen",
+    "received": "Zugang",
+    "issued": "Abgang",
+    "expand": "Bewegungen anzeigen",
+    "collapse": "Bewegungen ausblenden",
+    "deleteConfirm": "Diese Lagerbewegung löschen?",
+    "month": "Monat",
+    "year": "Jahr",
+    "itemMoves": "Lagerbewegungen für {{name}}"
+  },
+  "batch": {
+    "title": "Neue Lagerbewegungen",
+    "item": "Artikel",
+    "quantity": "Menge",
+    "price": "Stückpreis",
+    "defaultPrice": "laut Artikel",
+    "quantityOf": "Menge von {{name}}",
+    "priceOf": "Stückpreis von {{name}}",
+    "remove": "Entfernen",
+    "receive": "Artikel einbuchen",
+    "issue": "Artikel ausbuchen",
+    "currency": "Währung",
+    "nativePrice": "Stückpreis in {{currency}}",
+    "addItem": "Artikel hinzufügen",
+    "currencyOf": "Währung für {{name}}",
+    "nativePriceOf": "Stückpreis für {{name}} in {{currency}}"
+  },
+  "picker": {
+    "trigger": "Aus dem Lager",
+    "search": "Lager durchsuchen",
+    "placeholder": "Name, Artikelnummer oder Produktcode",
+    "results": "Artikel",
+    "inStock": "{{quantity}} {{unit}} auf Lager",
+    "priceList": "Preislistenartikel",
+    "empty": "Keine passenden Artikel."
+  },
+  "stocktake": {
+    "title": "Inventur",
+    "date": "Bestand zum",
+    "export": "Exportieren",
+    "columns": "Die XLSX-Datei enthält für jeden Artikel Name und Artikelnummer (<em>name</em>, <em>sku</em>), Produktcode und Art des Codes (<em>article_number</em>, <em>article_number_type</em>) sowie Menge und Einheit (<em>quantity</em>, <em>unit_name</em>)."
+  },
+  "export": {
+    "title": "Lager exportieren",
+    "what": "Exportieren",
+    "filters": {
+      "all": "Alle Artikel",
+      "price_list": "Nur Preislistenartikel",
+      "stock_items": "Nur Lagerartikel"
+    },
+    "submit": "Exportieren",
+    "history": "Suchen Sie <history>frühere Exporte</history>?"
+  },
+  "import": {
+    "title": "Lagerartikel aus CSV importieren",
+    "file": "CSV-Datei",
+    "warning": "Enthält die Datei eine bereits vorhandene <em>Artikelnummer (SKU)</em>, wird der bestehende Artikel aktualisiert. <export>Laden Sie vorher eine Sicherung Ihres Lagers herunter</export>.",
+    "failed": "Import der Lagerartikel fehlgeschlagen",
+    "codes": {
+      "required": "ist erforderlich",
+      "invalid": "ist kein gültiger Wert",
+      "not_a_number": "ist keine Zahl",
+      "duplicate": "kommt in der Datei mehrfach vor",
+      "missing_column": "Spalte fehlt in der Kopfzeile"
+    },
+    "errorLine": "Zeile {{row}} / {{field}} – {{message}}",
+    "encoding": "Speichern Sie die Datei im Format UTF-8.",
+    "separator": "Trennzeichen",
+    "separators": {
+      "comma": "Komma",
+      "semicolon": "Semikolon"
+    },
+    "columns": "Spalten",
+    "submit": "Datei hochladen"
+  },
+  "deleteConfirm": "Diesen Artikel löschen?",
+  "archive": {
+    "title": "Archivierte Artikel",
+    "item": "Artikel",
+    "empty": "Sie haben keine archivierten Artikel."
+  },
+  "editPriceListTitle": "Preislistenartikel bearbeiten",
+  "clear": {
+    "title": "Lagerartikel löschen",
+    "backup": "<export>Laden Sie eine Sicherung Ihres Lagers herunter</export>, bevor Sie Artikel löschen.",
+    "priceListHint": "Für Preislistenartikel wird kein Bestand geführt.",
+    "priceList": "Preislistenartikel löschen",
+    "all": "Alle Artikel löschen",
+    "priceListConfirm": "Alle Preislistenartikel löschen?",
+    "allConfirm": "Lager leeren? Artikel mit Lagerbewegungen werden archiviert, alle anderen gelöscht.",
+    "done": "Gelöscht: {{deleted}}. Archiviert: {{archived}}."
+  }
+}

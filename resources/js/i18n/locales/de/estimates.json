@@ -1,0 +1,140 @@
+{
+  "newEstimate": "Neues Angebot",
+  "list": {
+    "title": "Angebote",
+    "cards": {
+      "all": "Alle",
+      "active": "Aktiv",
+      "ordered": "Beauftragt",
+      "invoiced": "Abgerechnet",
+      "expired": "Abgelaufen",
+      "rejected": "Abgelehnt"
+    },
+    "notes": {
+      "last12Months": "letzte 12 Monate",
+      "allTime": "gesamter Zeitraum"
+    },
+    "sort": {
+      "issued": "Angebotsdatum",
+      "expires": "Gültigkeitsdatum",
+      "number": "Angebotsnummer"
+    },
+    "emptyTitle": "Erstellen Sie Ihr erstes Angebot",
+    "emptyText": "Sobald Ihr Kunde das Angebot annimmt, machen Sie daraus eine Rechnung oder Vorauszahlungsrechnung, ohne Positionen und Preise neu einzugeben.",
+    "rowLabel": "Angebotsnummer:",
+    "sendEllipsis": "Per E-Mail senden…",
+    "rowActions": "Weitere Aktionen für {{number}}",
+    "viewed": "Vom Kunden angesehen",
+    "notViewed": "Vom Kunden nicht angesehen",
+    "columns": {
+      "number": "Nummer",
+      "status": "Status",
+      "date": "Datum",
+      "client": "Kunde",
+      "amount": "Betrag",
+      "issued": "Datum",
+      "expires": "Gültig bis"
+    },
+    "viewLabel": "Angebotsansicht"
+  },
+  "status": {
+    "draft": "Entwurf",
+    "open": "Ausgestellt",
+    "sent": "Versendet",
+    "ordered": "Beauftragt",
+    "invoiced": "Abgerechnet",
+    "expired": "Abgelaufen",
+    "rejected": "Abgelehnt"
+  },
+  "form": {
+    "newTitle": "Neues Angebot",
+    "editTitle": "Angebot bearbeiten",
+    "client": "Kunde",
+    "number": "Angebotsnummer",
+    "issuedOn": "Angebotsdatum",
+    "expiresOn": "Gültig bis",
+    "currency": "Währung",
+    "exchangeRate": "Wechselkurs",
+    "note": "Text über den Positionen",
+    "moreOptions": "Weitere Optionen",
+    "language": "Angebotssprache",
+    "orderNumber": "Bestellnummer",
+    "documentType": "Angebotsart",
+    "footer": "Fußzeile des Angebots",
+    "submit": "Angebot erstellen",
+    "save": "Angebot speichern",
+    "saveDraft": "Als Entwurf speichern",
+    "round": "Runden",
+    "unround": "Rundung aufheben",
+    "rounding": "Rundung {{amount}}"
+  },
+  "documentType": {
+    "estimate": "Estimate",
+    "quote": "Quote"
+  },
+  "detail": {
+    "title": "Angebot",
+    "webEstimate": "Online-Angebot",
+    "pdf": "PDF herunterladen",
+    "send": "Per E-Mail senden",
+    "issueInvoice": "Rechnung ausstellen",
+    "issueProforma": "Vorauszahlungsrechnung ausstellen",
+    "duplicate": "Duplizieren",
+    "delete": "Löschen",
+    "deleted": "Das Angebot liegt im Papierkorb.",
+    "restore": "Wiederherstellen",
+    "validUntilLabel": "Gültig bis",
+    "actions": {
+      "order": "Als beauftragt markieren",
+      "reject": "Als abgelehnt markieren",
+      "cancel_order": "Beauftragung aufheben",
+      "undo_reject": "Ablehnung aufheben"
+    },
+    "tags": "Schlagwörter des Angebots",
+    "issuedBy": "Ausgestellt von",
+    "lines": "Angebotspositionen",
+    "rounding": "Rundung",
+    "total": "Gesamt",
+    "exchange": "In Kontowährung: {{amount}} · Kurs {{rate}} {{localCurrency}} / 1 {{currency}}",
+    "related": "Zugehörige Dokumente",
+    "relatedType": {
+      "invoice": "Rechnung",
+      "proforma": "Vorauszahlungsrechnung",
+      "tax_document": "Steuerbeleg",
+      "correction": "Korrekturrechnung"
+    },
+    "withVat": "{{amount}} inkl. USt.",
+    "table": {
+      "item": "Position",
+      "vat": "USt.",
+      "price": "Preis"
+    },
+    "events": "Verlauf"
+  },
+  "message": {
+    "linkMissing": "Diese E-Mail enthält keinen Link zum Angebot. Fügen Sie #link# ein oder setzen Sie den Link direkt in die Nachricht.",
+    "defaultText": "Den Standardtext ändern Sie unter",
+    "defaultTextLink": "E-Mail-Vorlagen"
+  },
+  "trash": {
+    "title": "Papierkorb für Angebote",
+    "emptyText": "Der Papierkorb ist leer. Gelöschte Angebote können Sie hier 120 Tage lang wiederherstellen."
+  },
+  "web": {
+    "title": "Online-Angebot {{number}}",
+    "copyLink": "Link kopieren",
+    "copied": "Link kopiert",
+    "printPdf": "PDF zum Drucken",
+    "downloadPdf": "PDF herunterladen",
+    "total": "Gesamt",
+    "validUntil": "Gültig bis",
+    "supplier": "Anbieter",
+    "lines_one": "Angebotspositionen ({{count}})",
+    "lines_other": "Angebotspositionen ({{count}})",
+    "content": "Inhalt des Angebots"
+  },
+  "deal": {
+    "title": "Angebote",
+    "empty": "Zu diesem Deal gibt es noch keine Angebote."
+  }
+}

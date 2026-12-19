@@ -1,7 +1,7 @@
 import { VisitMethod } from "@/types/shared";
 import { http, router } from "@inertiajs/react";
 
-import { t } from "@/i18n";
+import { languageSettled, t } from "@/i18n";
 import { notify, notifyError } from "@/lib/notify";
 import { rememberProblem } from "@/lib/validation";
 import type { FlashData } from "@/types/flash";
@@ -10,7 +10,9 @@ const inlineRecipientErrors = new Set(["EMAIL_REQUIRED", "EMAIL_INVALID", "EMAIL
 
 export const showFlash = ({ toast, error }: FlashData) => {
   if (toast) {
-    notify(t(`toast.${toast.code}`, { ...toast.params, defaultValue: toast.code }), toast.id);
+    void languageSettled().then(() =>
+      notify(t(`toast.${toast.code}`, { ...toast.params, defaultValue: toast.code }), toast.id),
+    );
   }
   if (error) {
     rememberProblem(error.code, error.message);

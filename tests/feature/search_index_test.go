@@ -19,20 +19,28 @@ func TestPublicPagesLinkToTheirTranslationsBeforeJavaScriptRuns(t *testing.T) {
 	client := tests.New(t, laraveltest.Env(map[string]string{"APP_URL": searchOrigin})).WithoutRedirects()
 	title := regexp.MustCompile(`<title[^>]*>([^<]+)</title>`)
 
-	for _, page := range []struct{ path, lang string }{{"/", "en"}, {"/cs", "cs"}} {
+	for _, page := range []struct{ path, lang, image string }{{"/", "en", "en"}, {"/cs", "cs", "cs"}, {"/de", "de-DE", "de"}} {
 		response := client.Get(searchOrigin + page.path + "?utm_source=search").AssertOK().
 			AssertSeeHTML(`<html lang="` + page.lang + `"`).
 			AssertSeeHTML(`rel="canonical" href="` + searchOrigin + page.path + `"`).
 			AssertSeeHTML(`rel="alternate" href="` + searchOrigin + "/" + `" hreflang="en"`).
 			AssertSeeHTML(`rel="alternate" href="` + searchOrigin + "/cs" + `" hreflang="cs"`).
+			AssertSeeHTML(`rel="alternate" href="` + searchOrigin + "/de" + `" hreflang="de"`).
 			AssertSeeHTML(`rel="alternate" href="` + searchOrigin + "/" + `" hreflang="x-default"`)
-		image := searchOrigin + "/social/" + page.lang + ".png"
+		image := searchOrigin + "/social/" + page.image + ".png"
 		response.AssertSeeHTML(`property="og:image" content="` + image + `"`).AssertSeeHTML(`name="twitter:image" content="` + image + `"`).AssertSeeHTML(`name="twitter:card" content="summary_large_image"`).AssertSeeHTML("<summary").AssertSeeHTML("ISDOC")
 		if page.path == "/cs" {
-			response.AssertSeeHTML(`property="og:locale" content="cs_CZ"`)
+			response.AssertSeeHTML(`property="og:locale" content="cs_CZ"`).AssertSeeHTML(`property="og:locale:alternate" content="en_GB"`)
 			match := title.FindStringSubmatch(response.Body)
 			if match == nil || !strings.Contains(strings.ToLower(match[1]), "faktur") {
 				t.Fatalf("expected Czech invoicing title, got %q", match)
+			}
+		}
+		if page.path == "/de" {
+			response.AssertSeeHTML(`property="og:locale" content="de_DE"`).AssertSeeHTML(`property="og:locale:alternate" content="en_GB"`)
+			match := title.FindStringSubmatch(response.Body)
+			if match == nil || !strings.Contains(strings.ToLower(match[1]), "rechnung") {
+				t.Fatalf("expected German invoicing title, got %q", match)
 			}
 		}
 		scripts := regexp.MustCompile(`(?s)<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>`).FindAllStringSubmatch(response.Body, -1)
@@ -67,7 +75,7 @@ func TestRobotsDirectsCrawlersToOnlyPublicLandingPages(t *testing.T) {
 	if err := xml.Unmarshal([]byte(response.Body), &index); err != nil {
 		t.Fatal(err)
 	}
-	expected := []string{searchOrigin + "/", searchOrigin + "/cs"}
+	expected := []string{searchOrigin + "/", searchOrigin + "/cs", searchOrigin + "/de"}
 	slices.Sort(index.Locations)
 	if !slices.Equal(index.Locations, expected) {
 		t.Fatalf("sitemap URLs = %v, want %v", index.Locations, expected)

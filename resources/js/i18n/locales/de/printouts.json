@@ -1,0 +1,12 @@
+{
+  "print": "Drucken",
+  "hide": "Ausblenden",
+  "show": "Bedienelemente anzeigen",
+  "notice": "Änderungen gelten nur für diesen Ausdruck. Das Originaldokument bleibt unverändert.",
+  "printerHint": "Deaktivieren Sie Kopf- und Fußzeilen in den Druckeinstellungen Ihres Browsers.",
+  "deliveryNote": "Lieferschein",
+  "order": "Bestellung",
+  "showPrices": "Preise anzeigen",
+  "stamp": "Stempel und Unterschrift anzeigen",
+  "closePreview": "Vorschau schließen"
+}

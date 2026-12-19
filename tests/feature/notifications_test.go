@@ -478,7 +478,10 @@ func TestEachMemberReadsFeedsAndDigestsInTheirOwnLanguage(t *testing.T) {
 	client.TravelTo(moment(t, "2026-12-02T10:00:00Z"))
 	reader := joined(client, account, models.RoleAccountant)
 	preferCzechNotices(t, reader)
+	german := joined(client, account, models.RoleAccountant)
+	submit(t, german.From("/settings/interface"), http.MethodPut, "/settings/interface", map[string]any{"language": "de"}).AssertRedirect("/settings/interface")
 	notify(t, reader, "expense_due_date_reminder", true)
+	notify(t, german, "expense_due_date_reminder", true)
 	notify(t, client, "expense_due_date_reminder", true)
 	supplier := addContact(t, client, map[string]any{"name": "Supplier", "type": "supplier"})
 	record(t, client, expenseForm(supplier.ID, map[string]any{"issued_on": "2026-12-02", "due_on": "2026-12-05", "currency": "EUR", "lines": []any{line("Design", "1", "120", "0")}}))
@@ -490,6 +493,7 @@ func TestEachMemberReadsFeedsAndDigestsInTheirOwnLanguage(t *testing.T) {
 	}{
 		{reader, "cs-cz", "Souhrn upozornění", "Splatnost nákladu"},
 		{client, "en", "Notifications", "Expense due"},
+		{german, "de", "Benachrichtigungen", ", Supplier, 120,00\u00a0€, fällig am 05.12.2026\n"},
 	} {
 		links := feedsOf(t, tc.member)
 		for _, link := range []string{links.Events, links.Todos} {

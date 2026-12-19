@@ -27,7 +27,7 @@ function TileContent({ icon, label }: Pick<TileProps, "icon" | "label">) {
 
 export function ActionTiles({ children }: { children: ReactNode }) {
   return (
-    <ul className="flex flex-wrap items-start gap-2 in-[aside]:grid in-[aside]:grid-cols-2">
+    <ul className="flex flex-wrap items-start gap-2 in-[aside]:grid in-[aside]:grid-cols-2 in-[aside]:items-stretch in-[aside]:[&>li>*]:h-full">
       {children}
     </ul>
   );

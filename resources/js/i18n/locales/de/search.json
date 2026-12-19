@@ -1,0 +1,17 @@
+{
+  "tabs": {
+    "invoices": "Rechnungen",
+    "estimates": "Angebote",
+    "expenses": "Ausgaben"
+  },
+  "query": "Suchbegriff",
+  "noResults": "Nichts gefunden.",
+  "quick": {
+    "title": "Suche",
+    "placeholder": "Dokumentnummer, Kunde, Lieferant oder Registernummer…",
+    "invoices": "Rechnungen",
+    "estimates": "Angebote",
+    "expenses": "Ausgaben",
+    "contacts": "Kontakte"
+  }
+}

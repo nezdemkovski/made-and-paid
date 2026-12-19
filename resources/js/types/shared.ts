@@ -96,7 +96,7 @@ export interface Access {
 
 export interface Preferences {
   interface_language: Language | null;
-  language: typeof DocumentLanguage.Cz | typeof DocumentLanguage.En;
+  language: typeof DocumentLanguage.Cz | typeof DocumentLanguage.En | typeof DocumentLanguage.De;
   app_theme: AppTheme;
   monthly_summary: boolean;
 }

@@ -22,9 +22,13 @@ var MenuItems = []MenuItem{MenuItemInvoices, MenuItemExpenses, MenuItemDeals, Me
 type InterfaceLanguage string
 
 const (
-	InterfaceCzech   InterfaceLanguage = "cs"
-	InterfaceEnglish InterfaceLanguage = "en"
+	InterfaceCzech          InterfaceLanguage = "cs"
+	InterfaceEnglish        InterfaceLanguage = "en"
+	InterfaceGerman         InterfaceLanguage = "de-DE"
+	InterfaceAustrianGerman InterfaceLanguage = "de-AT"
 )
+
+var InterfaceLanguages = []InterfaceLanguage{InterfaceCzech, InterfaceEnglish, InterfaceGerman, InterfaceAustrianGerman}
 
 type AppTheme string
 

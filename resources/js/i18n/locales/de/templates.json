@@ -1,0 +1,111 @@
+{
+  "new": {
+    "recurringShort": "Neue wiederkehrende Rechnung",
+    "template": "Neue Vorlage",
+    "recurring": "Neue wiederkehrende Rechnung"
+  },
+  "empty": {
+    "recurringTitle": "Wiederkehrende Rechnung erstellen",
+    "templateTitle": "Vorlage erstellen",
+    "recurringText": "Wählen Sie einen Kunden, erfassen Sie Positionen und Preise und legen Sie dann einen Zeitplan fest. Jede neue Rechnung wird automatisch ausgestellt.",
+    "templateText": "Speichern Sie Angaben, die Sie oft verwenden. Ihre nächste Rechnung beginnen Sie dann mit der Vorlage."
+  },
+  "next": "Nächste Rechnung am {{date}}",
+  "editor": {
+    "defaultName": "Vorlage",
+    "editRecurring": "Wiederkehrende Rechnung bearbeiten",
+    "editTemplate": "Vorlage bearbeiten",
+    "newRecurring": "Neue wiederkehrende Rechnung",
+    "newTemplate": "Neue Vorlage",
+    "name": "Name der Vorlage",
+    "auto": "Automatisch ausstellen",
+    "deleteTitle": "Vorlage {{name}} löschen?",
+    "deleteText": "Bereits ausgestellte Rechnungen bleiben erhalten.",
+    "delete": "Vorlage löschen",
+    "createRecurring": "Wiederkehrende Rechnung erstellen",
+    "createTemplate": "Vorlage erstellen",
+    "startOn": "Beginn am",
+    "startHint": "Wählen Sie das heutige Datum, um die erste Rechnung sofort auszustellen, oder ein späteres Datum.",
+    "lastDayInMonth": "Am letzten Tag des Monats ausstellen",
+    "period": "Häufigkeit",
+    "periods": {
+      "7_day": "Wöchentlich",
+      "14_day": "Alle 2 Wochen",
+      "1_month": "Monatlich",
+      "3_month": "Vierteljährlich",
+      "6_month": "Halbjährlich",
+      "12_month": "Jährlich",
+      "custom": "Andere…"
+    },
+    "customCount": "Anzahl",
+    "unit": {
+      "day_one": "Tag",
+      "day_other": "Tage",
+      "month_one": "Monat",
+      "month_other": "Monate"
+    },
+    "wantEnd": "Enddatum festlegen",
+    "endOn": "Enddatum",
+    "sendEmail": "Per E-Mail senden",
+    "sendEmailHint": "Jede neue Rechnung wird innerhalb Ihrer festgelegten Versandzeiten per E-Mail an den Kunden gesendet.",
+    "proforma": "Als Vorauszahlungsrechnung ausstellen",
+    "taxDateEnd": "Letzten Tag des Vormonats als Leistungsdatum verwenden",
+    "taxDateEndHint": "Das Leistungsdatum ist immer der letzte Tag des Vormonats.",
+    "variables": "Mit #d#, #m# und #y# in Positionsbeschreibungen fügen Sie Tag, Monat und Jahr der Ausstellung ein. #m+1# steht für den Folgemonat."
+  },
+  "detail": {
+    "recurringTitle": "Wiederkehrende Rechnung {{name}}",
+    "templateTitle": "Vorlage {{name}}",
+    "state": {
+      "active": "Aktiv",
+      "paused": "Pausiert",
+      "finished": "Beendet"
+    },
+    "nextIssue": "Nächste Rechnung am {{date}}",
+    "firstIssue": "Die erste Rechnung wird am {{date}} ausgestellt",
+    "start": "Beginn",
+    "period": "Häufigkeit",
+    "noEnd": "Kein Enddatum festgelegt",
+    "end": "Ende",
+    "emailOn": "Versand per E-Mail",
+    "emailOff": "Kein Versand per E-Mail",
+    "due": "Fälligkeit",
+    "payment": "Zahlungsart",
+    "client": "Kunde",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "duplicate": "Duplizieren",
+    "use": "Vorlage verwenden",
+    "everyDays_one": "täglich",
+    "everyDays_other": "alle {{count}} Tage",
+    "everyMonths_one": "monatlich",
+    "everyMonths_other": "alle {{count}} Monate",
+    "lastDay": "letzter Tag des Monats",
+    "proforma": "Als Vorauszahlungsrechnung ausgestellt",
+    "issue": "Rechnung ausstellen",
+    "issueTitle": "Rechnung aus der Vorlage {{name}} ausstellen?",
+    "issueText": "Die Rechnung wird sofort mit dem heutigen Datum ausgestellt."
+  },
+  "stats": {
+    "title": "Statistik der wiederkehrenden Rechnungen",
+    "next30Days": "Nächste 30 Tage",
+    "restOfYear": "Rest des Jahres",
+    "year": "Pro Jahr",
+    "withVat": "inkl. USt. {{amount}}",
+    "active_one": "{{count}} aktiv",
+    "active_other": "{{count}} aktiv"
+  },
+  "group": {
+    "active": "Aktiv",
+    "inactive": "Inaktiv",
+    "templates": "Einfache Vorlagen"
+  },
+  "exportShort": "Export",
+  "search": "Suchen",
+  "noResults": "Nichts gefunden.",
+  "deleteAll": {
+    "button": "Alle wiederkehrenden Rechnungen löschen",
+    "confirm": "Alle wiederkehrenden Rechnungen löschen?"
+  },
+  "allTemplates": "Vorlagen und wiederkehrende Rechnungen"
+}

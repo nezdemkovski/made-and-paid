@@ -1,0 +1,32 @@
+{
+  "title": "Online-Rechnung",
+  "copyLink": "Link kopieren",
+  "linkCopied": "Link kopiert",
+  "invoiceFrame": "Rechnung",
+  "pdfPrint": "PDF zum Drucken",
+  "download": "Herunterladen",
+  "bank": {
+    "title": "Überweisung",
+    "account": "Kontonummer",
+    "iban": "IBAN",
+    "reference": "Verwendungszweck",
+    "vs": "Variables Symbol",
+    "amount": "Betrag ({{currency}})",
+    "methods": "Zahlungsarten",
+    "code": "Bankleitzahl"
+  },
+  "others": "Weitere Rechnungen",
+  "proforma": "Vorauszahlungsrechnung",
+  "invoice": "Rechnung",
+  "attachments": "Anhänge",
+  "portal": "Kundenportal – alle Rechnungen",
+  "paidBanner": "Vollständig bezahlt",
+  "qr": {
+    "title": "Zahlung per QR-Code",
+    "text": "Scannen Sie den QR-Code mit Ihrer Banking-App, um die Zahlungsdaten automatisch auszufüllen."
+  },
+  "downloadFormats": "Herunterladen:",
+  "share": "Seite teilen…",
+  "copyValue": "{{label}} kopieren",
+  "copied": "Kopiert"
+}

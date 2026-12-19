@@ -73,8 +73,8 @@ type PreferencesForm struct {
 
 func (f *PreferencesForm) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.InterfaceLanguage, rule.Required, rule.In(models.InterfaceEnglish, models.InterfaceCzech)),
-		rule.Field(&f.Language, rule.Required, rule.In(models.LanguageEnglish, models.LanguageCzech)),
+		rule.Field(&f.InterfaceLanguage, rule.Required, rule.In(models.InterfaceLanguages...)),
+		rule.Field(&f.Language, rule.Required, rule.In(models.LanguageEnglish, models.LanguageCzech, models.LanguageGerman)),
 		rule.Field(&f.AppTheme, rule.Required, rule.In(models.AppThemes...)),
 	)
 }
@@ -99,8 +99,11 @@ func noticeLocale(ctx context.Context) feeds.Locale {
 }
 
 func notificationLocale(language models.Language) feeds.Locale {
-	if language == models.LanguageCzech {
+	switch language {
+	case models.LanguageCzech:
 		return feeds.Czech
+	case models.LanguageGerman:
+		return feeds.German
 	}
 	return feeds.English
 }

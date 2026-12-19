@@ -459,7 +459,7 @@ export const ListFilterBar = memo(function ListFilterBar({
               date_to: undefined,
             })
           }
-          className={moreOptions.date_bases.length > 3 ? "w-80" : undefined}
+          className="w-80"
         >
           {(close) => (
             <DateMenu

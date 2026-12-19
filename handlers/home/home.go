@@ -19,7 +19,14 @@ import (
 const (
 	englishPath = "/"
 	czechPath   = "/cs"
+	germanPath  = "/de"
 )
+
+var locales = map[models.InterfaceLanguage]struct{ og, alternate, hreflang string }{
+	models.InterfaceEnglish: {"en_GB", "cs_CZ", "en"},
+	models.InterfaceCzech:   {"cs_CZ", "en_GB", "cs"},
+	models.InterfaceGerman:  {"de_DE", "en_GB", "de"},
+}
 
 type feature struct{ Label, Text string }
 type topic struct{ Title, Text string }
@@ -48,22 +55,24 @@ type Page struct {
 	Language models.InterfaceLanguage `json:"language"`
 	EN       string                   `json:"en"`
 	CS       string                   `json:"cs"`
+	DE       string                   `json:"de-DE"`
 	Content  content                  `json:"-"`
 }
 
 var catalog = []Page{
 	landing("home", englishPath, models.InterfaceEnglish),
 	landing("home.cs", czechPath, models.InterfaceCzech),
+	landing("home.de", germanPath, models.InterfaceGerman),
 }
 
 func Pages() []Page { return catalog }
 
 func landing(name, path string, lang models.InterfaceLanguage) Page {
-	data, err := resources.Landing.ReadFile("js/i18n/locales/" + string(lang) + "/home.json")
+	data, err := resources.Landing.ReadFile("js/i18n/locales/" + locales[lang].hreflang + "/home.json")
 	if err != nil {
 		panic(err)
 	}
-	page := Page{Name: name, Path: path, Language: lang, EN: englishPath, CS: czechPath}
+	page := Page{Name: name, Path: path, Language: lang, EN: englishPath, CS: czechPath, DE: germanPath}
 	if err := json.Unmarshal(data, &page.Content); err != nil {
 		panic(err)
 	}
@@ -76,22 +85,19 @@ func (p Page) Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	base := strings.TrimRight(config.From(r).App.URL, "/")
-	locale, alternate := "en_GB", "cs_CZ"
-	if p.Language == models.InterfaceCzech {
-		locale, alternate = alternate, locale
-	}
 	meta := head.Head{
 		Title:       p.Content.Title,
 		Description: p.Content.Description,
 		Canonical:   head.CanonicalURL(base + p.Path),
 		Type:        "website",
 		SiteName:    "Made & Paid",
-		Meta:        map[string]string{"og:locale": locale, "og:locale:alternate": alternate, "og:url": base + p.Path},
+		Meta:        map[string]string{"og:locale": locales[p.Language].og, "og:locale:alternate": locales[p.Language].alternate, "og:url": base + p.Path},
 		TwitterCard: "summary_large_image",
-		Images:      []head.Image{{URL: base + "/social/" + string(p.Language) + ".png", Alt: "Made & Paid — " + p.Content.SocialTagline, Width: 1200, Height: 630}},
+		Images:      []head.Image{{URL: base + "/social/" + locales[p.Language].hreflang + ".png", Alt: "Made & Paid — " + p.Content.SocialTagline, Width: 1200, Height: 630}},
 		Links: []head.Link{
 			{Rel: "alternate", Href: base + p.EN, Hreflang: "en"},
 			{Rel: "alternate", Href: base + p.CS, Hreflang: "cs"},
+			{Rel: "alternate", Href: base + p.DE, Hreflang: "de"},
 			{Rel: "alternate", Href: base + p.EN, Hreflang: "x-default"},
 		},
 	}
@@ -104,10 +110,10 @@ func (p Page) Show(r *web.Request) *web.Response {
 		"operatingSystem":     "Web",
 		"url":                 base + p.Path,
 		"description":         p.Content.Description,
-		"inLanguage":          string(p.Language),
+		"inLanguage":          locales[p.Language].hreflang,
 		"publisher":           publisher,
 	}, jsonld.Thing{
-		"@type": "WebSite", "@id": base + "/#website", "name": "Made & Paid", "url": base + "/", "inLanguage": []string{"en", "cs"}, "publisher": publisher,
+		"@type": "WebSite", "@id": base + "/#website", "name": "Made & Paid", "url": base + "/", "inLanguage": []string{"en", "cs", "de"}, "publisher": publisher,
 	}, jsonld.Thing{
 		"@type": "Organization", "@id": publisher["@id"], "name": "Made & Paid", "url": base + "/", "logo": base + "/favicon.svg", "sameAs": []string{"https://github.com/nezdemkovski/made-and-paid"},
 	}}

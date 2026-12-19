@@ -1,0 +1,199 @@
+{
+  "title": "Rechnungen und Buchhaltung für Selbstständige und kleine Unternehmen",
+  "socialTagline": "Open-Source-Rechnungsprogramm für kleine Unternehmen",
+  "description": "Rechnungen versenden, Zahlungen zuordnen und Ausgaben im Blick behalten – mit Made & Paid. Verbinden Sie ChatGPT oder Claude Code oder arbeiten Sie im Browser. Open Source und selbst hostbar.",
+  "navigation": "Auf dieser Seite",
+  "questions": "Häufige Fragen",
+  "login": "Anmelden",
+  "register": "Konto erstellen",
+  "hosting": {
+    "title": "Ihre Daten. Ihr Server.",
+    "text": "Made & Paid ist Open Source. Betreiben Sie es mit Docker auf Ihrem eigenen Server oder per Helm in Kubernetes. Oder nutzen Sie die App, die wir für Sie hosten.",
+    "source": "Open Source",
+    "link": "Code auf GitHub",
+    "nav": "Selbst hostbar",
+    "invite": "Einen Fehler gefunden oder eine Idee? Wir freuen uns über Korrekturen, neue Funktionen und bessere Übersetzungen.",
+    "contribute": "Mitwirken"
+  },
+  "hero": {
+    "first": "Vom Auftrag bis zur Zahlung,",
+    "second": "alles an einem Ort.",
+    "intro": "Rechnungen versenden, Zahlungen zuordnen, Ausgaben und Lager im Blick behalten. Arbeiten Sie im Browser oder fragen Sie ChatGPT, Claude Code oder Cursor.",
+    "sprint": "Katze durchs Logo rennen lassen",
+    "paid": "Bezahlt"
+  },
+  "strip": {
+    "ai": "KI-Assistenten",
+    "estimates": "Angebote",
+    "invoices": "Rechnungen",
+    "expenses": "Ausgaben",
+    "bank": "Zahlungszuordnung",
+    "reports": "Auswertungen"
+  },
+  "demo": {
+    "lever": "Hebel ziehen",
+    "item": "120 × Night Run",
+    "invoice": {
+      "document": "Rechnung"
+    }
+  },
+  "faq": {
+    "countries": {
+      "question": "In welchen Ländern funktioniert Made & Paid?",
+      "answer": "Sie können in jedem Land Rechnungen an Kunden stellen, Ausgaben erfassen und Zahlungen verfolgen. Das Land Ihres Unternehmens legt die Buchhaltungswährung fest und lässt sich später nicht ändern. Lokale Steuerauswertungen gibt es derzeit nur für tschechische Unternehmen."
+    },
+    "bank": {
+      "question": "Wie importiere ich Zahlungen von der Bank?",
+      "answer": "Laden Sie einen Kontoauszug als CSV oder im Format ABO/GPC hoch. Made & Paid gleicht Beträge und Verwendungszwecke mit Ihren Rechnungen ab. Nicht zugeordnete Zahlungen prüfen Sie separat."
+    },
+    "customers": {
+      "question": "Brauchen meine Kunden ein Konto?",
+      "answer": "Nein. Sie senden ihnen einen Link, über den sie die Rechnung im Browser öffnen und als PDF herunterladen. Für unterstützte Zahlungsarten können Sie einen QR-Code hinzufügen."
+    },
+    "team": {
+      "question": "Wie teile ich meine Unterlagen mit der Buchhaltung?",
+      "answer": "Laden Sie Ihre Buchhaltung ein und legen Sie fest, auf welche Bereiche sie zugreifen darf. Sie können Rechnungen und Ausgaben für einen Zeitraum auch als Tabellen oder als PDF-Paket exportieren."
+    },
+    "currency": {
+      "question": "Kann ich in anderen Währungen abrechnen?",
+      "answer": "Ja. Währung und Wechselkurs wählen Sie direkt auf der Rechnung. Geht die Zahlung in einer anderen Währung ein, können Sie zusätzlich den Betrag erfassen, der tatsächlich auf Ihrem Konto gutgeschrieben wurde."
+    },
+    "api": {
+      "question": "Kann ich meinen Onlineshop anbinden?",
+      "answer": "Über die API legen Sie Kontakte und Rechnungen an. Per Webhook erfährt Ihr System, sobald eine Rechnung bezahlt ist."
+    },
+    "vat": {
+      "question": "Kann ich eine tschechische Umsatzsteuererklärung mit Made & Paid abgeben?",
+      "answer": "Made & Paid erstellt die XML-Dateien für die tschechische Umsatzsteuererklärung, die Kontrollmeldung und die Zusammenfassende Meldung. Laden Sie die benötigten Dateien herunter, prüfen Sie sie im EPO-Portal der tschechischen Finanzverwaltung und reichen Sie sie dort ein."
+    },
+    "isdoc": {
+      "question": "Muss ich Eingangsrechnungen abtippen?",
+      "answer": "Bei einem tschechischen Unternehmen laden Sie eine ISDOC-Datei in den Belegeingang hoch. Prüfen Sie die vorausgefüllten Angaben und speichern Sie die Ausgabe zusammen mit der Originaldatei."
+    },
+    "ai": {
+      "question": "Kann ich Made & Paid ohne KI nutzen?",
+      "answer": "Ja. Alles funktioniert auch in der Web-App. Um ChatGPT, Claude Code oder Cursor zu verbinden, öffnen Sie Einstellungen → KI-Assistenten. Dort legen Sie fest, welche Unternehmen Sie freigeben und ob der Assistent nur lesen oder auch Änderungen vorschlagen darf. Jede Änderung bestätigen Sie in Made & Paid."
+    },
+    "hosting": {
+      "question": "Ist Made & Paid zum Selbsthosten kostenlos?",
+      "answer": "Sie können Made & Paid unter der Lizenz AGPL-3.0-only für Ihr Unternehmen betreiben, ohne Lizenzgebühren zu zahlen. Sie tragen nur die Kosten für Server, Speicher und Backups."
+    }
+  },
+  "closing": "Senden Sie noch heute Ihre erste Rechnung.",
+  "closed": "Die Registrierung ist nur mit Einladung möglich. Sie haben bereits ein Konto?",
+  "top": "Nach oben",
+  "countries": {
+    "nav": "Funktioniert in jedem Land,",
+    "local": "tschechische Steuern inklusive",
+    "title": "Jedes Land, jede Währung.",
+    "text": "Das Land Ihres Unternehmens wählen Sie bei der Einrichtung. Währung und Sprache legen Sie für jede Rechnung einzeln fest. Tschechische Unternehmen erhalten zusätzlich lokale Steuerfunktionen.",
+    "first": "Erstes Land mit lokalen Steuerfunktionen",
+    "cz": "Tschechien",
+    "tax": {
+      "title": "Steuerauswertungen",
+      "text": "Behalten Sie im Blick, wie nah Ihr Umsatz an der Schwelle für die Umsatzsteuerregistrierung liegt, und exportieren Sie Umsatzsteuererklärungen für EPO. Wenn Sie selbstständig sind, sehen Sie außerdem eine Schätzung Ihrer Einkommensteuer sowie Ihrer Sozial- und Krankenversicherungsbeiträge."
+    },
+    "business": {
+      "title": "Rechnungsalltag",
+      "text": "Rufen Sie Firmendaten aus ARES ab, nutzen Sie ČNB-Wechselkurse, fügen Sie QR-Codes für Zahlungen hinzu und tauschen Sie Rechnungen im ISDOC-Format aus."
+    },
+    "eet": {
+      "title": "EET 2.0",
+      "text": "Hinterlegen Sie Ihr Zertifikat, aktivieren Sie die Umsatzerfassung für eine Rechnung und verfolgen Sie deren Status."
+    }
+  },
+  "features": {
+    "nav": "Funktionen",
+    "title": "Alles, was Sie bisher in Excel geführt haben.",
+    "estimates": "Angebote",
+    "contacts": "Kunden & Deals",
+    "inventory": "Lager",
+    "exports": "Exporte für die Buchhaltung",
+    "companies": "Mehrere Unternehmen",
+    "dashboard": "Eigene Übersichten",
+    "currency": "Fremdwährungen",
+    "invoices": {
+      "label": "Rechnungen",
+      "text": "Rechnungen in Ihren Farben."
+    },
+    "reports": {
+      "label": "Auswertungen",
+      "text": "Wissen, was reinkam und was rausging.",
+      "in": "Einnahmen",
+      "out": "Ausgaben",
+      "left": "Übrig"
+    },
+    "bank": {
+      "label": "Bank",
+      "text": "Kontoauszug hochladen, Zahlungen werden zugeordnet."
+    },
+    "reminders": {
+      "label": "Erinnerungen",
+      "text": "Zahlungserinnerungen gehen automatisch raus."
+    },
+    "inbox": {
+      "label": "Belegeingang",
+      "text": "Vom Beleg zur Ausgabe in wenigen Klicks."
+    },
+    "recurring": {
+      "label": "Wiederkehrend",
+      "text": "Monatspauschale einmal anlegen. Die Rechnung wird jeden Monat ausgestellt."
+    },
+    "more": "Außerdem dabei"
+  },
+  "story": {
+    "title": "ChatGPT",
+    "connected": "Mit Made & Paid verbunden",
+    "skip": "Zu den Funktionen springen",
+    "stock": "auf Lager",
+    "draft": "Entwurf",
+    "due": "Fällig am 20. März",
+    "total": "Gesamt",
+    "paid": "Zahlung erhalten.",
+    "printing": "Druck",
+    "rent": "Miete",
+    "shipping": "Versand",
+    "out": "Bezahlte Ausgaben im März",
+    "flow": "Cashflow im März",
+    "balance": "Einnahmen 6.400 €   ·   Ausgaben 1.200 €"
+  },
+  "chat": {
+    "stock": {
+      "question": "Haben wir 120 Night-Run-Poster für Studio North auf Lager?",
+      "reply": "Ja. Sie haben <b>150 Stück auf Lager</b>. Nach der Bestellung bleiben 30 übrig."
+    },
+    "draft": {
+      "question": "Super. Bitte aus ihrem Angebot eine Rechnung entwerfen, Zahlungsziel zwei Wochen.",
+      "reply": "Ich habe ihr angenommenes Angebot gefunden. Hier ist der Entwurf über <b>2.400 €</b>.",
+      "result": "Entwurf gespeichert. Es wurde noch nichts versendet."
+    },
+    "paid": {
+      "question": "Die 2.400 € von Studio North sind gerade auf unserem Hauptkonto eingegangen. Bitte der Rechnung zuordnen.",
+      "reply": "Ich ordne die 2.400 € der Rechnung <b>#0042</b> zu.",
+      "result": "Vollständig bezahlt. Es ist nichts mehr offen."
+    },
+    "expenses": {
+      "question": "Was haben wir im März ausgegeben?",
+      "reply": "<b>Insgesamt 1.200 €.</b> Mehr als die Hälfte ging an Paper Co. für die gesamte Auflage von 150 Postern."
+    },
+    "cash": {
+      "question": "Und wie viel ist eingegangen?",
+      "reply": "<b>6.400 €</b>, davon 2.400 € von Studio North. Das sind <b>5.200 € mehr</b>, als Sie ausgegeben haben."
+    }
+  },
+  "assistant": {
+    "title": "Führen Sie Ihr Unternehmen direkt aus der KI-App, die Sie schon nutzen.",
+    "text": "Fragen Sie ChatGPT, Claude oder Cursor, was auf Lager ist, wer noch nicht bezahlt hat oder wie der März lief. Lassen Sie Rechnungen entwerfen, Zahlungen erfassen und Ausgaben verbuchen.",
+    "access": "Verbinden Sie ChatGPT, Claude Code, Cursor oder einen anderen kompatiblen MCP-Client.",
+    "approval": "Sie entscheiden, was der Assistent sehen und ändern darf.",
+    "optional": "Sie nutzen keine KI? Dann erledigen Sie alles selbst in der Web-App.",
+    "try": "Frage ausprobieren",
+    "topics": {
+      "stock": "Lager",
+      "draft": "Rechnung",
+      "paid": "Zahlung",
+      "expenses": "Ausgaben",
+      "cash": "Cashflow"
+    }
+  }
+}

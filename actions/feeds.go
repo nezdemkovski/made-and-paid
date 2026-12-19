@@ -104,14 +104,14 @@ func EventsFeed(ctx context.Context, token string) (string, error) {
 			description += " – " + *e.ContactName
 		}
 		if e.DocumentTotal != nil {
-			description += locale.Text(" – na ", " – ") + locale.Money(*e.DocumentTotal, ValueOr(e.DocumentCurrency, ""))
+			description += locale.Text(" – na ", " – ", " – ") + locale.Money(*e.DocumentTotal, ValueOr(e.DocumentCurrency, ""))
 		}
 		items = append(items, feeds.Item{
 			Title: cmp.Or(ValueOr(e.InvoiceNumber, ""), ValueOr(e.ExpenseNumber, ""), "Made & Paid"), Description: description,
 			Link: link, GUID: home + "#" + strconv.FormatInt(e.ID, 10), At: e.CreatedAt,
 		})
 	}
-	return locale.RSS(home, locale.Text("Poslední události", "Recent events"), items)
+	return locale.RSS(home, locale.Text("Poslední události", "Recent events", "Letzte Ereignisse"), items)
 }
 
 func TodosFeed(ctx context.Context, token string) (string, error) {
@@ -146,7 +146,7 @@ func TodosFeed(ctx context.Context, token string) (string, error) {
 			Link: link, GUID: home + "#" + strconv.FormatInt(t.ID, 10), At: t.CreatedAt,
 		})
 	}
-	return locale.RSS(home, locale.Text("Poslední důležité události", "Recent tasks"), items)
+	return locale.RSS(home, locale.Text("Poslední důležité události", "Recent tasks", "Aktuelle Aufgaben"), items)
 }
 
 func feedLink(ctx context.Context, invoiceID, expenseID, contactID *int64, fallback string) (string, error) {

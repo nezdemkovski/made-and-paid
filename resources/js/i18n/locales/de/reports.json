@@ -1,0 +1,182 @@
+{
+  "title": "Auswertung von Erlösen und Kosten",
+  "yearTitle": "Auswertung von Erlösen und Kosten – {{year}} – {{period}} – {{basis}}",
+  "prevYear": "Vorjahr",
+  "nextYear": "Folgejahr",
+  "period": {
+    "label": "Zeitraum",
+    "months": "Monate",
+    "quarters": "Quartale",
+    "years": "Jahre"
+  },
+  "basis": {
+    "label": "Berechnungsgrundlage",
+    "issued": "Ausstellungsdatum",
+    "taxable": "Leistungsdatum",
+    "paid": "Zahlungsdatum",
+    "cashflow": "Cashflow"
+  },
+  "basisTitle": {
+    "issued": "Nach Ausstellungsdatum",
+    "taxable": "Nach Leistungsdatum",
+    "paid": "Nach Zahlungsdatum",
+    "cashflow": "Cashflow"
+  },
+  "columns": {
+    "income": "Erlöse",
+    "expenses": "Kosten",
+    "incomes": "Einnahmen",
+    "outlays": "Ausgaben",
+    "result": "Ergebnis",
+    "yoy": "Ggü. Vorjahr"
+  },
+  "total": "Ergebnis",
+  "chartTitle": "Diagramm der Einnahmen und Kosten",
+  "tableTitle": "Tabelle der Einnahmen und Kosten",
+  "downloadXlsx": "Tabelle herunterladen (Excel)",
+  "currencyNote": "Alle Beträge in {{localCurrency}}.",
+  "yoyHint": "Veränderung gegenüber dem Vorjahreszeitraum",
+  "untagged": "Ohne Schlagwort",
+  "bucket": {
+    "quarter": "Q{{q}} {{year}}",
+    "quarterShort": "Q{{q}}"
+  },
+  "vat": {
+    "title": "Umsatz und Pflicht zur USt-Registrierung",
+    "turnover": "Der Umsatz im Kalenderjahr beträgt <strong>{{amount}}</strong>.",
+    "limit": "Übersteigt Ihr Umsatz in einem Kalenderjahr {{limit}}, werden Sie zu Beginn des nächsten Jahres umsatzsteuerpflichtig. Sie <em>können</em> sich auch früher registrieren. Übersteigt er {{hardLimit}}, werden Sie <em>bereits am nächsten Tag</em> umsatzsteuerpflichtig.",
+    "how": "So wird der Umsatz berechnet",
+    "total": "Gesamtumsatz in diesem Jahr",
+    "reverseCharge": "Abzüglich Rechnungen mit Reverse Charge und MOSS, die nicht zur USt-Grenze zählen",
+    "counted": "Umsatz für die USt-Grenze",
+    "abroad": "Davon an Kunden im Ausland berechnet",
+    "abroadHint": "Diese Kunden haben ihren Sitz außerhalb Tschechiens. Prüfen Sie bei jeder Rechnung den Leistungsort, wenn Sie den Umsatz für die Umsatzsteuer beurteilen.",
+    "dating": "Das Leistungsdatum bestimmt das Berichtsjahr. Fehlt es, gilt das Ausstellungsdatum.",
+    "editLimits": "Grenzen bearbeiten",
+    "limitsTitle": "Umsatzgrenzen für die Umsatzsteuer",
+    "limitsHint": "Ändern Sie diese Grenzen nur, wenn sich das Gesetz ändert.",
+    "limitLabel": "USt-pflichtig ab dem Folgejahr bei mehr als",
+    "hardLimitLabel": "USt-pflichtig ab dem Folgetag bei mehr als",
+    "listTotal": "Alle Rechnungen",
+    "listCounted": "Rechnungen, die zur USt-Registrierung zählen",
+    "listSum": "Summe",
+    "listEmpty": "Für {{year}} zählen keine Rechnungen zur USt-Registrierung."
+  },
+  "detail": {
+    "month": "Monat",
+    "quarter": "Quartal",
+    "year": "Jahr",
+    "totalsTitle": "Einnahmen und Ausgaben",
+    "tagsTitle": "Schlagwörter",
+    "tagsScope": "Schlagwörter anzeigen",
+    "tagsBoth": "Schlagwörter für Einnahmen und Kosten",
+    "tagsIncome": "Schlagwörter für Einnahmen",
+    "tagsExpenses": "Schlagwörter für Kosten",
+    "chartType": "Diagrammtyp",
+    "bar": "Säulendiagramm",
+    "pie": "Kreisdiagramm",
+    "historyTitle": "Vorjahresvergleich",
+    "noDocuments": "In diesem Zeitraum gibt es keine Belege."
+  },
+  "tags": {
+    "tag": "Schlagwort",
+    "picker": "Schlagwort auswählen",
+    "totalsTitle": "Erlöse und Kosten · {{tag}} · {{year}}",
+    "invoicesTitle": "Rechnungen {{year}}",
+    "expensesTitle": "Ausgaben {{year}}",
+    "empty": "Keine Belege in diesem Zeitraum",
+    "emptyHint": "Fügen Sie <invoices>Rechnungen</invoices> oder <expenses>Ausgaben</expenses> für diesen Zeitraum hinzu."
+  },
+  "rankings": {
+    "openValue": "Nettowert offener Belege. Teilzahlungen mindern diese Beträge nicht.",
+    "title": "Ranglisten {{year}}",
+    "unnamed": "Ohne Namen",
+    "invoiceCount_one": "{{count}} Rechnung",
+    "invoiceCount_other": "{{count}} Rechnungen",
+    "expenseCount_one": "{{count}} Ausgabe",
+    "expenseCount_other": "{{count}} Ausgaben",
+    "newInvoice": "Neue Rechnung ausstellen",
+    "customers": {
+      "title": "Top-Kunden",
+      "all": "Alle Kunden",
+      "empty": "Sie haben {{year}} keine Rechnungen ausgestellt.",
+      "only": "Nur bezahlte Rechnungen",
+      "onlyDetail": "Nur bezahlte Rechnungen"
+    },
+    "debtors": {
+      "title": "Top-Schuldner",
+      "all": "Alle Schuldner",
+      "empty": "Sie haben {{year}} keine Schuldner.",
+      "only": "Nur überfällige Rechnungen",
+      "onlyDetail": "Nur überfällige Rechnungen"
+    },
+    "suppliers": {
+      "title": "Top-Lieferanten",
+      "all": "Alle Lieferanten",
+      "empty": "Sie haben {{year}} keine Ausgaben.",
+      "only": "Nur bezahlte Ausgaben",
+      "onlyDetail": "Nur bezahlte Ausgaben"
+    },
+    "creditors": {
+      "title": "Top-Gläubiger",
+      "all": "Alle Gläubiger",
+      "empty": "Für {{year}} gibt es keine offenen Zahlungen an Lieferanten.",
+      "only": "Nur überfällige Ausgaben",
+      "onlyDetail": "Nur überfällige Ausgaben",
+      "emptyOnly": "Sie haben für {{year}} keine überfälligen Ausgaben."
+    },
+    "everything": "Alle",
+    "newExpense": "Neue Ausgabe erfassen"
+  },
+  "goals": {
+    "title": {
+      "invoices": "Einnahmenplan {{year}}",
+      "expenses": "Ausgabenplan {{year}}",
+      "profits": "Gewinnziel {{year}}"
+    },
+    "tabs": "Plan",
+    "tab": {
+      "invoices": "Einnahmen",
+      "expenses": "Ausgaben",
+      "profits": "Ergebnis"
+    },
+    "emptyTitle": "Für {{year}} gibt es noch keinen Plan.",
+    "emptyText": "Legen Sie ein Einnahmen- oder Ausgabenziel fest, um es mit Ihren tatsächlichen Ergebnissen zu vergleichen.",
+    "planYear": "{{year}} planen",
+    "edit": "Plan bearbeiten",
+    "editTitle": "Plan für {{year}}",
+    "chartLabel": "Plan und Ist nach Monaten",
+    "plan": "Plan",
+    "actual": "Ist",
+    "difference": "Differenz",
+    "fulfilment": "Zielerreichung",
+    "basisNote": "Berechnungsgrundlage: {{basis}}",
+    "basis": "Berechnungsgrundlage",
+    "basisHint": "Diese Einstellung gilt für alle im Unternehmen.",
+    "prefillTitle": "Vorjahresergebnisse übernehmen",
+    "incomePct": "Einnahmen %",
+    "expensePct": "Ausgaben %",
+    "prefill": "Plan vorausfüllen",
+    "prefillFailed": "Die Vorjahresergebnisse konnten nicht geladen werden. Versuchen Sie es erneut.",
+    "incomes": "Einnahmen",
+    "expenses": "Ausgaben",
+    "note": "Notiz",
+    "incomesFor": "Einnahmen – {{month}}",
+    "expensesFor": "Ausgaben – {{month}}",
+    "noteFor": "Notiz – {{month}} {{year}}",
+    "save": "Plan speichern"
+  },
+  "pie": {
+    "total": "Gesamt",
+    "share": "Anteil"
+  },
+  "vatColumn": {
+    "label": "USt.",
+    "without_vat": "Ohne USt.",
+    "with_vat": "Inkl. USt.",
+    "vat_only": "Nur USt."
+  },
+  "settings": {
+    "title": "Einstellungen für Auswertungen"
+  }
+}

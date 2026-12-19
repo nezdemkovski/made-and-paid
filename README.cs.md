@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <strong>Jazyky</strong> &nbsp; · &nbsp; <a href="README.md" lang="en">English</a>
+  <strong>Jazyky</strong> &nbsp; · &nbsp; <a href="README.md" lang="en">English</a> &nbsp; · &nbsp; <a href="README.de.md" lang="de">Deutsch</a>
 </p>
 
 ![Přehled ukázkové firmy s fakturami po splatnosti, částkou k inkasu, měsíčními součty a posledními fakturami](public/dashboard.png)
@@ -56,7 +56,7 @@ na dvě splátky, po zapsání první úhrady uvidíte zbývající částku až
 Firmu můžete založit **v kterékoli zemi**. Všude máte k dispozici nabídky, faktury, pravidelnou
 fakturaci, evidenci nákladů, párování plateb, sklad a finanční přehledy. Země firmy určuje její
 účetní měnu. Měnu faktury a jazyk dokladu volíte nezávisle na tom, zda aplikaci používáte
-v češtině nebo angličtině.
+v češtině, angličtině nebo němčině, a to v německé i rakouské variantě.
 
 **Česko je první zemí s [vlastním daňovým modulem](support/tax/countries/cz).**
 

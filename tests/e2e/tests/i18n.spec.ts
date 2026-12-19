@@ -12,22 +12,46 @@ test.use({
   },
 });
 
-const chooseLanguage = async (page: Page, action: string) => {
+const chooseLanguage = async (page: Page, language: string) => {
   await page.getByRole("button", { name: "Preferences s.r.o." }).click();
-  await page.getByRole("menuitem", { name: action }).click();
+  await page.getByRole("menuitem", { name: /^(Language|Jazyk|Sprache)/ }).click();
+  const saved = page.waitForResponse(
+    (res) => res.url().endsWith("/settings/interface") && res.request().method() === "PUT",
+  );
+  await page.getByRole("menuitemradio", { name: language }).click();
+  await saved;
 };
 
 test("keeps Czech after reload and switches back to English", async ({ page }) => {
   await page.goto("/");
-  await chooseLanguage(page, "Přepnout do češtiny");
+  await chooseLanguage(page, "Čeština");
   await expect(page.locator("html")).toHaveAttribute("lang", "cs");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "cs");
   await expect(page.getByRole("link", { name: "Faktury", exact: true }).first()).toBeVisible();
 
-  await chooseLanguage(page, "Switch to English");
+  await chooseLanguage(page, "English");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("link", { name: "Invoices", exact: true }).first()).toBeVisible();
+});
+
+test("Austrian German keeps its own words and shares the rest with German", async ({ page }) => {
+  await page.goto("/");
+  await chooseLanguage(page, "Deutsch (Deutschland)");
+  await expect(page.locator("html")).toHaveAttribute("lang", "de-DE");
+  await expect(page.getByRole("link", { name: "Rechnungen", exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Bank und Kasse", exact: true }).first(),
+  ).toBeVisible();
+
+  await chooseLanguage(page, "Deutsch (Österreich)");
+  await expect(page.locator("html")).toHaveAttribute("lang", "de-AT");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "de-AT");
+  await expect(page.getByRole("link", { name: "Rechnungen", exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Bank und Kassa", exact: true }).first(),
+  ).toBeVisible();
 });
 
 test("switches the app's theme from the sidebar and stays on the page", async ({ page }) => {
@@ -47,4 +71,33 @@ test("the phone menu keeps the theme switch next to settings", async ({ page }) 
   await page.getByRole("menuitemradio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await expect(page).toHaveURL(/\/invoices$/);
+});
+
+test("confirms a language change in the newly chosen language", async ({ page }) => {
+  await page.goto("/");
+  await chooseLanguage(page, "Deutsch (Deutschland)");
+  await expect(page.getByText("Einstellungen gespeichert.")).toBeVisible();
+});
+
+test("keeps the current language when the save is refused", async ({ page }) => {
+  await page.goto("/");
+  await page.route("**/settings/interface", (route) =>
+    route.request().method() === "PUT"
+      ? route.fulfill({ status: 409, json: { code: "ACCOUNT_CHANGED" } })
+      : route.continue(),
+  );
+  await chooseLanguage(page, "Deutsch (Deutschland)");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("link", { name: "Invoices", exact: true }).first()).toBeVisible();
+});
+
+test("an unavailable language keeps the interface usable and its toasts working", async ({
+  page,
+}) => {
+  await page.route(/\/assets\/de(-[A-Z]{2})?-[\w-]+\.js$/, (route) => route.abort());
+  await page.goto("/");
+  await chooseLanguage(page, "Deutsch (Deutschland)");
+  await expect(page.getByText("Something went wrong")).toBeVisible();
+  await expect(page.getByText("The preferences were saved.")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });

@@ -4,7 +4,13 @@ požádali jste o změnu vlastníka účtu {{.Account}}. Novým vlastníkem má 
 
 {{.URL}}
 
-Pokud jste o změnu nežádali, na odkaz neklikejte.{{else}}Hello,
+Pokud jste o změnu nežádali, na odkaz neklikejte.{{else if .Locale.IsGerman}}Guten Tag,
+
+Sie haben einen Inhaberwechsel für {{.Account}} beantragt. Neuer Inhaber soll {{.NewOwner}} werden. Bestätigen Sie den Wechsel innerhalb von 24 Stunden über den folgenden Link.
+
+{{.URL}}
+
+Falls Sie diesen Wechsel nicht beantragt haben, klicken Sie nicht auf den Link.{{else}}Hello,
 
 You requested a transfer of {{.Account}} to {{.NewOwner}}. Confirm the transfer within 24 hours.
 

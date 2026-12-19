@@ -1,0 +1,16 @@
+{
+  "title": "Bank und Kassa",
+  "settings": {
+    "title": "Bank und Kassa",
+    "pairingHow": "Öffnen Sie das Konto unter „Bank und Kassa“ und wählen Sie „Kontoauszug importieren“. Die Zuordnung beginnt nach dem Import.",
+    "cash": {
+      "add": "Kassa hinzufügen",
+      "newTitle": "Neue Kassa",
+      "editTitle": "Kassa bearbeiten",
+      "name": "Name der Kassa",
+      "currencyLocked": "Bei einer Kassa mit Transaktionen lässt sich die Währung nicht ändern.",
+      "delete": "Kassa löschen",
+      "confirmDelete": "Diese Kassa löschen?"
+    }
+  }
+}

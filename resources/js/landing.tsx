@@ -3,7 +3,7 @@ import { renderToString } from "react-dom/server";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { withApp } from "./app-providers";
-import { applyLanguage, i18nReady, Language, SUPPORTED_LANGUAGES } from "./i18n";
+import { applyLanguage, i18nReady, LANDING_LANGUAGES, Language } from "./i18n";
 import Home from "./pages/Home";
 
 await i18nReady;
@@ -14,8 +14,8 @@ const render = await createInertiaApp<{ canSignUp: boolean }>({
 });
 if (!render) throw new Error("Missing Inertia renderer");
 
-const paths = { [Language.English]: "/", [Language.Czech]: "/cs" };
-for (const language of SUPPORTED_LANGUAGES) {
+const paths = { [Language.English]: "/", [Language.Czech]: "/cs", [Language.German]: "/de" };
+for (const language of LANDING_LANGUAGES) {
   await applyLanguage(language);
   for (const canSignUp of [true, false]) {
     const page = {

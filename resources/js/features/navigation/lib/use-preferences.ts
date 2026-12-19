@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { router, usePage } from "@inertiajs/react";
 
 import type { Preferences } from "@/features/navigation/lib/shell-props";
-import { applyLanguage } from "@/i18n";
+import { applyLanguage, currentLanguage } from "@/i18n";
 import { setAppearance } from "@/lib/appearance";
 
 export function useAppPreferences() {
@@ -19,6 +19,19 @@ export function useAppPreferences() {
 
 export function useSavePreferences() {
   return (change: Pick<Preferences, "app_theme"> | Pick<Preferences, "interface_language">) => {
-    router.put("/settings/interface", change, { preserveScroll: true, preserveState: true });
+    const previous = currentLanguage();
+    const language = "interface_language" in change ? change.interface_language : null;
+    if (language) void applyLanguage(language);
+    let saved = false;
+    router.put("/settings/interface", change, {
+      preserveScroll: true,
+      preserveState: true,
+      onSuccess: () => {
+        saved = true;
+      },
+      onFinish: () => {
+        if (language && !saved) void applyLanguage(previous);
+      },
+    });
   };
 }

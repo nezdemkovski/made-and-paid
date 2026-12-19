@@ -1,0 +1,209 @@
+{
+  "settings": {
+    "title": "Versandeinstellungen",
+    "sending": "Versand",
+    "senderName": "Absender",
+    "replyTo": "Antwortadresse",
+    "replyToHint": "Antworten Ihrer Kunden gehen an diese Adresse.",
+    "transportNotice": "Empfänger erhalten diese Nachrichten nicht. Der Server {{mode}}.",
+    "transportMode": {
+      "log": "schreibt sie nur ins Protokoll",
+      "memory": "hält sie nur im Speicher (Tests)",
+      "smtp": "versendet sie nur per SMTP",
+      "array": "hält sie nur im Speicher (Tests)"
+    },
+    "attachments": "E-Mail-Anhänge",
+    "invoicePdf": "Anhänge zu Rechnungen",
+    "estimatePdf": "Anhänge zu Angeboten",
+    "attachmentsHint": "Kunden erhalten die Rechnung oder das Angebot als PDF zusammen mit allen Dateien, die Sie hinzugefügt haben.",
+    "pdfMode": {
+      "disabled": "Aus",
+      "attach": "Anhängen",
+      "dont_attach": "Nicht anhängen"
+    },
+    "templates": "E-Mail-Vorlagen",
+    "senderPlaceholder": "z. B. Anna Weber oder Studio Linde",
+    "senderPreview": "Empfänger sehen {{sender}}",
+    "pdfModeText": {
+      "disabled": "Es werden keine Anhänge automatisch beigefügt, auch wenn sie bei einem Kontakt aktiviert sind.",
+      "attach": "Anhänge standardmäßig beifügen. Für einzelne Kontakte können Sie sie deaktivieren.",
+      "dont_attach": "Anhänge nur beifügen, wenn sie in den Einstellungen des Kontakts aktiviert sind."
+    }
+  },
+  "kind": {
+    "invoice": "Rechnung",
+    "proforma": "Vorauszahlungsrechnung",
+    "due_date_reminder": "Erinnerung vor Fälligkeit",
+    "reminder": "Zahlungserinnerung",
+    "invoice_from_proforma": "Rechnung nach Vorauszahlung",
+    "thank_you": "Danke für die Zahlung",
+    "tax_document": "Steuerbeleg zur erhaltenen Zahlung",
+    "estimate": "Angebot"
+  },
+  "template": {
+    "title": "E-Mail-Text: {{kind}}",
+    "subject": "Betreff",
+    "body": "Nachricht",
+    "preview": "E-Mail-Vorschau",
+    "reset": "Standardtext laden",
+    "placeholders": "Verfügbare Platzhalter",
+    "placeholder": {
+      "no": "Dokumentnummer",
+      "link": "Link zum Online-Dokument",
+      "payment_reference": "Variables Symbol",
+      "price": "Gesamtbetrag",
+      "due": "Fälligkeitsdatum",
+      "overdue": "Tage überfällig",
+      "bank": "Kontonummer",
+      "note": "Notiz",
+      "expiration": "Gültigkeitsdatum des Angebots"
+    },
+    "custom": "Eigener Text",
+    "default": "Standardtext"
+  },
+  "send": {
+    "title": {
+      "invoice": "Rechnung {{number}} senden",
+      "proforma": "Vorauszahlungsrechnung {{number}} senden",
+      "due_date_reminder": "Erinnerung vor Fälligkeit der Rechnung {{number}} senden",
+      "reminder": "Zahlungserinnerung zur Rechnung {{number}} senden",
+      "invoice_from_proforma": "Rechnung {{number}} nach Vorauszahlung senden",
+      "thank_you": "Dem Kunden für die Zahlung der Rechnung {{number}} danken",
+      "tax_document": "Steuerbeleg {{number}} senden",
+      "estimate": "Angebot {{number}} senden"
+    },
+    "client": "Kunde",
+    "price": "Betrag",
+    "markOnly": "Nur als versendet markieren",
+    "subject": "Betreff",
+    "to": "E-Mail-Adresse des Empfängers",
+    "cc": "Cc",
+    "ccHint": "Bis zu drei Adressen, getrennt durch Komma oder Semikolon.",
+    "body": "Nachricht",
+    "attachPdf": "PDF anhängen",
+    "linkMissing": "Fügen Sie #link# ein, um den Link zum Dokument mitzusenden, oder senden Sie die Nachricht ohne Link.",
+    "submit": {
+      "invoice": "E-Mail senden",
+      "proforma": "E-Mail senden",
+      "due_date_reminder": "Erinnerung senden",
+      "reminder": "Erinnerung senden",
+      "invoice_from_proforma": "E-Mail senden",
+      "thank_you": "Dankes-E-Mail senden",
+      "tax_document": "E-Mail senden",
+      "estimate": "E-Mail senden"
+    },
+    "normalEmail": "Rechnung ohne Erinnerung senden"
+  },
+  "automation": {
+    "windowToggle": "Zeitfenster für den E-Mail-Versand festlegen",
+    "windowHint": "Nachrichten, die außerhalb dieser Zeiten anfallen, werden versendet, sobald der Versand wieder beginnt.",
+    "since": "Versand ab",
+    "until": "Versand bis",
+    "title": "E-Mail-Automatisierung",
+    "mode": {
+      "disabled": "Aus",
+      "send": "Senden",
+      "dont_send": "Nicht senden"
+    },
+    "dueDate": "Erinnerungen vor Fälligkeit",
+    "dueDateDays": "Tage vor Fälligkeit",
+    "dueDateHint": "Erinnert wird nur an Rechnungen mit dem Status „Versendet“.",
+    "overdue": "Zahlungserinnerungen",
+    "overdueDays": "Tage nach Fälligkeit",
+    "repeated": "Erinnerungen wiederholen",
+    "repeatedHint": "Wir senden bis zu drei Erinnerungen im Abstand von einer Woche, bis die Rechnung bezahlt ist. Ist sie eine Woche nach der dritten Erinnerung noch offen, benachrichtigen wir Sie.",
+    "proforma": "Rechnung nach Vorauszahlung",
+    "thankYou": "Kunden für die Zahlung danken",
+    "trigger": {
+      "proforma": {
+        "automatic": "Automatisch, sobald der Kunde die Vorauszahlung vollständig bezahlt hat",
+        "manual": "Manuell, wenn Sie die Vorauszahlungsrechnung als bezahlt markieren"
+      },
+      "thankYou": {
+        "automatic": "Automatisch, sobald der Kunde die Rechnung bezahlt hat",
+        "manual": "Manuell, wenn Sie die Rechnung als bezahlt markieren"
+      }
+    },
+    "range": "Versandzeiten",
+    "modeText": {
+      "dueDate": {
+        "disabled": "Erinnerungen vor Fälligkeit können Sie weiterhin manuell senden.",
+        "send": "Erinnerungen vor Fälligkeit standardmäßig senden. Für einzelne Kontakte können Sie sie deaktivieren.",
+        "dont_send": "Erinnerungen vor Fälligkeit nur senden, wenn sie in den Einstellungen des Kontakts aktiviert sind."
+      },
+      "overdue": {
+        "disabled": "Zahlungserinnerungen können Sie weiterhin manuell senden.",
+        "send": "Zahlungserinnerungen standardmäßig senden. Für einzelne Kontakte können Sie sie deaktivieren.",
+        "dont_send": "Zahlungserinnerungen nur senden, wenn sie in den Einstellungen des Kontakts aktiviert sind."
+      }
+    },
+    "dueDateWarning_zero": "Wenn Sie Erinnerungen aktivieren, werden sie am Fälligkeitstag versendet.",
+    "dueDateWarning_one": "Nach dem Aktivieren gelten Erinnerungen auch für bereits versendete Rechnungen, die innerhalb von {{count}} Tag fällig werden.",
+    "dueDateWarning_other": "Nach dem Aktivieren gelten Erinnerungen auch für bereits versendete Rechnungen, die innerhalb von {{count}} Tagen fällig werden.",
+    "proformaHint": "Gilt nur, wenn die Vorauszahlung den vollen Preis abdeckt und die Rechnung ausgestellt wird, sobald der Kunde bezahlt."
+  },
+  "scheduled": {
+    "title": "Geplante E-Mails",
+    "empty": "Keine E-Mails geplant",
+    "sendAt": "Versand am {{at}}",
+    "to": "An {{to}}",
+    "sendNow": "Jetzt senden",
+    "cancel": "Abbrechen",
+    "automatic": "Automatisch",
+    "emptyNow": "Standardmäßig werden Rechnungen und Erinnerungen <strong>sofort</strong> versendet.",
+    "emptyWindow": "Legen Sie Ihre <strong>Versandzeiten</strong> in den <settings>Versandeinstellungen</settings> fest. Nachrichten, die auf diese Zeiten warten, erscheinen hier."
+  },
+  "overview": {
+    "sender": "Absender",
+    "replyTo": "Antworten an",
+    "invoicePdf": "Rechnung als PDF",
+    "estimatePdf": "Angebot als PDF",
+    "window": "Versandzeiten für E-Mails",
+    "notSet": "Nicht festgelegt",
+    "link": {
+      "invoice": "Link zur Online-Rechnung",
+      "estimate": "Link zum Online-Angebot"
+    },
+    "attached": {
+      "invoice": "Link zur Online-Rechnung mit PDF im Anhang ({{mode}})",
+      "estimate": "Link zum Online-Angebot mit PDF im Anhang ({{mode}})"
+    },
+    "manual": "Manueller Versand · {{kinds}}",
+    "edit": "Bearbeiten",
+    "transport": "Wer die E-Mails versendet",
+    "instance": "Made & Paid versendet E-Mails über den eigenen Standard-Mailserver.",
+    "instanceAlternative": "Möchten Sie E-Mails von Ihrer eigenen Adresse senden? Verbinden Sie Ihren Mailserver per <smtp>SMTP</smtp>.",
+    "ownSmtp": "Ihr Mailserver ({{host}}) versendet die Nachrichten von Ihrer Adresse.",
+    "documents": "Dokumente",
+    "followUp": "Erinnerungen und Zahlungen",
+    "versions": "Eigene Fassungen",
+    "messages": "Nachrichten"
+  },
+  "smtp": {
+    "title": "Eigener SMTP-Server",
+    "intro": "Ihr Mailserver stellt die Nachrichten von Ihrer Adresse zu. Lehnt er Ihre Zugangsdaten ab, deaktiviert Made & Paid den eigenen SMTP-Server und wechselt zum Standard-Mailserver.",
+    "from": "E-Mail-Adresse",
+    "prefill": "Vorausfüllen",
+    "host": "Serveradresse",
+    "port": "Port",
+    "secure": "Verschlüsselte Verbindung (SSL/TLS)",
+    "secureHint": "Bei Port 465 meist aktiviert, bei Port 587 meist deaktiviert. Auch wenn die Option deaktiviert ist, wird STARTTLS verwendet, sofern der Server es anbietet.",
+    "domain": "Domain",
+    "domainHint": "Optionaler Name, mit dem sich die App beim Mailserver meldet (HELO).",
+    "login": "Anmeldung",
+    "user": "Benutzername",
+    "userHint": "Meist Ihre E-Mail-Adresse.",
+    "password": "E-Mail-Passwort",
+    "passwordHint": "Wenn Ihr E-Mail-Konto die Bestätigung in zwei Schritten nutzt, verwenden Sie ein App-Passwort.",
+    "passwordSet": "Lassen Sie das Feld leer, um Ihr gespeichertes Passwort zu behalten.",
+    "senderTitle": "Absender",
+    "senderName": "Name des Absenders",
+    "submit": "Versand einrichten",
+    "disable": "Deaktivieren",
+    "disableTitle": "Versand über Ihren eigenen SMTP-Server deaktivieren?",
+    "disableText": "Ihre Nachrichten werden dann über den Standard-Mailserver versendet. Ihre aktuellen SMTP-Einstellungen bleiben erhalten."
+  },
+  "connection": "Serververbindung",
+  "templateLanguage": "Sprache der Vorlage",
+  "insertHint": "Klicken Sie auf einen Platzhalter, um ihn an der Cursorposition in Betreff oder Nachricht einzufügen."
+}

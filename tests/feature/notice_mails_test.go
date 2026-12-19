@@ -46,6 +46,25 @@ func TestTheMonthlySummaryMailSeparatesTheAccounts(t *testing.T) {
 	}
 }
 
+func TestGermanReadersGetGermanNoticeMails(t *testing.T) {
+	for _, tc := range []struct {
+		message       mail.Mailable
+		subject, body string
+	}{
+		{mails.Invitation{Locale: feeds.German, Account: "Studio", Token: "sample"}, "Einladung zu Studio", "Guten Tag,\n\nSie wurden zu Studio eingeladen."},
+		{mails.NotificationDigest{Locale: feeds.German, Account: "Studio", Day: "02.12.2026"}, "Benachrichtigungen – Studio", "für Studio vom 02.12.2026."},
+		{mails.MonthlySummary{Locale: feeds.German, Period: "Januar 2026", Accounts: []mails.AccountMonth{{Name: "Studio", Income: "1.000,00 €"}}}, "Monatsübersicht für Januar 2026", "- In Rechnung gestellt: 1.000,00 €"},
+		{mails.OwnershipOffer{Locale: feeds.German, Account: "Studio", From: "Sam"}, "Inhaberschaft übernehmen: Studio", "Sam möchte Ihnen die Inhaberschaft von Studio übertragen."},
+		{mails.OwnershipRequest{Locale: feeds.German, Account: "Studio", NewOwner: "Sam"}, "Inhaberwechsel bestätigen: Studio", "Neuer Inhaber soll Sam werden."},
+		{mails.EetCertificateWarning{Locale: feeds.German, Account: "Studio"}, "EET-Zertifikat konnte nicht erneuert werden – Studio", "das EET-Zertifikat für Studio ist bis"},
+	} {
+		subject, body := renderedText(t, tc.message)
+		if subject != tc.subject || !strings.Contains(body, tc.body) {
+			t.Errorf("%T: %q, %q", tc.message, subject, body)
+		}
+	}
+}
+
 func TestNoticeMailDefaultsToEnglish(t *testing.T) {
 	for _, tc := range []struct {
 		message       mail.Mailable

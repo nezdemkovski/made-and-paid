@@ -13,12 +13,12 @@ import (
 
 func plain(s string) string { return strings.ReplaceAll(s, " ", " ") }
 
-func TestEveryEventHasBothLabels(t *testing.T) {
+func TestEveryEventHasALabelInEveryLanguage(t *testing.T) {
 	if len(models.EventNames) != len(eventLabels) {
 		t.Fatalf("%d event names listed", len(models.EventNames))
 	}
 	for _, name := range models.EventNames {
-		if eventLabels[name].czech == "" || eventLabels[name].english == "" {
+		if eventLabels[name].czech == "" || eventLabels[name].english == "" || eventLabels[name].german == "" {
 			t.Errorf("no label for %s", name)
 		}
 	}
@@ -60,6 +60,30 @@ func TestTodosReadAsOnTheNotificationsPage(t *testing.T) {
 	}
 	if got := Czech.TodoText(Todo{Kind: models.TodoRecurringExpense, CreatedAs: models.RecurringExpenseDraft, ExpenseGeneratorName: "Nájem"}); got != "Nový koncept pravidelného nákladu Nájem" {
 		t.Errorf("recurring: %q", got)
+	}
+}
+
+func TestGermanReadersGetGermanLabelsAmountsAndDates(t *testing.T) {
+	amount := "5000"
+	if got := plain(German.EventText(models.EventInvoicePaymentAdded, &amount, "EUR")); got != "Zahlung eingegangen (5.000,00 €)" {
+		t.Errorf("payment: %q", got)
+	}
+	template := "Hosting"
+	if got := German.EventText(models.EventInvoiceCreatedFromTemplate, &template, "EUR"); got != "Ausgestellt aus Vorlage Hosting" {
+		t.Errorf("template: %q", got)
+	}
+	due := date.Of(time.Date(2026, time.December, 3, 0, 0, 0, 0, time.UTC))
+	if got := German.TodoText(Todo{Kind: models.TodoExpenseDue, ExpenseNumber: "A-2026-1", DueOn: &due}); got != "Ausgabe A-2026-1 fällig am 03.12.2026" {
+		t.Errorf("expense due: %q", got)
+	}
+	total := numeric.MustParse("1500")
+	overdue := German.TodoText(Todo{Kind: models.TodoInvoiceOverdue, InvoiceNumber: "RE-2026-1", Counterparty: "Müller GmbH", Amount: &total, Currency: "EUR"})
+	if plain(overdue) != "Rechnung RE-2026-1 ist nach der letzten Zahlungserinnerung weiterhin offen · Müller GmbH · 1.500,00 €" {
+		t.Errorf("overdue: %q", overdue)
+	}
+	rss, err := German.RSS("https://app.test/", "Letzte Ereignisse", nil)
+	if err != nil || !strings.Contains(rss, "<language>de</language>") {
+		t.Errorf("feed: %v %s", err, rss)
 	}
 }
 

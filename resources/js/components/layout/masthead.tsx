@@ -15,9 +15,9 @@ import { Link, router } from "@inertiajs/react";
 import {
   XIcon,
   ChevronDownIcon,
-  LanguagesIcon,
   FileCodeIcon,
   CirclePlusIcon,
+  LanguagesIcon,
   LogOutIcon,
   MenuIcon,
   BellIcon,
@@ -34,7 +34,12 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DASHBOARD, SECTION_NAV } from "@/features/navigation/lib/navigation";
@@ -48,9 +53,10 @@ import { Brand } from "@/components/layout/brand";
 import { useAccess, useShellProps } from "@/features/navigation/lib/shell-props";
 import { SETTINGS_HOME } from "@/features/settings/lib/settings-layout";
 import { useSavePreferences } from "@/features/navigation/lib/use-preferences";
-import { currentLanguage, Language } from "@/i18n";
+import { currentLanguage, type Language, languages, SUPPORTED_LANGUAGES } from "@/i18n";
 
 import { cn } from "cn";
+import { flag } from "@/lib/flag";
 
 const signOut = () => router.post("/logout");
 const switchTo = (id: number) => router.put("/settings/current-account", { account_id: id });
@@ -269,7 +275,7 @@ function AccountSwitcher() {
 function AccountMenu() {
   const { t } = useTranslation();
   const save = useSavePreferences();
-  const otherLanguage = currentLanguage() === Language.Czech ? Language.English : Language.Czech;
+  const language = currentLanguage();
   const { auth, account, accounts } = useShellProps();
   const name = account?.name || auth.user?.name || "";
   const registration = accounts?.find((a) => a.current)?.registration_no;
@@ -301,13 +307,33 @@ function AccountMenu() {
         <AccountSwitcher />
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem
-            lang={otherLanguage}
-            onClick={() => save({ interface_language: otherLanguage })}
-          >
-            <LanguagesIcon />
-            {t("language.switch")}
-          </DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger openOnHover={false}>
+              <LanguagesIcon />
+              {t("language.title")}
+              <span
+                data-slot="dropdown-menu-sub-value"
+                className="ml-auto flex items-center gap-1.5 text-muted-foreground"
+                lang={language}
+              >
+                <span aria-hidden>{flag(languages[language].country)}</span>
+                {languages[language].name}
+              </span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup
+                value={language}
+                onValueChange={(choice: Language) => save({ interface_language: choice })}
+              >
+                {SUPPORTED_LANGUAGES.map((choice) => (
+                  <DropdownMenuRadioItem key={choice} value={choice} lang={choice} closeOnClick>
+                    <span aria-hidden>{flag(languages[choice].country)}</span>
+                    {languages[choice].endonym}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
           <DropdownMenuItem render={<a href={sourceUrl} target="_blank" rel="noreferrer" />}>
             <FileCodeIcon />
             {t("nav.sourceCode")}

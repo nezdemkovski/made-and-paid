@@ -1,7 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
-import { t } from "@/i18n";
+import { currentLanguage, isGerman, t } from "@/i18n";
 
 const TEMPLATES: [template: string, key: string][] = [
   ["The :attribute field must be accepted.", "rules.accepted"],
@@ -221,8 +221,10 @@ let compiled: Compiled[] | null = null;
 const templates = () =>
   (compiled ??= TEMPLATES.map(compile).toSorted((a, b) => b.literal - a.literal));
 
+const capitalizesNouns = () => isGerman(currentLanguage());
+
 const lowerFirst = (text: string) =>
-  text.length > 1 && text[1] === text[1].toLowerCase()
+  !capitalizesNouns() && text.length > 1 && text[1] === text[1].toLowerCase()
     ? text[0].toLowerCase() + text.slice(1)
     : text;
 

@@ -1,0 +1,590 @@
+{
+  "profileTitle": "Mein Profil",
+  "findProfile": "Mein Profil durchsuchen",
+  "notificationCompany": "E-Mail-Benachrichtigungen für {{company}}",
+  "changedElsewhere": "Diese Einstellungen wurden in einer anderen Sitzung geändert. Beim Speichern werden diese Änderungen überschrieben. Wählen Sie „Änderungen verwerfen“, um die aktuellen Werte zu laden.",
+  "title": "Unternehmenseinstellungen",
+  "menu": {
+    "billing": {
+      "title": "Rechnungsdaten",
+      "text": "Unternehmen, Anschrift, Registrierung und Umsatzsteuerstatus"
+    },
+    "bankAccounts": {
+      "title": "Bankkonten und Zuordnung",
+      "text": "Bankverbindung, IBAN, Standardkonto und Zuordnung von Zahlungen"
+    },
+    "members": {
+      "title": "Benutzer und Berechtigungen",
+      "text": "Einladungen, Teamzugriff und Inhaberwechsel"
+    },
+    "tags": {
+      "title": "Schlagwörter",
+      "text": "Namen und Farben der Schlagwörter für Dokumente"
+    },
+    "dealFlows": {
+      "title": "Deal-Typen",
+      "text": "Deal-Typen und Phasen"
+    },
+    "defaults": {
+      "title": "Standardwerte für Dokumente",
+      "text": "Fälligkeit, Währung, Sprache und Zahlungsart"
+    },
+    "appearance": {
+      "title": "Erscheinungsbild der Rechnung",
+      "text": "Logo, Stempel, Unterschrift, Farbe und Rechnungslayout"
+    },
+    "documentsOutput": {
+      "title": "PDF und Online-Rechnungen",
+      "text": "Wechselkurse, Rechnungshistorie in Online-Rechnungen und PDF-Dateinamen"
+    },
+    "output": {
+      "title": "QR-Codes und PDF",
+      "text": "QR-Zahlungen, Rechnungshistorie in Online-Rechnungen und PDF-Dateinamen"
+    },
+    "numbering": {
+      "title": "Nummernkreise",
+      "text": "Format und Reihenfolge der Dokumentnummern"
+    },
+    "exchange": {
+      "title": "Feste Wechselkurse",
+      "text": "Feste Kurse für Fremdwährungen"
+    },
+    "reports": {
+      "title": "Auswertungen",
+      "text": "Wie der Fortschritt bei Zielen gemessen wird"
+    },
+    "filingProfile": {
+      "title": "Angaben für USt-Meldungen",
+      "text": "Finanzamt, Außenstelle und Art des Steuerpflichtigen für USt-Meldungen."
+    },
+    "taxes": {
+      "title": "Steuern und Buchhaltung",
+      "text": "Buchführungsart und Angaben zum Finanzamt"
+    },
+    "advances": {
+      "title": "Vorauszahlungen",
+      "text": "Einkommensteuer, Kranken- und Sozialversicherung"
+    },
+    "deductions": {
+      "title": "Abzüge und Ermäßigungen",
+      "text": "Steuervergünstigungen für das gewählte Jahr"
+    },
+    "eet": {
+      "title": "Umsatzerfassung (EET)",
+      "text": "Zertifikat und Meldung der Umsätze"
+    },
+    "emails": {
+      "title": "E-Mail-Vorlagen",
+      "text": "Nachrichten, Zahlungserinnerungen und Dankesnachrichten"
+    },
+    "sending": {
+      "title": "Versandeinstellungen",
+      "text": "Absender, PDF-Anhänge, Kopien und automatische Zahlungserinnerungen"
+    },
+    "smtp": {
+      "title": "Eigener SMTP-Server",
+      "text": "Postausgangsserver und Zugangsdaten"
+    },
+    "integrations": {
+      "title": "Webhooks",
+      "text": "Apps verbinden und Webhook-Zustellungen prüfen"
+    },
+    "user": {
+      "title": "Benutzerkonto",
+      "text": "Name, E-Mail, Passwort und monatliche Zusammenfassung"
+    },
+    "preferences": {
+      "title": "Darstellung und Sprache",
+      "text": "Heller oder dunkler Modus und Sprache der Oberfläche"
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "text": "Inhalt Ihrer morgendlichen E-Mail festlegen"
+    },
+    "accounts": {
+      "title": "Meine Unternehmen",
+      "text": "Unternehmenskonto wechseln, anlegen oder schließen"
+    },
+    "twoFactor": {
+      "title": "Zwei-Faktor-Authentifizierung",
+      "text": "Authenticator-App und Backup-Codes"
+    },
+    "sessions": {
+      "title": "Aktive Sitzungen",
+      "text": "Angemeldete Geräte anzeigen und abmelden"
+    },
+    "events": {
+      "title": "Sicherheitsverlauf",
+      "text": "Anmeldungen und Änderungen an Ihrem Profil"
+    },
+    "api": {
+      "title": "API-Zugangsdaten",
+      "text": "Schlüssel und Zugangsdaten für verbundene Apps"
+    },
+    "connectedApps": {
+      "title": "KI-Assistenten",
+      "text": "Assistenten verbinden und Berechtigungen verwalten"
+    }
+  },
+  "saved": "Einstellungen gespeichert",
+  "billing": {
+    "title": "Rechnungsdaten",
+    "name": "Firmenname oder vollständiger Name",
+    "street": "Straße",
+    "city": "Ort",
+    "zip": "PLZ",
+    "country": "Land",
+    "countryFixed": "Das Land Ihres Unternehmens bestimmt die Buchhaltungswährung. Für ein anderes Land legen Sie ein weiteres Unternehmen an.",
+    "vatMode": "Umsatzsteuerstatus",
+    "registrationNote": "Registereintrag",
+    "registrationNoteHint": "Zum Beispiel „Einzelunternehmer, eingetragen im Gewerberegister“.",
+    "contact": "Kontakt",
+    "fullName": "Ausgestellt von (vollständiger Name)",
+    "email": "E-Mail",
+    "phone": "Telefon",
+    "web": "Website",
+    "propagate": {
+      "title": "Ausgestellte Dokumente",
+      "text": "Bestehende Dokumente behalten ihre ursprünglichen Angaben. Wählen Sie ein Datum, um zu sehen, welche Sie aktualisieren können.",
+      "next": "Vorschau anzeigen",
+      "since": "Ausgestellt ab",
+      "affects": "Ausgestellt ab {{date}}",
+      "invoices": "Rechnungen",
+      "proformas": "Vorauszahlungsrechnungen",
+      "corrections": "Korrekturrechnungen",
+      "estimates": "Angebote",
+      "locked_one": "Die Aktualisierung umfasst {{count}} gesperrtes Dokument.",
+      "locked_other": "Die Aktualisierung umfasst {{count}} gesperrte Dokumente.",
+      "otherVat_one": "{{count}} Dokument mit anderem Umsatzsteuerstatus wird übersprungen.",
+      "otherVat_other": "{{count}} Dokumente mit anderem Umsatzsteuerstatus werden übersprungen.",
+      "apply_one": "{{count}} Dokument aktualisieren",
+      "apply_other": "{{count}} Dokumente aktualisieren",
+      "none": "Ab diesem Datum gibt es keine Dokumente, die aktualisiert werden können.",
+      "invalid": "Geben Sie ein gültiges Datum im Format TT.MM.JJJJ ein.",
+      "confirm": "Die aktuellen Angaben von {{name}} werden auf alle infrage kommenden Dokumente übertragen, die ab dem {{date}} ausgestellt wurden. Dies kann nicht rückgängig gemacht werden.",
+      "commit": "Dokumente aktualisieren"
+    },
+    "supplier": "Lieferant",
+    "preview": "Live-Vorschau",
+    "copy": "Angaben kopieren",
+    "copied": "Rechnungsdaten kopiert",
+    "copyManually": "Markieren Sie die Angaben auf der Karte und kopieren Sie sie manuell.",
+    "newDocuments": "Neue Dokumente",
+    "use": "Neue Rechnungen und Angebote enthalten Ihren Firmennamen, Ihre Anschrift, Ihren Umsatzsteuerstatus und Ihre Kontaktdaten.",
+    "edit": "Rechnungsdaten bearbeiten",
+    "removeVat": "Wenn Sie diese Änderung speichern, wird Ihre USt-IdNr. entfernt.",
+    "removeVat_CZ": "Wenn Sie diese Änderung speichern, wird Ihre DIČ entfernt."
+  },
+  "defaults": {
+    "title": "Standardwerte für Rechnungen",
+    "due": "Fälligkeit",
+    "customDue": "Eigene Zahlungsfrist in Tagen",
+    "daysUnit": "Tage",
+    "unitName": "Einheit (Stk., Std., …)",
+    "paymentMethod": "Zahlungsart",
+    "customPaymentMethod": "Andere Zahlungsart",
+    "roundTotal": "Automatisch runden",
+    "language": "Rechnungssprache",
+    "currency": "Währung",
+    "aresTitle": "Kontakte aus ARES aktualisieren",
+    "aresHint": "An Werktagen prüfen wir nachts bei tschechischen Kontakten mit IČO den Namen, den Sitz, die DIČ und die Rechtsform. Ausgestellte Dokumente bleiben unverändert.",
+    "registryModes": {
+      "disabled": "Für alle deaktivieren",
+      "on": "Alle außer ausgenommenen Kontakten",
+      "off": "Nur ausgewählte Kontakte"
+    },
+    "defaultVatRate": "Voreingestellter Umsatzsteuersatz",
+    "invoiceNote": "Text vor den Rechnungspositionen",
+    "footerNote": "Fußzeile der Rechnung",
+    "vatPriceMode": "Preiseingabe",
+    "fixedRate": "Fester Wechselkurs",
+    "customRates": "Eigene Kurse",
+    "unitNameHint": "Lassen Sie das Feld leer, wenn Sie keine Standardeinheit möchten.",
+    "currencyHint": "Auswertungen zeigen Beträge in {{localCurrency}}.",
+    "texts": "Rechnungstexte",
+    "footerPerson": "Einzelunternehmer schreiben zum Beispiel „Einzelunternehmer, eingetragen im Gewerberegister“.",
+    "footerCompany": "Gesellschaften übernehmen die Angaben aus dem Handelsregister, das Sie über die IČO durchsuchen können. Zum Beispiel: „Eingetragen beim Kreisgericht Brünn, Abteilung C, Einlage 12345.“",
+    "footerTip": "In der Fußzeile ist auch Platz für Telefonnummer, E-Mail-Adresse oder Website."
+  },
+  "numbering": {
+    "title": "Nummernkreise",
+    "types": {
+      "invoice": "Rechnungen",
+      "proforma": "Vorauszahlungsrechnungen",
+      "tax_document": "Steuerbelege zu Zahlungen",
+      "estimate": "Angebote",
+      "expense": "Ausgaben"
+    },
+    "isDefault": "Standard-Nummernkreis",
+    "makeDefault": "Als Standard festlegen",
+    "new": "Neuer Nummernkreis",
+    "editTitle": "Nummernkreis bearbeiten",
+    "deleteTitle": "Nummernkreis {{format}} löschen?",
+    "deleteDescription": "Ausgestellte Dokumente behalten ihre Nummern.",
+    "editor": {
+      "year": "Jahresformat",
+      "yearNone": "Ohne",
+      "month": "Monat",
+      "yes": "Ja",
+      "no": "Nein",
+      "position": "Laufende Nummer",
+      "start": "Am Anfang",
+      "end": "Am Ende",
+      "countYearly": "Dokumente pro Jahr",
+      "countMonthly": "Dokumente pro Monat",
+      "counts": {
+        "2": "100",
+        "3": "1.000",
+        "4": "10.000",
+        "5": "100.000",
+        "6": "1 Mio."
+      },
+      "separator": "Trennzeichen",
+      "dash": "Bindestrich",
+      "noSeparator": "Ohne",
+      "prefix": "Präfix",
+      "nerdLink": "Eigenes Format eingeben",
+      "simpleLink": "Einfache Einstellungen",
+      "format": "Nummernformat",
+      "nerdHelp": "#yyyy# Jahr, #yy# zweistelliges Jahr, #mm# Monat, #d…# laufende Nummer (1–10 Stellen, Pflicht). Außerhalb der Platzhalter nur Bindestriche, Ziffern und Großbuchstaben A–Z. Mit #mm# beginnt die Zählung jeden Monat neu, sonst jedes Jahr.",
+      "preview": "Vorschau",
+      "makeDefault": "Standard-Nummernkreis für diesen Dokumenttyp",
+      "problems": {
+        "literal": "Außerhalb der Platzhalter sind nur Bindestriche, Ziffern und Großbuchstaben A–Z erlaubt.",
+        "token": "Das Format enthält einen unbekannten oder nicht abgeschlossenen Platzhalter.",
+        "sequence": "Das Format muss genau eine laufende Nummer (#d…#) enthalten."
+      },
+      "type": "Dokumenttyp"
+    },
+    "choose": "Nummernformat wählen",
+    "documents": "Dokumenttypen"
+  },
+  "appearance": {
+    "title": "Erscheinungsbild der Rechnung",
+    "logo": "Logo",
+    "logoHint": "420 × 140 px · PNG, JPG, GIF, SVG bis 512 KB",
+    "color": "Farbe",
+    "customColor": "Eigene Farbe",
+    "tabs": "Erscheinungsbild der Rechnung",
+    "preview": "Rechnungsvorschau",
+    "prevTheme": "Vorheriges Design",
+    "nextTheme": "Nächstes Design",
+    "selected": "{{name}}",
+    "theme": "Ausgewähltes Design",
+    "chooseTheme": "Design {{name}} auswählen",
+    "cover": "Hintergrund der Kopfzeile",
+    "coverN": "Hintergrund {{n}}",
+    "spacing": "Zeilenabstand",
+    "airy": "Großzügig",
+    "condensed": "Kompakt",
+    "supplierTitle": "Dankesformel in der Fußzeile",
+    "titles": {
+      "thanks": "Danke!",
+      "thank_you": "Vielen Dank",
+      "supplier": "Lieferant"
+    },
+    "signature": "Stempel und Unterschrift",
+    "signatureHint": "420 × 210 px · PNG, JPG, GIF bis 512 KB",
+    "onInvoice": "Auf der Rechnung anzeigen",
+    "qrCode": "QR-Code",
+    "qrMessage": "Nachricht für den Zahlungsempfänger",
+    "forInvoices": "Bei Rechnungen",
+    "forExpenses": "Bei Ausgaben",
+    "qrInvoices": "QR-Nachricht für Rechnungen",
+    "qrExpenses": "QR-Nachricht für Ausgaben",
+    "invoiceQr": {
+      "qrplatba": "\"QRPLATBA\"",
+      "client_name": "Kundenname",
+      "account_name": "Kontoname"
+    },
+    "expenseQr": {
+      "qrplatba": "\"QRPLATBA\"",
+      "supplier_name": "Lieferantenname",
+      "account_name": "Kontoname"
+    },
+    "domesticTotals": "Wechselkurs in {{localCurrency}}",
+    "domesticHint": "Neue Rechnungen in Fremdwährung zeigen zusätzlich den Wechselkurs und den Betrag in {{localCurrency}}.",
+    "onWebinvoice": "In der Online-Rechnung anzeigen",
+    "history": "Rechnungshistorie",
+    "historyMode": {
+      "none": "Nicht anzeigen",
+      "last_5": "Letzte 5",
+      "portal": "Kundenportal"
+    },
+    "historyHint": "Sie können dies für einzelne Kontakte ändern.",
+    "pdfName": "PDF-Dateiname der Rechnung",
+    "qrHint": "Kunden können den Code in ihrer Banking-App scannen, um die Zahlungsdaten auszufüllen.",
+    "qrEuroHint": "Wird auf Rechnungen in Euro gedruckt, die auf eine IBAN gezahlt werden. Kunden können den Code in ihrer Banking-App scannen, um die Zahlungsdaten auszufüllen.",
+    "qrTruncate": "Die Nachricht wird auf 60 Zeichen gekürzt und in Großbuchstaben ohne Akzente umgewandelt.",
+    "qrExpensesHint": "Auch manuell erfasste Ausgaben können Sie per QR-Code bezahlen.",
+    "historyText": {
+      "none": "Der Link öffnet nur diese Rechnung.",
+      "last_5": "Wer den Link hat, sieht außerdem bis zu fünf der neuesten Rechnungen dieses Kunden. Die aktuelle Rechnung und stornierte Rechnungen sind darin nicht enthalten.",
+      "portal": "Wer den Link hat, kann alle an diesen Kunden ausgestellten Rechnungen öffnen. Stornierte Rechnungen sind ausgenommen."
+    },
+    "qrOff": "Aktivieren Sie QR-Codes auf Rechnungen, um eine Nachricht auszuwählen."
+  },
+  "user": {
+    "title": "Benutzerkonto",
+    "email": "E-Mail",
+    "currentPassword": "Aktuelles Passwort",
+    "newPassword": "Neues Passwort",
+    "links": {
+      "twoFactor": "Zwei-Faktor-Authentifizierung",
+      "appearance": "Darstellung",
+      "api": "API-Zugriff"
+    },
+    "events": {
+      "title": "Sicherheitsverlauf",
+      "empty": "Noch keine Ereignisse.",
+      "kinds": {
+        "user_created": "Benutzer hinzugefügt",
+        "signed_in": "Im Web angemeldet",
+        "email_changed": "Anmelde-E-Mail geändert",
+        "password_changed": "Passwort geändert",
+        "two_factor_enabled": "Zwei-Faktor-Authentifizierung aktiviert",
+        "two_factor_disabled": "Zwei-Faktor-Authentifizierung deaktiviert",
+        "monthly_summary_on": "Monatliche E-Mails aktiviert",
+        "monthly_summary_off": "Monatliche E-Mails deaktiviert"
+      }
+    },
+    "sessions": {
+      "title": "Aktive Sitzungen",
+      "unknownDevice": "Unbekannter Browser",
+      "current": "Diese Sitzung",
+      "signOut": "Abmelden",
+      "signOutOthers": "Andere Sitzungen abmelden"
+    },
+    "personal": {
+      "title": "Persönliche Daten",
+      "name": "Vollständiger Name",
+      "monthly": "Monatliche Zusammenfassung per E-Mail?",
+      "monthlyHint": "Statistiken aus Ihrem Konto für den Vormonat."
+    },
+    "security": {
+      "title": "Anmeldedaten",
+      "currentHint": "Geben Sie zur Sicherheit zuerst Ihr aktuelles Passwort ein.",
+      "newTitle": "E-Mail oder Passwort ändern",
+      "newPasswordHint": "Mindestens 10 Zeichen. Lassen Sie das Feld leer, um Ihr Passwort zu behalten. Nach einer Änderung werden Sie auf anderen Geräten abgemeldet."
+    }
+  },
+  "members": {
+    "list": "Benutzer",
+    "invite": "Benutzer einladen",
+    "send": "Einladung senden",
+    "save": "Berechtigungen speichern",
+    "inviteHint": "Wir senden die Einladung per E-Mail. Neue Benutzer legen beim Annehmen ein Passwort fest.",
+    "email": "E-Mail",
+    "role": "Berechtigungen",
+    "forSection": "Bereiche",
+    "roles": {
+      "owner": "Inhaber",
+      "write": "Lesen und Schreiben",
+      "read": "Lesen",
+      "accountant": "Buchhalter"
+    },
+    "sections": {
+      "invoices": "Rechnungen",
+      "expenses": "Ausgaben",
+      "reports": "Auswertungen und Exporte",
+      "contacts": "Kontakte",
+      "settings": "Einstellungen"
+    },
+    "access": {
+      "write": "Schreiben",
+      "read": "Lesen"
+    },
+    "accountantNote": "Buchhalter können alle Exporte nutzen, Dokumente sperren und entsperren, private Notizen anlegen und bearbeiten sowie Steuer- und Buchhaltungseinstellungen ändern. Alles andere können sie nur lesen.",
+    "allRead": "Lesezugriff auf alle Daten, dazu Exporte und Steuereinstellungen",
+    "noSections": "Nur Kontakte und Einstellungen",
+    "pending": "Einladung gesendet",
+    "remove": "Benutzer entfernen",
+    "removeTitle": "{{email}} entfernen?",
+    "removeText": "Diese Person verliert den Zugriff auf dieses Unternehmen. Alle Dokumente und übrigen Unternehmensdaten bleiben erhalten.",
+    "invited": "Einladung an {{email}} gesendet",
+    "linkTitle": "Einladung selbst senden",
+    "linkText": "Wir konnten die Einladung nicht senden. Teilen Sie diesen Link mit der eingeladenen Person.",
+    "link": "Einladungslink",
+    "copy": "Link kopieren",
+    "copied": "Link kopiert",
+    "done": "Fertig"
+  },
+  "twoFactor": {
+    "code": "Sechsstelliger Code"
+  },
+  "notifications": {
+    "title": "Benachrichtigungen",
+    "intro": "Wählen Sie, was in die morgendliche Zusammenfassung an {{email}} aufgenommen wird.",
+    "toEmail": "Per E-Mail",
+    "switchLabel": "{{label}} per E-Mail",
+    "saved": "Gespeichert",
+    "failed": "Speichern fehlgeschlagen",
+    "categories": {
+      "unpaired_payments": "Nicht zugeordnete Zahlungen",
+      "reminders": "Erinnerungen",
+      "others": "Sonstiges"
+    },
+    "groups": {
+      "unpaired_payments_incoming": "Zahlungseingänge",
+      "unpaired_payments_outgoing": "Zahlungsausgänge",
+      "expense_due_date_reminder": "Fälligkeit von Ausgaben",
+      "deal_next_steps_due_today": "Heute fällige nächste Schritte bei Deals",
+      "invoice_overdue": "Rechnung nach der letzten Zahlungserinnerung weiterhin offen",
+      "insufficient_inventory": "Artikel nicht auf Lager",
+      "vat_turnover": "Umsatzgrenze für die Umsatzsteuer",
+      "emails": "E-Mails",
+      "subjects": "Kontakte",
+      "integrations": "Integrationen",
+      "invoice_generators": "Wiederkehrende Rechnungen",
+      "expense_generators": "Wiederkehrende Ausgaben",
+      "inbox": "Belegeingang"
+    },
+    "extra": "Für einen Monatsrückblick aktivieren Sie die <stats>monatlichen Statistiken</stats> per E-Mail."
+  },
+  "sudo": {
+    "bank": "Geben Sie Ihr Anmeldepasswort ein, um Bankkonten zu ändern.",
+    "smtp": "Geben Sie Ihr Anmeldepasswort ein, um Ihren SMTP-Server zu verwalten.",
+    "title": "Passwort bestätigen",
+    "text": "Geben Sie Ihr Anmeldepasswort ein, um fortzufahren.",
+    "password": "Passwort",
+    "submit": "Passwort bestätigen",
+    "billing": "Geben Sie Ihr Anmeldepasswort ein, um die Rechnungsdaten von {{company}} zu bearbeiten.",
+    "eet": "Geben Sie Ihr Anmeldepasswort ein, um die EET-Einstellungen für {{company}} zu ändern.",
+    "api": "API-Schlüssel geben anderen Apps Zugriff auf Ihre Daten. Geben Sie Ihr Passwort ein, um sie zu verwalten.",
+    "action": "Bestätigen Sie zuerst Ihre Identität. Die Aktion selbst bestätigen Sie anschließend separat."
+  },
+  "transfer": {
+    "email": "E-Mail-Adresse des neuen Inhabers"
+  },
+  "preferences": {
+    "title": "Voreinstellungen"
+  },
+  "findSetting": "Einstellungen durchsuchen",
+  "noMatch": "Keine passenden Einstellungen",
+  "groups": {
+    "business": "Unternehmen und Team",
+    "documents": "Rechnungen und Dokumente",
+    "tax": "Steuern und Abgaben",
+    "mail": "E-Mails an Kunden",
+    "personal": "Meine Einstellungen",
+    "security": "Sicherheit",
+    "payments": "Bank und Zahlungen",
+    "workflow": "Arbeitsorganisation",
+    "integrations": "Integrationen"
+  },
+  "keywords": {
+    "billing": "supplier dodavatel vat number id company details ico dic address street postcode zip registration business name phone contact adresa ulice psč sídlo telefon název firmy kontakt time zone timezone časové pásmo currency měna lieferant rechnungssteller firma firmenname unternehmen anschrift adresse straße plz ort steuernummer ust-idnr umsatzsteuer registrierung handelsregister firmenbuch telefon kontakt zeitzone währung",
+    "bankAccounts": "IBAN BIC SWIFT banka bank platby payment matching párování plateb cash registers statement import bankkonto bankverbindung zahlungen zuordnung abgleich kasse kassa kontoauszug",
+    "members": "owner účetní team invitation role členové práva převod vlastnictví invite accountant přidat pozvat pozvánka inhaber buchhalter team einladung rolle mitglieder rechte berechtigungen inhaberwechsel einladen hinzufügen",
+    "tags": "tagy tags labels schlagwörter etiketten",
+    "dealFlows": "deals stav stavy pipeline CRM stages phases steps fáze obchodu kroky phasen status schritte",
+    "defaults": "days due date faktura invoice položky jednotka sazba dph výchozí účet poznámka payment method rounding splatnost datum lhůta footer text jednotky zaokrouhlení tage fälligkeit zahlungsziel rechnung positionen einheit steuersatz umsatzsteuer standard konto notiz zahlungsart rundung frist fußzeile text",
+    "appearance": "design template theme signature motiv razítko vzhled faktura invoice logo upload add image color colour change appearance PDF nahrát přidat obrázek změna barvy záhlaví vorlage unterschrift stempel erscheinungsbild rechnung hochladen bild farbe ändern kopfzeile",
+    "output": "faktura invoice qr platba code web historie názvy souborů customer portal klientský portál history QR název PDF rechnung qr-code online historie dateiname kundenportal",
+    "numbering": "čísla číslování faktur numbering sequence invoice nummernkreis rechnungsnummer nummerierung",
+    "exchange": "kurz fixní měna měny devizy EUR USD exchange currency směnné kurzy foreign cizí wechselkurs fester kurs währung devisen fremdwährung",
+    "reports": "goals issued paid turnover statistics ziele ausgestellt bezahlt umsatz statistiken auswertungen",
+    "filingProfile": "VAT tax office CZ-NACE umsatzsteuer finanzamt",
+    "taxes": "daně tax vat dph daňové přiznání paušál export accountant return data box office účetnictví datová schránka finanční úřad poradce OSS steuern umsatzsteuer steuererklärung pauschale buchhalter buchhaltung finanzamt steuerberater",
+    "advances": "social health insurance taxes daně záloha monthly prefill payments zálohy měsíční sociální zdravotní vedlejší činnost sozialversicherung krankenversicherung steuern vorauszahlung monatlich zahlungen nebentätigkeit",
+    "deductions": "slevy daně děti poplatník tax credits deductions mortgage interest gifts pension life insurance savings investments spouse children hypotéka úroky hypotéky dary životní pojištění důchod penzijní spoření manželka investice abzüge ermäßigungen steuern kinder hypothek zinsen spenden rente lebensversicherung altersvorsorge investitionen ehepartner",
+    "eet": "eet pokladna certifikát certificate p12 pfx provozovna evidence tržeb kasse zertifikat betriebsstätte umsatzerfassung",
+    "emails": "email emaily připomínky reminders šablona template faktura invoice e-mail e-mails zahlungserinnerungen mahnung vorlage rechnung",
+    "sending": "email sender bcc cc reply to odesílatel kopie automatic reminders attachment due date thank you automatické upomínky poděkování přílohy PDF e-mail absender kopie antwortadresse automatische zahlungserinnerungen anhang fälligkeit dank versand",
+    "smtp": "email smtp heslo port server host odesílání e-mail passwort postausgang versand",
+    "integrations": "api webhooks integrace aplikací integrations napojení na jiné aplikace integrationen apps verbinden schnittstelle",
+    "user": "profile profil osobní údaje login password monthly summary zrušit účet změnit heslo změna hesla email name change reset opt out měsíční souhrn contact details persönliche daten anmeldung passwort ändern monatliche zusammenfassung konto löschen e-mail name zurücksetzen abmelden kontaktdaten",
+    "preferences": "theme motiv preference dark mode vzhled režim téma jazyk english čeština language darstellung dunkler modus heller modus sprache englisch tschechisch deutsch",
+    "notifications": "email alerts notifikace oznámení notifications morning summary ranní souhrn e-mail benachrichtigungen hinweise morgendliche zusammenfassung",
+    "accounts": "účty nová firma accounts switch company přidat zrušit účet create add close firmu delete smazat odstranit konten neues unternehmen firma wechseln anlegen hinzufügen schließen löschen entfernen",
+    "twoFactor": "2fa totp mfa dvojí ověření two factor authenticator zwei-faktor authentifizierung backup-codes",
+    "sessions": "device logout session relace zařízení prohlížeče devices logged in sign out remote odhlásit ostatní odhlášení gerät geräte sitzung browser angemeldet abmelden",
+    "events": "history events log login aktivita záznamy security activity přihlášení historie účtu verlauf ereignisse protokoll anmeldung aktivität sicherheit",
+    "api": "oauth token api key client id secret heslo klíč integrace schlüssel passwort zugangsdaten integration",
+    "connectedApps": "mcp oauth claude cursor chatgpt assistant connected apps disconnect permissions access asistent propojení odpojit oprávnění přístup ki assistent verbundene apps trennen berechtigungen zugriff"
+  },
+  "clearSearch": "Suche zurücksetzen",
+  "noMatchHint": "Versuchen Sie einen kürzeren Begriff oder suchen Sie nach einer Aufgabe, etwa „Logo ändern“.",
+  "reset": "Änderungen verwerfen",
+  "unsaved": "Nicht gespeicherte Änderungen",
+  "payTerms": "Zahlungsbedingungen",
+  "priceSection": "Währung und Preise",
+  "customTerm": "Andere…",
+  "records": "Buchhaltung",
+  "filing": "Angaben für Steuermeldungen",
+  "appLanguage": "Sprache der Oberfläche",
+  "communicationLanguage": "Benachrichtigungen und Exporte",
+  "instant": "Änderungen werden automatisch gespeichert.",
+  "companyAddress": "Name und Anschrift",
+  "registration": "Registrierung und Umsatzsteuer",
+  "confirmLeave": "Änderungen speichern?",
+  "discard": "Nicht speichern",
+  "keepEditing": "Bleiben",
+  "loseEdits": "Wenn Sie die Seite ohne Speichern verlassen, gehen Ihre Änderungen verloren.",
+  "proof": {
+    "grow": "Vergrößern",
+    "shrink": "Verkleinern",
+    "fit": "Ganze Seite",
+    "expand": "Vorschau maximieren",
+    "edit": "Weiter bearbeiten",
+    "layout": "Rechnungsvorlage",
+    "brand": "Logo und Unterschrift",
+    "upload": "Bild hierher ziehen oder Datei auswählen. Bilder werden sofort gespeichert.",
+    "replace": "Bild ersetzen",
+    "remove": "„{{name}}“ entfernen?",
+    "error": "Die Vorschau konnte nicht geladen werden. Ihre Änderungen bleiben erhalten.",
+    "hex": "Geben Sie einen sechsstelligen Hex-Farbwert ein, z. B. #087960."
+  },
+  "rows": {
+    "search": "Liste durchsuchen",
+    "none": "Keine Treffer",
+    "range": "{{start}}–{{end}} von {{total}}",
+    "prev": "Vorherige Seite",
+    "next": "Nächste Seite"
+  },
+  "connections": {
+    "list": "Assistenten",
+    "setup": "Assistenten verbinden",
+    "start": "Wählen Sie einen Assistenten. Bei der Anmeldung legen Sie die Berechtigungen für jedes Unternehmen fest, das Sie verbinden möchten. Jede vorgeschlagene Änderung müssen Sie in Made & Paid freigeben.",
+    "setupHint": "Adresse und Anleitung",
+    "address": "Verbindungslink",
+    "command": "Kopieren Sie diesen Befehl in Ihr Terminal und führen Sie ihn aus.",
+    "login": "Führen Sie dann diesen Befehl aus und bestätigen Sie die Verbindung im Browser.",
+    "chatgpt": "Erstellen Sie in den ChatGPT-Einstellungen eine App namens Made & Paid. Fügen Sie den Link oben in das Feld für die Serveradresse ein. Melden Sie sich bei Made & Paid an.",
+    "cursor": "Legen Sie in den Cursor-Einstellungen einen neuen Server namens made-and-paid an. Fügen Sie den Link oben als Adresse ein und melden Sie sich dann bei Made & Paid an.",
+    "allowlist": "Nur freigegebene Assistenten können sich verbinden. Fragen Sie Ihren Administrator nach der Anleitung.",
+    "companyAccess": "KI-Assistenten für dieses Unternehmen erlauben",
+    "companyHint": "Wenn Sie dies ausschalten, werden die Assistenten aller Mitglieder dieses Unternehmens getrennt.",
+    "disableTitle": "Assistenten für {{company}} deaktivieren?",
+    "disableText": "Wenn Sie den Zugriff wieder aktivieren, müssen alle ihre Assistenten neu verbinden.",
+    "disable": "Deaktivieren und trennen",
+    "activity": "Letzte Aktivitäten",
+    "noCalls": "Noch keine Aktivitäten.",
+    "success": "Erfolgreich",
+    "failure": "Fehlgeschlagen",
+    "restrict": "Deaktivieren Sie die Berechtigungen, die Sie entziehen möchten. Beim Speichern werden offene Anfragen abgebrochen. Um Berechtigungen hinzuzufügen, verbinden Sie den Assistenten neu.",
+    "emptySelection": "Behalten Sie mindestens eine Berechtigung. Um den Assistenten zu trennen, verwerfen Sie zuerst Ihre Änderungen.",
+    "conflict": "Die Berechtigungen haben sich geändert. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+    "intro": "Verwalten Sie Assistenten für alle Ihre Unternehmen. Sie können nur Berechtigungen vergeben, die Sie im jeweiligen Unternehmen selbst haben.",
+    "empty": "Noch keine Assistenten verbunden. Verbinden Sie einen und wählen Sie, auf welche Unternehmen er zugreifen darf.",
+    "connected": "Verbunden",
+    "lastUsed": "Zuletzt verwendet",
+    "expires": "Zugriff endet",
+    "never": "Nie",
+    "permissions": "Berechtigungen ({{count}})",
+    "disconnect": "Trennen",
+    "title": "{{app}} von {{company}} trennen?",
+    "description": "Der Assistent verliert sofort den Zugriff auf dieses Unternehmen. Offene Freigaben für dieses Unternehmen verfallen. Andere Unternehmen sind nicht betroffen.",
+    "local": "ChatGPT kann Made & Paid auf diesem Computer nicht erreichen. Öffnen Sie Made & Paid unter einer öffentlichen Webadresse, die mit https:// beginnt, und kopieren Sie den Link dort.",
+    "personal": "Nur Sie können diese Verbindung nutzen. Den Zugriff verwalten Sie für jedes Unternehmen einzeln.",
+    "propose": "Darf Änderungen vorschlagen",
+    "view": "Nur lesen",
+    "hide": "Ausblenden",
+    "manage": "Verwalten",
+    "companies_one": "{{count}} Unternehmen",
+    "companies_other": "{{count}} Unternehmen",
+    "noAccess": "Kein Zugriff über diese Verbindung",
+    "blocked": "Vom Unternehmensinhaber deaktiviert",
+    "connect": "Verbinden"
+  }
+}

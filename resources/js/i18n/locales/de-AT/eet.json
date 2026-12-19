@@ -1,0 +1,9 @@
+{
+  "overview": {
+    "register": "Kassa"
+  },
+  "form": {
+    "register": "Kassa",
+    "registerPlaceholder": "z. B. Kassa1"
+  }
+}

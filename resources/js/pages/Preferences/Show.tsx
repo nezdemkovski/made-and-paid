@@ -9,7 +9,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useForm } from "@inertiajs/react";
 import { usePreferences } from "@/features/navigation/lib/shell-props";
 import { SettingsForm, SettingsSection } from "@/features/settings/components/settings-form";
-import { currentLanguage, Language } from "@/i18n";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { currentLanguage, type Language, languages, SUPPORTED_LANGUAGES } from "@/i18n";
 
 import { DocumentLanguage } from "@/types/documents";
 import { AppTheme } from "@/types/shared";
@@ -144,15 +145,18 @@ export default function Show({ appThemes }: { appThemes: AppTheme[] }) {
           </RadioGroup>
         </SettingsSection>
         <SettingsSection icon={LanguagesIcon} title={t("appLanguage")}>
-          <Segmented
+          <NativeSelect
             aria-label={t("appLanguage")}
+            className="w-64"
             value={form.data.interface_language}
-            onChange={(v: Language) => form.setData("interface_language", v)}
-            options={[
-              { value: Language.Czech, label: <span lang="cs">Čeština</span> },
-              { value: Language.English, label: <span lang="en">English</span> },
-            ]}
-          />
+            onChange={(e) => form.setData("interface_language", e.target.value as Language)}
+          >
+            {SUPPORTED_LANGUAGES.map((choice) => (
+              <NativeSelectOption key={choice} value={choice} lang={choice}>
+                {languages[choice].endonym}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
         </SettingsSection>
         <SettingsSection icon={LanguagesIcon} title={t("communicationLanguage")}>
           <Segmented
@@ -162,6 +166,7 @@ export default function Show({ appThemes }: { appThemes: AppTheme[] }) {
             options={[
               { value: DocumentLanguage.Cz, label: <span lang="cs">Čeština</span> },
               { value: DocumentLanguage.En, label: <span lang="en">English</span> },
+              { value: DocumentLanguage.De, label: <span lang="de">Deutsch</span> },
             ]}
           />
         </SettingsSection>
