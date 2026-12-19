@@ -1,12 +1,12 @@
 import type { ComponentProps } from "react";
-import { cs, de, deAT, enGB } from "react-day-picker/locale";
+import { cs, de, deAT, enUS } from "react-day-picker/locale";
 
 import { Calendar } from "@/components/ui/calendar";
 import { currentLanguage, Language } from "@/i18n";
 
 const calendarLocales = {
   [Language.Czech]: cs,
-  [Language.English]: enGB,
+  [Language.English]: enUS,
   [Language.German]: de,
   [Language.AustrianGerman]: deAT,
 };

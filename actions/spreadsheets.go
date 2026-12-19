@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/models"
+	"app/support/feeds"
 	"app/support/spreadsheet"
 	"app/support/tax/country"
 )
@@ -25,24 +26,26 @@ const (
 var SheetLanguages = []SheetLanguage{SheetCzech, SheetEnglish, SheetGerman}
 
 type sheetLabels struct {
-	sheet, period, income, expenses, result, yoy, total string
-	months                                              [12]string
-	quarter                                             func(q, year string) string
+	file, sheet, period, income, expenses, result, yoy, total string
+	months                                                    [12]string
+	quarter                                                   func(q, year string) string
 }
+
+var sheetLanguages = map[feeds.Locale]SheetLanguage{feeds.Czech: SheetCzech, feeds.English: SheetEnglish, feeds.German: SheetGerman}
 
 var yearSheetLabels = map[SheetLanguage]sheetLabels{
 	SheetCzech: {
-		sheet: "Statistiky", period: "Období", income: "Výnosy", expenses: "Náklady", result: "Výsledek", yoy: "Meziročně", total: "Celkem",
+		file: "statistiky", sheet: "Statistiky", period: "Období", income: "Výnosy", expenses: "Náklady", result: "Výsledek", yoy: "Meziročně", total: "Celkem",
 		months:  [12]string{"Leden", "Únor", "Březen", "Duben", "Květen", "Červen", "Červenec", "Srpen", "Září", "Říjen", "Listopad", "Prosinec"},
 		quarter: func(q, year string) string { return q + ". čtvrtletí " + year },
 	},
 	SheetEnglish: {
-		sheet: "Statistics", period: "Period", income: "Revenue", expenses: "Costs", result: "Result", yoy: "Year on year", total: "Total",
+		file: "statistics", sheet: "Statistics", period: "Period", income: "Revenue", expenses: "Costs", result: "Result", yoy: "Year on year", total: "Total",
 		months:  [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 		quarter: func(q, year string) string { return "Q" + q + " " + year },
 	},
 	SheetGerman: {
-		sheet: "Auswertung", period: "Zeitraum", income: "Erlöse", expenses: "Kosten", result: "Ergebnis", yoy: "Vorjahresvergleich", total: "Gesamt",
+		file: "auswertung", sheet: "Auswertung", period: "Zeitraum", income: "Erlöse", expenses: "Kosten", result: "Ergebnis", yoy: "Vorjahresvergleich", total: "Gesamt",
 		months:  [12]string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"},
 		quarter: func(q, year string) string { return q + ". Quartal " + year },
 	},
@@ -78,7 +81,7 @@ func YearReportSheet(ctx context.Context, accountID int64, f ReportFilters, lang
 		if err != nil {
 			return nil, "", err
 		}
-		language = SheetLanguage(noticeLocale(ctx).Text(string(SheetCzech), string(SheetEnglish), string(SheetGerman)))
+		language = sheetLanguages[noticeLocale(ctx)]
 		l = yearSheetLabels[language]
 	}
 	report, err := YearReportOf(ctx, accountID, f)
@@ -106,8 +109,7 @@ func YearReportSheet(ctx context.Context, accountID int64, f ReportFilters, lang
 	if f.Basis != models.ReportIssued {
 		suffix = "-" + string(f.Basis)
 	}
-	name := map[SheetLanguage]string{SheetCzech: "statistiky", SheetEnglish: "statistics", SheetGerman: "auswertung"}[language]
-	return data, fmt.Sprintf("%s-%d-%s%s.xlsx", name, f.Year, f.Period, suffix), err
+	return data, fmt.Sprintf("%s-%d-%s%s.xlsx", l.file, f.Year, f.Period, suffix), err
 }
 
 func filingAmount(v *int64) spreadsheet.Cell {

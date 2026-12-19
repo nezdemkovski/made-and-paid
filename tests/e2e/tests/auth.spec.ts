@@ -173,9 +173,17 @@ for (const { locale, language } of [
   test.describe(`browser language ${locale}`, () => {
     test.use({ locale, storageState: { cookies: [], origins: [] } });
 
-    test(`signs in in ${language}`, async ({ page }) => {
+    test(`shows the sign-in page in ${language}`, async ({ page }) => {
       await page.goto("/login");
       await expect(page.getByRole("button", { name: "Anmelden", exact: true })).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("lang", language);
+    });
+
+    test(`keeps ${language} after choosing Deutsch on the landing page`, async ({ page }) => {
+      await page.goto("/");
+      await page.getByRole("link", { name: "Deutsch", exact: true }).first().click();
+      await expect(page).toHaveURL(/\/de$/);
+      await page.goto("/login");
       await expect(page.locator("html")).toHaveAttribute("lang", language);
     });
   });

@@ -17,6 +17,7 @@ import {
   LANDING_LANGUAGES,
   type LandingLanguage,
   languages,
+  regionalVariant,
   rememberLanguage,
 } from "@/i18n";
 import { flag } from "@/lib/flag";
@@ -43,7 +44,7 @@ export function LanguageLinks() {
             href={seo[choice]}
             hrefLang={choice}
             lang={choice}
-            onSuccess={() => rememberLanguage(choice)}
+            onSuccess={() => rememberLanguage(regionalVariant(choice))}
           >
             {languages[choice].name}
           </Link>
@@ -58,7 +59,7 @@ export function LanguageMenu() {
   const seo = useLandingLanguages();
   const language = seo.language;
   useEffect(() => {
-    void applyLanguage(language);
+    void applyLanguage(regionalVariant(language));
   }, [language]);
   return (
     <DropdownMenu>
@@ -74,7 +75,7 @@ export function LanguageMenu() {
         }
       >
         <span aria-hidden>{flag(languages[language].country)}</span>
-        <span className="uppercase">{language}</span>
+        <span className="uppercase">{language.split("-")[0]}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end">
         <DropdownMenuGroup>
@@ -90,7 +91,7 @@ export function LanguageMenu() {
                   <Link
                     href={seo[choice]}
                     hrefLang={choice}
-                    onSuccess={() => rememberLanguage(choice)}
+                    onSuccess={() => rememberLanguage(regionalVariant(choice))}
                   />
                 }
               >

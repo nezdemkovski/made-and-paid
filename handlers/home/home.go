@@ -22,10 +22,10 @@ const (
 	germanPath  = "/de"
 )
 
-var locales = map[models.InterfaceLanguage]struct{ og, hreflang, texts string }{
-	models.InterfaceEnglish: {"en_GB", "en", "en"},
-	models.InterfaceCzech:   {"cs_CZ", "cs", "cs"},
-	models.InterfaceGerman:  {"de_DE", "de", "de"},
+var locales = map[models.InterfaceLanguage]struct{ og, alternate, hreflang string }{
+	models.InterfaceEnglish: {"en_GB", "cs_CZ", "en"},
+	models.InterfaceCzech:   {"cs_CZ", "en_GB", "cs"},
+	models.InterfaceGerman:  {"de_DE", "en_GB", "de"},
 }
 
 type feature struct{ Label, Text string }
@@ -68,7 +68,7 @@ var catalog = []Page{
 func Pages() []Page { return catalog }
 
 func landing(name, path string, lang models.InterfaceLanguage) Page {
-	data, err := resources.Landing.ReadFile("js/i18n/locales/" + locales[lang].texts + "/home.json")
+	data, err := resources.Landing.ReadFile("js/i18n/locales/" + locales[lang].hreflang + "/home.json")
 	if err != nil {
 		panic(err)
 	}
@@ -91,7 +91,7 @@ func (p Page) Show(r *web.Request) *web.Response {
 		Canonical:   head.CanonicalURL(base + p.Path),
 		Type:        "website",
 		SiteName:    "Made & Paid",
-		Meta:        map[string]string{"og:locale": locales[p.Language].og, "og:url": base + p.Path},
+		Meta:        map[string]string{"og:locale": locales[p.Language].og, "og:locale:alternate": locales[p.Language].alternate, "og:url": base + p.Path},
 		TwitterCard: "summary_large_image",
 		Images:      []head.Image{{URL: base + "/social/" + locales[p.Language].hreflang + ".png", Alt: "Made & Paid — " + p.Content.SocialTagline, Width: 1200, Height: 630}},
 		Links: []head.Link{

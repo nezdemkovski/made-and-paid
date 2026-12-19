@@ -20,13 +20,18 @@ export function useAppPreferences() {
 export function useSavePreferences() {
   return (change: Pick<Preferences, "app_theme"> | Pick<Preferences, "interface_language">) => {
     const previous = currentLanguage();
-    if ("interface_language" in change && change.interface_language) {
-      void applyLanguage(change.interface_language);
-    }
+    const language = "interface_language" in change ? change.interface_language : null;
+    if (language) void applyLanguage(language);
+    let saved = false;
     router.put("/settings/interface", change, {
       preserveScroll: true,
       preserveState: true,
-      onError: () => void applyLanguage(previous),
+      onSuccess: () => {
+        saved = true;
+      },
+      onFinish: () => {
+        if (language && !saved) void applyLanguage(previous);
+      },
     });
   };
 }

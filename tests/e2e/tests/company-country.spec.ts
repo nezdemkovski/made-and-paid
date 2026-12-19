@@ -174,3 +174,24 @@ for (const [country, city, zip, amount] of [
     }
   });
 }
+
+test("a German interface labels a contact's identifiers by the contact's country", async ({
+  browser,
+}) => {
+  const company = await createAccount("Studio Praha", { country: "CZ" });
+  const page = await pageFor(browser, company);
+  try {
+    await page.goto("/dashboard");
+    await page.evaluate(() => localStorage.setItem("language", "de-DE"));
+    await page.goto("/contacts/create");
+    await expect(page.locator("html")).toHaveAttribute("lang", "de-DE");
+    await expect(page.getByLabel("IČO", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("DIČ", { exact: true })).toBeVisible();
+    await page.locator("#s-country").selectOption("DE");
+    await expect(page.getByLabel("Registernummer", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("USt-IdNr.", { exact: true })).toBeVisible();
+  } finally {
+    await page.context().close();
+    await company.request.dispose();
+  }
+});

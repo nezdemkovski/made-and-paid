@@ -30,14 +30,14 @@ func TestPublicPagesLinkToTheirTranslationsBeforeJavaScriptRuns(t *testing.T) {
 		image := searchOrigin + "/social/" + page.image + ".png"
 		response.AssertSeeHTML(`property="og:image" content="` + image + `"`).AssertSeeHTML(`name="twitter:image" content="` + image + `"`).AssertSeeHTML(`name="twitter:card" content="summary_large_image"`).AssertSeeHTML("<summary").AssertSeeHTML("ISDOC")
 		if page.path == "/cs" {
-			response.AssertSeeHTML(`property="og:locale" content="cs_CZ"`)
+			response.AssertSeeHTML(`property="og:locale" content="cs_CZ"`).AssertSeeHTML(`property="og:locale:alternate" content="en_GB"`)
 			match := title.FindStringSubmatch(response.Body)
 			if match == nil || !strings.Contains(strings.ToLower(match[1]), "faktur") {
 				t.Fatalf("expected Czech invoicing title, got %q", match)
 			}
 		}
 		if page.path == "/de" {
-			response.AssertSeeHTML(`property="og:locale" content="de_DE"`)
+			response.AssertSeeHTML(`property="og:locale" content="de_DE"`).AssertSeeHTML(`property="og:locale:alternate" content="en_GB"`)
 			match := title.FindStringSubmatch(response.Body)
 			if match == nil || !strings.Contains(strings.ToLower(match[1]), "rechnung") {
 				t.Fatalf("expected German invoicing title, got %q", match)

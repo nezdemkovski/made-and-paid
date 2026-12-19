@@ -1,6 +1,9 @@
 import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
 
+import { notifyError } from "@/lib/notify";
+import { CountryCode } from "@/types/countries";
+
 const i18n = createInstance();
 
 export const Language = {
@@ -28,26 +31,31 @@ export type Locale = (typeof Locale)[keyof typeof Locale];
 
 export const languages: Record<
   Language,
-  { name: string; endonym: string; country: string; locale: Locale; shared?: Layer }
+  { name: string; endonym: string; country: CountryCode; locale: Locale; shared?: Layer }
 > = {
-  [Language.Czech]: { name: "Čeština", endonym: "Čeština", country: "CZ", locale: Locale.Czech },
+  [Language.Czech]: {
+    name: "Čeština",
+    endonym: "Čeština",
+    country: CountryCode.Czechia,
+    locale: Locale.Czech,
+  },
   [Language.English]: {
     name: "English",
     endonym: "English",
-    country: "GB",
+    country: CountryCode.UnitedKingdom,
     locale: Locale.English,
   },
   [Language.German]: {
     name: "Deutsch",
     endonym: "Deutsch (Deutschland)",
-    country: "DE",
+    country: CountryCode.Germany,
     locale: Locale.German,
     shared: SharedGerman,
   },
   [Language.AustrianGerman]: {
     name: "Deutsch",
     endonym: "Deutsch (Österreich)",
-    country: "AT",
+    country: CountryCode.Austria,
     locale: Locale.AustrianGerman,
     shared: SharedGerman,
   },
@@ -61,13 +69,15 @@ const chainOf = (language: Language): Layer[] => {
 const isLanguage = (value: unknown): value is Language =>
   SUPPORTED_LANGUAGES.includes(value as Language);
 
+const baseOf = (tag: string) => tag.split("-")[0];
+
 export const matchLanguage = (tag: string | null | undefined): Language | undefined => {
   if (!tag) return undefined;
-  const [base, region] = tag.split(/[-_]/);
-  const exact = region ? `${base!.toLowerCase()}-${region.toUpperCase()}` : base!.toLowerCase();
-  if (isLanguage(exact)) return exact;
-  return SUPPORTED_LANGUAGES.find((language) => language.split("-")[0] === base!.toLowerCase());
+  if (isLanguage(tag)) return tag;
+  return SUPPORTED_LANGUAGES.find((language) => baseOf(language) === baseOf(tag));
 };
+
+export const isGerman = (language: Language) => languages[language].shared === SharedGerman;
 
 type Namespaces = {
   auth: typeof import("./locales/en/auth.json");
@@ -142,20 +152,26 @@ const storedLanguage = (): Language => {
   }
 };
 
-const preferred =
-  typeof document === "undefined"
-    ? undefined
-    : (document.documentElement.dataset.landingLanguage ??
-      document.documentElement.dataset.language);
-const initial = matchLanguage(preferred) ?? storedLanguage();
+export const regionalVariant = (language: Language): Language => {
+  const shared = languages[language].shared;
+  const stored = storedLanguage();
+  return shared && languages[stored].shared === shared ? stored : language;
+};
+
+const preferred = typeof document === "undefined" ? undefined : document.documentElement.dataset;
+const initial =
+  matchLanguage(preferred?.landingLanguage) ??
+  matchLanguage(preferred?.language) ??
+  storedLanguage();
 void i18n.use(initReactI18next).init({
   resources: {},
   partialBundledLanguages: true,
   lng: initial,
-  fallbackLng: (code) => [
-    ...chainOf(matchLanguage(code) ?? DEFAULT_LANGUAGE).slice(1),
-    DEFAULT_LANGUAGE,
-  ],
+  fallbackLng: {
+    [Language.German]: [SharedGerman, DEFAULT_LANGUAGE],
+    [Language.AustrianGerman]: [SharedGerman, DEFAULT_LANGUAGE],
+    default: [DEFAULT_LANGUAGE],
+  },
   supportedLngs: [...SUPPORTED_LANGUAGES, SharedGerman],
   defaultNS: "common",
   interpolation: { escapeValue: false },
@@ -187,8 +203,9 @@ let switching: Promise<unknown> = Promise.resolve();
 export const applyLanguage = (language: Language) => {
   requestedLanguage = language;
   if (language === currentLanguage()) return switching;
-  switching = loadLanguages(language).then(() =>
-    requestedLanguage === language ? i18n.changeLanguage(language) : undefined,
+  switching = loadLanguages(language).then(
+    () => (requestedLanguage === language ? i18n.changeLanguage(language) : undefined),
+    () => notifyError(t("errors.generic"), "LANGUAGE_UNAVAILABLE"),
   );
   return switching;
 };

@@ -65,7 +65,7 @@ func TestTodosReadAsOnTheNotificationsPage(t *testing.T) {
 
 func TestGermanReadersGetGermanLabelsAmountsAndDates(t *testing.T) {
 	amount := "5000"
-	if got := plain(German.EventText(models.EventInvoicePaymentAdded, &amount, "EUR")); got != "Zahlung erhalten (5.000,00 €)" {
+	if got := plain(German.EventText(models.EventInvoicePaymentAdded, &amount, "EUR")); got != "Zahlung eingegangen (5.000,00 €)" {
 		t.Errorf("payment: %q", got)
 	}
 	template := "Hosting"
