@@ -74,11 +74,11 @@ func TestVATSummaryAddsOnlyRoundedReturnLines(t *testing.T) {
 
 func TestWritesAVATFilingForm(t *testing.T) {
 	t.Parallel()
-	filer := Filer{LegalPerson: true, Name: "X s.r.o.", VatNo: "CZ87654321", TaxOffice: "451", RcCode: "4"}
+	filer := country.Filer{LegalPerson: true, Name: "X s.r.o.", VatNo: "CZ87654321", TaxOffice: "451", ReverseChargeCode: "4"}
 	for _, tc := range []struct {
 		name  string
 		form  country.Form
-		filer Filer
+		filer country.Filer
 		want  string
 		err   error
 		loc   string
@@ -86,15 +86,15 @@ func TestWritesAVATFilingForm(t *testing.T) {
 		{name: "the control statement", form: country.FormControlStatement, filer: filer, want: "<DPHKH1>"},
 		{name: "a legal person files under its name", form: country.FormReturn, filer: filer, want: `zkrobchjm="X s.r.o."`},
 		{name: "a natural person files under the full name", form: country.FormReturn,
-			filer: Filer{Name: "Jana", FullName: "Jana Marie Nováková", VatNo: "CZ8001011234", TaxOffice: "451"}, want: `jmeno="Jana Marie" prijmeni="Nováková"`},
+			filer: country.Filer{Name: "Jana", FullName: "Jana Marie Nováková", VatNo: "CZ8001011234", TaxOffice: "451"}, want: `jmeno="Jana Marie" prijmeni="Nováková"`},
 		{name: "an unknown form", form: "XXX", filer: filer, err: country.ErrUnknownForm},
-		{name: "a filer without a tax office", form: country.FormControlStatement, filer: Filer{Name: "X", VatNo: "CZ87654321"}, loc: "filer.taxOffice"},
-		{name: "a missing VAT number", form: country.FormReturn, filer: Filer{TaxOffice: "451"}, loc: "filer.vatNo"},
-		{name: "an invalid VAT number", form: country.FormRecapitulative, filer: Filer{TaxOffice: "451", VatNo: "CZ12A"}, loc: "filer.vatNo"},
+		{name: "a filer without a tax office", form: country.FormControlStatement, filer: country.Filer{Name: "X", VatNo: "CZ87654321"}, loc: "filer.taxOffice"},
+		{name: "a missing VAT number", form: country.FormReturn, filer: country.Filer{TaxOffice: "451"}, loc: "filer.vatNo"},
+		{name: "an invalid VAT number", form: country.FormRecapitulative, filer: country.Filer{TaxOffice: "451", VatNo: "CZ12A"}, loc: "filer.vatNo"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			f, err := Czechia{}.WriteVATFiling(country.VATFormOptions[Filer]{
+			f, err := Czechia{}.WriteVATFiling(country.VATFormOptions{
 				VATFilingsInput: country.VATFilingsInput{Documents: period(true)},
 				Form:            tc.form, Period: country.Period{Year: 2026, Month: 11}, FiledOn: "2026-12-20", Filer: tc.filer,
 			})

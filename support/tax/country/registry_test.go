@@ -163,7 +163,7 @@ func TestModulesWithoutFilingsOrIncomeTax(t *testing.T) {
 	t.Parallel()
 	r := registry()
 	for _, code := range []string{"XA", "XB", "XC"} {
-		if _, ok := Capability[VATFilings[struct{}]](r, code); ok {
+		if _, ok := Capability[VATFilings](r, code); ok {
 			t.Errorf("VAT filings of %s", code)
 		}
 		if _, ok := Capability[IncomeTax[struct{}, struct{}, struct{}]](r, code); ok {

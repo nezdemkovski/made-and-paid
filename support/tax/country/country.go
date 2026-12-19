@@ -3,6 +3,7 @@ package country
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/cbc"
@@ -97,21 +98,39 @@ type VATFilingsInput struct {
 	IdentifiedPerson bool
 }
 
-type VATFormOptions[F any] struct {
+type Filer struct {
+	LegalPerson       bool
+	Name              string
+	FullName          string
+	VatNo             string
+	Street            string
+	City              string
+	Zip               string
+	Email             string
+	Phone             string
+	TaxOffice         string
+	TaxOfficeBranch   string
+	ActivityCode      string
+	ReverseChargeCode string
+}
+
+type VATFormOptions struct {
 	VATFilingsInput
 	Form    Form
 	Period  Period
 	FiledOn string
-	Filer   F
+	Filer   Filer
 }
 
-type VATFilings[F any] interface {
+type VATFilings interface {
 	Country
 	VATFilingForms() []Form
 	VATFilingProfileDefaults(name string) VATProfileDefaults
+	ValidVATFilingID(vatNo string) bool
+	OmittedFromVATFilings(d VATDocument) bool
 	SummarizeVATFilings(in VATFilingsInput) VATSummary
 	VATFilingOverview(in VATFilingsInput) VATOverview
-	WriteVATFiling(opts VATFormOptions[F]) (File, error)
+	WriteVATFiling(opts VATFormOptions) (File, error)
 }
 
 type VATOverview struct {
@@ -174,10 +193,20 @@ type TaxYear[D any] struct {
 	Details       D
 }
 
-type IncomeTax[S, E, Y any] interface {
+type IncomeTaxYears interface {
 	Country
+	IncomeTaxYears() []int
+}
+
+type IncomeTax[S, E, Y any] interface {
+	IncomeTaxYears
 	EstimateIncomeTax(in IncomeTaxInput[S]) (IncomeTaxEstimate[E], error)
 	IncomeTaxYear(year int) TaxYear[Y]
+}
+
+func (r *Registry) IncomeTaxCovers(code string, year int) bool {
+	it, ok := Capability[IncomeTaxYears](r, code)
+	return ok && slices.Contains(it.IncomeTaxYears(), year)
 }
 
 type FormatKey string

@@ -31,7 +31,7 @@ const (
 type Czechia struct{}
 
 var (
-	_ VATFilings            = Czechia{}
+	_ country.VATFilings    = Czechia{}
 	_ IncomeTax             = Czechia{}
 	_ country.Formats       = Czechia{}
 	_ country.Units         = Czechia{}
@@ -104,7 +104,7 @@ func (Czechia) SummarizeVATFilings(in country.VATFilingsInput) country.VATSummar
 	return summary
 }
 
-func (Czechia) WriteVATFiling(opts country.VATFormOptions[Filer]) (country.File, error) {
+func (Czechia) WriteVATFiling(opts country.VATFormOptions) (country.File, error) {
 	form, ok := map[country.Form]vat.Form{
 		country.FormReturn: vat.FormReturn, country.FormControlStatement: vat.FormControlStatement,
 		country.FormRecapitulative: vat.FormRecapitulative,
@@ -114,7 +114,7 @@ func (Czechia) WriteVATFiling(opts country.VATFormOptions[Filer]) (country.File,
 	}
 	data, err := vat.EPO(vat.EPOOptions{
 		Form: form, Documents: opts.Documents, Period: opts.Period,
-		Taxpayer: opts.Filer.taxpayer(opts.IdentifiedPerson), FiledOn: opts.FiledOn, RcCode: opts.Filer.RcCode,
+		Taxpayer: taxpayer(opts.Filer, opts.IdentifiedPerson), FiledOn: opts.FiledOn, RcCode: opts.Filer.ReverseChargeCode,
 	})
 	if errors.Is(err, vat.ErrUnknownForm) {
 		return country.File{}, fmt.Errorf("%w %s", country.ErrUnknownForm, opts.Form)
@@ -142,6 +142,8 @@ func (Czechia) EstimateIncomeTax(in country.IncomeTaxInput[IncomeTaxSettings]) (
 		Details: EstimateDetails{SideActivity: e.SideActivity, AppliedFlatRate: e.AppliedFlatRate},
 	}, nil
 }
+
+func (Czechia) IncomeTaxYears() []int { return incometax.Years() }
 
 func (Czechia) IncomeTaxYear(year int) country.TaxYear[incometax.YearInfo] {
 	info := country.TaxYear[incometax.YearInfo]{Years: incometax.Years()}

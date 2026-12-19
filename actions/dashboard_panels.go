@@ -5,17 +5,17 @@ import (
 	"slices"
 
 	"app/models"
-	"app/support/tax/countries/cz"
-	"app/support/tax/countries/cz/incometax"
+	"app/support/documents"
 )
 
 func dashboardPanelsForCountry(ctx context.Context) []models.DashboardPanel {
 	panels := slices.Clone(models.SharedDashboardPanels)
-	switch currentCountry(ctx) {
-	case (cz.Czechia{}).Code():
-		if incometax.Supported(models.Today(ctx).Year) {
-			panels = append(panels, models.PanelTaxOverview)
-		}
+	code := currentCountry(ctx)
+	caps := CapabilitiesFor(code)
+	if caps.IncomeTax && documents.Registry().IncomeTaxCovers(code, models.Today(ctx).Year) {
+		panels = append(panels, models.PanelTaxOverview)
+	}
+	if caps.VATThreshold {
 		panels = append(panels, models.PanelVATTurnover)
 	}
 	return panels

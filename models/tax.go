@@ -184,3 +184,39 @@ type TaxYear struct {
 	CreatedAt                time.Time              `json:"-"`
 	UpdatedAt                time.Time              `json:"-"`
 }
+
+type IncomeTaxRecords struct {
+	Settings TaxSettings
+	Year     TaxYear
+}
+
+type TaxYearConstants struct {
+	MinSocial            numeric.Decimal   `json:"min_social"`
+	MinSocialBase        numeric.Decimal   `json:"min_social_base"`
+	MinReducedSocial     *numeric.Decimal  `json:"min_reduced_social"`
+	MinReducedSocialBase *numeric.Decimal  `json:"min_reduced_social_base"`
+	MinHealth            numeric.Decimal   `json:"min_health"`
+	BasicDiscount        numeric.Decimal   `json:"basic_discount"`
+	SpouseDiscount       numeric.Decimal   `json:"spouse_discount"`
+	SpouseIncomeLimit    numeric.Decimal   `json:"spouse_income_limit"`
+	ChildBenefits        []numeric.Decimal `json:"child_benefits"`
+	MortgageCap          numeric.Decimal   `json:"mortgage_cap"`
+	MortgageCapAfter2021 numeric.Decimal   `json:"mortgage_cap_after_2021"`
+	SavingsCap           numeric.Decimal   `json:"savings_cap"`
+}
+
+type SocialPrefill struct {
+	FromMonth int             `json:"from_month"`
+	Normal    numeric.Decimal `json:"normal"`
+	Reduced   numeric.Decimal `json:"reduced"`
+}
+
+type IncomeTaxSchedule struct {
+	Constants     TaxYearConstants
+	SocialPrefill []SocialPrefill
+}
+
+type IncomeTaxDetails struct {
+	SideActivity    bool
+	AppliedFlatRate int
+}
