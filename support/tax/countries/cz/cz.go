@@ -58,7 +58,8 @@ func (Czechia) Profile() country.Profile {
 			RegistrationGuidance:      true,
 			CompanyRegistry:           true,
 		},
-		Defaults: country.Defaults{DocumentLanguage: "cs", CashRegisterName: "Pokladna"},
+		Defaults:         country.Defaults{DocumentLanguage: "cs", CashRegisterName: "Pokladna"},
+		PaymentReference: country.PaymentReference{MaxLength: 10, Pattern: `^\d*$`},
 	}
 }
 

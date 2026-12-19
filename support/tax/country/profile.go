@@ -28,10 +28,18 @@ type Defaults struct {
 	CashRegisterName string
 }
 
+type PaymentReference struct {
+	MaxLength int
+	Pattern   string
+}
+
+const PaymentReferenceMaxLength = 35
+
 type Profile struct {
 	IdentifiedPerson bool
 	Capabilities     Capabilities
 	Defaults         Defaults
+	PaymentReference PaymentReference
 }
 
 func (r *Registry) Profile(code string) Profile {
@@ -52,5 +60,6 @@ func (r *Registry) Profile(code string) Profile {
 	p.Capabilities.Fiscalization = cmp.Or(p.Capabilities.Fiscalization, FiscalizationNone)
 	p.Defaults.DocumentLanguage = cmp.Or(p.Defaults.DocumentLanguage, "en")
 	p.Defaults.CashRegisterName = cmp.Or(p.Defaults.CashRegisterName, "Cash register")
+	p.PaymentReference.MaxLength = cmp.Or(p.PaymentReference.MaxLength, PaymentReferenceMaxLength)
 	return p
 }

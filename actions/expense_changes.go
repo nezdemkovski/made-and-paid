@@ -50,7 +50,7 @@ func (f *ExpenseChanges) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.CustomID, rule.Max(255)),
 
-		rule.Field(&f.ReverseChargeCode, rule.Regex(`^[0-9][0-9A-Za-z]{0,2}$`)),
+		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
 		rule.Field(&f.VATDeductionPercent, rule.Between(0, 100)),
 		rule.Field(&f.Lines, rule.Max(500)),
 		rule.Field(&f.LineChanges, rule.Max(500)),
@@ -60,7 +60,7 @@ func (f *ExpenseChanges) Rules() validation.Rules {
 		rule.Field(&f.OriginalNumber, rule.Max(100)),
 		rule.Field(&f.IBAN, rule.Func(ValidIBAN)),
 		rule.Field(&f.SwiftBIC, rule.Func(ValidBIC)),
-		rule.Field(&f.PaymentReference, rule.Max(10), rule.Regex(`^\d*$`)),
+		rule.Field(&f.PaymentReference, paymentReferenceLength, paymentReferencePattern),
 		rule.Field(&f.DocumentType, rule.In(models.ExpenseDocumentTypes...)),
 		rule.Field(&f.PaymentMethod, rule.In(models.PaymentMethods...)),
 		rule.Field(&f.Currency, rule.Func(ValidCurrency)),

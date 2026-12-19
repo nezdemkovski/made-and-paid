@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
@@ -78,4 +79,37 @@ func TestRegistryUpdatesFollowTheContactsCountry(t *testing.T) {
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": c.ID, "country": "DE", "update_from_ares": nil})
 	o.guest.AssertDatabaseMissing("contacts", db.Values{"account_id": o.account.ID, "name": "Foreign"})
 	api.PatchJSON(record, map[string]any{"country": "CZ", "update_from_ares": true}).AssertOK().AssertJSONPath("update_from_ares", true)
+}
+
+func TestPaymentReferencesFollowTheIssuersCountry(t *testing.T) {
+	const creditorReference = "RF18539007547034"
+	tooLong := strings.Repeat("A", 36)
+	for country, currency := range map[string]string{"DE": "EUR", "US": "USD"} {
+		t.Run(country, func(t *testing.T) {
+			s := newInvoicesAPI(t)
+			companyIn(t, s.guest, s.account, country)
+			lines := []any{line("Service", "1", "100", "0")}
+			invoice := s.create(t, map[string]any{"currency": currency, "lines": lines, "payment_reference": creditorReference})
+			s.guest.AssertDatabaseHas("invoices", db.Values{"id": invoice.ID, "payment_reference": creditorReference})
+			s.api.PatchJSON(s.on(invoice.ID, ""), map[string]any{"payment_reference": tooLong}).AssertUnprocessable().
+				AssertJSONPath("errors.payment_reference", []any{"The payment reference field must not be greater than 35 characters."})
+			s.guest.AssertDatabaseHas("invoices", db.Values{"id": invoice.ID, "payment_reference": creditorReference})
+			expense := apiRecord(t, s.api, s.account, expenseForm(s.buyer.ID, map[string]any{"currency": currency, "payment_reference": creditorReference}))
+			s.guest.AssertDatabaseHas("expenses", db.Values{"id": expense.ID, "payment_reference": creditorReference})
+		})
+	}
+	t.Run("CZ", func(t *testing.T) {
+		s := newInvoicesAPI(t)
+		form := invoiceForm(s.buyer.ID, map[string]any{"payment_reference": creditorReference})
+		s.api.PostJSON(s.path("/invoices"), form).AssertUnprocessable().
+			AssertJSONPath("errors.payment_reference", []any{"The payment reference field must not be greater than 10 characters.", "The payment reference field format is invalid."})
+		s.api.PostJSON(s.path("/invoices"), invoiceForm(s.buyer.ID, map[string]any{"payment_reference": "RF18"})).AssertUnprocessable().
+			AssertJSONPath("errors.payment_reference", []any{"The payment reference field format is invalid."})
+		s.api.PostJSON(s.path("/expenses"), expenseForm(s.buyer.ID, map[string]any{"payment_reference": "12345678901"})).AssertUnprocessable().
+			AssertJSONPath("errors.payment_reference", []any{"The payment reference field must not be greater than 10 characters."})
+		s.guest.AssertDatabaseMissing("invoices", db.Values{"account_id": s.account.ID})
+		s.guest.AssertDatabaseMissing("expenses", db.Values{"account_id": s.account.ID})
+		invoice := s.create(t, map[string]any{"payment_reference": "1234567890"})
+		s.guest.AssertDatabaseHas("invoices", db.Values{"id": invoice.ID, "payment_reference": "1234567890"})
+	})
 }

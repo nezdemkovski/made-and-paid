@@ -76,7 +76,7 @@ func (f *GeneratorForm) Rules() validation.Rules {
 		rule.Field(&f.OrderNumber, rule.Max(100)),
 		rule.Field(&f.Theme, rule.In(models.Themes...)),
 		rule.Field(&f.VatPriceMode, rule.In(models.VatPriceModes...)),
-		rule.Field(&f.ReverseChargeCode, rule.Regex(`^[0-9][0-9A-Za-z]{0,2}$`)),
+		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
 		rule.Field(&f.PeriodUnit, rule.In(models.RecurrenceUnits...)),
 		rule.Field(&f.PeriodCount, rule.Min(1), rule.Max(1000)),
 	)
