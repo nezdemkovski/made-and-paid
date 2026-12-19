@@ -76,22 +76,28 @@ for (const [country, currency] of [
       await page.goto("/contacts/create");
       await expect(page.locator("#s-country")).toHaveValue(country);
       await expect(page.locator("#ares-lookup")).toHaveCount(czech);
+      const slovak = country === "SK";
       await expect(
-        page.getByLabel(czech ? "IČO" : "Registrační číslo", { exact: true }),
+        page.getByLabel(czech || slovak ? "IČO" : "Registrační číslo", { exact: true }),
       ).toBeVisible();
       await expect(page.getByLabel(czech ? "DIČ" : "ID pro DPH", { exact: true })).toBeVisible();
-      const localTaxId = page.locator("#s-local_tax_id");
-      await expect(localTaxId).toBeVisible();
-      await expect(localTaxId).toHaveAccessibleName(
-        country === "SK" ? "SK DIČ" : "Místní daňové číslo",
+      const localTaxId = page.locator(
+        slovak ? "#s-identities-sk-dic" : "#s-identities-local-tax-number",
       );
-      await localTaxId.fill("0012345678");
+      await expect(localTaxId).toHaveCount(1 - czech);
+      if (!czech) {
+        await expect(localTaxId).toHaveAccessibleName(slovak ? "SK DIČ" : "Místní daňové číslo");
+        await localTaxId.fill("0012345678");
+      }
       await page.locator("#s-country").selectOption("CZ");
       await expect(page.getByLabel("IČO", { exact: true })).toBeVisible();
       await expect(page.getByLabel("DIČ", { exact: true })).toBeVisible();
-      await expect(localTaxId).toHaveAccessibleName("Místní daňové číslo");
-      await expect(localTaxId).toHaveValue("0012345678");
+      await expect(localTaxId).toHaveCount(0);
       await expect(page.locator("#ares-lookup")).toHaveCount(czech);
+      if (!czech) {
+        await page.locator("#s-country").selectOption(country);
+        await expect(localTaxId).toHaveValue("");
+      }
 
       await page.goto("/invoices/create");
       await expect(page.locator("#currency")).toHaveValue(currency);
@@ -110,9 +116,8 @@ for (const [country, currency] of [
       await page.goto("/contacts/create");
       await expect(page.getByLabel("Registration number", { exact: true })).toBeVisible();
       await expect(page.getByLabel("VAT ID", { exact: true })).toBeVisible();
-      await expect(localTaxId).toHaveAccessibleName(
-        country === "SK" ? "Slovak tax ID" : "Local tax ID",
-      );
+      if (czech) await expect(localTaxId).toHaveCount(0);
+      else await expect(localTaxId).toHaveAccessibleName(slovak ? "Slovak tax ID" : "Local tax ID");
       await expect(page.locator("#ares-lookup")).toHaveCount(czech);
     } finally {
       await page.context().close();

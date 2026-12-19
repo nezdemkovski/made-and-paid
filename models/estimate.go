@@ -234,6 +234,6 @@ func EstimatesIn(f EstimateFilter, today date.Date) func(*model.Builder[Estimate
 func EstimatesMatching(search string) func(*model.Builder[Estimate]) *model.Builder[Estimate] {
 	p := Containing(search)
 	return func(q *model.Builder[Estimate]) *model.Builder[Estimate] {
-		return q.WhereRaw("(number ilike ? or client->>'name' ilike ? or client->>'registration_no' ilike ? or note ilike ? or lines::text ilike ?)", p, p, p, p, p)
+		return q.WhereRaw("(number ilike ? or client->>'name' ilike ? or "+IdentityCodeLike("client->'identities'")+" or note ilike ? or lines::text ilike ?)", p, p, p, p, p)
 	}
 }

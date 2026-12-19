@@ -10,6 +10,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
+
+	"app/models"
 )
 
 type importError struct {
@@ -77,7 +79,7 @@ func TestContactsExportAsCsvXmlAndVcards(t *testing.T) {
 
 	csv := client.Get("/contact-exports/csv").AssertOK().AssertHeader("Content-Disposition", `attachment; filename="kontakty.csv"`).Body
 	lines := strings.Split(csv, "\n")
-	if len(lines) != 3 || lines[0] != "name,street,city,zip,country,registration_no,vat_no,local_tax_id,bank_account,iban,web,payment_reference,full_name,phone,email,email_copy,private_note,type,due,currency,language" ||
+	if len(lines) != 3 || lines[0] != "name,street,city,zip,country,registration_no,vat_no,identities,bank_account,iban,web,payment_reference,full_name,phone,email,email_copy,private_note,type,due,currency,language" ||
 		!strings.HasPrefix(lines[1], `"Export, s.r.o.",Testovací 1,Praha,,CZ`) {
 		t.Fatalf("csv %q", csv)
 	}
@@ -188,12 +190,16 @@ func TestImportedContactsDefaultToTheCompanyCountry(t *testing.T) {
 	client.AssertDatabaseHas("contacts", db.Values{"account_id": account.ID, "name": "Foreign", "country": "CZ"})
 }
 
-func TestContactCSVPreservesLocalTaxIdentifiers(t *testing.T) {
+func TestContactCSVPreservesEveryIdentifierOfTheContactsCountry(t *testing.T) {
 	client, _ := ownerClient(t)
-	addContact(t, client, map[string]any{"name": "Supplier", "country": "SK", "local_tax_id": "001238"})
+	addContact(t, client, map[string]any{"name": "Supplier", "country": "SK", "identities": []map[string]any{{"type": "sk-ico", "code": "12345678"}, {"type": "sk-dic", "code": "001238"}}})
 	csv := client.Get("/contact-exports/csv").AssertOK().Body
-	assertContains(t, csv, "local_tax_id", "001238")
+	assertContains(t, csv, ",SK,12345678,,sk-dic=001238,")
 	dest, account := strangerWithAccount(client)
 	importCsv(dest, "/contact-imports/create", "/contact-imports", "comma", csv).AssertRedirect("/contacts")
-	dest.AssertDatabaseHas("contacts", db.Values{"account_id": account.ID, "local_tax_id": "001238"})
+	dest.AssertDatabaseHas("contacts", db.Values{"account_id": account.ID, "identities": db.NewJSON(models.Identities{{Type: "sk-ico", Code: "12345678"}, {Type: "sk-dic", Code: "001238"}})})
+
+	importCsv(dest, "/contact-imports/create", "/contact-imports", "comma", "name,country,identities\nWrong,SK,cz-ico=12345678\n").
+		AssertFlash("importErrors", []any{map[string]any{"row": 2, "field": "identities", "code": "invalid"}})
+	dest.AssertDatabaseMissing("contacts", db.Values{"name": "Wrong"})
 }

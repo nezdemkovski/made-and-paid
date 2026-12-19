@@ -17,7 +17,7 @@ func withBankAccount(client *laraveltest.Client) {
 
 func TestAVatPayersInvoiceAsIsdocAndPeppol(t *testing.T) {
 	client, _ := ownerClient(t)
-	saveCompany(t, client, map[string]any{"registration_no": "87654326", "vat_no": "CZ87654326", "street": "Dlouhá 12", "city": "Praha", "zip": "110 00"})
+	saveCompany(t, client, map[string]any{"identities": ico("87654326"), "vat_no": "CZ87654326", "street": "Dlouhá 12", "city": "Praha", "zip": "110 00"})
 	withBankAccount(client)
 	buyer := asseco(t, client)
 	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"order_number": "OBJ-42", "lines": []any{line("Služba A", "3", "1000", "21"), line("Služba B", "2", "250.555", "12")}}))
@@ -50,7 +50,7 @@ func TestAVatPayersInvoiceAsIsdocAndPeppol(t *testing.T) {
 
 func TestAZeroRatedExportIsClassifiedInPeppol(t *testing.T) {
 	client, _ := ownerClient(t)
-	saveCompany(t, client, map[string]any{"registration_no": "87654326", "vat_no": "CZ87654326", "street": "Dlouhá 12", "city": "Praha", "zip": "110 00"})
+	saveCompany(t, client, map[string]any{"identities": ico("87654326"), "vat_no": "CZ87654326", "street": "Dlouhá 12", "city": "Praha", "zip": "110 00"})
 	withBankAccount(client)
 	for _, tc := range []struct{ name, country, vatNo, category, reason string }{
 		{"Acme Inc.", "US", "", "<cbc:ID>G</cbc:ID>", "VATEX-EU-G"},

@@ -341,7 +341,10 @@ func TestAnExpenseDraftReservesItsManualNumberWithoutAdvancingTheSeries(t *testi
 
 func TestTheAPIExpenseSearchIncludesSupplierIdentifiersAndPrivateNotes(t *testing.T) {
 	o := newAPIOwner(t)
-	supplier := apiContact(o, "AlphaSearch", func(c *models.Contact) { c.RegistrationNo = new("27082440"); c.VatNo = new("CZ12345679") })
+	supplier := apiContact(o, "AlphaSearch", func(c *models.Contact) {
+		c.Identities = db.NewJSON(models.Identities{{Type: "cz-ico", Code: "27082440"}})
+		c.VatNo = new("CZ12345679")
+	})
 	other := apiContact(o, "Other")
 	api := apiAs(t, o, &o.user)
 	target := apiRecord(t, api, o.account, expenseForm(supplier.ID, map[string]any{"private_note": "Note_Search%"}))

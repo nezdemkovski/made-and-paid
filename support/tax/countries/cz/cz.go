@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/invopop/gobl/bill"
-	"github.com/invopop/gobl/cbc"
 	"github.com/invopop/gobl/currency"
 	"github.com/invopop/gobl/l10n"
 
@@ -33,7 +32,6 @@ var (
 	_ IncomeTax             = Czechia{}
 	_ country.Formats       = Czechia{}
 	_ country.Units         = Czechia{}
-	_ country.Identities    = Czechia{}
 	_ country.PaymentCodes  = Czechia{}
 	_ country.LocalCurrency = Czechia{}
 )
@@ -65,8 +63,6 @@ func (Czechia) Profile() country.Profile {
 		Defaults: country.Defaults{DocumentLanguage: "cs", CashRegisterName: "Pokladna"},
 	}
 }
-
-func (Czechia) RegistrationIdentity() cbc.Code { return isdoc.IdentityTypeICO }
 
 func (Czechia) PaymentCodes() []country.PaymentCodeWriter {
 	return []country.PaymentCodeWriter{{Format: spayd.Format, Encode: spayd.Encode}}

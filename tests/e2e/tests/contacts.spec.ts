@@ -15,7 +15,7 @@ const createSubject = (request: APIRequestContext, name?: string) =>
 const daysAgo = (n: number) => inDays(-n);
 
 const plainSubject = (request: APIRequestContext, name = unique("Contact")) =>
-  createContact(request, { name, street: null, city: null, zip: null, registration_no: null });
+  createContact(request, { name, street: null, city: null, zip: null, identities: [] });
 
 const invoiceOn = (request: APIRequestContext, contact_id: number, issued_on: string) =>
   createInvoice(request, { contact_id, issued_on, name: "Konzultace", price: "1000" });
@@ -198,7 +198,7 @@ test.describe("contacts import and export", () => {
 
     const csv = await (await get("csv")).text();
     expect(csv.split("\n")[0]).toBe(
-      "name,street,city,zip,country,registration_no,vat_no,local_tax_id,bank_account,iban,web,payment_reference,full_name,phone,email,email_copy,private_note,type,due,currency,language",
+      "name,street,city,zip,country,registration_no,vat_no,identities,bank_account,iban,web,payment_reference,full_name,phone,email,email_copy,private_note,type,due,currency,language",
     );
     expect(csv).toContain(`"${name}",Testovací 1,Praha`);
     expect(await (await get("xml")).text()).toContain(`<name>${name}</name>`);
@@ -380,7 +380,7 @@ test.describe("contact rows", () => {
       city: "Berlin",
       zip: "10115",
       country: "DE",
-      registration_no: null,
+      identities: [],
       vat_no: "DE123456788",
       email: "popover@example.com",
       full_name: "Hans Muster",
@@ -441,7 +441,10 @@ test.describe("contact form", () => {
   }) => {
     const existing = await createSubject(request);
     const ico = String(Date.now()).slice(-8);
-    await updateContact(request, existing.id, { country: "SK", registration_no: ico });
+    await updateContact(request, existing.id, {
+      country: "SK",
+      identities: [{ type: "sk-ico", code: ico }],
+    });
 
     await page.goto("/contacts/create");
     await expect(page.getByRole("heading", { name: "Fill from ARES" })).toBeVisible();
@@ -548,7 +551,7 @@ test("hides lookup results immediately when the company or VAT number changes", 
   request,
 }) => {
   const ico = String(Date.now()).slice(-8);
-  const existing = await createContact(request, { registration_no: ico });
+  const existing = await createContact(request, { identities: [{ type: "cz-ico", code: ico }] });
   await page.goto("/contacts/create");
   const registration = page.getByLabel("Registration number", { exact: true });
   const warning = page.getByRole("link", {

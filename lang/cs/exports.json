@@ -21,7 +21,7 @@
     "registrationNo_CZ": "IČO",
     "vatNo": "ID pro DPH",
     "vatNo_CZ": "DIČ",
-    "localTaxId": "Místní daňové číslo",
+    "otherIdentities": "Další identifikátory",
     "issuedOn": "Vystaveno",
     "taxDate": "DUZP",
     "dueOn": "Splatnost",

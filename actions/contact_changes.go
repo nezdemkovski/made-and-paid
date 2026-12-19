@@ -24,9 +24,8 @@ type ContactChanges struct {
 	City                         validation.Sometimes[*string]                   `json:"city"`
 	Zip                          validation.Sometimes[*string]                   `json:"zip"`
 	Country                      validation.Sometimes[string]                    `json:"country" transform:"uppercase"`
-	RegistrationNo               validation.Sometimes[*string]                   `json:"registration_no"`
+	Identities                   validation.Sometimes[models.Identities]         `json:"identities"`
 	VatNo                        validation.Sometimes[*string]                   `json:"vat_no" transform:"uppercase"`
-	LocalTaxID                   validation.Sometimes[*string]                   `json:"local_tax_id"`
 	PaymentReference             validation.Sometimes[*string]                   `json:"payment_reference"`
 	Due                          validation.Sometimes[*int]                      `json:"due"`
 	Currency                     validation.Sometimes[*string]                   `json:"currency" transform:"uppercase"`
@@ -101,6 +100,11 @@ func changeContact(ctx context.Context, accountID, id int64, changes ContactChan
 			}
 			if len(failed) != 0 {
 				return &web.InputError{Fields: failed}
+			}
+		}
+		if changes.Country.Present && !changes.Identities.Present {
+			if err := checkIdentities(country, contact.Identities.V.Clean()); err != nil {
+				return err
 			}
 		}
 		values, err := changes.values(ctx, country)

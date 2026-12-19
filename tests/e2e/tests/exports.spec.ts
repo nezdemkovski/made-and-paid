@@ -17,7 +17,7 @@ const twoInvoices = async (request: APIRequestContext) => {
     name: unique("Exportovaný klient"),
     street: "Exportní 12",
     city: "Brno",
-    registration_no: "11112222",
+    identities: [{ type: "cz-ico", code: "11112222" }],
   });
   const make = async () => {
     const invoice = await createInvoice(request, {

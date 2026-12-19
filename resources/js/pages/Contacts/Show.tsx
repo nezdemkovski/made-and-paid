@@ -47,7 +47,8 @@ import {
 import { SubjectMergeDialog } from "@/features/subjects/components/subject-merge";
 import { useContactValues } from "@/features/subjects/lib/contact-values";
 import { countryName, mapUrl, zipCode } from "@/lib/format";
-import { flag, registrationNumberLabel, vatIdLabel } from "@/lib/labels";
+import { flag, vatIdLabel } from "@/lib/labels";
+import { identityLabel } from "@/lib/identities";
 import { useReload } from "@/lib/lookups";
 import { cn } from "cn";
 import type { ContactDetailProps } from "@/types/contact-details";
@@ -96,15 +97,12 @@ function Card({ s }: { s: Contact }) {
           </div>
         </div>
         <div>
-          {s.registration_no && (
-            <Labeled label={registrationNumberLabel(s.country)}>{s.registration_no}</Labeled>
-          )}
-          {s.vat_no && <Labeled label={vatIdLabel(s.country)}>{s.vat_no}</Labeled>}
-          {s.local_tax_id && (
-            <Labeled label={t("fields.localTaxId", { context: s.country })}>
-              {s.local_tax_id}
+          {s.identities.map((identity) => (
+            <Labeled key={identity.type} label={identityLabel(identity.type)}>
+              {identity.code}
             </Labeled>
-          )}
+          ))}
+          {s.vat_no && <Labeled label={vatIdLabel(s.country)}>{s.vat_no}</Labeled>}
           {(s.bank_account || s.iban) && (
             <Labeled label={t("detail.bankAccount")}>{s.bank_account ?? s.iban}</Labeled>
           )}

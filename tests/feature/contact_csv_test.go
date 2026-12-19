@@ -10,7 +10,7 @@ func TestCSVExchangeContactFields(t *testing.T) {
 	source, _ := ownerClient(t)
 	addContact(t, source, map[string]any{
 		"name": "Design, č. 01", "country": "CZ", "street": "Place 42", "city": "Ústí", "zip": "00123",
-		"registration_no": "00122334", "vat_no": "CZ24680133", "bank_account": "000123/0800", "iban": "CZ6508000000192000145399",
+		"identities": ico("00122334"), "vat_no": "CZ24680133", "bank_account": "000123/0800", "iban": "CZ6508000000192000145399",
 		"web": "https://example.test", "payment_reference": "00001234", "full_name": "Lída Smith", "phone": "+420 123 456 789",
 		"email": "sender@example.test", "email_copy": "a@example.test, b@example.test", "private_note": "Line one, \"quoted\"\nLine two",
 		"type": "supplier", "due": 0, "language": "cs", "currency": "EUR",

@@ -237,11 +237,6 @@ type PaymentCodes interface {
 	PaymentCodes() []PaymentCodeWriter
 }
 
-type Identities interface {
-	Country
-	RegistrationIdentity() cbc.Code
-}
-
 type Units interface {
 	Country
 	UnitKey(name string) (cbc.Key, bool)

@@ -399,6 +399,6 @@ func (f InvoiceFilter) Condition(accountID int64, today date.Date) (string, []an
 func InvoicesMatching(search string) func(*model.Builder[Invoice]) *model.Builder[Invoice] {
 	p := Containing(search)
 	return func(q *model.Builder[Invoice]) *model.Builder[Invoice] {
-		return q.WhereRaw("(number ilike ? or client->>'name' ilike ? or client->>'registration_no' ilike ? or payment_reference ilike ? or note ilike ? or lines::text ilike ?)", p, p, p, p, p, p)
+		return q.WhereRaw("(number ilike ? or client->>'name' ilike ? or "+IdentityCodeLike("client->'identities'")+" or payment_reference ilike ? or note ilike ? or lines::text ilike ?)", p, p, p, p, p, p)
 	}
 }

@@ -1,6 +1,7 @@
 import { useShellProps } from "@/features/navigation/lib/shell-props";
 import type { Contact, RegistryCompany, WebinvoiceHistory } from "@/types/contacts";
 import { ContactType } from "@/types/contacts";
+import type { Identity } from "@/lib/identities";
 
 export type ContactValues = {
   type: ContactType;
@@ -14,9 +15,8 @@ export type ContactValues = {
   city: string | null;
   zip: string | null;
   country: string;
-  registration_no: string | null;
+  identities: Identity[];
   vat_no: string | null;
-  local_tax_id: string | null;
   payment_reference: string | null;
   due: number | null;
   currency: string | null;
@@ -59,9 +59,8 @@ const KEYS: (keyof ContactValues)[] = [
   "city",
   "zip",
   "country",
-  "registration_no",
+  "identities",
   "vat_no",
-  "local_tax_id",
   "payment_reference",
   "due",
   "currency",
@@ -105,6 +104,7 @@ export function useContactValues(contact?: Contact): ContactValues {
     type: ContactType.Customer,
     name: "",
     country: account?.country ?? "",
+    identities: [],
     has_delivery_address: false,
     suggestion_enabled: true,
   };
@@ -123,6 +123,6 @@ export const companyValues = (c: RegistryCompany): Partial<ContactValues> => ({
   city: c.city,
   zip: c.zip,
   country: c.country,
-  registration_no: c.registration_no,
+  identities: c.identities,
   vat_no: c.vat_no,
 });

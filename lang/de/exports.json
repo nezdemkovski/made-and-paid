@@ -19,7 +19,7 @@
     "customer": "Kunde",
     "registrationNo": "Registernummer",
     "vatNo": "USt-IdNr.",
-    "localTaxId": "Steuernummer",
+    "otherIdentities": "Weitere Kennungen",
     "issuedOn": "Rechnungsdatum",
     "taxDate": "Leistungsdatum",
     "dueOn": "Fälligkeitsdatum",

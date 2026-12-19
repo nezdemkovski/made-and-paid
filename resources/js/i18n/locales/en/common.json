@@ -1,7 +1,17 @@
 {
   "identifiers": {
-    "registrationNumber": "Registration number",
     "vatId": "VAT ID"
+  },
+  "identities": {
+    "registration": "Registration number",
+    "local-tax-number": "Local tax ID",
+    "cz-ico": "Registration number",
+    "sk-ico": "Registration number",
+    "sk-dic": "Slovak tax ID"
+  },
+  "identityHints": {
+    "local-tax-number": "Enter the local tax ID if it differs from the VAT ID.",
+    "sk-dic": "Enter the Slovak tax ID here. The VAT ID starting with SK goes in the VAT ID field."
   },
   "autosaveFailed": "Autosave failed. Your changes are still in this form.",
   "openLatest": "Open latest version",
@@ -803,7 +813,6 @@
       "street": "street",
       "city": "city",
       "zip": "postal code",
-      "registration_no": "registration number",
       "vat_no": "VAT ID",
       "phone": "phone",
       "web": "web",

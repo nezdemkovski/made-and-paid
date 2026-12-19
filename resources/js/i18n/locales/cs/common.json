@@ -1,9 +1,18 @@
 {
   "identifiers": {
-    "registrationNumber": "Registrační číslo",
-    "registrationNumber_CZ": "IČO",
     "vatId": "ID pro DPH",
     "vatId_CZ": "DIČ"
+  },
+  "identities": {
+    "registration": "Registrační číslo",
+    "local-tax-number": "Místní daňové číslo",
+    "cz-ico": "IČO",
+    "sk-ico": "IČO",
+    "sk-dic": "SK DIČ"
+  },
+  "identityHints": {
+    "local-tax-number": "Vyplňte místní daňové číslo, pokud se liší od ID pro DPH.",
+    "sk-dic": "Do pole ID pro DPH zadejte slovenské IČ DPH včetně předpony SK. Sem patří slovenské DIČ."
   },
   "autosaveFailed": "Automatické uložení se nezdařilo. Změny máte stále ve formuláři.",
   "openLatest": "Otevřít poslední verzi",
@@ -815,7 +824,6 @@
       "street": "ulice",
       "city": "město",
       "zip": "PSČ",
-      "registration_no": "registrační číslo",
       "vat_no": "ID pro DPH",
       "phone": "telefon",
       "web": "web",

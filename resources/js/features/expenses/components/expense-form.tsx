@@ -219,7 +219,7 @@ export function ExpenseForm({
                   <strong>{suggestedSupplier.name}</strong>
                   <span>
                     {[
-                      suggestedSupplier.registration_no,
+                      ...(suggestedSupplier.identities ?? []).map((identity) => identity.code),
                       suggestedSupplier.vat_no,
                       suggestedSupplier.street,
                       suggestedSupplier.city,

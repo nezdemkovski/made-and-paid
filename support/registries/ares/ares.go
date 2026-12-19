@@ -12,7 +12,9 @@ import (
 	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/httpclient"
 
+	"app/models"
 	"app/support/registries"
+	"app/support/tax/country"
 )
 
 const (
@@ -59,6 +61,14 @@ func ico(value string) (string, bool) {
 	return fmt.Sprintf("%08s", clean), true
 }
 
+func identities(countryCode, code string) models.Identities {
+	t, ok := country.RegistrationType(countryCode)
+	if !ok || code == "" {
+		return models.Identities{}
+	}
+	return models.Identities{{Type: t.Key, Code: code}}
+}
+
 func client() *httpclient.Client {
 	return httpclient.Timeout(timeout).AcceptJSON()
 }
@@ -88,13 +98,13 @@ func (Registry) Search(ctx context.Context, query string) ([]registries.Registry
 	suggestions := make([]registries.RegistrySuggestion, 0, len(data.EkonomickeSubjekty))
 	for _, s := range data.EkonomickeSubjekty {
 		a := s.Sidlo.parts()
-		suggestions = append(suggestions, registries.RegistrySuggestion{Name: s.ObchodniJmeno, RegistrationNo: s.ICO, Address: a.line()})
+		suggestions = append(suggestions, registries.RegistrySuggestion{Name: s.ObchodniJmeno, Registration: s.ICO, Address: a.line()})
 	}
 	return suggestions, nil
 }
 
-func (Registry) Lookup(ctx context.Context, registrationNo string) (registries.RegistryCompany, error) {
-	number, ok := ico(registrationNo)
+func (Registry) Lookup(ctx context.Context, registration string) (registries.RegistryCompany, error) {
+	number, ok := ico(registration)
 	if !ok {
 		return registries.RegistryCompany{}, registries.ErrInvalidID
 	}
@@ -118,14 +128,14 @@ func (Registry) Lookup(ctx context.Context, registrationNo string) (registries.R
 		country = HomeCountry
 	}
 	return registries.RegistryCompany{
-		LegalForm:      s.LegalForm,
-		Name:           s.ObchodniJmeno,
-		Street:         a.street,
-		City:           a.city,
-		Zip:            a.zip,
-		Country:        country,
-		RegistrationNo: s.ICO,
-		VatNo:          s.DIC,
+		LegalForm:  s.LegalForm,
+		Name:       s.ObchodniJmeno,
+		Street:     a.street,
+		City:       a.city,
+		Zip:        a.zip,
+		Country:    country,
+		Identities: identities(country, s.ICO),
+		VatNo:      s.DIC,
 
 		VatPayer: s.DIC != nil && *s.DIC != "",
 	}, nil

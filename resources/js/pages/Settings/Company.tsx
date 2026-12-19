@@ -1,13 +1,24 @@
 import { SettingsGroup } from "@/types/settings";
 import { CompanyRegion } from "@/features/auth/components/company-region";
-import { registrationNumberLabel, vatIdLabel } from "@/lib/labels";
+import { vatIdLabel } from "@/lib/labels";
+import {
+  declaredIdentities,
+  identityCode,
+  identityError,
+  identityHint,
+  identityLabel,
+  identityTypesOf,
+  isRegistration,
+  useIdentityTypes,
+  type IdentityType,
+} from "@/lib/identities";
 import { useChangedSettings } from "@/features/settings/lib/changed-settings";
 import { router, useForm } from "@inertiajs/react";
 import { BuildingIcon, ContactRoundIcon, StampIcon } from "@/components/icons";
 import { useTranslation } from "react-i18next";
 
 import { Segmented } from "@/components/common/segmented";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useToday } from "@/features/navigation/lib/shell-props";
 import { BillingWorkspace } from "@/features/settings/components/billing-address";
@@ -37,7 +48,7 @@ const pick = (c: CompanyProfile): CompanyForm => ({
   zip: c.zip,
   country: c.country,
   time_zone: c.time_zone,
-  registration_no: c.registration_no,
+  identities: c.identities,
   vat_no: c.vat_no,
   vat_mode: c.vat_mode,
   registration_note: c.registration_note,
@@ -63,6 +74,32 @@ function Editor({ company, vatModes }: Omit<Props, "editing">) {
   form.transform(useChangedSettings(pick(company)));
   const { data } = form;
   const { error, errors, text, optional } = bindFields(form);
+  const types = identityTypesOf(useIdentityTypes(), company.country);
+  const identityField = (type: IdentityType) => {
+    const message = identityError(errors, data.identities, type.key);
+    const hint = identityHint(type.key);
+    return (
+      <Field key={type.key} data-invalid={!!message}>
+        <FieldLabel htmlFor={`identities-${type.key}`}>{identityLabel(type.key)}</FieldLabel>
+        <Input
+          id={`identities-${type.key}`}
+          aria-invalid={!!message}
+          value={identityCode(data.identities, type.key)}
+          onChange={(e) =>
+            form.setData((d) => ({
+              ...d,
+              identities: declaredIdentities(d.identities, types, {
+                type: type.key,
+                code: e.target.value,
+              }),
+            }))
+          }
+        />
+        {hint && <FieldDescription>{hint}</FieldDescription>}
+        {message && <FieldError className="w-full">{message}</FieldError>}
+      </Field>
+    );
+  };
   if (!confirmed && !form.isDirty) {
     return (
       <BillingWorkspace company={company} editing>
@@ -158,13 +195,7 @@ function Editor({ company, vatModes }: Omit<Props, "editing">) {
               {error("vat_mode")}
             </Field>
             <div className="grid grid-cols-2 gap-4">
-              <Field data-invalid={!!errors.registration_no}>
-                <FieldLabel htmlFor="registration_no">
-                  {registrationNumberLabel(company.country)}
-                </FieldLabel>
-                <Input {...optional("registration_no")} />
-                {error("registration_no")}
-              </Field>
+              {types.filter(isRegistration).map(identityField)}
               {data.vat_mode !== VatMode.NonVatPayer && (
                 <Field data-invalid={!!errors.vat_no}>
                   <FieldLabel htmlFor="vat_no">{vatIdLabel(company.country)}</FieldLabel>
@@ -172,6 +203,7 @@ function Editor({ company, vatModes }: Omit<Props, "editing">) {
                   {error("vat_no")}
                 </Field>
               )}
+              {types.filter((type) => !isRegistration(type)).map(identityField)}
             </div>
             <Field data-invalid={!!errors.registration_note}>
               <FieldLabel htmlFor="registration_note">{t("billing.registrationNote")}</FieldLabel>

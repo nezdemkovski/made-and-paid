@@ -218,7 +218,7 @@ func ExpensesMatching(term string) func(*model.Builder[Expense]) *model.Builder[
 		}
 		p := Containing(term)
 		return q.WhereRaw(`(number ilike ? or original_number ilike ? or payment_reference ilike ? or description ilike ? or private_note ilike ?
- or supplier->>'name' ilike ? or supplier->>'registration_no' ilike ? or supplier->>'vat_no' ilike ? or lines::text ilike ?)`, p, p, p, p, p, p, p, p, p)
+ or supplier->>'name' ilike ? or `+IdentityCodeLike("supplier->'identities'")+` or supplier->>'vat_no' ilike ? or lines::text ilike ?)`, p, p, p, p, p, p, p, p, p)
 	}
 }
 

@@ -1,4 +1,5 @@
-import { registrationNumberLabel, vatIdLabel } from "@/lib/labels";
+import { vatIdLabel } from "@/lib/labels";
+import { identityLabel } from "@/lib/identities";
 import type { ReactNode } from "react";
 import { CopyIcon, GlobeIcon, MailIcon, PhoneIcon, UserRoundIcon } from "@/components/icons";
 import { useTranslation } from "react-i18next";
@@ -69,10 +70,10 @@ export function BillingWorkspace({
     company.country && countryName(company.country),
   ].filter(Boolean);
   const vat = company.vat_mode === VatMode.NonVatPayer ? null : company.vat_no;
-  const ids = [
-    [registrationNumberLabel(company.country), company.registration_no],
+  const ids: (readonly [string, string | null])[] = [
+    ...(company.identities ?? []).map(({ type, code }) => [identityLabel(type), code] as const),
     [vatIdLabel(company.country), vat],
-  ] as const;
+  ];
   const note = "registration_note" in company && company.registration_note;
   const contacts = contactFields.filter(([key]) => company[key]);
   const copy = async () => {

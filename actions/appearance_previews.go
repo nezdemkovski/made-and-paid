@@ -71,7 +71,7 @@ func sampleClient(country string) models.PartySnapshot {
 	text := func(s string) *string { return &s }
 	return models.PartySnapshot{
 		Name: "Firma s.r.o.", Street: text("Zatočená 19/1"), City: text("Praha"), Zip: text("131 00"), Country: &country,
-		RegistrationNo: text("12345678"), VatNo: text("CZ12345678"),
+		Identities: WithRegistration(country, nil, "12345678"), VatNo: text("CZ12345678"),
 	}
 }
 

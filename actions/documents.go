@@ -44,7 +44,7 @@ func supplierOfCompany(ctx context.Context, c models.Company) (models.PartySnaps
 	country := c.Country
 	return models.PartySnapshot{
 		Name: account.Name, Street: c.Street, City: c.City, Zip: c.Zip, Country: &country,
-		RegistrationNo: c.RegistrationNo, VatNo: c.VatNo, Email: c.Email, Phone: c.Phone, Web: c.Web,
+		Identities: c.Identities.V.Clean(), VatNo: c.VatNo, Email: c.Email, Phone: c.Phone, Web: c.Web,
 		FullName: c.FullName, VatPayer: c.VatPayer(), VatMode: c.VatMode,
 	}, nil
 }
@@ -76,7 +76,7 @@ func ClientOf(c models.Contact) models.PartySnapshot {
 	country := c.Country
 	return models.PartySnapshot{
 		Name: c.Name, Street: c.Street, City: c.City, Zip: c.Zip, Country: &country,
-		RegistrationNo: c.RegistrationNo, VatNo: c.VatNo, LocalTaxID: c.LocalTaxID,
+		Identities: c.Identities.V.Clean(), VatNo: c.VatNo,
 		Email: c.Email, Phone: c.Phone, Web: c.Web, FullName: c.FullName,
 	}
 }

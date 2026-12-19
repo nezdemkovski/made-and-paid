@@ -308,7 +308,7 @@ test("hides the VAT column and price mode from a non-VAT payer, as the invoice f
     browser,
     await createAccount("Plátce nabídky", {
       vat_mode: "vat_payer",
-      registration_no: "12345679",
+      identities: [{ type: "cz-ico", code: "12345679" }],
       vat_no: "CZ12345679",
     }),
   );

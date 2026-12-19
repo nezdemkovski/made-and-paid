@@ -13,9 +13,8 @@ import (
 )
 
 type formContact struct {
-	ID             int64   `json:"id"`
-	Name           string  `json:"name"`
-	RegistrationNo *string `json:"registration_no"`
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
 }
 
 type formAccount struct {
@@ -60,7 +59,7 @@ func TestDocumentFormsListTheAccountsContactsWithWhatAPickFills(t *testing.T) {
 	addContact(t, foreign, map[string]any{"name": "Alfa cizí"})
 
 	client.Get("/invoices/create").AssertOK().
-		AssertProp("contacts.0.id", buyer.ID).AssertProp("contacts.0.registration_no", "24680133").AssertProp("contacts.0.vat_no", "CZ24680133").
+		AssertProp("contacts.0.id", buyer.ID).AssertProp("contacts.0.identities.0.code", "24680133").AssertProp("contacts.0.vat_no", "CZ24680133").
 		AssertProp("contacts.0.street", "Třebohostická 5").AssertProp("contacts.0.city", "Praha").AssertProp("contacts.0.zip", "100 00").
 		AssertProp("contacts.0.country", "CZ").AssertProp("contacts.0.due", nil).
 		AssertProp("contacts.1.name", "Beta").AssertProp("contacts.1.due", 30).AssertProp("contacts.1.currency", "EUR").AssertProp("contacts.1.language", "en").
@@ -80,7 +79,7 @@ func TestTheContactPickerSearchesTheFirstTwentyCustomersOrSuppliers(t *testing.T
 	for i := range 21 {
 		addContact(t, client, map[string]any{"name": fmt.Sprintf("Zákazník %02d", i), "email": fmt.Sprintf("z%02d@example.com", i)})
 	}
-	supplier := addContact(t, client, map[string]any{"name": "Dodavatel s.r.o.", "type": "supplier", "registration_no": "12345679"})
+	supplier := addContact(t, client, map[string]any{"name": "Dodavatel s.r.o.", "type": "supplier", "identities": ico("12345679")})
 	both := addContact(t, client, map[string]any{"name": "Obojí a.s.", "type": "both"})
 	addContact(t, stranger(client), map[string]any{"name": "Zákazník cizí", "type": "both"})
 

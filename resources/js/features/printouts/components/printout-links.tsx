@@ -128,7 +128,7 @@ export function ExpensePrintoutLinks({
     street: null,
     city: null,
     zip: null,
-    registration_no: null,
+    identities: [],
     vat_no: null,
   };
   return (

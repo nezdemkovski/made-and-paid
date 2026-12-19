@@ -177,12 +177,12 @@ func TestANewAccountStartsWithItsCompanyDetails(t *testing.T) {
 
 	submit(t, as, http.MethodPost, "/settings/accounts", map[string]any{
 		"name": "Druhá firma s.r.o.", "street": "Hlavní 1", "city": "Brno", "zip": "60200", "country": "CZ",
-		"registration_no": "123 456 79", "vat_no": "CZ12345679", "vat_mode": "non_vat_payer",
+		"identities": ico("123 456 79"), "vat_no": "CZ12345679", "vat_mode": "non_vat_payer",
 	}).AssertRedirect("/dashboard").AssertProp("account.name", "Druhá firma s.r.o.")
 
-	as.Get("/settings/company").AssertOK().AssertProp("company.registration_no", "12345679").AssertProp("company.vat_no", nil).
+	as.Get("/settings/company").AssertOK().AssertProp("company.identities.0.code", "12345679").AssertProp("company.vat_no", nil).
 		AssertProp("company.city", "Brno").AssertProp("company.email", user.Email)
-	as.Get("/settings/accounts").AssertOK().AssertProp("accounts.1.registration_no", "12345679").AssertProp("accounts.0.registration_no", nil)
+	as.Get("/settings/accounts").AssertOK().AssertProp("accounts.1.identities.0.code", "12345679").AssertProp("accounts.0.identities", []any{})
 }
 
 func TestTheSameRegistrationNumberAndASixthOwnAccountAreRefused(t *testing.T) {
@@ -194,9 +194,9 @@ func TestTheSameRegistrationNumberAndASixthOwnAccountAreRefused(t *testing.T) {
 	foreign := memberOf(client, other, models.RoleOwner, "Cizí firma")
 	client.Create(factories.Invitation.For(&foreign).State(factories.Member(user, models.RoleRead)))
 
-	submit(t, as, http.MethodPost, "/settings/accounts", map[string]any{"country": "CZ", "name": "A", "registration_no": "12345679"}).AssertRedirect("/dashboard")
-	submit(t, as.From("/settings/accounts"), http.MethodPost, "/settings/accounts", map[string]any{"country": "CZ", "name": "B", "registration_no": "12345679"}).
-		AssertInvalidMessage("registration_no", "You already have an account with this registration number")
+	submit(t, as, http.MethodPost, "/settings/accounts", map[string]any{"country": "CZ", "name": "A", "identities": ico("12345679")}).AssertRedirect("/dashboard")
+	submit(t, as.From("/settings/accounts"), http.MethodPost, "/settings/accounts", map[string]any{"country": "CZ", "name": "B", "identities": ico("12345679")}).
+		AssertInvalidMessage("identities.0.code", "You already have an account with this registration number")
 	for _, name := range []string{"C", "D", "E"} {
 		submit(t, as, http.MethodPost, "/settings/accounts", map[string]any{"country": "CZ", "name": name}).AssertRedirect("/dashboard")
 	}

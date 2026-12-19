@@ -158,26 +158,6 @@ func TestUnitKeyOfTheCountry(t *testing.T) {
 	}
 }
 
-func TestRegistrationIdentityOfTheCountry(t *testing.T) {
-	t.Parallel()
-	r := registry()
-	for _, tc := range []struct {
-		name, code string
-		want       cbc.Code
-	}{
-		{name: "a country with one", code: "xa", want: "REG"},
-		{name: "a country without one", code: "XB"},
-		{name: "a country without a module", code: "XC"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			if k, ok := r.RegistrationIdentity(tc.code); k != tc.want || ok != (tc.want != "") {
-				t.Fatalf("identity %q %v", k, ok)
-			}
-		})
-	}
-}
-
 func TestPaymentCodeOfTheCountry(t *testing.T) {
 	t.Parallel()
 	shared := PaymentCodeWriter{Format: "shared", Encode: func(p PaymentCode) (string, bool) {

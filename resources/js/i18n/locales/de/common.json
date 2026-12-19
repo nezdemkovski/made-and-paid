@@ -1,9 +1,18 @@
 {
   "identifiers": {
-    "registrationNumber": "Registernummer",
-    "registrationNumber_CZ": "IČO",
     "vatId": "USt-IdNr.",
     "vatId_CZ": "DIČ"
+  },
+  "identities": {
+    "registration": "Registernummer",
+    "local-tax-number": "Lokale Steuernummer",
+    "cz-ico": "IČO",
+    "sk-ico": "IČO",
+    "sk-dic": "Slowakische Steuernummer (DIČ)"
+  },
+  "identityHints": {
+    "local-tax-number": "Geben Sie die lokale Steuernummer ein, wenn sie von der USt-IdNr. abweicht.",
+    "sk-dic": "Geben Sie hier die slowakische Steuernummer (DIČ) ein. Die USt-IdNr. mit dem Präfix SK gehört in das Feld USt-IdNr."
   },
   "autosaveFailed": "Automatisches Speichern fehlgeschlagen. Ihre Änderungen sind noch im Formular.",
   "openLatest": "Neueste Version öffnen",
@@ -805,7 +814,6 @@
       "street": "Straße",
       "city": "Ort",
       "zip": "PLZ",
-      "registration_no": "Registernummer",
       "vat_no": "USt-IdNr.",
       "phone": "Telefon",
       "web": "Website",

@@ -44,14 +44,14 @@ func exportsOwner(t *testing.T) (*laraveltest.Client, models.Account) {
 	t.Helper()
 	client, account := inboxOwner(t)
 	client.TravelTo(day(t, "2026-12-03"))
-	saveCompany(t, client, map[string]any{"registration_no": "87654326", "vat_no": "CZ87654326", "street": "Dlouhá 12", "city": "Praha", "zip": "110 00"})
+	saveCompany(t, client, map[string]any{"identities": ico("87654326"), "vat_no": "CZ87654326", "street": "Dlouhá 12", "city": "Praha", "zip": "110 00"})
 	return client, account
 }
 
 func twoExportedInvoices(t *testing.T, client *laraveltest.Client) (contact, []invoiceView) {
 	t.Helper()
 	buyer := addContact(t, client, map[string]any{
-		"name": "Exportovaný klient", "street": "Exportní 12", "city": "Brno", "zip": "602 00", "registration_no": "11112222",
+		"name": "Exportovaný klient", "street": "Exportní 12", "city": "Brno", "zip": "602 00", "identities": ico("11112222"),
 	})
 	form := invoiceForm(buyer.ID, map[string]any{"lines": []any{line("Export služby", "2", "750", "0")}})
 	return buyer, []invoiceView{issue(t, client, form), issue(t, client, form)}
@@ -658,16 +658,16 @@ func TestCzechExportsUseTheCounterpartiesIdentifiers(t *testing.T) {
 	client, _ := exportsOwner(t)
 	preferCzechNotices(t, client)
 	cz := issue(t, client, invoiceForm(asseco(t, client).ID, nil))
-	party := addContact(t, client, map[string]any{"country": "SK", "name": "Studio", "local_tax_id": "001238"})
+	party := addContact(t, client, map[string]any{"country": "SK", "name": "Studio", "identities": []map[string]any{{"type": "sk-ico", "code": "12345678"}, {"type": "sk-dic", "code": "001238"}}})
 	sk := issue(t, client, invoiceForm(party.ID, nil))
 	export := func(format string, ids ...int64) string {
 		return downloaded(client, exported(t, client, map[string]any{"kind": "invoices", "format": format, "ids": ids}))
 	}
 	assertContains(t, export("csv", cz.ID), "IČO;DIČ")
 	for _, ids := range [][]int64{{sk.ID}, {cz.ID, sk.ID}} {
-		assertContains(t, export("csv", ids...), "Registrační číslo;ID pro DPH", "001238", ";VS;")
+		assertContains(t, export("csv", ids...), "Registrační číslo;ID pro DPH;Další identifikátory", "Studio;12345678;;SK DIČ 001238;", ";VS;")
 	}
-	assertContains(t, export("xml", sk.ID), "<local_tax_id>001238</local_tax_id>")
+	assertContains(t, export("xml", sk.ID), "<registration_no>12345678</registration_no>", `<identities>`, `<identity type="sk-dic">001238</identity>`)
 }
 
 func TestSingleInvoiceExportKeepsTheRenderedPDFWithoutMerging(t *testing.T) {

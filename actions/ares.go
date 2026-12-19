@@ -16,7 +16,7 @@ import (
 
 func AresContacts() *model.Builder[models.Contact] {
 	return model.Query[models.Contact]().WhereEq("country", ares.HomeCountry).WhereEq("archived", false).
-		WhereRaw("registration_no ~ '^[0-9]{6,8}$'").
+		WhereRaw(models.IdentityCodeMatches("identities"), registrationKey(ares.HomeCountry), "^[0-9]{6,8}$").
 		WhereRaw(`exists (select 1 from companies c left join document_settings d on d.account_id = c.account_id
  where c.account_id = contacts.account_id and c.country = ?
  and coalesce(d.registry_updates, ?) <> ? and coalesce(contacts.update_from_ares, d.registry_updates = ?, true))`, ares.HomeCountry, models.RegistryUpdatesOn, models.RegistryUpdatesDisabled, models.RegistryUpdatesOn)
@@ -33,14 +33,15 @@ func RefreshContactFromAres(ctx context.Context, accountID, id int64) error {
 	if err != nil {
 		return err
 	}
-	company, err := LookUpCompany(ctx, accountID, *before.RegistrationNo)
+	registration := RegistrationCode(before.Identities.V)
+	company, err := LookUpCompany(ctx, accountID, registration)
 	if errors.Is(err, registries.ErrNotFound) || errors.Is(err, registries.ErrInvalidID) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	if company.Country != ares.HomeCountry || company.RegistrationNo != fmt.Sprintf("%08s", *before.RegistrationNo) || strings.TrimSpace(company.Name) == "" || company.City == nil || company.Zip == nil {
+	if company.Country != ares.HomeCountry || RegistrationCode(company.Identities) != fmt.Sprintf("%08s", registration) || strings.TrimSpace(company.Name) == "" || company.City == nil || company.Zip == nil {
 		return nil
 	}
 	if company.VatNo != nil {
@@ -49,7 +50,8 @@ func RefreshContactFromAres(ctx context.Context, accountID, id int64) error {
 		}
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		c, err := eligible().WhereEq("registration_no", *before.RegistrationNo).WhereEq("updated_at", before.UpdatedAt).LockForUpdate().First(ctx)
+		match, _ := registrationMatch(ares.HomeCountry, registration)
+		c, err := eligible().WhereJSONContains("identities", match).WhereEq("updated_at", before.UpdatedAt).LockForUpdate().First(ctx)
 		if db.IsNotFound(err) {
 			return nil
 		}

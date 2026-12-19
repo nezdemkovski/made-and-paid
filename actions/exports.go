@@ -545,16 +545,18 @@ func invoiceTable(ctx context.Context, rows []models.Invoice) ([][]spreadsheet.C
 	today := models.Today(ctx)
 	country := sharedCountry(rows, func(r models.Invoice) string { return ValueOr(r.Client.V.Country, "") })
 	out := [][]spreadsheet.Cell{columnHeader(noticeLanguage(ctx), country,
-		"number", "type", "customer", "registrationNo", "vatNo", "localTaxId", "issuedOn", "taxDate", "dueOn", "paidOn",
+		"number", "type", "customer", "registrationNo", "vatNo", "otherIdentities", "issuedOn", "taxDate", "dueOn", "paidOn",
 		paymentReferenceColumn(ctx), "currency", "exchangeRate", "subtotal", "tax", "total", "remaining", "status", "tags",
 	)}
+	language := noticeLanguage(ctx)
 	for _, r := range rows {
 		names := tagNames(tags[r.ID])
 		client := r.Client.V
 		dueOn := r.DueOn
+		registration, other := identityCells(language, client)
 		out = append(out, []spreadsheet.Cell{
-			spreadsheet.OptionalText(r.Number), spreadsheet.Text(string(r.DocumentType)), spreadsheet.Text(client.Name), spreadsheet.OptionalText(client.RegistrationNo),
-			spreadsheet.OptionalText(client.VatNo), spreadsheet.OptionalText(client.LocalTaxID), dateCell(&r.IssuedOn), dateCell(r.TaxableFulfillmentDue), dateCell(&dueOn), dateCell(r.PaidOn),
+			spreadsheet.OptionalText(r.Number), spreadsheet.Text(string(r.DocumentType)), spreadsheet.Text(client.Name), registration,
+			spreadsheet.OptionalText(client.VatNo), other, dateCell(&r.IssuedOn), dateCell(r.TaxableFulfillmentDue), dateCell(&dueOn), dateCell(r.PaidOn),
 			spreadsheet.OptionalText(r.PaymentReference), spreadsheet.Text(r.Currency), spreadsheet.Number(r.ExchangeRate.String()),
 			spreadsheet.Number(r.Subtotal.String()), spreadsheet.Number(r.VatTotal.String()), spreadsheet.Number(r.Total.String()),
 			spreadsheet.Number(r.Remaining.String()), spreadsheet.Text(string(r.DisplayStatus(today))),
@@ -564,15 +566,39 @@ func invoiceTable(ctx context.Context, rows []models.Invoice) ([][]spreadsheet.C
 	return out, nil
 }
 
+type xmlIdentity struct {
+	Type string `xml:"type,attr"`
+	Code string `xml:",chardata"`
+}
+
 type xmlParty struct {
-	Name           string `xml:"name"`
-	Street         string `xml:"street,omitempty"`
-	City           string `xml:"city,omitempty"`
-	Zip            string `xml:"zip,omitempty"`
-	Country        string `xml:"country,omitempty"`
-	RegistrationNo string `xml:"registration_no"`
-	VatNo          string `xml:"vat_no,omitempty"`
-	LocalTaxID     string `xml:"local_tax_id,omitempty"`
+	Name           string        `xml:"name"`
+	Street         string        `xml:"street,omitempty"`
+	City           string        `xml:"city,omitempty"`
+	Zip            string        `xml:"zip,omitempty"`
+	Country        string        `xml:"country,omitempty"`
+	RegistrationNo string        `xml:"registration_no"`
+	VatNo          string        `xml:"vat_no,omitempty"`
+	Identities     []xmlIdentity `xml:"identities>identity,omitempty"`
+}
+
+func identityCells(language lang.Tag, p models.PartySnapshot) (registration, other spreadsheet.Cell) {
+	labelled := make([]string, 0, len(p.Identities))
+	for _, id := range otherIdentities(p.Identities) {
+		labelled = append(labelled, language.T("identities."+id.Type)+" "+id.Code)
+	}
+	return spreadsheet.OptionalText(orNil(RegistrationCode(p.Identities))), spreadsheet.OptionalText(orNil(strings.Join(labelled, ", ")))
+}
+
+func xmlPartyOf(p models.PartySnapshot) xmlParty {
+	party := xmlParty{
+		Name: p.Name, Street: ValueOr(p.Street, ""), City: ValueOr(p.City, ""), Zip: ValueOr(p.Zip, ""), Country: ValueOr(p.Country, ""),
+		RegistrationNo: RegistrationCode(p.Identities), VatNo: ValueOr(p.VatNo, ""),
+	}
+	for _, id := range otherIdentities(p.Identities) {
+		party.Identities = append(party.Identities, xmlIdentity{Type: id.Type, Code: id.Code})
+	}
+	return party
 }
 
 type xmlLine struct {
@@ -651,11 +677,8 @@ func invoicesXML(rows []models.Invoice, today date.Date) ([]byte, error) {
 			IssuedOn: r.IssuedOn.String(), TaxableFulfillmentDue: dateText(r.TaxableFulfillmentDue), DueOn: dateText(&dueOn),
 			PaidOn: dateText(r.PaidOn), Status: string(r.DisplayStatus(today)), Currency: r.Currency,
 			ExchangeRate: r.ExchangeRate.String(), PaymentMethod: string(r.PaymentMethod),
-			Client: xmlParty{
-				Name: c.Name, Street: ValueOr(c.Street, ""), City: ValueOr(c.City, ""), Zip: ValueOr(c.Zip, ""), Country: ValueOr(c.Country, ""),
-				RegistrationNo: ValueOr(c.RegistrationNo, ""), VatNo: ValueOr(c.VatNo, ""), LocalTaxID: ValueOr(c.LocalTaxID, ""),
-			},
-			Lines: xmlLines(r.Lines.V), Subtotal: r.Subtotal.String(), VatTotal: r.VatTotal.String(), Total: r.Total.String(),
+			Client: xmlPartyOf(c),
+			Lines:  xmlLines(r.Lines.V), Subtotal: r.Subtotal.String(), VatTotal: r.VatTotal.String(), Total: r.Total.String(),
 			PaidAmount: r.PaidAmount.String(),
 		})
 	}
@@ -721,11 +744,11 @@ func expensesExport(ctx context.Context, accountID int64, f ExportForm, today da
 	return out, err
 }
 
-func supplierName(e models.Expense) (string, *string) {
+func supplierOf(e models.Expense) models.PartySnapshot {
 	if e.Supplier == nil {
-		return "", nil
+		return models.PartySnapshot{}
 	}
-	return e.Supplier.V.Name, e.Supplier.V.RegistrationNo
+	return e.Supplier.V
 }
 
 func expenseTable(ctx context.Context, rows []models.Expense) [][]spreadsheet.Cell {
@@ -736,13 +759,15 @@ func expenseTable(ctx context.Context, rows []models.Expense) [][]spreadsheet.Ce
 		return ValueOr(r.Supplier.V.Country, "")
 	})
 	out := [][]spreadsheet.Cell{columnHeader(noticeLanguage(ctx), country,
-		"number", "originalNumber", "supplier", "registrationNo", "description", "issuedOn", "taxDate", "dueOn", "paidOn",
+		"number", "originalNumber", "supplier", "registrationNo", "otherIdentities", "description", "issuedOn", "taxDate", "dueOn", "paidOn",
 		paymentReferenceColumn(ctx), "currency", "subtotal", "tax", "total",
 	)}
+	language := noticeLanguage(ctx)
 	for _, r := range rows {
-		name, registrationNo := supplierName(r)
+		supplier := supplierOf(r)
+		registration, other := identityCells(language, supplier)
 		out = append(out, []spreadsheet.Cell{
-			spreadsheet.OptionalText(r.Number), spreadsheet.OptionalText(r.OriginalNumber), spreadsheet.Text(name), spreadsheet.OptionalText(registrationNo), spreadsheet.OptionalText(r.Description),
+			spreadsheet.OptionalText(r.Number), spreadsheet.OptionalText(r.OriginalNumber), spreadsheet.Text(supplier.Name), registration, other, spreadsheet.OptionalText(r.Description),
 			dateCell(&r.IssuedOn), dateCell(r.TaxableFulfillmentDue), dateCell(r.DueOn), dateCell(r.PaidOn), spreadsheet.OptionalText(r.PaymentReference),
 			spreadsheet.Text(r.Currency), spreadsheet.Number(r.Subtotal.String()), spreadsheet.Number(r.VatTotal.String()),
 			spreadsheet.Number(r.Total.String()),
@@ -757,10 +782,10 @@ func expensesXML(rows []models.Expense) ([]byte, error) {
 		Expenses []xmlExpense `xml:"expense"`
 	}{}
 	for _, r := range rows {
-		name, registrationNo := supplierName(r)
+		supplier := supplierOf(r)
 		doc.Expenses = append(doc.Expenses, xmlExpense{
 			Number: ValueOr(r.Number, ""), OriginalNumber: ValueOr(r.OriginalNumber, ""), IssuedOn: r.IssuedOn.String(), DueOn: dateText(r.DueOn),
-			PaidOn: dateText(r.PaidOn), Currency: r.Currency, Supplier: xmlParty{Name: name, RegistrationNo: ValueOr(registrationNo, "")},
+			PaidOn: dateText(r.PaidOn), Currency: r.Currency, Supplier: xmlParty{Name: supplier.Name, RegistrationNo: RegistrationCode(supplier.Identities)},
 			Lines: xmlLines(r.Lines.V), Total: r.Total.String(),
 		})
 	}

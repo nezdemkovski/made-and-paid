@@ -29,7 +29,7 @@ test.describe("recurring expenses", () => {
     const account = await createAccount("Recurring VAT", {
       name: "Recurring VAT s.r.o.",
       country: "CZ",
-      registration_no: "87654326",
+      identities: [{ type: "cz-ico", code: "87654326" }],
       vat_no: "CZ87654326",
       vat_mode: "vat_payer",
     });

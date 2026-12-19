@@ -1,4 +1,5 @@
 import type { CommunicationLanguage, Language } from "@/i18n";
+import type { Identity, IdentityTypes } from "@/lib/identities";
 import type { DashboardPanel } from "@/types/dashboard";
 import type { TodoBadge } from "@/types/todos";
 
@@ -79,7 +80,7 @@ export interface AccountChoice {
   country: string;
   id: number;
   name: string;
-  registration_no: string | null;
+  identities: Identity[];
   role: Role;
   current: boolean;
   default: boolean;
@@ -110,6 +111,7 @@ export interface SharedProps {
   preferences: Preferences | null;
   inboxCount: number | null;
   todos?: TodoBadge | null;
+  identityTypes: IdentityTypes;
   today: string;
   minYear: number;
   maxYear: number;

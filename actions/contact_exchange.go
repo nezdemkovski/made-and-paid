@@ -45,7 +45,7 @@ func (s CsvSeparator) rune() rune {
 }
 
 var ContactCsvColumns = []string{
-	"name", "street", "city", "zip", "country", "registration_no", "vat_no", "local_tax_id", "bank_account", "iban", "web", "payment_reference",
+	"name", "street", "city", "zip", "country", "registration_no", "vat_no", "identities", "bank_account", "iban", "web", "payment_reference",
 	"full_name", "phone", "email", "email_copy", "private_note", "type", "due", "currency", "language",
 }
 
@@ -153,7 +153,7 @@ func ImportContacts(ctx context.Context, accountID int64, f ImportForm) (ImportR
 func contactValues(defaultCountry string, rec spreadsheet.Record, r importRow) db.Values {
 	values := db.Values{}
 	for _, column := range []string{
-		"street", "city", "zip", "registration_no", "vat_no", "local_tax_id", "bank_account", "iban", "web", "payment_reference", "full_name", "phone",
+		"street", "city", "zip", "vat_no", "bank_account", "iban", "web", "payment_reference", "full_name", "phone",
 		"email", "private_note",
 	} {
 		values[column] = orNil(rec[column])
@@ -188,6 +188,14 @@ func contactValues(defaultCountry string, rec spreadsheet.Record, r importRow) d
 		r.fail("country", "invalid")
 	}
 	values["country"] = country
+	ids, ok := parseIdentities(rec["identities"])
+	if !ok || checkIdentities(country, ids) != nil {
+		r.fail("identities", "invalid")
+	}
+	if registration := rec["registration_no"]; registration != "" {
+		ids = WithRegistration(country, ids, registration)
+	}
+	values["identities"] = db.NewJSON(NormalizedIdentities(country, ids))
 	if iban := strings.Join(strings.Fields(rec["iban"]), ""); iban != "" && !pay.IsIBAN.Check(strings.ToUpper(iban)) {
 		r.fail("iban", "invalid")
 	}
@@ -282,7 +290,7 @@ func ContactsCSV(ctx context.Context, accountID int64) ([]byte, error) {
 			language = string(*c.Language)
 		}
 		rows = append(rows, []string{
-			c.Name, ValueOr(c.Street, ""), ValueOr(c.City, ""), ValueOr(c.Zip, ""), c.Country, ValueOr(c.RegistrationNo, ""), ValueOr(c.VatNo, ""), ValueOr(c.LocalTaxID, ""),
+			c.Name, ValueOr(c.Street, ""), ValueOr(c.City, ""), ValueOr(c.Zip, ""), c.Country, RegistrationCode(c.Identities.V), ValueOr(c.VatNo, ""), formatIdentities(otherIdentities(c.Identities.V)),
 			ValueOr(c.BankAccount, ""), ValueOr(c.IBAN, ""), ValueOr(c.Web, ""), ValueOr(c.PaymentReference, ""), ValueOr(c.FullName, ""), ValueOr(c.Phone, ""),
 			ValueOr(c.Email, ""), ValueOr(c.EmailCopy, ""), ValueOr(c.PrivateNote, ""), string(c.Type), due, ValueOr(c.Currency, ""), language,
 		})
@@ -340,8 +348,8 @@ func ContactsXML(ctx context.Context, accountID int64) ([]byte, error) {
 			field("id", &id, "integer"), xmlText("name", &c.Name), xmlText("full_name", c.FullName), xmlText("email", c.Email),
 			xmlText("email_copy", c.EmailCopy), xmlText("phone", c.Phone), xmlText("web", c.Web), xmlText("street", c.Street), xmlText("city", c.City),
 			xmlText("country", &c.Country), xmlText("zip", c.Zip), field("due", due, "integer"), xmlText("currency", c.Currency),
-			xmlText("language", language), xmlText("private_note", c.PrivateNote), xmlText("registration_no", c.RegistrationNo),
-			xmlText("vat_no", c.VatNo), xmlText("local_tax_id", c.LocalTaxID), xmlText("bank_account", c.BankAccount), xmlText("iban", c.IBAN),
+			xmlText("language", language), xmlText("private_note", c.PrivateNote), xmlText("registration_no", orNil(RegistrationCode(c.Identities.V))),
+			xmlText("vat_no", c.VatNo), xmlText("identities", orNil(formatIdentities(otherIdentities(c.Identities.V)))), xmlText("bank_account", c.BankAccount), xmlText("iban", c.IBAN),
 			xmlText("swift_bic", c.SwiftBIC), xmlText("payment_reference", c.PaymentReference),
 			boolField("customer", c.Type != models.ContactSupplier), boolField("supplier", c.Type != models.ContactCustomer),
 			optionalBool("enabled_reminders", c.DueReminders), optionalBool("enabled_pdf_attachments", c.PdfAttachments),

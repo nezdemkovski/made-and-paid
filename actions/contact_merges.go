@@ -17,7 +17,7 @@ var ErrContactMergeSelf = apierr.BadRequest("CONTACT_MERGE_SELF", "A contact can
 
 var (
 	mergedContactFields = []string{"full_name", "web", "street", "city", "zip",
-		"registration_no", "vat_no", "local_tax_id", "payment_reference", "currency", "language", "bank_account", "iban",
+		"vat_no", "payment_reference", "currency", "language", "bank_account", "iban",
 		"swift_bic", "private_note"}
 	contactLinks = []string{"invoices", "estimates", "expenses", "generators", "expense_generators", "bank_movements", "deals", "events"}
 )
@@ -43,11 +43,13 @@ type contactCounts struct {
 
 func ContactMergeOf(ctx context.Context, c models.Contact) (ContactMerge, error) {
 	q := model.Query[models.Contact]().WhereEq("account_id", c.AccountID).WhereNe("id", c.ID)
-	registrationNo := strings.Join(strings.Fields(ValueOr(c.RegistrationNo, "")), "")
+	match, matches := registrationMatch(c.Country, RegistrationCode(c.Identities.V))
 	q = q.WhereGroup(func(g *model.Builder[models.Contact]) *model.Builder[models.Contact] {
 		g = g.WhereRaw("lower(trim(name)) = lower(trim(?))", c.Name)
-		if registrationNo != "" {
-			g = g.OrWhereRaw(`country = ? and regexp_replace(registration_no, '\s', '', 'g') = ?`, c.Country, registrationNo)
+		if matches {
+			g = g.OrWhereGroup(func(g *model.Builder[models.Contact]) *model.Builder[models.Contact] {
+				return g.WhereEq("country", c.Country).WhereJSONContains("identities", match)
+			})
 		}
 		return g
 	})
@@ -103,7 +105,9 @@ func MergeContacts(ctx context.Context, accountID, keptID, otherID int64) error 
 		for _, column := range mergedContactFields {
 			fill = append(fill, fmt.Sprintf("%[1]s = case when coalesce(k.%[1]s, '') = '' and o.%[1]s is not null then o.%[1]s else k.%[1]s end", column))
 		}
-		fill = append(fill, "due = coalesce(k.due, o.due)", "type = case when k.type <> o.type then ? else k.type end", "updated_at = ?", "edit_version = ?")
+		fill = append(fill, "identities = case when k.country = o.country then (select coalesce(jsonb_agg(x), '[]'::jsonb) from (select x from "+models.IdentityElements("k.identities")+
+			" x union all select x from "+models.IdentityElements("o.identities")+" x where not exists (select 1 from "+models.IdentityElements("k.identities")+
+			" y where y->>'type' = x->>'type')) merged) else k.identities end", "due = coalesce(k.due, o.due)", "type = case when k.type <> o.type then ? else k.type end", "updated_at = ?", "edit_version = ?")
 		if _, err := db.Exec(ctx, `update contacts k set `+strings.Join(fill, ", ")+`
 			from contacts o where k.id = ? and k.account_id = ? and o.id = ? and o.account_id = ?`,
 			models.ContactBoth, date.Now(ctx), nextEditVersion(false, ""), keptID, accountID, otherID, accountID); err != nil {

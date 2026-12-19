@@ -33,8 +33,6 @@
     "city": "Město",
     "zip": "PSČ",
     "country": "Země",
-    "localTaxId": "Místní daňové číslo",
-    "localTaxId_SK": "SK DIČ",
     "paymentReference": "Pevný VS",
     "due": "Splatnost",
     "currency": "Měna",
@@ -178,9 +176,7 @@
     "paymentReference": "Na fakturách pro tohoto odběratele se místo čísla faktury použije tento variabilní symbol.",
     "emailToggle": "Nejdřív zapněte tuto volbu pro celou firmu v Nastavení → Odesílání emailů. Pak ji můžete změnit i tady.",
     "updateFromAres": "Vyžaduje IČO. Pokud jsou aktualizace vypnuté pro všechny, kontakt se nezmění.",
-    "suggestionEnabled": "Vypněte, pokud se tento kontakt nemá nabízet při vystavování dokladů.",
-    "localTaxId": "Vyplňte místní daňové číslo, pokud se liší od ID pro DPH.",
-    "localTaxId_SK": "Do pole ID pro DPH zadejte slovenské IČ DPH včetně předpony SK. Sem patří slovenské DIČ."
+    "suggestionEnabled": "Vypněte, pokud se tento kontakt nemá nabízet při vystavování dokladů."
   },
   "emailTexts": {
     "customEmailText": "Faktura",

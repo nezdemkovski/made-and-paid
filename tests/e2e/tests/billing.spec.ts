@@ -78,7 +78,7 @@ test("refuses billing changes without the password", async () => {
     city: null,
     zip: null,
     country: "CZ",
-    registration_no: null,
+    identities: [],
     vat_no: null,
     vat_mode: "non_vat_payer",
     registration_note: null,

@@ -130,14 +130,14 @@ test.describe("proforma flow (VAT payer)", () => {
   test.beforeAll(async () => {
     vat = await createAccount("Plátce", {
       name: "Zálohy s.r.o.",
-      registration_no: "11223341",
+      identities: [{ type: "cz-ico", code: "11223341" }],
       vat_no: "CZ11223341",
       vat_mode: "vat_payer",
     });
     contactId = (
       await createContact(vat.request, {
         name: "Odběratel DPH",
-        registration_no: null,
+        identities: [],
         vat_no: "CZ99887762",
       })
     ).id;

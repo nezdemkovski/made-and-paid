@@ -254,8 +254,8 @@ func TestTheVatFilingsOfAMonthWithEveryKindOfDocument(t *testing.T) {
 	becomeVatPayer(t, client)
 	assertErrorPage(client.Get("/vat-statements/2026/control-statement?period=11m"), http.StatusUnprocessableEntity)
 	setFilingTaxOffice(t, client)
-	domestic := addContact(t, client, map[string]any{"name": "A s.r.o.", "registration_no": "24680133", "vat_no": "CZ24680133"})
-	supplier := addContact(t, client, map[string]any{"name": "B s.r.o.", "registration_no": "25596641", "vat_no": "CZ25596641"})
+	domestic := addContact(t, client, map[string]any{"name": "A s.r.o.", "identities": ico("24680133"), "vat_no": "CZ24680133"})
+	supplier := addContact(t, client, map[string]any{"name": "B s.r.o.", "identities": ico("25596641"), "vat_no": "CZ25596641"})
 	german := addContact(t, client, map[string]any{"name": "D GmbH", "country": "DE", "vat_no": "DE123456788"})
 	irish := addContact(t, client, map[string]any{"name": "E Ltd", "country": "IE", "vat_no": "IE6388047V"})
 
@@ -385,7 +385,7 @@ func TestVatExportsExcludeDomesticExpensesWithoutSupplierVatNumber(t *testing.T)
 	client.TravelTo(day(t, "2026-12-13"))
 	becomeVatPayer(t, client)
 	setFilingTaxOffice(t, client)
-	supplier := addContact(t, client, map[string]any{"name": "Supplier", "country": "CZ", "vat_no": nil, "registration_no": nil})
+	supplier := addContact(t, client, map[string]any{"name": "Supplier", "country": "CZ", "vat_no": nil, "identities": []any{}})
 	for _, item := range []struct {
 		number, base string
 		reverse      bool

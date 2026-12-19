@@ -123,14 +123,6 @@ func (r *Registry) PaymentCode(code string, p PaymentCode) (EncodedPaymentCode, 
 	return EncodedPaymentCode{}, false
 }
 
-func (r *Registry) RegistrationIdentity(code string) (cbc.Code, bool) {
-	i, ok := Capability[Identities](r, code)
-	if !ok {
-		return "", false
-	}
-	return i.RegistrationIdentity(), true
-}
-
 func (r *Registry) LocalTotals(code string, inv *bill.Invoice, to currency.Code) (LocalTotals, bool, error) {
 	l, ok := Capability[LocalCurrency](r, code)
 	if !ok {

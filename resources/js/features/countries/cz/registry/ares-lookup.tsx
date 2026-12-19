@@ -19,7 +19,7 @@ function useAres(onPick: OnPick) {
   const pick = (registrationNo: string) => {
     reload(
       "registryCompany",
-      { registration_no: registrationNo },
+      { registration: registrationNo },
       {
         onSuccess: (page) => {
           const found = page.props.registryCompany as Lookup<RegistryCompany> | null;
@@ -99,15 +99,15 @@ export function AresLookup({ onPick }: { onPick: OnPick }) {
           className="max-h-56 w-full overflow-y-auto rounded-lg bg-card p-1 text-left text-foreground"
         >
           {suggestions.map((s) => (
-            <li key={s.registration_no}>
+            <li key={s.registration}>
               <button
                 type="button"
                 className="w-full rounded-md px-3 py-2 text-left hover:bg-muted"
-                onClick={() => pick(s.registration_no)}
+                onClick={() => pick(s.registration)}
               >
                 <span className="block font-medium">{s.name}</span>
                 <span className="block text-sm text-muted-foreground">
-                  {t("lookup.registrationNo", { value: s.registration_no })}
+                  {t("lookup.registrationNo", { value: s.registration })}
                   {s.address && ` · ${s.address}`}
                 </span>
               </button>

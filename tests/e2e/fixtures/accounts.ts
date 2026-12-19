@@ -38,7 +38,7 @@ export const COMPANY_FIELDS = [
   "city",
   "zip",
   "country",
-  "registration_no",
+  "identities",
   "vat_no",
   "vat_mode",
   "registration_note",

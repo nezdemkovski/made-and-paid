@@ -148,7 +148,7 @@ func TestAnIsdocInvoiceSuggestsItsSupplierUntilExplicitCreation(t *testing.T) {
 	id := createSuggestedSupplier(t, client, "/expenses/create?inbox_file_id="+itoa(f.ID))
 	client.AssertDatabaseHas("events", db.Values{"name": models.EventContactCreated, "contact_id": id})
 	client.Get("/contacts/"+itoa(id)).AssertOK().
-		AssertProp("contact.name", "Konzultant s.r.o.").AssertProp("contact.type", "supplier").AssertProp("contact.registration_no", "27082440").
+		AssertProp("contact.name", "Konzultant s.r.o.").AssertProp("contact.type", "supplier").AssertProp("contact.identities.0.code", "27082440").
 		AssertProp("contact.street", "Dlouhá 5").AssertProp("contact.city", "Brno")
 
 	client.Get("/expenses/create?inbox_file_id="+itoa(f.ID)).AssertProp("values.contact_id", id).
@@ -298,7 +298,7 @@ func TestAnotherAccountsInboxIsHidden(t *testing.T) {
 	if strings.Contains(archive.Body, "cizi.isdoc") {
 		t.Error("the archive holds another account's file")
 	}
-	foreignContact := addContact(t, foreign, map[string]any{"name": "Cizí kontakt", "registration_no": "11111111"})
+	foreignContact := addContact(t, foreign, map[string]any{"name": "Cizí kontakt", "identities": ico("11111111")})
 	mineIsdoc := uploaded(t, client, "moje.isdoc", isdocInvoice("FA-1", "11111111", "Můj dodavatel", "false"))
 	client.Get("/expenses/create?inbox_file_id="+itoa(mineIsdoc.ID)).AssertOK().
 		AssertProp("values.contact_id", nil).AssertProp("values.suggested_supplier.name", "Můj dodavatel")

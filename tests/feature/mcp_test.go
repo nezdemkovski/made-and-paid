@@ -149,7 +149,8 @@ func TestMCPReportsPartialPaymentsInTheDocumentCurrency(t *testing.T) {
 			s.api.PostJSON(s.on(inv.ID, "/payments"), map[string]any{"amount": tc.paid, "bank_account_id": bank.ID}).AssertCreated().AssertJSONPath("remaining", tc.remaining)
 			mcpCall(t, api, "get_company_context", map[string]any{}).AssertJSONPath("result.structuredContent.country", tc.country).
 				AssertJSONPath("result.structuredContent.currency", tc.currency).AssertJSONPath("result.structuredContent.time_zone", models.CompanyDefaults[tc.country].TimeZone).
-				AssertJSONPath("result.structuredContent.today", "2026-11-05").AssertJSONCount("result.structuredContent", 5)
+				AssertJSONPath("result.structuredContent.today", "2026-11-05").AssertJSONCount("result.structuredContent", 6).
+				AssertJSONPath("result.structuredContent.identity_types.CZ.0.key", "cz-ico")
 			expected := map[string]any{"id": inv.ID, "currency": tc.currency, "total": tc.total, "paid_amount": tc.paid, "remaining": tc.remaining}
 			mcpCall(t, api, "get_invoice", map[string]any{"id": inv.ID}).AssertJSON(map[string]any{"result": map[string]any{"structuredContent": expected}})
 			mcpCall(t, api, "list_invoices", map[string]any{"number": *inv.Number}).AssertJSON(map[string]any{"result": map[string]any{"structuredContent": map[string]any{"invoices": []any{expected}}}})

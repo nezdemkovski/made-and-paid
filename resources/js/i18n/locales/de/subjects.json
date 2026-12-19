@@ -33,8 +33,6 @@
     "city": "Ort",
     "zip": "PLZ",
     "country": "Land",
-    "localTaxId": "Lokale Steuernummer",
-    "localTaxId_SK": "Slowakische Steuernummer (DIČ)",
     "paymentReference": "Festes variables Symbol",
     "due": "Zahlungsziel",
     "currency": "Währung",
@@ -170,9 +168,7 @@
     "paymentReference": "Alle Rechnungen an diesen Kunden verwenden dieses variable Symbol statt der Rechnungsnummer.",
     "emailToggle": "Aktivieren Sie diese Option zuerst für das Unternehmen unter Einstellungen → Versandeinstellungen. Danach können Sie sie hier für diesen Kontakt anpassen.",
     "updateFromAres": "Erfordert eine Registernummer. Ist die Aktualisierung für alle deaktiviert, hat diese Einstellung keine Wirkung.",
-    "suggestionEnabled": "Deaktivieren Sie diese Option, damit der Kontakt beim Erstellen von Belegen nicht vorgeschlagen wird.",
-    "localTaxId": "Geben Sie die lokale Steuernummer ein, wenn sie von der USt-IdNr. abweicht.",
-    "localTaxId_SK": "Geben Sie hier die slowakische Steuernummer (DIČ) ein. Die USt-IdNr. mit dem Präfix SK gehört in das Feld USt-IdNr."
+    "suggestionEnabled": "Deaktivieren Sie diese Option, damit der Kontakt beim Erstellen von Belegen nicht vorgeschlagen wird."
   },
   "emailTexts": {
     "customEmailText": "Rechnung",

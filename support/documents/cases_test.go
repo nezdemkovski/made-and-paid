@@ -113,7 +113,7 @@ var (
 	nonPayer = models.PartySnapshot{Name: "Parita neplátce s.r.o.", Country: ptr("CZ"), VatMode: models.VatModeNonPayer}
 	payer    = models.PartySnapshot{
 		Name: "Parita plátce s.r.o.", Street: ptr("U Testa 1"), City: ptr("Praha"), Zip: ptr("132 00"), Country: ptr("CZ"),
-		RegistrationNo: ptr("87654326"), VatNo: ptr("CZ87654326"), VatPayer: true, VatMode: models.VatModeVatPayer,
+		Identities: models.Identities{{Type: "cz-ico", Code: "87654326"}}, VatNo: ptr("CZ87654326"), VatPayer: true, VatMode: models.VatModeVatPayer,
 	}
 )
 

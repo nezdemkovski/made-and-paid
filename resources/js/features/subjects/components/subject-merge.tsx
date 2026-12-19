@@ -1,5 +1,6 @@
-import { registrationNumberLabel, vatIdLabel } from "@/lib/labels";
-import { useLayoutEffect, useRef, useState } from "react";
+import { vatIdLabel } from "@/lib/labels";
+import { identityLabel } from "@/lib/identities";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { Link, useForm } from "@inertiajs/react";
 import { MergeIcon } from "@/components/icons";
 import { useTranslation } from "react-i18next";
@@ -39,7 +40,9 @@ function SubjectCard({ s, children }: { s: ContactWithCounts; children?: React.R
         [s.street, [s.zip, s.city].filter(Boolean).join(" ")].filter(Boolean).join(", "),
       )}
       {line(t("fields.country"), countryName(s.country))}
-      {line(registrationNumberLabel(s.country), s.registration_no)}
+      {s.identities.map((identity) => (
+        <Fragment key={identity.type}>{line(identityLabel(identity.type), identity.code)}</Fragment>
+      ))}
       {line(vatIdLabel(s.country), s.vat_no)}
       {s.email && <a href={`mailto:${s.email}`}>{s.email}</a>}
       {line(t("detail.bankAccount"), s.bank_account)}

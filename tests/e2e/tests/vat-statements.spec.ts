@@ -29,7 +29,7 @@ test.beforeAll(async () => {
     city: "Praha",
     zip: "110 00",
     country: "CZ",
-    registration_no: "87654326",
+    identities: [{ type: "cz-ico", code: "87654326" }],
     vat_no: "CZ87654326",
     vat_mode: "vat_payer",
   });
@@ -39,13 +39,13 @@ test.beforeAll(async () => {
     name: "Tuzemec a.s.",
     country: "CZ",
     vat_no: "CZ12345679",
-    registration_no: null,
+    identities: [],
   });
   const german = await createContact(api, {
     name: "Kunde GmbH",
     country: "DE",
     vat_no: "DE123456788",
-    registration_no: null,
+    identities: [],
   });
   await createInvoice(api, {
     contact_id: domestic.id,

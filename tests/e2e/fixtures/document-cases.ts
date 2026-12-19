@@ -3,7 +3,7 @@ import { expect, test } from "./test";
 import { createAccount } from "./accounts";
 import type { Account } from "./accounts";
 import { app } from "./app";
-import { contactOf } from "./contacts";
+import { contactOf, otherIdentity, registrationIdentity } from "./contacts";
 import documentCases from "../../../support/documents/testdata/document-cases.json" with { type: "json" };
 import { estimateOf } from "./estimates";
 import { expenseOf } from "./expenses";
@@ -288,18 +288,25 @@ const paymentBody = (p: Payment) => ({
 });
 
 const PARTY_FIELDS: Record<string, string> = {
-  registrationNo: "registration_no",
   vatNo: "vat_no",
-  localTaxId: "local_tax_id",
   fullName: "full_name",
 };
 
 const createContacts = async (acc: Account, parties: Record<string, Party>) => {
   const ids: Record<string, number> = {};
-  for (const [key, { ourVatNo, note: _note, ...party }] of Object.entries(parties)) {
-    const fields = Object.fromEntries(
+  for (const [
+    key,
+    { ourVatNo, note: _note, registrationNo, localTaxId, ...party },
+  ] of Object.entries(parties)) {
+    const fields: Record<string, unknown> = Object.fromEntries(
       Object.entries(party).map(([k, v]) => [PARTY_FIELDS[k] ?? k, v]),
     );
+    const country = party.country ?? "CZ";
+    if (registrationNo || localTaxId)
+      fields.identities = [
+        ...(registrationNo ? [registrationIdentity(country, registrationNo)] : []),
+        ...(localTaxId ? [otherIdentity(country, localTaxId)] : []),
+      ];
     const sent = await app(acc.request).expectOk("POST", "/contacts", {
       type: "customer",
       ...fields,
@@ -331,7 +338,7 @@ export const vatPayerBooks = async (): Promise<Books> => {
     street: "U Testa 1",
     city: "Praha",
     zip: "132 00",
-    registration_no: "87654326",
+    identities: [{ type: "cz-ico", code: "87654326" }],
     vat_no: "CZ87654326",
     vat_mode: "vat_payer",
   });

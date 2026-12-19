@@ -43,8 +43,8 @@ func TestPrintedAddressesIncludeBothCountriesOnCrossBorderDocuments(t *testing.T
 func TestPrintedIdentifiersFollowEachPartysCountry(t *testing.T) {
 	t.Parallel()
 	inv := models.Invoice{Language: models.LanguageCzech, Currency: "CZK"}
-	inv.Supplier.V = models.PartySnapshot{Country: new("CZ"), RegistrationNo: new("12345678"), VatNo: new("CZ12345678"), VatPayer: true}
-	inv.Client.V = models.PartySnapshot{Country: new("DE"), RegistrationNo: new("HRB 123"), VatNo: new("DE123456788")}
+	inv.Supplier.V = models.PartySnapshot{Country: new("CZ"), Identities: models.Identities{{Type: "cz-ico", Code: "12345678"}}, VatNo: new("CZ12345678"), VatPayer: true}
+	inv.Client.V = models.PartySnapshot{Country: new("DE"), Identities: models.Identities{{Type: "registration", Code: "HRB 123"}}, VatNo: new("DE123456788")}
 	page, err := documents.NewInvoicePage(documents.PageInput{Invoice: inv, LocalCurrency: "CZK"})
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +58,7 @@ func TestCzechPrintSeparatesForeignPaymentAndTaxIdentifiers(t *testing.T) {
 	t.Parallel()
 	inv := models.Invoice{Language: models.LanguageCzech, Currency: "EUR", PaymentReference: new("00123"), PaymentMethod: models.PaymentMethodBank}
 	inv.Supplier.V.Country = new("DE")
-	inv.Client.V = models.PartySnapshot{Country: new("SK"), VatNo: new("SK1234567890"), LocalTaxID: new("1234567890")}
+	inv.Client.V = models.PartySnapshot{Country: new("SK"), VatNo: new("SK1234567890"), Identities: models.Identities{{Type: "sk-dic", Code: "1234567890"}}}
 	page, err := documents.NewInvoicePage(documents.PageInput{Invoice: inv, LocalCurrency: "EUR"})
 	if err != nil {
 		t.Fatal(err)

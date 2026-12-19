@@ -1,4 +1,6 @@
-import { registrationNumberLabel, vatIdLabel } from "@/lib/labels";
+import { vatIdLabel } from "@/lib/labels";
+import { identityLabel } from "@/lib/identities";
+import { cn } from "cn";
 import { CalendarIcon } from "@/components/icons";
 
 import { EventList } from "@/components/common/event-list";
@@ -16,14 +18,25 @@ export function ClientAddress({ client }: { client: PartySnapshot }) {
       {(client.zip || client.city) && (
         <div className="mb-1">{[client.zip, client.city].filter(Boolean).join(" ")}</div>
       )}
-      {client.registration_no && (
-        <div className="mt-2 mb-1 flex flex-wrap gap-x-2 wrap-anywhere text-muted-foreground">
-          <span className="min-w-10">{registrationNumberLabel(client.country)}</span>
-          <span>{client.registration_no}</span>
+      {client.identities?.map((identity, index) => (
+        <div
+          key={identity.type}
+          className={cn(
+            "mb-1 flex flex-wrap gap-x-2 wrap-anywhere text-muted-foreground",
+            index === 0 && "mt-2",
+          )}
+        >
+          <span className="min-w-10">{identityLabel(identity.type)}</span>
+          <span>{identity.code}</span>
         </div>
-      )}
+      ))}
       {client.vat_no && (
-        <div className="mb-1 flex flex-wrap gap-x-2 wrap-anywhere text-muted-foreground">
+        <div
+          className={cn(
+            "mb-1 flex flex-wrap gap-x-2 wrap-anywhere text-muted-foreground",
+            !client.identities?.length && "mt-2",
+          )}
+        >
           <span className="min-w-10">{vatIdLabel(client.country)}</span>
           <span>{client.vat_no}</span>
         </div>

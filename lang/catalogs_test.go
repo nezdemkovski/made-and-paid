@@ -14,6 +14,7 @@ var namespaces = map[string]func(Language) bool{
 	"calendar":      func(l Language) bool { return l.Communication },
 	"documents":     func(l Language) bool { return l.Documents },
 	"emails":        func(l Language) bool { return l.Documents },
+	"identities":    func(l Language) bool { return l.Documents || l.Communication },
 	"exports":       func(l Language) bool { return l.Communication },
 	"feeds":         func(l Language) bool { return l.Communication },
 	"mails":         func(l Language) bool { return l.Communication },

@@ -20,6 +20,7 @@
         },
         "identities": [
           {
+            "scope": "legal",
             "type": "ICO",
             "code": "87654326"
           }

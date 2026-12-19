@@ -292,7 +292,7 @@ func InboxCandidates(ctx context.Context, accountID int64, term string) ([]model
 	p := "%" + term + "%"
 	list, err := model.Query[models.Expense]().
 		WhereEq("account_id", accountID).WhereEq("draft", false).WhereNull("deleted_at").WhereNull("locked_at").
-		WhereRaw("(number ilike ? or original_number ilike ? or supplier->>'name' ilike ? or supplier->>'registration_no' ilike ? or supplier->>'vat_no' ilike ? or lines::text ilike ?)", p, p, p, p, p, p).
+		WhereRaw("(number ilike ? or original_number ilike ? or supplier->>'name' ilike ? or "+models.IdentityCodeLike("supplier->'identities'")+" or supplier->>'vat_no' ilike ? or lines::text ilike ?)", p, p, p, p, p, p).
 		OrderByDesc("issued_on").OrderByDesc("id").Limit(20).Get(ctx)
 	today := models.Today(ctx)
 	for _, e := range list {
@@ -396,15 +396,26 @@ func attachToExpense(ctx context.Context, accountID, fileID, expenseID int64) er
 }
 
 func existingSupplierID(ctx context.Context, accountID int64, s country.ReceivedParty) (*int64, error) {
-	for _, field := range []struct {
-		column string
-		value  *string
-	}{{"registration_no", s.RegistrationNo}, {"vat_no", s.VatNo}} {
-		if field.value == nil || *field.value == "" {
+	for _, match := range []func(*model.Builder[models.Contact]) *model.Builder[models.Contact]{
+		func(q *model.Builder[models.Contact]) *model.Builder[models.Contact] {
+			ids, ok := registrationMatch(ValueOr(s.Country, currentCountry(ctx)), ValueOr(s.RegistrationNo, ""))
+			if !ok {
+				return nil
+			}
+			return q.WhereJSONContains("identities", ids)
+		},
+		func(q *model.Builder[models.Contact]) *model.Builder[models.Contact] {
+			if ValueOr(s.VatNo, "") == "" {
+				return nil
+			}
+			return q.WhereEq("vat_no", *s.VatNo)
+		},
+	} {
+		q := match(model.Query[models.Contact]().WhereEq("account_id", accountID))
+		if q == nil {
 			continue
 		}
-		found, err := model.Query[models.Contact]().WhereEq("account_id", accountID).
-			WhereEq(field.column, *field.value).OrderBy("id").First(ctx)
+		found, err := q.OrderBy("id").First(ctx)
 		if err == nil {
 			return &found.ID, nil
 		}

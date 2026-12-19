@@ -22,14 +22,14 @@ func TestMCPWorkspaceBillingAndDealLifecycle(t *testing.T) {
 	o := newAPIOwner(t)
 	o.guest.TravelTo(day(t, "2026-11-05"))
 	api := mcpClient(t, o.web, o.account)
-	contact := map[string]any{"country": "cz", "name": "Atlas", "city": "Prague", "registration_no": "1234 5678"}
+	contact := map[string]any{"country": "cz", "name": "Atlas", "city": "Prague", "identities": ico("1234 5678")}
 	id := workspaceResultID(t, mcpConfirmed(t, api, o.web, "create_contact", contact))
 	o.guest.AssertDatabaseHas("events", db.Values{"contact_id": id, "name": models.EventContactCreated})
 	mcpConfirmed(t, api, o.web, "create_contact", contact).AssertJSONPath("result.isError", true)
 	mcpConfirmed(t, api, o.web, "create_contact", map[string]any{"name": "Private", "bank_account": "123456789/0100"}).AssertJSONPath("result.isError", true)
 	o.guest.AssertDatabaseCount("contacts", 1)
 	mcpConfirmed(t, api, o.web, "update_contact", map[string]any{"contact_id": id, "city": "Brno"}).AssertJSONPath("result.structuredContent.id", id)
-	o.guest.AssertDatabaseHas("contacts", db.Values{"id": id, "name": "Atlas", "country": "CZ", "city": "Brno", "registration_no": "12345678"})
+	o.guest.AssertDatabaseHas("contacts", db.Values{"id": id, "name": "Atlas", "country": "CZ", "city": "Brno", "identities": db.NewJSON(models.Identities{{Type: "cz-ico", Code: "12345678"}})})
 	o.guest.AssertDatabaseHas("events", db.Values{"contact_id": id, "name": models.EventContactUpdated})
 	flow := newDealFlow(t, o.web, "Sales", "Start", "Quote")
 	dealID := workspaceResultID(t, mcpConfirmed(t, api, o.web, "create_deal", map[string]any{"name": "Website", "contact_id": id, "deal_flow_id": flow, "amount": "1000", "currency": "EUR", "exchange_rate": "25.125"}))

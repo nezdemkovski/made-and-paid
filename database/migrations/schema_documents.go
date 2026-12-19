@@ -14,7 +14,7 @@ func createContactsTable(ctx context.Context) error {
 		table.String("type")
 		table.String("name")
 		for _, c := range []string{"full_name", "email", "email_copy", "phone", "web", "street", "city", "zip",
-			"registration_no", "vat_no", "local_tax_id", "payment_reference", "currency", "language", "legal_form",
+			"vat_no", "payment_reference", "currency", "language", "legal_form",
 			"bank_account", "iban", "swift_bic", "delivery_name", "delivery_street", "delivery_city",
 			"delivery_zip", "delivery_country", "webinvoice_history"} {
 			table.String(c).Nullable()
@@ -35,7 +35,7 @@ func createContactsTable(ctx context.Context) error {
 		table.Timestamps()
 
 		table.Index("account_id", "name")
-		table.Index("account_id", "registration_no")
+		table.JSONB("identities").Default(db.Raw("'[]'::jsonb"))
 		table.String("custom_id").Nullable()
 		table.Index("account_id", "custom_id")
 		table.UUID("edit_version").Default(db.Raw("uuidv7()"))

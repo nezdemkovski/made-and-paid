@@ -283,7 +283,7 @@ func webhookBody(ctx context.Context, accountID int64, refs EventRefs) (map[stri
 			return nil, err
 		}
 		return map[string]any{
-			"id": c.ID, "name": c.Name, "registration_no": c.RegistrationNo, "vat_no": c.VatNo, "email": c.Email,
+			"id": c.ID, "name": c.Name, "identities": c.Identities.V.Clean(), "vat_no": c.VatNo, "email": c.Email,
 			"street": c.Street, "city": c.City, "zip": c.Zip, "country": c.Country, "html_url": link,
 			"updated_at": c.UpdatedAt.UTC().Format(time.RFC3339Nano),
 		}, nil

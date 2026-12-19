@@ -31,7 +31,7 @@ test.beforeAll(async () => {
   acc = await createAccount("VAT payer", {
     name: "Plátce DPH s.r.o.",
     country: "CZ",
-    registration_no: "87654326",
+    identities: [{ type: "cz-ico", code: "87654326" }],
     vat_no: "CZ87654326",
     vat_mode: "vat_payer",
   });
@@ -40,7 +40,7 @@ test.beforeAll(async () => {
     name: "Zákazník a.s.",
     country: "CZ",
     vat_no: "CZ12345679",
-    registration_no: null,
+    identities: [],
   });
   contactId = contact.id;
 });
