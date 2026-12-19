@@ -398,7 +398,7 @@ func PairingCandidates(ctx context.Context, accountID, id int64, q string) ([]Pa
 	}
 	reference := statements.PaymentReference(ValueOr(m.PaymentReference, ""))
 	stored := `coalesce(payment_reference, '')`
-	if paymentReferenceOf(ctx).Digits() {
+	if paymentReferenceOf(ctx).Digits {
 		stored = `regexp_replace(` + stored + `, '\D', '', 'g')`
 	}
 	sameVs := `(? <> '' and ltrim(` + stored + `, '0') = ?)`

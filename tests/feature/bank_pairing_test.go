@@ -365,6 +365,7 @@ func TestTheIssuersReferenceFormatDecidesWhatMatchesAMovement(t *testing.T) {
 		exact                                                bool
 	}{
 		{"DE alphanumeric", "DE", "EUR", "INV-2024-07", "", false},
+		{"DE digits", "DE", "EUR", "202407", "", true},
 		{"CZ digits", "CZ", "CZK", "202407", "", true},
 		{"CZ copied from the contact", "CZ", "CZK", "", "2024/07", true},
 	} {

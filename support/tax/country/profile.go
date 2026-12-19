@@ -31,13 +31,10 @@ type Defaults struct {
 type PaymentReference struct {
 	MaxLength int
 	Pattern   string
+	Digits    bool
 }
 
 const PaymentReferenceMaxLength = 35
-
-const DigitsPaymentReference = `^\d*$`
-
-func (p PaymentReference) Digits() bool { return p.Pattern == DigitsPaymentReference }
 
 type Profile struct {
 	IdentifiedPerson bool
