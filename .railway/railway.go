@@ -102,12 +102,17 @@ func Railway(ctx railway.Context) railway.Project {
 		}),
 	})
 	env = with(env, map[string]any{"REVERB_HOST": reverb.Env("RAILWAY_PUBLIC_DOMAIN")})
+	production := ctx.EnvironmentID == productionEnvironment
+	webEnv := map[string]any{"TRUSTED_PROXIES": "*", "ALLOW_SIGNUP": strconv.FormatBool(production)}
+	if production {
+		webEnv["PLAUSIBLE_URL"] = "https://analytics.nezdemkovski.cloud"
+	}
 	web := railway.ServiceNamed("web", railway.ServiceConfig{
 		"source":      image,
 		"replicas":    replicas,
 		"healthcheck": "/up",
 		"preDeploy":   "/app/app migrate --force",
-		"env":         with(env, map[string]any{"TRUSTED_PROXIES": "*", "ALLOW_SIGNUP": strconv.FormatBool(ctx.EnvironmentID == productionEnvironment)}),
+		"env":         with(env, webEnv),
 	})
 	worker := railway.ServiceNamed("worker", railway.ServiceConfig{
 		"source":   image,

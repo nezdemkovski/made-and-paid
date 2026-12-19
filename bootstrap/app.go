@@ -39,10 +39,12 @@ func Options() laravel.Options {
 
 func WithServices(build func(*config.Env, *config.Config) (*services.Services, error)) laravel.Options {
 	var trustedProxies []string
+	var plausible *plausibleClient
 
 	return laravel.Options{
 		Configure: func(cfg *config.Config, env *config.Env) {
 			trustedProxies = env.List("TRUSTED_PROXIES")
+			plausible = plausibleClientOf(env, cfg.App.URL)
 			if disk, ok := cfg.Filesystems.Disks["s3"].(config.S3Disk); ok {
 				disk.ConnectTimeout = 5 * time.Second
 				disk.Timeout = time.Minute
@@ -69,6 +71,7 @@ func WithServices(build func(*config.Env, *config.Config) (*services.Services, e
 			})
 			m.Web.Append(web.MiddlewareFunc(rootView))
 			m.Web.Append(broadcastingView(reverbClientOf(cfg)))
+			m.Web.Append(analyticsView(plausible))
 		},
 
 		Errors: web.Errors{Respond: apierr.RenderAPI},

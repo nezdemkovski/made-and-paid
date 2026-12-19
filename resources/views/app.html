@@ -23,6 +23,7 @@
         <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
         <script id="currency-digits" type="application/json">{{.Data.currencyDigits}}</script>
         <script id="reverb" type="application/json">{{.Data.reverb}}</script>
+        <script id="plausible" type="application/json">{{.Data.plausible}}</script>
         {{viteReactRefresh}}
         {{vite "resources/js/app.tsx" (print "resources/js/pages/" .Component ".tsx")}}
         {{.Head}}
