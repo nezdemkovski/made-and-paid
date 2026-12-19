@@ -30,21 +30,21 @@ export const dueLabel = (days: number) =>
 export const languageOptions = (codes: string[]) =>
   codes.map((value) => ({ value, label: languageName(value) }));
 
-const preferredCountries: CountryCode[] = [CountryCode.Czechia, CountryCode.Slovakia];
 const countryOption = (code: CountryCode) => ({ code, name: countryName(code) });
 const countryLists = new Map<string, { code: string; name: string }[]>();
-export const countryOptions = () => {
+export const countryOptions = (preferred: readonly CountryCode[] = []) => {
   const language = intlLocale();
-  let list = countryLists.get(language);
+  const key = [language, ...preferred].join(" ");
+  let list = countryLists.get(key);
   if (!list) {
     const rest = Object.values(CountryCode)
-      .filter((code) => !preferredCountries.includes(code))
+      .filter((code) => !preferred.includes(code))
       .map(countryOption);
     list = [
-      ...preferredCountries.map(countryOption),
+      ...preferred.map(countryOption),
       ...rest.toSorted((a, b) => a.name.localeCompare(b.name, language)),
     ];
-    countryLists.set(language, list);
+    countryLists.set(key, list);
   }
   return list;
 };

@@ -1,7 +1,7 @@
 import { CountryFeature } from "@/types/shared";
 import { useTranslation } from "react-i18next";
 
-import { SupplyCode } from "@/features/countries/cz/vat/components/supply-code";
+import { SupplyCode } from "@/features/vat-reporting/components/supply-code";
 import { FormRow } from "@/components/common/form-row";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";

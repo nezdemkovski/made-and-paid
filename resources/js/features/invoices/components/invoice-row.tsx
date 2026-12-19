@@ -1,6 +1,6 @@
 import { Initials } from "@/components/common/initials";
 import { DocumentStatus } from "@/features/documents/components/document-status";
-import { EetStatusIcon } from "@/features/countries/cz/eet/components/eet-status";
+import { EetStatusIcon } from "@/features/fiscalization/eet/components/eet-status";
 import { LIST_COL, LIST_ROW_CELL, LIST_ROW_SELECTED } from "@/features/lists/lib/list-columns";
 import { Fiscalization, Section } from "@/types/shared";
 import { DisplayStatus } from "@/types/invoices";

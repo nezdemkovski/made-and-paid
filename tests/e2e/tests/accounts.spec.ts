@@ -104,11 +104,14 @@ test("switches the country features with the active company", async ({ browser }
     await country.selectOption("CZ");
     await expect(page.locator("#time_zone")).toHaveValue("Europe/Prague");
     await expect(page.locator("#local_currency")).toHaveValue("CZK");
+    const identity = page.locator('input[id^="account-identities-"]').first();
+    await expect(identity).toHaveAttribute("inputmode", "numeric");
     await identified.click();
     await expect(page.locator("#account-vat_no")).toBeVisible();
     await country.selectOption("DE");
     await expect(page.locator("#local_currency")).toHaveValue("EUR");
     await expect(page.locator("#time_zone")).toHaveValue("Europe/Berlin");
+    await expect(identity).toHaveAttribute("inputmode", "text");
     await page.locator("#time_zone").selectOption("Europe/London");
     await expect(identified).toHaveCount(0);
     await expect(page.locator("#account-vat_no")).toHaveCount(0);

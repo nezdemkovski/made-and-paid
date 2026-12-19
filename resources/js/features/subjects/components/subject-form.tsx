@@ -1,7 +1,7 @@
 import { CountryFeature } from "@/types/shared";
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
 import { useAccess } from "@/features/navigation/lib/shell-props";
-import { BankSuggestion } from "@/features/countries/cz/bank/bank-suggestion";
+import { BankSuggestion } from "@/features/bank-lookup/components/bank-suggestion";
 import { SelectChoice } from "@/lib/select-choice";
 import { EmailDocument, EmailPlaceholder } from "@/types/emails";
 import { useState } from "react";
@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 
 import { FormRow } from "@/components/common/form-row";
 import { Segmented } from "@/components/common/segmented";
-import { AresLookup } from "@/features/countries/cz/registry/ares-lookup";
+import { RegistryLookup } from "@/features/company-registry/components/registry-lookup";
 import { CountrySelect } from "@/components/common/country-select";
 import { useWorkspacePage } from "@/lib/workspace";
 import { SubjectFields } from "@/features/subjects/components/subject-fields";
@@ -153,7 +153,7 @@ export function SubjectForm({
       }}
     >
       <aside className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-20 desk:top-5">
-        {lookup && registry && <AresLookup onPick={set} />}
+        {lookup && registry && <RegistryLookup onPick={set} />}
         {v.name && (
           <div className="hidden items-center gap-3 border-b pb-4 lg:flex">
             <Initials name={v.name} />

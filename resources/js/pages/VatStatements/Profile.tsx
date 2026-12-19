@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import { PageHeader } from "@/components/layout/page";
-import { FilingProfileForm } from "@/features/countries/cz/vat/components/filing-profile-form";
+import { FilingProfileForm } from "@/features/vat-filings/components/filing-profile-form";
 import { LiveSettingsEditor } from "@/features/settings/components/settings-form";
 import type { TaxpayerType, VatFilingProfile } from "@/types/vat";
 

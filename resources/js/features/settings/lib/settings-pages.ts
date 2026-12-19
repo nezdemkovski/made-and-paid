@@ -38,7 +38,7 @@ import {
 import { useAccess, useShellProps } from "@/features/navigation/lib/shell-props";
 import { appearanceHref } from "@/features/appearance/lib/tabs";
 import { AppearanceTab, SettingsGroup } from "@/types/settings";
-import { taxesHref } from "@/features/countries/cz/income-tax/lib/links";
+import { taxesHref } from "@/features/income-tax/lib/links";
 import { TaxTab } from "@/types/taxes";
 import { CountryFeature, Fiscalization, Section } from "@/types/shared";
 

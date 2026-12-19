@@ -8,7 +8,7 @@ import { Cat } from "@/components/layout/cats";
 import { PageHeader } from "@/components/layout/page";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
-import { EetCertificateAlert } from "@/features/countries/cz/eet/components/eet-certificate-alert";
+import { EetCertificateAlert } from "@/features/fiscalization/eet/components/eet-certificate-alert";
 
 import { Widget } from "@/features/dashboard/components/dashboard-widget";
 import { DashboardGrid } from "@/features/dashboard/components/dashboard-grid";

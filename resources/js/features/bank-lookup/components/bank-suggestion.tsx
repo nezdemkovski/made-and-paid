@@ -23,7 +23,7 @@ export function BankSuggestion({
   const account = useAccess().supports(CountryFeature.DomesticBankLookup)
     ? (number?.trim() ?? "")
     : "";
-  useLookup("bankDetails", /\/\d{4}$/.test(account) ? { domestic_account: account } : null);
+  useLookup("bankDetails", account ? { domestic_account: account } : null);
   const details = usePage().props.bankDetails as Details | null | undefined;
   if (!account || !details || details.number !== account) return null;
   return (

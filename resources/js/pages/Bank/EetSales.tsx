@@ -4,7 +4,7 @@ import { Pagination } from "@/components/common/pagination";
 import { EmptyNotice } from "@/components/common/empty-notice";
 import { Cat } from "@/components/layout/cats";
 import { inner, PageHeader, Panel } from "@/components/layout/page";
-import { EetSalesTable } from "@/features/countries/cz/eet/components/eet-sales-table";
+import { EetSalesTable } from "@/features/fiscalization/eet/components/eet-sales-table";
 import { cn } from "cn";
 import { useCatchUp } from "@/lib/live";
 import { EetSaleStatus, type EetSaleView } from "@/types/eet";

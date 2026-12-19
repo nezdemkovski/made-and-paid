@@ -2,7 +2,7 @@ import { usePaymentReference } from "@/features/payments/lib/use-payment-referen
 import { useAccess } from "@/features/navigation/lib/shell-props";
 import { DocumentDesk } from "@/features/documents/components/document-desk";
 import { ExpenseBalance } from "@/features/expenses/components/expense-balance";
-import { ExpenseVatNotes } from "@/features/countries/cz/vat/components/expense-vat-fields";
+import { ExpenseVatNotes } from "@/features/vat-reporting/components/expense-vat-fields";
 import { ListKind } from "@/types/lists";
 import { Link, router } from "@inertiajs/react";
 import {

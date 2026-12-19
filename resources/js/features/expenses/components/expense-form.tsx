@@ -45,7 +45,7 @@ import { expensePreviewQuery, hasOtherAccount } from "@/features/expenses/lib/ex
 import { ExpenseSubmitNext } from "@/features/expenses/lib/submit-next";
 import { AttachmentsField } from "@/features/files/components/attachments-field";
 import { TotalBar } from "@/features/invoices/components/invoice-form";
-import { ExpenseVatFields } from "@/features/countries/cz/vat/components/expense-vat-fields";
+import { ExpenseVatFields } from "@/features/vat-reporting/components/expense-vat-fields";
 import { ExpenseRounding } from "@/features/expenses/components/expense-rounding";
 import { AmountInput, LinesEditor } from "@/features/invoices/components/lines-editor";
 import { useLocalCurrency } from "@/features/navigation/lib/shell-props";

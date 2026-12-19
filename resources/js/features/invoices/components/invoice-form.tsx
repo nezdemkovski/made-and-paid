@@ -18,8 +18,8 @@ import {
   MoreOptionsButton,
   UnshownErrors,
 } from "@/components/common/document-form";
-import { EetSwitch } from "@/features/countries/cz/eet/components/eet-switch";
-import { SupplyCode, MissingVatId } from "@/features/countries/cz/vat/components/supply-code";
+import { EetSwitch } from "@/features/fiscalization/eet/components/eet-switch";
+import { SupplyCode, MissingVatId } from "@/features/vat-reporting/components/supply-code";
 import { AttachmentsField } from "@/features/files/components/attachments-field";
 import { LinesEditor } from "@/features/invoices/components/lines-editor";
 import { TagPicker } from "@/features/tags/components/tag-picker";

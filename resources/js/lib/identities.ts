@@ -13,6 +13,7 @@ export type Identity = {
 export interface IdentityType {
   key: string;
   role?: IdentityRole;
+  numeric?: boolean;
 }
 
 export type IdentityTypes = Record<string, IdentityType[]>;

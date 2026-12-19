@@ -34,7 +34,7 @@ import { Switch } from "@/components/ui/switch";
 import { hasOtherAccount } from "@/features/expenses/lib/expense-values";
 import { recurringPreviewQuery } from "@/features/expenses/lib/recurring-input";
 import { TotalBar } from "@/features/invoices/components/invoice-form";
-import { ExpenseVatFields } from "@/features/countries/cz/vat/components/expense-vat-fields";
+import { ExpenseVatFields } from "@/features/vat-reporting/components/expense-vat-fields";
 import { ExpenseRounding } from "@/features/expenses/components/expense-rounding";
 import { LinesEditor } from "@/features/invoices/components/lines-editor";
 import { useToday, useLocalCurrency } from "@/features/navigation/lib/shell-props";

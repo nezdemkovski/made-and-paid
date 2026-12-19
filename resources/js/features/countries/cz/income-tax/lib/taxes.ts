@@ -1,3 +1,7 @@
+import { CountryCode } from "@/types/countries";
+
+export const NATIONALITIES_FIRST = [CountryCode.Czechia, CountryCode.Slovakia] as const;
+
 export const AccountingSoftware = {
   Other: "other",
   None: "none",

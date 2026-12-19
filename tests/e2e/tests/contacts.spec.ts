@@ -415,6 +415,22 @@ test.describe("contact rows", () => {
     ).toHaveAttribute("href", "tel:+4930123456");
   });
 
+  test("group a Czech postcode by the contact's country", async ({ page, request }) => {
+    const name = unique("Praha s.r.o.");
+    await createContact(request, {
+      name,
+      city: "Praha",
+      zip: "11000",
+      country: "CZ",
+      identities: [],
+    });
+
+    await page.goto(`/contacts?q=${encodeURIComponent(name)}`);
+    const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name }) });
+    await row.getByRole("button", { name: "Billing address" }).click();
+    await expect(page.getByRole("dialog").getByText("110 00 Praha")).toBeVisible();
+  });
+
   test("search on the overview lists matches in place and says when nothing matches", async ({
     page,
     request,
