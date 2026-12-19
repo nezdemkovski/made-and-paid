@@ -358,3 +358,30 @@ func TestForeignCompanyPairsAnExplicitPaymentReference(t *testing.T) {
 	}
 	client.Get("/invoices/"+itoa(inv.ID)).AssertOK().AssertProp("invoice.status", "paid")
 }
+
+func TestOnlyADigitReferenceCountsAsTheSameReferenceAsAMovement(t *testing.T) {
+	for _, tc := range []struct {
+		country, currency, reference string
+		exact                        bool
+	}{
+		{"DE", "EUR", "INV-2024-07", false},
+		{"CZ", "CZK", "202407", true},
+	} {
+		t.Run(tc.country, func(t *testing.T) {
+			client, account := ownerClient(t)
+			companyIn(t, client, account, tc.country)
+			ledger := newBankAccount(client, tc.currency)
+			onLedger(t, client, http.MethodPatch, ledger.ID, "", map[string]any{"pairing": true}, "LEDGER_ACCOUNT_SAVED")
+			buyer := asseco(t, client)
+			form := invoiceForm(buyer.ID, map[string]any{
+				"currency": tc.currency, "payment_reference": tc.reference, "lines": []any{line("Design", "1", "100", "0")},
+			})
+			inv := issue(t, client, form)
+			issue(t, client, form)
+			imported(t, client, ledger.ID, "vypis.gpc", gpc(gpcLine{amount: 100, vs: "202407", name: "Buyer"}), nil)
+			m := unpairedOf(client, "incoming")[0]
+			pairingCandidates(client, "/bank/movements/"+itoa(m.ID), "").
+				AssertProp("candidates.0.id", inv.ID).AssertProp("candidates.0.exact", tc.exact).AssertProp("candidates.1.exact", tc.exact)
+		})
+	}
+}
