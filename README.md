@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <strong>Languages</strong> &nbsp; · &nbsp; <a href="README.cs.md" lang="cs">Čeština</a>
+  <strong>Languages</strong> &nbsp; · &nbsp; <a href="README.cs.md" lang="cs">Čeština</a> &nbsp; · &nbsp; <a href="README.de.md" lang="de">Deutsch</a>
 </p>
 
 ![Dashboard showing overdue payments, cash to collect, monthly totals and recent invoices for a demo company](public/dashboard.png)
@@ -56,7 +56,7 @@ instalments, record the first payment and keep the balance visible until the sec
 Create a company in **any country**. Estimates, invoices, recurring billing, expenses, payment
 matching, inventory and financial reports work across countries. The company country sets its
 accounting currency. Choose the invoice currency and document language independently of the
-English or Czech interface.
+English, Czech or German interface, which comes in variants for Germany and Austria.
 
 **Czechia is the first country with a [local tax module](support/tax/countries/cz).**
 
