@@ -112,13 +112,13 @@ function DropdownMenuSubTrigger({
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
       className={cn(
-        "flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-sm outline-hidden select-none focus:bg-highlight focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-7 data-popup-open:bg-accent data-popup-open:text-accent-foreground data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-popover-foreground outline-hidden select-none focus:bg-highlight data-highlighted:bg-highlight data-inset:pl-8 data-popup-open:bg-highlight data-open:bg-highlight [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
         className
       )}
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ml-auto" />
+      <ChevronRightIcon className="ml-auto text-muted-foreground [[data-slot=dropdown-menu-sub-value]~&]:ml-0" />
     </MenuPrimitive.SubmenuTrigger>
   )
 }

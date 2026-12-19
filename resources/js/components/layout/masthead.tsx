@@ -311,8 +311,13 @@ function AccountMenu() {
             <DropdownMenuSubTrigger openOnHover={false}>
               <LanguagesIcon />
               {t("language.title")}
-              <span className="ml-auto text-muted-foreground" lang={language}>
-                {languages[language].endonym}
+              <span
+                data-slot="dropdown-menu-sub-value"
+                className="ml-auto flex items-center gap-1.5 text-muted-foreground"
+                lang={language}
+              >
+                <span aria-hidden>{flag(languages[language].country)}</span>
+                {languages[language].name}
               </span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
