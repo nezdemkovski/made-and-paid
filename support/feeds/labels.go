@@ -1,6 +1,8 @@
 package feeds
 
 import (
+	"app/lang"
+
 	"strings"
 
 	"go.laravel.com/date"
@@ -13,10 +15,12 @@ import (
 type Locale string
 
 const (
-	Czech   Locale = "cs-cz"
+	Czech   Locale = "cs"
 	English Locale = "en"
 	German  Locale = "de"
 )
+
+func (l Locale) Tag() lang.Tag { return lang.Tag(l) }
 
 func (l Locale) IsCzech() bool { return l == Czech }
 

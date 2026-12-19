@@ -5,19 +5,19 @@ import (
 
 	"go.laravel.com/mail"
 
-	"app/support/feeds"
+	"app/lang"
 	"app/support/notifications"
 )
 
 type NotificationDigest struct {
-	Locale   feeds.Locale
+	Locale   lang.Tag
 	Account  string
 	Day      string
 	Sections []notifications.Section
 }
 
 func (m NotificationDigest) Build() mail.Message {
-	return mail.Message{Subject: m.Locale.Text("Souhrn upozornění – ", "Notifications – ", "Benachrichtigungen – ") + m.Account, TextView: "mails.notification-digest", Data: m}
+	return mail.Message{Subject: m.Locale.T("mails.digest.subject", "account", m.Account), TextView: "mails.notification-digest", Data: m}
 }
 
 type AccountMonth struct {
@@ -28,54 +28,54 @@ type AccountMonth struct {
 }
 
 type MonthlySummary struct {
-	Locale   feeds.Locale
+	Locale   lang.Tag
 	Period   string
 	Accounts []AccountMonth
 }
 
 func (m MonthlySummary) Build() mail.Message {
-	return mail.Message{Subject: m.Locale.Text("Měsíční souhrn za ", "Monthly summary for ", "Monatsübersicht für ") + m.Period, TextView: "mails.monthly-summary", Data: m}
+	return mail.Message{Subject: m.Locale.T("mails.monthlySummary.subject", "period", m.Period), TextView: "mails.monthly-summary", Data: m}
 }
 
 type Invitation struct {
-	Locale  feeds.Locale
+	Locale  lang.Tag
 	Account string
 	Token   string
 }
 
 func (m Invitation) Build() mail.Message {
-	return mail.Message{Subject: strings.TrimSpace(m.Locale.Text("Pozvánka do fakturace ", "Invitation to ", "Einladung zu ") + m.Account), TextView: "mails.invitation", Data: m}
+	return mail.Message{Subject: strings.TrimSpace(m.Locale.T("mails.invitation.subject", "account", m.Account)), TextView: "mails.invitation", Data: m}
 }
 
 type OwnershipRequest struct {
-	Locale   feeds.Locale
+	Locale   lang.Tag
 	Account  string
 	NewOwner string
 	URL      string
 }
 
 func (m OwnershipRequest) Build() mail.Message {
-	return mail.Message{Subject: m.Locale.Text("Potvrďte předání účtu ", "Confirm ownership transfer for ", "Inhaberwechsel bestätigen: ") + m.Account, TextView: "mails.ownership-request", Data: m}
+	return mail.Message{Subject: m.Locale.T("mails.ownershipRequest.subject", "account", m.Account), TextView: "mails.ownership-request", Data: m}
 }
 
 type OwnershipOffer struct {
-	Locale  feeds.Locale
+	Locale  lang.Tag
 	From    string
 	Account string
 	URL     string
 }
 
 func (m OwnershipOffer) Build() mail.Message {
-	return mail.Message{Subject: m.Locale.Text("Převzetí účtu ", "Accept ownership of ", "Inhaberschaft übernehmen: ") + m.Account, TextView: "mails.ownership-offer", Data: m}
+	return mail.Message{Subject: m.Locale.T("mails.ownershipOffer.subject", "account", m.Account), TextView: "mails.ownership-offer", Data: m}
 }
 
 type EetCertificateWarning struct {
-	Locale    feeds.Locale
+	Locale    lang.Tag
 	Account   string
 	ExpiresOn string
 	Reason    string
 }
 
 func (m EetCertificateWarning) Build() mail.Message {
-	return mail.Message{Subject: m.Locale.Text("Certifikát pro EET se nepodařilo obnovit – ", "EET certificate renewal failed – ", "EET-Zertifikat konnte nicht erneuert werden – ") + m.Account, TextView: "mails.eet-certificate-warning", Data: m}
+	return mail.Message{Subject: m.Locale.T("mails.eetCertificate.subject", "account", m.Account), TextView: "mails.eet-certificate-warning", Data: m}
 }

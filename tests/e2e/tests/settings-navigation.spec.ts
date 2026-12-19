@@ -377,7 +377,7 @@ test("inserts template variables at the cursor and protects edits when changing 
     .getByRole("button", { name: "Stay" })
     .click();
   await expect(subject).toHaveValue("Offer #expiration#.");
-  await expect(page.getByLabel("Template language")).toHaveValue("cz");
+  await expect(page.getByLabel("Template language")).toHaveValue("cs");
   const list = page.getByRole("main").getByRole("navigation");
   const invoice = list.getByRole("link", { name: "Invoice", exact: true });
   await invoice.click();

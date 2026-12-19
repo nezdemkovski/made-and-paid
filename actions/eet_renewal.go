@@ -221,7 +221,7 @@ func mailEetCertificateWarning(ctx context.Context, s models.EetSettings) error 
 	}
 	locale := notificationLocale(ValueOr(owner.Language, models.LanguageEnglish))
 	return notifyByMail(ctx, owner.Email, mails.EetCertificateWarning{
-		Locale: locale, Account: owner.Account,
+		Locale: locale.Tag(), Account: owner.Account,
 		ExpiresOn: locale.Date(date.Of(s.CertificateExpiresAt.In(models.AccountLocation(ctx)))),
 		Reason:    ValueOr(s.RenewalError, ""),
 	})

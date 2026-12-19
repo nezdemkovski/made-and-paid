@@ -1,19 +1,7 @@
-{{if .Locale.IsCzech}}Dobrý den,
+{{.Locale.T "mails.greeting"}}
 
-požádali jste o změnu vlastníka účtu {{.Account}}. Novým vlastníkem má být {{.NewOwner}}. Změnu potvrďte do 24 hodin pomocí odkazu níže.
-
-{{.URL}}
-
-Pokud jste o změnu nežádali, na odkaz neklikejte.{{else if .Locale.IsGerman}}Guten Tag,
-
-Sie haben einen Inhaberwechsel für {{.Account}} beantragt. Neuer Inhaber soll {{.NewOwner}} werden. Bestätigen Sie den Wechsel innerhalb von 24 Stunden über den folgenden Link.
+{{.Locale.T "mails.ownershipRequest.body" "account" .Account "owner" .NewOwner}}
 
 {{.URL}}
 
-Falls Sie diesen Wechsel nicht beantragt haben, klicken Sie nicht auf den Link.{{else}}Hello,
-
-You requested a transfer of {{.Account}} to {{.NewOwner}}. Confirm the transfer within 24 hours.
-
-{{.URL}}
-
-If you didn’t request this transfer, ignore this email.{{end}}
+{{.Locale.T "mails.ownershipRequest.ignore"}}

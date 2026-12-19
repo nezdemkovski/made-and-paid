@@ -96,8 +96,8 @@ func TestAnEmailTemplateIsSavedPerLanguageAndResetToTheDefault(t *testing.T) {
 		AssertRedirect("/settings/email-templates/thank_you/edit?language=en").AssertFlash("toast.code", "EMAIL_TEMPLATE_SAVED").
 		AssertProp("template.subject", "Thanks for invoice #no#").AssertProp("template.custom", true).
 		AssertProp("template.default_subject", "[Paid] Invoice No. #no#")
-	page("cz").AssertProp("template.subject", "[Zaplacena] Faktura č. #no#").AssertProp("template.custom", false)
-	client.Get("/settings/email-templates/thank_you/edit").AssertOK().AssertProp("template.language", "cz")
+	page("cs").AssertProp("template.subject", "[Zaplacena] Faktura č. #no#").AssertProp("template.custom", false)
+	client.Get("/settings/email-templates/thank_you/edit").AssertOK().AssertProp("template.language", "cs")
 	emailSettingsPage(client).AssertProp("templates.5.custom_languages", []any{"en"})
 
 	submit(t, client, http.MethodDelete, "/settings/email-templates/thank_you?language=en", nil).
@@ -110,9 +110,9 @@ func TestAnEmailTemplateNeedsAKnownKindASubjectAndABody(t *testing.T) {
 	client, _ := ownerClient(t)
 
 	assertErrorPage(client.Get("/settings/email-templates/newsletter/edit"), http.StatusNotFound)
-	client.Get("/settings/email-templates/invoice/edit?language=pl").AssertOK().AssertProp("template.language", "cz")
+	client.Get("/settings/email-templates/invoice/edit?language=pl").AssertOK().AssertProp("template.language", "cs")
 	submit(t, client.From("/settings/email-templates/invoice/edit"), http.MethodPut, "/settings/email-templates/invoice",
-		map[string]any{"language": "cz", "subject": "", "body": ""}).AssertRedirectBackWithErrors("subject", "body")
+		map[string]any{"language": "cs", "subject": "", "body": ""}).AssertRedirectBackWithErrors("subject", "body")
 }
 
 func TestTheSmtpPresetIsLookedUpByTheAddress(t *testing.T) {
@@ -179,7 +179,7 @@ func TestOnlyTheOwnerSetsUpSmtpAndTheSettingsSectionChangesEmails(t *testing.T) 
 	writer.Get("/settings/smtp/edit").AssertForbidden()
 	submit(t, writer, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertForbidden()
 	submit(t, reader, http.MethodPut, "/settings/emails", emailSettingsForm(nil)).AssertForbidden()
-	submit(t, reader, http.MethodPut, "/settings/email-templates/invoice", map[string]any{"language": "cz", "subject": "S", "body": "B"}).AssertForbidden()
+	submit(t, reader, http.MethodPut, "/settings/email-templates/invoice", map[string]any{"language": "cs", "subject": "S", "body": "B"}).AssertForbidden()
 	emailSettingsPage(client).AssertProp("settings.sender_name", "Kolega").AssertProp("settings.own_smtp", false)
 }
 
@@ -187,14 +187,14 @@ func TestAnotherAccountsEmailSettingsStayTheirOwn(t *testing.T) {
 	client, _ := ownerClient(t)
 	other := stranger(client)
 	saveEmailSettings(t, other, map[string]any{"sender_name": "Cizí"})
-	const edit = "/settings/email-templates/invoice/edit?language=cz"
-	submit(t, other, http.MethodPut, "/settings/email-templates/invoice", map[string]any{"language": "cz", "subject": "Cizí #no#", "body": "B"}).
+	const edit = "/settings/email-templates/invoice/edit?language=cs"
+	submit(t, other, http.MethodPut, "/settings/email-templates/invoice", map[string]any{"language": "cs", "subject": "Cizí #no#", "body": "B"}).
 		AssertRedirect(edit).AssertProp("template.subject", "Cizí #no#")
 
 	saveEmailSettings(t, client, map[string]any{"sender_name": "Moje"})
-	submit(t, client, http.MethodPut, "/settings/email-templates/invoice", map[string]any{"language": "cz", "subject": "Moje #no#", "body": "B"}).
+	submit(t, client, http.MethodPut, "/settings/email-templates/invoice", map[string]any{"language": "cs", "subject": "Moje #no#", "body": "B"}).
 		AssertRedirect(edit).AssertProp("template.subject", "Moje #no#")
-	submit(t, client, http.MethodDelete, "/settings/email-templates/invoice?language=cz", nil).
+	submit(t, client, http.MethodDelete, "/settings/email-templates/invoice?language=cs", nil).
 		AssertRedirect(edit).AssertProp("template.custom", false)
 
 	emailSettingsPage(other).AssertProp("settings.sender_name", "Cizí")

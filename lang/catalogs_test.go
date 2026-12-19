@@ -1,0 +1,168 @@
+package lang
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+var plurals = regexp.MustCompile(`_(zero|one|two|few|many|other)$`)
+
+var contexts = regexp.MustCompile(`_[A-Z]{2}$`)
+
+var variants = regexp.MustCompile(`_([A-Z]{2}|[a-z]+)$`)
+
+func readTree(t *testing.T, dir string) map[Tag]map[string]map[string]string {
+	t.Helper()
+	tree := map[Tag]map[string]map[string]string{}
+	folders, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, folder := range folders {
+		if !folder.IsDir() {
+			continue
+		}
+		names, _ := filepath.Glob(filepath.Join(dir, folder.Name(), "*.json"))
+		for _, name := range names {
+			data, err := os.ReadFile(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var messages map[string]any
+			if err := json.Unmarshal(data, &messages); err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			ns := strings.TrimSuffix(filepath.Base(name), ".json")
+			flat := map[string]string{}
+			flatten(flat, ns, messages)
+			if tree[Tag(folder.Name())] == nil {
+				tree[Tag(folder.Name())] = map[string]map[string]string{}
+			}
+			tree[Tag(folder.Name())][ns] = flat
+		}
+	}
+	return tree
+}
+
+func placeholders(message string) []string {
+	var names []string
+	for _, match := range placeholder.FindAllStringSubmatch(message, -1) {
+		names = append(names, match[1])
+	}
+	for _, match := range regexp.MustCompile(`</?(\w+)>`).FindAllStringSubmatch(message, -1) {
+		names = append(names, "<"+match[1]+">")
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
+func checkTree(t *testing.T, dir string, layered func(Tag) bool, required func(Language, string) bool) {
+	tree := readTree(t, dir)
+	english := tree[English]
+	if len(english) == 0 {
+		t.Fatalf("%s has no English catalogs", dir)
+	}
+	known := func(ns, key string) (string, bool) {
+		if message, ok := english[ns][key]; ok {
+			return message, true
+		}
+		for _, base := range []string{plurals.ReplaceAllString(key, ""), variants.ReplaceAllString(key, "")} {
+			for _, form := range []string{"", "_other"} {
+				if message, ok := english[ns][base+form]; ok {
+					return message, true
+				}
+			}
+		}
+		return "", false
+	}
+	for tag, namespaces := range tree {
+		if _, ok := Lookup(tag); !ok && !layered(tag) {
+			t.Errorf("%s/%s belongs to no language in languages.json", dir, tag)
+		}
+		if tag == English {
+			continue
+		}
+		for ns, messages := range namespaces {
+			for key, message := range messages {
+				source, ok := known(ns, key)
+				if !ok {
+					t.Errorf("%s/%s/%s.json has %q, which English does not", dir, tag, ns, key)
+					continue
+				}
+				if !slices.Equal(placeholders(message), placeholders(source)) {
+					t.Errorf("%s/%s/%s.json %q uses %v; English uses %v", dir, tag, ns, key, placeholders(message), placeholders(source))
+				}
+			}
+		}
+	}
+	for _, l := range languages {
+		if l.Parent != "" {
+			continue
+		}
+		if l.Tag == English {
+			continue
+		}
+		own := tree[l.Tag]
+		for ns, messages := range english {
+			if !required(l, ns) {
+				continue
+			}
+			translated, ok := own[ns]
+			if !ok {
+				t.Errorf("%s/%s lacks %s.json", dir, l.Tag, ns)
+				continue
+			}
+			for key := range messages {
+				if contexts.MatchString(key) {
+					continue
+				}
+				base := plurals.ReplaceAllString(key, "")
+				if _, ok := translated[key]; ok {
+					continue
+				}
+				if base != key {
+					if _, ok := translated[base+"_other"]; ok {
+						continue
+					}
+				}
+				t.Errorf("%s/%s/%s.json lacks %q", dir, l.Tag, ns, key)
+			}
+		}
+	}
+}
+
+func TestServerCatalogsMatchEnglish(t *testing.T) {
+	checkTree(t, ".", func(Tag) bool { return false }, func(l Language, ns string) bool {
+		needs, ok := namespaces[ns]
+		if !ok {
+			t.Errorf("lang/%s.json is not assigned a purpose in namespaces", ns)
+			return false
+		}
+		return needs(l)
+	})
+}
+
+func TestInterfaceCatalogsMatchEnglish(t *testing.T) {
+	checkTree(t, "../resources/js/i18n/locales", func(tag Tag) bool {
+		for _, l := range languages {
+			if l.Parent == tag {
+				return true
+			}
+		}
+		return false
+	}, func(l Language, _ string) bool { return l.Interface || hasChild(l.Tag) })
+}
+
+func hasChild(tag Tag) bool {
+	for _, l := range languages {
+		if l.Parent == tag {
+			return true
+		}
+	}
+	return false
+}

@@ -261,7 +261,7 @@ func TestCompanyProfile(t *testing.T) {
 	if !p.IdentifiedPerson {
 		t.Error("missing identified person VAT status")
 	}
-	if p.Defaults.DocumentLanguage != "cz" || p.Defaults.CashRegisterName != "Pokladna" {
+	if p.Defaults.DocumentLanguage != "cs" || p.Defaults.CashRegisterName != "Pokladna" {
 		t.Errorf("unexpected defaults %+v", p.Defaults)
 	}
 	if _, ok := r.Format(p.Capabilities.LocalInvoiceFormat); !ok {

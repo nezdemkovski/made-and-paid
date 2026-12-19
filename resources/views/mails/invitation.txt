@@ -1,9 +1,5 @@
-{{if .Locale.IsCzech}}Dobrý den,
+{{.Locale.T "mails.greeting"}}
 
-máte pozvánku do účtu {{.Account}}. Přes odkaz níže si nastavíte heslo.{{else if .Locale.IsGerman}}Guten Tag,
-
-Sie wurden zu {{.Account}} eingeladen. Über den folgenden Link legen Sie Ihr Passwort fest.{{else}}Hello,
-
-You’ve been invited to join {{.Account}}. Follow this link to set your password.{{end}}
+{{.Locale.T "mails.invitation.body" "account" .Account}}
 
 {{route "invitations.show" "token" .Token}}

@@ -45,7 +45,7 @@ func TestContactsAreImportedFromASemicolonCsv(t *testing.T) {
 		"name;city;type;due;email_copy;language\nImport Alfa;Brno;supplier;30;x@y.cz, z@y.cz;cs\n\"Import; Beta\";\"Ostrava\";;;;\n").
 		AssertRedirect("/contacts").AssertFlash("toast.code", "CONTACTS_IMPORTED").AssertFlash("toast.params.count", 2)
 
-	client.AssertDatabaseHas("contacts", db.Values{"name": "Import Alfa", "city": "Brno", "type": "supplier", "due": 30, "email_copy": "x@y.cz, z@y.cz", "language": "cz", "country": "CZ"})
+	client.AssertDatabaseHas("contacts", db.Values{"name": "Import Alfa", "city": "Brno", "type": "supplier", "due": 30, "email_copy": "x@y.cz, z@y.cz", "language": "cs", "country": "CZ"})
 	client.AssertDatabaseHas("contacts", db.Values{"name": "Import; Beta", "type": "customer", "due": nil})
 	client.AssertDatabaseCount("events", 2)
 }

@@ -157,7 +157,7 @@ func TestAppearancePreviewUsesDocumentLanguageAndLocalCurrency(t *testing.T) {
 		{"CZ", "en", "CZK", "Consulting", "Firma s.r.o.", "Invoice", "CZK"},
 		{"DE", "de", "EUR", "Beratung", "Example Studio", "Rechnung", "€"},
 		{"SK", "sk", "EUR", "Poradenstvo", "Example Studio", "Faktúra", "€"},
-		{"GB", "cz", "GBP", "Malování zdí", "Example Studio", "Faktura", "£"},
+		{"GB", "cs", "GBP", "Malování zdí", "Example Studio", "Faktura", "£"},
 		{"US", "en", "EUR", "Consulting", "Example Studio", "Invoice", "US$"},
 	} {
 		t.Run(tc.country, func(t *testing.T) {

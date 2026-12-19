@@ -1,7 +1,7 @@
 import type { ContactType } from "@/types/contacts";
 
 export const DocumentLanguage = {
-  Cz: "cz",
+  Cz: "cs",
   Sk: "sk",
   En: "en",
   De: "de",

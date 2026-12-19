@@ -63,7 +63,7 @@ func TestTheEventsFeedListsTheAccountsLatestEventsForAFeedReader(t *testing.T) {
 		"/invoices/" + itoa(inv.ID) + "</link>",
 		"<description>Vytvořen kontakt – Asseco Central Europe, a.s.</description>",
 		"/contacts/" + itoa(buyer.ID) + "</link>",
-		"<language>cs-cz</language>",
+		"<language>cs</language>",
 	} {
 		if !strings.Contains(rss, want) {
 			t.Errorf("missing %q in\n%s", want, rss)

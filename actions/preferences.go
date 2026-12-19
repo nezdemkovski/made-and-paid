@@ -1,6 +1,8 @@
 package actions
 
 import (
+	"app/lang"
+
 	"context"
 
 	"go.laravel.com/db"
@@ -74,7 +76,7 @@ type PreferencesForm struct {
 func (f *PreferencesForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.InterfaceLanguage, rule.Required, rule.In(models.InterfaceLanguages...)),
-		rule.Field(&f.Language, rule.Required, rule.In(models.LanguageEnglish, models.LanguageCzech, models.LanguageGerman)),
+		rule.Field(&f.Language, rule.Required, rule.In(communicationLanguages()...)),
 		rule.Field(&f.AppTheme, rule.Required, rule.In(models.AppThemes...)),
 	)
 }
@@ -91,6 +93,26 @@ type noticeLanguageKey struct{}
 
 func WithNoticeLanguage(ctx context.Context, language models.Language) context.Context {
 	return context.WithValue(ctx, noticeLanguageKey{}, language)
+}
+
+func communicationLanguages() []models.Language {
+	var out []models.Language
+	for _, tag := range lang.Communication() {
+		out = append(out, models.Language(tag))
+	}
+	return out
+}
+
+func noticeLanguage(ctx context.Context) lang.Tag {
+	language, _ := ctx.Value(noticeLanguageKey{}).(models.Language)
+	return readerLanguage(language)
+}
+
+func readerLanguage(language models.Language) lang.Tag {
+	if _, ok := lang.Lookup(language.Tag()); ok {
+		return language.Tag()
+	}
+	return lang.English
 }
 
 func noticeLocale(ctx context.Context) feeds.Locale {

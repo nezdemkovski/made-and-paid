@@ -204,9 +204,6 @@ func contactValues(defaultCountry string, rec spreadsheet.Record, r importRow) d
 	values["currency"] = orNil(currency)
 
 	language := strings.ToLower(rec["language"])
-	if language == "cs" {
-		language = string(models.LanguageCzech)
-	}
 	if language != "" && !slices.Contains(models.Languages, models.Language(language)) {
 		r.fail("language", "invalid")
 	}

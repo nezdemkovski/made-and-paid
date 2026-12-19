@@ -53,14 +53,14 @@ func TestCommunicationLanguageBelongsToTheUser(t *testing.T) {
 	client, account := ownerClient(t)
 	client.Get("/settings/interface").AssertProp("preferences.language", "en")
 	save := func(values map[string]any) {
-		submit(t, client.From("/settings/interface"), http.MethodPut, "/settings/interface", values).AssertRedirect("/settings/interface").AssertProp("preferences.language", "cz")
+		submit(t, client.From("/settings/interface"), http.MethodPut, "/settings/interface", values).AssertRedirect("/settings/interface").AssertProp("preferences.language", "cs")
 	}
-	save(map[string]any{"app_theme": "auto", "language": "cz"})
+	save(map[string]any{"app_theme": "auto", "language": "cs"})
 	save(map[string]any{"app_theme": "dark"})
 	for _, invalid := range []any{nil, "sk", "de-AT"} {
 		submit(t, client, http.MethodPut, "/settings/interface", map[string]any{"app_theme": "auto", "language": invalid}).AssertInvalid("language")
 	}
-	client.Get("/settings/interface").AssertProp("preferences.language", "cz")
+	client.Get("/settings/interface").AssertProp("preferences.language", "cs")
 	submit(t, client.From("/settings/interface"), http.MethodPut, "/settings/interface", map[string]any{"language": "de"}).AssertRedirect("/settings/interface").AssertProp("preferences.language", "de")
 	joined(client, account, models.RoleRead).Get("/settings/interface").AssertProp("preferences.language", "en")
 }
@@ -71,11 +71,11 @@ func TestInterfaceLanguageFollowsTheUserAcrossDevices(t *testing.T) {
 	account := memberOf(client, user, models.RoleOwner, "Studio")
 	logIn(t, client, user.Email)
 	client.Get("/settings/interface").AssertProp("preferences.interface_language", nil)
-	submit(t, client.From("/settings/interface"), http.MethodPut, "/settings/interface", map[string]any{"app_theme": "dark", "language": "cz", "interface_language": "en"}).AssertRedirect("/settings/interface")
+	submit(t, client.From("/settings/interface"), http.MethodPut, "/settings/interface", map[string]any{"app_theme": "dark", "language": "cs", "interface_language": "en"}).AssertRedirect("/settings/interface")
 	phone := client.NewBrowser()
 	logIn(t, phone, user.Email)
 	phone.Get("/dashboard").AssertProp("preferences.interface_language", "en").AssertSee(`data-language="en"`)
-	submit(t, phone.From("/dashboard"), http.MethodPut, "/settings/interface", map[string]any{"interface_language": "cs"}).AssertRedirect("/dashboard").AssertProp("preferences.app_theme", "dark").AssertProp("preferences.language", "cz")
+	submit(t, phone.From("/dashboard"), http.MethodPut, "/settings/interface", map[string]any{"interface_language": "cs"}).AssertRedirect("/dashboard").AssertProp("preferences.app_theme", "dark").AssertProp("preferences.language", "cs")
 	submit(t, phone.From("/dashboard"), http.MethodPut, "/settings/interface", map[string]any{"interface_language": "de-AT"}).AssertProp("preferences.interface_language", "de-AT")
 	submit(t, phone.From("/dashboard"), http.MethodPut, "/settings/interface", map[string]any{"interface_language": "cs"}).AssertProp("preferences.interface_language", "cs")
 	for _, invalid := range []any{nil, "", "cz", "de", "de-CH"} {

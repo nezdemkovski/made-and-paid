@@ -63,7 +63,7 @@ test("notification switches can be reset and are saved together", async ({ brows
 
 test("the morning summary lists yesterday's notifications of the enabled groups", async () => {
   const client = app(account.request);
-  await client.expectOk("PUT", "/settings/interface", { app_theme: "auto", language: "cz" });
+  await client.expectOk("PUT", "/settings/interface", { app_theme: "auto", language: "cs" });
   await client.expectOk("PUT", "/settings/notifications", {
     group: "expense_due_date_reminder",
     email: true,

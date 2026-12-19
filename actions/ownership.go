@@ -117,8 +117,8 @@ func RequestTransfer(ctx context.Context, accountID int64, from models.User, ema
 	if err != nil {
 		return req, err
 	}
-	ownerErr := notifyByMail(ctx, from.Email, mails.OwnershipRequest{Locale: ownerLocale, Account: account.Name, NewOwner: email, URL: req.OwnerURL})
-	newErr := notifyByMail(ctx, email, mails.OwnershipOffer{Locale: newLocale, From: from.Name, Account: account.Name, URL: req.NewURL})
+	ownerErr := notifyByMail(ctx, from.Email, mails.OwnershipRequest{Locale: ownerLocale.Tag(), Account: account.Name, NewOwner: email, URL: req.OwnerURL})
+	newErr := notifyByMail(ctx, email, mails.OwnershipOffer{Locale: newLocale.Tag(), From: from.Name, Account: account.Name, URL: req.NewURL})
 	req.Emailed = ownerErr == nil && newErr == nil
 	return req, errors.Join(ownerErr, newErr)
 }

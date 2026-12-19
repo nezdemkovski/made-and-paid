@@ -468,7 +468,7 @@ func TestForeignCompanyUsesEnglishNoticesFeedsAndReportSheets(t *testing.T) {
 
 func preferCzechNotices(t *testing.T, client *laraveltest.Client) {
 	t.Helper()
-	submit(t, client.From("/settings/interface"), http.MethodPut, "/settings/interface", map[string]any{"app_theme": "auto", "language": "cz"}).AssertRedirect("/settings/interface")
+	submit(t, client.From("/settings/interface"), http.MethodPut, "/settings/interface", map[string]any{"app_theme": "auto", "language": "cs"}).AssertRedirect("/settings/interface")
 }
 
 func TestEachMemberReadsFeedsAndDigestsInTheirOwnLanguage(t *testing.T) {
@@ -491,7 +491,7 @@ func TestEachMemberReadsFeedsAndDigestsInTheirOwnLanguage(t *testing.T) {
 		member              *laraveltest.Client
 		lang, subject, line string
 	}{
-		{reader, "cs-cz", "Souhrn upozornění", "Splatnost nákladu"},
+		{reader, "cs", "Souhrn upozornění", "Splatnost nákladu"},
 		{client, "en", "Notifications", "Expense due"},
 		{german, "de", "Benachrichtigungen", ", Supplier, 120,00\u00a0€, fällig am 05.12.2026\n"},
 	} {

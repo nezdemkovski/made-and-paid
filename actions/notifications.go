@@ -199,7 +199,7 @@ func sendPendingDigest(ctx context.Context, r digestRecipient, today date.Date) 
 		return false, err
 	}
 	return true, deliverOnce(ctx, db.Values{"notification_setting_id": r.SettingID, "period": today.String()}, func() error {
-		return notifyByMail(ctx, d.Email, mails.NotificationDigest{Locale: locale, Account: account.Name, Day: locale.Date(today.AddDays(-1)), Sections: sections})
+		return notifyByMail(ctx, d.Email, mails.NotificationDigest{Locale: locale.Tag(), Account: account.Name, Day: locale.Date(today.AddDays(-1)), Sections: sections})
 	}, record)
 }
 
@@ -331,7 +331,7 @@ func sendMonthlySummary(ctx context.Context, userID int64, on *date.Date) (bool,
 	}
 	period := locale.Text(fmt.Sprintf("%s %d", months[previous.Month()-1], previous.Year()), previous.Format("January 2006"), fmt.Sprintf("%s %d", germanMonths[previous.Month()-1], previous.Year()))
 	return true, deliverOnce(ctx, db.Values{"user_id": u.ID, "period": month}, func() error {
-		return notifyByMail(ctx, u.Email, mails.MonthlySummary{Locale: locale, Period: period, Accounts: accounts})
+		return notifyByMail(ctx, u.Email, mails.MonthlySummary{Locale: locale.Tag(), Period: period, Accounts: accounts})
 	}, record)
 }
 
@@ -344,7 +344,7 @@ func SendInvitationEmail(ctx context.Context, accountID int64, to, token string)
 	if err != nil {
 		return err
 	}
-	return notifyByMail(ctx, to, mails.Invitation{Locale: locale, Account: account.Name, Token: token})
+	return notifyByMail(ctx, to, mails.Invitation{Locale: locale.Tag(), Account: account.Name, Token: token})
 }
 
 func recipientLocale(ctx context.Context, email string) (feeds.Locale, error) {

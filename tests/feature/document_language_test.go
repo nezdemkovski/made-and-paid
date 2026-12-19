@@ -16,7 +16,7 @@ func TestDocumentLanguageIsIndependentOfTheIssuerAndTheVisitor(t *testing.T) {
 
 	invoice := issue(t, client, invoiceForm(buyer.ID, map[string]any{"language": "de"}))
 	estimate := offer(t, client, estimateForm(buyer.ID, nil))
-	settings["language"] = "cz"
+	settings["language"] = "cs"
 	submit(t, client, http.MethodPut, "/settings/documents", settings).AssertRedirect("/settings/documents")
 	visitor := client.NewBrowser()
 	assertContains(t, visitor.Get("/public/invoices/"+invoice.Token+"/html").AssertOK().Body, `<html lang="de">`, "Lieferant")

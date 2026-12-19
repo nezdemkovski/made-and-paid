@@ -7,6 +7,8 @@ import (
 	"github.com/invopop/gobl/currency"
 
 	"go.laravel.com/model"
+
+	"app/lang"
 )
 
 type PaymentMethod string
@@ -24,13 +26,23 @@ var PaymentMethods = []PaymentMethod{PaymentMethodBank, PaymentMethodCard, Payme
 type Language string
 
 const (
-	LanguageCzech   Language = "cz"
+	LanguageCzech   Language = "cs"
 	LanguageSlovak  Language = "sk"
 	LanguageEnglish Language = "en"
 	LanguageGerman  Language = "de"
 )
 
-var Languages = []Language{LanguageCzech, LanguageSlovak, LanguageEnglish, LanguageGerman}
+var Languages = documentLanguages()
+
+func documentLanguages() []Language {
+	var out []Language
+	for _, tag := range lang.Documents() {
+		out = append(out, Language(tag))
+	}
+	return out
+}
+
+func (l Language) Tag() lang.Tag { return lang.Tag(l) }
 
 type VatPriceMode string
 

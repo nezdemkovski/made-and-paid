@@ -1,0 +1,85 @@
+[
+  {
+    "tag": "en",
+    "communication": true,
+    "name": "English",
+    "endonym": "English",
+    "country": "GB",
+    "intl": "en-GB",
+    "interface": true,
+    "documents": true,
+    "landing": "/",
+    "format": {
+      "date": "02/01/2006",
+      "group": ",",
+      "decimal": ".",
+      "symbolFirst": true,
+      "symbols": { "EUR": "€", "USD": "US$", "GBP": "£", "AUD": "A$", "CAD": "CA$", "JPY": "JP¥", "CNY": "CN¥" }
+    }
+  },
+  {
+    "tag": "cs",
+    "communication": true,
+    "name": "Čeština",
+    "endonym": "Čeština",
+    "country": "CZ",
+    "intl": "cs-CZ",
+    "interface": true,
+    "documents": true,
+    "landing": "/cs",
+    "format": {
+      "date": "02. 01. 2006",
+      "group": " ",
+      "decimal": ",",
+      "symbols": { "CZK": "Kč", "EUR": "€", "USD": "US$", "GBP": "£", "AUD": "AU$", "CAD": "CA$", "JPY": "JP¥", "CNY": "CN¥" }
+    }
+  },
+  {
+    "tag": "sk",
+    "name": "Slovenčina",
+    "endonym": "Slovenčina",
+    "country": "SK",
+    "intl": "sk-SK",
+    "documents": true,
+    "format": {
+      "date": "02. 01. 2006",
+      "group": " ",
+      "decimal": ",",
+      "symbols": { "EUR": "€" }
+    }
+  },
+  {
+    "tag": "de",
+    "communication": true,
+    "name": "Deutsch",
+    "endonym": "Deutsch",
+    "country": "DE",
+    "intl": "de-DE",
+    "documents": true,
+    "landing": "/de",
+    "format": {
+      "date": "02.01.2006",
+      "group": ".",
+      "decimal": ",",
+      "symbols": { "EUR": "€", "USD": "$", "GBP": "£", "AUD": "AU$", "CAD": "CA$", "JPY": "¥", "CNY": "CN¥" }
+    }
+  },
+  {
+    "tag": "de-DE",
+    "parent": "de",
+    "name": "Deutsch",
+    "endonym": "Deutsch (Deutschland)",
+    "country": "DE",
+    "intl": "de-DE",
+    "interface": true
+  },
+  {
+    "tag": "de-AT",
+    "parent": "de",
+    "name": "Deutsch",
+    "endonym": "Deutsch (Österreich)",
+    "country": "AT",
+    "intl": "de-AT",
+    "interface": true
+  }
+]

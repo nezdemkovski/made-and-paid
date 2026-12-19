@@ -96,7 +96,7 @@ func TestTheFeedEscapesItsText(t *testing.T) {
 	for _, want := range []string{
 		`<?xml version="1.0" encoding="UTF-8"?>`, `<rss version="2.0">`, "<title>Made &amp; Paid</title>",
 		"<title>A &amp; B</title>", "<description>&lt;b&gt;</description>", "a=1&amp;b=2", `<guid isPermaLink="false">g</guid>`,
-		"<pubDate>Thu, 03 Dec 2026 08:30:00 GMT</pubDate>", "<language>cs-cz</language>",
+		"<pubDate>Thu, 03 Dec 2026 08:30:00 GMT</pubDate>", "<language>cs</language>",
 	} {
 		if !strings.Contains(xml, want) {
 			t.Errorf("missing %q in\n%s", want, xml)
