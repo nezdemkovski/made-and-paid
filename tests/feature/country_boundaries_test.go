@@ -2,13 +2,17 @@ package feature_test
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 
+	"app/database/factories"
+	"app/database/migrations"
 	"app/jobs"
+	"app/models"
 )
 
 func TestRegistryUpdatesRequireACompanyWithThatRegistry(t *testing.T) {
@@ -119,4 +123,29 @@ func TestPaymentReferencesFollowTheIssuersCountry(t *testing.T) {
 		invoice := s.create(t, map[string]any{"payment_reference": "1234567890"})
 		s.guest.AssertDatabaseHas("invoices", db.Values{"id": invoice.ID, "payment_reference": "1234567890"})
 	})
+}
+
+func TestTheMigrationLeavesCzechPaymentReferencesAsDigitsOnly(t *testing.T) {
+	client, czech := ownerClient(t)
+	companyIn(t, client, czech, "CZ")
+	_, german := strangerWithAccount(client)
+	companyIn(t, client, german, "DE")
+	want := map[string]*string{"2024/07": new("202407"), "0202407": new("0202407"), "12345678901": nil, "ABC": nil, "": new("")}
+	ids := map[models.Account]map[string]int64{czech: {}, german: {}}
+	for account := range ids {
+		for reference := range want {
+			c := client.Create(factories.Contact.For(&account), func(c *models.Contact) { c.PaymentReference = new(reference) })
+			ids[account][reference] = c.ID
+		}
+	}
+	i := slices.IndexFunc(migrations.All, func(m db.Migration) bool {
+		return m.Name == "2026_12_20_000001_keep_czech_payment_references_digits"
+	})
+	if err := migrations.All[i].Run(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+	for reference, stored := range want {
+		client.AssertDatabaseHas("contacts", db.Values{"id": ids[czech][reference], "payment_reference": stored})
+		client.AssertDatabaseHas("contacts", db.Values{"id": ids[german][reference], "payment_reference": reference})
+	}
 }
