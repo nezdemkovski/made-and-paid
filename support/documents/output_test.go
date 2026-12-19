@@ -2,6 +2,7 @@ package documents
 
 import (
 	"bytes"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -76,5 +77,33 @@ func TestExportInvoiceData(t *testing.T) {
 	f, err := Export(c, models.DocumentFormatIsdoc)
 	if err != nil || !bytes.Contains(f.Data, []byte("<ID>2026-42</ID>")) {
 		t.Fatalf("missing invoice number: %v", err)
+	}
+}
+
+func TestEveryDocumentLanguageHasEveryPrintedText(t *testing.T) {
+	t.Parallel()
+	for _, language := range models.Languages {
+		for _, variableSymbol := range []bool{true, false} {
+			texts := textsFor(language.Tag(), variableSymbol)
+			printed := []string{texts.message(texts.referencePhrase)}
+			fields := reflect.ValueOf(texts)
+			for i := range fields.NumField() {
+				switch field := fields.Field(i); field.Kind() {
+				case reflect.String:
+					if fields.Type().Field(i).IsExported() {
+						printed = append(printed, field.String())
+					}
+				case reflect.Map:
+					for _, key := range field.MapKeys() {
+						printed = append(printed, field.MapIndex(key).String())
+					}
+				}
+			}
+			for _, text := range printed {
+				if text == "" || strings.HasPrefix(text, "documents.") {
+					t.Errorf("%s prints %q", language, text)
+				}
+			}
+		}
 	}
 }

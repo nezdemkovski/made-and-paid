@@ -11,7 +11,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 	"golang.org/x/text/language"
@@ -143,11 +142,6 @@ func NewInvoicePage(in PageInput) (InvoicePage, error) {
 	inLocal := func(d numeric.Decimal) string { return FormatMoney(d, in.LocalCurrency, lang) }
 	s, c := inv.Supplier.V, inv.Client.V
 	crossBorder := value(s.Country) != "" && value(c.Country) != "" && value(s.Country) != value(c.Country)
-	supplierReg, supplierVAT := identifierLabels(t, lang, s)
-	clientReg, clientVAT := identifierLabels(t, lang, c)
-	if lang == models.LanguageCzech && value(c.Country) == l10n.SK.String() {
-		t.LocalTaxID = "SK DIČ"
-	}
 	vatPayer := s.VatPayer
 	foreign := inv.Currency != in.LocalCurrency
 	isProforma := inv.DocumentType == models.DocumentTypeProforma
@@ -173,16 +167,16 @@ func NewInvoicePage(in PageInput) (InvoicePage, error) {
 		}
 	}
 
-	supplierIDs := fields(Field{Label: supplierReg, Value: value(s.RegistrationNo)})
+	supplierIDs := fields(Field{Label: t.partyLabel("regNo", value(s.Country)), Value: value(s.RegistrationNo)})
 	if vatPayer || (s.VatMode == models.VatModeIdentifiedPerson && value(s.VatNo) != "") {
-		supplierIDs = append(supplierIDs, fields(Field{Label: supplierVAT, Value: value(s.VatNo)})...)
+		supplierIDs = append(supplierIDs, fields(Field{Label: t.partyLabel("vatNo", value(s.Country)), Value: value(s.VatNo)})...)
 	} else {
 		supplierIDs = append(supplierIDs, Field{Value: t.NotVatPayer})
 	}
 
 	paymentRest := []Field{}
 	if showIban {
-		paymentRest = append(paymentRest, Field{Label: t.IBAN, Value: value(inv.IBAN)}, Field{Label: t.Swift, Value: value(inv.SwiftBIC)})
+		paymentRest = append(paymentRest, Field{Label: t.Iban, Value: value(inv.IBAN)}, Field{Label: t.Swift, Value: value(inv.SwiftBIC)})
 	}
 	if estimate == nil {
 		paymentRest = append(paymentRest, Field{Label: t.PaymentReference, Value: value(inv.PaymentReference)}, Field{Label: t.PaymentMethod, Value: method})
@@ -236,15 +230,15 @@ func NewInvoicePage(in PageInput) (InvoicePage, error) {
 		OnColor:  template.CSS(textOn(color)),
 		FontFace: fontFace(),
 		Labels: PageLabels{
-			Supplier: t.Supplier, Customer: t.Customer, AmountDue: t.AmountDue, QR: t.QR, Signature: t.Signature,
+			Supplier: t.Supplier, Customer: t.Customer, AmountDue: t.AmountDue, QR: t.Qr, Signature: t.Signature,
 			SupplierTitle: t.SupplierTitles[look.SupplierTitle], IssuedOn: t.IssuedOn, TaxableOn: t.TaxableOn, DueOn: t.DueOn,
 			BankAccount: t.BankAccount, PaymentReference: t.PaymentReference, PaymentMethod: t.PaymentMethod,
 		},
 		Supplier: PageParty{Name: s.Name, Address: addressOf(s, lang, crossBorder), IDs: supplierIDs, Note: value(in.RegistrationNote)},
 		Customer: PageParty{Name: c.Name, Address: addressOf(c, lang, crossBorder), IDs: fields(
-			Field{Label: clientReg, Value: value(c.RegistrationNo)},
-			Field{Label: clientVAT, Value: value(c.VatNo)},
-			Field{Label: t.LocalTaxID, Value: value(c.LocalTaxID)},
+			Field{Label: t.partyLabel("regNo", value(c.Country)), Value: value(c.RegistrationNo)},
+			Field{Label: t.partyLabel("vatNo", value(c.Country)), Value: value(c.VatNo)},
+			Field{Label: t.partyLabel("localTaxID", value(c.Country)), Value: value(c.LocalTaxID)},
 		)},
 		Payment:     payment,
 		PaymentRest: paymentRest,
@@ -274,7 +268,7 @@ func NewInvoicePage(in PageInput) (InvoicePage, error) {
 		page.Total = inCurrency(inv.Payable)
 	}
 	if foreign && look.DomesticTotals && !inv.ExchangeRate.IsZero() {
-		page.LocalTotal = fmt.Sprintf("%s → %s (%s %s / 1 %s)", inCurrency(inv.Total), inLocal(inv.TotalLocal), t.Rate, formatRate(inv.ExchangeRate, lang), inv.Currency)
+		page.LocalTotal = t.message("localTotal", "total", inCurrency(inv.Total), "local", inLocal(inv.TotalLocal), "rate", formatRate(inv.ExchangeRate, lang), "currency", inv.Currency)
 	}
 	if inv.Status == models.InvoicePaid && inv.ShowAlreadyPaidNote {
 		page.AlreadyPaid = t.AlreadyPaid
@@ -323,7 +317,7 @@ func linesOf(inv models.Invoice, t Texts, condensed bool, inCurrency func(numeri
 func vatTableOf(inv models.Invoice, t Texts, local bool, localCurrency string, inCurrency, inLocal func(numeric.Decimal) string) *PageVatTable {
 	table := &PageVatTable{
 		LocalColumns: local, VatRate: t.VatRate, Base: t.Base, Vat: t.Vat, Total: t.Total,
-		BaseLocal: t.Base + " " + t.InCurrency + " " + localCurrency, VatLocal: t.Vat + " " + t.InCurrency + " " + localCurrency,
+		BaseLocal: t.message("baseIn", "currency", localCurrency), VatLocal: t.message("vatIn", "currency", localCurrency),
 	}
 	for _, r := range inv.VatRows.V {
 		table.Rows = append(table.Rows, PageVatRow{
@@ -340,9 +334,9 @@ func advancesOf(inv models.Invoice, t Texts, vatPayer bool, inCurrency, inLocal 
 		VatRate: t.VatRate, Base: t.Base, Vat: t.Vat,
 	}
 	for _, adv := range inv.Advances.V {
-		label := fmt.Sprintf(t.AdvanceProforma, value(adv.Number))
+		label := t.message("advanceProforma", "number", value(adv.Number))
 		if len(adv.VatRows) > 0 {
-			label = fmt.Sprintf(t.AdvanceTaxDocument, value(adv.Number), FormatDate(adv.IssuedOn, inv.Language), t.reference(adv.PaymentReference))
+			label = t.message("advanceTaxDocument", "number", value(adv.Number), "date", FormatDate(adv.IssuedOn, inv.Language), "reference", t.reference(adv.PaymentReference))
 			a.ShowVat = true
 		}
 		a.Items = append(a.Items, Field{Label: label, Value: "−" + inCurrency(adv.Total)})
@@ -371,13 +365,7 @@ func titleOf(t Texts, docType models.DocumentType) string {
 }
 
 func htmlLang(l models.Language) string {
-	switch l {
-	case models.LanguageCzech:
-		return "cs"
-	case models.LanguageSlovak, models.LanguageGerman:
-		return string(l)
-	}
-	return "en"
+	return string(l.Tag().Language().Tag)
 }
 
 func themeOf(theme models.Theme) models.Theme {
@@ -397,13 +385,6 @@ func fields(list ...Field) []Field {
 		}
 	}
 	return out
-}
-
-func identifierLabels(t Texts, lang models.Language, p models.PartySnapshot) (string, string) {
-	if lang == models.LanguageCzech && value(p.Country) != "" && value(p.Country) != l10n.CZ.String() {
-		return "Registrační číslo", "ID pro DPH"
-	}
-	return t.RegNo, t.VatNo
 }
 
 func addressOf(p models.PartySnapshot, lang models.Language, crossBorder bool) []string {

@@ -17,27 +17,9 @@ type numberStyle struct {
 	symbolFirst    bool
 }
 
-var (
-	czechStyle = numberStyle{group: nbsp, decimal: ",", symbols: map[string]string{
-		"CZK": "Kč", "EUR": "€", "USD": "US$", "GBP": "£", "AUD": "AU$", "CAD": "CA$", "JPY": "JP¥", "CNY": "CN¥",
-	}}
-	slovakStyle  = numberStyle{group: nbsp, decimal: ",", symbols: map[string]string{"EUR": "€"}}
-	germanStyle  = numberStyle{group: ".", decimal: ",", symbols: map[string]string{"EUR": "€", "USD": "$", "GBP": "£", "AUD": "AU$", "CAD": "CA$", "JPY": "¥", "CNY": "CN¥"}}
-	englishStyle = numberStyle{group: ",", decimal: ".", symbolFirst: true, symbols: map[string]string{
-		"EUR": "€", "USD": "US$", "GBP": "£", "AUD": "A$", "CAD": "CA$", "JPY": "JP¥", "CNY": "CN¥",
-	}}
-)
-
 func styleOf(l models.Language) numberStyle {
-	switch l {
-	case models.LanguageSlovak:
-		return slovakStyle
-	case models.LanguageGerman:
-		return germanStyle
-	case models.LanguageCzech:
-		return czechStyle
-	}
-	return englishStyle
+	f := l.Tag().Format()
+	return numberStyle{group: f.Group, decimal: f.Decimal, symbols: f.Symbols, symbolFirst: f.SymbolFirst}
 }
 
 func FormatMoney(amount numeric.Decimal, currency string, l models.Language) string {
