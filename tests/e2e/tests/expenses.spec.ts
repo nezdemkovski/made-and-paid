@@ -18,6 +18,14 @@ import { createExpense, expenseOf, payExpense, recordExpensePayment } from "../f
 const vs = () => String(Date.now()).slice(-9) + String(Math.floor(Math.random() * 10));
 
 test.describe("expenses", () => {
+  test("shows a whole SEPA creditor reference", async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.goto("/expenses/create");
+    const reference = page.locator("#payment_reference");
+    await reference.fill("RF18MUSTERSTADT2024INV007");
+    expect(await reference.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  });
+
   test("quotes a partial expense payment and preserves an edited bank amount", async ({
     browser,
   }) => {
