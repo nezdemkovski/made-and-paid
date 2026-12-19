@@ -54,7 +54,7 @@ type InvoiceChanges struct {
 }
 
 func (f *InvoiceChanges) Rules() validation.Rules {
-	return rulesFor(f, invoiceRules)
+	return rulesFor(f, invoiceRules, lineChangeRules)
 }
 
 func ChangeInvoice(ctx context.Context, accountID, id int64, c InvoiceChanges) error {
@@ -136,7 +136,7 @@ type EstimateChanges struct {
 }
 
 func (f *EstimateChanges) Rules() validation.Rules {
-	return rulesFor(f, estimateRules)
+	return rulesFor(f, estimateRules, lineChangeRules)
 }
 
 func ChangeEstimate(ctx context.Context, accountID, id int64, c EstimateChanges) error {

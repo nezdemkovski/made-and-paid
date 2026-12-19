@@ -55,7 +55,7 @@ type EstimateForm struct {
 }
 
 func (f *EstimateForm) Rules() validation.Rules {
-	return rulesFor(f, estimateRules)
+	return rulesFor(f, estimateCreateRules, estimateRules)
 }
 
 type BuiltEstimate struct {

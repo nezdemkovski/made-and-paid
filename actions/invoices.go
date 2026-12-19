@@ -86,7 +86,7 @@ const (
 var InvoiceNextSteps = []InvoiceNextStep{NextNewInvoice, NextPayment, NextEmail}
 
 func (f *InvoiceForm) Rules() validation.Rules {
-	return rulesFor(f, invoiceRules)
+	return rulesFor(f, invoiceCreateRules, invoiceRules)
 }
 
 type createdEvent struct {

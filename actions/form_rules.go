@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"fmt"
 	"reflect"
 	"strings"
 
@@ -40,11 +41,15 @@ func jsonFields(target any) map[string]any {
 	return fields
 }
 
-func rulesFor[S any](target *S, set []namedRules) validation.Rules {
+func rulesFor[S any](target *S, sets ...[]namedRules) validation.Rules {
 	fields := jsonFields(target)
-	specs := make([]validation.FieldRules, 0, len(set))
-	for _, r := range set {
-		if ptr, ok := fields[r.name]; ok {
+	var specs []validation.FieldRules
+	for _, set := range sets {
+		for _, r := range set {
+			ptr, ok := fields[r.name]
+			if !ok {
+				panic(fmt.Sprintf("actions: %T has no field %q", target, r.name))
+			}
 			specs = append(specs, fieldRules{ptr: ptr, rules: r.rules})
 		}
 	}
@@ -53,13 +58,19 @@ func rulesFor[S any](target *S, set []namedRules) validation.Rules {
 
 var tagRules = on("tags", rule.Max(MaxDocumentTags), rule.Each(rule.Max(TagNameMaxLength)))
 
-var invoiceRules = []namedRules{
+var lineChangeRules = []namedRules{on("line_changes", rule.Max(500))}
+
+var invoiceCreateRules = []namedRules{
 	on("autosave_key", rule.UUIDVersion(4)),
+	on("next_step", rule.In(InvoiceNextSteps...)),
+}
+
+var estimateCreateRules = []namedRules{on("autosave_key", rule.UUIDVersion(4))}
+
+var invoiceRules = []namedRules{
 	on("custom_id", rule.Max(255)),
 	on("reverse_charge_code", reverseChargeCode),
-	on("next_step", rule.In(InvoiceNextSteps...)),
 	on("lines", rule.Max(500)),
-	on("line_changes", rule.Max(500)),
 	on("issued_on", rule.Required),
 	on("document_type", rule.In(models.DocumentTypes...)),
 	on("number", rule.Max(50)),
@@ -79,10 +90,8 @@ var invoiceRules = []namedRules{
 }
 
 var estimateRules = []namedRules{
-	on("autosave_key", rule.UUIDVersion(4)),
 	on("custom_id", rule.Max(255)),
 	on("lines", rule.Max(500)),
-	on("line_changes", rule.Max(500)),
 	on("issued_on", rule.Required),
 	on("expires_on", rule.Required),
 	on("document_type", rule.In(models.EstimateDocumentTypes...)),
@@ -100,7 +109,6 @@ var expenseRules = []namedRules{
 	on("reverse_charge_code", reverseChargeCode),
 	on("vat_deduction_percent", rule.Between(0, 100)),
 	on("lines", rule.Max(500)),
-	on("line_changes", rule.Max(500)),
 	on("issued_on", rule.Required),
 	on("received_on", rule.Required),
 	on("number", rule.Max(50)),
@@ -119,7 +127,6 @@ var expenseRules = []namedRules{
 var generatorRules = []namedRules{
 	on("name", rule.Required, rule.Max(255)),
 	on("lines", rule.Max(500)),
-	on("line_changes", rule.Max(500)),
 	on("document_type", rule.In(models.DocumentTypeInvoice, models.DocumentTypeProforma)),
 	on("payment_method", rule.In(models.PaymentMethods...)),
 	on("due", rule.Min(0), rule.Max(365)),
@@ -139,7 +146,6 @@ var expenseGeneratorRules = []namedRules{
 	on("contact_id", rule.Required),
 	on("start_on", rule.Required),
 	on("lines", rule.Max(500)),
-	on("line_changes", rule.Max(500)),
 	on("document_type", rule.In(models.ExpenseDocumentTypes...)),
 	on("original_number", rule.Max(100)),
 	on("iban", rule.Func(ValidIBAN)),

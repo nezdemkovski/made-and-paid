@@ -46,7 +46,7 @@ type GeneratorChanges struct {
 }
 
 func (f *GeneratorChanges) Rules() validation.Rules {
-	return rulesFor(f, generatorRules)
+	return rulesFor(f, generatorRules, lineChangeRules)
 }
 
 func ChangeGenerator(ctx context.Context, accountID, id int64, c GeneratorChanges) error {
@@ -129,7 +129,7 @@ type ExpenseGeneratorChanges struct {
 }
 
 func (f *ExpenseGeneratorChanges) Rules() validation.Rules {
-	return rulesFor(f, expenseGeneratorRules)
+	return rulesFor(f, expenseGeneratorRules, lineChangeRules)
 }
 
 func ChangeExpenseGenerator(ctx context.Context, accountID, id int64, c ExpenseGeneratorChanges) error {

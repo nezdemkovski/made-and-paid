@@ -46,7 +46,7 @@ type ExpenseChanges struct {
 }
 
 func (f *ExpenseChanges) Rules() validation.Rules {
-	return rulesFor(f, expenseRules)
+	return rulesFor(f, expenseRules, lineChangeRules)
 }
 
 func ChangeExpense(ctx context.Context, accountID, id int64, c ExpenseChanges) error {
