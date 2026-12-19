@@ -42,6 +42,28 @@ export const declaredIdentities = (
     return code ? [{ type: type.key, code }] : [];
   });
 
+const retypedKey = (all: IdentityTypes, from: string, to: string, key: string) => {
+  if (from.toUpperCase() === to.toUpperCase()) return key;
+  if (registrationTypeOf(all, from)?.key === key) return registrationTypeOf(all, to)?.key;
+  return identityTypesOf(all, to).find((type) => type.key === key && !isRegistration(type))?.key;
+};
+
+export const retypedIdentities = (
+  all: IdentityTypes,
+  identities: readonly Identity[],
+  from: string | null | undefined,
+  to: string,
+): Identity[] => {
+  const out: Identity[] = [];
+  for (const identity of identities) {
+    const type = retypedKey(all, from ?? "", to, identity.type);
+    if (identity.code && type && !out.some((kept) => kept.type === type)) {
+      out.push({ type, code: identity.code });
+    }
+  }
+  return declaredIdentities(out, identityTypesOf(all, to));
+};
+
 export const identityLabel = (key: string) => t(`identities.${key}` as "identities.registration");
 
 export function useIdentityTypes() {

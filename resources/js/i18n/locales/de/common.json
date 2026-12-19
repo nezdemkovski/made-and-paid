@@ -798,7 +798,9 @@
       "formatLiteral": "Das Nummernformat darf nur Bindestriche, Ziffern und Großbuchstaben A–Z enthalten",
       "formatToken": "Unbekannter Platzhalter #{{token}}# im Nummernformat",
       "formatSequence": "Das Nummernformat muss genau eine laufende Nummer #d…# enthalten",
-      "resetInvalid": "Dieser Link ist ungültig oder abgelaufen. Prüfen Sie Ihre E-Mail-Adresse oder fordern Sie einen neuen Link an."
+      "resetInvalid": "Dieser Link ist ungültig oder abgelaufen. Prüfen Sie Ihre E-Mail-Adresse oder fordern Sie einen neuen Link an.",
+      "identityType": "Wählen Sie eine Kennung, die in diesem Land verwendet wird.",
+      "identityOnce": "Geben Sie jede Kennung nur einmal ein."
     },
     "attributes": {
       "name": "Name",

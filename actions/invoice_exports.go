@@ -2,7 +2,10 @@ package actions
 
 import (
 	"context"
+	"errors"
 	"slices"
+
+	"go.laravel.com/db"
 
 	"app/models"
 	"app/support/apierr"
@@ -31,6 +34,9 @@ func InvoiceExport(ctx context.Context, i models.Invoice, key country.FormatKey)
 		}
 		corrected = &original
 	}
+	if err := withCurrentAddresses(ctx, &i); err != nil {
+		return ExportedDocument{}, err
+	}
 	calc := invoiceCalculation(i, corrected)
 	calc.Number = i.Number
 	dueOn := i.DueOn
@@ -56,6 +62,41 @@ func InvoiceExport(ctx context.Context, i models.Invoice, key country.FormatKey)
 	}
 	return ExportedDocument{Data: file.Data, Name: format.FileName(numberOr(i.Number, i.ID)), ContentType: format.ContentType}, nil
 }
+
+func withCurrentAddresses(ctx context.Context, i *models.Invoice) error {
+	company, err := CompanyOf(ctx, i.AccountID)
+	if err != nil {
+		return err
+	}
+	supplier := i.Supplier.V
+	completeAddress(&supplier, company.Street, company.City, company.Zip)
+	i.Supplier = db.NewJSON(supplier)
+	if i.ContactID == nil {
+		return nil
+	}
+	contact, err := Find[models.Contact](ctx, i.AccountID, *i.ContactID)
+	if errors.Is(err, ErrContactNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	client := i.Client.V
+	completeAddress(&client, contact.Street, contact.City, contact.Zip)
+	i.Client = db.NewJSON(client)
+	return nil
+}
+
+func completeAddress(p *models.PartySnapshot, street, city, zip *string) {
+	issued := []*string{p.Street, p.City, p.Zip}
+	current := []*string{street, city, zip}
+	if !slices.ContainsFunc(issued, blank) || slices.ContainsFunc(current, blank) {
+		return
+	}
+	p.Street, p.City, p.Zip = street, city, zip
+}
+
+func blank(s *string) bool { return ValueOr(s, "") == "" }
 
 func invoiceArchives(ctx context.Context) []models.ExportFormat {
 	var archives []models.ExportFormat

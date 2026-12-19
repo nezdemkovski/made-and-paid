@@ -1,6 +1,7 @@
 import { vatIdLabel } from "@/lib/labels";
 import {
   declaredIdentities,
+  retypedIdentities,
   identityCode,
   identityError,
   identityHint,
@@ -184,9 +185,11 @@ export function SubjectFields({
           onChange={(e) =>
             onChange({
               country: e.target.value,
-              identities: declaredIdentities(
+              identities: retypedIdentities(
+                identityTypes,
                 value.identities,
-                identityTypesOf(identityTypes, e.target.value),
+                value.country,
+                e.target.value,
               ),
               ...(registry && { update_from_ares: null }),
             })

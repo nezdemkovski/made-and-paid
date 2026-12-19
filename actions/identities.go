@@ -12,10 +12,6 @@ import (
 	"app/support/tax/country"
 )
 
-func IdentityTypesByCountry() map[string][]country.IdentityType {
-	return country.IdentityTypesByCountry()
-}
-
 func registrationKey(countryCode string) string {
 	t, _ := country.RegistrationType(countryCode)
 	return t.Key
@@ -54,7 +50,18 @@ func NormalizedIdentities(countryCode string, ids models.Identities) models.Iden
 			out[i].Code = withoutSpacesIn(out[i].Code)
 		}
 	}
-	return out.Clean()
+	return out
+}
+
+func retypedIdentities(from, to string, ids models.Identities) models.Identities {
+	out := models.Identities{}
+	for _, id := range ids.Clean() {
+		kind, ok := country.RetypedIdentity(from, to, id.Type)
+		if ok && out.Code(kind) == "" {
+			out = append(out, models.Identity{Type: kind, Code: id.Code})
+		}
+	}
+	return NormalizedIdentities(to, out)
 }
 
 func WithRegistration(countryCode string, ids models.Identities, code string) models.Identities {
@@ -92,7 +99,8 @@ func checkIdentities(countryCode string, ids models.Identities) error {
 			seen[id.Type] = true
 		}
 		if len(id.Code) > 255 {
-			failed = append(failed, validation.FieldError{Field: fmt.Sprintf("identities.%d.code", i), Messages: []string{"The identifier may not be greater than 255 characters."}})
+			field := fmt.Sprintf("identities.%d.code", i)
+			failed = append(failed, validation.FieldError{Field: field, Messages: []string{"The " + field + " field must not be greater than 255 characters."}})
 		}
 	}
 	if len(failed) > 0 {

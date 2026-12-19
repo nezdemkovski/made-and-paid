@@ -5,6 +5,7 @@ import type { CountryDefaults } from "@/types/settings";
 import { vatIdLabel } from "@/lib/labels";
 import {
   declaredIdentities,
+  retypedIdentities,
   identityCode,
   identityError,
   identityHint,
@@ -182,9 +183,11 @@ export function NewAccountForm({
                 form.setData({
                   ...data,
                   country,
-                  identities: declaredIdentities(
+                  identities: retypedIdentities(
+                    identityTypes,
                     data.identities,
-                    identityTypesOf(identityTypes, country),
+                    data.country,
+                    country,
                   ),
                   time_zone: defaults.time_zone,
                   local_currency: defaults.confirm_currency ? "" : defaults.local_currency,

@@ -12,21 +12,15 @@ type IdentityRole string
 
 const IdentityRegistration IdentityRole = "registration"
 
-type GoblIdentity struct {
-	Type  cbc.Code `json:"type,omitempty"`
-	Key   cbc.Key  `json:"key,omitempty"`
-	Scope cbc.Key  `json:"scope,omitempty"`
-}
-
 type IdentityType struct {
 	Key  string       `json:"key"`
 	Role IdentityRole `json:"role,omitempty"`
-	Gobl GoblIdentity `json:"-"`
+	Gobl cbc.Code     `json:"-"`
 }
 
 type identityDeclaration struct {
 	IdentityType
-	Gobl GoblIdentity `json:"gobl"`
+	Gobl cbc.Code `json:"gobl"`
 }
 
 const anyCountry = "*"
@@ -71,4 +65,20 @@ func RegistrationType(country string) (IdentityType, bool) {
 		}
 	}
 	return IdentityType{}, false
+}
+
+func RetypedIdentity(from, to, key string) (string, bool) {
+	if strings.EqualFold(from, to) {
+		return key, true
+	}
+	if old, ok := RegistrationType(from); ok && old.Key == key {
+		next, ok := RegistrationType(to)
+		return next.Key, ok
+	}
+	for _, t := range IdentityTypes(to) {
+		if t.Key == key && t.Role != IdentityRegistration {
+			return key, true
+		}
+	}
+	return "", false
 }

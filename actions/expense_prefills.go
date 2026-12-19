@@ -114,7 +114,7 @@ func prefilled(ctx context.Context, accountID int64, q ExpensePrefillQuery, p Ex
 		if err != nil {
 			return ExpensePrefill{}, err
 		}
-		file := inbox.File.Inbox()
+		file := inbox.File.Inbox(StructuredSuffix(ctx, accountID))
 		p.InboxFile, p.InboxFileID = &file, &file.ID
 	case q.FileID != 0:
 		inbox, err = PrefillFromUpload(ctx, accountID, q.FileID)

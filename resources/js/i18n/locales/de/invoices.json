@@ -339,7 +339,9 @@
     "fix": {
       "invoice": "Rechnung bearbeiten",
       "company": "Firmeneinstellungen",
-      "contact": "Kontakt bearbeiten"
+      "contact": "Kontakt bearbeiten",
+      "unlock": "Rechnung entsperren",
+      "correct": "Korrekturrechnung"
     },
     "missing": {
       "SUPPLIER_ADDRESS_REQUIRED": {
@@ -348,7 +350,7 @@
       },
       "SUPPLIER_VAT_ID_INVALID": {
         "title": "Ihre USt-IdNr.",
-        "hint": "Prüfen Sie die USt-IdNr. in den Firmeneinstellungen."
+        "hint": "Die Rechnung behält die USt-IdNr., mit der sie ausgestellt wurde. Korrigieren Sie sie in den Firmeneinstellungen und stellen Sie dann eine Korrekturrechnung aus."
       },
       "CONTACT_ADDRESS_REQUIRED": {
         "title": "Adresse des Kunden",
@@ -356,7 +358,7 @@
       },
       "CONTACT_VAT_ID_INVALID": {
         "title": "USt-IdNr. des Kunden",
-        "hint": "Prüfen Sie die USt-IdNr. im Kontakt des Kunden."
+        "hint": "Die Rechnung behält die USt-IdNr., mit der sie ausgestellt wurde. Korrigieren Sie sie im Kontakt des Kunden und stellen Sie dann eine Korrekturrechnung aus."
       },
       "DOCUMENT_DUE_DATE_REQUIRED": {
         "title": "Fälligkeitsdatum",
@@ -376,6 +378,10 @@
       }
     },
     "otherTitle": "Weitere Angaben",
-    "ask": "Bitten Sie jemanden, der diese Angaben bearbeiten darf, sie zu ergänzen."
+    "otherHint": "Die Rechnung enthält Angaben, die dieses Format nicht akzeptiert. Prüfen Sie die Rechnung und die Angaben des Kunden.",
+    "ask": "Bitten Sie jemanden, der diese Angaben bearbeiten darf, sie zu ergänzen.",
+    "locked": "Die Rechnung ist gesperrt. Entsperren Sie sie, um sie zu ändern.",
+    "settled": "Dieser Beleg ist mit einer späteren Rechnung abgerechnet und lässt sich nicht mehr ändern.",
+    "settledCorrect": "Diese Rechnung lässt sich nicht mehr ändern. Stellen Sie stattdessen eine Korrekturrechnung aus."
   }
 }

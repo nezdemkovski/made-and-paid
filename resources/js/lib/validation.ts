@@ -191,6 +191,8 @@ const TEMPLATES: [template: string, key: string][] = [
   ],
   ["Unknown token #:token# in the number format", "messages.formatToken"],
   ["The number format must contain exactly one sequence number #d…#", "messages.formatSequence"],
+  ["Choose an identifier used in this country.", "messages.identityType"],
+  ["Enter each identifier only once.", "messages.identityOnce"],
 ];
 
 interface Compiled {

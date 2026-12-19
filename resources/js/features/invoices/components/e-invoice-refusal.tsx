@@ -1,3 +1,4 @@
+import { router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -11,6 +12,7 @@ import {
   type IconComponent,
 } from "@/components/icons";
 import { ButtonLink } from "@/components/common/button-link";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -19,8 +21,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAccess } from "@/features/navigation/lib/shell-props";
-import { problemMessage } from "@/lib/lookups";
-import { translateValidation } from "@/lib/validation";
 import type { Refusal } from "@/features/invoices/lib/download-export";
 import { Section } from "@/types/shared";
 
@@ -47,7 +47,15 @@ type Missing = keyof typeof missing;
 
 const isMissing = (code: string): code is Missing => code in missing;
 
-type Invoice = { id: number; contact_id: number | null; actions: { edit: boolean } };
+type Invoice = {
+  id: number;
+  contact_id: number | null;
+  locked_at: string | null;
+  actions: { edit: boolean; unlock: boolean; correct: boolean };
+};
+
+type Fix = { label: string; href?: string; onClick?: () => void };
+type Remedy = { fix?: Fix; note?: string };
 
 export function EInvoiceRefusal({
   refusal,
@@ -65,22 +73,49 @@ export function EInvoiceRefusal({
     const group = missing[code].group;
     return group === Group.Contact && !invoice.contact_id ? Group.Invoice : group;
   };
-  const fixes: Record<FixGroup, { href: string; allowed: boolean }> = {
-    [Group.Company]: { href: "/settings/company", allowed: writes(Section.Settings) },
-    [Group.Contact]: {
-      href: `/contacts/${invoice.contact_id}/edit`,
-      allowed: writes(Section.Contacts),
-    },
-    [Group.Invoice]: { href: `/invoices/${invoice.id}/edit`, allowed: invoice.actions.edit },
+  const path = `/invoices/${invoice.id}`;
+  const invoiceRemedy = (): Remedy => {
+    const can = invoice.actions;
+    if (!writes(Section.Invoices)) return { note: t("eInvoice.ask") };
+    if (can.edit) return { fix: { label: t("eInvoice.fix.invoice"), href: `${path}/edit` } };
+    if (invoice.locked_at) {
+      return {
+        note: t("eInvoice.locked"),
+        fix: can.unlock
+          ? {
+              label: t("eInvoice.fix.unlock"),
+              onClick: () => router.delete(`${path}/lock`, { preserveScroll: true }),
+            }
+          : undefined,
+      };
+    }
+    if (!can.correct) return { note: t("eInvoice.settled") };
+    return {
+      note: t("eInvoice.settledCorrect"),
+      fix: {
+        label: t("eInvoice.fix.correct"),
+        href: `/invoices/create?correction_of=${invoice.id}`,
+      },
+    };
+  };
+  const sourceRemedy = (allowed: boolean, label: string, href: string): Remedy =>
+    allowed ? { fix: { label, href } } : { note: t("eInvoice.ask") };
+  const remedies: Record<FixGroup, () => Remedy> = {
+    [Group.Company]: () =>
+      sourceRemedy(writes(Section.Settings), t("eInvoice.fix.company"), "/settings/company"),
+    [Group.Contact]: () =>
+      sourceRemedy(
+        writes(Section.Contacts),
+        t("eInvoice.fix.contact"),
+        `/contacts/${invoice.contact_id}/edit`,
+      ),
+    [Group.Invoice]: invoiceRemedy,
   };
   const groups = Object.values(Group)
     .map((group) => ({ group, codes: refusal.codes.filter((code) => groupOf(code) === group) }))
     .filter(({ codes }) => codes.length > 0);
-  const hint = (code: string) => {
-    if (isMissing(code)) return t(`eInvoice.missing.${code}.hint`);
-    if (code === "DOCUMENT_INVALID") return translateValidation(refusal.message);
-    return problemMessage({ code, message: refusal.message });
-  };
+  const hint = (code: string) =>
+    isMissing(code) ? t(`eInvoice.missing.${code}.hint`) : t("eInvoice.otherHint");
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
@@ -92,17 +127,22 @@ export function EInvoiceRefusal({
         </DialogHeader>
         <div className="divide-y border-t">
           {groups.map(({ group, codes }) => {
-            const fix = group === Group.Other ? null : fixes[group];
+            const { fix, note } = group === Group.Other ? {} : remedies[group]();
             return (
               <section key={group} className="flex flex-col gap-control py-panel">
                 <div className="flex items-center justify-between gap-control">
                   <h3 className="text-caption font-medium text-muted-foreground">
                     {t(`eInvoice.group.${group}`)}
                   </h3>
-                  {group !== Group.Other && fix?.allowed && (
+                  {fix?.href && (
                     <ButtonLink variant="outline" size="sm" href={fix.href}>
-                      {t(`eInvoice.fix.${group}`)}
+                      {fix.label}
                     </ButtonLink>
+                  )}
+                  {fix?.onClick && (
+                    <Button variant="outline" size="sm" onClick={fix.onClick}>
+                      {fix.label}
+                    </Button>
                   )}
                 </div>
                 <ul className="flex flex-col gap-control">
@@ -125,9 +165,7 @@ export function EInvoiceRefusal({
                     );
                   })}
                 </ul>
-                {fix && !fix.allowed && (
-                  <p className="text-sm text-muted-foreground">{t("eInvoice.ask")}</p>
-                )}
+                {note && <p className="text-sm text-muted-foreground">{note}</p>}
               </section>
             );
           })}

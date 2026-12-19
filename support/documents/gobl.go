@@ -344,10 +344,10 @@ func goblIdentities(p models.PartySnapshot, issued string) []*org.Identity {
 		if code == "" {
 			continue
 		}
-		id := &org.Identity{Type: kind.Gobl.Type, Key: kind.Gobl.Key, Scope: kind.Gobl.Scope, Code: cbc.Code(code)}
+		id := &org.Identity{Type: kind.Gobl, Code: cbc.Code(code)}
 		if kind.Role == country.IdentityRegistration {
 			id.Scope = org.IdentityScopeLegal
-		} else if kind.Gobl == (country.GoblIdentity{}) {
+		} else if kind.Gobl == "" {
 			continue
 		}
 		out = append(out, id)

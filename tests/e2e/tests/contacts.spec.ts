@@ -435,7 +435,7 @@ test.describe("contact rows", () => {
 });
 
 test.describe("contact form", () => {
-  test("warns about an existing company ID and asks for SK DIČ only for Slovakia", async ({
+  test("keeps the company ID across countries, warns about a duplicate and asks for SK DIČ only for Slovakia", async ({
     page,
     request,
   }) => {
@@ -452,10 +452,11 @@ test.describe("contact form", () => {
       page.getByRole("textbox", { name: "Company name or registration number" }),
     ).toBeVisible();
     await expect(page.getByLabel("Slovak tax ID")).toHaveCount(0);
+    const registration = page.getByLabel("Registration number", { exact: true });
+    await registration.fill(ico);
     await page.getByLabel("Country").selectOption("SK");
     await expect(page.getByLabel("Slovak tax ID")).toBeVisible();
-
-    await page.getByLabel("Registration number", { exact: true }).fill(ico);
+    await expect(registration).toHaveValue(ico);
     await expect(
       page.getByRole("link", { name: "A contact with this registration number already exists" }),
     ).toHaveAttribute("href", `/contacts/${existing.id}`);
@@ -465,6 +466,7 @@ test.describe("contact form", () => {
       page.getByRole("link", { name: "A contact with this registration number already exists" }),
     ).toHaveCount(0);
     await page.getByLabel("Country").selectOption("SK");
+    await expect(registration).toHaveValue(ico);
 
     await page.getByRole("button", { name: "More options" }).click();
     await expect(page.getByText("Contact preferences")).toBeVisible();

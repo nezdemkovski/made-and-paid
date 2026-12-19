@@ -181,7 +181,7 @@ func TestTheAPIUploadsInboxFilesAsDataURLsOrFormsAndTurnsThemIntoExpenses(t *tes
 	files := accountPath(o.account, "/inbox/files")
 
 	isdoc := api.PostJSON(files, map[string]any{"attachment": dataURL("application/xml", isdocInvoice("FV-117", "27082440", "Konzultant s.r.o.", "false")), "filename": "FV-117.isdoc"}).
-		AssertCreated().AssertJSONPath("name", "FV-117.isdoc").AssertJSONPath("isdoc", true).AssertJSONPath("status", "new").
+		AssertCreated().AssertJSONPath("name", "FV-117.isdoc").AssertJSONPath("structured", true).AssertJSONPath("status", "new").
 		JSON[inboxFileView]()
 	unnamed := api.PostJSON(files, map[string]any{"attachment": dataURL("application/pdf", pdf)}).AssertCreated().
 		AssertJSONPath("name", "attachment.pdf").AssertJSONPath("mime_type", "application/pdf").JSON[inboxFileView]()

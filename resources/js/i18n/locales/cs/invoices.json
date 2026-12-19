@@ -339,7 +339,9 @@
     "fix": {
       "invoice": "Upravit fakturu",
       "company": "Nastavení firmy",
-      "contact": "Upravit kontakt"
+      "contact": "Upravit kontakt",
+      "unlock": "Odemknout fakturu",
+      "correct": "Opravný doklad"
     },
     "missing": {
       "SUPPLIER_ADDRESS_REQUIRED": {
@@ -348,7 +350,7 @@
       },
       "SUPPLIER_VAT_ID_INVALID": {
         "title": "Vaše DIČ",
-        "hint": "Zkontrolujte DIČ v nastavení firmy."
+        "hint": "Faktura si ponechává DIČ, se kterým byla vystavena. Opravte ho v nastavení firmy a vystavte opravný doklad."
       },
       "CONTACT_ADDRESS_REQUIRED": {
         "title": "Adresa odběratele",
@@ -356,7 +358,7 @@
       },
       "CONTACT_VAT_ID_INVALID": {
         "title": "DIČ odběratele",
-        "hint": "Zkontrolujte DIČ v kontaktu odběratele."
+        "hint": "Faktura si ponechává DIČ, se kterým byla vystavena. Opravte ho v kontaktu odběratele a vystavte opravný doklad."
       },
       "DOCUMENT_DUE_DATE_REQUIRED": {
         "title": "Datum splatnosti",
@@ -376,6 +378,10 @@
       }
     },
     "otherTitle": "Další údaje",
-    "ask": "Požádejte o doplnění někoho, kdo to může upravit."
+    "otherHint": "Faktura obsahuje údaje, které tento formát nepřijímá. Zkontrolujte fakturu a údaje odběratele.",
+    "ask": "Požádejte o doplnění někoho, kdo to může upravit.",
+    "locked": "Faktura je zamčená. Pro úpravy ji odemkněte.",
+    "settled": "Doklad je vyúčtovaný pozdější fakturou a už ho nejde změnit.",
+    "settledCorrect": "Fakturu už nejde změnit. Místo toho vystavte opravný doklad."
   }
 }

@@ -1,7 +1,7 @@
 package models
 
 import (
-	"regexp"
+	"strings"
 	"time"
 
 	"go.laravel.com/model"
@@ -42,37 +42,36 @@ type FileRef struct {
 }
 
 type InboxFile struct {
-	ID        int64           `json:"id"`
-	Name      string          `json:"name"`
-	MimeType  string          `json:"mime_type"`
-	Size      int64           `json:"size"`
-	Status    InboxFileStatus `json:"status"`
-	Isdoc     bool            `json:"isdoc"`
-	Note      *string         `json:"note"`
-	CreatedAt time.Time       `json:"created_at"`
+	ID         int64           `json:"id"`
+	Name       string          `json:"name"`
+	MimeType   string          `json:"mime_type"`
+	Size       int64           `json:"size"`
+	Status     InboxFileStatus `json:"status"`
+	Structured bool            `json:"structured"`
+	Note       *string         `json:"note"`
+	CreatedAt  time.Time       `json:"created_at"`
 }
 
-var structuredName = regexp.MustCompile(`(?i)\.(isdoc|xml)$`)
-
-func (f File) MayBeStructured() bool {
-	return structuredName.MatchString(f.Name)
+func (f File) MayBeStructured(suffix string) bool {
+	name := strings.ToLower(f.Name)
+	return suffix != "" && (strings.HasSuffix(name, strings.ToLower(suffix)) || strings.HasSuffix(name, ".xml"))
 }
 
-func (f File) Inbox() InboxFile {
+func (f File) Inbox(structuredSuffix string) InboxFile {
 	status := InboxFileNew
 	if f.InboxStatus != nil {
 		status = *f.InboxStatus
 	}
-	return InboxFile{ID: f.ID, Name: f.Name, MimeType: f.MimeType, Size: f.Size, Status: status, Isdoc: f.MayBeStructured(), Note: f.InboxNote, CreatedAt: f.CreatedAt}
+	return InboxFile{ID: f.ID, Name: f.Name, MimeType: f.MimeType, Size: f.Size, Status: status, Structured: f.MayBeStructured(structuredSuffix), Note: f.InboxNote, CreatedAt: f.CreatedAt}
 }
 
 type UploadedFile struct {
 	FileRef
-	Isdoc bool `json:"isdoc"`
+	Structured bool `json:"structured"`
 }
 
-func (f File) Uploaded() UploadedFile {
-	return UploadedFile{FileRef: f.Ref(), Isdoc: f.MayBeStructured()}
+func (f File) Uploaded(structuredSuffix string) UploadedFile {
+	return UploadedFile{FileRef: f.Ref(), Structured: f.MayBeStructured(structuredSuffix)}
 }
 
 func (f File) Ref() FileRef {

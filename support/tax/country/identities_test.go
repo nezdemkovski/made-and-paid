@@ -35,7 +35,7 @@ func TestACountryWithoutDeclaredIdentitiesGetsARegistrationNumber(t *testing.T) 
 	if kind, ok := RegistrationType("PT"); !ok || kind.Key != "registration" {
 		t.Fatalf("PT registration = %+v, %v", kind, ok)
 	}
-	if kind, _ := RegistrationType("cz"); kind.Key != "cz-ico" || kind.Gobl.Type != "ICO" {
+	if kind, _ := RegistrationType("cz"); kind.Key != "cz-ico" || kind.Gobl != "ICO" {
 		t.Fatalf("CZ registration = %+v", kind)
 	}
 }

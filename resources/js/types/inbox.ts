@@ -10,7 +10,7 @@ export interface InboxFile {
   mime_type: string;
   size: number;
   status: InboxFileStatus;
-  isdoc: boolean;
+  structured: boolean;
   note: string | null;
   created_at: string;
 }

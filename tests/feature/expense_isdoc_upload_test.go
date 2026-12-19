@@ -14,10 +14,10 @@ func TestAnIsdocAttachedOnTheExpenseFormPrefillsIt(t *testing.T) {
 	client.TravelTo(day(t, "2026-12-03"))
 
 	res := client.From("/expenses/create").Upload("/files", nil, webtest.File{Field: "file", Name: "FV-301.isdoc", Content: isdocInvoice("FV-301", "27082440", "Konzultant s.r.o.", "false")}).
-		AssertRedirect("/expenses/create").AssertFlash("uploadedFile.isdoc", true).AssertFlash("uploadedFile.name", "FV-301.isdoc")
+		AssertRedirect("/expenses/create").AssertFlash("uploadedFile.structured", true).AssertFlash("uploadedFile.name", "FV-301.isdoc")
 	f := res.Flash[fileRef]("uploadedFile")
 	client.From("/expenses/create").Upload("/files", nil, webtest.File{Field: "file", Name: "smlouva.pdf", Content: pdf}).
-		AssertFlash("uploadedFile.isdoc", false)
+		AssertFlash("uploadedFile.structured", false)
 
 	client.Get("/expenses/create?file_id="+itoa(f.ID)).AssertOK().
 		AssertProp("values.isdoc.currency", "CZK").AssertProp("values.inbox_file", nil).AssertProp("values.original_number", "FV-301").
@@ -57,6 +57,9 @@ func TestLocalExpenseImportPreservesSupplierCountryAndRespectsCompanyCountry(t *
 
 	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"country": "US", "name": "Studio"}).AssertRedirect("/dashboard")
 	file := uploaded(t, client, "invoice.isdoc", doc)
+	if file.Structured {
+		t.Error("an .isdoc file is offered as structured to a company whose country reads no e-invoice format")
+	}
 	client.Get("/expenses/create?inbox_file_id="+itoa(file.ID)).AssertOK().
 		AssertProp("values.isdoc", nil).AssertProp("values.suggested_supplier", nil).AssertProp("values.currency", "USD")
 }

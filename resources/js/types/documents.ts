@@ -92,7 +92,7 @@ export interface NumberPreview {
 }
 
 export interface Attachment {
-  isdoc?: boolean;
+  structured?: boolean;
   id: number;
   name: string;
   mime_type: string;

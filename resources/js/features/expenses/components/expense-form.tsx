@@ -302,7 +302,7 @@ export function ExpenseForm({
                     }));
                   }}
                   fileAction={(file) =>
-                    file.isdoc &&
+                    file.structured &&
                     onIsdoc && (
                       <Button
                         type="button"

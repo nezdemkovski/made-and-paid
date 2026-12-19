@@ -668,6 +668,13 @@ func TestCzechExportsUseTheCounterpartiesIdentifiers(t *testing.T) {
 		assertContains(t, export("csv", ids...), "Registrační číslo;ID pro DPH;Další identifikátory", "Studio;12345678;;SK DIČ 001238;", ";VS;")
 	}
 	assertContains(t, export("xml", sk.ID), "<registration_no>12345678</registration_no>", `<identities>`, `<identity type="sk-dic">001238</identity>`)
+
+	cost := record(t, client, expenseForm(party.ID, nil))
+	expenses := func(format string) string {
+		return downloaded(client, exported(t, client, map[string]any{"kind": "expenses", "format": format, "ids": []int64{cost.ID}}))
+	}
+	assertContains(t, expenses("csv"), "Registrační číslo;Popis;", ";Celkem;Další identifikátory\r\n", ";1000,00;SK DIČ 001238\r\n")
+	assertContains(t, expenses("xml"), "<registration_no>12345678</registration_no>", `<identity type="sk-dic">001238</identity>`)
 }
 
 func TestSingleInvoiceExportKeepsTheRenderedPDFWithoutMerging(t *testing.T) {

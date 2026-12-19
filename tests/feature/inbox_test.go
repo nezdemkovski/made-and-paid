@@ -24,10 +24,10 @@ import (
 )
 
 type inboxFileView struct {
-	ID     int64  `json:"id"`
-	Name   string `json:"name"`
-	Status string `json:"status"`
-	Isdoc  bool   `json:"isdoc"`
+	ID         int64  `json:"id"`
+	Name       string `json:"name"`
+	Status     string `json:"status"`
+	Structured bool   `json:"structured"`
 }
 
 func inboxOwner(t *testing.T) (*laraveltest.Client, models.Account) {
@@ -107,7 +107,7 @@ func TestAnUploadedFileBecomesAnExpenseAndLeavesTheInbox(t *testing.T) {
 	supplier := asseco(t, client)
 
 	f := upload(client, "faktura.pdf", pdf).AssertRedirect("/inbox").
-		AssertProp("files.0.name", "faktura.pdf").AssertProp("files.0.status", "new").AssertProp("files.0.isdoc", false).
+		AssertProp("files.0.name", "faktura.pdf").AssertProp("files.0.status", "new").AssertProp("files.0.structured", false).
 		AssertProp("files.0.mime_type", "application/pdf").AssertProp("files.0.note", nil).Prop[inboxFileView]("files.0")
 	client.Disk("local").AssertContents(storedFile(t, client, f.ID).Path, string(pdf))
 	inboxPage(client).AssertProp("files.0.id", f.ID).
@@ -132,8 +132,8 @@ func TestAnIsdocInvoiceSuggestsItsSupplierUntilExplicitCreation(t *testing.T) {
 	client, _ := inboxOwner(t)
 	client.TravelTo(day(t, "2026-12-03"))
 	f := uploaded(t, client, "FV-117.isdoc", isdocInvoice("FV-117", "27082440", "Konzultant s.r.o.", "false"))
-	if !f.Isdoc {
-		t.Error("an .isdoc file is not marked as ISDOC")
+	if !f.Structured {
+		t.Error("an .isdoc file is not marked as structured")
 	}
 
 	client.Get("/expenses/create?inbox_file_id="+itoa(f.ID)).AssertOK().

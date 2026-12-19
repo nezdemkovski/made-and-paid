@@ -93,8 +93,9 @@ func InboxOverviewOf(ctx context.Context, accountID int64) (InboxOverview, error
 		Files: make([]models.InboxFile, 0, len(files)), Drafts: make([]models.ExpenseView, 0, len(drafts)),
 		Limits: InboxLimits{MaxFiles: InboxMaxFiles, RemainingFiles: max(0, InboxMaxFiles-len(files)), MaxFileBytes: InboxMaxFileKilobytes << 10},
 	}
+	suffix := StructuredSuffix(ctx, accountID)
 	for _, f := range files {
-		o.Files = append(o.Files, f.Inbox())
+		o.Files = append(o.Files, f.Inbox(suffix))
 	}
 	for _, e := range drafts {
 		o.Drafts = append(o.Drafts, e.View(today))
@@ -212,8 +213,9 @@ func inboxWebhook(ctx context.Context, accountID int64, event models.WebhookEven
 		if err != nil {
 			return nil, err
 		}
+		suffix := StructuredSuffix(ctx, accountID)
 		if expenseID == nil {
-			return f.Inbox(), nil
+			return f.Inbox(suffix), nil
 		}
 		expense, err := webhookBody(ctx, accountID, EventRefs{ExpenseID: expenseID})
 		if err != nil {
@@ -222,7 +224,7 @@ func inboxWebhook(ctx context.Context, accountID int64, event models.WebhookEven
 		return struct {
 			models.InboxFile
 			Expense map[string]any `json:"expense"`
-		}{f.Inbox(), expense}, nil
+		}{f.Inbox(suffix), expense}, nil
 	})
 }
 
@@ -352,10 +354,26 @@ func PrefillFromUpload(ctx context.Context, accountID, fileID int64) (InboxPrefi
 	return readStructured(ctx, accountID, f)
 }
 
+func StructuredSuffix(ctx context.Context, accountID int64) string {
+	code := currentCountry(ctx)
+	if code == "" {
+		company, err := CompanyOf(ctx, accountID)
+		if err != nil {
+			return ""
+		}
+		code = company.Country
+	}
+	format, ok := documents.Registry().Format(CapabilitiesFor(code).ReadableFormat)
+	if !ok || format.Read == nil {
+		return ""
+	}
+	return format.Suffix
+}
+
 func readStructured(ctx context.Context, accountID int64, f models.File) (InboxPrefill, error) {
 	p := InboxPrefill{File: f}
 	format, ok := documents.Registry().Format(CurrentCapabilities(ctx).ReadableFormat)
-	if !ok || format.Read == nil || !f.MayBeStructured() || f.Size > structuredReadLimit {
+	if !ok || format.Read == nil || !f.MayBeStructured(format.Suffix) || f.Size > structuredReadLimit {
 		return p, nil
 	}
 	raw, err := storage.GetWithLimit(ctx, f.Path, structuredReadLimit)

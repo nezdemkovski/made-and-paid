@@ -104,7 +104,7 @@ func exportFormats(ctx context.Context, kind models.ExportKind) []models.ExportF
 	if kind == models.ExportInvoices {
 		formats = slices.Insert(formats, slices.Index(formats, models.ExportXml), invoiceArchives(ctx)...)
 	}
-	if CurrentCapabilities(ctx).SupportsFormat(expenseDocumentFormat) {
+	if _, ok := expenseDocumentFormat(currentCountry(ctx)); ok {
 		return formats
 	}
 	return slices.DeleteFunc(formats, func(f models.ExportFormat) bool { return kind == models.ExportExpenses && f == models.ExportIsdocZip })
@@ -764,18 +764,18 @@ func expenseTable(ctx context.Context, rows []models.Expense) [][]spreadsheet.Ce
 		return ValueOr(r.Supplier.V.Country, "")
 	})
 	out := [][]spreadsheet.Cell{columnHeader(noticeLanguage(ctx), country,
-		"number", "originalNumber", "supplier", "registrationNo", "otherIdentities", "description", "issuedOn", "taxDate", "dueOn", "paidOn",
-		paymentReferenceColumn(ctx), "currency", "subtotal", "tax", "total",
+		"number", "originalNumber", "supplier", "registrationNo", "description", "issuedOn", "taxDate", "dueOn", "paidOn",
+		paymentReferenceColumn(ctx), "currency", "subtotal", "tax", "total", "otherIdentities",
 	)}
 	language := noticeLanguage(ctx)
 	for _, r := range rows {
 		supplier := supplierOf(r)
 		registration, other := identityCells(language, supplier)
 		out = append(out, []spreadsheet.Cell{
-			spreadsheet.OptionalText(r.Number), spreadsheet.OptionalText(r.OriginalNumber), spreadsheet.Text(supplier.Name), registration, other, spreadsheet.OptionalText(r.Description),
+			spreadsheet.OptionalText(r.Number), spreadsheet.OptionalText(r.OriginalNumber), spreadsheet.Text(supplier.Name), registration, spreadsheet.OptionalText(r.Description),
 			dateCell(&r.IssuedOn), dateCell(r.TaxableFulfillmentDue), dateCell(r.DueOn), dateCell(r.PaidOn), spreadsheet.OptionalText(r.PaymentReference),
 			spreadsheet.Text(r.Currency), spreadsheet.Number(r.Subtotal.String()), spreadsheet.Number(r.VatTotal.String()),
-			spreadsheet.Number(r.Total.String()),
+			spreadsheet.Number(r.Total.String()), other,
 		})
 	}
 	return out
@@ -790,7 +790,7 @@ func expensesXML(rows []models.Expense) ([]byte, error) {
 		supplier := supplierOf(r)
 		doc.Expenses = append(doc.Expenses, xmlExpense{
 			Number: ValueOr(r.Number, ""), OriginalNumber: ValueOr(r.OriginalNumber, ""), IssuedOn: r.IssuedOn.String(), DueOn: dateText(r.DueOn),
-			PaidOn: dateText(r.PaidOn), Currency: r.Currency, Supplier: xmlParty{Name: supplier.Name, RegistrationNo: RegistrationCode(supplier.Identities)},
+			PaidOn: dateText(r.PaidOn), Currency: r.Currency, Supplier: xmlPartyOf(supplier),
 			Lines: xmlLines(r.Lines.V), Total: r.Total.String(),
 		})
 	}

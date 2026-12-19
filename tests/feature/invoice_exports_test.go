@@ -3,6 +3,7 @@ package feature_test
 import (
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -39,13 +40,38 @@ func TestAVatPayersInvoiceAsIsdocAndPeppol(t *testing.T) {
 
 	peppol := string(client.Get("/invoices/"+itoa(inv.ID)+"/exports/peppol-ubl").AssertOK().
 		AssertHeader("Content-Disposition", `attachment; filename="2026-0001-ubl.xml"`).Body)
-	for _, want := range []string{"<cbc:ID>2026-0001</cbc:ID>", "Asseco Central Europe, a.s.", "OBJ-42", `<cbc:PayableAmount currencyID="CZK">4191.24</cbc:PayableAmount>`} {
+	for _, want := range []string{
+		"<cbc:ID>2026-0001</cbc:ID>", "Asseco Central Europe, a.s.", "OBJ-42", `<cbc:PayableAmount currencyID="CZK">4191.24</cbc:PayableAmount>`,
+	} {
 		if !strings.Contains(peppol, want) {
 			t.Errorf("the Peppol UBL lacks %s", want)
 		}
 	}
+	legal := regexp.MustCompile(`<cac:AccountingCustomerParty>(?s:.*)<cac:PartyLegalEntity>\s*<cbc:RegistrationName>Asseco Central Europe, a.s.</cbc:RegistrationName>\s*<cbc:CompanyID>24680133</cbc:CompanyID>`)
+	if !legal.MatchString(peppol) {
+		t.Error("the Peppol UBL lacks the client's registration number as its legal entity ID")
+	}
 
 	client.GetJSON("/invoices/"+itoa(inv.ID)+"/exports/pdf").AssertNotFound().AssertJSONPath("code", "FORMAT_NOT_FOUND")
+}
+
+func TestAnEInvoiceTakesTheAddressAddedToTheContactAfterIssue(t *testing.T) {
+	client, _ := ownerClient(t)
+	saveCompany(t, client, map[string]any{"identities": ico("87654326"), "vat_no": "CZ87654326", "street": "Dlouhá 12", "city": "Praha", "zip": "110 00"})
+	buyer := addContact(t, client, map[string]any{"name": "Bez adresy"})
+	inv := issue(t, client, invoiceForm(buyer.ID, nil))
+	path := "/invoices/" + itoa(inv.ID) + "/exports/peppol-ubl"
+	client.GetJSON(path).AssertUnprocessable().AssertJSONPath("faults", []any{"CONTACT_ADDRESS_REQUIRED"})
+
+	submit(t, client, http.MethodPut, "/contacts/"+itoa(buyer.ID), map[string]any{"name": "Bez adresy", "street": "Nová 7", "city": "Brno", "zip": "602 00"}).
+		AssertRedirect("/contacts/" + itoa(buyer.ID))
+	peppol := string(client.Get(path).AssertOK().Body)
+	for _, want := range []string{"<cbc:StreetName>Nová 7</cbc:StreetName>", "<cbc:CityName>Brno</cbc:CityName>"} {
+		if !strings.Contains(peppol, want) {
+			t.Errorf("the Peppol UBL lacks %s", want)
+		}
+	}
+	client.Get("/invoices/" + itoa(inv.ID) + "/html").AssertOK().AssertDontSee("Nová 7")
 }
 
 func TestAZeroRatedExportIsClassifiedInPeppol(t *testing.T) {

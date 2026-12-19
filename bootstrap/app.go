@@ -31,6 +31,7 @@ import (
 	"app/services"
 	"app/support/apierr"
 	"app/support/smtp"
+	"app/support/tax/country"
 )
 
 func Options() laravel.Options {
@@ -124,7 +125,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		"inboxCount":           liveInAccount(r, inertia.Lazy(actions.CurrentInboxCount)),
 		"todos":                liveInAccount(r, inertia.Lazy(actions.CurrentTodoBadge)),
 		"accounts":             inertia.Lazy(actions.AccountChoices),
-		"identityTypes":        actions.IdentityTypesByCountry(),
+		"identityTypes":        country.IdentityTypesByCountry(),
 	}
 	if r.Is("settings", "settings/*", "todos", "events") && models.CurrentAccountID(r) != 0 {
 		if r.Header.Get("X-Inertia") == "" {

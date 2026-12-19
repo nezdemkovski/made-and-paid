@@ -797,7 +797,9 @@
       "formatLiteral": "The number format may contain only hyphens, digits and capital letters A–Z",
       "formatToken": "Unknown token #{{token}}# in the number format",
       "formatSequence": "The number format must contain exactly one sequence number #d…#",
-      "resetInvalid": "This link is invalid or expired. Check your email address or request a new link."
+      "resetInvalid": "This link is invalid or expired. Check your email address or request a new link.",
+      "identityType": "Choose an identifier used in this country.",
+      "identityOnce": "Enter each identifier only once."
     },
     "attributes": {
       "name": "name",

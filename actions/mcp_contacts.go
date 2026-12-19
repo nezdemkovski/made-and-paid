@@ -29,7 +29,7 @@ func MCPCompany(ctx context.Context, accountID int64) (MCPCompanyContext, error)
 	code := currentCountry(ctx)
 	return MCPCompanyContext{
 		Name: name, Country: code, Currency: CountryCurrency(code),
-		TimeZone: models.AccountLocation(ctx).String(), Today: models.Today(ctx).String(), IdentityTypes: IdentityTypesByCountry(),
+		TimeZone: models.AccountLocation(ctx).String(), Today: models.Today(ctx).String(), IdentityTypes: country.IdentityTypesByCountry(),
 	}, nil
 }
 

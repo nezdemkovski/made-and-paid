@@ -69,7 +69,11 @@ func (a *ClientAddress) apply(client *models.PartySnapshot) {
 	change(&client.Street, a.Street)
 	change(&client.City, a.City)
 	change(&client.Zip, a.Zip)
+	from := ValueOr(client.Country, "")
 	change(&client.Country, a.Country)
+	if to := ValueOr(client.Country, ""); a.Country.Present && to != from {
+		client.Identities = retypedIdentities(from, to, client.Identities)
+	}
 }
 
 func ClientOf(c models.Contact) models.PartySnapshot {

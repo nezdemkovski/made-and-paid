@@ -268,8 +268,8 @@ function InboxFileRow({ file: f, onAttach }: { file: InboxFile; onAttach: () => 
   const { dateTime } = useCompanyClock();
   const at = dateTime(f.created_at);
   const format = useAccess().structuredFormat;
-  const isdoc = !!format && f.isdoc;
-  const Icon = isdoc ? FileCodeIcon : FileIcon;
+  const structured = !!format && f.structured;
+  const Icon = structured ? FileCodeIcon : FileIcon;
   const saveNote = () => {
     form.transform((data) => ({ note: data.note || null }));
     form.put(inboxFileUrl(f.id), {
@@ -291,7 +291,7 @@ function InboxFileRow({ file: f, onAttach }: { file: InboxFile; onAttach: () => 
             {t("inbox.size", { size: fileSize(f.size) })}
           </div>
         </div>
-        {isdoc && <Badge variant="outline">{format}</Badge>}
+        {structured && <Badge variant="outline">{format}</Badge>}
         <Badge variant={f.status === InboxFileStatus.New ? "secondary" : "muted"}>
           {t(`inbox.status.${f.status}`)}
         </Badge>

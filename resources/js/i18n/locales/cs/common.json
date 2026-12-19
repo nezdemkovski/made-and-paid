@@ -808,7 +808,9 @@
       "formatLiteral": "Formát čísla smí obsahovat jen pomlčky, číslice a velká písmena A–Z",
       "formatToken": "Formát čísla obsahuje neznámou značku #{{token}}#",
       "formatSequence": "Formát čísla musí obsahovat právě jedno pořadové číslo #d…#",
-      "resetInvalid": "Odkaz neplatí nebo vypršel. Zkontrolujte email nebo si vyžádejte nový odkaz."
+      "resetInvalid": "Odkaz neplatí nebo vypršel. Zkontrolujte email nebo si vyžádejte nový odkaz.",
+      "identityType": "Vyberte identifikátor, který se v této zemi používá.",
+      "identityOnce": "Každý identifikátor zadejte jen jednou."
     },
     "attributes": {
       "name": "název",
