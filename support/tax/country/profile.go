@@ -1,6 +1,10 @@
 package country
 
-import "cmp"
+import (
+	"cmp"
+	"regexp"
+	"unicode/utf8"
+)
 
 type FiscalizationProvider string
 
@@ -31,7 +35,13 @@ type Defaults struct {
 type PaymentReference struct {
 	MaxLength int
 	Pattern   string
-	Digits    bool
+}
+
+func (p PaymentReference) Accepts(reference string) bool {
+	if utf8.RuneCountInString(reference) > p.MaxLength {
+		return false
+	}
+	return p.Pattern == "" || regexp.MustCompile(p.Pattern).MatchString(reference)
 }
 
 const PaymentReferenceMaxLength = 35

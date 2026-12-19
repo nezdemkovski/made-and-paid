@@ -67,6 +67,7 @@ func (f *ContactChanges) Rules() validation.Rules {
 		rule.Field(&f.VatNo, rule.When(f.Country.Present, ValidVatNo(f.Country.Value))),
 		rule.Field(&f.IBAN, rule.Func(ValidIBAN)),
 		rule.Field(&f.SwiftBIC, rule.Func(ValidBIC)),
+		rule.Field(&f.PaymentReference, paymentReferenceLength, paymentReferencePattern),
 		rule.Field(&f.Email, rule.Email),
 		rule.Field(&f.EmailCopy, rule.Func(emailCopies)),
 		rule.Field(&f.Due, rule.Min(0), rule.Max(365)),

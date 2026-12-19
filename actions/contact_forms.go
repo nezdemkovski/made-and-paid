@@ -84,6 +84,7 @@ func (f *ContactForm) Rules(r *web.Request) (validation.Rules, error) {
 		rule.Field(&f.VatNo, ValidVatNo(f.Country)),
 		rule.Field(&f.IBAN, rule.Func(ValidIBAN)),
 		rule.Field(&f.SwiftBIC, rule.Func(ValidBIC)),
+		rule.Field(&f.PaymentReference, paymentReferenceLength, paymentReferencePattern),
 		rule.Field(&f.Email, rule.Email),
 		rule.Field(&f.EmailCopy, rule.Func(emailCopies)),
 		rule.Field(&f.Due, rule.Min(0), rule.Max(365)),

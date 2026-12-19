@@ -96,6 +96,8 @@ func TestPaymentReferencesFollowTheIssuersCountry(t *testing.T) {
 			s.guest.AssertDatabaseHas("invoices", db.Values{"id": invoice.ID, "payment_reference": creditorReference})
 			expense := apiRecord(t, s.api, s.account, expenseForm(s.buyer.ID, map[string]any{"currency": currency, "payment_reference": creditorReference}))
 			s.guest.AssertDatabaseHas("expenses", db.Values{"id": expense.ID, "payment_reference": creditorReference})
+			s.api.PostJSON(s.path("/contacts"), map[string]any{"name": "Payer", "country": country, "payment_reference": "INV-2024-07"}).AssertCreated()
+			s.guest.AssertDatabaseHas("contacts", db.Values{"account_id": s.account.ID, "name": "Payer", "payment_reference": "INV-2024-07"})
 		})
 	}
 	t.Run("CZ", func(t *testing.T) {
@@ -107,8 +109,13 @@ func TestPaymentReferencesFollowTheIssuersCountry(t *testing.T) {
 			AssertJSONPath("errors.payment_reference", []any{"The payment reference field format is invalid."})
 		s.api.PostJSON(s.path("/expenses"), expenseForm(s.buyer.ID, map[string]any{"payment_reference": "12345678901"})).AssertUnprocessable().
 			AssertJSONPath("errors.payment_reference", []any{"The payment reference field must not be greater than 10 characters."})
+		s.api.PostJSON(s.path("/contacts"), map[string]any{"name": "Payer", "country": "CZ", "payment_reference": "2024/07"}).AssertUnprocessable().
+			AssertJSONPath("errors.payment_reference", []any{"The payment reference field format is invalid."})
+		s.api.PatchJSON(s.path("/contacts/"+itoa(s.buyer.ID)), map[string]any{"payment_reference": "2024/07"}).AssertUnprocessable().
+			AssertJSONPath("errors.payment_reference", []any{"The payment reference field format is invalid."})
 		s.guest.AssertDatabaseMissing("invoices", db.Values{"account_id": s.account.ID})
 		s.guest.AssertDatabaseMissing("expenses", db.Values{"account_id": s.account.ID})
+		s.guest.AssertDatabaseMissing("contacts", db.Values{"account_id": s.account.ID, "payment_reference": "2024/07"})
 		invoice := s.create(t, map[string]any{"payment_reference": "1234567890"})
 		s.guest.AssertDatabaseHas("invoices", db.Values{"id": invoice.ID, "payment_reference": "1234567890"})
 	})

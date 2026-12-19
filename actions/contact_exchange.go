@@ -20,6 +20,7 @@ import (
 
 	"app/models"
 	"app/support/apierr"
+	"app/support/documents"
 	"app/support/emails"
 	"app/support/registries"
 	"app/support/spreadsheet"
@@ -161,6 +162,9 @@ func contactValues(defaultCountry string, rec spreadsheet.Record, r importRow) d
 	name := rec["name"]
 	if name == "" {
 		r.fail("name", "required")
+	}
+	if reference := rec["payment_reference"]; reference != "" && !documents.Registry().Profile(defaultCountry).PaymentReference.Accepts(reference) {
+		r.fail("payment_reference", "invalid")
 	}
 	values["name"] = name
 
