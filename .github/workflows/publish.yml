@@ -161,5 +161,6 @@ jobs:
     needs: [publish, release]
     if: vars.RAILWAY_DEPLOY_ENABLED == 'true'
     uses: ./.github/workflows/railway-config.yml
+    secrets: inherit
     with:
       digest: ${{ needs.publish.outputs.digest }}
