@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       apply_config:
-        description: Apply .railway configuration before deploying
+        description: Apply .railway configuration before deploying (releases always apply it)
         type: boolean
         default: false
 
@@ -35,7 +35,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        if: inputs.apply_config
+        if: github.event_name == 'push' || inputs.apply_config
         with:
           go-version-file: .railway/go.mod
           cache: false
@@ -55,7 +55,7 @@ jobs:
           fi
           echo "IMAGE_DIGEST=$digest" >> "$GITHUB_ENV"
       - name: Apply Railway configuration
-        if: inputs.apply_config
+        if: github.event_name == 'push' || inputs.apply_config
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
         run: |
