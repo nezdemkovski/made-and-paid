@@ -548,7 +548,7 @@ export function InvoiceForm<T extends InvoiceValues>({
                 {editVs || !reference.automatic ? (
                   <Input
                     id="payment_reference"
-                    className="w-44"
+                    className="w-72 max-w-full"
                     aria-invalid={!!errors.payment_reference}
                     value={
                       v.payment_reference ??

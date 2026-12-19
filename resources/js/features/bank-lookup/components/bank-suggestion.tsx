@@ -1,9 +1,10 @@
 import { CountryFeature } from "@/types/shared";
 import { useAccess } from "@/features/navigation/lib/shell-props";
-import { usePage } from "@inertiajs/react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { useLookup } from "@/lib/lookups";
+import { reloadLookup } from "@/lib/lookups";
+import { useDebounced } from "@/lib/use-debounced";
 
 interface Details {
   number: string;
@@ -23,8 +24,20 @@ export function BankSuggestion({
   const account = useAccess().supports(CountryFeature.DomesticBankLookup)
     ? (number?.trim() ?? "")
     : "";
-  useLookup("bankDetails", account ? { domestic_account: account } : null);
-  const details = usePage().props.bankDetails as Details | null | undefined;
+  const query = useDebounced(account, 300);
+  const [result, setResult] = useState<{ account: string; details: Details | null }>();
+  useEffect(() => {
+    if (!query) return;
+    let active = true;
+    reloadLookup("bankDetails", { domestic_account: query }, (props) => {
+      if (active)
+        setResult({ account: query, details: (props.bankDetails as Details | null) ?? null });
+    });
+    return () => {
+      active = false;
+    };
+  }, [query]);
+  const details = result?.account === account ? result.details : null;
   if (!account || !details || details.number !== account) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
