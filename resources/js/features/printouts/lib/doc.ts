@@ -1,6 +1,6 @@
 import { chainOf, languages } from "@/i18n";
 import type english from "@/i18n/locales/en/printouts.json";
-import { DocumentLanguage } from "@/types/documents";
+import type { DocumentLanguage } from "@/types/documents";
 
 type Key = keyof typeof english.document;
 type Messages = Partial<Record<string, string>>;
@@ -12,15 +12,18 @@ const catalogs = import.meta.glob<Messages>("../../../i18n/locales/*/printouts.j
 
 const catalogOf = (tag: string) => catalogs[`../../../i18n/locales/${tag}/printouts.json`] ?? {};
 
+const fill = (message: string, values: Record<string, string> = {}) =>
+  message.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, name: string) => values[name] ?? match);
+
 const labels = (language: DocumentLanguage) => {
-  const messages: Messages = Object.assign({}, ...chainOf(language).toReversed().map(catalogOf));
-  const text = (key: Key, values: Record<string, string> = {}) =>
-    (messages[key] ?? key).replace(
-      /\{\{\s*(\w+)\s*\}\}/g,
-      (match, name: string) => values[name] ?? match,
-    );
+  const layers = chainOf(language).map(catalogOf);
+  const find = (...keys: string[]) =>
+    layers
+      .flatMap((layer) => keys.map((key) => layer[key]))
+      .find((message) => message !== undefined);
+  const text = (key: Key, values?: Record<string, string>) => fill(find(key) ?? key, values);
   const forCountry = (key: Key) => (country: string | null) =>
-    messages[`${key}_${country}`] ?? text(key);
+    fill((country ? find(`${key}_${country}`, key) : find(key)) ?? key);
   return {
     locale: languages[language].intl,
     deliveryNote: text("deliveryNote"),
@@ -58,10 +61,13 @@ const labels = (language: DocumentLanguage) => {
   };
 };
 
-export type DocLanguage = DocumentLanguage;
+const cache = new Map<DocumentLanguage, ReturnType<typeof labels>>();
 
-export const docLanguage = (language: DocumentLanguage): DocLanguage => language;
-
-export const DOC = Object.fromEntries(
-  Object.values(DocumentLanguage).map((language) => [language, labels(language)]),
-) as Record<DocLanguage, ReturnType<typeof labels>>;
+export const docFor = (language: DocumentLanguage) => {
+  let found = cache.get(language);
+  if (!found) {
+    found = labels(language);
+    cache.set(language, found);
+  }
+  return found;
+};

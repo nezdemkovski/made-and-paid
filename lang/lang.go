@@ -99,8 +99,6 @@ func flatten(into map[string]string, prefix string, messages map[string]any) {
 	}
 }
 
-func All() []Language { return slices.Clone(languages) }
-
 func Lookup(tag Tag) (Language, bool) {
 	for _, l := range languages {
 		if l.Tag == tag {
@@ -126,16 +124,6 @@ func Documents() []Tag { return tags(func(l Language) bool { return l.Documents 
 
 func Communication() []Tag { return tags(func(l Language) bool { return l.Communication }) }
 
-var namespaces = map[string]func(Language) bool{
-	"calendar":      func(l Language) bool { return l.Communication },
-	"documents":     func(l Language) bool { return l.Documents },
-	"emails":        func(l Language) bool { return l.Documents },
-	"exports":       func(l Language) bool { return l.Communication },
-	"feeds":         func(l Language) bool { return l.Communication },
-	"mails":         func(l Language) bool { return l.Communication },
-	"notifications": func(l Language) bool { return l.Communication },
-}
-
 func Landing() []Language {
 	var out []Language
 	for _, l := range languages {
@@ -146,20 +134,33 @@ func Landing() []Language {
 	return out
 }
 
-func (t Tag) Chain() []Tag {
-	chain := []Tag{}
+func (t Tag) Lineage() []Tag {
+	lineage := []Tag{}
 	for current := t; current != ""; {
 		l, ok := Lookup(current)
 		if !ok {
 			break
 		}
-		chain = append(chain, current)
+		lineage = append(lineage, current)
 		current = l.Parent
 	}
+	return lineage
+}
+
+func (t Tag) Chain() []Tag {
+	chain := t.Lineage()
 	if !slices.Contains(chain, English) {
 		chain = append(chain, English)
 	}
 	return chain
+}
+
+func As[T ~string](tags []Tag) []T {
+	out := make([]T, len(tags))
+	for i, tag := range tags {
+		out[i] = T(tag)
+	}
+	return out
 }
 
 func (t Tag) Base() Tag {
@@ -168,10 +169,8 @@ func (t Tag) Base() Tag {
 }
 
 func (t Tag) Language() Language {
-	for _, tag := range t.Chain() {
-		if l, ok := Lookup(tag); ok {
-			return l
-		}
+	if l, ok := Lookup(t); ok {
+		return l
 	}
 	l, _ := Lookup(English)
 	return l

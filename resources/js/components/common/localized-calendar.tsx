@@ -18,7 +18,15 @@ const calendarLocale = (language: Language) => {
     const load = chainOf(language)
       .map((tag) => localeFiles.get(tag))
       .find(Boolean);
-    locale = load ? load().then((module) => Object.values(module)[0]) : Promise.resolve(undefined);
+    locale = load
+      ? load().then(
+          (module) => Object.values(module)[0],
+          () => {
+            loaded.delete(language);
+            return undefined;
+          },
+        )
+      : Promise.resolve(undefined);
     loaded.set(language, locale);
   }
   return locale;

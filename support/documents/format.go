@@ -5,22 +5,16 @@ import (
 
 	"go.laravel.com/numeric"
 
+	"app/lang"
 	"app/models"
 	"app/support/money"
 )
 
 const nbsp = " "
 
-type numberStyle struct {
-	group, decimal string
-	symbols        map[string]string
-	symbolFirst    bool
-}
+type numberStyle lang.Format
 
-func styleOf(l models.Language) numberStyle {
-	f := l.Tag().Format()
-	return numberStyle{group: f.Group, decimal: f.Decimal, symbols: f.Symbols, symbolFirst: f.SymbolFirst}
-}
+func styleOf(l models.Language) numberStyle { return numberStyle(l.Tag().Format()) }
 
 func FormatMoney(amount numeric.Decimal, currency string, l models.Language) string {
 	places := int(money.Precision(currency))
@@ -33,11 +27,11 @@ func formatUnitPrice(amount numeric.Decimal, currency string, l models.Language)
 
 func (s numberStyle) currency(amount numeric.Decimal, currency string, minFraction, maxFraction int) string {
 	sign, digits := split(s.number(amount, minFraction, maxFraction))
-	symbol, known := s.symbols[currency]
+	symbol, known := s.Symbols[currency]
 	if !known {
 		symbol = currency
 	}
-	if !s.symbolFirst {
+	if !s.SymbolFirst {
 		return sign + digits + nbsp + symbol
 	}
 	if !known {
@@ -65,9 +59,9 @@ func (s numberStyle) number(d numeric.Decimal, minFraction, maxFraction int) str
 	for len(fraction) < minFraction {
 		fraction += "0"
 	}
-	out := sign + grouped(whole, s.group)
+	out := sign + grouped(whole, s.Group)
 	if fraction != "" {
-		out += s.decimal + fraction
+		out += s.Decimal + fraction
 	}
 	return out
 }

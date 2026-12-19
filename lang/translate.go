@@ -3,7 +3,7 @@ package lang
 import (
 	"fmt"
 	"regexp"
-	"strings"
+	"testing"
 
 	"golang.org/x/text/feature/plural"
 	"golang.org/x/text/language"
@@ -17,15 +17,21 @@ func (t Tag) Has(key string) bool {
 }
 
 func (t Tag) lookup(key string) (string, bool) {
-	for _, tag := range t.Chain() {
-		if message, ok := catalogs[tag][key]; ok {
-			return message, true
-		}
-	}
-	return "", false
+	return t.find([]string{key}, 0, false)
 }
 
 func (t Tag) T(key string, args ...any) string {
+	return t.translate([]string{key}, args)
+}
+
+func (t Tag) ForCountry(key, country string, args ...any) string {
+	if country == "" {
+		return t.translate([]string{key}, args)
+	}
+	return t.translate([]string{key + "_" + country, key}, args)
+}
+
+func (t Tag) translate(keys []string, args []any) string {
 	values := map[string]string{}
 	count, counted := 0, false
 	for i := 0; i+1 < len(args); i += 2 {
@@ -37,18 +43,12 @@ func (t Tag) T(key string, args ...any) string {
 			}
 		}
 	}
-	message, ok := "", false
-	if counted {
-		message, ok = t.lookup(key + "_" + t.pluralForm(count))
-		if !ok {
-			message, ok = t.lookup(key + "_other")
+	message, ok := t.find(keys, count, counted)
+	if !ok {
+		if testing.Testing() {
+			panic("lang: no " + string(t) + " text for " + keys[len(keys)-1])
 		}
-	}
-	if !ok {
-		message, ok = t.lookup(key)
-	}
-	if !ok {
-		return key
+		return keys[len(keys)-1]
 	}
 	return placeholder.ReplaceAllStringFunc(message, func(match string) string {
 		name := placeholder.FindStringSubmatch(match)[1]
@@ -57,6 +57,23 @@ func (t Tag) T(key string, args ...any) string {
 		}
 		return match
 	})
+}
+
+func (t Tag) find(keys []string, count int, counted bool) (string, bool) {
+	for _, layer := range t.Chain() {
+		for _, key := range keys {
+			candidates := []string{key}
+			if counted {
+				candidates = []string{key + "_" + t.pluralForm(count), key + "_other", key}
+			}
+			for _, candidate := range candidates {
+				if message, ok := catalogs[layer][candidate]; ok {
+					return message, true
+				}
+			}
+		}
+	}
+	return "", false
 }
 
 var forms = map[plural.Form]string{
@@ -70,17 +87,4 @@ func (t Tag) pluralForm(n int) string {
 	}
 	form := plural.Cardinal.MatchPlural(language.Make(string(t)), n, 0, 0, 0, 0)
 	return forms[form]
-}
-
-func (t Tag) Messages(prefix string) map[string]string {
-	out := map[string]string{}
-	chain := t.Chain()
-	for i := len(chain) - 1; i >= 0; i-- {
-		for key, message := range catalogs[chain[i]] {
-			if strings.HasPrefix(key, prefix+".") {
-				out[strings.TrimPrefix(key, prefix+".")] = message
-			}
-		}
-	}
-	return out
 }

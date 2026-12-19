@@ -1,5 +1,6 @@
 import { countryName } from "@/lib/format";
-import { DOC, type DocLanguage } from "@/features/printouts/lib/doc";
+import { docFor } from "@/features/printouts/lib/doc";
+import type { DocumentLanguage } from "@/types/documents";
 import type { PartySnapshot } from "@/types/documents";
 
 export type Party = Pick<
@@ -14,7 +15,7 @@ export const PrintAddress = ({
   otherCountry,
 }: {
   p: Party;
-  lang: DocLanguage;
+  lang: DocumentLanguage;
   title?: string;
   otherCountry?: string | null;
 }) => (
@@ -24,21 +25,21 @@ export const PrintAddress = ({
     <div>{p.street}</div>
     <div>{[p.zip, p.city].filter(Boolean).join(" ")}</div>
     {p.country && otherCountry && p.country !== otherCountry && (
-      <div>{countryName(p.country, DOC[lang].locale)}</div>
+      <div>{countryName(p.country, docFor(lang).locale)}</div>
     )}
     {p.registration_no && (
       <div>
-        {DOC[lang].regNo(p.country)}: {p.registration_no}
+        {docFor(lang).regNo(p.country)}: {p.registration_no}
       </div>
     )}
     {p.vat_no && (
       <div>
-        {DOC[lang].vatNo(p.country)}: {p.vat_no}
+        {docFor(lang).vatNo(p.country)}: {p.vat_no}
       </div>
     )}
     {p.local_tax_id && (
       <div>
-        {DOC[lang].localTaxId(p.country)}: {p.local_tax_id}
+        {docFor(lang).localTaxId(p.country)}: {p.local_tax_id}
       </div>
     )}
   </div>

@@ -12,9 +12,9 @@ import (
 	"app/models"
 )
 
-const (
-	czech  lang.Tag = "cs"
-	german lang.Tag = "de"
+var (
+	czech  = models.LanguageCzech.Tag()
+	german = models.LanguageGerman.Tag()
 )
 
 func plain(s string) string { return strings.ReplaceAll(s, " ", " ") }

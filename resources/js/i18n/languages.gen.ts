@@ -1,5 +1,5 @@
-export type Tag = "en" | "cs" | "sk" | "de" | "de-DE" | "de-AT";
-export type InterfaceTag = "en" | "cs" | "de-DE" | "de-AT";
-export type DocumentTag = "en" | "cs" | "sk" | "de";
-export type CommunicationTag = "en" | "cs" | "de";
-export type LandingTag = "en" | "cs" | "de";
+export type Tag = "cs" | "sk" | "en" | "de" | "de-DE" | "de-AT";
+export type InterfaceTag = "cs" | "en" | "de-DE" | "de-AT";
+export type DocumentTag = "cs" | "sk" | "en" | "de";
+export type CommunicationTag = "cs" | "en" | "de";
+export type LandingTag = "cs" | "en" | "de";

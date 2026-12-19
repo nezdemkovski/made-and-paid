@@ -10,6 +10,16 @@ import (
 	"testing"
 )
 
+var namespaces = map[string]func(Language) bool{
+	"calendar":      func(l Language) bool { return l.Communication },
+	"documents":     func(l Language) bool { return l.Documents },
+	"emails":        func(l Language) bool { return l.Documents },
+	"exports":       func(l Language) bool { return l.Communication },
+	"feeds":         func(l Language) bool { return l.Communication },
+	"mails":         func(l Language) bool { return l.Communication },
+	"notifications": func(l Language) bool { return l.Communication },
+}
+
 var plurals = regexp.MustCompile(`_(zero|one|two|few|many|other)$`)
 
 var contexts = regexp.MustCompile(`_[A-Z]{2}$`)
@@ -61,7 +71,7 @@ func placeholders(message string) []string {
 	return slices.Compact(names)
 }
 
-func checkTree(t *testing.T, dir string, layered func(Tag) bool, required func(Language, string) bool) {
+func checkTree(t *testing.T, dir string, required func(l Language, ns, key string) bool) {
 	tree := readTree(t, dir)
 	english := tree[English]
 	if len(english) == 0 {
@@ -81,7 +91,7 @@ func checkTree(t *testing.T, dir string, layered func(Tag) bool, required func(L
 		return "", false
 	}
 	for tag, namespaces := range tree {
-		if _, ok := Lookup(tag); !ok && !layered(tag) {
+		if _, ok := Lookup(tag); !ok {
 			t.Errorf("%s/%s belongs to no language in languages.json", dir, tag)
 		}
 		if tag == English {
@@ -109,7 +119,7 @@ func checkTree(t *testing.T, dir string, layered func(Tag) bool, required func(L
 		}
 		own := tree[l.Tag]
 		for ns, messages := range english {
-			if !required(l, ns) {
+			if !required(l, ns, "") {
 				continue
 			}
 			translated, ok := own[ns]
@@ -118,7 +128,7 @@ func checkTree(t *testing.T, dir string, layered func(Tag) bool, required func(L
 				continue
 			}
 			for key := range messages {
-				if contexts.MatchString(key) {
+				if contexts.MatchString(key) || !required(l, ns, key) {
 					continue
 				}
 				base := plurals.ReplaceAllString(key, "")
@@ -137,7 +147,7 @@ func checkTree(t *testing.T, dir string, layered func(Tag) bool, required func(L
 }
 
 func TestServerCatalogsMatchEnglish(t *testing.T) {
-	checkTree(t, ".", func(Tag) bool { return false }, func(l Language, ns string) bool {
+	checkTree(t, ".", func(l Language, ns, _ string) bool {
 		needs, ok := namespaces[ns]
 		if !ok {
 			t.Errorf("lang/%s.json is not assigned a purpose in namespaces", ns)
@@ -148,14 +158,12 @@ func TestServerCatalogsMatchEnglish(t *testing.T) {
 }
 
 func TestInterfaceCatalogsMatchEnglish(t *testing.T) {
-	checkTree(t, "../resources/js/i18n/locales", func(tag Tag) bool {
-		for _, l := range languages {
-			if l.Parent == tag {
-				return true
-			}
+	checkTree(t, "../resources/js/i18n/locales", func(l Language, ns, key string) bool {
+		if l.Interface || hasChild(l.Tag) {
+			return true
 		}
-		return false
-	}, func(l Language, _ string) bool { return l.Interface || hasChild(l.Tag) })
+		return l.Documents && ns == "printouts" && (key == "" || strings.HasPrefix(key, "printouts.document."))
+	})
 }
 
 func hasChild(tag Tag) bool {

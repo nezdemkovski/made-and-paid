@@ -95,10 +95,11 @@ export const date = (d: string | null | undefined, locale = intlLocale()) => {
 
 export const shortDate = (d: string | null | undefined) => {
   if (!d) return "";
+  const locale = intlLocale();
   return cached(
-    "shortDate",
+    `shortDate:${locale}`,
     () =>
-      new Intl.DateTimeFormat(intlLocale(), {
+      new Intl.DateTimeFormat(locale, {
         day: "2-digit",
         month: "2-digit",
         year: "2-digit",

@@ -29,21 +29,20 @@ var (
 type spelling func(whole, minor int64, code, fraction string) string
 
 var spellings = map[lang.Tag]spelling{
-	lang.Tag("cs"): czechAmount,
-	lang.Tag("sk"): czechAmount,
-	lang.English:   englishAmount,
+	models.LanguageCzech.Tag(): czechAmount,
+	lang.English:               englishAmount,
 }
 
 func AmountInWords(amount numeric.Decimal, code string, language models.Language) string {
 	amount = money.WithPrecision(amount, code)
 	whole, minor := wholeAndMinor(amount)
 	fraction := strconv.FormatInt(minor, 10) + "/1" + strings.Repeat("0", amount.Scale())
-	for _, tag := range language.Tag().Chain() {
+	for _, tag := range language.Tag().Lineage() {
 		if spell, ok := spellings[tag]; ok {
 			return capitalize(spell(whole, minor, code, fraction))
 		}
 	}
-	return capitalize(englishAmount(whole, minor, code, fraction))
+	return ""
 }
 
 func czechAmount(whole, minor int64, code, fraction string) string {

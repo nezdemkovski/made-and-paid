@@ -515,18 +515,14 @@ func paymentReferenceColumn(ctx context.Context) string {
 func columnHeader(language lang.Tag, country string, keys ...string) []spreadsheet.Cell {
 	cells := make([]spreadsheet.Cell, len(keys))
 	for i, key := range keys {
-		key = "exports.columns." + key
-		if variant := key + "_" + country; country != "" && language.Has(variant) {
-			key = variant
-		}
-		cells[i] = spreadsheet.Text(language.T(key))
+		cells[i] = spreadsheet.Text(language.ForCountry("exports.columns."+key, country))
 	}
 	return cells
 }
 
-func sharedCountry[T any](rows []T, country func(T) string) string {
+func sharedCountry[T any](ctx context.Context, rows []T, country func(T) string) string {
 	if len(rows) == 0 {
-		return ""
+		return currentCountry(ctx)
 	}
 	shared := country(rows[0])
 	for _, r := range rows[1:] {
@@ -547,7 +543,7 @@ func invoiceTable(ctx context.Context, rows []models.Invoice) ([][]spreadsheet.C
 		return nil, err
 	}
 	today := models.Today(ctx)
-	country := sharedCountry(rows, func(r models.Invoice) string { return ValueOr(r.Client.V.Country, "") })
+	country := sharedCountry(ctx, rows, func(r models.Invoice) string { return ValueOr(r.Client.V.Country, "") })
 	out := [][]spreadsheet.Cell{columnHeader(noticeLanguage(ctx), country,
 		"number", "type", "customer", "registrationNo", "vatNo", "localTaxId", "issuedOn", "taxDate", "dueOn", "paidOn",
 		paymentReferenceColumn(ctx), "currency", "exchangeRate", "subtotal", "tax", "total", "remaining", "status", "tags",
@@ -733,7 +729,7 @@ func supplierName(e models.Expense) (string, *string) {
 }
 
 func expenseTable(ctx context.Context, rows []models.Expense) [][]spreadsheet.Cell {
-	country := sharedCountry(rows, func(r models.Expense) string {
+	country := sharedCountry(ctx, rows, func(r models.Expense) string {
 		if r.Supplier == nil {
 			return ""
 		}

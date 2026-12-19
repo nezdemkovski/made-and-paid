@@ -23,22 +23,7 @@ var MenuItems = []MenuItem{MenuItemInvoices, MenuItemExpenses, MenuItemDeals, Me
 
 type InterfaceLanguage string
 
-const (
-	InterfaceCzech          InterfaceLanguage = "cs"
-	InterfaceEnglish        InterfaceLanguage = "en"
-	InterfaceGerman         InterfaceLanguage = "de-DE"
-	InterfaceAustrianGerman InterfaceLanguage = "de-AT"
-)
-
-var InterfaceLanguages = interfaceLanguages()
-
-func interfaceLanguages() []InterfaceLanguage {
-	var out []InterfaceLanguage
-	for _, tag := range lang.Interface() {
-		out = append(out, InterfaceLanguage(tag))
-	}
-	return out
-}
+var InterfaceLanguages = lang.As[InterfaceLanguage](lang.Interface())
 
 type AppTheme string
 

@@ -79,9 +79,8 @@ func pages() []Page {
 		}
 		page := Page{Name: name, Path: l.Landing, Language: l.Tag, Interface: shown, Alternates: alternates, Links: links, locale: ogLocale(l)}
 		for _, other := range languages {
-			if other.Tag != l.Tag {
+			if other.Tag != l.Tag && (page.alternate == "" || other.Tag == lang.English) {
 				page.alternate = ogLocale(other)
-				break
 			}
 		}
 		data, err := resources.Landing.ReadFile("js/i18n/locales/" + string(l.Tag) + "/home.json")

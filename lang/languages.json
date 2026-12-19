@@ -1,36 +1,5 @@
 [
   {
-    "tag": "en",
-    "communication": true,
-    "name": "English",
-    "endonym": "English",
-    "country": "GB",
-    "intl": "en-GB",
-    "interface": true,
-    "documents": true,
-    "landing": "/",
-    "format": {
-      "date": "02/01/2006",
-      "dateDisplay": {
-        "day": "numeric",
-        "month": "short",
-        "year": "numeric"
-      },
-      "group": ",",
-      "decimal": ".",
-      "symbolFirst": true,
-      "symbols": {
-        "EUR": "€",
-        "USD": "US$",
-        "GBP": "£",
-        "AUD": "A$",
-        "CAD": "CA$",
-        "JPY": "JP¥",
-        "CNY": "CN¥"
-      }
-    }
-  },
-  {
     "tag": "cs",
     "communication": true,
     "name": "Čeština",
@@ -79,6 +48,37 @@
       "decimal": ",",
       "symbols": {
         "EUR": "€"
+      }
+    }
+  },
+  {
+    "tag": "en",
+    "communication": true,
+    "name": "English",
+    "endonym": "English",
+    "country": "GB",
+    "intl": "en-GB",
+    "interface": true,
+    "documents": true,
+    "landing": "/",
+    "format": {
+      "date": "02/01/2006",
+      "dateDisplay": {
+        "day": "numeric",
+        "month": "short",
+        "year": "numeric"
+      },
+      "group": ",",
+      "decimal": ".",
+      "symbolFirst": true,
+      "symbols": {
+        "EUR": "€",
+        "USD": "US$",
+        "GBP": "£",
+        "AUD": "A$",
+        "CAD": "CA$",
+        "JPY": "JP¥",
+        "CNY": "CN¥"
       }
     }
   },

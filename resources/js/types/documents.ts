@@ -1,12 +1,6 @@
 import type { DocumentTag } from "@/i18n/languages.gen";
 import type { ContactType } from "@/types/contacts";
 
-export const DocumentLanguage = {
-  Cz: "cs",
-  Sk: "sk",
-  En: "en",
-  De: "de",
-} as const satisfies Record<string, DocumentTag>;
 export type DocumentLanguage = DocumentTag;
 export const VatPriceMode = {
   WithoutVat: "without_vat",

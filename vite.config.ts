@@ -1,4 +1,3 @@
-import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { cn } from "cn/vite";
 import inertia from "@inertiajs/vite";
@@ -8,45 +7,27 @@ import laravel from "laravel-vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
 import { catalogChunk } from "./resources/js/i18n/catalogs";
-
-const registryFile = fileURLToPath(new URL("./lang/languages.json", import.meta.url));
-const registryTypesFile = fileURLToPath(
-  new URL("./resources/js/i18n/languages.gen.ts", import.meta.url),
-);
-
-function writeLanguageTypes() {
-  const registry = JSON.parse(readFileSync(registryFile, "utf8")) as Record<string, unknown>[];
-  const union = (keep: (language: Record<string, unknown>) => unknown) =>
-    registry
-      .filter(keep)
-      .map((language) => JSON.stringify(language.tag))
-      .join(" | ") || "never";
-  const types = [
-    `export type Tag = ${union(() => true)};`,
-    `export type InterfaceTag = ${union((language) => language.interface)};`,
-    `export type DocumentTag = ${union((language) => language.documents)};`,
-    `export type CommunicationTag = ${union((language) => language.communication)};`,
-    `export type LandingTag = ${union((language) => language.landing)};`,
-    "",
-  ].join("\n");
-  let current = "";
-  try {
-    current = readFileSync(registryTypesFile, "utf8");
-  } catch {}
-  if (current !== types) writeFileSync(registryTypesFile, types);
-}
+import { registryFile, writeLanguageTypes } from "./scripts/language-types.mjs";
 
 const languageTypes = () => ({
   name: "language-types",
   buildStart: writeLanguageTypes,
   configureServer(server: {
+    config: { logger: { error(message: string): void } };
     watcher: {
       add(file: string): void;
       on(event: "change", listener: (file: string) => void): void;
     };
   }) {
     server.watcher.add(registryFile);
-    server.watcher.on("change", (file) => file === registryFile && writeLanguageTypes());
+    server.watcher.on("change", (file) => {
+      if (file !== registryFile) return;
+      try {
+        writeLanguageTypes();
+      } catch (error) {
+        server.config.logger.error(`lang/languages.json: ${String(error)}`);
+      }
+    });
   },
 });
 

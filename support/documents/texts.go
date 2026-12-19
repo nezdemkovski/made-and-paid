@@ -135,10 +135,7 @@ func (t Texts) partyLabel(key, country string) string {
 	if country == "" {
 		country = t.tag.Language().Country
 	}
-	if specific := "documents." + key + "_" + country; t.tag.Has(specific) {
-		return t.tag.T(specific)
-	}
-	return t.message(key)
+	return t.tag.ForCountry("documents."+key, country)
 }
 
 func (t Texts) PaymentMethodLabel(method models.PaymentMethod, custom *string) string {

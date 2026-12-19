@@ -1,6 +1,6 @@
 import { Table, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { DOC } from "@/features/printouts/lib/doc";
-import type { DocLanguage } from "@/features/printouts/lib/doc";
+import type { DocumentLanguage } from "@/types/documents";
+import { docFor } from "@/features/printouts/lib/doc";
 import { PrintAddress, type Party } from "@/features/printouts/components/print-address";
 
 export function CashReceipt({
@@ -16,7 +16,7 @@ export function CashReceipt({
   stamp,
 }: {
   title: string;
-  lang: DocLanguage;
+  lang: DocumentLanguage;
   issuer: Party;
   counterparty: Party;
   incoming: boolean;
@@ -26,7 +26,7 @@ export function CashReceipt({
   purpose: string;
   stamp: string | null;
 }) {
-  const d = DOC[lang];
+  const d = docFor(lang);
   const copy = (label: string) => (
     <section className="mb-8 border border-black p-4 break-inside-avoid">
       <div className="mb-3 flex items-start justify-between gap-4">
@@ -61,10 +61,12 @@ export function CashReceipt({
                 <strong>{amountText}</strong>
               </TableCell>
             </TableRow>
-            <TableRow>
-              <TableHead>{d.inWords}</TableHead>
-              <TableCell>— {amountInWords} —</TableCell>
-            </TableRow>
+            {amountInWords && (
+              <TableRow>
+                <TableHead>{d.inWords}</TableHead>
+                <TableCell>— {amountInWords} —</TableCell>
+              </TableRow>
+            )}
             <TableRow>
               <TableHead>{d.purpose}</TableHead>
               <TableCell>{purpose}</TableCell>

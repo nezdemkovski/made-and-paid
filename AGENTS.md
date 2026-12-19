@@ -47,8 +47,8 @@ Link to existing instructions instead of repeating them.
   changed documents and emails. Distinguish saved, scheduled, sent and delivered.
 - Add a language as data only: an entry in [lang/languages.json](lang/languages.json) and its
   catalogs in `lang/<tag>` and `resources/js/i18n/locales/<tag>`. Never branch on a language in
-  code. A regional variant holds only the words that differ from its parent. Choose legal terms
-  by the issuer's country, not by the reader's language.
+  code. A regional variant holds only the words that differ from its parent. Label a party's
+  identifiers by that party's country, not by the reader's language.
 - Add control variants to shared components. Use semantic colour pairs, type and spacing tokens.
   Keep print colours, user branding and fixed artwork separate from the UI palette.
 - Define new colour roles in OKLCH for both themes. Measure contrast after blending against

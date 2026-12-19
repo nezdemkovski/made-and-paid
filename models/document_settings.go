@@ -32,15 +32,7 @@ const (
 	LanguageGerman  Language = "de"
 )
 
-var Languages = documentLanguages()
-
-func documentLanguages() []Language {
-	var out []Language
-	for _, tag := range lang.Documents() {
-		out = append(out, Language(tag))
-	}
-	return out
-}
+var Languages = lang.As[Language](lang.Documents())
 
 func (l Language) Tag() lang.Tag { return lang.Tag(l) }
 
