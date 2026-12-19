@@ -24,6 +24,6 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("PublicInvoices/Show", inertia.Props{
 		"invoice": page.Invoice, "otherInvoices": page.OtherInvoices, "history": page.History,
 		"issuerCapabilities": capabilities,
-		"spayd":              page.Spayd, "attachments": page.Attachments,
+		"paymentCode":        page.PaymentCode, "attachments": page.Attachments,
 	})
 }

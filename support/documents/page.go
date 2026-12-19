@@ -164,8 +164,8 @@ func NewInvoicePage(in PageInput) (InvoicePage, error) {
 
 	var qr template.HTML
 	if look.ShowQr && estimate == nil {
-		if spayd := InvoiceSpayd(inv, QrMessage(inv, look.InvoiceQrMessage)); spayd != nil {
-			svg, err := QrSvg(*spayd)
+		if code := InvoicePaymentCode(inv, QrMessage(inv, look.InvoiceQrMessage)); code != nil {
+			svg, err := QrSvg(code.Text)
 			if err != nil {
 				return InvoicePage{}, err
 			}

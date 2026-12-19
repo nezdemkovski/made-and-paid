@@ -68,7 +68,9 @@ func (Czechia) Profile() country.Profile {
 
 func (Czechia) RegistrationIdentity() cbc.Code { return isdoc.IdentityTypeICO }
 
-func (Czechia) PaymentCode(p country.PaymentCode) (string, bool) { return spayd.Encode(p) }
+func (Czechia) PaymentCodes() []country.PaymentCodeWriter {
+	return []country.PaymentCodeWriter{{Format: spayd.Format, Encode: spayd.Encode}}
+}
 
 func (Czechia) LocalTotals(inv *bill.Invoice, to currency.Code) (country.LocalTotals, error) {
 	return localcurrency.Totals(inv, to)

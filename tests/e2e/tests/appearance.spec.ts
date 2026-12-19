@@ -30,7 +30,7 @@ const invoice = (data: Record<string, unknown> = {}) =>
 
 const html = async (id: number) => (await acc.request.get(`/invoices/${id}/html`)).text();
 
-type PublicInvoice = { otherInvoices: { number: string }[]; history: string; spayd: string };
+type PublicInvoice = { otherInvoices: { number: string }[]; history: string; paymentCode: string };
 const publicInvoice = async (token: string) =>
   (await app(acc.request).props(`/public/invoices/${token}`)) as unknown as PublicInvoice;
 
@@ -158,7 +158,7 @@ test("sets the QR message, CZK totals, web invoice history and PDF name", async 
   const pub = await publicInvoice(second.token);
   expect(pub.history).toBe("none");
   expect(pub.otherInvoices).toEqual([]);
-  expect(pub.spayd).toContain("MSG:QRPLATBA");
+  expect(pub.paymentCode).toContain("MSG:QRPLATBA");
 
   await updateAppearance(acc.request, {
     webinvoice_history: "last_5",
@@ -166,8 +166,8 @@ test("sets the QR message, CZK totals, web invoice history and PDF name", async 
   });
   const again = await publicInvoice(second.token);
   expect(again.otherInvoices.map((o) => o.number)).toContain(first.number);
-  expect(again.spayd).toBe(pub.spayd);
-  expect((await publicInvoice(first.token)).spayd).toContain("MSG:ZLUTOUCKY KUN S.R.O.");
+  expect(again.paymentCode).toBe(pub.paymentCode);
+  expect((await publicInvoice(first.token)).paymentCode).toContain("MSG:ZLUTOUCKY KUN S.R.O.");
 
   const pdf = await acc.request.get(`/invoices/${second.id}/pdf?download=true`);
   expect(pdf.headers()["content-disposition"]).toContain(`filename="${second.number}.pdf"`);

@@ -4,6 +4,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/support/tax/countries/cz/spayd"
 )
 
 const spaydType = "application/x-shortpaymentdescriptor"
@@ -13,12 +14,12 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	spayd, err := actions.InvoiceSpaydOf(r, i)
+	code, err := actions.InvoicePaymentCodeOf(r, i)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if spayd == nil {
+	if code == nil || code.Format != spayd.Format {
 		return web.Fail(actions.ErrSpaydMissing)
 	}
-	return web.Text(*spayd).WithHeader("Content-Type", spaydType+"; charset=utf-8")
+	return web.Text(code.Text).WithHeader("Content-Type", spaydType+"; charset=utf-8")
 }

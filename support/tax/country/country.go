@@ -217,9 +217,23 @@ type PaymentCode struct {
 	Advance   bool
 }
 
+type PaymentCodeFormat string
+
+type PaymentCodeEncoder func(p PaymentCode) (string, bool)
+
+type PaymentCodeWriter struct {
+	Format PaymentCodeFormat
+	Encode PaymentCodeEncoder
+}
+
+type EncodedPaymentCode struct {
+	Format PaymentCodeFormat
+	Text   string
+}
+
 type PaymentCodes interface {
 	Country
-	PaymentCode(p PaymentCode) (string, bool)
+	PaymentCodes() []PaymentCodeWriter
 }
 
 type Identities interface {

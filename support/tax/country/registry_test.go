@@ -45,11 +45,10 @@ func (formatted) UnitName(cbc.Key) (string, bool) { return "", false }
 
 func (formatted) RegistrationIdentity() cbc.Code { return "REG" }
 
-func (formatted) PaymentCode(p PaymentCode) (string, bool) {
-	if p.Reference == "" {
-		return "", false
-	}
-	return "PAY:" + p.Reference, true
+func (formatted) PaymentCodes() []PaymentCodeWriter {
+	return []PaymentCodeWriter{{Format: "local", Encode: func(p PaymentCode) (string, bool) {
+		return "PAY:" + p.Reference, p.Reference != ""
+	}}}
 }
 
 func registry() *Registry {
@@ -181,19 +180,32 @@ func TestRegistrationIdentityOfTheCountry(t *testing.T) {
 
 func TestPaymentCodeOfTheCountry(t *testing.T) {
 	t.Parallel()
-	r := registry()
+	shared := PaymentCodeWriter{Format: "shared", Encode: func(p PaymentCode) (string, bool) {
+		return "ANY:" + p.Number, p.Number != ""
+	}}
 	for _, tc := range []struct {
-		name, code, ref, want string
+		name, code, ref, number string
+		shared                  bool
+		want                    EncodedPaymentCode
 	}{
-		{name: "a country with one", code: "xa", ref: "42", want: "PAY:42"},
+		{name: "a country with one", code: "xa", ref: "42", want: EncodedPaymentCode{Format: "local", Text: "PAY:42"}},
 		{name: "a payment it refuses", code: "XA"},
 		{name: "a country without one", code: "XB", ref: "42"},
 		{name: "a country without a module", code: "XC", ref: "42"},
+		{name: "its own format before a shared one", code: "XA", ref: "42", number: "7", shared: true, want: EncodedPaymentCode{Format: "local", Text: "PAY:42"}},
+		{name: "a shared format for a payment it refuses", code: "XA", number: "7", shared: true, want: EncodedPaymentCode{Format: "shared", Text: "ANY:7"}},
+		{name: "a shared format without a module", code: "XC", number: "7", shared: true, want: EncodedPaymentCode{Format: "shared", Text: "ANY:7"}},
+		{name: "a payment every format refuses", code: "XC", ref: "42", shared: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			if got, ok := r.PaymentCode(tc.code, PaymentCode{Reference: tc.ref}); got != tc.want || ok != (tc.want != "") {
-				t.Fatalf("code %q %v", got, ok)
+			r := registry()
+			if tc.shared {
+				r.RegisterPaymentCode(shared)
+			}
+			got, ok := r.PaymentCode(tc.code, PaymentCode{Reference: tc.ref, Number: tc.number})
+			if got != tc.want || ok != (tc.want.Text != "") {
+				t.Fatalf("code %+v %v, want %+v", got, ok, tc.want)
 			}
 		})
 	}
@@ -217,6 +229,23 @@ func TestRefusesToRegisterTwice(t *testing.T) {
 				}
 			}()
 			r.Register(tc.c)
+		})
+	}
+}
+
+func TestRefusesAPaymentCodeFormatTwice(t *testing.T) {
+	t.Parallel()
+	for _, format := range []PaymentCodeFormat{"local", "shared"} {
+		t.Run(string(format), func(t *testing.T) {
+			t.Parallel()
+			r := registry()
+			r.RegisterPaymentCode(PaymentCodeWriter{Format: "shared"})
+			defer func() {
+				if recover() == nil {
+					t.Fatal("registered")
+				}
+			}()
+			r.RegisterPaymentCode(PaymentCodeWriter{Format: format})
 		})
 	}
 }

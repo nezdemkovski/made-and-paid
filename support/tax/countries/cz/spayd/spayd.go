@@ -12,6 +12,8 @@ import (
 	"app/support/tax/decimal"
 )
 
+const Format country.PaymentCodeFormat = "spayd"
+
 const (
 	header       = "SPD*1.0"
 	messageLimit = 60

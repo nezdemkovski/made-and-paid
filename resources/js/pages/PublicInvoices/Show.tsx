@@ -43,13 +43,13 @@ interface Props {
   otherInvoices: Sibling[];
   history: WebinvoiceHistory;
   issuerCapabilities: CountryCapabilities;
-  spayd: string | null;
+  paymentCode: string | null;
   attachments: Attachment[];
 }
 
-function QrPayment({ spayd }: { spayd: string }) {
+function QrPayment({ code }: { code: string }) {
   const { t } = useTranslation("webinvoice");
-  const svg = useQrSvg(spayd);
+  const svg = useQrSvg(code);
   return (
     <Card size="sm">
       <CardHeader>
@@ -98,7 +98,7 @@ export default function Show({
   invoice: inv,
   otherInvoices,
   history,
-  spayd,
+  paymentCode,
   attachments,
   issuerCapabilities,
 }: Props) {
@@ -196,7 +196,7 @@ export default function Show({
               </CardContent>
             </Card>
           )}
-          {spayd && unpaid && <QrPayment spayd={spayd} />}
+          {paymentCode && unpaid && <QrPayment code={paymentCode} />}
           <PublicAttachments files={attachments} path={path} />
           <div className="text-center text-sm">
             {t("downloadFormats")}{" "}

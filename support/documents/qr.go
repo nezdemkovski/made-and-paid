@@ -15,7 +15,7 @@ import (
 
 const qrPlatbaLabel = "QRPLATBA"
 
-func InvoiceSpayd(i models.Invoice, message string) *string {
+func InvoicePaymentCode(i models.Invoice, message string) *country.EncodedPaymentCode {
 	if i.PaymentMethod != models.PaymentMethodBank || i.HideBankAccount || i.Remaining.Sign() <= 0 {
 		return nil
 	}

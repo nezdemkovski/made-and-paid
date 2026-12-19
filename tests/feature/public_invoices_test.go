@@ -55,7 +55,7 @@ func TestAnIssuedInvoiceIsPublicByItsToken(t *testing.T) {
 		AssertProp("invoice.public_url", "http://example.com/public/invoices/"+token).
 		AssertProp("invoice.private_note", nil).
 		AssertProp("history", "last_5").
-		AssertProp("spayd", "SPD*1.0*ACC:CZ4720100000002001234567*AM:308.64*CC:CZK*PT:IP*X-VS:20260001*MSG:ASSECO CENTRAL EUROPE, A.S.").
+		AssertProp("paymentCode", "SPD*1.0*ACC:CZ4720100000002001234567*AM:308.64*CC:CZK*PT:IP*X-VS:20260001*MSG:ASSECO CENTRAL EUROPE, A.S.").
 		AssertProp("attachments", []any{}).
 		AssertProp("otherInvoices", []any{}).
 		AssertProp("auth.user", nil)

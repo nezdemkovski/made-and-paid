@@ -12,6 +12,7 @@ import (
 	"app/models"
 	"app/support/apierr"
 	"app/support/documents"
+	"app/support/tax/country"
 )
 
 const siblingsShown = 5
@@ -31,7 +32,7 @@ type PublicInvoice struct {
 	Invoice       models.InvoiceView       `json:"invoice"`
 	OtherInvoices []PublicInvoiceSibling   `json:"other_invoices"`
 	History       models.WebinvoiceHistory `json:"history"`
-	Spayd         *string                  `json:"spayd"`
+	PaymentCode   *string                  `json:"payment_code"`
 	Attachments   []models.FileRef         `json:"attachments"`
 }
 
@@ -72,9 +73,13 @@ func PublicInvoiceOf(ctx context.Context, i models.Invoice) (PublicInvoice, erro
 	if err != nil {
 		return PublicInvoice{}, err
 	}
-	spayd, err := InvoiceSpaydOf(ctx, i)
+	code, err := InvoicePaymentCodeOf(ctx, i)
 	if err != nil {
 		return PublicInvoice{}, err
+	}
+	var paymentCode *string
+	if code != nil {
+		paymentCode = &code.Text
 	}
 	attachments, err := AttachmentsOf(ctx, InvoiceFiles(i.ID))
 	if err != nil {
@@ -86,7 +91,7 @@ func PublicInvoiceOf(ctx context.Context, i models.Invoice) (PublicInvoice, erro
 	}
 	invoice.PrivateNote = nil
 	return PublicInvoice{
-		Invoice: invoice, OtherInvoices: siblings, History: history, Spayd: spayd, Attachments: attachments,
+		Invoice: invoice, OtherInvoices: siblings, History: history, PaymentCode: paymentCode, Attachments: attachments,
 	}, nil
 }
 
@@ -101,12 +106,12 @@ func PublicInvoiceURL(ctx context.Context, i models.Invoice) (string, error) {
 	return urls.Route(ctx, "public-invoices.show", "token", i.Token)
 }
 
-func InvoiceSpaydOf(ctx context.Context, i models.Invoice) (*string, error) {
+func InvoicePaymentCodeOf(ctx context.Context, i models.Invoice) (*country.EncodedPaymentCode, error) {
 	look, err := IssuedLookOf(ctx, i)
 	if err != nil {
 		return nil, err
 	}
-	return documents.InvoiceSpayd(i, documents.QrMessage(i, look.InvoiceQrMessage)), nil
+	return documents.InvoicePaymentCode(i, documents.QrMessage(i, look.InvoiceQrMessage)), nil
 }
 
 func invoiceHistory(ctx context.Context, i models.Invoice) (models.WebinvoiceHistory, []PublicInvoiceSibling, error) {

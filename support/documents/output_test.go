@@ -35,32 +35,33 @@ func TestPrintedBankPaymentCode(t *testing.T) {
 	inv.Supplier.V.Country = new("CZ")
 	for kind, want := range map[models.DocumentType]string{models.DocumentTypeInvoice: "Faktura", models.DocumentTypeProforma: "Zaloha"} {
 		inv.DocumentType = kind
-		text := InvoiceSpayd(inv, "")
-		if text == nil {
+		code := InvoicePaymentCode(inv, "")
+		if code == nil {
 			t.Fatal("missing bank payment")
 		}
-		if !strings.Contains(*text, "*AM:12.34*CC:CZK*") || !strings.HasSuffix(*text, "MSG:"+want+" 2026-42") {
-			t.Fatal(*text)
+		text := code.Text
+		if !strings.Contains(text, "*AM:12.34*CC:CZK*") || !strings.HasSuffix(text, "MSG:"+want+" 2026-42") {
+			t.Fatal(text)
 		}
-		svg, err := QrSvg(*text)
+		svg, err := QrSvg(text)
 		if err != nil || !strings.Contains(string(svg), `<path stroke="#000000" d="M0 0.5h7`) {
 			t.Fatalf("missing QR finder pattern: %v", err)
 		}
 	}
 	for _, balance := range []int64{0, -1} {
 		inv.Remaining = numeric.FromInt(balance)
-		if InvoiceSpayd(inv, "") != nil {
+		if InvoicePaymentCode(inv, "") != nil {
 			t.Errorf("payment requested with balance %d", balance)
 		}
 	}
 	inv.Remaining = numeric.FromInt(1)
 	inv.PaymentMethod = models.PaymentMethodCash
-	if InvoiceSpayd(inv, "") != nil {
+	if InvoicePaymentCode(inv, "") != nil {
 		t.Fatal("unexpected code for cash")
 	}
 	inv.PaymentMethod = models.PaymentMethodBank
 	inv.IBAN = nil
-	if InvoiceSpayd(inv, "") != nil {
+	if InvoicePaymentCode(inv, "") != nil {
 		t.Fatal("payment code without bank")
 	}
 }

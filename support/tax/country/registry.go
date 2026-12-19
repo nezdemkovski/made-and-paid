@@ -15,10 +15,12 @@ type Registry struct {
 	countries map[string]Country
 	formats   map[FormatKey]FormatWriter
 	readers   map[FormatKey]FormatReader
+	payments  []PaymentCodeWriter
+	paid      map[PaymentCodeFormat]bool
 }
 
 func NewRegistry() *Registry {
-	return &Registry{countries: map[string]Country{}, formats: map[FormatKey]FormatWriter{}, readers: map[FormatKey]FormatReader{}}
+	return &Registry{countries: map[string]Country{}, formats: map[FormatKey]FormatWriter{}, readers: map[FormatKey]FormatReader{}, paid: map[PaymentCodeFormat]bool{}}
 }
 
 func (r *Registry) Register(c Country) {
@@ -37,7 +39,32 @@ func (r *Registry) Register(c Country) {
 			r.formats[key] = w
 		}
 	}
+	if pc, ok := c.(PaymentCodes); ok {
+		for _, w := range pc.PaymentCodes() {
+			r.claimPaymentCode(w.Format)
+		}
+	}
 	r.countries[code] = c
+}
+
+func (r *Registry) RegisterPaymentCode(w PaymentCodeWriter) {
+	r.claimPaymentCode(w.Format)
+	r.payments = append(r.payments, w)
+}
+
+func (r *Registry) claimPaymentCode(format PaymentCodeFormat) {
+	if r.paid[format] {
+		panic(fmt.Sprintf("country: payment code %s registered twice", format))
+	}
+	r.paid[format] = true
+}
+
+func (r *Registry) paymentCodes(code string) []PaymentCodeWriter {
+	pc, ok := Capability[PaymentCodes](r, code)
+	if !ok {
+		return r.payments
+	}
+	return slices.Concat(pc.PaymentCodes(), r.payments)
 }
 
 func (r *Registry) RegisterFormat(key FormatKey, w FormatWriter) {
@@ -87,12 +114,13 @@ func (r *Registry) UnitKey(code, name string) (cbc.Key, bool) {
 	return u.UnitKey(name)
 }
 
-func (r *Registry) PaymentCode(code string, p PaymentCode) (string, bool) {
-	pc, ok := Capability[PaymentCodes](r, code)
-	if !ok {
-		return "", false
+func (r *Registry) PaymentCode(code string, p PaymentCode) (EncodedPaymentCode, bool) {
+	for _, w := range r.paymentCodes(code) {
+		if text, ok := w.Encode(p); ok {
+			return EncodedPaymentCode{Format: w.Format, Text: text}, true
+		}
 	}
-	return pc.PaymentCode(p)
+	return EncodedPaymentCode{}, false
 }
 
 func (r *Registry) RegistrationIdentity(code string) (cbc.Code, bool) {
