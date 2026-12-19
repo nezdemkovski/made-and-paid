@@ -140,6 +140,8 @@ a zahrňte ho do plánu zálohování. Všechny procesy potřebují stejný klí
 - Před spuštěním nové verze spusťte `migrate --force`. Při první instalaci spusťte na hostitelském
   počítači `docker exec -it <web-container> /app/app owner:create`.
   Pokud chcete povolit přístup jen na pozvání, ponechte `ALLOW_SIGNUP=false` i u prázdné databáze.
+- Pro měření návštěv přes [Plausible](https://plausible.io) nastavte `PLAUSIBLE_URL` na jeho adresu.
+  Přidejte web pojmenovaný podle hostitele z `APP_URL`. Bez této proměnné se žádná analytika neodesílá.
 
 | Role kontejneru se stejným obrazem | Argumenty kontejneru |
 | --- | --- |

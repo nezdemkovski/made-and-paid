@@ -24,6 +24,7 @@
     "@inertiajs/react": "^3.11.0",
     "@inertiajs/vite": "^3.11.0",
     "@laravel/echo-react": "^2.6.3",
+    "@plausible-analytics/tracker": "^0.4.7",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-hotkeys": "1.0.0",
     "@types/react": "^19.3.4",
