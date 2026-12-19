@@ -35,6 +35,10 @@ type PaymentReference struct {
 
 const PaymentReferenceMaxLength = 35
 
+const DigitsPaymentReference = `^\d*$`
+
+func (p PaymentReference) Digits() bool { return p.Pattern == DigitsPaymentReference }
+
 type Profile struct {
 	IdentifiedPerson bool
 	Capabilities     Capabilities

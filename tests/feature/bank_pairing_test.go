@@ -2,7 +2,6 @@ package feature_test
 
 import (
 	"fmt"
-	"maps"
 	"math"
 	"net/http"
 	"net/url"
@@ -360,28 +359,29 @@ func TestForeignCompanyPairsAnExplicitPaymentReference(t *testing.T) {
 	client.Get("/invoices/"+itoa(inv.ID)).AssertOK().AssertProp("invoice.status", "paid")
 }
 
-func TestOnlyADigitReferenceCountsAsTheSameReferenceAsAMovement(t *testing.T) {
+func TestTheIssuersReferenceFormatDecidesWhatMatchesAMovement(t *testing.T) {
 	for _, tc := range []struct {
-		country, currency, reference string
-		exact                        bool
+		name, country, currency, reference, contactReference string
+		exact                                                bool
 	}{
-		{"DE", "EUR", "INV-2024-07", false},
-		{"CZ", "CZK", "202407", true},
+		{"DE alphanumeric", "DE", "EUR", "INV-2024-07", "", false},
+		{"CZ digits", "CZ", "CZK", "202407", "", true},
+		{"CZ copied from the contact", "CZ", "CZK", "", "2024/07", true},
 	} {
-		t.Run(tc.country, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
 			client, account := ownerClient(t)
 			companyIn(t, client, account, tc.country)
 			ledger := newBankAccount(client, tc.currency)
 			onLedger(t, client, http.MethodPatch, ledger.ID, "", map[string]any{"pairing": true}, "LEDGER_ACCOUNT_SAVED")
-			buyer := asseco(t, client)
-			form := invoiceForm(buyer.ID, map[string]any{
-				"currency": tc.currency, "payment_reference": tc.reference, "lines": []any{line("Design", "1", "100", "0")},
-			})
+			payer := addContact(t, client, map[string]any{"name": "Payer", "country": tc.country, "payment_reference": tc.contactReference})
+			form := invoiceForm(payer.ID, map[string]any{"currency": tc.currency, "lines": []any{line("Design", "1", "100", "0")}})
+			if tc.reference != "" {
+				form["payment_reference"] = tc.reference
+			}
 			inv := issue(t, client, form)
 			issue(t, client, form)
-			bare := maps.Clone(form)
-			delete(bare, "payment_reference")
-			issue(t, client, bare)
+			other := addContact(t, client, map[string]any{"name": "Other", "country": tc.country})
+			issue(t, client, invoiceForm(other.ID, map[string]any{"currency": tc.currency, "lines": []any{line("Design", "1", "100", "0")}}))
 			imported(t, client, ledger.ID, "vypis.gpc", gpc(gpcLine{amount: 100, vs: "202407", name: "Buyer"}), nil)
 			m := unpairedOf(client, "incoming")[0]
 			pairingCandidates(client, "/bank/movements/"+itoa(m.ID), "").
