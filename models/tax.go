@@ -8,6 +8,8 @@ import (
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
+
+	"app/support/tax/country"
 )
 
 type AccountingType string
@@ -189,6 +191,8 @@ type IncomeTaxRecords struct {
 	Settings TaxSettings
 	Year     TaxYear
 }
+
+type IncomeTaxModule = country.IncomeTax[IncomeTaxRecords, IncomeTaxDetails]
 
 type IncomeTaxDetails struct {
 	SideActivity    bool

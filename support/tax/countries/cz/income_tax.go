@@ -28,11 +28,6 @@ type IncomeTaxSettings struct {
 	Children                 []incometax.Child
 }
 
-type estimateDetails struct {
-	SideActivity    bool
-	AppliedFlatRate int
-}
-
 func (s IncomeTaxSettings) validate() error {
 	if !accountingTypes[s.AccountingType] {
 		return &country.InputError{

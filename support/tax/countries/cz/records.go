@@ -69,10 +69,7 @@ func (Czechia) EstimateIncomeTax(in country.IncomeTaxInput[models.IncomeTaxRecor
 	if err != nil {
 		return country.IncomeTaxEstimate[models.IncomeTaxDetails]{}, err
 	}
-	return country.IncomeTaxEstimate[models.IncomeTaxDetails]{
-		Income: e.Income, Expenses: e.Expenses, Profit: e.Profit, Rows: e.Rows,
-		Details: models.IncomeTaxDetails{SideActivity: e.Details.SideActivity, AppliedFlatRate: e.Details.AppliedFlatRate},
-	}, nil
+	return e, nil
 }
 
 func settingsOf(r models.IncomeTaxRecords) IncomeTaxSettings {

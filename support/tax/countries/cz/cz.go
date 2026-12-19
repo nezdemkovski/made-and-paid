@@ -32,14 +32,14 @@ const (
 type Czechia struct{}
 
 var (
-	_ country.VATFilings                                                       = Czechia{}
-	_ country.IncomeTax[models.IncomeTaxRecords, models.IncomeTaxDetails, any] = Czechia{}
-	_ country.Formats                                                          = Czechia{}
-	_ country.Units                                                            = Czechia{}
-	_ country.PaymentCodes                                                     = Czechia{}
-	_ country.LocalCurrency                                                    = Czechia{}
-	_ country.ExchangeRates                                                    = Czechia{}
-	_ country.BankDirectory                                                    = Czechia{}
+	_ country.VATFilings     = Czechia{}
+	_ models.IncomeTaxModule = Czechia{}
+	_ country.Formats        = Czechia{}
+	_ country.Units          = Czechia{}
+	_ country.PaymentCodes   = Czechia{}
+	_ country.LocalCurrency  = Czechia{}
+	_ country.ExchangeRates  = Czechia{}
+	_ country.BankDirectory  = Czechia{}
 )
 
 func Register(r *country.Registry) {
@@ -54,6 +54,7 @@ func (Czechia) Profile() country.Profile {
 		Capabilities: country.Capabilities{
 			Fiscalization:             FiscalizationEET,
 			VATFilings:                true,
+			IncomeTax:                 true,
 			VATThreshold:              true,
 			AutomaticPaymentReference: true,
 			PaymentQRCode:             true,
@@ -133,21 +134,21 @@ func (Czechia) WriteVATFiling(opts country.VATFormOptions) (country.File, error)
 	return country.File{ContentType: xmlContentType, Data: data}, nil
 }
 
-func estimateIncomeTax(in country.IncomeTaxInput[IncomeTaxSettings]) (country.IncomeTaxEstimate[estimateDetails], error) {
+func estimateIncomeTax(in country.IncomeTaxInput[IncomeTaxSettings]) (country.IncomeTaxEstimate[models.IncomeTaxDetails], error) {
 	if err := in.Settings.validate(); err != nil {
-		return country.IncomeTaxEstimate[estimateDetails]{}, err
+		return country.IncomeTaxEstimate[models.IncomeTaxDetails]{}, err
 	}
 	e, err := incometax.EstimateYear(estimateOptions(in))
 	if err != nil {
-		return country.IncomeTaxEstimate[estimateDetails]{}, err
+		return country.IncomeTaxEstimate[models.IncomeTaxDetails]{}, err
 	}
 	rows := make([]country.IncomeTaxRow, 0, len(e.Rows))
 	for _, r := range e.Rows {
 		rows = append(rows, country.IncomeTaxRow(r))
 	}
-	return country.IncomeTaxEstimate[estimateDetails]{
+	return country.IncomeTaxEstimate[models.IncomeTaxDetails]{
 		Income: e.Income, Expenses: e.Expenses, Profit: e.Profit, Rows: rows,
-		Details: estimateDetails{SideActivity: e.SideActivity, AppliedFlatRate: e.AppliedFlatRate},
+		Details: models.IncomeTaxDetails{SideActivity: e.SideActivity, AppliedFlatRate: e.AppliedFlatRate},
 	}, nil
 }
 

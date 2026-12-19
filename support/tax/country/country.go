@@ -198,10 +198,10 @@ type IncomeTaxYears interface {
 	IncomeTaxYears() []int
 }
 
-type IncomeTax[S, E, Y any] interface {
+type IncomeTax[S, E any] interface {
 	IncomeTaxYears
 	EstimateIncomeTax(in IncomeTaxInput[S]) (IncomeTaxEstimate[E], error)
-	IncomeTaxYear(year int) TaxYear[Y]
+	IncomeTaxYear(year int) TaxYear[any]
 }
 
 func (r *Registry) IncomeTaxCovers(code string, year int) bool {

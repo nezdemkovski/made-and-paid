@@ -59,7 +59,6 @@ func (r *Registry) Profile(code string) Profile {
 	}
 	_, p.Capabilities.DailyExchangeRates = Capability[ExchangeRates](r, code)
 	_, p.Capabilities.DomesticBankLookup = Capability[BankDirectory](r, code)
-	_, p.Capabilities.IncomeTax = Capability[IncomeTaxYears](r, code)
 	p.Capabilities.Fiscalization = cmp.Or(p.Capabilities.Fiscalization, FiscalizationNone)
 	p.Defaults.DocumentLanguage = cmp.Or(p.Defaults.DocumentLanguage, "en")
 	p.Defaults.CashRegisterName = cmp.Or(p.Defaults.CashRegisterName, "Cash register")

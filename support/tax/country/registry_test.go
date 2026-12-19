@@ -167,7 +167,7 @@ func TestModulesWithoutFilingsOrIncomeTax(t *testing.T) {
 		if _, ok := Capability[VATFilings](r, code); ok {
 			t.Errorf("VAT filings of %s", code)
 		}
-		if _, ok := Capability[IncomeTax[struct{}, struct{}, struct{}]](r, code); ok {
+		if _, ok := Capability[IncomeTaxYears](r, code); ok {
 			t.Errorf("income tax of %s", code)
 		}
 	}

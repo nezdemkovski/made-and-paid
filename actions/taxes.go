@@ -157,9 +157,7 @@ func UpdateTaxSettings(ctx context.Context, accountID int64, f TaxSettingsForm) 
 
 var errTaxYearUnsupported = apierr.New(http.StatusUnprocessableEntity, "TAX_YEAR_UNSUPPORTED", "No income tax schedule for this year")
 
-type IncomeTaxModule = country.IncomeTax[models.IncomeTaxRecords, models.IncomeTaxDetails, any]
-
-func taxYearRow(ctx context.Context, accountID int64, it IncomeTaxModule, year int) (models.TaxYear, error) {
+func taxYearRow(ctx context.Context, accountID int64, it models.IncomeTaxModule, year int) (models.TaxYear, error) {
 	if !slices.Contains(it.IncomeTaxYears(), year) {
 		return models.TaxYear{}, errTaxYearUnsupported
 	}
@@ -170,7 +168,7 @@ func taxYearRow(ctx context.Context, accountID int64, it IncomeTaxModule, year i
 	return row, err
 }
 
-func incomeTaxOf(ctx context.Context, accountID int64) (IncomeTaxModule, error) {
+func incomeTaxOf(ctx context.Context, accountID int64) (models.IncomeTaxModule, error) {
 	company, err := CompanyOf(ctx, accountID)
 	if err != nil {
 		return nil, err
@@ -178,8 +176,8 @@ func incomeTaxOf(ctx context.Context, accountID int64) (IncomeTaxModule, error) 
 	return incomeTaxIn(company)
 }
 
-func incomeTaxIn(company models.Company) (IncomeTaxModule, error) {
-	it, ok := country.Capability[IncomeTaxModule](documents.Registry(), company.Country)
+func incomeTaxIn(company models.Company) (models.IncomeTaxModule, error) {
+	it, ok := country.Capability[models.IncomeTaxModule](documents.Registry(), company.Country)
 	if !ok {
 		return nil, ErrCountryUnsupported
 	}
