@@ -23,8 +23,9 @@ import {
 import { flag } from "@/lib/flag";
 
 function useLandingLanguages() {
-  return usePage<{ seo: Record<LandingLanguage, string> & { language: LandingLanguage } }>().props
-    .seo;
+  return usePage<{
+    seo: { language: LandingLanguage; alternates: Record<LandingLanguage, string> };
+  }>().props.seo;
 }
 
 export function LanguageLinks() {
@@ -41,7 +42,7 @@ export function LanguageLinks() {
           <Link
             key={choice}
             className="home-link font-bold"
-            href={seo[choice]}
+            href={seo.alternates[choice]}
             hrefLang={choice}
             lang={choice}
             onSuccess={() => rememberLanguage(regionalVariant(choice))}
@@ -89,7 +90,7 @@ export function LanguageMenu() {
                 closeOnClick
                 render={
                   <Link
-                    href={seo[choice]}
+                    href={seo.alternates[choice]}
                     hrefLang={choice}
                     onSuccess={() => rememberLanguage(regionalVariant(choice))}
                   />

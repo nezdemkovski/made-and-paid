@@ -195,5 +195,9 @@
       "expenses": "Expenses",
       "cash": "Cash flow"
     }
+  },
+  "prices": {
+    "currency": "EUR",
+    "perEuro": "1"
   }
 }

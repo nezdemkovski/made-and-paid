@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { cn } from "cn/vite";
 import inertia from "@inertiajs/vite";
@@ -5,6 +6,49 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import laravel from "laravel-vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
+
+import { catalogChunk } from "./resources/js/i18n/catalogs";
+
+const registryFile = fileURLToPath(new URL("./lang/languages.json", import.meta.url));
+const registryTypesFile = fileURLToPath(
+  new URL("./resources/js/i18n/languages.gen.ts", import.meta.url),
+);
+
+function writeLanguageTypes() {
+  const registry = JSON.parse(readFileSync(registryFile, "utf8")) as Record<string, unknown>[];
+  const union = (keep: (language: Record<string, unknown>) => unknown) =>
+    registry
+      .filter(keep)
+      .map((language) => JSON.stringify(language.tag))
+      .join(" | ") || "never";
+  const types = [
+    `export type Tag = ${union(() => true)};`,
+    `export type InterfaceTag = ${union((language) => language.interface)};`,
+    `export type DocumentTag = ${union((language) => language.documents)};`,
+    `export type CommunicationTag = ${union((language) => language.communication)};`,
+    `export type LandingTag = ${union((language) => language.landing)};`,
+    "",
+  ].join("\n");
+  let current = "";
+  try {
+    current = readFileSync(registryTypesFile, "utf8");
+  } catch {}
+  if (current !== types) writeFileSync(registryTypesFile, types);
+}
+
+const languageTypes = () => ({
+  name: "language-types",
+  buildStart: writeLanguageTypes,
+  configureServer(server: {
+    watcher: {
+      add(file: string): void;
+      on(event: "change", listener: (file: string) => void): void;
+    };
+  }) {
+    server.watcher.add(registryFile);
+    server.watcher.on("change", (file) => file === registryFile && writeLanguageTypes());
+  },
+});
 
 const gridTemplates = ["grid-cols-*", "grid-rows-*"];
 
@@ -35,6 +79,7 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            { name: catalogChunk, test: /resources\/js\/i18n\/locales\// },
             { name: "icons", test: /resources\/js\/components\/icons\//, minShareCount: 2 },
             {
               name: "controls",
@@ -164,6 +209,7 @@ export default defineConfig({
     ],
   },
   plugins: lazyPlugins(() => [
+    languageTypes(),
     laravel({
       input: ["resources/css/app.css", "resources/js/app.tsx"],
       refresh: false,

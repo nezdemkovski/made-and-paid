@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html {{with .Data.landing}}lang="{{.Language}}" data-landing-language="{{.Language}}"{{else}}lang="en"{{end}}{{with .Props.preferences}} data-theme="{{.AppTheme}}"{{with .InterfaceLanguage}} data-language="{{.}}"{{end}}{{if eq .AppTheme $.Data.appThemes.Dark}} class="dark"{{end}}{{end}}>
+<html {{with .Data.landing}}lang="{{.Interface}}" data-landing-language="{{.Language}}"{{else}}lang="en"{{end}}{{with .Props.preferences}} data-theme="{{.AppTheme}}"{{with .InterfaceLanguage}} data-language="{{.}}"{{end}}{{if eq .AppTheme $.Data.appThemes.Dark}} class="dark"{{end}}{{end}}>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -88,8 +88,9 @@
                     {{end}}
                 </article>
                 <nav class="grid gap-3">
-                    <a href="{{.EN}}" hreflang="en" lang="en">English</a>
-                    <a href="{{.CS}}" hreflang="cs" lang="cs">Čeština</a>
+                    {{range .Links}}
+                    <a href="{{.Path}}" hreflang="{{.Tag}}" lang="{{.Tag}}">{{.Name}}</a>
+                    {{end}}
                 </nav>
             </main>
         </noscript>

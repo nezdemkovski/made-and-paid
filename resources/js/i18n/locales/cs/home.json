@@ -195,5 +195,9 @@
       "expenses": "Náklady",
       "cash": "Cash flow"
     }
+  },
+  "prices": {
+    "currency": "CZK",
+    "perEuro": "25"
   }
 }

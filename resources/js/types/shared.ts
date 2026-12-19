@@ -1,5 +1,4 @@
-import type { Language } from "@/i18n";
-import type { DocumentLanguage } from "@/types/documents";
+import type { CommunicationLanguage, Language } from "@/i18n";
 import type { DashboardPanel } from "@/types/dashboard";
 import type { TodoBadge } from "@/types/todos";
 
@@ -96,7 +95,7 @@ export interface Access {
 
 export interface Preferences {
   interface_language: Language | null;
-  language: typeof DocumentLanguage.Cz | typeof DocumentLanguage.En | typeof DocumentLanguage.De;
+  language: CommunicationLanguage;
   app_theme: AppTheme;
   monthly_summary: boolean;
 }

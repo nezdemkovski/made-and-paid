@@ -2,82 +2,86 @@ import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
 
 import { notifyError } from "@/lib/notify";
-import { CountryCode } from "@/types/countries";
+
+import registry from "../../../lang/languages.json";
+import { catalogOf } from "./catalogs";
+import type { CommunicationTag, InterfaceTag, LandingTag, Tag } from "./languages.gen";
 
 const i18n = createInstance();
 
-export const Language = {
-  Czech: "cs",
-  English: "en",
-  German: "de-DE",
-  AustrianGerman: "de-AT",
-} as const;
-export type Language = (typeof Language)[keyof typeof Language];
+export type { Tag };
+export type Language = InterfaceTag;
+export type LandingLanguage = LandingTag;
+export type CommunicationLanguage = CommunicationTag;
 
-const SharedGerman = "de";
-type Layer = Language | typeof SharedGerman;
-export const SUPPORTED_LANGUAGES = Object.values(Language);
-export const DEFAULT_LANGUAGE = Language.English;
-export const LANDING_LANGUAGES = [Language.English, Language.Czech, Language.German] as const;
-export type LandingLanguage = (typeof LANDING_LANGUAGES)[number];
+export type DateDisplay = Pick<Intl.DateTimeFormatOptions, "day" | "month" | "year">;
 
-export const Locale = {
-  Czech: "cs-CZ",
-  English: "en-GB",
-  German: "de-DE",
-  AustrianGerman: "de-AT",
-} as const;
-export type Locale = (typeof Locale)[keyof typeof Locale];
-
-export const languages: Record<
-  Language,
-  { name: string; endonym: string; country: CountryCode; locale: Locale; shared?: Layer }
-> = {
-  [Language.Czech]: {
-    name: "Čeština",
-    endonym: "Čeština",
-    country: CountryCode.Czechia,
-    locale: Locale.Czech,
-  },
-  [Language.English]: {
-    name: "English",
-    endonym: "English",
-    country: CountryCode.UnitedKingdom,
-    locale: Locale.English,
-  },
-  [Language.German]: {
-    name: "Deutsch",
-    endonym: "Deutsch (Deutschland)",
-    country: CountryCode.Germany,
-    locale: Locale.German,
-    shared: SharedGerman,
-  },
-  [Language.AustrianGerman]: {
-    name: "Deutsch",
-    endonym: "Deutsch (Österreich)",
-    country: CountryCode.Austria,
-    locale: Locale.AustrianGerman,
-    shared: SharedGerman,
-  },
+export type LanguageInfo = {
+  tag: Tag;
+  parent?: Tag;
+  name: string;
+  endonym: string;
+  country: string;
+  intl: string;
+  interface?: boolean;
+  documents?: boolean;
+  communication?: boolean;
+  landing?: string;
+  capitalizedNouns?: boolean;
+  format?: { dateDisplay?: DateDisplay };
 };
 
-const chainOf = (language: Language): Layer[] => {
-  const shared = languages[language].shared;
-  return shared ? [language, shared] : [language];
+const entries = registry as unknown as readonly LanguageInfo[];
+
+export const languages = Object.fromEntries(entries.map((entry) => [entry.tag, entry])) as Record<
+  Tag,
+  LanguageInfo
+>;
+
+const tagsWhere = <T extends Tag>(keep: (entry: LanguageInfo) => unknown) =>
+  entries.filter(keep).map((entry) => entry.tag as T);
+
+export const SUPPORTED_LANGUAGES = tagsWhere<Language>((entry) => entry.interface);
+export const LANDING_LANGUAGES = tagsWhere<LandingLanguage>((entry) => entry.landing);
+export const COMMUNICATION_LANGUAGES = tagsWhere<CommunicationLanguage>(
+  (entry) => entry.communication,
+);
+export const DEFAULT_LANGUAGE = "en" satisfies Language;
+
+const isTag = (value: unknown): value is Tag => typeof value === "string" && value in languages;
+
+const lineage = (tag: Tag): Tag[] => {
+  const chain: Tag[] = [];
+  for (let current: Tag | undefined = tag; current && !chain.includes(current);) {
+    chain.push(current);
+    current = languages[current].parent;
+  }
+  return chain;
 };
+
+export const chainOf = (tag: Tag): Tag[] => [...new Set<Tag>([...lineage(tag), DEFAULT_LANGUAGE])];
+
+export const dateDisplayOf = (tag: Tag): DateDisplay =>
+  chainOf(tag)
+    .map((layer) => languages[layer].format?.dateDisplay)
+    .find(Boolean) ?? { day: "2-digit", month: "2-digit", year: "numeric" };
 
 const isLanguage = (value: unknown): value is Language =>
   SUPPORTED_LANGUAGES.includes(value as Language);
 
-const baseOf = (tag: string) => tag.split("-")[0];
+const baseOf = (tag: string) => tag.split("-")[0]!.toLowerCase();
+
+const matchTag = (tag: string) =>
+  isTag(tag) ? tag : entries.find((entry) => baseOf(entry.tag) === baseOf(tag))?.tag;
+
+export const languageOfLocale = (locale: string): Tag =>
+  entries.find((entry) => entry.intl === locale)?.tag ?? matchTag(locale) ?? DEFAULT_LANGUAGE;
 
 export const matchLanguage = (tag: string | null | undefined): Language | undefined => {
   if (!tag) return undefined;
   if (isLanguage(tag)) return tag;
   return SUPPORTED_LANGUAGES.find((language) => baseOf(language) === baseOf(tag));
 };
-
-export const isGerman = (language: Language) => languages[language].shared === SharedGerman;
 
 type Namespaces = {
   auth: typeof import("./locales/en/auth.json");
@@ -113,31 +117,26 @@ type Namespaces = {
 };
 export declare const resources: Record<Language, Namespaces>;
 
-const bundles = {
-  [Language.Czech]: () => import("./locales/cs"),
-  [Language.English]: () => import("./locales/en"),
-  [SharedGerman]: () => import("./locales/de"),
-  [Language.German]: () => import("./locales/de-DE"),
-  [Language.AustrianGerman]: () => import("./locales/de-AT"),
-};
+const catalogs = Object.entries(
+  import.meta.glob<Record<string, unknown>>("./locales/*/*.json", { import: "default" }),
+).flatMap(([path, load]) => {
+  const catalog = catalogOf(path);
+  return catalog ? [{ ...catalog, load }] : [];
+});
 
-const publicBundles = {
-  [Language.Czech]: () => import("./locales/cs-public"),
-  [Language.English]: () => import("./locales/en-public"),
-  [SharedGerman]: () => import("./locales/de-public"),
-  [Language.German]: () => import("./locales/de-DE-public"),
-  [Language.AustrianGerman]: () => import("./locales/de-AT-public"),
-};
+let publicOnly = true;
 
-let activeBundles = publicBundles;
-
-const loadLanguage = async (language: Layer) => {
-  const { default: messages } = await activeBundles[language]();
-  for (const [path, resource] of Object.entries(messages)) {
-    const ns = path.slice(path.lastIndexOf("/") + 1, -".json".length);
-    if (!i18n.hasResourceBundle(language, ns)) i18n.addResourceBundle(language, ns, resource);
-  }
-};
+const loadLanguage = (tag: Tag) =>
+  Promise.all(
+    catalogs
+      .filter((catalog) => catalog.tag === tag && (catalog.public || !publicOnly))
+      .filter((catalog) => !i18n.hasResourceBundle(tag, catalog.namespace))
+      .map(async (catalog) => {
+        const resource = await catalog.load();
+        if (!i18n.hasResourceBundle(tag, catalog.namespace))
+          i18n.addResourceBundle(tag, catalog.namespace, resource);
+      }),
+  );
 
 const STORAGE_KEY = "language";
 
@@ -152,11 +151,14 @@ const storedLanguage = (): Language => {
   }
 };
 
-export const regionalVariant = (language: Language): Language => {
-  const shared = languages[language].shared;
+export const regionalVariant = (tag: Tag): Language => {
   const stored = storedLanguage();
-  return shared && languages[stored].shared === shared ? stored : language;
+  if (lineage(stored).includes(tag)) return stored;
+  return matchLanguage(tag) ?? DEFAULT_LANGUAGE;
 };
+
+export const capitalizesNouns = (tag: Tag) =>
+  lineage(tag).some((layer) => languages[layer].capitalizedNouns);
 
 const preferred = typeof document === "undefined" ? undefined : document.documentElement.dataset;
 const initial =
@@ -167,25 +169,20 @@ void i18n.use(initReactI18next).init({
   resources: {},
   partialBundledLanguages: true,
   lng: initial,
-  fallbackLng: {
-    [Language.German]: [SharedGerman, DEFAULT_LANGUAGE],
-    [Language.AustrianGerman]: [SharedGerman, DEFAULT_LANGUAGE],
-    default: [DEFAULT_LANGUAGE],
-  },
-  supportedLngs: [...SUPPORTED_LANGUAGES, SharedGerman],
+  fallbackLng: (code) => (isTag(code) ? chainOf(code).slice(1) : [DEFAULT_LANGUAGE]),
+  supportedLngs: entries.map((entry) => entry.tag),
   defaultNS: "common",
   interpolation: { escapeValue: false },
   returnNull: false,
 });
 
-const loadLanguages = (language: Language) =>
-  Promise.all([...new Set([...chainOf(language), DEFAULT_LANGUAGE])].map(loadLanguage));
+const loadLanguages = (language: Language) => Promise.all(chainOf(language).map(loadLanguage));
 
 export const i18nReady = loadLanguages(initial);
 
 let appLanguages: ReturnType<typeof loadLanguages> | undefined;
 export const loadAppLanguages = () => {
-  activeBundles = bundles;
+  publicOnly = false;
   return (appLanguages ??= loadLanguages(requestedLanguage));
 };
 
@@ -225,6 +222,6 @@ export const setLanguage = async (language: Language) => {
 
 export const currentLanguage = () => (isLanguage(i18n.language) ? i18n.language : DEFAULT_LANGUAGE);
 
-export const intlLocale = (): Locale => languages[currentLanguage()].locale;
+export const intlLocale = () => languages[currentLanguage()].intl;
 
 export const t = i18n.t.bind(i18n);

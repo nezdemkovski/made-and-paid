@@ -10,9 +10,13 @@ import { useForm } from "@inertiajs/react";
 import { usePreferences } from "@/features/navigation/lib/shell-props";
 import { SettingsForm, SettingsSection } from "@/features/settings/components/settings-form";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { currentLanguage, type Language, languages, SUPPORTED_LANGUAGES } from "@/i18n";
-
-import { DocumentLanguage } from "@/types/documents";
+import {
+  COMMUNICATION_LANGUAGES,
+  currentLanguage,
+  type Language,
+  languages,
+  SUPPORTED_LANGUAGES,
+} from "@/i18n";
 import { AppTheme } from "@/types/shared";
 
 const previewScreen = (dark: boolean) => (
@@ -163,11 +167,10 @@ export default function Show({ appThemes }: { appThemes: AppTheme[] }) {
             aria-label={t("communicationLanguage")}
             value={form.data.language}
             onChange={(v: typeof language) => form.setData("language", v)}
-            options={[
-              { value: DocumentLanguage.Cz, label: <span lang="cs">Čeština</span> },
-              { value: DocumentLanguage.En, label: <span lang="en">English</span> },
-              { value: DocumentLanguage.De, label: <span lang="de">Deutsch</span> },
-            ]}
+            options={COMMUNICATION_LANGUAGES.map((choice) => ({
+              value: choice,
+              label: <span lang={choice}>{languages[choice].endonym}</span>,
+            }))}
           />
         </SettingsSection>
       </SettingsForm>

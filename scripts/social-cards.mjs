@@ -41,7 +41,9 @@ try {
       <img class="cat" src="${await data("resources/js/components/layout/cats/web/running.svg")}">
       <p></p>
     </main>`);
-  for (const language of ["en", "cs", "de"]) {
+  const registry = JSON.parse(await readFile("lang/languages.json", "utf8"));
+  const landing = registry.filter((language) => language.landing).map(({ tag }) => tag);
+  for (const language of landing) {
     const { socialTagline } = JSON.parse(
       await readFile(`resources/js/i18n/locales/${language}/home.json`, "utf8"),
     );
