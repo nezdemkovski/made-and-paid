@@ -21,10 +21,7 @@ const calendarLocale = (language: Language) => {
     locale = load
       ? load().then(
           (module) => Object.values(module)[0],
-          () => {
-            loaded.delete(language);
-            return undefined;
-          },
+          () => undefined,
         )
       : Promise.resolve(undefined);
     loaded.set(language, locale);

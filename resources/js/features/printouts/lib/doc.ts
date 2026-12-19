@@ -23,7 +23,7 @@ const labels = (language: DocumentLanguage) => {
       .find((message) => message !== undefined);
   const text = (key: Key, values?: Record<string, string>) => fill(find(key) ?? key, values);
   const forCountry = (key: Key) => (country: string | null) =>
-    fill((country ? find(`${key}_${country}`, key) : find(key)) ?? key);
+    fill(find(`${key}_${country ?? languages[language].country}`, key) ?? key);
   return {
     locale: languages[language].intl,
     deliveryNote: text("deliveryNote"),

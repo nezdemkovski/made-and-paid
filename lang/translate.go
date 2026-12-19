@@ -12,12 +12,8 @@ import (
 var placeholder = regexp.MustCompile(`\{\{\s*(\w+)\s*\}\}`)
 
 func (t Tag) Has(key string) bool {
-	_, ok := t.lookup(key)
+	_, ok := t.find([]string{key}, 0, false)
 	return ok
-}
-
-func (t Tag) lookup(key string) (string, bool) {
-	return t.find([]string{key}, 0, false)
 }
 
 func (t Tag) T(key string, args ...any) string {
@@ -25,9 +21,6 @@ func (t Tag) T(key string, args ...any) string {
 }
 
 func (t Tag) ForCountry(key, country string, args ...any) string {
-	if country == "" {
-		return t.translate([]string{key}, args)
-	}
 	return t.translate([]string{key + "_" + country, key}, args)
 }
 

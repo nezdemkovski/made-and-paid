@@ -520,9 +520,9 @@ func columnHeader(language lang.Tag, country string, keys ...string) []spreadshe
 	return cells
 }
 
-func sharedCountry[T any](ctx context.Context, rows []T, country func(T) string) string {
+func sharedCountry[T any](rows []T, country func(T) string) string {
 	if len(rows) == 0 {
-		return currentCountry(ctx)
+		return ""
 	}
 	shared := country(rows[0])
 	for _, r := range rows[1:] {
@@ -543,7 +543,7 @@ func invoiceTable(ctx context.Context, rows []models.Invoice) ([][]spreadsheet.C
 		return nil, err
 	}
 	today := models.Today(ctx)
-	country := sharedCountry(ctx, rows, func(r models.Invoice) string { return ValueOr(r.Client.V.Country, "") })
+	country := sharedCountry(rows, func(r models.Invoice) string { return ValueOr(r.Client.V.Country, "") })
 	out := [][]spreadsheet.Cell{columnHeader(noticeLanguage(ctx), country,
 		"number", "type", "customer", "registrationNo", "vatNo", "localTaxId", "issuedOn", "taxDate", "dueOn", "paidOn",
 		paymentReferenceColumn(ctx), "currency", "exchangeRate", "subtotal", "tax", "total", "remaining", "status", "tags",
@@ -729,7 +729,7 @@ func supplierName(e models.Expense) (string, *string) {
 }
 
 func expenseTable(ctx context.Context, rows []models.Expense) [][]spreadsheet.Cell {
-	country := sharedCountry(ctx, rows, func(r models.Expense) string {
+	country := sharedCountry(rows, func(r models.Expense) string {
 		if r.Supplier == nil {
 			return ""
 		}
