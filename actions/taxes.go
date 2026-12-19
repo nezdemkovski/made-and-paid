@@ -81,24 +81,23 @@ func (f *TaxDeductionsForm) Rules() validation.Rules {
 }
 
 type TaxYearView struct {
-	FlatTaxBand              *models.FlatTaxBand     `json:"flat_tax_band"`
-	Year                     int                     `json:"year"`
-	Years                    []int                   `json:"years"`
-	FlatRate                 *int                    `json:"flat_rate"`
-	AccountingType           models.AccountingType   `json:"accounting_type"`
-	ReducedSocialInsurance   bool                    `json:"reduced_social_insurance"`
-	VoluntarySocialInsurance bool                    `json:"voluntary_social_insurance"`
-	EmploymentSocialBase     numeric.Decimal         `json:"employment_social_base"`
-	EETOff                   bool                    `json:"eet_off"`
-	Advances                 []models.TaxAdvance     `json:"advances"`
-	IncomeTaxMonths          []int                   `json:"income_tax_months"`
-	SocialPrefill            []models.SocialPrefill  `json:"social_prefill"`
-	Deductions               models.TaxDeductions    `json:"deductions"`
-	ApplyBasicDiscount       bool                    `json:"apply_basic_discount"`
-	SpouseMonths             int                     `json:"spouse_months"`
-	SpouseHandicappedMonths  int                     `json:"spouse_handicapped_months"`
-	Children                 []models.TaxChild       `json:"children"`
-	Constants                models.TaxYearConstants `json:"constants"`
+	FlatTaxBand              *models.FlatTaxBand   `json:"flat_tax_band"`
+	Year                     int                   `json:"year"`
+	Years                    []int                 `json:"years"`
+	FlatRate                 *int                  `json:"flat_rate"`
+	AccountingType           models.AccountingType `json:"accounting_type"`
+	ReducedSocialInsurance   bool                  `json:"reduced_social_insurance"`
+	VoluntarySocialInsurance bool                  `json:"voluntary_social_insurance"`
+	EmploymentSocialBase     numeric.Decimal       `json:"employment_social_base"`
+	EETOff                   bool                  `json:"eet_off"`
+	Advances                 []models.TaxAdvance   `json:"advances"`
+	IncomeTaxMonths          []int                 `json:"income_tax_months"`
+	Deductions               models.TaxDeductions  `json:"deductions"`
+	ApplyBasicDiscount       bool                  `json:"apply_basic_discount"`
+	SpouseMonths             int                   `json:"spouse_months"`
+	SpouseHandicappedMonths  int                   `json:"spouse_handicapped_months"`
+	Children                 []models.TaxChild     `json:"children"`
+	Details                  any                   `json:"details"`
 }
 
 type TaxEstimateRow struct {
@@ -158,11 +157,7 @@ func UpdateTaxSettings(ctx context.Context, accountID int64, f TaxSettingsForm) 
 
 var errTaxYearUnsupported = apierr.New(http.StatusUnprocessableEntity, "TAX_YEAR_UNSUPPORTED", "No income tax schedule for this year")
 
-type IncomeTaxModule interface {
-	country.IncomeTaxYears
-	IncomeTaxSchedule(year int) country.TaxYear[models.IncomeTaxSchedule]
-	EstimateIncomeTaxFrom(in country.IncomeTaxInput[models.IncomeTaxRecords]) (country.IncomeTaxEstimate[models.IncomeTaxDetails], error)
-}
+type IncomeTaxModule = country.IncomeTax[models.IncomeTaxRecords, models.IncomeTaxDetails, any]
 
 func taxYearRow(ctx context.Context, accountID int64, it IncomeTaxModule, year int) (models.TaxYear, error) {
 	if !slices.Contains(it.IncomeTaxYears(), year) {
@@ -196,7 +191,7 @@ func TaxYearOf(ctx context.Context, accountID int64, year int) (TaxYearView, err
 	if err != nil {
 		return TaxYearView{}, err
 	}
-	info := it.IncomeTaxSchedule(year)
+	info := it.IncomeTaxYear(year)
 	if !slices.Contains(info.Years, year) {
 		return TaxYearView{Year: year, Years: info.Years}, nil
 	}
@@ -213,7 +208,7 @@ func TaxYearOf(ctx context.Context, accountID int64, year int) (TaxYearView, err
 		ReducedSocialInsurance: row.ReducedSocialInsurance, VoluntarySocialInsurance: row.VoluntarySocialInsurance, EmploymentSocialBase: row.EmploymentSocialBase, EETOff: row.EETOff, Advances: make([]models.TaxAdvance, 0, 12), IncomeTaxMonths: info.AdvanceMonths,
 		Deductions: row.Deductions.V, ApplyBasicDiscount: row.ApplyBasicDiscount, SpouseMonths: row.SpouseMonths,
 		SpouseHandicappedMonths: row.SpouseHandicappedMonths, Children: row.Children.V,
-		Constants: info.Details.Constants, SocialPrefill: info.Details.SocialPrefill,
+		Details: info.Details,
 	}
 	byMonth := map[int]models.TaxAdvance{}
 	for _, a := range row.Advances.V {
@@ -236,7 +231,7 @@ func SaveTaxAdvances(ctx context.Context, accountID int64, year int, f TaxAdvanc
 		if err != nil {
 			return err
 		}
-		info := it.IncomeTaxSchedule(year)
+		info := it.IncomeTaxYear(year)
 		if _, err := taxYearRow(ctx, accountID, it, year); err != nil {
 			return err
 		}
@@ -362,7 +357,7 @@ func TaxEstimateOf(ctx context.Context, accountID int64, year int) (TaxEstimate,
 			input.CurrentExpenses = append(input.CurrentExpenses, amount)
 		}
 	}
-	est, err := it.EstimateIncomeTaxFrom(input)
+	est, err := it.EstimateIncomeTax(input)
 	if err != nil {
 		return TaxEstimate{}, err
 	}

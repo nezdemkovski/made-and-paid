@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useLocalCurrency } from "@/features/navigation/lib/shell-props";
 import { money, monthName } from "@/lib/format";
+import { taxYearDetails } from "@/features/countries/cz/income-tax/lib/taxes";
 import type { TaxYear } from "@/types/taxes";
 import { AccountingType } from "@/types/taxes";
 
@@ -72,7 +73,7 @@ export function AdvancesForm({ data }: { data: TaxYear }) {
 function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof initialValues> }) {
   const localCurrency = useLocalCurrency();
   const { t } = useTranslation("taxes");
-  const c = data.constants;
+  const c = taxYearDetails(data).constants;
   const canLeave = useCanLeave();
   const form = useForm(values);
   const reduced = form.data.reduced_social_insurance;
@@ -81,7 +82,9 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
   const [prefillHealth, setPrefillHealth] = useState(c.min_health);
   const [from, setFrom] = useState("1");
   const socialPrefill = (month: number) => {
-    const period = data.social_prefill.findLast((p) => p.from_month <= month);
+    const period = (taxYearDetails(data).social_prefill ?? []).findLast(
+      (p) => p.from_month <= month,
+    );
     return reduced
       ? (period?.reduced ?? c.min_reduced_social ?? c.min_social)
       : (period?.normal ?? c.min_social);

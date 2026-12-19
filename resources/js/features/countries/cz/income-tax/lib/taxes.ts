@@ -1,4 +1,27 @@
 import { CountryCode } from "@/types/countries";
+import type { TaxYear } from "@/types/taxes";
+
+interface TaxYearConstants {
+  min_social: string;
+  min_social_base: string;
+  min_reduced_social: string | null;
+  min_reduced_social_base: string | null;
+  min_health: string;
+  basic_discount: string;
+  spouse_discount: string;
+  spouse_income_limit: string;
+  child_benefits: string[];
+  mortgage_cap: string;
+  mortgage_cap_after_2021: string;
+  savings_cap: string;
+}
+
+interface TaxYearDetails {
+  constants: TaxYearConstants;
+  social_prefill: { from_month: number; normal: string; reduced: string }[] | null;
+}
+
+export const taxYearDetails = (data: TaxYear) => data.details as TaxYearDetails;
 
 export const NATIONALITIES_FIRST = [CountryCode.Czechia, CountryCode.Slovakia] as const;
 

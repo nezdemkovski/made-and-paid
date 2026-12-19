@@ -17,6 +17,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Switch } from "@/components/ui/switch";
 import { useLocalCurrency } from "@/features/navigation/lib/shell-props";
 import { money } from "@/lib/format";
+import { taxYearDetails } from "@/features/countries/cz/income-tax/lib/taxes";
 import type { TaxChild, TaxYear } from "@/types/taxes";
 
 const SIMPLE = ["gifts", "pension", "life_insurance", "long_term_care", "investment"] as const;
@@ -127,7 +128,7 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
   const localCurrency = useLocalCurrency();
   const { t } = useTranslation("taxes");
   const { t: tc } = useTranslation();
-  const c = data.constants;
+  const c = taxYearDetails(data).constants;
   const form = useForm(values);
   type Data = typeof form.data;
   const setter =

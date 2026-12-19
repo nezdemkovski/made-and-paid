@@ -6,8 +6,6 @@ import (
 	"app/support/tax/decimal"
 )
 
-type IncomeTax = country.IncomeTax[IncomeTaxSettings, EstimateDetails, incometax.YearInfo]
-
 const settingsPath = "settings"
 
 var accountingTypes = map[incometax.AccountingType]bool{
@@ -30,7 +28,7 @@ type IncomeTaxSettings struct {
 	Children                 []incometax.Child
 }
 
-type EstimateDetails struct {
+type estimateDetails struct {
 	SideActivity    bool
 	AppliedFlatRate int
 }

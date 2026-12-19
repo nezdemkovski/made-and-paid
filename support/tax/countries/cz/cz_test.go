@@ -135,7 +135,7 @@ func TestEstimateReadsTheSettings(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			e, err := Czechia{}.EstimateIncomeTax(country.IncomeTaxInput[IncomeTaxSettings]{
+			e, err := estimateIncomeTax(country.IncomeTaxInput[IncomeTaxSettings]{
 				Year: 2026, Months: 12, Income: []decimal.Money{decimal.NewMoney(decimal.MustParse("1000000"))}, Settings: tc.settings,
 			})
 			if tc.loc != "" {
@@ -157,7 +157,7 @@ func TestEstimateReadsTheSettings(t *testing.T) {
 
 func TestTaxYearDetails(t *testing.T) {
 	t.Parallel()
-	y := Czechia{}.IncomeTaxYear(2026)
+	y := incomeTaxYear(2026)
 	d := y.Details
 	if fmt.Sprint(y.Years) != "[2025 2026 2027]" || fmt.Sprint(y.AdvanceMonths) != "[3 6 9 12]" ||
 		d.BasicDiscount.Round().String() != "30840.00" || d.Minimums.ReducedSocialBase == nil {
@@ -238,7 +238,7 @@ func TestAnIdentifiedPersonsSelfAssessedVatIsOutputTaxWithoutDeduction(t *testin
 func TestUnsupportedIncomeTaxYearsReturnAnInputError(t *testing.T) {
 	t.Parallel()
 	for _, year := range []int{2024, 2028} {
-		_, err := Czechia{}.EstimateIncomeTax(country.IncomeTaxInput[IncomeTaxSettings]{Year: year, Months: 12, Settings: IncomeTaxSettings{AccountingType: incometax.FlatRate}})
+		_, err := estimateIncomeTax(country.IncomeTaxInput[IncomeTaxSettings]{Year: year, Months: 12, Settings: IncomeTaxSettings{AccountingType: incometax.FlatRate}})
 		var input *country.InputError
 		if !errors.As(err, &input) || input.Location != "year" {
 			t.Errorf("year %d: %v", year, err)

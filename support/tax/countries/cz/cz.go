@@ -12,6 +12,7 @@ import (
 	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 
+	"app/models"
 	"app/support/tax/countries/cz/cnb"
 	"app/support/tax/countries/cz/incometax"
 	"app/support/tax/countries/cz/isdoc"
@@ -31,14 +32,14 @@ const (
 type Czechia struct{}
 
 var (
-	_ country.VATFilings    = Czechia{}
-	_ IncomeTax             = Czechia{}
-	_ country.Formats       = Czechia{}
-	_ country.Units         = Czechia{}
-	_ country.PaymentCodes  = Czechia{}
-	_ country.LocalCurrency = Czechia{}
-	_ country.ExchangeRates = Czechia{}
-	_ country.BankDirectory = Czechia{}
+	_ country.VATFilings                                                       = Czechia{}
+	_ country.IncomeTax[models.IncomeTaxRecords, models.IncomeTaxDetails, any] = Czechia{}
+	_ country.Formats                                                          = Czechia{}
+	_ country.Units                                                            = Czechia{}
+	_ country.PaymentCodes                                                     = Czechia{}
+	_ country.LocalCurrency                                                    = Czechia{}
+	_ country.ExchangeRates                                                    = Czechia{}
+	_ country.BankDirectory                                                    = Czechia{}
 )
 
 func Register(r *country.Registry) {
@@ -53,7 +54,6 @@ func (Czechia) Profile() country.Profile {
 		Capabilities: country.Capabilities{
 			Fiscalization:             FiscalizationEET,
 			VATFilings:                true,
-			IncomeTax:                 true,
 			VATThreshold:              true,
 			AutomaticPaymentReference: true,
 			PaymentQRCode:             true,
@@ -133,27 +133,27 @@ func (Czechia) WriteVATFiling(opts country.VATFormOptions) (country.File, error)
 	return country.File{ContentType: xmlContentType, Data: data}, nil
 }
 
-func (Czechia) EstimateIncomeTax(in country.IncomeTaxInput[IncomeTaxSettings]) (country.IncomeTaxEstimate[EstimateDetails], error) {
+func estimateIncomeTax(in country.IncomeTaxInput[IncomeTaxSettings]) (country.IncomeTaxEstimate[estimateDetails], error) {
 	if err := in.Settings.validate(); err != nil {
-		return country.IncomeTaxEstimate[EstimateDetails]{}, err
+		return country.IncomeTaxEstimate[estimateDetails]{}, err
 	}
 	e, err := incometax.EstimateYear(estimateOptions(in))
 	if err != nil {
-		return country.IncomeTaxEstimate[EstimateDetails]{}, err
+		return country.IncomeTaxEstimate[estimateDetails]{}, err
 	}
 	rows := make([]country.IncomeTaxRow, 0, len(e.Rows))
 	for _, r := range e.Rows {
 		rows = append(rows, country.IncomeTaxRow(r))
 	}
-	return country.IncomeTaxEstimate[EstimateDetails]{
+	return country.IncomeTaxEstimate[estimateDetails]{
 		Income: e.Income, Expenses: e.Expenses, Profit: e.Profit, Rows: rows,
-		Details: EstimateDetails{SideActivity: e.SideActivity, AppliedFlatRate: e.AppliedFlatRate},
+		Details: estimateDetails{SideActivity: e.SideActivity, AppliedFlatRate: e.AppliedFlatRate},
 	}, nil
 }
 
 func (Czechia) IncomeTaxYears() []int { return incometax.Years() }
 
-func (Czechia) IncomeTaxYear(year int) country.TaxYear[incometax.YearInfo] {
+func incomeTaxYear(year int) country.TaxYear[incometax.YearInfo] {
 	info := country.TaxYear[incometax.YearInfo]{Years: incometax.Years()}
 	if details, ok := incometax.Year(year); ok {
 		info.AdvanceMonths, info.Details = incometax.TaxAdvanceMonths(), details

@@ -4,36 +4,65 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/models"
-	"app/support/money"
 	"app/support/tax/countries/cz/incometax"
 	"app/support/tax/country"
 	"app/support/tax/decimal"
 )
 
-func (c Czechia) IncomeTaxSchedule(year int) country.TaxYear[models.IncomeTaxSchedule] {
-	info := c.IncomeTaxYear(year)
-	out := country.TaxYear[models.IncomeTaxSchedule]{Years: info.Years, AdvanceMonths: info.AdvanceMonths}
-	d := info.Details
-	out.Details.Constants = models.TaxYearConstants{
-		MinSocial: fromMoney(d.Minimums.Social), MinSocialBase: fromMoney(d.Minimums.SocialBase),
-		MinReducedSocial: fromMoneyPtr(d.Minimums.ReducedSocial), MinReducedSocialBase: fromMoneyPtr(d.Minimums.ReducedSocialBase),
-		MinHealth: fromMoney(d.Minimums.Health), BasicDiscount: fromMoney(d.BasicDiscount), SpouseDiscount: fromMoney(d.SpouseDiscount),
-		SpouseIncomeLimit: fromMoney(d.SpouseIncomeLimit), ChildBenefits: make([]numeric.Decimal, 0, len(d.ChildBenefits)),
-		MortgageCap: fromMoney(d.MortgageCap), MortgageCapAfter2021: fromMoney(d.MortgageCapAfter2021), SavingsCap: fromMoney(d.SavingsCap),
+type yearConstants struct {
+	MinSocial            numeric.Decimal   `json:"min_social"`
+	MinSocialBase        numeric.Decimal   `json:"min_social_base"`
+	MinReducedSocial     *numeric.Decimal  `json:"min_reduced_social"`
+	MinReducedSocialBase *numeric.Decimal  `json:"min_reduced_social_base"`
+	MinHealth            numeric.Decimal   `json:"min_health"`
+	BasicDiscount        numeric.Decimal   `json:"basic_discount"`
+	SpouseDiscount       numeric.Decimal   `json:"spouse_discount"`
+	SpouseIncomeLimit    numeric.Decimal   `json:"spouse_income_limit"`
+	ChildBenefits        []numeric.Decimal `json:"child_benefits"`
+	MortgageCap          numeric.Decimal   `json:"mortgage_cap"`
+	MortgageCapAfter2021 numeric.Decimal   `json:"mortgage_cap_after_2021"`
+	SavingsCap           numeric.Decimal   `json:"savings_cap"`
+}
+
+type socialPrefill struct {
+	FromMonth int             `json:"from_month"`
+	Normal    numeric.Decimal `json:"normal"`
+	Reduced   numeric.Decimal `json:"reduced"`
+}
+
+type yearDetails struct {
+	Constants     yearConstants   `json:"constants"`
+	SocialPrefill []socialPrefill `json:"social_prefill"`
+}
+
+func (Czechia) IncomeTaxYear(year int) country.TaxYear[any] {
+	info := incomeTaxYear(year)
+	out := country.TaxYear[any]{Years: info.Years, AdvanceMonths: info.AdvanceMonths}
+	if info.AdvanceMonths == nil {
+		return out
 	}
+	d := info.Details
+	details := yearDetails{Constants: yearConstants{
+		MinSocial: d.Minimums.Social.Numeric(), MinSocialBase: d.Minimums.SocialBase.Numeric(),
+		MinReducedSocial: decimal.NumericOf(d.Minimums.ReducedSocial), MinReducedSocialBase: decimal.NumericOf(d.Minimums.ReducedSocialBase),
+		MinHealth: d.Minimums.Health.Numeric(), BasicDiscount: d.BasicDiscount.Numeric(), SpouseDiscount: d.SpouseDiscount.Numeric(),
+		SpouseIncomeLimit: d.SpouseIncomeLimit.Numeric(), ChildBenefits: make([]numeric.Decimal, 0, len(d.ChildBenefits)),
+		MortgageCap: d.MortgageCap.Numeric(), MortgageCapAfter2021: d.MortgageCapAfter2021.Numeric(), SavingsCap: d.SavingsCap.Numeric(),
+	}}
 	for _, period := range d.SocialAdvancePeriods {
-		out.Details.SocialPrefill = append(out.Details.SocialPrefill, models.SocialPrefill{
-			FromMonth: period.FromMonth, Normal: fromMoney(period.Normal), Reduced: fromMoney(period.Reduced),
+		details.SocialPrefill = append(details.SocialPrefill, socialPrefill{
+			FromMonth: period.FromMonth, Normal: period.Normal.Numeric(), Reduced: period.Reduced.Numeric(),
 		})
 	}
 	for _, b := range d.ChildBenefits {
-		out.Details.Constants.ChildBenefits = append(out.Details.Constants.ChildBenefits, fromMoney(b))
+		details.Constants.ChildBenefits = append(details.Constants.ChildBenefits, b.Numeric())
 	}
+	out.Details = details
 	return out
 }
 
-func (c Czechia) EstimateIncomeTaxFrom(in country.IncomeTaxInput[models.IncomeTaxRecords]) (country.IncomeTaxEstimate[models.IncomeTaxDetails], error) {
-	e, err := c.EstimateIncomeTax(country.IncomeTaxInput[IncomeTaxSettings]{
+func (Czechia) EstimateIncomeTax(in country.IncomeTaxInput[models.IncomeTaxRecords]) (country.IncomeTaxEstimate[models.IncomeTaxDetails], error) {
+	e, err := estimateIncomeTax(country.IncomeTaxInput[IncomeTaxSettings]{
 		Year: in.Year, Months: in.Months, Income: in.Income, Expenses: in.Expenses,
 		CurrentIncome: in.CurrentIncome, CurrentExpenses: in.CurrentExpenses, Settings: settingsOf(in.Settings),
 	})
@@ -52,11 +81,11 @@ func settingsOf(r models.IncomeTaxRecords) IncomeTaxSettings {
 	out := IncomeTaxSettings{
 		AccountingType: incometax.AccountingType(s.AccountingType), FlatRate: s.FlatRate,
 		ReducedSocialInsurance: y.ReducedSocialInsurance, VoluntarySocialInsurance: y.VoluntarySocialInsurance,
-		EmploymentSocialBase: toMoney(y.EmploymentSocialBase), EETOff: y.EETOff,
+		EmploymentSocialBase: decimal.FromNumeric(y.EmploymentSocialBase), EETOff: y.EETOff,
 		ApplyBasicDiscount: y.ApplyBasicDiscount, SpouseMonths: y.SpouseMonths, SpouseHandicappedMonths: y.SpouseHandicappedMonths,
 		Deductions: incometax.Deductions{
-			Gifts: toMoneys(d.Gifts), Pension: toMoneys(d.Pension), LifeInsurance: toMoneys(d.LifeInsurance),
-			LongTermCare: toMoneys(d.LongTermCare), Investment: toMoneys(d.Investment),
+			Gifts: fromNumerics(d.Gifts), Pension: fromNumerics(d.Pension), LifeInsurance: fromNumerics(d.LifeInsurance),
+			LongTermCare: fromNumerics(d.LongTermCare), Investment: fromNumerics(d.Investment),
 			Mortgages: make([]incometax.Mortgage, 0, len(d.Mortgages)),
 		},
 	}
@@ -65,13 +94,13 @@ func settingsOf(r models.IncomeTaxRecords) IncomeTaxSettings {
 	}
 	for _, a := range y.Advances.V {
 		out.Advances = append(out.Advances, incometax.Advance{
-			Month: a.Month, Social: toMoney(a.Social), Health: toMoney(a.Health), IncomeTax: toMoney(a.IncomeTax),
+			Month: a.Month, Social: decimal.FromNumeric(a.Social), Health: decimal.FromNumeric(a.Health), IncomeTax: decimal.FromNumeric(a.IncomeTax),
 			SideActivity: a.SideActivity, Inactive: a.Inactive, InsuredLeave: a.InsuredLeave,
 		})
 	}
 	for _, m := range d.Mortgages {
 		out.Deductions.Mortgages = append(out.Deductions.Mortgages, incometax.Mortgage{
-			Amount: toMoney(m.Amount), Months: m.Months, AcquiredAfter2021: m.AcquiredAfter2021,
+			Amount: decimal.FromNumeric(m.Amount), Months: m.Months, AcquiredAfter2021: m.AcquiredAfter2021,
 		})
 	}
 	for _, c := range y.Children.V {
@@ -80,25 +109,13 @@ func settingsOf(r models.IncomeTaxRecords) IncomeTaxSettings {
 	return out
 }
 
-func fromMoney(m decimal.Money) numeric.Decimal { return money.FromAmount(m.Round().Amount) }
-
-func fromMoneyPtr(m *decimal.Money) *numeric.Decimal {
-	if m == nil {
-		return nil
-	}
-	d := fromMoney(*m)
-	return &d
-}
-
-func toMoney(d numeric.Decimal) decimal.Money { return decimal.NewMoney(money.MustAmount(d)) }
-
-func toMoneys(list []numeric.Decimal) []decimal.Money {
+func fromNumerics(list []numeric.Decimal) []decimal.Money {
 	if list == nil {
 		return nil
 	}
 	out := make([]decimal.Money, 0, len(list))
 	for _, v := range list {
-		out = append(out, toMoney(v))
+		out = append(out, decimal.FromNumeric(v))
 	}
 	return out
 }

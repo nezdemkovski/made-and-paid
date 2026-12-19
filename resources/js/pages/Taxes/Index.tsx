@@ -24,7 +24,7 @@ export default function Index({ taxYear: data, estimate, tab }: Props) {
   const currency = useLocalCurrency();
   const year = data.year;
   const canLeave = useCanLeave();
-  if (!("constants" in data)) {
+  if (!("details" in data)) {
     return (
       <>
         <TaxHeader tab={tab} />

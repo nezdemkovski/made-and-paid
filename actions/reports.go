@@ -534,17 +534,11 @@ func ledgerOf(ctx context.Context, accountID int64, opts ReportOptions, scope le
 	return reports.Ledger{Income: income, Costs: costs}, nil
 }
 
-func fromMoney(m decimal.Money) numeric.Decimal { return money.FromAmount(m.Round().Amount) }
+func fromMoney(m decimal.Money) numeric.Decimal { return m.Numeric() }
 
-func fromMoneyPtr(m *decimal.Money) *numeric.Decimal {
-	if m == nil {
-		return nil
-	}
-	d := fromMoney(*m)
-	return &d
-}
+func fromMoneyPtr(m *decimal.Money) *numeric.Decimal { return decimal.NumericOf(m) }
 
-func toMoney(d numeric.Decimal) decimal.Money { return decimal.NewMoney(money.MustAmount(d)) }
+func toMoney(d numeric.Decimal) decimal.Money { return decimal.FromNumeric(d) }
 
 func reportRow(r reports.Row) ReportRow {
 	return ReportRow{
