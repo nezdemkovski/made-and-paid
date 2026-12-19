@@ -48,7 +48,7 @@ func (Czechia) IncomeTaxYear(year int) country.TaxYear[any] {
 		MinHealth: d.Minimums.Health.Numeric(), BasicDiscount: d.BasicDiscount.Numeric(), SpouseDiscount: d.SpouseDiscount.Numeric(),
 		SpouseIncomeLimit: d.SpouseIncomeLimit.Numeric(), ChildBenefits: make([]numeric.Decimal, 0, len(d.ChildBenefits)),
 		MortgageCap: d.MortgageCap.Numeric(), MortgageCapAfter2021: d.MortgageCapAfter2021.Numeric(), SavingsCap: d.SavingsCap.Numeric(),
-	}}
+	}, SocialPrefill: make([]socialPrefill, 0, len(d.SocialAdvancePeriods))}
 	for _, period := range d.SocialAdvancePeriods {
 		details.SocialPrefill = append(details.SocialPrefill, socialPrefill{
 			FromMonth: period.FromMonth, Normal: period.Normal.Numeric(), Reduced: period.Reduced.Numeric(),

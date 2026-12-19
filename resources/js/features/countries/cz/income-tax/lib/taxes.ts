@@ -18,7 +18,7 @@ interface TaxYearConstants {
 
 interface TaxYearDetails {
   constants: TaxYearConstants;
-  social_prefill: { from_month: number; normal: string; reduced: string }[] | null;
+  social_prefill: { from_month: number; normal: string; reduced: string }[];
 }
 
 export const taxYearDetails = (data: TaxYear) => data.details as TaxYearDetails;

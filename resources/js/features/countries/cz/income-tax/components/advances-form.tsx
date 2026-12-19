@@ -82,9 +82,7 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
   const [prefillHealth, setPrefillHealth] = useState(c.min_health);
   const [from, setFrom] = useState("1");
   const socialPrefill = (month: number) => {
-    const period = (taxYearDetails(data).social_prefill ?? []).findLast(
-      (p) => p.from_month <= month,
-    );
+    const period = taxYearDetails(data).social_prefill.findLast((p) => p.from_month <= month);
     return reduced
       ? (period?.reduced ?? c.min_reduced_social ?? c.min_social)
       : (period?.normal ?? c.min_social);
