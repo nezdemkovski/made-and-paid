@@ -52,3 +52,11 @@ func currentCountry(ctx context.Context) string {
 func CurrentCapabilities(ctx context.Context) CountryCapabilities {
 	return CapabilitiesFor(currentCountry(ctx))
 }
+
+func DomesticBankAccountOf(ctx context.Context, number string) *country.BankAccount {
+	a, ok := documents.Registry().DomesticBankAccount(currentCountry(ctx), number)
+	if !ok {
+		return nil
+	}
+	return &a
+}

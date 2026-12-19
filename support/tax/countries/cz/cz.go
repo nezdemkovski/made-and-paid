@@ -38,6 +38,7 @@ var (
 	_ country.PaymentCodes  = Czechia{}
 	_ country.LocalCurrency = Czechia{}
 	_ country.ExchangeRates = Czechia{}
+	_ country.BankDirectory = Czechia{}
 )
 
 func Register(r *country.Registry) {
@@ -55,7 +56,6 @@ func (Czechia) Profile() country.Profile {
 			IncomeTax:                 true,
 			VATThreshold:              true,
 			AutomaticPaymentReference: true,
-			DomesticBankLookup:        true,
 			PaymentQRCode:             true,
 			VATReportingFields:        true,
 			RegistrationGuidance:      true,
@@ -73,6 +73,14 @@ func (Czechia) PaymentCodes() []country.PaymentCodeWriter {
 func (Czechia) ExchangeRateOn(ctx context.Context, currency string, day date.Date) (country.ExchangeRate, bool) {
 	t, ok := cnb.RateOn(ctx, currency, day)
 	return country.ExchangeRate{PublishedOn: t.Date, Rate: t.Rate}, ok
+}
+
+func (Czechia) DomesticBankAccount(number string) (country.BankAccount, bool) {
+	d := spayd.Details(number)
+	if d == nil {
+		return country.BankAccount{}, false
+	}
+	return country.BankAccount(*d), true
 }
 
 func (Czechia) LocalTotals(inv *bill.Invoice, to currency.Code) (country.LocalTotals, error) {

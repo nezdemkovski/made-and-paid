@@ -23,10 +23,11 @@ type formatted struct {
 }
 
 func (formatted) Profile() Profile {
-	return Profile{
-		Capabilities: Capabilities{DomesticBankLookup: true},
-		Defaults:     Defaults{DocumentLanguage: "de"},
-	}
+	return Profile{Defaults: Defaults{DocumentLanguage: "de"}}
+}
+
+func (formatted) DomesticBankAccount(number string) (BankAccount, bool) {
+	return BankAccount{Number: number, IBAN: "XA00" + number, Valid: true}, number != ""
 }
 
 func (f formatted) Formats() []Format {
@@ -291,5 +292,16 @@ func TestExchangeRatesComeFromTheIssuersCountry(t *testing.T) {
 	}
 	if got, ok := r.ExchangeRateOn(context.Background(), "XB", "EUR", day); ok {
 		t.Errorf("XB has no exchange rates, got %+v", got)
+	}
+}
+
+func TestDomesticBankAccountsComeFromTheIssuersCountry(t *testing.T) {
+	t.Parallel()
+	r := registry()
+	if got, ok := r.DomesticBankAccount("xa", "123"); !ok || got.IBAN != "XA00123" {
+		t.Errorf("XA: got %+v, %v", got, ok)
+	}
+	if got, ok := r.DomesticBankAccount("XB", "123"); ok {
+		t.Errorf("XB has no bank directory, got %+v", got)
 	}
 }

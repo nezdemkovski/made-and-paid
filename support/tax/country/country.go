@@ -307,3 +307,15 @@ type ExchangeRates interface {
 	Country
 	ExchangeRateOn(ctx context.Context, currency string, day date.Date) (ExchangeRate, bool)
 }
+
+type BankAccount struct {
+	Number string `json:"number"`
+	IBAN   string `json:"iban"`
+	BIC    string `json:"swift_bic"`
+	Valid  bool   `json:"valid"`
+}
+
+type BankDirectory interface {
+	Country
+	DomesticBankAccount(number string) (BankAccount, bool)
+}
