@@ -95,7 +95,7 @@ func InventoryCSV(ctx context.Context, accountID int64, filter InventoryExportFi
 			string(i.SupplyType), string(i.SuggestFor), strconv.FormatBool(i.AllowBelowZero),
 		})
 	}
-	return spreadsheet.File{Name: noticeLocale(ctx).Text("sklad.csv", "inventory.csv"), Data: spreadsheet.PlainCSV(rows)}, nil
+	return spreadsheet.File{Name: noticeLocale(ctx).Text("sklad.csv", "inventory.csv", "lager.csv"), Data: spreadsheet.PlainCSV(rows)}, nil
 }
 
 func InventoryStocktake(ctx context.Context, accountID int64, on date.Date) (spreadsheet.File, error) {
@@ -120,8 +120,8 @@ func InventoryStocktake(ctx context.Context, accountID int64, on date.Date) (spr
 		})
 	}
 	text := noticeLocale(ctx).Text
-	data, err := spreadsheet.XLSX(spreadsheet.Sheet{Name: text("Inventura ", "Stocktake ") + on.String(), Rows: rows})
-	return spreadsheet.File{Name: text("inventura-", "stocktake-") + on.String() + ".xlsx", Data: data}, err
+	data, err := spreadsheet.XLSX(spreadsheet.Sheet{Name: text("Inventura ", "Stocktake ", "Inventur ") + on.String(), Rows: rows})
+	return spreadsheet.File{Name: text("inventura-", "stocktake-", "inventur-") + on.String() + ".xlsx", Data: data}, err
 }
 
 type inventoryImportRow struct {
@@ -293,7 +293,7 @@ func saveInventoryRows(ctx context.Context, accountID int64, local string, rows 
 					from inventory_items i
 					cross join lateral (select ?::numeric - coalesce(sum(m.quantity), 0) as diff from inventory_moves m where m.inventory_item_id = i.id) d
 					where i.id = ? and d.diff <> 0 returning *`,
-				accountID, today, local, noticeLocale(ctx).Text("Inventura (import)", "Stocktake (import)"), now, now, *p.quantity, known.ID)
+				accountID, today, local, noticeLocale(ctx).Text("Inventura (import)", "Stocktake (import)", "Inventur (Import)"), now, now, *p.quantity, known.ID)
 			if err != nil {
 				return err
 			}

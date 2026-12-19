@@ -1,0 +1,142 @@
+{
+  "filters": {
+    "contact": "Kunde",
+    "findContact": "Kunden suchen…",
+    "date": "Datum",
+    "tag": "Schlagwort",
+    "findTag": "Schlagwort suchen…",
+    "currency": "Währung",
+    "more": "Mehr",
+    "supplier": "Lieferant",
+    "findSupplier": "Lieferanten suchen…",
+    "customRange": "Eigener Zeitraum…"
+  },
+  "search": {
+    "invoices": "Rechnungen durchsuchen…",
+    "estimates": "Angebote durchsuchen…",
+    "expenses": "Ausgaben durchsuchen…"
+  },
+  "searchLabel": {
+    "invoices": "Schnellsuche in Rechnungen",
+    "estimates": "Schnellsuche in Angeboten",
+    "expenses": "Schnellsuche in Ausgaben"
+  },
+  "period": {
+    "this_month": "Dieser Monat",
+    "last_month": "Letzter Monat",
+    "this_quarter": "Dieses Quartal",
+    "last_quarter": "Letztes Quartal",
+    "this_year": "Dieses Jahr",
+    "last_year": "Letztes Jahr"
+  },
+  "dateBasis": {
+    "issued": "Ausgestellt",
+    "taxable": "Leistungsdatum",
+    "paid": "Bezahlt",
+    "received": "Eingegangen",
+    "expires": "Gültig bis"
+  },
+  "more": {
+    "status": "Status",
+    "document": "Dokumentart",
+    "amount": "Betrag",
+    "payment": "Zahlungsart",
+    "country": "Land des Kunden",
+    "findCountry": "Land suchen…",
+    "paidAmount": "Zahlungsdifferenz",
+    "paidAmountHint": "Zahlungen werden mit dem offenen Betrag nach Abzug von Vorauszahlungen verglichen.",
+    "reverseCharge": "Reverse Charge",
+    "lock": "Sperre",
+    "over": "über {{amount}}",
+    "under": "bis {{amount}}",
+    "from": "Von",
+    "to": "Bis",
+    "apply": "Anwenden",
+    "supplierCountry": "Land des Lieferanten",
+    "selfAssessment": "Steuerschuldumkehr",
+    "taxDeductible": "Steuerlich absetzbar",
+    "attachment": "Anhang",
+    "paidAmountHintExpenses": "Ausgaben, bei denen der gezahlte Betrag vom Gesamtbetrag abweicht."
+  },
+  "statuses": {
+    "invoices": {
+      "open": "Ausgestellt",
+      "sent": "Versendet",
+      "overdue": "Überfällig",
+      "paid": "Bezahlt",
+      "cancelled": "Storniert",
+      "uncollectible": "Uneinbringlich"
+    },
+    "estimates": {
+      "open": "Ausgestellt",
+      "sent": "Versendet",
+      "ordered": "Beauftragt",
+      "invoiced": "Abgerechnet",
+      "expired": "Abgelaufen",
+      "rejected": "Abgelehnt"
+    },
+    "expenses": {
+      "open": "Eingegangen",
+      "overdue": "Überfällig",
+      "paid": "Bezahlt"
+    }
+  },
+  "documents": {
+    "invoices": {
+      "invoice": "Rechnungen",
+      "tax_document": "Steuerbelege zu Zahlungen",
+      "proforma": "Vorauszahlungsrechnungen",
+      "correction": "Korrekturrechnungen"
+    },
+    "expenses": {
+      "invoice": "Rechnung",
+      "bill": "Quittung",
+      "other": "Sonstiges"
+    }
+  },
+  "payments": {
+    "bank": "Überweisung",
+    "card": "Karte",
+    "cash": "Bar",
+    "cod": "Nachnahme",
+    "custom": "Sonstige"
+  },
+  "paidAmounts": {
+    "less": "Zu wenig bezahlt",
+    "more": "Zu viel bezahlt"
+  },
+  "yesNo": {
+    "yes": "Ja",
+    "no": "Nein"
+  },
+  "locks": {
+    "unlocked": "Entsperrt",
+    "locked": "Gesperrt"
+  },
+  "attachments": {
+    "with": "Mit Anhang",
+    "without": "Ohne Anhang"
+  },
+  "rowActions": "Aktionen",
+  "sortBy": "Sortieren nach",
+  "sorted": {
+    "asc": "{{column}}, aufsteigend",
+    "desc": "{{column}}, absteigend"
+  },
+  "order": {
+    "desc": "Neueste",
+    "asc": "Älteste"
+  },
+  "firstInvoice": "Erste Rechnung erstellen",
+  "firstInvoiceText": "Wählen Sie einen Kunden und fügen Sie die Positionen hinzu, die Sie abrechnen. Zwischendurch können Sie jederzeit einen Entwurf speichern.",
+  "noMatches": "Versuchen Sie einen anderen Filter oder kehren Sie zur vollständigen Liste zurück.",
+  "showAll": "Alle Dokumente anzeigen",
+  "create": {
+    "invoices": "Rechnung erstellen",
+    "expenses": "Ausgabe erfassen",
+    "estimates": "Angebot erstellen"
+  },
+  "filterToggle": "Filter",
+  "matches": "Passende Dokumente · {{total}}",
+  "summaryBeforeFilters": "Suche und Filter wirken sich nicht auf die Summen oben aus."
+}

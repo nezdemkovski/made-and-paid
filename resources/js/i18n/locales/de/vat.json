@@ -1,0 +1,60 @@
+{
+  "title": "USt-Exporte",
+  "prevYear": "Vorjahr",
+  "nextYear": "Folgejahr",
+  "quarter": "Q{{quarter}} {{year}}",
+  "wholeQuarter": "Ganzes Quartal",
+  "excludedExpenses": "Ausgelassene Ausgaben ohne USt-IdNr. (DIČ) des Lieferanten ({{count}})",
+  "files": {
+    "vatReturn": "USt-Erklärung",
+    "controlStatement": "Kontrollmeldung",
+    "recapitulative": "Zusammenfassende Meldung",
+    "oss": "OSS",
+    "overview": "Excel-Übersicht"
+  },
+  "filesLabel": "Dateien für {{period}}",
+  "profile": {
+    "title": "Angaben für USt-Meldungen",
+    "edit": "Angaben für USt-Meldungen bearbeiten",
+    "summary": "Finanzamt {{office}}, Außenstelle {{branch}}, CZ-NACE {{nace}}, {{type}}",
+    "missing": "Ergänzen Sie in den Angaben für USt-Meldungen den Code des Finanzamts, um die XML-Datei herunterzuladen.",
+    "missingVat": "Ergänzen Sie Ihre USt-IdNr. (DIČ) in den Rechnungsdaten, um die XML-Datei herunterzuladen.",
+    "billing": "Rechnungsdaten",
+    "type": "Art des Steuerpflichtigen",
+    "typeAuto": "Anhand des Unternehmensnamens",
+    "natural_person": "Natürliche Person",
+    "legal_person": "Juristische Person",
+    "office": "Code des Finanzamts",
+    "officeHint": "Drei Ziffern, z. B. 451 für das Finanzamt Prag.",
+    "branch": "Code der Außenstelle",
+    "branchHint": "Vier Ziffern, z. B. 2001.",
+    "nace": "Haupttätigkeit (CZ-NACE)",
+    "naceHint": "Code der Wirtschaftstätigkeit, z. B. 620000.",
+    "rcCode": "Leistungscode für Reverse Charge",
+    "rcCodeHint": "Für die Kontrollmeldung (A.1, B.1), z. B. 4 für Bauleistungen.",
+    "empty": "nicht angegeben",
+    "saved": "Angaben für USt-Meldungen gespeichert"
+  },
+  "year": "Jahr",
+  "howTitle": "So funktionieren USt-Exporte",
+  "howText": "Wählen Sie eine Meldung, etwa „Kontrollmeldung“, um die XML-Datei für die elektronische Übermittlung herunterzuladen. Die Excel-Datei listet die Belege des Zeitraums und die Zeilen der Erklärung auf.",
+  "warningTitle": "Hinweis",
+  "warningText": "<strong>Prüfen Sie Ihre Erklärung vor der Abgabe.</strong> Angaben, die in Made & Paid fehlen, können Sie direkt im elektronischen Formular ergänzen.",
+  "download": {
+    "vatReturn": "USt-Erklärung herunterladen",
+    "controlStatement": "Kontrollmeldung herunterladen",
+    "recapitulative": "Zusammenfassende Meldung herunterladen",
+    "overview": "USt-Übersicht herunterladen (Excel)"
+  },
+  "noRecapitulative": "Für diesen Zeitraum gibt es keine Belege für die Zusammenfassende Meldung.",
+  "ossUnavailable": "OSS-Meldungen sind noch nicht verfügbar",
+  "ossCoverage": "Made & Paid erfasst keine Fernverkäufe von Waren und keine elektronischen Dienstleistungen für das OSS-Verfahren. Prüfen Sie diese Umsätze vor der Abgabe gesondert.",
+  "summary": {
+    "eu": "Rechnungen in die EU",
+    "euNoRecapitulative": "(keine Einträge für die Zusammenfassende Meldung)",
+    "outputVat": "Umsatzsteuer",
+    "deduction": "Vorsteuerabzug",
+    "ownTax": "Zahllast",
+    "excess": "Vorsteuerüberhang"
+  }
+}

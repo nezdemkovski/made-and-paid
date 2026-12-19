@@ -8,7 +8,17 @@ tady je váš přehled za {{.Period}}.
 - Výsledek: {{.Result}}
 {{end}}
 Statistiky: {{route "reports.index"}}
-Nastavení měsíčního přehledu: {{route "user.show"}}#user-personal{{else}}Hello,
+Nastavení měsíčního přehledu: {{route "user.show"}}#user-personal{{else if .Locale.IsGerman}}Guten Tag,
+
+hier ist Ihre Übersicht für {{.Period}}.
+{{range .Accounts}}
+{{.Name}}
+- In Rechnung gestellt: {{.Income}}
+- Ausgaben: {{.Expenses}}
+- Ergebnis: {{.Result}}
+{{end}}
+Auswertungen: {{route "reports.index"}}
+Einstellungen zur Monatsübersicht: {{route "user.show"}}#user-personal{{else}}Hello,
 
 Here’s your summary for {{.Period}}.
 {{range .Accounts}}

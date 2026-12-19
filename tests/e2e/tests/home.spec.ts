@@ -212,12 +212,22 @@ test("visitors can switch the landing language without JavaScript", async ({
     await page.getByRole("link", { name: "English" }).click();
     await expect(page).toHaveURL(baseURL + "/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("From made to paid");
+    await page.getByRole("link", { name: "Deutsch" }).click();
+    await expect(page).toHaveURL(baseURL + "/de");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Vom Auftrag bis zur Zahlung",
+    );
   } finally {
     await page.close();
   }
 });
 
-for (const path of ["/", "/cs"]) {
+const heroes: Record<string, string> = {
+  "/": "From made to paid",
+  "/cs": "Od zakázky po zaplacení",
+  "/de": "Vom Auftrag bis zur Zahlung",
+};
+for (const path of Object.keys(heroes)) {
   test(`the landing hero at ${path} survives hydration`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -232,9 +242,7 @@ for (const path of ["/", "/cs"]) {
     try {
       await page.goto(path, { waitUntil: "commit" });
       const heading = page.getByRole("heading", { level: 1 });
-      await expect(heading).toContainText(
-        path === "/" ? "From made to paid" : "Od zakázky po zaplacení",
-      );
+      await expect(heading).toContainText(heroes[path]!);
       await expect(page.locator("header a[href='/register']")).toBeVisible();
       const hero = await heading.elementHandle();
       scripts.resolve();

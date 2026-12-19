@@ -6,7 +6,15 @@ tady je souhrn upozornění z účtu {{.Account}} za {{.Day}}.
 {{range .Lines}}- {{.}}
 {{end}}{{end}}
 Všechna upozornění: {{route "todos.index"}}
-Nastavení upozornění: {{route "notification-settings.show"}}{{else}}Good morning,
+Nastavení upozornění: {{route "notification-settings.show"}}{{else if .Locale.IsGerman}}Guten Morgen,
+
+hier ist Ihre Zusammenfassung der Benachrichtigungen für {{.Account}} vom {{.Day}}.
+{{range .Sections}}
+{{.Title}} ({{len .Lines}})
+{{range .Lines}}- {{.}}
+{{end}}{{end}}
+Alle Benachrichtigungen: {{route "todos.index"}}
+Einstellungen für Benachrichtigungen: {{route "notification-settings.show"}}{{else}}Good morning,
 
 Here are your notifications for {{.Account}} on {{.Day}}.
 {{range .Sections}}

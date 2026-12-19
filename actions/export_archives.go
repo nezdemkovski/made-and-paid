@@ -76,7 +76,7 @@ func expenseAttachments(ids []int64) *model.Builder[models.File] {
 func writeExpenseAttachments(ctx context.Context, dst io.Writer, rows []models.Expense, attached []models.File) error {
 	numbers := map[int64]string{}
 	for _, r := range rows {
-		numbers[r.ID] = noticeLocale(ctx).Text("naklad", "expense")
+		numbers[r.ID] = noticeLocale(ctx).Text("naklad", "expense", "ausgabe")
 		if r.Number != nil && *r.Number != "" {
 			numbers[r.ID] = *r.Number
 		}

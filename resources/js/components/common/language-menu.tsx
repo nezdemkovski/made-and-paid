@@ -12,22 +12,18 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { applyLanguage, Language, rememberLanguage, SUPPORTED_LANGUAGES } from "@/i18n";
+import {
+  applyLanguage,
+  LANDING_LANGUAGES,
+  type LandingLanguage,
+  languages,
+  rememberLanguage,
+} from "@/i18n";
 import { flag } from "@/lib/flag";
-import { CountryCode } from "@/types/countries";
-
-const endonyms = {
-  [Language.Czech]: "Čeština",
-  [Language.English]: "English",
-} as const;
-
-const flags = {
-  [Language.Czech]: CountryCode.Czechia,
-  [Language.English]: CountryCode.UnitedKingdom,
-} as const;
 
 function useLandingLanguages() {
-  return usePage<{ seo: Record<Language, string> & { language: Language } }>().props.seo;
+  return usePage<{ seo: Record<LandingLanguage, string> & { language: LandingLanguage } }>().props
+    .seo;
 }
 
 export function LanguageLinks() {
@@ -35,10 +31,10 @@ export function LanguageLinks() {
   const seo = useLandingLanguages();
   return (
     <nav aria-label={t("language.title")} className="flex items-center gap-4">
-      {SUPPORTED_LANGUAGES.map((choice) =>
+      {LANDING_LANGUAGES.map((choice) =>
         choice === seo.language ? (
           <span key={choice} lang={choice} aria-current="page">
-            {endonyms[choice]}
+            {languages[choice].name}
           </span>
         ) : (
           <Link
@@ -49,7 +45,7 @@ export function LanguageLinks() {
             lang={choice}
             onSuccess={() => rememberLanguage(choice)}
           >
-            {endonyms[choice]}
+            {languages[choice].name}
           </Link>
         ),
       )}
@@ -77,14 +73,14 @@ export function LanguageMenu() {
           />
         }
       >
-        <span aria-hidden>{flag(flags[language])}</span>
+        <span aria-hidden>{flag(languages[language].country)}</span>
         <span className="uppercase">{language}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t("language.title")}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={language}>
-            {SUPPORTED_LANGUAGES.map((choice) => (
+            {LANDING_LANGUAGES.map((choice) => (
               <DropdownMenuRadioItem
                 key={choice}
                 value={choice}
@@ -98,7 +94,7 @@ export function LanguageMenu() {
                   />
                 }
               >
-                {endonyms[choice]}
+                {languages[choice].name}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>

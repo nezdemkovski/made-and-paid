@@ -326,12 +326,12 @@ test("the interface language follows the user to a new browser", async ({ browse
   await expect(second.locator("html")).toHaveAttribute("lang", "cs");
   await second.goto("/dashboard");
   await second.getByRole("button", { name: "Language s.r.o." }).click();
-  await second.getByText("Switch to English", { exact: true }).click();
+  await second.getByRole("menuitemradio", { name: "English" }).click();
   await expect(second.locator("html")).toHaveAttribute("lang", "en");
   await page.goto("/dashboard");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.getByRole("button", { name: "Language s.r.o." }).click();
-  await page.getByRole("menuitem", { name: "Přepnout do češtiny" }).click();
+  await page.getByRole("menuitemradio", { name: "Čeština" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "cs");
   await second.reload();
   await expect(second.locator("html")).toHaveAttribute("lang", "cs");

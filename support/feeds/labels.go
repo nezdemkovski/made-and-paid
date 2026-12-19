@@ -15,78 +15,91 @@ type Locale string
 const (
 	Czech   Locale = "cs-cz"
 	English Locale = "en"
+	German  Locale = "de"
 )
 
 func (l Locale) IsCzech() bool { return l == Czech }
 
-func (l Locale) Text(czech, english string) string {
-	if l.IsCzech() {
+func (l Locale) IsGerman() bool { return l == German }
+
+func (l Locale) Text(czech, english, german string) string {
+	switch l {
+	case Czech:
 		return czech
+	case German:
+		return german
 	}
 	return english
 }
 
 func (l Locale) language() models.Language {
-	if l.IsCzech() {
+	switch l {
+	case Czech:
 		return models.LanguageCzech
+	case German:
+		return models.LanguageGerman
 	}
 	return models.LanguageEnglish
 }
 
-type label struct{ czech, english string }
+type label struct{ czech, english, german string }
+
+func (l Locale) label(text label) string {
+	return l.Text(text.czech, text.english, text.german)
+}
 
 var eventLabels = map[models.EventName]label{
-	models.EventInvoiceCreated:             {"Vystavena", "Issued"},
-	models.EventInvoiceCreatedFromTemplate: {"Vystavena ze šablony", "Issued from template"},
-	models.EventInvoiceUpdated:             {"Upravena", "Edited"},
-	models.EventInvoiceSent:                {"Označena jako odeslaná", "Marked as sent"},
-	models.EventInvoicePaid:                {"Zaplacena", "Paid"},
-	models.EventInvoicePaymentAdded:        {"Přijata platba", "Payment received"},
-	models.EventInvoicePaymentRemoved:      {"Smazána platba", "Payment deleted"},
-	models.EventInvoiceCancelled:           {"Stornována", "Cancelled"},
-	models.EventInvoiceUncancelled:         {"Zrušeno storno", "Cancellation undone"},
-	models.EventInvoiceUncollectible:       {"Označena jako nedobytná", "Marked as uncollectible"},
-	models.EventInvoiceReopened:            {"Znovu otevřena", "Reopened"},
-	models.EventInvoiceLocked:              {"Faktura uzamčena", "Invoice locked"},
-	models.EventInvoiceUnlocked:            {"Faktura odemčena", "Invoice unlocked"},
-	models.EventInvoiceDeleted:             {"Faktura smazána", "Invoice deleted"},
-	models.EventInvoiceRestored:            {"Faktura obnovena z koše", "Invoice restored from trash"},
-	models.EventExpenseCreated:             {"Vytvořen náklad", "Expense created"},
-	models.EventExpensePaid:                {"Náklad zaplacen", "Expense paid"},
-	models.EventExpenseLocked:              {"Náklad uzamčen", "Expense locked"},
-	models.EventExpenseUnlocked:            {"Náklad odemčen", "Expense unlocked"},
-	models.EventExpenseDeleted:             {"Náklad smazán", "Expense deleted"},
-	models.EventExpenseRestored:            {"Náklad obnoven z koše", "Expense restored from trash"},
-	models.EventExpenseUpdated:             {"Náklad upraven", "Expense edited"},
-	models.EventExpensePaymentAdded:        {"Zaznamenána částečná platba", "Partial payment recorded"},
-	models.EventExpensePaymentRemoved:      {"Smazána platba nákladu", "Expense payment deleted"},
-	models.EventExpenseUnpaid:              {"Zrušeno zaplacení nákladu", "Expense payments cancelled"},
-	models.EventExpenseCreatedRecurring:    {"Vytvořen z pravidelného nákladu", "Created from recurring expense"},
-	models.EventBankStatementImported:      {"Importován bankovní výpis", "Bank statement imported"},
-	models.EventContactCreated:             {"Vytvořen kontakt", "Contact created"},
-	models.EventContactUpdated:             {"Upraven kontakt", "Contact updated"},
-	models.EventContactDeleted:             {"Smazán kontakt", "Contact deleted"},
-	models.EventInvoiceEmailed:             {"Odeslána emailem", "Sent by email"},
-	models.EventInvoiceDueReminderSent:     {"Odeslána připomínka splatnosti", "Due date reminder sent"},
-	models.EventInvoiceReminderSent:        {"Odeslána upomínka", "Overdue reminder sent"},
-	models.EventInvoiceThankYouSent:        {"Odesláno poděkování za platbu", "Thank-you email sent"},
-	models.EventInvoiceEmailFailed:         {"Email se nepodařilo odeslat", "The email could not be sent"},
-	models.EventInvoiceRemindersExhausted:  {"Faktura zůstává po poslední upomínce neuhrazená", "Invoice still unpaid after the final reminder"},
-	models.EventInvoiceIssuedFromProforma:  {"Vystaven doklad z proformy", "Document issued from the proforma"},
-	models.EventInvoiceCorrected:           {"Vystaven opravný daňový doklad", "Corrective tax document issued"},
-	models.EventEstimateSent:               {"Nabídka odeslána", "Estimate sent"},
-	models.EventEstimateEmailed:            {"Nabídka odeslána emailem", "Estimate emailed"},
-	models.EventEstimateOrdered:            {"Objednána", "Ordered"},
-	models.EventEstimateOrderCancelled:     {"Zrušeno objednání", "Order cancelled"},
-	models.EventEstimateRejected:           {"Nabídka zamítnuta", "Estimate rejected"},
-	models.EventEstimateRejectionCancelled: {"Zrušeno zamítnutí", "Rejection cancelled"},
-	models.EventEstimateInvoiced:           {"Nabídka vyfakturována", "Estimate invoiced"},
-	models.EventSmtpDisabled:               {"Odesílání přes vlastní SMTP vypnuto: server odmítl přihlašovací údaje", "Sending through your own SMTP turned off: the server rejected the credentials"},
-	models.EventBillingPropagated:          {"Fakturační údaje aktualizovány na vystavených dokladech", "Billing details updated on issued documents"},
-	models.EventEetSaleRecorded:            {"Zaevidováno v EET", "Recorded in EET"},
-	models.EventEetSaleRejected:            {"Nezaevidováno v EET", "Not recorded in EET"},
-	models.EventEetSaleCancelled:           {"Stornováno v EET", "Cancelled in EET"},
-	models.EventEetCertificateRenewed:      {"Obnoven certifikát pro EET", "EET certificate renewed"},
+	models.EventInvoiceCreated:             {"Vystavena", "Issued", "Ausgestellt"},
+	models.EventInvoiceCreatedFromTemplate: {"Vystavena ze šablony", "Issued from template", "Ausgestellt aus Vorlage"},
+	models.EventInvoiceUpdated:             {"Upravena", "Edited", "Bearbeitet"},
+	models.EventInvoiceSent:                {"Označena jako odeslaná", "Marked as sent", "Als versendet markiert"},
+	models.EventInvoicePaid:                {"Zaplacena", "Paid", "Bezahlt"},
+	models.EventInvoicePaymentAdded:        {"Přijata platba", "Payment received", "Zahlung erhalten"},
+	models.EventInvoicePaymentRemoved:      {"Smazána platba", "Payment deleted", "Zahlung gelöscht"},
+	models.EventInvoiceCancelled:           {"Stornována", "Cancelled", "Storniert"},
+	models.EventInvoiceUncancelled:         {"Zrušeno storno", "Cancellation undone", "Stornierung aufgehoben"},
+	models.EventInvoiceUncollectible:       {"Označena jako nedobytná", "Marked as uncollectible", "Als uneinbringlich markiert"},
+	models.EventInvoiceReopened:            {"Znovu otevřena", "Reopened", "Wieder geöffnet"},
+	models.EventInvoiceLocked:              {"Faktura uzamčena", "Invoice locked", "Rechnung gesperrt"},
+	models.EventInvoiceUnlocked:            {"Faktura odemčena", "Invoice unlocked", "Rechnung entsperrt"},
+	models.EventInvoiceDeleted:             {"Faktura smazána", "Invoice deleted", "Rechnung gelöscht"},
+	models.EventInvoiceRestored:            {"Faktura obnovena z koše", "Invoice restored from trash", "Rechnung aus dem Papierkorb wiederhergestellt"},
+	models.EventExpenseCreated:             {"Vytvořen náklad", "Expense created", "Ausgabe erfasst"},
+	models.EventExpensePaid:                {"Náklad zaplacen", "Expense paid", "Ausgabe bezahlt"},
+	models.EventExpenseLocked:              {"Náklad uzamčen", "Expense locked", "Ausgabe gesperrt"},
+	models.EventExpenseUnlocked:            {"Náklad odemčen", "Expense unlocked", "Ausgabe entsperrt"},
+	models.EventExpenseDeleted:             {"Náklad smazán", "Expense deleted", "Ausgabe gelöscht"},
+	models.EventExpenseRestored:            {"Náklad obnoven z koše", "Expense restored from trash", "Ausgabe aus dem Papierkorb wiederhergestellt"},
+	models.EventExpenseUpdated:             {"Náklad upraven", "Expense edited", "Ausgabe bearbeitet"},
+	models.EventExpensePaymentAdded:        {"Zaznamenána částečná platba", "Partial payment recorded", "Teilzahlung erfasst"},
+	models.EventExpensePaymentRemoved:      {"Smazána platba nákladu", "Expense payment deleted", "Zahlung zur Ausgabe gelöscht"},
+	models.EventExpenseUnpaid:              {"Zrušeno zaplacení nákladu", "Expense payments cancelled", "Zahlungen zur Ausgabe zurückgenommen"},
+	models.EventExpenseCreatedRecurring:    {"Vytvořen z pravidelného nákladu", "Created from recurring expense", "Erstellt aus wiederkehrender Ausgabe"},
+	models.EventBankStatementImported:      {"Importován bankovní výpis", "Bank statement imported", "Kontoauszug importiert"},
+	models.EventContactCreated:             {"Vytvořen kontakt", "Contact created", "Kontakt angelegt"},
+	models.EventContactUpdated:             {"Upraven kontakt", "Contact updated", "Kontakt bearbeitet"},
+	models.EventContactDeleted:             {"Smazán kontakt", "Contact deleted", "Kontakt gelöscht"},
+	models.EventInvoiceEmailed:             {"Odeslána emailem", "Sent by email", "Per E-Mail versendet"},
+	models.EventInvoiceDueReminderSent:     {"Odeslána připomínka splatnosti", "Due date reminder sent", "Erinnerung an die Fälligkeit versendet"},
+	models.EventInvoiceReminderSent:        {"Odeslána upomínka", "Overdue reminder sent", "Zahlungserinnerung versendet"},
+	models.EventInvoiceThankYouSent:        {"Odesláno poděkování za platbu", "Thank-you email sent", "Dank für die Zahlung versendet"},
+	models.EventInvoiceEmailFailed:         {"Email se nepodařilo odeslat", "The email could not be sent", "Die E-Mail konnte nicht versendet werden"},
+	models.EventInvoiceRemindersExhausted:  {"Faktura zůstává po poslední upomínce neuhrazená", "Invoice still unpaid after the final reminder", "Rechnung nach der letzten Zahlungserinnerung weiterhin offen"},
+	models.EventInvoiceIssuedFromProforma:  {"Vystaven doklad z proformy", "Document issued from the proforma", "Beleg aus der Vorauszahlungsrechnung ausgestellt"},
+	models.EventInvoiceCorrected:           {"Vystaven opravný daňový doklad", "Corrective tax document issued", "Korrekturrechnung ausgestellt"},
+	models.EventEstimateSent:               {"Nabídka odeslána", "Estimate sent", "Angebot versendet"},
+	models.EventEstimateEmailed:            {"Nabídka odeslána emailem", "Estimate emailed", "Angebot per E-Mail versendet"},
+	models.EventEstimateOrdered:            {"Objednána", "Ordered", "Beauftragt"},
+	models.EventEstimateOrderCancelled:     {"Zrušeno objednání", "Order cancelled", "Auftrag zurückgenommen"},
+	models.EventEstimateRejected:           {"Nabídka zamítnuta", "Estimate rejected", "Angebot abgelehnt"},
+	models.EventEstimateRejectionCancelled: {"Zrušeno zamítnutí", "Rejection cancelled", "Ablehnung zurückgenommen"},
+	models.EventEstimateInvoiced:           {"Nabídka vyfakturována", "Estimate invoiced", "Angebot abgerechnet"},
+	models.EventSmtpDisabled:               {"Odesílání přes vlastní SMTP vypnuto: server odmítl přihlašovací údaje", "Sending through your own SMTP turned off: the server rejected the credentials", "Versand über Ihren eigenen SMTP-Server deaktiviert: Der Server hat die Zugangsdaten abgelehnt"},
+	models.EventBillingPropagated:          {"Fakturační údaje aktualizovány na vystavených dokladech", "Billing details updated on issued documents", "Rechnungsdaten in ausgestellten Belegen aktualisiert"},
+	models.EventEetSaleRecorded:            {"Zaevidováno v EET", "Recorded in EET", "In EET erfasst"},
+	models.EventEetSaleRejected:            {"Nezaevidováno v EET", "Not recorded in EET", "Nicht in EET erfasst"},
+	models.EventEetSaleCancelled:           {"Stornováno v EET", "Cancelled in EET", "In EET storniert"},
+	models.EventEetCertificateRenewed:      {"Obnoven certifikát pro EET", "EET certificate renewed", "EET-Zertifikat erneuert"},
 }
 
 func (l Locale) Money(amount numeric.Decimal, currency string) string {
@@ -99,7 +112,7 @@ func (l Locale) Date(d date.Date) string {
 
 func (l Locale) EventText(name models.EventName, detail *string, currency string) string {
 	labels, ok := eventLabels[name]
-	label := l.Text(labels.czech, labels.english)
+	label := l.label(labels)
 	if !ok {
 		label = string(name)
 	}
@@ -158,13 +171,13 @@ func (l Locale) TodoText(t Todo) string {
 	}
 	switch t.Kind {
 	case models.TodoUnpairedPayment:
-		text := l.Text("Nespárovaná příchozí platba", "Unmatched incoming payment")
+		text := l.Text("Nespárovaná příchozí platba", "Unmatched incoming payment", "Nicht zugeordnete eingehende Zahlung")
 		m := t.Movement
 		if m == nil {
 			return text
 		}
 		if m.Amount.Sign() < 0 {
-			text = l.Text("Nespárovaná odchozí platba", "Unmatched outgoing payment")
+			text = l.Text("Nespárovaná odchozí platba", "Unmatched outgoing payment", "Nicht zugeordnete ausgehende Zahlung")
 		}
 		text += " " + l.Money(m.Amount, m.Currency)
 		if m.Counterparty != "" {
@@ -172,24 +185,24 @@ func (l Locale) TodoText(t Todo) string {
 		}
 		return text
 	case models.TodoExpenseDue:
-		return l.Text("Splatnost nákladu ", "Expense ") + t.ExpenseNumber + l.Text(" je ", " is due ") + due + tail.String()
+		return l.Text("Splatnost nákladu ", "Expense ", "Ausgabe ") + t.ExpenseNumber + l.Text(" je ", " is due ", " fällig am ") + due + tail.String()
 	case models.TodoInvoiceOverdue:
-		return l.Text("Faktura ", "Invoice ") + t.InvoiceNumber + l.Text(" zůstává po poslední upomínce neuhrazená", " is still unpaid after the final reminder") + tail.String()
+		return l.Text("Faktura ", "Invoice ", "Rechnung ") + t.InvoiceNumber + l.Text(" zůstává po poslední upomínce neuhrazená", " is still unpaid after the final reminder", " ist nach der letzten Zahlungserinnerung weiterhin offen") + tail.String()
 	case models.TodoProformaPaid:
-		return l.Text("Záloha ", "Proforma ") + t.InvoiceNumber + l.Text(" zaplacena", " paid") + tail.String()
+		return l.Text("Záloha ", "Proforma ", "Vorauszahlungsrechnung ") + t.InvoiceNumber + l.Text(" zaplacena", " paid", " bezahlt") + tail.String()
 	case models.TodoRecurringExpense:
 		if t.CreatedAs == models.RecurringExpenseDraft {
-			return l.Text("Nový koncept pravidelného nákladu ", "New draft for recurring expense ") + t.ExpenseGeneratorName
+			return l.Text("Nový koncept pravidelného nákladu ", "New draft for recurring expense ", "Neuer Entwurf aus der wiederkehrenden Ausgabe ") + t.ExpenseGeneratorName
 		}
-		return l.Text("Nový náklad ", "Expense ") + t.ExpenseNumber + l.Text(" podle plánu ", " created on schedule for ") + t.ExpenseGeneratorName
+		return l.Text("Nový náklad ", "Expense ", "Ausgabe ") + t.ExpenseNumber + l.Text(" podle plánu ", " created on schedule for ", " planmäßig erstellt aus der wiederkehrenden Ausgabe ") + t.ExpenseGeneratorName
 	case models.TodoEetSaleRejected:
-		return l.Text("Faktura ", "Invoice ") + t.InvoiceNumber + l.Text(" nebyla zaevidována v EET", " was not recorded in EET") + tail.String()
+		return l.Text("Faktura ", "Invoice ", "Rechnung ") + t.InvoiceNumber + l.Text(" nebyla zaevidována v EET", " was not recorded in EET", " wurde nicht in EET erfasst") + tail.String()
 	case models.TodoEetSaleUnsent:
-		return l.Text("Faktura ", "Invoice ") + t.InvoiceNumber + l.Text(" čeká na zaevidování v EET déle než den", " has been waiting for EET registration for over a day")
+		return l.Text("Faktura ", "Invoice ", "Rechnung ") + t.InvoiceNumber + l.Text(" čeká na zaevidování v EET déle než den", " has been waiting for EET registration for over a day", " wartet seit über einem Tag auf die Erfassung in EET")
 	case models.TodoEetCertificate:
-		return l.Text("Obnova certifikátu EET se nezdařila. Nahrajte nový certifikát.", "EET certificate renewal failed. Upload a new certificate.")
+		return l.Text("Obnova certifikátu EET se nezdařila. Nahrajte nový certifikát.", "EET certificate renewal failed. Upload a new certificate.", "Das EET-Zertifikat konnte nicht erneuert werden. Laden Sie ein neues Zertifikat hoch.")
 	case models.TodoDealNextStep:
-		return l.Text("Další krok obchodního případu ", "Next step for deal ") + t.DealName + ": " + t.StepName + l.Text(" (termín ", " (due ") + due + ")"
+		return l.Text("Další krok obchodního případu ", "Next step for deal ", "Nächster Schritt im Deal ") + t.DealName + ": " + t.StepName + l.Text(" (termín ", " (due ", " (fällig am ") + due + ")"
 	}
 	return string(t.Kind)
 }

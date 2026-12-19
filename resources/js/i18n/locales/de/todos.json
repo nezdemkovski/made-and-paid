@@ -1,0 +1,87 @@
+{
+  "excludingVat": "netto",
+  "title": "Benachrichtigungen",
+  "attention": "Zu erledigen",
+  "events": "Ereignisse",
+  "completeAll_one": "Alle ({{count}}) als erledigt markieren",
+  "completeAll_other": "Alle ({{count}}) als erledigt markieren",
+  "complete": "Als erledigt markieren",
+  "showOpen": "Offene ({{count}})",
+  "showResolved": "Erledigte anzeigen",
+  "tabs": {
+    "all": "Alle",
+    "unpaired_payments": "Nicht zugeordnete Zahlungen",
+    "reminders": "Erinnerungen",
+    "others": "Sonstiges",
+    "incoming": "Eingehend",
+    "outgoing": "Ausgehend"
+  },
+  "empty": {
+    "all": "Nichts zu erledigen",
+    "allText": "Neue Erinnerungen und Zahlungen, die zugeordnet werden müssen, erscheinen hier.",
+    "unpaired_payments": "Keine nicht zugeordneten Zahlungen",
+    "unpaired_paymentsText": "Wenn die <pairing>Zuordnung von Bankzahlungen</pairing> aktiviert ist, erscheinen hier Zahlungen, die keinem Beleg zugeordnet werden konnten.",
+    "reminders": "Keine Erinnerungen zu erledigen",
+    "remindersText": "Hier sehen Sie fällige Ausgaben und Rechnungen, die auch nach der letzten Zahlungserinnerung offen sind.",
+    "others": "Sonst nichts zu erledigen",
+    "othersText": "Hier erscheinen Hinweise, wenn eine geplante Ausgabe erfasst oder als Entwurf gespeichert wurde."
+  },
+  "kind": {
+    "unpaid_incoming": "Nicht zugeordneter Zahlungseingang {{amount}}",
+    "unpaid_outgoing": "Nicht zugeordneter Zahlungsausgang {{amount}}",
+    "expense_due": "Ausgabe {{number}} ist am {{date}} fällig",
+    "invoice_overdue": "Rechnung {{number}} ist auch nach der letzten Zahlungserinnerung offen",
+    "proforma_paid": "Vorauszahlungsrechnung {{number}} bezahlt",
+    "issue_final_invoice": "Rechnung ausstellen",
+    "recurring_draft": "Neuer Entwurf für die wiederkehrende Ausgabe {{name}}",
+    "recurring_expense": "Ausgabe {{number}} aus der wiederkehrenden Ausgabe {{name}} erstellt",
+    "deal_next_step": "{{deal}} · {{step}} (fällig am {{date}})",
+    "eet_sale_rejected": "Rechnung {{number}} wurde nicht in EET erfasst",
+    "eet_certificate": "Die Erneuerung des EET-Zertifikats ist fehlgeschlagen. Laden Sie ein neues Zertifikat hoch.",
+    "eet_sale_unsent": "Rechnung {{number}} wartet seit über einem Tag auf die Erfassung in EET"
+  },
+  "pair": "Zuordnen",
+  "openDraft": "Entwurf öffnen",
+  "eventLog": {
+    "tabs": {
+      "all": "Alle",
+      "payments": "Zahlungen",
+      "changes": "Änderungen",
+      "deleted": "Gelöscht"
+    },
+    "empty": "Noch keine Ereignisse.",
+    "statement": "{{account}}: {{imported}} neue Transaktionen, {{paired}} zugeordnet, {{unpaired}} nicht zugeordnet",
+    "titles": {
+      "all": "Ereignisse",
+      "payments": "Zahlungen",
+      "changes": "Änderungen",
+      "deleted": "Gelöscht"
+    },
+    "todos": "Benachrichtigungen",
+    "total": "Betrag: {{amount}}"
+  },
+  "rss": "RSS",
+  "feed": {
+    "title": "Per RSS abonnieren",
+    "help": "Fügen Sie den Link in Ihren RSS-Reader ein. Der Feed enthält auch Einträge, die Ihre Filter ausblenden.",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyLabel": "RSS-Link „{{label}}“ kopieren",
+    "private": "Geben Sie diese Links nicht weiter. Jeder mit dem Link kann den Feed lesen."
+  },
+  "titles": {
+    "all": "Benachrichtigungen",
+    "unpaired_payments": "Nicht zugeordnete Zahlungen",
+    "reminders": "Erinnerungen",
+    "others": "Sonstige Benachrichtigungen"
+  },
+  "resolvedTitles": {
+    "all": "Erledigte Benachrichtigungen",
+    "unpaired_payments": "Erledigte nicht zugeordnete Zahlungen",
+    "reminders": "Erledigte Erinnerungen",
+    "others": "Sonstige erledigte Benachrichtigungen"
+  },
+  "reopen": "Als unerledigt markieren",
+  "resolvedEmpty": "Hier ist noch nichts",
+  "filter": "Nach Typ filtern"
+}

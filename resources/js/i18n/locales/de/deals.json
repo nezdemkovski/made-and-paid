@@ -1,0 +1,159 @@
+{
+  "title": "Deals",
+  "new": "Neuer Deal",
+  "newTitle": "Neuer Deal",
+  "editTitle": "Deal bearbeiten",
+  "saved": "Deal gespeichert.",
+  "deleted": "Deal gelöscht.",
+  "nav": {
+    "active": "Aktiv",
+    "nextSteps": "Nächste Schritte",
+    "won": "Gewonnen",
+    "lost": "Verloren",
+    "estimates": "Angebote"
+  },
+  "status": {
+    "open": "Aktiv",
+    "won": "Gewonnen",
+    "lost": "Verloren"
+  },
+  "intro": {
+    "title": "Wie läuft bei Ihnen ein Deal ab?",
+    "text": "Jede Phase bekommt eine eigene Spalte auf dem Board. Beginnen Sie zum Beispiel mit Anfrage, Angebot und Verhandlung.",
+    "start": "Deal-Phasen einrichten"
+  },
+  "board": {
+    "total": "Gesamtwert:",
+    "deal": "Deal:",
+    "subject": "Kontakt:",
+    "value": "Geschätzter Wert:",
+    "empty": "Keine Deals",
+    "stage": "Phase:",
+    "scrollLeft": "Nach links scrollen",
+    "scrollRight": "Nach rechts scrollen"
+  },
+  "list": {
+    "label": "Deals",
+    "deal": "Deal",
+    "subject": "Kontakt",
+    "status": "Status",
+    "date": "Datum",
+    "value": "Wert"
+  },
+  "closed": {
+    "open": "Aktive Deals",
+    "won": "Gewonnene Deals",
+    "lost": "Verlorene Deals",
+    "wonEmpty": "Noch keine gewonnenen Deals",
+    "lostEmpty": "Noch keine verlorenen Deals",
+    "openEmpty": "Noch keine aktiven Deals",
+    "deal": "Deal:",
+    "stage": "Phase:",
+    "date": "Datum:",
+    "subject": "Kontakt:",
+    "value": "Wert:"
+  },
+  "nextSteps": {
+    "empty": "Keine anstehenden Schritte.",
+    "dueBy": "Fällig bis",
+    "today": "heute",
+    "deal": "Deal:"
+  },
+  "form": {
+    "subject": "Kunde",
+    "name": "Name",
+    "flow": "Deal-Typ",
+    "flowHint": "Name und Phasen bearbeiten Sie unter Einstellungen → Deal-Typen.",
+    "amount": "Geschätzter Wert",
+    "currency": "Währung",
+    "exchangeRate": "Wechselkurs",
+    "startDate": "Startdatum",
+    "note": "Erste Notiz",
+    "create": "Deal anlegen",
+    "save": "Deal speichern",
+    "newFlow": "Neuer Deal-Typ"
+  },
+  "detail": {
+    "value": "Geschätzter Wert:",
+    "subject": "Kunde:",
+    "newEstimate": "Angebot",
+    "won": "Gewonnen",
+    "lost": "Verloren",
+    "reopen": "Wieder öffnen",
+    "stages": "Deal-Phasen",
+    "stageState": {
+      "past": "Abgeschlossene Phase",
+      "current": "Aktuelle Phase",
+      "future": "Kommende Phase"
+    },
+    "deleteTitle": "Diesen Deal löschen?",
+    "deleteDescription": "Das lässt sich nicht rückgängig machen.",
+    "newEstimateSr": "Neues",
+    "owner": "Betreut von",
+    "moreActions": "Weitere Deal-Aktionen…"
+  },
+  "nextStep": {
+    "title": "Nächster Schritt",
+    "tip": "Wie geht es weiter? Legen Sie zum Beispiel einen Anruf beim Kunden an, wählen Sie aus, wer anruft, und setzen Sie ein Fälligkeitsdatum.",
+    "due": "Fällig",
+    "name": "Nächster Schritt",
+    "placeholder": "Kunden anrufen",
+    "add": "Nächsten Schritt hinzufügen",
+    "dueBy": "Fällig bis",
+    "markDone": "Als erledigt markieren",
+    "undo": "Als offen markieren",
+    "edit": "Nächsten Schritt bearbeiten",
+    "delete": "Nächsten Schritt löschen",
+    "tipTitle": "Tipp",
+    "user": "Benutzer",
+    "done": "Erledigt",
+    "deleteConfirm": "Diesen Schritt löschen?",
+    "cancelEdit": "Änderungen verwerfen"
+  },
+  "history": {
+    "title": "Verlauf",
+    "newNote": "Neue Notiz",
+    "addNote": "Notiz hinzufügen",
+    "noteText": "Text der Notiz",
+    "deleteNote": "Notiz löschen",
+    "created": "Deal angelegt",
+    "stageChanged": "Phase geändert: {{name}}",
+    "stepDone": "Schritt erledigt: {{name}}",
+    "won": "Als gewonnen abgeschlossen",
+    "lost": "Als verloren abgeschlossen",
+    "reopened": "Wieder geöffnet",
+    "editNote": "Notiz bearbeiten",
+    "deleteNoteConfirm": "Diese Notiz löschen?",
+    "cancelEdit": "Bearbeitung der Notiz abbrechen"
+  },
+  "flows": {
+    "title": "Deal-Typen",
+    "empty": "Noch keine Deal-Typen.",
+    "add": "Deal-Typ hinzufügen",
+    "new": "Neuer Deal-Typ",
+    "edit": "Deal-Typ bearbeiten",
+    "intro": "Benennen Sie den Deal-Typ und ordnen Sie die Phasen in der Reihenfolge an, in der Sie sie durchlaufen.",
+    "inUse_one": "Ihre Änderungen betreffen auch {{count}} bestehenden Deal.",
+    "inUse_other": "Ihre Änderungen betreffen auch {{count}} bestehende Deals.",
+    "name": "Name des Deal-Typs",
+    "defaultName": "Typ {{n}}",
+    "stages": "Phasen",
+    "stageName": "Phase {{n}}",
+    "defaultStages": {
+      "reach": "Kontaktiert",
+      "proposal": "Angebot gesendet",
+      "negotiation": "Verhandlung",
+      "closing": "Abschluss"
+    },
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "removeStage": "Phase löschen",
+    "addStage": "Phase hinzufügen",
+    "save": "Speichern",
+    "introTitle": "Mit welchen Arten von Deals arbeiten Sie?",
+    "inUseAdvice": "Wenn Sie einen anderen Ablauf ausprobieren möchten, ohne bestehende Deals zu ändern, legen Sie einen <new>neuen Deal-Typ</new> an.",
+    "stageInUse": "Eine Phase mit Deals können Sie nicht löschen. Wenn Sie sie umbenennen, erscheint bei diesen Deals der neue Name."
+  },
+  "moveDeal": "Deal {{name}} verschieben",
+  "moveTo": "In Phase verschieben"
+}

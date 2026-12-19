@@ -1,0 +1,9 @@
+{
+  "errors": {
+    "NOT_A_CASH_ACCOUNT": "Dies ist keine Kassa."
+  },
+  "toast": {
+    "CASH_REGISTER_CREATED": "Kassa gespeichert.",
+    "CASH_REGISTER_DELETED": "Kassa gelöscht."
+  }
+}

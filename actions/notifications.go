@@ -329,7 +329,7 @@ func sendMonthlySummary(ctx context.Context, userID int64, on *date.Date) (bool,
 	if len(accounts) == 0 {
 		return false, record(ctx, time.Time{})
 	}
-	period := locale.Text(fmt.Sprintf("%s %d", months[previous.Month()-1], previous.Year()), previous.Format("January 2006"))
+	period := locale.Text(fmt.Sprintf("%s %d", months[previous.Month()-1], previous.Year()), previous.Format("January 2006"), fmt.Sprintf("%s %d", germanMonths[previous.Month()-1], previous.Year()))
 	return true, deliverOnce(ctx, db.Values{"user_id": u.ID, "period": month}, func() error {
 		return notifyByMail(ctx, u.Email, mails.MonthlySummary{Locale: locale, Period: period, Accounts: accounts})
 	}, record)
@@ -357,6 +357,8 @@ func recipientLocale(ctx context.Context, email string) (feeds.Locale, error) {
 }
 
 var months = []string{"leden", "únor", "březen", "duben", "květen", "červen", "červenec", "srpen", "září", "říjen", "listopad", "prosinec"}
+
+var germanMonths = []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"}
 
 func notifyByMail(ctx context.Context, to string, m mail.Mailable) error {
 	if config.From(ctx).Mail.Mailer == SmtpMailer && services.From(ctx).Smtp == nil {

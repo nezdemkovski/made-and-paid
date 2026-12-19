@@ -45,7 +45,7 @@ type rssGUID struct {
 }
 
 func (l Locale) RSS(link, description string, items []Item) (string, error) {
-	channel := rssChannel{Title: "Made & Paid", Link: xmlText(link), Description: xmlText(description), Language: l.Text(string(Czech), string(English))}
+	channel := rssChannel{Title: "Made & Paid", Link: xmlText(link), Description: xmlText(description), Language: l.Text(string(Czech), string(English), string(German))}
 	for _, i := range items {
 		channel.Items = append(channel.Items, rssItem{
 			Title: xmlText(i.Title), Description: xmlText(i.Description), Link: xmlText(i.Link),

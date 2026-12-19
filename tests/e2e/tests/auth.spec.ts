@@ -165,3 +165,18 @@ test.describe("language selection", () => {
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   });
 });
+
+for (const { locale, language } of [
+  { locale: "de-AT", language: "de-AT" },
+  { locale: "de-CH", language: "de-DE" },
+]) {
+  test.describe(`browser language ${locale}`, () => {
+    test.use({ locale, storageState: { cookies: [], origins: [] } });
+
+    test(`signs in in ${language}`, async ({ page }) => {
+      await page.goto("/login");
+      await expect(page.getByRole("button", { name: "Anmelden", exact: true })).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("lang", language);
+    });
+  });
+}

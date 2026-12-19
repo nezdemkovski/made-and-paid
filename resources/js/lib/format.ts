@@ -85,15 +85,21 @@ export const date = (d: string | null | undefined, locale = intlLocale()) => {
         }),
     ).format(new Date(Date.UTC(Number(y), Number(m) - 1, Number(day))));
   }
-  return `${day}. ${m}. ${y}`;
+  if (locale === Locale.Czech) return `${day}. ${m}. ${y}`;
+  return `${day}.${m}.${y}`;
 };
 
 export const shortDate = (d: string | null | undefined) => {
   if (!d) return "";
   const [y, m, day] = parts(d);
-  return currentLanguage() === Language.English
-    ? `${day}/${m}/${y!.slice(2)}`
-    : `${day}. ${m}. ${y!.slice(2)}`;
+  switch (currentLanguage()) {
+    case Language.English:
+      return `${day}/${m}/${y!.slice(2)}`;
+    case Language.Czech:
+      return `${day}. ${m}. ${y!.slice(2)}`;
+    default:
+      return `${day}.${m}.${y!.slice(2)}`;
+  }
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");

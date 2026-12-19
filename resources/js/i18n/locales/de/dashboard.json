@@ -1,0 +1,127 @@
+{
+  "period": {
+    "label": "Zeitraum",
+    "months": "Monate",
+    "quarters": "Quartale",
+    "years": "Jahre"
+  },
+  "invoices": "Rechnungen",
+  "expenses": "Ausgaben",
+  "unpaid": "Offen",
+  "overdue": "Überfällig",
+  "recent": {
+    "empty": "Noch keine Rechnungen. <to>Erste Rechnung ausstellen</to>.",
+    "all": "Alle Rechnungen"
+  },
+  "events": "Ereignisse",
+  "chart": {
+    "empty": "Keine Einnahmen oder Ausgaben in diesen Zeiträumen.",
+    "ariaLabel": "Beträge im Zeitverlauf",
+    "invoices": "Rechnungen",
+    "expenses": "Ausgaben",
+    "total": "Ergebnis",
+    "incomes": "Einnahmen",
+    "outlays": "Ausgaben",
+    "unpaidRow": "Offen"
+  },
+  "configure": "Widgets anpassen",
+  "noPanels": "Noch keine Widgets in Ihrer Übersicht.",
+  "tip": "Tipp",
+  "planNextYear": "{{year}} planen",
+  "resume": {
+    "invoice": "Rechnung",
+    "estimate": "Angebot",
+    "invoiceList": "Rechnungen",
+    "estimateList": "Angebote",
+    "continue": "Fortsetzen",
+    "expires": "Gültig bis {{date}}",
+    "empty": "Hier erscheinen Ihre Entwürfe von Rechnungen und Angeboten."
+  },
+  "panels": {
+    "drafts": "Entwurf fortsetzen",
+    "vat_turnover": "Umsatz für die USt-Registrierung",
+    "quick_links": "Schnellzugriff",
+    "chart": {
+      "issued_on": "Nach Ausstellungsdatum",
+      "taxable_fulfillment_due": "Nach Leistungsdatum",
+      "paid_on": "Nach Zahlungsdatum",
+      "cashflow": "Cashflow",
+      "issued_on_with_unpaid": "Ausgestellt und offen"
+    },
+    "unpaid_invoices_and_expenses": "Offene Rechnungen und Ausgaben",
+    "tax_overview": "Geschätzte Steuern und Sozialabgaben",
+    "bank_account_balances": "Kontostände",
+    "todos": "Benachrichtigungen",
+    "latest_invoices": "Neueste Rechnungen",
+    "expected_cashflow": "Cashflow-Prognose für 30 Tage"
+  },
+  "balances": {
+    "off": "Legen Sie in den <to>Bankkonto-Einstellungen</to> fest, welche Kontostände angezeigt werden.",
+    "updated": "Stand: {{date}} {{time}}"
+  },
+  "todos": {
+    "unpairedPayments": "Nicht zugeordnete Zahlungen",
+    "reminders": "Erinnerungen",
+    "others": "Sonstiges",
+    "inbox": "Belegeingang",
+    "events": "Kontoereignisse",
+    "count_one": "{{count}} Eintrag",
+    "count_other": "{{count}} Einträge"
+  },
+  "cashflow": {
+    "hint": "Offene Rechnungen und Ausgaben nach Fälligkeitsdatum.",
+    "recurring_one": "Enthält {{count}} geplante Rechnung.",
+    "recurring_other": "Enthält {{count}} geplante Rechnungen.",
+    "income": "Einnahmen",
+    "expenses": "Ausgaben",
+    "net": "Differenz",
+    "overdue": "Überfällig",
+    "total": "Summe für 30 Tage"
+  },
+  "links": {
+    "edit": "Links bearbeiten",
+    "hint": "Ziehen Sie Links, um sie neu anzuordnen. Wählen Sie einen Link aus, um ihn zu bearbeiten. Speichern Sie die Übersicht, damit Ihre Links erhalten bleiben.",
+    "move": "{{name}} verschieben",
+    "remove": "{{name}} entfernen",
+    "add": "Link hinzufügen",
+    "destination": "Ziel",
+    "custom": "Eigene Adresse",
+    "url": "Webadresse oder App-Pfad",
+    "invalid": "Webadressen beginnen mit https:// oder http://, Pfade in der App mit einem Schrägstrich (/).",
+    "name": "Linkname",
+    "optional": "Optional",
+    "apply": "Link aktualisieren",
+    "done": "Fertig"
+  },
+  "gallery": {
+    "title": "Widget-Galerie",
+    "intro": "Wählen Sie ein Widget und seine Größe. Vor dem Speichern können Sie es noch verschieben.",
+    "complete": "Alle verfügbaren Widgets sind bereits in Ihrer Übersicht.",
+    "added": "In der Übersicht",
+    "size": "Widget-Größe",
+    "small": "Klein",
+    "medium": "Mittel",
+    "large": "Groß",
+    "add": "Widget hinzufügen"
+  },
+  "layout": {
+    "title": "Übersicht anpassen",
+    "intro": "Ziehen Sie Widgets, um sie neu anzuordnen. Die Änderung betrifft nur Ihre eigene Übersicht für dieses Unternehmen.",
+    "drag": "Widget {{n}} ziehen",
+    "remove": "Widget {{n}} entfernen",
+    "add": "Widget hinzufügen",
+    "reset": "Standard wiederherstellen"
+  },
+  "previous": "Vorheriger Zeitraum",
+  "next": "Nächster Zeitraum",
+  "incoming": "Forderungen",
+  "outgoing": "Verbindlichkeiten",
+  "emptyInvoices": "Noch keine Rechnungen.",
+  "noBalances": "Keine Kontostände vorhanden.",
+  "clear": "Nichts überfällig",
+  "quickExpense": "Ausgabe erfassen",
+  "quickSubject": "Kontakt hinzufügen",
+  "quickEstimate": "Angebot erstellen",
+  "quickInbox": "Belege hochladen",
+  "quickTemplates": "Vorlage verwenden"
+}

@@ -473,6 +473,8 @@ func LedgerCsv(ctx context.Context, accountID, id int64, from, to *date.Date) (s
 	var header []spreadsheet.Cell
 	if noticeLocale(ctx).IsCzech() {
 		header = spreadsheet.Texts("Datum platby", "Částka", "Měna", "Podklad", referenceLabel(ctx), "Protistrana", "Účet protistrany", "Poznámka")
+	} else if noticeLocale(ctx).IsGerman() {
+		header = spreadsheet.Texts("Zahlungsdatum", "Betrag", "Währung", "Beleg", "Verwendungszweck", "Gegenpartei", "Konto der Gegenpartei", "Notiz")
 	} else {
 		header = spreadsheet.Texts(
 			"Payment date", "Amount", "Currency", "Source", "Payment reference", "Counterparty",
@@ -481,7 +483,7 @@ func LedgerCsv(ctx context.Context, accountID, id int64, from, to *date.Date) (s
 	}
 	rows := [][]spreadsheet.Cell{header}
 	for _, m := range slices.Backward(list) {
-		source := text("Pohyb", "Transaction")
+		source := text("Pohyb", "Transaction", "Kontobewegung")
 		if m.Document != nil {
 			source = m.Document.Number
 		}
@@ -495,7 +497,7 @@ func LedgerCsv(ctx context.Context, accountID, id int64, from, to *date.Date) (s
 			spreadsheet.OptionalText(m.Note),
 		})
 	}
-	name := account.Name + "-" + dayOr(from, text("zacatek", "start")) + "-" + dayOr(to, text("dnes", "today")) + ".csv"
+	name := account.Name + "-" + dayOr(from, text("zacatek", "start", "beginn")) + "-" + dayOr(to, text("dnes", "today", "heute")) + ".csv"
 	return fileNameJunk.ReplaceAllString(norm.NFD.String(name), "-"), string(spreadsheet.CSV(rows, csvFormat(ctx))), nil
 }
 

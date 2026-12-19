@@ -12,22 +12,42 @@ test.use({
   },
 });
 
-const chooseLanguage = async (page: Page, action: string) => {
+const chooseLanguage = async (page: Page, language: string) => {
   await page.getByRole("button", { name: "Preferences s.r.o." }).click();
-  await page.getByRole("menuitem", { name: action }).click();
+  await page.getByRole("menuitemradio", { name: language }).click();
 };
 
 test("keeps Czech after reload and switches back to English", async ({ page }) => {
   await page.goto("/");
-  await chooseLanguage(page, "Přepnout do češtiny");
+  await chooseLanguage(page, "Čeština");
   await expect(page.locator("html")).toHaveAttribute("lang", "cs");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "cs");
   await expect(page.getByRole("link", { name: "Faktury", exact: true }).first()).toBeVisible();
 
-  await chooseLanguage(page, "Switch to English");
+  await chooseLanguage(page, "English");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("link", { name: "Invoices", exact: true }).first()).toBeVisible();
+});
+
+test("Austrian German keeps its own words and shares the rest with German", async ({ page }) => {
+  await page.goto("/");
+  await chooseLanguage(page, "Deutsch (Deutschland)");
+  await expect(page.locator("html")).toHaveAttribute("lang", "de-DE");
+  await expect(page.getByText("Einstellungen gespeichert.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Rechnungen", exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Bank und Kasse", exact: true }).first(),
+  ).toBeVisible();
+
+  await chooseLanguage(page, "Deutsch (Österreich)");
+  await expect(page.locator("html")).toHaveAttribute("lang", "de-AT");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "de-AT");
+  await expect(page.getByRole("link", { name: "Rechnungen", exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Bank und Kassa", exact: true }).first(),
+  ).toBeVisible();
 });
 
 test("switches the app's theme from the sidebar and stays on the page", async ({ page }) => {

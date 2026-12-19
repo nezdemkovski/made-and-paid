@@ -17,7 +17,7 @@ type NotificationDigest struct {
 }
 
 func (m NotificationDigest) Build() mail.Message {
-	return mail.Message{Subject: m.Locale.Text("Souhrn upozornění – ", "Notifications – ") + m.Account, TextView: "mails.notification-digest", Data: m}
+	return mail.Message{Subject: m.Locale.Text("Souhrn upozornění – ", "Notifications – ", "Benachrichtigungen – ") + m.Account, TextView: "mails.notification-digest", Data: m}
 }
 
 type AccountMonth struct {
@@ -34,7 +34,7 @@ type MonthlySummary struct {
 }
 
 func (m MonthlySummary) Build() mail.Message {
-	return mail.Message{Subject: m.Locale.Text("Měsíční souhrn za ", "Monthly summary for ") + m.Period, TextView: "mails.monthly-summary", Data: m}
+	return mail.Message{Subject: m.Locale.Text("Měsíční souhrn za ", "Monthly summary for ", "Monatsübersicht für ") + m.Period, TextView: "mails.monthly-summary", Data: m}
 }
 
 type Invitation struct {
@@ -44,7 +44,7 @@ type Invitation struct {
 }
 
 func (m Invitation) Build() mail.Message {
-	return mail.Message{Subject: strings.TrimSpace(m.Locale.Text("Pozvánka do fakturace ", "Invitation to ") + m.Account), TextView: "mails.invitation", Data: m}
+	return mail.Message{Subject: strings.TrimSpace(m.Locale.Text("Pozvánka do fakturace ", "Invitation to ", "Einladung zu ") + m.Account), TextView: "mails.invitation", Data: m}
 }
 
 type OwnershipRequest struct {
@@ -55,7 +55,7 @@ type OwnershipRequest struct {
 }
 
 func (m OwnershipRequest) Build() mail.Message {
-	return mail.Message{Subject: m.Locale.Text("Potvrďte předání účtu ", "Confirm ownership transfer for ") + m.Account, TextView: "mails.ownership-request", Data: m}
+	return mail.Message{Subject: m.Locale.Text("Potvrďte předání účtu ", "Confirm ownership transfer for ", "Inhaberwechsel bestätigen: ") + m.Account, TextView: "mails.ownership-request", Data: m}
 }
 
 type OwnershipOffer struct {
@@ -66,7 +66,7 @@ type OwnershipOffer struct {
 }
 
 func (m OwnershipOffer) Build() mail.Message {
-	return mail.Message{Subject: m.Locale.Text("Převzetí účtu ", "Accept ownership of ") + m.Account, TextView: "mails.ownership-offer", Data: m}
+	return mail.Message{Subject: m.Locale.Text("Převzetí účtu ", "Accept ownership of ", "Inhaberschaft übernehmen: ") + m.Account, TextView: "mails.ownership-offer", Data: m}
 }
 
 type EetCertificateWarning struct {
@@ -77,5 +77,5 @@ type EetCertificateWarning struct {
 }
 
 func (m EetCertificateWarning) Build() mail.Message {
-	return mail.Message{Subject: m.Locale.Text("Certifikát pro EET se nepodařilo obnovit – ", "EET certificate renewal failed – ") + m.Account, TextView: "mails.eet-certificate-warning", Data: m}
+	return mail.Message{Subject: m.Locale.Text("Certifikát pro EET se nepodařilo obnovit – ", "EET certificate renewal failed – ", "EET-Zertifikat konnte nicht erneuert werden – ") + m.Account, TextView: "mails.eet-certificate-warning", Data: m}
 }

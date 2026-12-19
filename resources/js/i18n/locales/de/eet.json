@@ -1,0 +1,81 @@
+{
+  "title": "Elektronische Umsatzerfassung (EET)",
+  "overview": {
+    "settings": "Einstellungen",
+    "notSet": "EET ist noch nicht eingerichtet.",
+    "setUp": "EET einrichten",
+    "edit": "Einstellungen bearbeiten",
+    "disable": "EET deaktivieren",
+    "disableTitle": "EET deaktivieren?",
+    "disableText": "Beim Deaktivieren von EET werden Ihre Einstellungen und Ihr Zertifikat gelöscht. Solange EET deaktiviert ist, werden ausstehende Umsätze gelöscht, wenn ihre letzte Änderung mehr als einen Monat zurückliegt.",
+    "eic": "EET-Steuernummer (EIČ)",
+    "unit": "Erfassungseinheit",
+    "register": "Kasse",
+    "invoiceDefault": "Für neue Rechnungen aktivieren",
+    "environment": "Umgebung",
+    "certificate": "Zertifikat",
+    "certificateValid": "{{subject}}, gültig bis {{date}}",
+    "renewalFailed": "Das Zertifikat konnte nicht erneuert werden: {{reason}}",
+    "yes": "Ja",
+    "no": "Nein",
+    "sales": "Umsätze in EET",
+    "noSales": "Noch keine Umsätze.",
+    "allSales": "Alle Umsätze anzeigen",
+    "prepare": "Halten Sie Ihr EET-Zertifikat (.p12 oder .pfx), das zugehörige Passwort und die Nummer Ihrer Erfassungseinheit bereit. Wir testen die Verbindung, bevor Sie Umsätze erfassen."
+  },
+  "environment": {
+    "playground": "Testumgebung (Playground)",
+    "production": "Produktivumgebung"
+  },
+  "form": {
+    "title": "EET-Einstellungen",
+    "intro": "Eine Testnachricht prüft die Verbindung zu EET, ohne einen Umsatz zu erfassen.",
+    "certificate": "Zertifikat",
+    "certificateHint": "Laden Sie eine .p12- oder .pfx-Datei hoch. Produktivzertifikate versuchen wir vor ihrem Ablauf automatisch zu erneuern.",
+    "certificateKept": "Aktuelles Zertifikat: {{subject}}. Laden Sie nur dann eine Datei hoch, wenn Sie es ersetzen möchten.",
+    "password": "Zertifikatspasswort",
+    "passwordHint": "Das Passwort wird angezeigt, wenn Sie das Zertifikat im Steuerportal herunterladen.",
+    "eic": "EET-Steuernummer (EIČ)",
+    "eicHint": "Geben Sie Ihre tschechische Steuernummer (DIČ) ein. Wenn Sie keine haben, geben Sie CZ gefolgt von Ihrer Geburtsnummer ein.",
+    "unit": "Erfassungseinheit",
+    "unitHint": "Die im Steuerportal zugewiesene Nummer.",
+    "register": "Kasse",
+    "registerPlaceholder": "z. B. Kasse1",
+    "registerHint": "Höchstens 20 Zeichen, ohne Umlaute und Akzente.",
+    "invoiceDefault": "Für neue Rechnungen aktivieren",
+    "invoiceDefaultHint": "Gilt auch für neue Vorlagen und wiederkehrende Rechnungen. Bei bestehenden aktivieren Sie EET einzeln.",
+    "playground": "Testumgebung",
+    "playgroundHint": "Umsätze, die an die EET-Testumgebung (Playground) gesendet werden, gelten nicht als erfasst. Deaktivieren Sie den Testmodus, um echte Umsätze zu erfassen.",
+    "submit": "Einstellungen speichern"
+  },
+  "status": {
+    "pending": "Wartet auf Erfassung in EET",
+    "recorded": "In EET erfasst",
+    "recorded_with_warning": "Mit Warnung erfasst",
+    "waiting_for_certificate": "Wartet auf Erneuerung des EET-Zertifikats",
+    "rejected": "Nicht erfasst",
+    "cancelled": "In EET storniert"
+  },
+  "kind": {
+    "sale": "Umsatz",
+    "storno": "Storno"
+  },
+  "sales": {
+    "title": "Umsätze in EET",
+    "number": "Beleg",
+    "client": "Kunde",
+    "soldAt": "Zeitpunkt",
+    "total": "Betrag",
+    "status": "Status",
+    "pok": "POK"
+  },
+  "invoice": {
+    "switch": "In EET erfassen",
+    "pok": "POK",
+    "showPok": "POK anzeigen"
+  },
+  "dashboard": {
+    "certificate": "Ihr EET-Zertifikat läuft am {{date}} ab. Die automatische Erneuerung ist fehlgeschlagen. Laden Sie in den EET-Einstellungen ein neues Zertifikat hoch.",
+    "open": "EET-Einstellungen öffnen"
+  }
+}

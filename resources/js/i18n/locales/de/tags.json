@@ -1,0 +1,25 @@
+{
+  "label": "Schlagwörter",
+  "add": "Schlagwort hinzufügen",
+  "none": "Keine Schlagwörter",
+  "placeholder": "Name des Schlagworts",
+  "remove": "Schlagwort {{name}} entfernen",
+  "onInvoice": "Schlagwörter der Rechnung",
+  "onExpense": "Schlagwörter der Ausgabe",
+  "primaryHint": "In Auswertungen zählt nur das erste Schlagwort.",
+  "settings": {
+    "title": "Schlagwörter",
+    "new": "Neues Schlagwort",
+    "color": "Farbe des Schlagworts wählen",
+    "colorOption": "Farbe (HEX-Code): {{color}}",
+    "submit": "Schlagwort hinzufügen",
+    "list": "Liste der Schlagwörter",
+    "empty": "Sie haben noch keine Schlagwörter.",
+    "editTitle": "Schlagwort bearbeiten",
+    "name": "Name",
+    "deleteTitle": "Schlagwort {{name}} löschen?",
+    "deleteDescription": "Das Schlagwort wird von allen Rechnungen und Ausgaben entfernt.",
+    "add": "Neues Schlagwort hinzufügen",
+    "usage": "Finden Sie Rechnungen und Ausgaben über ihre Schlagwörter. In Auswertungen zählt jeweils das erste Schlagwort eines Dokuments."
+  }
+}
