@@ -1,10 +1,11 @@
 import { useTranslation } from "react-i18next";
 
+import { useAccess } from "@/features/navigation/lib/shell-props";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { money } from "@/lib/format";
 import type { ExpensePreview, IsdocTotals } from "@/types/expenses";
 
-export function IsdocComparison({
+export function StructuredInvoiceComparison({
   isdoc,
   totals,
   currency,
@@ -14,12 +15,13 @@ export function IsdocComparison({
   currency: string;
 }) {
   const { t } = useTranslation("expenses");
+  const format = useAccess().structuredFormat;
   return (
     <Alert variant={totals.isdoc_mismatch ? "destructive" : "default"}>
       <AlertDescription>
         {totals.isdoc_mismatch ? (
           <>
-            <p>{t("inbox.mismatch")}</p>
+            <p>{t("inbox.mismatch", { format })}</p>
             {isdoc.total !== null && (
               <div>
                 {t("inbox.checkTotal", {
@@ -38,7 +40,7 @@ export function IsdocComparison({
             )}
           </>
         ) : (
-          t("inbox.prefilled")
+          t("inbox.prefilled", { format })
         )}
       </AlertDescription>
     </Alert>

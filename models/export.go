@@ -26,26 +26,29 @@ const (
 	ExportXlsx     ExportFormat = "xlsx"
 	ExportCsv      ExportFormat = "csv"
 	ExportIsdocZip ExportFormat = "isdoc.zip"
-	ExportUblZip   ExportFormat = "ubl.zip"
 	ExportXml      ExportFormat = "xml"
 )
 
-var ExportFormats = []ExportFormat{ExportPdf, ExportZip, ExportXlsx, ExportCsv, ExportIsdocZip, ExportUblZip, ExportXml}
+var ExportFormats = []ExportFormat{ExportPdf, ExportZip, ExportXlsx, ExportCsv, ExportIsdocZip, ExportXml}
 
 var ExportFormatsOf = map[ExportKind][]ExportFormat{
-	ExportInvoices:  {ExportPdf, ExportZip, ExportXlsx, ExportCsv, ExportIsdocZip, ExportUblZip, ExportXml},
+	ExportInvoices:  {ExportPdf, ExportZip, ExportXlsx, ExportCsv, ExportXml},
 	ExportExpenses:  {ExportZip, ExportIsdocZip, ExportXlsx, ExportCsv, ExportXml},
 	ExportRecurring: {ExportXlsx, ExportCsv},
 }
 
-var ExportMimeTypes = map[ExportFormat]string{
-	ExportPdf:      "application/pdf",
-	ExportZip:      "application/zip",
-	ExportIsdocZip: "application/zip",
-	ExportUblZip:   "application/zip",
-	ExportXlsx:     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-	ExportCsv:      "text/csv; charset=utf-8",
-	ExportXml:      "application/xml",
+var exportMimeTypes = map[ExportFormat]string{
+	ExportPdf:  "application/pdf",
+	ExportXlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	ExportCsv:  "text/csv; charset=utf-8",
+	ExportXml:  "application/xml",
+}
+
+func (f ExportFormat) MimeType() string {
+	if mime, ok := exportMimeTypes[f]; ok {
+		return mime
+	}
+	return "application/zip"
 }
 
 type DateColumn string

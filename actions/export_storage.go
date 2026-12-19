@@ -22,7 +22,7 @@ func saveExport(ctx context.Context, e models.Export, out exportFile, locked boo
 	store := func(src io.Reader, size int64) (models.Export, error) {
 		extension := strings.TrimPrefix(filepath.Ext(e.FileName), ".")
 		err := withUpload(ctx, e.AccountID, extension, func(ctx context.Context, path string) error {
-			file := models.File{Name: e.FileName, MimeType: models.ExportMimeTypes[e.Format], Size: size, Path: path}
+			file := models.File{Name: e.FileName, MimeType: e.Format.MimeType(), Size: size, Path: path}
 			return publishExport(ctx, &e, out, locked, file, src)
 		})
 		return e, err

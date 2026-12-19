@@ -17,22 +17,6 @@ const (
 
 var DocumentTypes = []DocumentType{DocumentTypeInvoice, DocumentTypeProforma, DocumentTypeTaxDocument, DocumentTypeCorrection}
 
-type DocumentFormat string
-
-const (
-	DocumentFormatIsdoc     DocumentFormat = "isdoc"
-	DocumentFormatPeppolUbl DocumentFormat = "peppol-ubl"
-)
-
-var DocumentFormats = []DocumentFormat{DocumentFormatIsdoc, DocumentFormatPeppolUbl}
-
-func (f DocumentFormat) FileName(number string) string {
-	if f == DocumentFormatIsdoc {
-		return number + ".isdoc"
-	}
-	return number + "-ubl.xml"
-}
-
 type DocumentLine struct {
 	ID              string          `json:"id,omitempty"`
 	Name            string          `json:"name"`

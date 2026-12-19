@@ -2,6 +2,7 @@ package country
 
 import (
 	"fmt"
+	"reflect"
 	"testing"
 
 	"github.com/invopop/gobl/bill"
@@ -20,20 +21,27 @@ type formatted struct {
 
 func (formatted) Profile() Profile {
 	return Profile{
-		Capabilities: Capabilities{LocalInvoiceFormat: "alpha", DomesticBankLookup: true},
+		Capabilities: Capabilities{DomesticBankLookup: true},
 		Defaults:     Defaults{DocumentLanguage: "de"},
 	}
 }
 
-func (f formatted) Formats() map[FormatKey]FormatWriter {
-	out := map[FormatKey]FormatWriter{}
+func (f formatted) Formats() []Format {
+	out := []Format{}
 	for _, k := range f.formats {
-		out[FormatKey(k)] = func(*bill.Invoice, FormatOptions) (File, error) {
+		out = append(out, Format{Key: FormatKey(k), Write: func(*bill.Invoice, FormatOptions) (File, error) {
 			return File{ContentType: "text/plain", Data: []byte(k)}, nil
-		}
+		}})
 	}
 	return out
 }
+
+type described struct {
+	plain
+	format Format
+}
+
+func (d described) Formats() []Format { return []Format{d.format} }
 
 func (formatted) UnitKey(name string) (cbc.Key, bool) {
 	if name != "pc" {
@@ -55,26 +63,58 @@ func registry() *Registry {
 	r := NewRegistry()
 	r.Register(formatted{plain: plain{"XA"}, formats: []string{"zeta", "alpha"}})
 	r.Register(plain{"XB"})
+	r.RegisterFormat(Format{Key: "omega", Archive: "omega.zip"})
 	return r
+}
+
+func TestANewFormatReachesItsCountryWithoutOtherChanges(t *testing.T) {
+	t.Parallel()
+	r := NewRegistry()
+	r.RegisterFormat(Format{Key: "shared", Suffix: "-shared.xml", Archive: "shared.zip"})
+	r.Register(described{plain{"XN"}, Format{
+		Key: "novel", Suffix: ".nvl", ContentType: "application/novel+xml", Archive: "novel.zip",
+		Read: func([]byte) (*ReceivedInvoice, bool) { return &ReceivedInvoice{}, true },
+	}})
+	r.Register(plain{"XB"})
+
+	caps := r.Profile("xn").Capabilities
+	if fmt.Sprint(caps.InvoiceFormats) != "[novel shared]" || caps.ReadableFormat != "novel" {
+		t.Errorf("capabilities %+v", caps)
+	}
+	if got := r.Archives("XN"); fmt.Sprint(got) != "[novel.zip shared.zip]" {
+		t.Errorf("archives %v", got)
+	}
+	f, ok := r.ArchivedFormat("novel.zip")
+	if !ok || f.Key != "novel" || f.FileName("2026-0001") != "2026-0001.nvl" || f.ContentType != "application/novel+xml" {
+		t.Errorf("archived format %+v %v", f, ok)
+	}
+
+	other := r.Profile("XB").Capabilities
+	if fmt.Sprint(other.InvoiceFormats) != "[shared]" || other.ReadableFormat != "" {
+		t.Errorf("another country got %+v", other)
+	}
+	if got := r.Archives("XB"); fmt.Sprint(got) != "[shared.zip]" {
+		t.Errorf("another country archives %v", got)
+	}
 }
 
 func TestProfileFollowsTheRegisteredModule(t *testing.T) {
 	t.Parallel()
 	r := registry()
 	base := Profile{
-		Capabilities: Capabilities{Fiscalization: FiscalizationNone},
+		Capabilities: Capabilities{Fiscalization: FiscalizationNone, InvoiceFormats: []FormatKey{"omega"}},
 		Defaults:     Defaults{DocumentLanguage: "en", CashRegisterName: "Cash register"},
 	}
 	for _, code := range []string{"XB", "XC", ""} {
-		if got := r.Profile(code); got != base {
+		if got := r.Profile(code); !reflect.DeepEqual(got, base) {
 			t.Errorf("%s: got %+v, want %+v", code, got, base)
 		}
 	}
 	want := base
-	want.Capabilities.LocalInvoiceFormat = "alpha"
+	want.Capabilities.InvoiceFormats = []FormatKey{"zeta", "alpha", "omega"}
 	want.Capabilities.DomesticBankLookup = true
 	want.Defaults.DocumentLanguage = "de"
-	if got := r.Profile("xa"); got != want {
+	if got := r.Profile("xa"); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
@@ -129,7 +169,7 @@ func TestFindsAFormatOfAnyCountry(t *testing.T) {
 	if !ok {
 		t.Fatal("no alpha")
 	}
-	if f, err := w(nil, FormatOptions{}); err != nil || string(f.Data) != "alpha" {
+	if f, err := w.Write(nil, FormatOptions{}); err != nil || string(f.Data) != "alpha" {
 		t.Fatalf("file %s %v", f.Data, err)
 	}
 	if _, ok := r.Format("beta"); ok {
@@ -199,6 +239,7 @@ func TestRefusesToRegisterTwice(t *testing.T) {
 	}{
 		{name: "the same country", c: plain{"xb"}},
 		{name: "a format another country has", c: formatted{plain: plain{"XD"}, formats: []string{"alpha"}}},
+		{name: "an archive another format has", c: described{plain{"XD"}, Format{Key: "psi", Archive: "omega.zip"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

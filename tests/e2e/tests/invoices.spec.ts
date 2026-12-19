@@ -1,7 +1,7 @@
 import { expect, test } from "../fixtures/test";
 import type { APIRequestContext } from "@playwright/test";
 
-import { createAccount, pageFor } from "../fixtures/accounts";
+import { acceptInvitation, createAccount, invite, pageFor } from "../fixtures/accounts";
 import { app, unique } from "../fixtures/app";
 import { createContact } from "../fixtures/contacts";
 import {
@@ -269,6 +269,54 @@ test.describe("totals of a non-VAT payer's invoices", () => {
     await page.context().close();
     expect([doc.paid_amount, doc.overpayment]).toEqual([money(600), money(100)]);
   });
+});
+
+test("an e-invoice download says what is missing and where to fill it in", async ({ browser }) => {
+  const company = await createAccount("E-faktury");
+  const customer = await createContact(company.request);
+  const invoice = await createInvoice(company.request, { contact_id: customer.id });
+  const email = `${unique("ctenar").replace(/\W+/g, "-")}@fakturace.test`.toLowerCase();
+  const { token } = await invite(company.request, { email, role: "read", sections: ["invoices"] });
+  const reader = await acceptInvitation(token, {
+    email,
+    name: "Čtenář",
+    password: "ctenar-password-123",
+  });
+  const page = await pageFor(browser, company);
+  const readerPage = await pageFor(browser, { email, request: reader });
+  try {
+    await page.goto(`/invoices/${invoice.id}`);
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: "Download ISDOC" }).click();
+    expect((await downloading).suggestedFilename()).toBe(`${invoice.number}.isdoc`);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Download Peppol UBL" }).click();
+    const refusal = page.getByRole("dialog", { name: "Peppol UBL needs a few more details" });
+    const inSettings = refusal.locator("section").filter({ hasText: "In company settings" });
+    await expect(inSettings).toContainText("Your address");
+    await expect(inSettings.getByRole("link", { name: "Company settings" })).toHaveAttribute(
+      "href",
+      /\/settings\/company$/,
+    );
+    await expect(refusal.locator("section")).toHaveCount(1);
+    await refusal.getByRole("button", { name: "Close" }).click();
+    await expect(refusal).toHaveCount(0);
+
+    await readerPage.goto(`/invoices/${invoice.id}`);
+    await readerPage.getByRole("button", { name: "More", exact: true }).click();
+    await readerPage.getByRole("menuitem", { name: "Download Peppol UBL" }).click();
+    const asked = readerPage.getByRole("dialog", { name: "Peppol UBL needs a few more details" });
+    await expect(asked).toContainText("Ask someone who can edit this to fill it in.");
+    await expect(asked.getByRole("link")).toHaveCount(0);
+  } finally {
+    await readerPage.context().close();
+    await page.context().close();
+    await reader.dispose();
+    await company.request.dispose();
+  }
 });
 
 test.describe("totals of a VAT payer's invoices", () => {

@@ -21,6 +21,7 @@ import (
 	"app/lang"
 	"app/models"
 	"app/support/apierr"
+	"app/support/documents"
 	"app/support/spreadsheet"
 )
 
@@ -77,7 +78,7 @@ func (f *ExportForm) Rules() validation.Rules {
 	}
 	return validation.For(f,
 		rule.Field(&f.Kind, rule.Required, rule.In(models.ExportKinds...)),
-		rule.Field(&f.Format, rule.Required, rule.In(models.ExportFormats...)),
+		rule.Field(&f.Format, rule.Required, rule.In(knownExportFormats()...)),
 		rule.Field(&f.Period, rule.Regex(`^(\d{1,2}[yqm]|custom)$`)),
 		rule.Field(&f.Year, rule.Between(models.MinYear, models.MaxYear)),
 		rule.Field(&f.DateColumn, rule.In(models.ExportDateColumns...)),
@@ -99,11 +100,14 @@ type ExportOptions struct {
 }
 
 func exportFormats(ctx context.Context, kind models.ExportKind) []models.ExportFormat {
-	formats := models.ExportFormatsOf[kind]
-	if CurrentCapabilities(ctx).SupportsLocalFormat(models.DocumentFormatIsdoc) {
+	formats := slices.Clone(models.ExportFormatsOf[kind])
+	if kind == models.ExportInvoices {
+		formats = slices.Insert(formats, slices.Index(formats, models.ExportXml), invoiceArchives(ctx)...)
+	}
+	if CurrentCapabilities(ctx).SupportsFormat(expenseDocumentFormat) {
 		return formats
 	}
-	return slices.DeleteFunc(slices.Clone(formats), func(f models.ExportFormat) bool { return f == models.ExportIsdocZip })
+	return slices.DeleteFunc(formats, func(f models.ExportFormat) bool { return kind == models.ExportExpenses && f == models.ExportIsdocZip })
 }
 
 func ExportOptionsOf(ctx context.Context, kind models.ExportKind) ExportOptions {
@@ -463,16 +467,17 @@ func invoicesExport(ctx context.Context, accountID int64, f ExportForm, today da
 			out.versions[r.ID] = r.UpdatedAt
 		}
 	}
-	switch f.Format {
-	case models.ExportPdf:
+	_, archived := documents.Registry().ArchivedFormat(string(f.Format))
+	switch {
+	case f.Format == models.ExportPdf:
 		out.write = func(dst io.Writer) error {
 			return writeMergedInvoices(ctx, dst, rows)
 		}
-	case models.ExportZip, models.ExportIsdocZip, models.ExportUblZip:
+	case f.Format == models.ExportZip || archived:
 		out.write = func(dst io.Writer) error {
 			return writeInvoiceArchive(ctx, dst, rows, f.Format)
 		}
-	case models.ExportXml:
+	case f.Format == models.ExportXml:
 		out.data, err = invoicesXML(rows, today)
 	default:
 		table, terr := invoiceTable(ctx, rows)

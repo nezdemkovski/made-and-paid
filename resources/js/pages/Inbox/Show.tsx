@@ -1,5 +1,4 @@
 import { useCompanyClock } from "@/features/navigation/lib/use-company-clock";
-import { LocalInvoiceFormat } from "@/types/shared";
 import { useAccess } from "@/features/navigation/lib/shell-props";
 import { useRef, useState } from "react";
 import { Link, router, useForm } from "@inertiajs/react";
@@ -64,7 +63,7 @@ export default function Show({ files, drafts, limits }: Props) {
   const [confirm, dialog] = useConfirm();
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const isdoc = useAccess().supports({ localInvoiceFormat: LocalInvoiceFormat.Isdoc });
+  const format = useAccess().structuredFormat;
   const [uploads, setUploads] = useState<Upload[]>([]);
   const { upload, uploading } = useFileUpload("/inbox/files");
   const [attaching, setAttaching] = useState<InboxFile | null>(null);
@@ -125,7 +124,7 @@ export default function Show({ files, drafts, limits }: Props) {
                 {t("inbox.dropHint")}
               </p>
               <p className="max-w-xl text-sm text-muted-foreground">
-                {t(isdoc ? "inbox.dropText" : "inbox.uploadHint")}
+                {format ? t("inbox.dropText", { format }) : t("inbox.uploadHint")}
               </p>
               <Input
                 ref={input}
@@ -268,7 +267,8 @@ function InboxFileRow({ file: f, onAttach }: { file: InboxFile; onAttach: () => 
   const form = useForm({ note: f.note ?? "" });
   const { dateTime } = useCompanyClock();
   const at = dateTime(f.created_at);
-  const isdoc = useAccess().supports({ localInvoiceFormat: LocalInvoiceFormat.Isdoc }) && f.isdoc;
+  const format = useAccess().structuredFormat;
+  const isdoc = !!format && f.isdoc;
   const Icon = isdoc ? FileCodeIcon : FileIcon;
   const saveNote = () => {
     form.transform((data) => ({ note: data.note || null }));
@@ -291,7 +291,7 @@ function InboxFileRow({ file: f, onAttach }: { file: InboxFile; onAttach: () => 
             {t("inbox.size", { size: fileSize(f.size) })}
           </div>
         </div>
-        {isdoc && <Badge variant="outline">ISDOC</Badge>}
+        {isdoc && <Badge variant="outline">{format}</Badge>}
         <Badge variant={f.status === InboxFileStatus.New ? "secondary" : "muted"}>
           {t(`inbox.status.${f.status}`)}
         </Badge>

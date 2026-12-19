@@ -155,6 +155,11 @@ for (const [country, city, zip, amount] of [
       await expect(page).toHaveURL(/\/invoices\/\d+$/);
       const path = new URL(page.url()).pathname;
       await expect(page.getByText(amount).first()).toBeVisible();
+      await page.getByRole("button", { name: "Více", exact: true }).click();
+      await expect(page.getByRole("menuitem", { name: "Stáhnout Peppol UBL" })).toBeVisible();
+      await expect(page.getByRole("menuitem", { name: "Stáhnout ISDOC" })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toBeHidden();
       await page.getByRole("button", { name: "Dodací list" }).click();
       const print = page.getByRole("dialog");
       await expect(print.getByRole("heading", { name: /^Delivery note/ })).toBeVisible();

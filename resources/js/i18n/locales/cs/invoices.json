@@ -181,6 +181,7 @@
       "undoCancel": "Zrušit storno",
       "cancel": "Stornovat",
       "createTemplate": "Vytvořit šablonu",
+      "eInvoice": "Stáhnout {{format}}",
       "createRecurring": "Vytvořit pravidelnou fakturu",
       "undoUncollectible": "Zrušit označení nedobytné faktury",
       "markUncollectible": "Označit jako nedobytnou",
@@ -324,5 +325,57 @@
     "continue": "Pokračovat…",
     "delete": "Smazat koncept",
     "autosaved": "Koncept uložen automaticky"
+  },
+  "eInvoice": {
+    "preparing": "Připravuji {{format}}…",
+    "title": "{{format}} potřebuje ještě pár údajů",
+    "description": "Doplňte je a {{format}} stáhněte znovu.",
+    "group": {
+      "company": "V nastavení firmy",
+      "contact": "V kontaktu odběratele",
+      "invoice": "Na faktuře",
+      "other": "Ostatní"
+    },
+    "fix": {
+      "invoice": "Upravit fakturu",
+      "company": "Nastavení firmy",
+      "contact": "Upravit kontakt"
+    },
+    "missing": {
+      "SUPPLIER_ADDRESS_REQUIRED": {
+        "title": "Vaše adresa",
+        "hint": "Ulice, PSČ a město."
+      },
+      "SUPPLIER_VAT_ID_INVALID": {
+        "title": "Vaše DIČ",
+        "hint": "Zkontrolujte DIČ v nastavení firmy."
+      },
+      "CONTACT_ADDRESS_REQUIRED": {
+        "title": "Adresa odběratele",
+        "hint": "Ulice, PSČ a město."
+      },
+      "CONTACT_VAT_ID_INVALID": {
+        "title": "DIČ odběratele",
+        "hint": "Zkontrolujte DIČ v kontaktu odběratele."
+      },
+      "DOCUMENT_DUE_DATE_REQUIRED": {
+        "title": "Datum splatnosti",
+        "hint": "Kdy má být faktura zaplacena."
+      },
+      "BANK_ACCOUNT_INVALID": {
+        "title": "Bankovní účet",
+        "hint": "Vyberte bankovní účet s IBAN."
+      },
+      "DOCUMENT_LINES_INVALID": {
+        "title": "Položky faktury",
+        "hint": "Zkontrolujte množství, ceny a sazby DPH."
+      },
+      "EXCHANGE_RATE_INVALID": {
+        "title": "Směnný kurz",
+        "hint": "Zadejte kurz měny faktury."
+      }
+    },
+    "otherTitle": "Další údaje",
+    "ask": "Požádejte o doplnění někoho, kdo to může upravit."
   }
 }

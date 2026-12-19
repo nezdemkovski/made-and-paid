@@ -3,7 +3,7 @@ import { router, useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 
 import { useAccess } from "@/features/navigation/lib/shell-props";
-import { LocalInvoiceFormat, Section } from "@/types/shared";
+import { Section } from "@/types/shared";
 import { useReload } from "@/lib/lookups";
 import { notifyWarning } from "@/lib/notify";
 import { DocumentDialog } from "@/types/documents";
@@ -31,7 +31,7 @@ export default function Create({
   const contact = useForm<Partial<NonNullable<ExpensePrefill["suggested_supplier"]>>>({});
   const access = useAccess();
   const canCreate = access.writes(Section.Contacts);
-  const isdocSupported = access.supports({ localInvoiceFormat: LocalInvoiceFormat.Isdoc });
+  const format = access.structuredFormat;
   const { reloading, reload } = useReload("/expenses/create");
   const [source, setSource] = useState({
     fileId: inboxFile?.id,
@@ -58,7 +58,7 @@ export default function Create({
             suggested_supplier: supplier,
             ...prefill
           } = page.props.values as ExpensePrefill;
-          if (!read) return notifyWarning(t("inbox.unreadable"));
+          if (!read) return notifyWarning(t("inbox.unreadable", { format }));
           form.setData((prev) => ({
             ...prefill,
             tags: prev.tags,
@@ -122,7 +122,7 @@ export default function Create({
         suggestedSupplier={isdoc && canCreate ? source.supplier : null}
         onAddSupplier={addSupplier}
         supplierError={Object.values(contact.errors)[0]}
-        onIsdoc={isdocSupported ? prefillFromIsdoc : undefined}
+        onIsdoc={format ? prefillFromIsdoc : undefined}
       />
     </Panel>
   );

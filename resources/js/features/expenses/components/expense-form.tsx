@@ -53,7 +53,8 @@ import { SubjectCombobox } from "@/features/subjects/components/subject-combobox
 import { lookupValue, useLookup } from "@/lib/lookups";
 import { TagPicker } from "@/features/tags/components/tag-picker";
 import { decimalString } from "@/lib/amount";
-import { IsdocComparison } from "@/features/countries/cz/isdoc/isdoc-comparison";
+import { useAccess } from "@/features/navigation/lib/shell-props";
+import { StructuredInvoiceComparison } from "@/features/expenses/components/structured-invoice-comparison";
 import { decimalInput } from "@/lib/format";
 import { expenseDocumentTypeOptions } from "@/lib/labels";
 import { useExchangeRate, useRevealOnError } from "@/lib/document-form";
@@ -152,6 +153,7 @@ export function ExpenseForm({
   supplierError?: string;
 }) {
   const { t } = useTranslation("expenses");
+  const { structuredFormat } = useAccess();
   const { t: tc } = useTranslation();
   const { t: tt } = useTranslation("tags");
   const reference = usePaymentReference();
@@ -208,14 +210,16 @@ export function ExpenseForm({
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-10">
           <FieldGroup className="min-w-0 gap-4">
             <EditorHeading step={1}>{tc("editor.cost")}</EditorHeading>
-            {isdoc && <IsdocComparison isdoc={isdoc} totals={totals} currency={v.currency} />}
+            {isdoc && (
+              <StructuredInvoiceComparison isdoc={isdoc} totals={totals} currency={v.currency} />
+            )}
             <FormRow label={tt("label")} hint={v.tags.length > 1 ? tt("primaryHint") : undefined}>
               <TagPicker all={options.tags} value={v.tags} onChange={(tags) => set({ tags })} />
             </FormRow>
             {suggestedSupplier && !v.contact_id && (
               <Alert>
                 <AlertDescription>
-                  <span>{t("inbox.suggestedSupplier")}</span>
+                  <span>{t("inbox.suggestedSupplier", { format: structuredFormat })}</span>
                   <strong>{suggestedSupplier.name}</strong>
                   <span>
                     {[

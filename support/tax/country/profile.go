@@ -17,7 +17,8 @@ type Capabilities struct {
 	PaymentQRCode             bool                  `json:"paymentQRCode"`
 	VATReportingFields        bool                  `json:"vatReportingFields"`
 	RegistrationGuidance      bool                  `json:"registrationGuidance"`
-	LocalInvoiceFormat        FormatKey             `json:"localInvoiceFormat,omitempty"`
+	InvoiceFormats            []FormatKey           `json:"invoiceFormats"`
+	ReadableFormat            FormatKey             `json:"readableFormat,omitempty"`
 	CompanyRegistry           bool                  `json:"companyRegistry"`
 }
 
@@ -36,6 +37,13 @@ func (r *Registry) Profile(code string) Profile {
 	var p Profile
 	if c, ok := r.Get(code); ok {
 		p = c.Profile()
+	}
+	p.Capabilities.InvoiceFormats = []FormatKey{}
+	for _, f := range r.Formats(code) {
+		p.Capabilities.InvoiceFormats = append(p.Capabilities.InvoiceFormats, f.Key)
+		if f.Read != nil && p.Capabilities.ReadableFormat == "" {
+			p.Capabilities.ReadableFormat = f.Key
+		}
 	}
 	p.Capabilities.Fiscalization = cmp.Or(p.Capabilities.Fiscalization, FiscalizationNone)
 	p.Defaults.DocumentLanguage = cmp.Or(p.Defaults.DocumentLanguage, "en")

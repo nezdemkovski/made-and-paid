@@ -52,10 +52,10 @@ type InboxFile struct {
 	CreatedAt time.Time       `json:"created_at"`
 }
 
-var isdocName = regexp.MustCompile(`(?i)\.(isdoc|xml)$`)
+var structuredName = regexp.MustCompile(`(?i)\.(isdoc|xml)$`)
 
-func (f File) MayBeIsdoc() bool {
-	return isdocName.MatchString(f.Name)
+func (f File) MayBeStructured() bool {
+	return structuredName.MatchString(f.Name)
 }
 
 func (f File) Inbox() InboxFile {
@@ -63,7 +63,7 @@ func (f File) Inbox() InboxFile {
 	if f.InboxStatus != nil {
 		status = *f.InboxStatus
 	}
-	return InboxFile{ID: f.ID, Name: f.Name, MimeType: f.MimeType, Size: f.Size, Status: status, Isdoc: f.MayBeIsdoc(), Note: f.InboxNote, CreatedAt: f.CreatedAt}
+	return InboxFile{ID: f.ID, Name: f.Name, MimeType: f.MimeType, Size: f.Size, Status: status, Isdoc: f.MayBeStructured(), Note: f.InboxNote, CreatedAt: f.CreatedAt}
 }
 
 type UploadedFile struct {
@@ -72,7 +72,7 @@ type UploadedFile struct {
 }
 
 func (f File) Uploaded() UploadedFile {
-	return UploadedFile{FileRef: f.Ref(), Isdoc: f.MayBeIsdoc()}
+	return UploadedFile{FileRef: f.Ref(), Isdoc: f.MayBeStructured()}
 }
 
 func (f File) Ref() FileRef {

@@ -29,7 +29,7 @@ const (
 	InboxMaxFiles         = 250
 	InboxMaxFileKilobytes = 4096
 
-	isdocReadLimit = 16 << 20
+	structuredReadLimit = 16 << 20
 )
 
 var (
@@ -335,7 +335,7 @@ func PrefillFromInbox(ctx context.Context, accountID, fileID int64) (InboxPrefil
 				return err
 			}
 		}
-		p, err = readIsdoc(ctx, accountID, f)
+		p, err = readStructured(ctx, accountID, f)
 		return err
 	})
 	return p, err
@@ -349,23 +349,20 @@ func PrefillFromUpload(ctx context.Context, accountID, fileID int64) (InboxPrefi
 	if f.Attached() {
 		return InboxPrefill{}, ErrFileNotFound
 	}
-	return readIsdoc(ctx, accountID, f)
+	return readStructured(ctx, accountID, f)
 }
 
-func readIsdoc(ctx context.Context, accountID int64, f models.File) (InboxPrefill, error) {
+func readStructured(ctx context.Context, accountID int64, f models.File) (InboxPrefill, error) {
 	p := InboxPrefill{File: f}
-	if !CurrentCapabilities(ctx).SupportsLocalFormat(models.DocumentFormatIsdoc) || !f.MayBeIsdoc() || f.Size > isdocReadLimit {
+	format, ok := documents.Registry().Format(CurrentCapabilities(ctx).ReadableFormat)
+	if !ok || format.Read == nil || !f.MayBeStructured() || f.Size > structuredReadLimit {
 		return p, nil
 	}
-	read, ok := documents.Registry().Reader(country.FormatKey(models.DocumentFormatIsdoc))
-	if !ok {
-		return p, nil
-	}
-	raw, err := storage.GetWithLimit(ctx, f.Path, isdocReadLimit)
+	raw, err := storage.GetWithLimit(ctx, f.Path, structuredReadLimit)
 	if err != nil {
 		return p, fmt.Errorf("read file %d: %w", f.ID, err)
 	}
-	doc, ok := read(raw)
+	doc, ok := format.Read(raw)
 	if !ok {
 		return p, nil
 	}

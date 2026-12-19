@@ -181,6 +181,7 @@
       "undoCancel": "Stornierung aufheben",
       "cancel": "Stornieren",
       "createTemplate": "Vorlage erstellen",
+      "eInvoice": "{{format}} herunterladen",
       "createRecurring": "Wiederkehrende Rechnung erstellen",
       "undoUncollectible": "Status „uneinbringlich“ entfernen",
       "markUncollectible": "Als uneinbringlich markieren",
@@ -324,5 +325,57 @@
     "continue": "Fortsetzen…",
     "delete": "Entwurf löschen",
     "autosaved": "Entwurf automatisch gespeichert"
+  },
+  "eInvoice": {
+    "preparing": "{{format}} wird erstellt …",
+    "title": "Für {{format}} fehlen noch Angaben",
+    "description": "Ergänzen Sie sie und laden Sie {{format}} erneut herunter.",
+    "group": {
+      "company": "In den Firmeneinstellungen",
+      "contact": "Im Kontakt des Kunden",
+      "invoice": "Auf der Rechnung",
+      "other": "Sonstiges"
+    },
+    "fix": {
+      "invoice": "Rechnung bearbeiten",
+      "company": "Firmeneinstellungen",
+      "contact": "Kontakt bearbeiten"
+    },
+    "missing": {
+      "SUPPLIER_ADDRESS_REQUIRED": {
+        "title": "Ihre Adresse",
+        "hint": "Straße, Postleitzahl und Ort."
+      },
+      "SUPPLIER_VAT_ID_INVALID": {
+        "title": "Ihre USt-IdNr.",
+        "hint": "Prüfen Sie die USt-IdNr. in den Firmeneinstellungen."
+      },
+      "CONTACT_ADDRESS_REQUIRED": {
+        "title": "Adresse des Kunden",
+        "hint": "Straße, Postleitzahl und Ort."
+      },
+      "CONTACT_VAT_ID_INVALID": {
+        "title": "USt-IdNr. des Kunden",
+        "hint": "Prüfen Sie die USt-IdNr. im Kontakt des Kunden."
+      },
+      "DOCUMENT_DUE_DATE_REQUIRED": {
+        "title": "Fälligkeitsdatum",
+        "hint": "Bis wann die Rechnung bezahlt werden soll."
+      },
+      "BANK_ACCOUNT_INVALID": {
+        "title": "Bankkonto",
+        "hint": "Wählen Sie ein Bankkonto mit IBAN."
+      },
+      "DOCUMENT_LINES_INVALID": {
+        "title": "Rechnungspositionen",
+        "hint": "Prüfen Sie Mengen, Preise und Steuersätze."
+      },
+      "EXCHANGE_RATE_INVALID": {
+        "title": "Wechselkurs",
+        "hint": "Geben Sie den Kurs der Rechnungswährung ein."
+      }
+    },
+    "otherTitle": "Weitere Angaben",
+    "ask": "Bitten Sie jemanden, der diese Angaben bearbeiten darf, sie zu ergänzen."
   }
 }

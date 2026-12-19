@@ -5,6 +5,9 @@ import { countryName, languageName } from "@/lib/format";
 export const vatIdLabel = (country: string | null | undefined) =>
   t("identifiers.vatId", { context: country ?? "" });
 
+export const invoiceFormatLabel = (format: string) =>
+  t(`invoiceFormat.${format}` as "invoiceFormat.isdoc", { defaultValue: format });
+
 export const statusLabel = (s: string) => t(`status.${s}` as "status.paid");
 
 export const eventLabel = (e: string) => t(`event.${e}` as "event.invoice_created");

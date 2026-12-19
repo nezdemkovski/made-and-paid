@@ -13,14 +13,15 @@ import (
 
 type Registry struct {
 	countries map[string]Country
-	formats   map[FormatKey]FormatWriter
-	readers   map[FormatKey]FormatReader
+	formats   map[FormatKey]Format
+	archives  map[string]bool
+	shared    []Format
 	payments  []PaymentCodeWriter
 	paid      map[PaymentCodeFormat]bool
 }
 
 func NewRegistry() *Registry {
-	return &Registry{countries: map[string]Country{}, formats: map[FormatKey]FormatWriter{}, readers: map[FormatKey]FormatReader{}, paid: map[PaymentCodeFormat]bool{}}
+	return &Registry{countries: map[string]Country{}, formats: map[FormatKey]Format{}, archives: map[string]bool{}, paid: map[PaymentCodeFormat]bool{}}
 }
 
 func (r *Registry) Register(c Country) {
@@ -28,15 +29,9 @@ func (r *Registry) Register(c Country) {
 	if _, ok := r.countries[code]; ok {
 		panic(fmt.Sprintf("country: %s registered twice", code))
 	}
-	f, ok := c.(Formats)
-	if ok {
-		for key := range f.Formats() {
-			if _, taken := r.formats[key]; taken {
-				panic(fmt.Sprintf("country: format %s registered twice", key))
-			}
-		}
-		for key, w := range f.Formats() {
-			r.formats[key] = w
+	if f, ok := c.(Formats); ok {
+		for _, format := range f.Formats() {
+			r.claimFormat(format)
 		}
 	}
 	if pc, ok := c.(PaymentCodes); ok {
@@ -67,11 +62,22 @@ func (r *Registry) paymentCodes(code string) []PaymentCodeWriter {
 	return slices.Concat(pc.PaymentCodes(), r.payments)
 }
 
-func (r *Registry) RegisterFormat(key FormatKey, w FormatWriter) {
-	if _, taken := r.formats[key]; taken {
-		panic(fmt.Sprintf("country: format %s registered twice", key))
+func (r *Registry) RegisterFormat(f Format) {
+	r.claimFormat(f)
+	r.shared = append(r.shared, f)
+}
+
+func (r *Registry) claimFormat(f Format) {
+	if _, taken := r.formats[f.Key]; taken {
+		panic(fmt.Sprintf("country: format %s registered twice", f.Key))
 	}
-	r.formats[key] = w
+	if f.Archive != "" && r.archives[f.Archive] {
+		panic(fmt.Sprintf("country: archive %s registered twice", f.Archive))
+	}
+	r.formats[f.Key] = f
+	if f.Archive != "" {
+		r.archives[f.Archive] = true
+	}
 }
 
 func (r *Registry) Get(code string) (Country, bool) {
@@ -83,21 +89,40 @@ func (r *Registry) Codes() []string {
 	return slices.Sorted(maps.Keys(r.countries))
 }
 
-func (r *Registry) Format(key FormatKey) (FormatWriter, bool) {
-	w, ok := r.formats[key]
-	return w, ok
+func (r *Registry) Format(key FormatKey) (Format, bool) {
+	f, ok := r.formats[key]
+	return f, ok
 }
 
-func (r *Registry) RegisterReader(key FormatKey, reader FormatReader) {
-	if _, taken := r.readers[key]; taken {
-		panic(fmt.Sprintf("country: format reader %s registered twice", key))
+func (r *Registry) Formats(code string) []Format {
+	f, ok := Capability[Formats](r, code)
+	if !ok {
+		return slices.Clone(r.shared)
 	}
-	r.readers[key] = reader
+	return slices.Concat(f.Formats(), r.shared)
 }
 
-func (r *Registry) Reader(key FormatKey) (FormatReader, bool) {
-	reader, ok := r.readers[key]
-	return reader, ok
+func (r *Registry) Archives(code string) []string {
+	var archives []string
+	for _, f := range r.Formats(code) {
+		if f.Archive != "" {
+			archives = append(archives, f.Archive)
+		}
+	}
+	return archives
+}
+
+func (r *Registry) ArchivedFormat(archive string) (Format, bool) {
+	for _, f := range r.formats {
+		if archive != "" && f.Archive == archive {
+			return f, true
+		}
+	}
+	return Format{}, false
+}
+
+func (r *Registry) AllFormats() []Format {
+	return slices.SortedFunc(maps.Values(r.formats), func(a, b Format) int { return strings.Compare(string(a.Key), string(b.Key)) })
 }
 
 func Capability[T any](r *Registry, code string) (T, bool) {

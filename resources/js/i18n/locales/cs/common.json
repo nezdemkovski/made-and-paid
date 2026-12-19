@@ -3,6 +3,10 @@
     "vatId": "ID pro DPH",
     "vatId_CZ": "DIČ"
   },
+  "invoiceFormat": {
+    "isdoc": "ISDOC",
+    "peppol-ubl": "Peppol UBL"
+  },
   "identities": {
     "registration": "Registrační číslo",
     "local-tax-number": "Místní daňové číslo",

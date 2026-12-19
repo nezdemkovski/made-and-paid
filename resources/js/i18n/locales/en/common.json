@@ -2,6 +2,10 @@
   "identifiers": {
     "vatId": "VAT ID"
   },
+  "invoiceFormat": {
+    "isdoc": "ISDOC",
+    "peppol-ubl": "Peppol UBL"
+  },
   "identities": {
     "registration": "Registration number",
     "local-tax-number": "Local tax ID",

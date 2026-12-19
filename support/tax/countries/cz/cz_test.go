@@ -3,6 +3,7 @@ package cz
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -253,9 +254,10 @@ func TestCompanyProfile(t *testing.T) {
 	want := country.Capabilities{
 		Fiscalization: FiscalizationEET, VATFilings: true, IncomeTax: true, VATThreshold: true,
 		DailyExchangeRates: true, AutomaticPaymentReference: true, DomesticBankLookup: true, PaymentQRCode: true,
-		VATReportingFields: true, RegistrationGuidance: true, LocalInvoiceFormat: FormatISDOC, CompanyRegistry: true,
+		VATReportingFields: true, RegistrationGuidance: true, CompanyRegistry: true,
+		InvoiceFormats: []country.FormatKey{FormatISDOC}, ReadableFormat: FormatISDOC,
 	}
-	if p.Capabilities != want {
+	if !reflect.DeepEqual(p.Capabilities, want) {
 		t.Errorf("got %+v, want %+v", p.Capabilities, want)
 	}
 	if !p.IdentifiedPerson {
@@ -264,10 +266,7 @@ func TestCompanyProfile(t *testing.T) {
 	if p.Defaults.DocumentLanguage != "cs" || p.Defaults.CashRegisterName != "Pokladna" {
 		t.Errorf("unexpected defaults %+v", p.Defaults)
 	}
-	if _, ok := r.Format(p.Capabilities.LocalInvoiceFormat); !ok {
-		t.Error("the advertised format has no writer")
-	}
-	if _, ok := r.Reader(p.Capabilities.LocalInvoiceFormat); !ok {
-		t.Error("the advertised format has no reader")
+	if f, ok := r.Format(p.Capabilities.ReadableFormat); !ok || f.Write == nil || f.Read == nil {
+		t.Error("the advertised format cannot be written and read back")
 	}
 }

@@ -165,7 +165,9 @@ func TestThePublicDocumentsOfAnInvoice(t *testing.T) {
 	})
 	guest.Get("/public/invoices/"+token+"/exports/isdoc").AssertOK().
 		AssertHeader("Content-Disposition", `attachment; filename="2026-0001.isdoc"`).AssertSee("<ID>2026-0001</ID>")
-	guest.GetJSON("/public/invoices/"+token+"/exports/peppol-ubl").AssertUnprocessable().AssertJSONPath("code", "DOCUMENT_INVALID")
+	guest.GetJSON("/public/invoices/"+token+"/exports/peppol-ubl").AssertUnprocessable().AssertJSONPath("code", "DOCUMENT_INVALID").
+		AssertJSONPath("faults", []any{"SUPPLIER_ADDRESS_REQUIRED"})
+	guest.Get("/public/invoices/"+token).AssertOK().AssertProp("issuerCapabilities.invoiceFormats", []any{"isdoc", "peppol-ubl"})
 	guest.GetJSON("/public/invoices/"+token+"/spayd").AssertNotFound().AssertJSONPath("code", "INVOICE_SPAYD_MISSING")
 }
 

@@ -74,7 +74,7 @@ func TestExportInvoiceData(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := Calculation{Regime: "CZ", Currency: "CZK", Number: new("2026-42"), IssuedOn: issued, Supplier: models.PartySnapshot{Name: "Seller", Country: new("CZ")}, Client: &models.PartySnapshot{Name: "Buyer", Country: new("CZ")}, Lines: []models.DocumentLine{{Name: "Service", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(30)}}}
-	f, err := Export(c, models.DocumentFormatIsdoc)
+	f, err := Export(c, "isdoc")
 	if err != nil || !bytes.Contains(f.Data, []byte("<ID>2026-42</ID>")) {
 		t.Fatalf("missing invoice number: %v", err)
 	}

@@ -13,9 +13,11 @@ import (
 	"go.laravel.com/storage"
 
 	"app/models"
+	"app/support/documents"
 )
 
 func writeInvoiceArchive(ctx context.Context, dst io.Writer, rows []models.Invoice, format models.ExportFormat) error {
+	document, _ := documents.Registry().ArchivedFormat(string(format))
 	archive := zip.NewWriter(dst)
 	names := archiveNames{}
 	for _, invoice := range rows {
@@ -27,12 +29,9 @@ func writeInvoiceArchive(ctx context.Context, dst io.Writer, rows []models.Invoi
 			data, _, err = InvoicePDF(ctx, invoice)
 			name += ".pdf"
 		default:
-			documentFormat := models.DocumentFormatIsdoc
-			if format == models.ExportUblZip {
-				documentFormat = models.DocumentFormatPeppolUbl
-			}
-			data, _, err = InvoiceExport(ctx, invoice, documentFormat)
-			name = documentFormat.FileName(name)
+			var exported ExportedDocument
+			exported, err = InvoiceExport(ctx, invoice, document.Key)
+			data, name = exported.Data, document.FileName(name)
 		}
 		if err != nil {
 			return err

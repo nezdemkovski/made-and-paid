@@ -3,6 +3,10 @@
     "vatId": "USt-IdNr.",
     "vatId_CZ": "DIČ"
   },
+  "invoiceFormat": {
+    "isdoc": "ISDOC",
+    "peppol-ubl": "Peppol UBL"
+  },
   "identities": {
     "registration": "Registernummer",
     "local-tax-number": "Lokale Steuernummer",

@@ -40,7 +40,7 @@ func write(t *testing.T, key country.FormatKey, doc json.RawMessage, units []str
 	if err != nil {
 		return "", err
 	}
-	f, err := writer(inv, country.FormatOptions{UnitNames: units})
+	f, err := writer.Write(inv, country.FormatOptions{UnitNames: units})
 	return string(f.Data), err
 }
 

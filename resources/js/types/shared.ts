@@ -43,9 +43,6 @@ export interface SignedInUser {
 export const Fiscalization = { None: "none", Eet: "eet" } as const;
 export type Fiscalization = (typeof Fiscalization)[keyof typeof Fiscalization];
 
-export const LocalInvoiceFormat = { Isdoc: "isdoc" } as const;
-export type LocalInvoiceFormat = (typeof LocalInvoiceFormat)[keyof typeof LocalInvoiceFormat];
-
 export const CountryFeature = {
   VatFilings: "vatFilings",
   IncomeTax: "incomeTax",
@@ -62,7 +59,8 @@ export type CountryFeature = (typeof CountryFeature)[keyof typeof CountryFeature
 
 export interface CountryCapabilities extends Record<CountryFeature, boolean> {
   fiscalization: Fiscalization;
-  localInvoiceFormat?: LocalInvoiceFormat;
+  invoiceFormats: string[];
+  readableFormat?: string;
 }
 
 export interface CurrentAccount {

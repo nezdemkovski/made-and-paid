@@ -12,9 +12,11 @@ import (
 	"app/support/tax/documents"
 )
 
-const Key country.FormatKey = "peppol-ubl"
-
 const contentType = "application/xml; charset=utf-8"
+
+var Format = country.Format{
+	Key: "peppol-ubl", Suffix: "-ubl.xml", ContentType: contentType, Archive: "ubl.zip", Write: WriteOwned,
+}
 
 func WriteOwned(inv *bill.Invoice, _ country.FormatOptions) (country.File, error) {
 	env, err := gobl.Envelop(inv)

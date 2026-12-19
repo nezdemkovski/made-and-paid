@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo } from "react";
 import { useWorkspacePage } from "@/lib/workspace";
+import { invoiceFormatLabel } from "@/lib/labels";
 
 import type {
   Access,
@@ -19,7 +20,7 @@ export const useShellProps = (): SharedProps => useWorkspacePage().props;
 type Capability =
   | CountryFeature
   | Pick<CountryCapabilities, "fiscalization">
-  | Required<Pick<CountryCapabilities, "localInvoiceFormat">>;
+  | { invoiceFormat: string };
 
 export type Gated = {
   section?: Section;
@@ -33,13 +34,16 @@ function permissions(account: CurrentAccount | null, access: Access | null) {
     if (typeof feature === "string") return account.capabilities[feature];
     if ("fiscalization" in feature)
       return account.capabilities.fiscalization === feature.fiscalization;
-    return account.capabilities.localInvoiceFormat === feature.localInvoiceFormat;
+    return account.capabilities.invoiceFormats.includes(feature.invoiceFormat);
   };
   const sees = (section: Section) => account?.sections.includes(section) ?? false;
   const writes = (section: Section) => access?.writable_sections.includes(section) ?? false;
   const seesMenuItem = (item: MenuItem) => access?.menu_items.includes(item) ?? false;
+  const readable = account?.capabilities.readableFormat;
   return {
     owner: access?.owner ?? false,
+    structuredFormat: readable ? invoiceFormatLabel(readable) : null,
+    invoiceFormats: account?.capabilities.invoiceFormats ?? [],
     supports,
     sees,
     writes,
