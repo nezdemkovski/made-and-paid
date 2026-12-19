@@ -129,7 +129,7 @@ export function PaymentFields({
       >
         <Input
           id="payment_reference"
-          className="w-72 max-w-full"
+          className="w-96 max-w-full"
           aria-invalid={!!errors.payment_reference}
           value={v.payment_reference}
           onChange={(e) => set({ payment_reference: e.target.value })}

@@ -250,7 +250,7 @@ export function SubjectForm({
               htmlFor="s-payment_reference"
               hint={reference.automatic ? t("hints.paymentReference") : undefined}
             >
-              <Input {...text("payment_reference")} className="max-w-72" />
+              <Input {...text("payment_reference")} className="max-w-96" />
             </FormRow>
             <FormRow label={t("fields.due")} htmlFor="s-due">
               <NativeSelect
