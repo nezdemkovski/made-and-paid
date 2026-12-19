@@ -13,7 +13,7 @@ import (
 
 func TestSearchEnginesCanIndexTheLandingPagesButNotAccountScreens(t *testing.T) {
 	client, guest, _ := ownerAndGuest(t)
-	for _, path := range []string{"/", "/cs", "/robots.txt", "/sitemap.xml"} {
+	for _, path := range []string{"/", "/cs", "/de", "/robots.txt", "/sitemap.xml"} {
 		guest.Get(path).AssertOK().AssertHeaderMissing("X-Robots-Tag")
 	}
 	guest.Get("/login").AssertOK().AssertHeader("X-Robots-Tag", "noindex, nofollow")
