@@ -76,16 +76,16 @@ test("prefills and saves the advance payments", async () => {
   await page.getByLabel("From").selectOption("1");
   await page.getByRole("button", { name: "Prefill" }).click();
   const year = await taxYearOf(acc.request, Y);
-  const january = year.social_prefill[0]!.normal;
+  const january = year.details.social_prefill[0]!.normal;
   await expect(page.getByLabel("Social insurance – January")).toHaveValue(january);
   await expect(page.getByLabel("Health insurance – January")).toHaveValue(
-    year.constants.min_health,
+    year.details.constants.min_health,
   );
   await expect(page.getByLabel("Social insurance – December")).toHaveValue(
-    year.social_prefill.at(-1)!.normal,
+    year.details.social_prefill.at(-1)!.normal,
   );
   await expect(page.getByLabel("Health insurance – December")).toHaveValue(
-    year.constants.min_health,
+    year.details.constants.min_health,
   );
   await expect(page.getByLabel("Income tax – February")).toHaveCount(0);
   await page.getByLabel("Income tax – March").fill("1500");
@@ -95,7 +95,7 @@ test("prefills and saves the advance payments", async () => {
   const saved = await taxYearOf(acc.request, Y);
   expect(saved.advances[0]).toMatchObject({
     social: january,
-    health: year.constants.min_health,
+    health: year.details.constants.min_health,
     side_activity: true,
   });
   expect(saved.advances[2]!.income_tax).toBe("1500");

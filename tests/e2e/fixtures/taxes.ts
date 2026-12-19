@@ -5,7 +5,6 @@ import { app } from "./app";
 export type TaxYear = {
   year: number;
   reduced_social_insurance: boolean;
-  social_prefill: { from_month: number; normal: string; reduced: string }[];
   advances: {
     month: number;
     social: string;
@@ -15,7 +14,10 @@ export type TaxYear = {
   }[];
   deductions: { gifts: string[]; [kind: string]: string[] };
   children: { months: number; handicapped: boolean }[];
-  constants: { min_social: string; min_health: string; [key: string]: unknown };
+  details: {
+    social_prefill: { from_month: number; normal: string; reduced: string }[];
+    constants: { min_social: string; min_health: string; [key: string]: unknown };
+  };
   [key: string]: unknown;
 };
 
