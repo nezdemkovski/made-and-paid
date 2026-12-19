@@ -17,6 +17,7 @@ import {
   ChevronDownIcon,
   FileCodeIcon,
   CirclePlusIcon,
+  LanguagesIcon,
   LogOutIcon,
   MenuIcon,
   BellIcon,
@@ -36,6 +37,9 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DASHBOARD, SECTION_NAV } from "@/features/navigation/lib/navigation";
@@ -303,21 +307,28 @@ function AccountMenu() {
         <AccountSwitcher />
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuLabel>{t("language.title")}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={language}
-            onValueChange={(choice: Language) => save({ interface_language: choice })}
-          >
-            {SUPPORTED_LANGUAGES.map((choice) => (
-              <DropdownMenuRadioItem key={choice} value={choice} lang={choice} closeOnClick>
-                <span aria-hidden>{flag(languages[choice].country)}</span>
-                {languages[choice].endonym}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger openOnHover={false}>
+              <LanguagesIcon />
+              {t("language.title")}
+              <span className="ml-auto text-muted-foreground" lang={language}>
+                {languages[language].endonym}
+              </span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup
+                value={language}
+                onValueChange={(choice: Language) => save({ interface_language: choice })}
+              >
+                {SUPPORTED_LANGUAGES.map((choice) => (
+                  <DropdownMenuRadioItem key={choice} value={choice} lang={choice} closeOnClick>
+                    <span aria-hidden>{flag(languages[choice].country)}</span>
+                    {languages[choice].endonym}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
           <DropdownMenuItem render={<a href={sourceUrl} target="_blank" rel="noreferrer" />}>
             <FileCodeIcon />
             {t("nav.sourceCode")}

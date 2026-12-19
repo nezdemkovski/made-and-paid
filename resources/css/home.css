@@ -207,6 +207,7 @@
   .home-module {
     transform-box: fill-box;
     translate: -50% 0;
+    scale: var(--module-scale, 1);
   }
   .home-ribbon text {
     fill: currentColor;

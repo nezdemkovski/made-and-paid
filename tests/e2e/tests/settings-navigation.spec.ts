@@ -284,7 +284,7 @@ test("personal exports keep their language across browsers and companies", async
       .getByLabel("Notifications and exports", { exact: true })
       .getByText("English")
       .click();
-    await page.getByLabel("Interface language", { exact: true }).getByText("Čeština").click();
+    await page.getByLabel("Interface language", { exact: true }).selectOption("cs");
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("heading", { name: "Vzhled a jazyk aplikace" })).toBeVisible();
     const sheet = async () =>
@@ -305,10 +305,7 @@ test("the interface language follows the user to a new browser", async ({ browse
   const account = await createAccount("Language");
   const page = await pageFor(browser, account);
   await page.goto("/settings/interface");
-  await page
-    .getByLabel("Interface language", { exact: true })
-    .getByText("Čeština", { exact: true })
-    .click();
+  await page.getByLabel("Interface language", { exact: true }).selectOption("cs");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Vzhled a jazyk aplikace" })).toBeVisible();
   await page.reload();
@@ -326,11 +323,13 @@ test("the interface language follows the user to a new browser", async ({ browse
   await expect(second.locator("html")).toHaveAttribute("lang", "cs");
   await second.goto("/dashboard");
   await second.getByRole("button", { name: "Language s.r.o." }).click();
+  await second.getByRole("menuitem", { name: /^Jazyk/ }).click();
   await second.getByRole("menuitemradio", { name: "English" }).click();
   await expect(second.locator("html")).toHaveAttribute("lang", "en");
   await page.goto("/dashboard");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.getByRole("button", { name: "Language s.r.o." }).click();
+  await page.getByRole("menuitem", { name: /^Language/ }).click();
   await page.getByRole("menuitemradio", { name: "Čeština" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "cs");
   await second.reload();

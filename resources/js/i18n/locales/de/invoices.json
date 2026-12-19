@@ -172,7 +172,7 @@
     "dueIn": "Noch {{days}} bis zur Fälligkeit",
     "daysOverdue": "{{days}} überfällig",
     "actions": {
-      "webInvoice": "Online-Rechnung",
+      "webInvoice": "Online",
       "pdf": "PDF",
       "markSent": "Als versendet markieren",
       "recordPayment": "Zahlung erfassen",

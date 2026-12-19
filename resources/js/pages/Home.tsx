@@ -130,6 +130,7 @@ const ribbon = [
 
 const sections = [...ribbon, ...ribbon];
 const travelTime = 42000;
+const minimumGap = 30;
 const trackSamples = 64;
 const track = "M-740 20C-270 52 130 188 545 109S1100 43 1440 96S1900 156 2340 65";
 
@@ -157,9 +158,14 @@ function Ribbon({ moving }: { moving: boolean }) {
     const lay = () => {
       for (const animation of animations) animation.cancel();
       const items = Array.from(stops.current!.children);
-      const widths = items.map(
+      stops.current!.style.removeProperty("--module-scale");
+      const natural = items.map(
         (stop) => stop.querySelector<SVGGElement>(".home-module")!.getBBox().width,
       );
+      const total = natural.reduce((sum, width) => sum + width, 0);
+      const scale = Math.min(1, (length - minimumGap * items.length) / total);
+      stops.current!.style.setProperty("--module-scale", String(scale));
+      const widths = natural.map((width) => width * scale);
       const gap = (length - widths.reduce((sum, width) => sum + width, 0)) / items.length;
       let centre = 0;
       animations = items.map((stop, i) => {

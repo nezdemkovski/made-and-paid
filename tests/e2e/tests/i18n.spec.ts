@@ -14,6 +14,7 @@ test.use({
 
 const chooseLanguage = async (page: Page, language: string) => {
   await page.getByRole("button", { name: "Preferences s.r.o." }).click();
+  await page.getByRole("menuitem", { name: /^(Language|Jazyk|Sprache)/ }).click();
   const saved = page.waitForResponse(
     (res) => res.url().endsWith("/settings/interface") && res.request().method() === "PUT",
   );
