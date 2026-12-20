@@ -59,6 +59,13 @@ func TestCashVouchersSpellTheAmount(t *testing.T) {
 		AssertProp("cashReceipt.issuer.name", "Moje firma").AssertProp("cashReceipt.stamp", nil)
 	onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-11-20", "amount": "1"})
 	invoicePage(client, inv.ID).ReloadOnly("cashReceipt").AssertProp("cashReceipt.date", "2026-11-20")
+
+	becomeVatPayer(t, client)
+	for language, words := range map[string]string{"cs": "Mínus tisíc pět set korun českých a 50 haléřů", "en": "Minus one thousand five hundred Czech crowns and 50/100"} {
+		original := issue(t, client, invoiceForm(buyer.ID, map[string]any{"language": language, "lines": []any{line("Work", "1", "2000", "0")}}))
+		refund := issue(t, client, invoiceForm(buyer.ID, map[string]any{"language": language, "document_type": "correction", "corrected_invoice_id": original.ID, "note": "Refund", "lines": []any{line("Work", "1", "-1500.50", "0")}}))
+		invoicePage(client, refund.ID).ReloadOnly("cashReceipt").AssertProp("cashReceipt.amount", "-1500.50").AssertProp("cashReceipt.amount_in_words", words)
+	}
 }
 
 func TestRecurringExpensesDownloadAsASpreadsheet(t *testing.T) {

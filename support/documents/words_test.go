@@ -30,6 +30,12 @@ func TestAmountsInWords(t *testing.T) {
 		{"0.05", "CZK", models.LanguageCzech, "Nula korun českých a 5 haléřů"},
 		{"3.01", "EUR", models.LanguageCzech, "Tři EUR 1/100"},
 		{"1540", "USD", models.LanguageEnglish, "One thousand five hundred forty USD"},
+		{"-1500.50", "CZK", models.LanguageCzech, "Mínus tisíc pět set korun českých a 50 haléřů"},
+		{"-0.05", "EUR", models.LanguageCzech, "Mínus nula EUR 5/100"},
+		{"-12.30", "USD", models.LanguageEnglish, "Minus twelve USD and 30/100"},
+		{"-1", "CZK", models.LanguageEnglish, "Minus one Czech crown"},
+		{"-2000000000", "CZK", models.LanguageCzech, "Mínus dvě miliardy korun českých"},
+		{"-1.29", "EUR", models.LanguageGerman, ""},
 	} {
 		if got := AmountInWords(numeric.MustParse(c.amount), c.currency, c.language); got != c.want {
 			t.Errorf("%s %s: got %q, want %q", c.amount, c.currency, got, c.want)
