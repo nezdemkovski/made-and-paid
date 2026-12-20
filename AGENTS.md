@@ -36,9 +36,10 @@ Link to existing instructions instead of repeating them.
   `laravel/go` skill. Prefer built-in features that cover the required behaviour.
 - Write code in English. Omit comments, including doc comments. Keep directives and upstream
   shadcn comments. Omit generated attribution and co-author trailers from commits and PRs.
-- Use Conventional Commits (`type(scope): summary`, scope optional). Release notes come from
-  commit subjects, including direct pushes to `main`. Use `feat`, `fix` or `perf` for user-facing
-  changes. Mark breaking changes with `!` and explain the upgrade in the commit body.
+- Use Conventional Commits (`type(scope): summary`, scope optional) for commit subjects and PR
+  titles. Release notes come from commit subjects, including direct pushes to `main`.
+  Use `feat`, `fix` or `perf` for user-facing changes. Mark breaking changes with `!` and
+  explain the upgrade in the commit body.
 - Define closed sets once as typed constants in Go or `as const` objects with derived types in
   TypeScript. Reuse members in comparisons, defaults, lookups and SQL parameters. Leave
   translation keys, URLs, CSS classes and form field names as strings.
@@ -75,5 +76,6 @@ Link to existing instructions instead of repeating them.
   customer country independently. Check isolation across companies and memberships.
 - For palette changes extend the [contrast suite](tests/e2e/tests/theme-contrast.spec.ts)
   and inspect both themes with keyboard focus, hover, selection and errors.
-- Before every push, run the [full local checks](CONTRIBUTING.md#local-checks) and fix failures.
+- Follow the [focused local checks](CONTRIBUTING.md#local-checks) during development and on
+  follow-ups. Fix failures and report what ran, what you reused and any coverage gaps.
   Browser tests recreate their database. Use a disposable one.
