@@ -673,7 +673,7 @@ func TestCzechExportsUseTheCounterpartiesIdentifiers(t *testing.T) {
 	expenses := func(format string) string {
 		return downloaded(client, exported(t, client, map[string]any{"kind": "expenses", "format": format, "ids": []int64{cost.ID}}))
 	}
-	assertContains(t, expenses("csv"), "Registrační číslo;Popis;", ";Celkem;Další identifikátory\r\n", ";1000,00;SK DIČ 001238\r\n")
+	assertContains(t, expenses("csv"), "Registrační číslo;Popis;", ";Celkem;Základ (domácí měna);DPH (domácí měna);Celkem (domácí měna);Další identifikátory\r\n", ";1000,00;SK DIČ 001238\r\n")
 	assertContains(t, expenses("xml"), "<registration_no>12345678</registration_no>", `<identity type="sk-dic">001238</identity>`)
 }
 
@@ -723,6 +723,36 @@ func TestQueuedExportStopsWhenTheAuthorLosesWriteAccess(t *testing.T) {
 			owner.AssertDatabaseHas("exports", db.Values{"id": e.ID, "status": models.ExportFailed, "file_id": nil})
 			owner.AssertDatabaseCount("files", 0)
 			owner.AssertDatabaseHas("invoices", db.Values{"id": invoiceID, "locked_at": nil})
+		})
+	}
+}
+
+func TestExportsCarryTheStoredLocalAmountsAndRateOfEachIssuer(t *testing.T) {
+	for _, tc := range []struct {
+		country, language, customer, currency, rate, tax, gross, netLocal, taxLocal, grossLocal string
+		headers                                                                                 []string
+	}{
+		{"CZ", "cs", "DE", "EUR", "25", "21", "242.00", "5000.00", "1050.00", "6050.00", []string{"Kurz", "Základ (domácí měna)", "DPH (domácí měna)", "Celkem (domácí měna)"}},
+		{"DE", "en", "US", "USD", "0.9", "19", "238.00", "180.00", "34.20", "214.20", []string{"Exchange rate", "Subtotal (local currency)", "Tax (local currency)", "Total (local currency)"}},
+		{"US", "de", "CZ", "EUR", "1.2", "8.875", "217.75", "240.00", "21.30", "261.30", []string{"Wechselkurs", "Netto (Landeswährung)", "Steuer (Landeswährung)", "Gesamt (Landeswährung)"}},
+	} {
+		t.Run(tc.country+"-"+tc.currency, func(t *testing.T) {
+			client, account := ownerClient(t)
+			client.TravelTo(day(t, "2026-12-03"))
+			companyIn(t, client, account, tc.country)
+			saveCompany(t, client, map[string]any{"country": tc.country, "vat_no": nil, "identities": []any{}})
+			submit(t, client.From("/settings/interface"), http.MethodPut, "/settings/interface", map[string]any{"app_theme": "auto", "language": tc.language}).AssertRedirect("/settings/interface")
+			party := addContact(t, client, map[string]any{"name": "Partner", "country": tc.customer})
+			form := map[string]any{"currency": tc.currency, "exchange_rate": tc.rate, "lines": []any{line("Service", "2", "100", tc.tax)}}
+			inv := issue(t, client, invoiceForm(party.ID, form))
+			exp := record(t, client, expenseForm(party.ID, form))
+			locals := []string{"<subtotal_local>" + tc.netLocal + "</subtotal_local>", "<vat_total_local>" + tc.taxLocal + "</vat_total_local>", "<total_local>" + tc.grossLocal + "</total_local>"}
+			for kind, id := range map[string]int64{"invoices": inv.ID, "expenses": exp.ID} {
+				xml := downloaded(client, exported(t, client, map[string]any{"kind": kind, "format": "xml", "ids": []int64{id}}))
+				assertContains(t, xml, append([]string{"<total>" + tc.gross + "</total>", "<exchange_rate>" + tc.rate}, locals...)...)
+				sheet := zipped(t, downloaded(client, exported(t, client, map[string]any{"kind": kind, "format": "xlsx", "ids": []int64{id}})))["xl/worksheets/sheet1.xml"]
+				assertContains(t, sheet, append([]string{"<v>" + tc.netLocal + "</v>", "<v>" + tc.taxLocal + "</v>", "<v>" + tc.grossLocal + "</v>"}, tc.headers...)...)
+			}
 		})
 	}
 }
