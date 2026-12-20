@@ -363,6 +363,9 @@ var (
 		models.ReportVatOnly:    "i.vat_total_local",
 	}
 
+	invoiceVatAfterAdvances = `(case when jsonb_array_length(coalesce(i.vat_rows_after_advances, '[]'::jsonb)) = 0 then i.vat_total_local
+		else (select sum((r->>'vat_local')::numeric) from jsonb_array_elements(i.vat_rows_after_advances) r) end)`
+
 	expenseAmounts = map[models.ReportVat]string{
 		models.ReportWithoutVat: "(case when e.transferred_tax_liability then e.total_local else e.total_local - e.vat_total_local end)",
 		models.ReportWithVat:    "e.total_local",
@@ -423,8 +426,11 @@ func incomeEntries(ctx context.Context, accountID int64, opts ReportOptions, sco
 	vat := entryVat(opts)
 	types := []models.DocumentType{models.DocumentTypeInvoice, models.DocumentTypeCorrection}
 	q := db.Table("invoices as i").WhereEq("i.account_id", accountID).WhereRaw(liveInvoice).WhereNe("i.status", models.InvoiceCancelled)
+	amount := invoiceAmounts[vat]
 	if byPayments(opts.Basis) {
 		types = append(types, models.DocumentTypeProforma)
+	} else if vat == models.ReportVatOnly {
+		types, amount = append(types, models.DocumentTypeTaxDocument), invoiceVatAfterAdvances
 	}
 	q = q.WhereIn("i.document_type", types)
 	if scope.Group == individualEntries {
@@ -437,9 +443,9 @@ func incomeEntries(ctx context.Context, accountID int64, opts ReportOptions, sco
 	on := documentDate("i", opts.Basis)
 	q = q.WhereRaw(on+" between ? and ?", scope.Span.From, scope.Span.To)
 	if scope.Group != individualEntries {
-		return groupedEntries(ctx, reports.EntryInvoice, q, scope.Group.date(on), invoiceAmounts[vat])
+		return groupedEntries(ctx, reports.EntryInvoice, q, scope.Group.date(on), amount)
 	}
-	return entriesOf(ctx, reports.EntryInvoice, q.OrderBy("i.id").SelectRaw(on+"::text as date, "+invoiceAmounts[vat]+"::text as amount"))
+	return entriesOf(ctx, reports.EntryInvoice, q.OrderBy("i.id").SelectRaw(on+"::text as date, "+amount+"::text as amount"))
 }
 
 func expenseEntries(ctx context.Context, accountID int64, opts ReportOptions, scope ledgerScope) ([]reports.Entry, error) {
