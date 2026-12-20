@@ -1,4 +1,4 @@
-import { WriteScope, writeScope } from "@/lib/assistant-permissions";
+import { changeSummary, writeScope } from "@/lib/assistant-permissions";
 import { useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import { ConnectionPermissions } from "@/components/common/connection-permissions";
@@ -140,11 +140,8 @@ export default function MCPConsent({
                         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                           <strong>
                             {t(
-                              changes
-                                ? "connection.changes"
-                                : permissions.length
-                                  ? "connection.read"
-                                  : "connection.empty",
+                              changeSummary(permissions) ??
+                                (permissions.length ? "connection.read" : "connection.empty"),
                             )}
                           </strong>
                           {permissions.length > 0 && (

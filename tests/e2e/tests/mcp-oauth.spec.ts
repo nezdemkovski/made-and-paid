@@ -137,11 +137,13 @@ test("full assistant permissions stay collapsed and edits only affect the chosen
       country: "DE",
       name: "Zweite GmbH",
     });
-    await beginConnection(page, request, scope);
+    const complete = await beginConnection(page, request, scope);
     const second = page.getByRole("region", { name: "Zweite GmbH" });
     for (const company of [studio, second]) {
       await company.getByRole("switch").click();
-      await expect(company.locator("strong")).toHaveText("Can make changes");
+      await expect(company.locator("strong")).toHaveText(
+        "Can make changes directly. Some require browser approval.",
+      );
       await expect(company.getByText("Company details", { exact: true })).toBeHidden();
     }
     const summary = studio.locator("summary");
@@ -158,7 +160,9 @@ test("full assistant permissions stay collapsed and edits only affect the chosen
     await expect(studio.getByText("Read only", { exact: true })).toBeVisible();
     await expect(studio.getByText("Access lasts for 15 minutes.")).toBeVisible();
     await expect(second.getByText(/even after you sign out/)).toBeVisible();
-    await expect(second.locator("strong")).toHaveText("Can make changes");
+    await expect(second.locator("strong")).toHaveText(
+      "Can make changes directly. Some require browser approval.",
+    );
     await summary.press("Enter");
     await expect(studio.getByRole("switch", { name: "Company details" })).toBeChecked();
     await expect(studio.getByRole("switch", { name: "Record payments" })).not.toBeChecked();
@@ -169,14 +173,12 @@ test("full assistant permissions stay collapsed and edits only affect the chosen
     );
     await page.getByRole("button", { name: "Connect app" }).click();
     const { companies } = (await sent).postDataJSON();
-    expect(
-      companies.toSorted(
-        (a: { account_id: number }, b: { account_id: number }) => a.account_id - b.account_id,
-      ),
-    ).toEqual([
-      { account_id: studioId, scopes: ["company:read"] },
-      { account_id: secondId, scopes: expect.arrayContaining(scopes) },
-    ]);
+    expect(companies).toHaveLength(2);
+    expect(companies).toContainEqual({ account_id: studioId, scopes: ["company:read"] });
+    const other = companies.find((c: { account_id: number }) => c.account_id === secondId);
+    expect(other.scopes.toSorted()).toEqual(scopes.toSorted());
+    const { redeem } = await complete();
+    expect((await redeem()).status()).toBe(200);
   } finally {
     await page.close();
     await owner.request.dispose();
@@ -226,6 +228,36 @@ test("German consent keeps long return addresses and full permissions within the
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         360,
       );
+    }
+  } finally {
+    await page.close();
+    await owner.request.dispose();
+  }
+});
+
+test("collapsed companies distinguish direct issuance from email requiring approval", async ({
+  browser,
+  request,
+}) => {
+  const owner = await createAccount("Studio");
+  const page = await pageFor(browser, owner);
+  try {
+    await app(page.request).expectOk("POST", "/settings/accounts", {
+      country: "DE",
+      name: "North",
+    });
+    await beginConnection(page, request, "invoices:issue mail:send");
+    for (const [name, remove, summary] of [
+      ["Studio s.r.o.", "Email documents", "Can make changes directly"],
+      ["North", "Issue invoices, estimates and tax documents", "Email requires browser approval"],
+    ] as const) {
+      const company = page.getByRole("region", { name });
+      await company.getByRole("switch").click();
+      const details = company.locator("summary");
+      await details.click();
+      await company.getByRole("switch", { name: remove }).click();
+      await details.click();
+      await expect(company.locator("strong")).toHaveText(summary);
     }
   } finally {
     await page.close();

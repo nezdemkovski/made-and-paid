@@ -204,7 +204,7 @@ test("one assistant keeps distinct permissions when a company is disconnected", 
     const card = page.getByRole("article");
     await card.getByRole("button", { name: /North GmbH View only/ }).click();
     await expect(card.getByRole("switch", { name: "Create and edit contacts" })).toHaveCount(0);
-    await card.getByRole("button", { name: /Studio Can make changes/ }).click();
+    await card.getByRole("button", { name: /Studio Can make changes directly/ }).click();
     await expect(card.getByRole("switch", { name: "Create and edit contacts" })).toBeChecked();
     await card.getByRole("button", { name: "Disconnect", exact: true }).click();
     await page
