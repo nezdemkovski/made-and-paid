@@ -72,7 +72,10 @@ export function ExpectedCashflowWidget({
         <>
           <p className="-mt-1 text-body leading-snug text-muted-foreground">
             {t("cashflow.hint")}{" "}
-            {data.recurring_count > 0 && t("cashflow.recurring", { count: data.recurring_count })}
+            {data.recurring_count > 0 && t("cashflow.recurring", { count: data.recurring_count })}{" "}
+            {data.recurring_expense_count > 0 &&
+              t("cashflow.recurringExpenses", { count: data.recurring_expense_count })}{" "}
+            {data.recurring_foreign && t("cashflow.foreignRate")}
           </p>
           <table className="-mx-2 flex flex-1 flex-col text-sm @lg/slot:text-body @3xl/slot:-mx-3 @3xl/slot:text-base">
             <thead>
