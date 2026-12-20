@@ -363,6 +363,21 @@ func TestIsdocExpensePreviewComparesTheSuppliersVatAndGrossWithTheLines(t *testi
 	}
 }
 
+func TestAnIsdocCreditNoteIsPrefilledAsANegativeExpense(t *testing.T) {
+	client, _ := inboxOwner(t)
+	raw := strings.Replace(string(isdocInvoice("D-7", "27082440", "Konzultant s.r.o.", "false")), "<DocumentType>1</DocumentType>", "<DocumentType>2</DocumentType>", 1)
+	f := uploaded(t, client, "D-7.isdoc", []byte(raw))
+	prefill := client.Get("/expenses/create?inbox_file_id="+itoa(f.ID)).AssertOK().
+		AssertProp("values.original_number", "D-7").AssertProp("values.isdoc.total", "-1350").
+		AssertProp("values.lines.0.quantity", "-3").AssertProp("values.lines.0.unit_price", "450").
+		Prop[struct {
+		Lines []any          `json:"lines"`
+		Isdoc map[string]any `json:"isdoc"`
+	}]("values")
+	lookUpOnForm(client, "/expenses/create", "preview", map[string]any{"issued_on": "2026-11-20", "lines": prefill.Lines, "currency": "CZK", "isdoc": prefill.Isdoc}).
+		AssertProp("preview.total", "-1350.00").AssertProp("preview.isdoc_mismatch", false)
+}
+
 func TestInboxAttachmentsRespectTheDocumentLimits(t *testing.T) {
 	client, _ := inboxOwner(t)
 	supplier := asseco(t, client)
