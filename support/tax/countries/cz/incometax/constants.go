@@ -16,33 +16,42 @@ const (
 	ThirdBand  FlatTaxBand = "third"
 )
 
+type SocialAdvanceStep struct {
+	FromMonth int
+	Normal    *num.Amount
+}
+
 type Constants struct {
-	AverageWage            num.Amount
-	SocialMinBaseShare     num.Amount
-	SocialReducedShare     *num.Amount
-	HealthMinBaseShare     num.Amount
-	SocialRate             num.Amount
-	HealthRate             num.Amount
-	SocialBaseShare        num.Amount
-	HealthBaseShare        num.Amount
-	SocialMaxBaseMultiple  num.Amount
-	SideActivityThreshold  num.Amount
-	SideThresholdReduction num.Amount
-	SideMinimumBase        num.Amount
-	IncomeTaxRate          num.Amount
-	IncomeTaxHighRate      num.Amount
-	HighRateThreshold      num.Amount
-	BasicDiscount          num.Amount
-	SpouseDiscount         num.Amount
-	SpouseIncomeLimit      num.Amount
-	ChildBenefits          [3]num.Amount
-	FlatRateCaps           map[int]num.Amount
-	GiftMin                num.Amount
-	GiftMaxShare           num.Amount
-	MortgageCap            num.Amount
-	MortgageCapAfter2021   num.Amount
-	SavingsCap             num.Amount
-	FlatTax                map[FlatTaxBand][3]num.Amount
+	AverageWage                  num.Amount
+	SocialMinBaseShare           num.Amount
+	SocialReducedShare           *num.Amount
+	HealthMinBaseShare           num.Amount
+	SocialRate                   num.Amount
+	HealthRate                   num.Amount
+	SocialBaseShare              num.Amount
+	HealthBaseShare              num.Amount
+	SocialMaxBaseMultiple        num.Amount
+	SideActivityThreshold        num.Amount
+	SideThresholdReduction       num.Amount
+	SideMinimumBase              num.Amount
+	IncomeTaxRate                num.Amount
+	IncomeTaxHighRate            num.Amount
+	HighRateThreshold            num.Amount
+	BasicDiscount                num.Amount
+	SpouseDiscount               num.Amount
+	SpouseIncomeLimit            num.Amount
+	ChildBenefits                [3]num.Amount
+	FlatRateCaps                 map[int]num.Amount
+	GiftMin                      num.Amount
+	GiftMaxShare                 num.Amount
+	MortgageCap                  num.Amount
+	MortgageCapAfter2021         num.Amount
+	SavingsCap                   num.Amount
+	FlatTax                      map[FlatTaxBand][3]num.Amount
+	EETOffSurcharge              map[FlatTaxBand]num.Amount
+	SocialAdvanceSchedule        []SocialAdvanceStep
+	MinimumWage                  num.Amount
+	PensionStateSupportThreshold num.Amount
 }
 
 var d = decimal.MustParse
@@ -58,7 +67,7 @@ var constants = map[int]Constants{
 		BasicDiscount: d("30840"), SpouseDiscount: d("24840"), SpouseIncomeLimit: d("68000"),
 		ChildBenefits: [3]num.Amount{d("15204"), d("22320"), d("27840")}, FlatRateCaps: flatRateCaps,
 		GiftMin: d("1000"), GiftMaxShare: d("0.3"), MortgageCap: d("300000"), MortgageCapAfter2021: d("150000"),
-		SavingsCap: d("48000"),
+		SavingsCap: d("48000"), MinimumWage: d("20800"), PensionStateSupportThreshold: d("1700"),
 		FlatTax: map[FlatTaxBand][3]num.Amount{
 			FirstBand: {d("5473"), d("3143"), d("100")}, SecondBand: {d("8191"), d("3591"), d("4963")},
 			ThirdBand: {d("12527"), d("5292"), d("9320")},
@@ -72,8 +81,8 @@ var constants = map[int]Constants{
 		BasicDiscount: d("30840"), SpouseDiscount: d("24840"), SpouseIncomeLimit: d("68000"),
 		ChildBenefits: [3]num.Amount{d("15204"), d("22320"), d("27840")}, FlatRateCaps: flatRateCaps,
 		GiftMin: d("1000"), GiftMaxShare: d("0.3"), MortgageCap: d("300000"), MortgageCapAfter2021: d("150000"),
-		SavingsCap: d("48000"),
-
+		SavingsCap: d("48000"), MinimumWage: d("22400"), PensionStateSupportThreshold: d("1700"),
+		SocialAdvanceSchedule: []SocialAdvanceStep{{FromMonth: 1, Normal: ptr(d("5720"))}, {FromMonth: 7}},
 		FlatTax: map[FlatTaxBand][3]num.Amount{
 			FirstBand: {d("5756"), d("3306"), d("100")}, SecondBand: {d("8191"), d("3591"), d("4963")},
 			ThirdBand: {d("12527"), d("5292"), d("9320")},
@@ -87,7 +96,8 @@ var constants = map[int]Constants{
 		BasicDiscount: d("30840"), SpouseDiscount: d("24840"), SpouseIncomeLimit: d("68000"),
 		ChildBenefits: [3]num.Amount{d("15204"), d("22320"), d("27840")}, FlatRateCaps: flatRateCaps,
 		GiftMin: d("1000"), GiftMaxShare: d("0.15"), MortgageCap: d("300000"), MortgageCapAfter2021: d("150000"),
-		SavingsCap: d("48000"),
+		SavingsCap: d("48000"), MinimumWage: d("24900"), PensionStateSupportThreshold: d("1700"),
+		EETOffSurcharge: map[FlatTaxBand]num.Amount{FirstBand: d("1400")},
 		FlatTax: map[FlatTaxBand][3]num.Amount{
 			FirstBand: {d("6073"), d("3488"), d("100")}, SecondBand: {d("8191"), d("3591"), d("4963")},
 			ThirdBand: {d("12527"), d("5292"), d("9320")},

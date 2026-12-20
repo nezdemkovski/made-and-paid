@@ -22,6 +22,8 @@ type yearConstants struct {
 	MortgageCap          numeric.Decimal   `json:"mortgage_cap"`
 	MortgageCapAfter2021 numeric.Decimal   `json:"mortgage_cap_after_2021"`
 	SavingsCap           numeric.Decimal   `json:"savings_cap"`
+	PensionThreshold     numeric.Decimal   `json:"pension_threshold"`
+	ChildBonusIncome     numeric.Decimal   `json:"child_bonus_income"`
 }
 
 type socialPrefill struct {
@@ -48,6 +50,7 @@ func (Czechia) IncomeTaxYear(year int) country.TaxYear[any] {
 		MinHealth: d.Minimums.Health.Numeric(), BasicDiscount: d.BasicDiscount.Numeric(), SpouseDiscount: d.SpouseDiscount.Numeric(),
 		SpouseIncomeLimit: d.SpouseIncomeLimit.Numeric(), ChildBenefits: make([]numeric.Decimal, 0, len(d.ChildBenefits)),
 		MortgageCap: d.MortgageCap.Numeric(), MortgageCapAfter2021: d.MortgageCapAfter2021.Numeric(), SavingsCap: d.SavingsCap.Numeric(),
+		PensionThreshold: d.PensionThreshold.Numeric(), ChildBonusIncome: d.ChildBonusIncome.Numeric(),
 	}, SocialPrefill: make([]socialPrefill, 0, len(d.SocialAdvancePeriods))}
 	for _, period := range d.SocialAdvancePeriods {
 		details.SocialPrefill = append(details.SocialPrefill, socialPrefill{

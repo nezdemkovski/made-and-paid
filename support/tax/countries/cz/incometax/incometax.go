@@ -26,8 +26,10 @@ const (
 )
 
 var (
-	hundred      = decimal.Int(100)
-	minGiftShare = d("0.02")
+	hundred             = decimal.Int(100)
+	minGiftShare        = d("0.02")
+	bonusIncomeMultiple = decimal.Int(6)
+	minimumBonus        = d("100")
 )
 
 func floorHundreds(a num.Amount) num.Amount {
@@ -146,7 +148,7 @@ func monthsOf(yearly num.Amount, months int) num.Amount {
 	return decimal.Div(decimal.Mul(yearly, decimal.Int(min(monthsInYear, months))), decimal.Int(monthsInYear))
 }
 
-func incomeTax(base num.Amount, p Person, months int) num.Amount {
+func incomeTax(base, receipts num.Amount, p Person, months int) num.Amount {
 	if months == 0 {
 		return decimal.Zero()
 	}
@@ -168,6 +170,10 @@ func incomeTax(base num.Amount, p Person, months int) num.Amount {
 			amount = decimal.Mul(amount, decimal.Int(disabilityMultiplier))
 		}
 		child = decimal.Add(child, monthsOf(amount, ch.Months))
+	}
+	bonus := decimal.Sub(child, after)
+	if bonus.IsPositive() && (receipts.Compare(decimal.Mul(c.MinimumWage, bonusIncomeMultiple)) < 0 || bonus.Compare(minimumBonus) < 0) {
+		return decimal.Zero()
 	}
 	return decimal.Sub(after, child).Rescale(decimal.MoneyScale)
 }
@@ -362,8 +368,8 @@ func EstimateYear(opts EstimateOptions) (Estimate, error) {
 			band = FirstBand
 		}
 		parts := c.FlatTax[band]
-		if opts.Year == 2027 && band == FirstBand && opts.EETOff {
-			parts[2] = decimal.Add(parts[2], d("1400"))
+		if surcharge, ok := c.EETOffSurcharge[band]; ok && opts.EETOff {
+			parts[2] = decimal.Add(parts[2], surcharge)
 		}
 		out.Income = decimal.NewMoney(current.income.Rescale(decimal.MoneyScale))
 		out.Expenses, out.Profit = decimal.ZeroMoney(), out.Income
@@ -388,8 +394,8 @@ func EstimateYear(opts EstimateOptions) (Estimate, error) {
 	socialAnnual := socialContribution(profit, minSocialBase, c, activity, opts)
 	healthDue := healthContribution(currentProfit, mins.HealthBase.Amount, c, currentActivity.healthMinimum)
 	healthAnnual := healthContribution(profit, mins.HealthBase.Amount, c, activity.healthMinimum)
-	taxDue := incomeTax(taxBase(currentProfit, opts.Deductions, opts.Year), opts.Person, months)
-	taxAnnual := incomeTax(taxBase(profit, opts.Deductions, opts.Year), opts.Person, monthsInYear)
+	taxDue := incomeTax(taxBase(currentProfit, opts.Deductions, opts.Year), annual.income, opts.Person, months)
+	taxAnnual := incomeTax(taxBase(profit, opts.Deductions, opts.Year), annual.income, opts.Person, monthsInYear)
 	out.Income = decimal.NewMoney(current.income.Rescale(decimal.MoneyScale))
 	out.Expenses = decimal.NewMoney(expenses.Rescale(decimal.MoneyScale))
 	out.Profit = decimal.NewMoney(currentProfit.Rescale(decimal.MoneyScale))
@@ -408,15 +414,24 @@ type SocialAdvancePeriod struct {
 	Reduced   decimal.Money
 }
 
-func socialAdvancePeriods(year int, minimum MinimumAdvances) []SocialAdvancePeriod {
+func socialAdvancePeriods(c Constants, minimum MinimumAdvances) []SocialAdvancePeriod {
 	reduced := minimum.Social
 	if minimum.ReducedSocial != nil {
 		reduced = *minimum.ReducedSocial
 	}
-	if year == 2026 {
-		return []SocialAdvancePeriod{{1, decimal.NewMoney(d("5720")), reduced}, {7, minimum.Social, reduced}}
+	steps := c.SocialAdvanceSchedule
+	if len(steps) == 0 {
+		steps = []SocialAdvanceStep{{FromMonth: 1}}
 	}
-	return []SocialAdvancePeriod{{1, minimum.Social, reduced}}
+	periods := make([]SocialAdvancePeriod, 0, len(steps))
+	for _, step := range steps {
+		normal := minimum.Social
+		if step.Normal != nil {
+			normal = decimal.NewMoney(*step.Normal)
+		}
+		periods = append(periods, SocialAdvancePeriod{step.FromMonth, normal, reduced})
+	}
+	return periods
 }
 
 type YearInfo struct {
@@ -429,6 +444,8 @@ type YearInfo struct {
 	MortgageCap          decimal.Money
 	MortgageCapAfter2021 decimal.Money
 	SavingsCap           decimal.Money
+	PensionThreshold     decimal.Money
+	ChildBonusIncome     decimal.Money
 }
 
 func Year(year int) (YearInfo, bool) {
@@ -440,8 +457,9 @@ func Year(year int) (YearInfo, bool) {
 		Minimums: minimums(year), BasicDiscount: decimal.NewMoney(c.BasicDiscount), SpouseDiscount: decimal.NewMoney(c.SpouseDiscount),
 		SpouseIncomeLimit: decimal.NewMoney(c.SpouseIncomeLimit), MortgageCap: decimal.NewMoney(c.MortgageCap),
 		MortgageCapAfter2021: decimal.NewMoney(c.MortgageCapAfter2021), SavingsCap: decimal.NewMoney(c.SavingsCap),
+		PensionThreshold: decimal.NewMoney(c.PensionStateSupportThreshold), ChildBonusIncome: decimal.NewMoney(decimal.Mul(c.MinimumWage, bonusIncomeMultiple)),
 	}
-	info.SocialAdvancePeriods = socialAdvancePeriods(year, info.Minimums)
+	info.SocialAdvancePeriods = socialAdvancePeriods(c, info.Minimums)
 	for _, b := range c.ChildBenefits {
 		info.ChildBenefits = append(info.ChildBenefits, decimal.NewMoney(b))
 	}

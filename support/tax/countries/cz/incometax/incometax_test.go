@@ -335,37 +335,80 @@ func TestTaxBase(t *testing.T) {
 	}
 }
 
-func TestChildBenefitMayTurnTheTaxIntoABonus(t *testing.T) {
+func TestChildBonusNeedsSixMinimumWagesOfIncome(t *testing.T) {
 	t.Parallel()
-	got := incomeTax(d("100000"), Person{Year: 2026, ApplyBasicDiscount: true, Children: []Child{{Months: 12}}}, 12)
-	if got.String() != "-15204.00" {
-		t.Fatal(got)
+	for _, tc := range []struct {
+		year     int
+		income   string
+		basic    bool
+		children int
+		want     string
+	}{
+		{2025, "124800", true, 1, "-15204.00"},
+		{2025, "124799", true, 1, "0.00"},
+		{2026, "134400", true, 1, "-15204.00"},
+		{2026, "134399", true, 1, "0.00"},
+		{2027, "149400", false, 2, "-15114.00"},
+		{2027, "149399", false, 2, "0.00"},
+	} {
+		in := baseEstimate()
+		in.Year, in.ApplyBasicDiscount, in.Income = tc.year, tc.basic, []decimal.Money{m(tc.income)}
+		if tc.children == 2 {
+			in.AccountingType = SingleEntry
+		}
+		for range tc.children {
+			in.Children = append(in.Children, Child{Months: 12})
+		}
+		if got := s(rowOf(t, estimate(t, in), country.LevyIncomeTax).Due); got != tc.want {
+			t.Errorf("%d, income %s: income tax %s, want %s", tc.year, tc.income, got, tc.want)
+		}
 	}
 }
 
-func TestMinimums(t *testing.T) {
+func TestChildBonusUnder100IsNotPaid(t *testing.T) {
+	t.Parallel()
+	p := Person{Year: 2026, ApplyBasicDiscount: true, Children: []Child{{Months: 12}}}
+	for _, tc := range []struct{ base, want string }{{"306200", "-114.00"}, {"306300", "0.00"}} {
+		if got := incomeTax(d(tc.base), d("1000000"), p, 12); got.String() != tc.want {
+			t.Errorf("base %s: %s, want %s", tc.base, got, tc.want)
+		}
+	}
+}
+
+func TestYearSchedulesMatchTheirSources(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
-		year    int
-		want    string
-		reduced string
+		year                                   int
+		social, reduced, health                string
+		sideReduction, sideMinimum, highRate   string
+		flatTax, bonusIncome, pensionThreshold string
 	}{
-		{year: 2026, want: "17139.00 5005.00 24483.50 3306.00", reduced: "12242.00 3575.00"},
-		{year: 2025, want: "16295.00 4759.00 23278.50 3143.00", reduced: "11640.00 3399.00"},
+		{2025, "16295.00 4759.00", "11640.00 3399.00", "23278.50 3143.00", "9312", "5122", "1676052", "5473 3143", "124800", "1700"},
+		{2026, "17139.00 5005.00", "12242.00 3575.00", "24483.50 3306.00", "9794", "5387", "1762812", "5756 3306", "134400", "1700"},
+		{2027, "18083.00 5281.00", "12916.00 3772.00", "25831.50 3488.00", "10333", "5683", "1859868", "6073 3488", "149400", "1700"},
 	} {
-		t.Run(s(decimal.NewMoney(decimal.Int(tc.year))), func(t *testing.T) {
-			t.Parallel()
-			mm := minimums(tc.year)
-			if got := s(mm.SocialBase, mm.Social, mm.HealthBase, mm.Health); got != tc.want {
-				t.Fatal(got)
+		c, mm := constants[tc.year], minimums(tc.year)
+		derived := []string{
+			s(mm.SocialBase, mm.Social), s(*mm.ReducedSocialBase, *mm.ReducedSocial), s(mm.HealthBase, mm.Health),
+			decimal.Ceil(decimal.Div(c.SideActivityThreshold, decimal.Int(12))).String(),
+			decimal.Ceil(decimal.Mul(c.AverageWage, d("0.11"))).String(),
+			decimal.Mul(c.AverageWage, decimal.Int(36)).Rescale(0).String(),
+			decimal.Ceil(decimal.Mul(decimal.Ceil(decimal.Mul(mm.SocialBase.Amount, d("1.15"))), c.SocialRate)).String() + " " + mm.Health.Amount.Rescale(0).String(),
+			decimal.Mul(c.MinimumWage, decimal.Int(6)).Rescale(0).String(), c.PensionStateSupportThreshold.String(),
+		}
+		stated := []string{
+			c.SideThresholdReduction.String(), c.SideMinimumBase.String(), c.HighRateThreshold.String(),
+			c.FlatTax[FirstBand][0].String() + " " + c.FlatTax[FirstBand][1].String(),
+		}
+		want := []string{tc.social, tc.reduced, tc.health, tc.sideReduction, tc.sideMinimum, tc.highRate, tc.flatTax, tc.bonusIncome, tc.pensionThreshold}
+		for i, w := range want {
+			if derived[i] != w {
+				t.Errorf("%d: derived %s, want %s", tc.year, derived[i], w)
 			}
-			if tc.reduced == "" && mm.ReducedSocialBase != nil {
-				t.Fatal("reduced minimum before it existed")
+			if j := i - 3; j >= 0 && j < len(stated) && stated[j] != w {
+				t.Errorf("%d: schedule %s, want %s", tc.year, stated[j], w)
 			}
-			if tc.reduced != "" && s(*mm.ReducedSocialBase, *mm.ReducedSocial) != tc.reduced {
-				t.Fatal(s(*mm.ReducedSocialBase, *mm.ReducedSocial))
-			}
-		})
+		}
 	}
 }
 
