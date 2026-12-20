@@ -67,6 +67,22 @@ func TestAnXRechnungIsUBLWithTheBuyerReferenceTotalsAndIBAN(t *testing.T) {
 	)
 }
 
+func TestAnXRechnungDeliversToTheBuyerWithoutRepeatingItsContact(t *testing.T) {
+	t.Parallel()
+	body := strings.Replace(invoice, `"inboxes": [{"email": "ap@kunde.example"}]`, `"inboxes": [{"email": "ap@kunde.example"}], "emails": [{"addr": "buchhaltung@kunde.example"}]`, 1)
+	doc, err := write(t, xinvoice.FormatXRechnung, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	start, end := strings.Index(doc, "<cac:DeliveryParty>"), strings.Index(doc, "</cac:DeliveryParty>")
+	if start < 0 || end < start {
+		t.Fatalf("no delivery party in %.4000s", doc)
+	}
+	if party := doc[start:end]; !strings.Contains(party, "Kunde AG") || strings.Contains(party, "<cac:Contact>") {
+		t.Errorf("the delivery party should name the buyer without its contact (UBL-CR-398): %s", party)
+	}
+}
+
 func TestZUGFeRDStatesTheDeliveryDate(t *testing.T) {
 	t.Parallel()
 	for body, delivered := range map[string]string{

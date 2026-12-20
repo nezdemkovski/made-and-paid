@@ -58,7 +58,7 @@ func deliveredOnTheTaxPoint(inv *bill.Invoice) {
 	if on == nil {
 		on = &inv.IssueDate
 	}
-	receiver := *inv.Customer
+	receiver := org.Party{Name: inv.Customer.Name, Addresses: inv.Customer.Addresses}
 	inv.Delivery = &bill.DeliveryDetails{Date: on, Receiver: &receiver}
 }
 
