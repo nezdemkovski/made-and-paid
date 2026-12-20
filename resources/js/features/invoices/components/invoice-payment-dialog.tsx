@@ -23,8 +23,8 @@ import { ProformaFollowup } from "@/types/invoices";
 import { DateInput } from "@/components/common/date-input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { CountryFeature } from "@/types/shared";
-import { useAccess, useShellProps, useToday } from "@/features/navigation/lib/shell-props";
-import { followupIssuesDocument } from "@/features/invoices/lib/invoice-values";
+import { useAccess, useToday } from "@/features/navigation/lib/shell-props";
+import { useFollowupIssuesDocument } from "@/features/invoices/lib/invoice-values";
 import { TaxNumberDueIssue } from "@/features/settings/components/tax-number-due";
 import { DocumentType } from "@/types/invoices";
 
@@ -86,7 +86,7 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
   });
   const { data, errors, processing } = form;
   const markAsPaid = data.mark_as_paid ?? coversAmount(data.amount, inv.remaining);
-  const vatPayer = !!useShellProps().account?.vat_payer;
+  const issuesDocument = useFollowupIssuesDocument();
   const canThank = inv.document_type === DocumentType.Invoice && markAsPaid;
   const thanksWithInvoice =
     proforma && data.proforma_followup === ProformaFollowup.FinalInvoicePaid;
@@ -187,9 +187,7 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
                   label: t(`followup.${value}`),
                 }))}
               />
-              {followupIssuesDocument(data.proforma_followup, vatPayer, markAsPaid) && (
-                <TaxNumberDueIssue />
-              )}
+              {issuesDocument(data.proforma_followup, markAsPaid) && <TaxNumberDueIssue />}
             </FormRow>
           )}
           {canReport && (

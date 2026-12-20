@@ -222,8 +222,9 @@
       "confirm": "Rechnung stornieren"
     },
     "confirmPayToday": {
-      "title": "Heute als bezahlt markieren?",
-      "confirm": "Als bezahlt markieren"
+      "title_final_invoice_paid": "Als bezahlt markieren und Rechnung ausstellen?",
+      "title_tax_document": "Als bezahlt markieren und Steuerbeleg ausstellen?",
+      "confirm": "Als bezahlt markieren und ausstellen"
     },
     "meta": {
       "issued": "Ausgestellt",

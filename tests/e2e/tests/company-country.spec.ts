@@ -337,10 +337,12 @@ test("a German company without a tax number issues invoices with a warning and n
     await page.getByRole("button", { name: "Více", exact: true }).click();
     await page.getByRole("menuitem", { name: "Zaplacena dnes" }).click();
     const payTodayConfirmation = page.getByRole("alertdialog", {
-      name: "Označit jako zaplacenou dnes?",
+      name: "Označit jako zaplacenou a vystavit fakturu?",
     });
     await expect(payTodayConfirmation.getByText(issueText)).toBeVisible();
-    await payTodayConfirmation.getByRole("button", { name: "Označit jako zaplacenou" }).click();
+    await payTodayConfirmation
+      .getByRole("button", { name: "Označit jako zaplacenou a vystavit" })
+      .click();
     await expect(payTodayConfirmation).toHaveCount(0);
     await expect
       .poll(async () => (await invoiceOf(company.request, proforma.id)).status)

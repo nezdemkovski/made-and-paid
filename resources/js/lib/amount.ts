@@ -19,28 +19,14 @@ export const isPositive = (amount: string) => {
   return value !== "" && !value.startsWith("-") && value !== "0";
 };
 
-const amountParts = (text: string) => {
-  const negative = text.startsWith("-");
-  const [whole, fraction = ""] = (negative ? text.slice(1) : text).split(".");
-  return { negative: negative && /[1-9]/.test(text), whole, fraction };
-};
-
-const compareAmounts = (left: string, right: string) => {
-  const a = amountParts(left);
-  const b = amountParts(right);
-  if (a.negative !== b.negative) return a.negative ? -1 : 1;
-  const scale = Math.max(a.fraction.length, b.fraction.length);
-  const x = a.whole + a.fraction.padEnd(scale, "0");
-  const y = b.whole + b.fraction.padEnd(scale, "0");
-  const magnitude =
-    x.length !== y.length ? Math.sign(x.length - y.length) : x === y ? 0 : x > y ? 1 : -1;
-  return a.negative ? -magnitude : magnitude;
-};
-
 export const coversAmount = (amount: string, remaining: string) => {
-  const paid = canonicalAmount(amount);
-  const due = canonicalAmount(remaining);
+  const paid = canonicalAmount(amount).replace(/^-/, "");
+  const due = canonicalAmount(remaining).replace(/^-/, "");
   if (!paid || !due) return false;
-  const order = compareAmounts(paid, due);
-  return due.startsWith("-") ? order <= 0 : order >= 0;
+  const [pw, pf = ""] = paid.split(".");
+  const [dw, df = ""] = due.split(".");
+  const scale = Math.max(pf.length, df.length);
+  const x = pw + pf.padEnd(scale, "0");
+  const y = dw + df.padEnd(scale, "0");
+  return x.length !== y.length ? x.length > y.length : x >= y;
 };

@@ -1,18 +1,18 @@
 import type { TFunction } from "i18next";
 
 import { previewQuery } from "@/features/documents/lib/preview";
+import { useShellProps } from "@/features/navigation/lib/shell-props";
 import { date } from "@/lib/format";
 import type { InvoiceAdvance, InvoiceValues } from "@/types/invoices";
 import { DocumentType, VATTurnoverClass, ProformaFollowup } from "@/types/invoices";
 
-export const followupIssuesDocument = (
-  followup: ProformaFollowup | null | undefined,
-  vatPayer: boolean,
-  settled: boolean,
-) =>
-  followup === ProformaFollowup.TaxDocument
-    ? vatPayer
-    : followup === ProformaFollowup.FinalInvoicePaid && settled;
+export const useFollowupIssuesDocument = () => {
+  const vatPayer = !!useShellProps().account?.vat_payer;
+  return (followup: ProformaFollowup | null | undefined, settled: boolean) => {
+    if (followup === ProformaFollowup.TaxDocument) return vatPayer ? followup : undefined;
+    if (followup === ProformaFollowup.FinalInvoicePaid && settled) return followup;
+  };
+};
 
 export const toInvoiceInput = (
   { settlement, tax_document_ids, proforma_followup, attachments, ...v }: InvoiceValues,

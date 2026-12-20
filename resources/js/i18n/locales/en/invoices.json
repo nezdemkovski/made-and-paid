@@ -222,8 +222,9 @@
       "confirm": "Cancel invoice"
     },
     "confirmPayToday": {
-      "title": "Mark as paid today?",
-      "confirm": "Mark as paid"
+      "title_final_invoice_paid": "Mark as paid and issue the invoice?",
+      "title_tax_document": "Mark as paid and issue a tax document?",
+      "confirm": "Mark as paid and issue"
     },
     "meta": {
       "issued": "Issued",

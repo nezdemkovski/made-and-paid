@@ -24,14 +24,13 @@ import { supplyNoteText } from "@/features/vat-reporting/lib/supply-note";
 import { SupplyNote } from "@/types/vat";
 import { AttachmentsField } from "@/features/files/components/attachments-field";
 import { LinesEditor } from "@/features/invoices/components/lines-editor";
-import { followupIssuesDocument } from "@/features/invoices/lib/invoice-values";
 import { TaxNumberDueIssue } from "@/features/settings/components/tax-number-due";
 import { TagPicker } from "@/features/tags/components/tag-picker";
 import { Segmented } from "@/components/common/segmented";
 import { SubjectCombobox } from "@/features/subjects/components/subject-combobox";
 import { CorrectionSummaryTable } from "@/features/invoices/components/correction-summary";
 import { lookupValue, useLookup } from "@/lib/lookups";
-import { useLocalCurrency, useAccess, useShellProps } from "@/features/navigation/lib/shell-props";
+import { useLocalCurrency, useAccess } from "@/features/navigation/lib/shell-props";
 import { inner } from "@/components/layout/page";
 import { TotalBar } from "@/features/documents/components/total-bar";
 import { Button } from "@/components/ui/button";
@@ -58,7 +57,7 @@ import type {
   InvoicePreview,
   InvoiceValues,
 } from "@/types/invoices";
-import { advanceLabel, invoicePreviewQuery } from "@/features/invoices/lib/invoice-values";
+import { advanceLabel, invoicePreviewQuery, useFollowupIssuesDocument } from "@/features/invoices/lib/invoice-values";
 import { DocumentType, VATTurnoverClass } from "@/types/invoices";
 import { NumberSeriesType, PaymentMethod, VatTreatment } from "@/types/documents";
 import { SelectChoice } from "@/lib/select-choice";
@@ -127,7 +126,7 @@ export function InvoiceForm<T extends InvoiceValues>({
   const localCurrency = useLocalCurrency();
   const reference = usePaymentReference();
   const { supports } = useAccess();
-  const companyVatPayer = !!useShellProps().account?.vat_payer;
+  const issuesDocument = useFollowupIssuesDocument();
   const buyerReference = supports(CountryFeature.BuyerReference);
   const v = form.data;
   const errors = form.errors as Record<string, string>;
@@ -324,7 +323,7 @@ export function InvoiceForm<T extends InvoiceValues>({
                     label: t(`followup.${value}`),
                   }))}
                 />
-                {followupIssuesDocument(v.proforma_followup, companyVatPayer, true) && (
+                {issuesDocument(v.proforma_followup, true) && (
                   <TaxNumberDueIssue className="max-w-xl" />
                 )}
                 {fieldError("proforma_followup")}

@@ -222,8 +222,9 @@
       "confirm": "Stornovat"
     },
     "confirmPayToday": {
-      "title": "Označit jako zaplacenou dnes?",
-      "confirm": "Označit jako zaplacenou"
+      "title_final_invoice_paid": "Označit jako zaplacenou a vystavit fakturu?",
+      "title_tax_document": "Označit jako zaplacenou a vystavit daňový doklad?",
+      "confirm": "Označit jako zaplacenou a vystavit"
     },
     "meta": {
       "issued": "Vystavení",
