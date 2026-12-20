@@ -116,6 +116,25 @@ func TestAProformaPaidInTwoPaymentsGetsATaxDocumentForEachAndTheFinalInvoiceDedu
 	assertFlashedError(submit(t, client.From("/invoices/"+itoa(docs[0])), http.MethodDelete, "/invoices/"+itoa(docs[0]), nil), "TAX_DOCUMENT_SETTLED")
 }
 
+func TestRoundingAFinalInvoiceRoundsTheAmountDueAfterTheTaxDocument(t *testing.T) {
+	client, _ := ownerClient(t)
+	becomeVatPayer(t, client)
+	buyer := asseco(t, client)
+	lines := []any{line("Vývoj e-shopu", "1", "1000.40", "21")}
+	p := proforma(t, client, buyer, "tax_document", lines)
+	invoicePage(client, p.ID).AssertProp("invoice.total", "1210.48")
+	onInvoice(t, client, http.MethodPost, p.ID, "/payments", map[string]any{"paid_on": "2024-10-15", "amount": "605.30", "mark_as_paid": false})
+
+	form := invoiceForm(buyer.ID, map[string]any{"proforma_id": p.ID, "issued_on": "2024-10-31", "lines": lines, "round_total": true})
+	lookUpOnForm(client, "/invoices/create", "preview", form).
+		AssertProp("preview.advances_total", "605.30").AssertProp("preview.rounding", "-0.18").AssertProp("preview.payable", "605.00")
+	final := issue(t, client, form)
+	invoicePage(client, final.ID).AssertProp("invoice.vat_total", "210.08").AssertProp("invoice.rounding", "-0.18").
+		AssertProp("invoice.total", "1210.30").AssertProp("invoice.payable", "605.00")
+	isdoc := client.Get("/invoices/" + itoa(final.ID) + "/exports/isdoc").AssertOK()
+	assertContains(t, string(isdoc.Body), "<PayableRoundingAmount>-0.18</PayableRoundingAmount>", "<PayableAmount>605.00</PayableAmount>")
+}
+
 func TestASettlementCannotApplyAnotherBuyersAdvance(t *testing.T) {
 	s := newInvoicesAPI(t)
 	becomeVatPayer(t, s.web)

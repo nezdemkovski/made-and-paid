@@ -73,8 +73,14 @@ func PrepareOwned(inv *bill.Invoice, opts Options) (*bill.Invoice, error) {
 	if !opts.RoundTotal {
 		return inv, nil
 	}
-	total := inv.Totals.TotalWithTax
-	rounding := total.Rescale(0).Rescale(total.Exp()).Subtract(total)
+	due := inv.Totals.Payable
+	if inv.Totals.Due != nil {
+		due = *inv.Totals.Due
+	}
+	if inv.Totals.Rounding != nil {
+		due = decimal.Sub(due, *inv.Totals.Rounding)
+	}
+	rounding := decimal.Sub(due.Rescale(0), due)
 	if rounding.IsZero() {
 		return inv, nil
 	}

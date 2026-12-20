@@ -95,6 +95,39 @@ func TestRoundsTheTotalToWholeUnits(t *testing.T) {
 	}
 }
 
+func TestRoundsTheAmountDueAfterAdvances(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, extra, lines, advance, want string
+	}{
+		{"advance with haléře", "", line("1", "1000.40", "21%"), "605.30", "1210.48 -0.18 1210.30 605.00"},
+		{"half a unit due rounds up", "", line("1", "1000.40", "21%"), "604.98", "1210.48 0.50 1210.98 606.00"},
+		{"whole amount due", "", line("1", "1000.00", "21%"), "605.00", "1210.00 0.00 1210.00 605.00"},
+		{"negative half a unit rounds away from zero", "", line("-1", "83.06", "21%"), "", "-100.50 -0.50 -101.00 -101.00"},
+		{"EUR from Germany", `, "$regime": "DE", "currency": "EUR", "supplier": {"name": "Muster GmbH"}, "customer": {"name": "Kunde GmbH"}`, line("1", "100.40", "19%"), "50.10", "119.48 -0.38 119.10 69.00"},
+		{"USD from the United States", `, "$regime": "US", "currency": "USD", "supplier": {"name": "Acme Inc."}, "customer": {"name": "Client LLC"}`, `{"quantity": "1", "item": {"name": "Service", "price": "100.40"}}`, "50.10", "100.40 -0.30 100.10 50.00"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			extra := tc.extra
+			if tc.advance != "" {
+				extra += `, "payment": {"advances": [{"description": "Záloha", "amount": "` + tc.advance + `"}]}`
+			}
+			tot := calculate(t, invoice(extra, tc.lines), Options{RoundTotal: true, Validate: true}).Invoice.Totals
+			rounding, due := num.MakeAmount(0, 2), tot.Payable
+			if tot.Rounding != nil {
+				rounding = *tot.Rounding
+			}
+			if tot.Due != nil {
+				due = *tot.Due
+			}
+			if got := amounts(tot.TotalWithTax, rounding, tot.Payable, due); got != tc.want {
+				t.Fatalf("total, rounding, payable and due %s, want %s", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestLeavesAWholeTotalUnrounded(t *testing.T) {
 	t.Parallel()
 	if tot := calculate(t, invoice("", line("2", "50", "21%")), Options{RoundTotal: true}).Invoice.Totals; tot.Rounding != nil {
