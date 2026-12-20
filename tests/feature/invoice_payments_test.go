@@ -58,6 +58,28 @@ func TestAPartialPaymentLeavesTheRestAndTheLastOnePays(t *testing.T) {
 		AssertProp("invoice.actions.unpay", true).AssertProp("invoice.actions.pay", false)
 }
 
+func TestThePaidPercentReachesFullOnlyWhenNothingRemains(t *testing.T) {
+	client, _ := ownerClient(t)
+	buyer := asseco(t, client)
+	for _, tc := range []struct {
+		paid, remaining string
+		percent         int
+	}{
+		{"995", "5.00", 99}, {"999.99", "0.01", 99}, {"994.99", "5.01", 99}, {"4", "996.00", 1}, {"0.01", "999.99", 1},
+		{"1000", "0.00", 100}, {"1100", "0.00", 100},
+	} {
+		inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"lines": []any{line("Práce", "1", "1000", "0")}}))
+		onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-11-05", "amount": tc.paid}).
+			AssertProp("invoice.remaining", tc.remaining).AssertProp("invoice.paid_percent", tc.percent)
+	}
+	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"lines": []any{line("Práce", "1", "1000", "0")}}))
+	onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-11-05", "amount": "995"}).AssertProp("invoice.paid_percent", 99)
+	onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-11-06", "amount": "5"}).
+		AssertProp("invoice.status", "paid").AssertProp("invoice.remaining", "0.00").AssertProp("invoice.paid_percent", 100)
+	credit := issue(t, client, invoiceForm(buyer.ID, map[string]any{"lines": []any{line("Vratka", "1", "-1000", "0")}}))
+	invoicePage(client, credit.ID).AssertProp("invoice.paid_percent", 0)
+}
+
 func TestPayingRecordsTheRemainingAmountToday(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-03"))
