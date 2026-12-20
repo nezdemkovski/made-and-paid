@@ -30,6 +30,7 @@ const (
 	facturXName   = "factur-x.xml"
 	facturXStages = `[{"op":"remediate","profile":"Factur-X","xml":"` + facturXName + `","level":"EN 16931"}]`
 	residual      = "Gotenberg-Remediation-Residual"
+	trace         = "Gotenberg-Trace"
 )
 
 type Client struct {
@@ -66,10 +67,10 @@ func (c Client) ConvertFacturX(ctx context.Context, html, xml []byte) ([]byte, e
 	switch left := res.Header.Get(residual); left {
 	case "0":
 	case "":
-		slog.ErrorContext(ctx, "the PDF service did not remediate the Factur-X invoice", "trace", res.Header.Get("Gotenberg-Trace"))
+		slog.ErrorContext(ctx, "the PDF service did not remediate the Factur-X invoice", "trace", res.Header.Get(trace))
 		return nil, ErrUnavailable
 	default:
-		slog.WarnContext(ctx, "the Factur-X invoice does not conform", "residual", left, "trace", res.Header.Get("Gotenberg-Trace"))
+		slog.WarnContext(ctx, "the Factur-X invoice does not conform", "residual", left, "trace", res.Header.Get(trace))
 		return nil, ErrNotConformant
 	}
 	return res.Body, nil

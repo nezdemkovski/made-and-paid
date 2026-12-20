@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/invopop/gobl/org"
 	goblde "github.com/invopop/gobl/regimes/de"
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
@@ -45,7 +46,7 @@ func TestAGermanSupplierIssuesWithoutATaxNumberButCannotExportAnEInvoice(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	if id := inv.Supplier.Identities; len(id) != 1 || id[0].Key != goblde.IdentityKeyTaxNumber || id[0].Code != "2181508150" || id[0].Scope != "tax" {
+	if id := inv.Supplier.Identities; len(id) != 1 || id[0].Key != goblde.IdentityKeyTaxNumber || id[0].Code != "2181508150" || id[0].Scope != org.IdentityScopeTax {
 		t.Errorf("supplier identities %+v", id)
 	}
 	c.Supplier.Identities = nil

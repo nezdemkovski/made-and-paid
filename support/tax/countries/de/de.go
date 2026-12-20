@@ -3,6 +3,7 @@ package de
 import (
 	"github.com/invopop/gobl/l10n"
 
+	"app/models"
 	"app/support/tax/countries/de/xinvoice"
 	"app/support/tax/country"
 )
@@ -33,7 +34,7 @@ func (Germany) Code() string { return code.String() }
 func (Germany) Profile() country.Profile {
 	return country.Profile{
 		Capabilities: country.Capabilities{SmallBusinessExemption: true},
-		Defaults:     country.Defaults{DocumentLanguage: "de"},
+		Defaults:     country.Defaults{DocumentLanguage: string(models.LanguageGerman)},
 	}
 }
 

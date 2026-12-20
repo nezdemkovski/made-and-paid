@@ -5,9 +5,14 @@ import (
 	"testing"
 
 	"github.com/invopop/gobl/org"
+	goblde "github.com/invopop/gobl/regimes/de"
 
+	"app/models"
 	"app/support/tax"
+	"app/support/tax/countries/cz"
+	"app/support/tax/countries/de/xinvoice"
 	"app/support/tax/country"
+	"app/support/tax/peppol"
 )
 
 func TestGermanyOffersXRechnungZUGFeRDAndATaxNumber(t *testing.T) {
@@ -16,27 +21,27 @@ func TestGermanyOffersXRechnungZUGFeRDAndATaxNumber(t *testing.T) {
 	p := r.Profile("DE")
 	want := country.Capabilities{
 		Fiscalization: country.FiscalizationNone, SmallBusinessExemption: true, BuyerReference: true,
-		InvoiceFormats: []country.FormatKey{"xrechnung", "zugferd", "peppol-ubl"}, ReadableFormat: "xrechnung",
+		InvoiceFormats: []country.FormatKey{xinvoice.FormatXRechnung, xinvoice.FormatZUGFeRD, peppol.Format.Key}, ReadableFormat: xinvoice.FormatXRechnung,
 	}
-	if !reflect.DeepEqual(p.Capabilities, want) || p.Defaults.DocumentLanguage != "de" || p.IdentifiedPerson {
+	if !reflect.DeepEqual(p.Capabilities, want) || p.Defaults.DocumentLanguage != string(models.LanguageGerman) || p.IdentifiedPerson {
 		t.Fatalf("profile %+v", p)
 	}
-	if got := r.Archives("DE"); !reflect.DeepEqual(got, []string{"xrechnung.zip", "ubl.zip"}) {
+	if got := r.Archives("DE"); !reflect.DeepEqual(got, []string{xinvoice.XRechnung.Archive, peppol.Format.Archive}) {
 		t.Errorf("archives %v", got)
 	}
-	if f, _ := r.Format("zugferd"); !f.EmbedInPDF || f.FileName("2026-0001") != "2026-0001.pdf" || f.ContentType != "application/pdf" {
+	if f, _ := r.Format(xinvoice.FormatZUGFeRD); !f.EmbedInPDF || f.FileName("2026-0001") != "2026-0001.pdf" || f.ContentType != "application/pdf" {
 		t.Errorf("zugferd %+v", f)
 	}
 	number, ok := country.TaxScopedType("DE")
-	if !ok || number.Key != "de-tax-number" || number.Gobl != (country.GoblIdentity{Key: "de-tax-number", Scope: org.IdentityScopeTax}) {
+	if !ok || number.Key != "de-tax-number" || number.Gobl != (country.GoblIdentity{Key: goblde.IdentityKeyTaxNumber, Scope: org.IdentityScopeTax}) {
 		t.Errorf("tax number %+v", number)
 	}
 	if reg, _ := country.RegistrationType("DE"); reg.Key != "registration" {
 		t.Errorf("registration %+v", reg)
 	}
-	cz := r.Profile("CZ").Capabilities
-	if cz.SmallBusinessExemption || cz.BuyerReference || cz.ExpenseFormat != "isdoc" {
-		t.Errorf("Czechia %+v", cz)
+	czech := r.Profile("CZ").Capabilities
+	if czech.SmallBusinessExemption || czech.BuyerReference || czech.ExpenseFormat != cz.FormatISDOC {
+		t.Errorf("Czechia %+v", czech)
 	}
 	if _, ok := country.TaxScopedType("CZ"); ok {
 		t.Error("Czechia gained a tax-scoped identity")
