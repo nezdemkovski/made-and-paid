@@ -32,7 +32,6 @@ type MCPInvoicePaymentEffect struct {
 	LocalCurrency   string                   `json:"local_currency"`
 	LocalAmount     string                   `json:"local_amount"`
 	Followup        *models.ProformaFollowup `json:"proforma_followup,omitempty"`
-	TaxNumberDue    bool                     `json:"tax_number_due,omitempty"`
 }
 
 func (in MCPInvoicePayment) form(ctx context.Context) (InvoicePaymentForm, error) {
@@ -72,16 +71,7 @@ func MCPInvoicePaymentPreview(ctx context.Context, accountID int64, in MCPInvoic
 	if err != nil {
 		return empty, err
 	}
-	due := false
-	if i.DocumentType == models.DocumentTypeProforma && i.ProformaFollowup != nil {
-		company, err := CompanyOf(ctx, accountID)
-		if err != nil {
-			return empty, err
-		}
-		settles := value.Abs().Cmp(i.Remaining.Abs()) >= 0
-		due = i.ProformaFollowup.IssuesDocument(company.VatPayer(), settles) && companyTaxNumberDue(company)
-	}
-	return MCPInvoicePaymentEffect{Number: ValueOr(i.Number, ""), Currency: i.Currency, Amount: a.Document.String(), RemainingBefore: i.Remaining.String(), BankCurrency: bank.Currency, BankAmount: ValueOr(a.Bank, a.Document).String(), LocalCurrency: CountryCurrency(currentCountry(ctx)), LocalAmount: ValueOr(a.Local, a.Document).String(), Followup: i.ProformaFollowup, TaxNumberDue: due}, nil
+	return MCPInvoicePaymentEffect{Number: ValueOr(i.Number, ""), Currency: i.Currency, Amount: a.Document.String(), RemainingBefore: i.Remaining.String(), BankCurrency: bank.Currency, BankAmount: ValueOr(a.Bank, a.Document).String(), LocalCurrency: CountryCurrency(currentCountry(ctx)), LocalAmount: ValueOr(a.Local, a.Document).String(), Followup: i.ProformaFollowup}, nil
 }
 
 func MCPRecordInvoicePayment(ctx context.Context, accountID int64, in MCPInvoicePayment) (int64, error) {
@@ -100,11 +90,10 @@ type MCPTaxPayment struct {
 	PaymentID int64 `json:"payment_id"`
 }
 type MCPTaxPaymentEffect struct {
-	Number       string `json:"proforma_number"`
-	PaidOn       string `json:"paid_on"`
-	Currency     string `json:"currency"`
-	Amount       string `json:"paid_amount"`
-	TaxNumberDue bool   `json:"tax_number_due,omitempty"`
+	Number   string `json:"proforma_number"`
+	PaidOn   string `json:"paid_on"`
+	Currency string `json:"currency"`
+	Amount   string `json:"paid_amount"`
 }
 
 func MCPTaxPaymentPreview(ctx context.Context, accountID int64, in MCPTaxPayment) (MCPTaxPaymentEffect, error) {
@@ -122,7 +111,7 @@ func MCPTaxPaymentPreview(ctx context.Context, accountID int64, in MCPTaxPayment
 	if !splitsIntoTaxDocument(i, p.Amount) {
 		return MCPTaxPaymentEffect{}, errTaxRatesMixed
 	}
-	return MCPTaxPaymentEffect{Number: ValueOr(i.Number, ""), PaidOn: p.PaidOn.String(), Currency: i.Currency, Amount: p.Amount.String(), TaxNumberDue: companyTaxNumberDue(company)}, assertNoFinalInvoice(ctx, i.ID)
+	return MCPTaxPaymentEffect{Number: ValueOr(i.Number, ""), PaidOn: p.PaidOn.String(), Currency: i.Currency, Amount: p.Amount.String()}, assertNoFinalInvoice(ctx, i.ID)
 }
 func MCPIssuePaymentTaxDocument(ctx context.Context, accountID int64, in MCPTaxPayment) (int64, error) {
 	return IssuePaymentTaxDocument(ctx, accountID, in.InvoiceID, in.PaymentID)

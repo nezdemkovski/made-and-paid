@@ -299,7 +299,7 @@ func (in MCPInvoiceDraft) preview(ctx context.Context, accountID int64, issue bo
 		out.Payable = b.Payable.String()
 		out.Fiscalization = b.values["fiscalization"].(bool)
 		out.EstimateID = b.EstimateID
-		out.TaxNumberDue = issue && b.DocumentType != models.DocumentTypeProforma && supplierTaxNumberDue(b.values["supplier"].(db.JSON[models.PartySnapshot]).V)
+		out.TaxNumberDue = b.DocumentType != models.DocumentTypeProforma && supplierTaxNumberDue(b.values["supplier"].(db.JSON[models.PartySnapshot]).V)
 		return out, nil
 	})
 }
