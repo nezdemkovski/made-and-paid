@@ -271,6 +271,7 @@
     "PROFORMA_HAS_DOCUMENTS": "K proformě jsou vystavené doklady",
     "TAX_DOCUMENT_ALREADY_EXISTS": "K této platbě již existuje daňový doklad.",
     "TAX_DOCUMENT_EXCHANGE_RATE_REQUIRED": "Pro den platby chybí kurz. Nastavte pevný kurz nebo to zkuste později.",
+    "TAX_DOCUMENT_MIXED_RATES": "Zálohová faktura má sazby DPH s kladnými i zápornými částkami, proto platbu nelze automaticky rozdělit do daňového dokladu.",
     "CORRECTION_VAT_PAYER_ONLY": "Opravný doklad vystavuje jen plátce DPH",
     "CORRECTION_INVOICE_NOT_FOUND": "Opravovaná faktura neexistuje",
     "CORRECTION_REASON_REQUIRED": "Zdůvodnění opravy je povinné",

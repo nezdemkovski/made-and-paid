@@ -263,6 +263,7 @@
     "PROFORMA_HAS_DOCUMENTS": "Zu dieser Vorauszahlungsrechnung wurden bereits Belege ausgestellt",
     "TAX_DOCUMENT_ALREADY_EXISTS": "Zu dieser Zahlung gibt es bereits einen Steuerbeleg.",
     "TAX_DOCUMENT_EXCHANGE_RATE_REQUIRED": "Für das Zahlungsdatum gibt es keinen Wechselkurs. Legen Sie einen festen Kurs fest oder versuchen Sie es später erneut.",
+    "TAX_DOCUMENT_MIXED_RATES": "Die Vorauszahlungsrechnung enthält Steuersätze mit positiven und negativen Beträgen. Die Zahlung lässt sich daher nicht automatisch auf einen Steuerbeleg aufteilen.",
     "CORRECTION_VAT_PAYER_ONLY": "Nur umsatzsteuerpflichtige Unternehmen können Korrekturrechnungen ausstellen.",
     "CORRECTION_INVOICE_NOT_FOUND": "Die korrigierte Rechnung existiert nicht",
     "CORRECTION_REASON_REQUIRED": "Der Grund für die Korrektur ist erforderlich",

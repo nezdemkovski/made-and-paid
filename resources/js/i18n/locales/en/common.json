@@ -262,6 +262,7 @@
     "PROFORMA_HAS_DOCUMENTS": "Documents were issued for this proforma",
     "TAX_DOCUMENT_ALREADY_EXISTS": "This payment already has a tax document.",
     "TAX_DOCUMENT_EXCHANGE_RATE_REQUIRED": "No exchange rate for the payment date. Set a fixed rate or try again later.",
+    "TAX_DOCUMENT_MIXED_RATES": "The proforma has VAT rates with positive and negative totals, so the payment cannot be split into a tax document automatically.",
     "CORRECTION_VAT_PAYER_ONLY": "Only VAT payers can issue corrections.",
     "CORRECTION_INVOICE_NOT_FOUND": "The corrected invoice does not exist",
     "CORRECTION_REASON_REQUIRED": "The reason for the correction is required",

@@ -32,7 +32,10 @@ func SplitPayment(code string, amount numeric.Decimal, rows []models.VatRow) ([]
 		}
 		rates = append(rates, taxdocs.RateRow{Percent: p, Base: base, VAT: vat})
 	}
-	parts := taxdocs.SplitPayment(taxdocs.SplitOptions{Currency: currency.Code(code), Amount: a, Rates: rates})
+	parts, err := taxdocs.SplitPayment(taxdocs.SplitOptions{Currency: currency.Code(code), Amount: a, Rates: rates})
+	if err != nil {
+		return nil, err
+	}
 	out := make([]RateAmount, 0, len(parts))
 	for _, p := range parts {
 		out = append(out, RateAmount{Rate: money.FromPercentage(p.Percent), Amount: money.FromAmount(p.Amount)})

@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"errors"
 	"strconv"
 
 	"go.laravel.com/date"
@@ -16,6 +17,7 @@ import (
 	"app/models"
 	"app/support/apierr"
 	"app/support/documents"
+	taxdocs "app/support/tax/documents"
 )
 
 var (
@@ -23,6 +25,7 @@ var (
 	errNegativePayment = apierr.BadRequest("PAYMENT_AMOUNT_INVALID", "The amount must be positive").On("amount")
 	errPaymentNotFound = apierr.NotFound("PAYMENT_NOT_FOUND", "Payment not found")
 	errPaymentTaxed    = apierr.BadRequest("TAX_DOCUMENT_ALREADY_EXISTS", "The payment already has a tax document")
+	errTaxRatesMixed   = apierr.BadRequest("TAX_DOCUMENT_MIXED_RATES", "The proforma has VAT rates with positive and negative totals, so the payment cannot be split into a tax document automatically")
 )
 
 type InvoicePaymentForm struct {
@@ -95,9 +98,17 @@ func IssuePaymentTaxDocument(ctx context.Context, accountID, invoiceID, paymentI
 			return errInvoiceRefused
 		}
 		id, err = issueTaxDocument(ctx, company, i, payment)
+		if errors.Is(err, taxdocs.ErrMixedRateSigns) {
+			return errTaxRatesMixed
+		}
 		return err
 	})
 	return id, err
+}
+
+func splitsIntoTaxDocument(i models.Invoice, amount numeric.Decimal) bool {
+	_, err := documents.SplitPayment(i.Currency, amount, i.VatRows.V)
+	return !errors.Is(err, taxdocs.ErrMixedRateSigns)
 }
 
 func taxableProforma(i models.Invoice) bool {
@@ -310,10 +321,12 @@ func proformaFollowups(ctx context.Context, accountID int64, payment models.Invo
 	}
 	if *p.ProformaFollowup == models.FollowupTaxDocument && company.VatPayer() {
 		id, err := issueTaxDocument(ctx, company, p, payment)
-		if err != nil {
+		if err != nil && !errors.Is(err, taxdocs.ErrMixedRateSigns) {
 			return nil, nil, err
 		}
-		taxDocumentID = &id
+		if err == nil {
+			taxDocumentID = &id
+		}
 	}
 	if p.Status == models.InvoicePaid && p.PaidOn != nil && *p.ProformaFollowup == models.FollowupFinalInvoicePaid {
 		id, err := insertInvoice(ctx, accountID, finalInvoiceForm(p, *p.PaidOn), db.Values{"status": models.InvoicePaid, "paid_on": *p.PaidOn}, invoiceCreated)
