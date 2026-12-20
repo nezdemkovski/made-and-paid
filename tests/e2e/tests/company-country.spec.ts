@@ -292,6 +292,14 @@ test("a German company without a tax number issues invoices with a warning and n
     await expect(payment.getByText(issueText)).toBeVisible();
     await payment.getByRole("textbox", { name: "Zaplacená částka" }).fill("1");
     await expect(payment.getByText(anyIssueText)).toHaveCount(0);
+    await expect(
+      payment.getByRole("switch", { name: "Označit fakturu jako zaplacenou" }),
+    ).not.toBeChecked();
+    await payment.getByRole("textbox", { name: "Zaplacená částka" }).fill("100000");
+    await expect(payment.getByText(issueText)).toBeVisible();
+    await expect(
+      payment.getByRole("switch", { name: "Označit fakturu jako zaplacenou" }),
+    ).toBeChecked();
     await page.keyboard.press("Escape");
     const invoiceNumber = (await invoiceOf(company.request, Number(issuedWithout.split("/").pop())))
       .number;
@@ -308,6 +316,35 @@ test("a German company without a tax number issues invoices with a warning and n
     await page.getByRole("toolbar").getByRole("button", { name: "Zaplaceno" }).click();
     await expect(bulkPay.getByText(issueText)).toBeVisible();
     await page.keyboard.press("Escape");
+    const taxProforma = await createInvoiceRecord(company.request, {
+      contact_id: customer.id,
+      document_type: "proforma",
+      proforma_followup: "tax_document",
+    });
+    const issuedAdvance = await createInvoiceRecord(company.request, {
+      contact_id: customer.id,
+      document_type: "proforma",
+      proforma_followup: "tax_document",
+    });
+    await page.goto(`/invoices/${taxProforma.id}`);
+    await page.getByRole("button", { name: "Více", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Zaplacena dnes" }).click();
+    await expect
+      .poll(async () => (await invoiceOf(company.request, taxProforma.id)).status)
+      .toBe("paid");
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await page.goto(`/invoices/${proforma.id}`);
+    await page.getByRole("button", { name: "Více", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Zaplacena dnes" }).click();
+    const payTodayConfirmation = page.getByRole("alertdialog", {
+      name: "Označit jako zaplacenou dnes?",
+    });
+    await expect(payTodayConfirmation.getByText(issueText)).toBeVisible();
+    await payTodayConfirmation.getByRole("button", { name: "Označit jako zaplacenou" }).click();
+    await expect(payTodayConfirmation).toHaveCount(0);
+    await expect
+      .poll(async () => (await invoiceOf(company.request, proforma.id)).status)
+      .toBe("paid");
     const warning = page.getByText(
       "Faktury vystavit můžete, ale bez Steuernummer nemusí splňovat § 14 UStG. E-faktury jako XRechnung a ZUGFeRD budou k dispozici u faktur, které vystavíte po doplnění Steuernummer.",
     );
@@ -382,6 +419,8 @@ test("a German company without a tax number issues invoices with a warning and n
     ).toBeVisible();
     await page.goto("/invoices/create?proforma=true");
     await page.getByRole("button", { name: "Daňový doklad" }).click();
+    await expect(page.getByText(vatIdIssueText)).toBeVisible();
+    await page.goto(`/invoices/${issuedAdvance.id}/edit`);
     await expect(page.getByText(vatIdIssueText)).toBeVisible();
     const advance = await createInvoiceRecord(company.request, {
       contact_id: customer.id,

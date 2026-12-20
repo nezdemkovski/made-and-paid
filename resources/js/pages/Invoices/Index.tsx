@@ -34,7 +34,7 @@ import type {
   InvoiceSort,
   InvoiceTabs,
 } from "@/types/invoices";
-import { DocumentType, InvoiceFilter } from "@/types/invoices";
+import { InvoiceFilter } from "@/types/invoices";
 import type { ListFacets, ListMoreOptions, PeriodOption } from "@/types/lists";
 import type { Paginator } from "@/types/shared";
 import type { TagRef } from "@/types/tags";
@@ -96,7 +96,6 @@ export default function Index({
     (i) =>
       bulk.selected.has(i.id) &&
       i.unpaid &&
-      i.document_type === DocumentType.Proforma &&
       followupIssuesDocument(i.proforma_followup, vatPayer, true),
   );
 

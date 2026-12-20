@@ -64,7 +64,7 @@ func TestAPaidProformaIssuesThePaidFinalInvoice(t *testing.T) {
 		AssertProp("invoice.proforma_id", p.ID).AssertProp("invoice.payment_reference", "120240001").
 		AssertProp("invoice.total", "5000.00").AssertProp("invoice.advances.0.total", "5000.00").AssertProp("invoice.advances_total", "5000.00").
 		AssertProp("invoice.payable", "0.00").AssertProp("invoice.remaining", "0.00")
-	invoiceList(client, "").AssertProp("invoices.total", 1).AssertProp("invoices.data.0.id", finals[0])
+	invoiceList(client, "").AssertProp("invoices.total", 1).AssertProp("invoices.data.0.id", finals[0]).AssertProp("invoices.data.0.proforma_followup", nil)
 	invoicePage(client, p.ID).AssertProp("invoice.settled_by_id", nil)
 	page := client.From("/invoices/" + itoa(p.ID))
 	assertFlashedError(submit(t, page, http.MethodDelete, "/invoices/"+itoa(p.ID), nil), "PROFORMA_HAS_DOCUMENTS")

@@ -216,6 +216,7 @@ func TestMCPIssueApprovalsShowAMissingGermanTaxNumber(t *testing.T) {
 	payment := map[string]any{"invoice_id": proforma, "bank_account_id": bank.ID, "outstanding": true, "paid_on": "2026-11-03"}
 	effect("record_invoice_payment", payment).AssertProp("approval.review.effect.proforma_followup", "final_invoice_paid").AssertProp("approval.review.effect.tax_number_due", true)
 	effect("record_invoice_payment", map[string]any{"invoice_id": proforma, "bank_account_id": bank.ID, "amount": "40", "paid_on": "2026-11-03"}).AssertProp("approval.review.effect.proforma_followup", "final_invoice_paid").AssertPropMissing("approval.review.effect.tax_number_due")
+	effect("record_invoice_payment", map[string]any{"invoice_id": proforma, "bank_account_id": bank.ID, "amount": "150", "paid_on": "2026-11-03"}).AssertProp("approval.review.effect.tax_number_due", true)
 	taxDocument := s.create(t, map[string]any{"document_type": "proforma", "proforma_followup": "tax_document", "currency": "EUR", "lines": input["lines"]}).ID
 	taxPayment := map[string]any{"invoice_id": taxDocument, "bank_account_id": bank.ID, "outstanding": true, "paid_on": "2026-11-03"}
 	effect("record_invoice_payment", taxPayment).AssertProp("approval.review.effect.proforma_followup", "tax_document").AssertPropMissing("approval.review.effect.tax_number_due")

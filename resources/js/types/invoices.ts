@@ -215,7 +215,7 @@ export interface InvoiceListItem {
   remaining: string;
   unpaid: boolean;
   proforma_id: number | null;
-  proforma_followup?: ProformaFollowup;
+  proforma_followup: ProformaFollowup | null;
   corrected_invoice_id: number | null;
   token: string;
   sent: boolean;

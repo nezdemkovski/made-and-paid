@@ -221,6 +221,10 @@
       "description": "Die Rechnung bleibt in der Liste, zählt aber nicht mehr zum Umsatz.",
       "confirm": "Rechnung stornieren"
     },
+    "confirmPayToday": {
+      "title": "Heute als bezahlt markieren?",
+      "confirm": "Als bezahlt markieren"
+    },
     "meta": {
       "issued": "Ausgestellt",
       "taxable": "Leistungsdatum",

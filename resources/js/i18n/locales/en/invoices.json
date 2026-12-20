@@ -221,6 +221,10 @@
       "description": "The invoice stays in the list but won't count towards revenue.",
       "confirm": "Cancel invoice"
     },
+    "confirmPayToday": {
+      "title": "Mark as paid today?",
+      "confirm": "Mark as paid"
+    },
     "meta": {
       "issued": "Issued",
       "taxable": "Taxable supply",

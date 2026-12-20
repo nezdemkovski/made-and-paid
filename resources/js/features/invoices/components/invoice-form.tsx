@@ -31,7 +31,7 @@ import { Segmented } from "@/components/common/segmented";
 import { SubjectCombobox } from "@/features/subjects/components/subject-combobox";
 import { CorrectionSummaryTable } from "@/features/invoices/components/correction-summary";
 import { lookupValue, useLookup } from "@/lib/lookups";
-import { useLocalCurrency, useAccess } from "@/features/navigation/lib/shell-props";
+import { useLocalCurrency, useAccess, useShellProps } from "@/features/navigation/lib/shell-props";
 import { inner } from "@/components/layout/page";
 import { TotalBar } from "@/features/documents/components/total-bar";
 import { Button } from "@/components/ui/button";
@@ -127,6 +127,7 @@ export function InvoiceForm<T extends InvoiceValues>({
   const localCurrency = useLocalCurrency();
   const reference = usePaymentReference();
   const { supports } = useAccess();
+  const companyVatPayer = !!useShellProps().account?.vat_payer;
   const buyerReference = supports(CountryFeature.BuyerReference);
   const v = form.data;
   const errors = form.errors as Record<string, string>;
@@ -323,7 +324,7 @@ export function InvoiceForm<T extends InvoiceValues>({
                     label: t(`followup.${value}`),
                   }))}
                 />
-                {followupIssuesDocument(v.proforma_followup, vatPayer, true) && (
+                {followupIssuesDocument(v.proforma_followup, companyVatPayer, true) && (
                   <TaxNumberDueIssue className="max-w-xl" />
                 )}
                 {fieldError("proforma_followup")}

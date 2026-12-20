@@ -261,7 +261,7 @@ type InvoiceListItem struct {
 	DeletedAt          *time.Time        `json:"deleted_at"`
 	Tags               []TagRef          `json:"tags,omitzero"`
 	EetSale            *InvoiceEet       `json:"eet_sale,omitzero"`
-	ProformaFollowup   *ProformaFollowup `json:"proforma_followup,omitempty"`
+	ProformaFollowup   *ProformaFollowup `json:"proforma_followup"`
 }
 
 func (i Invoice) CoveredBy(paid numeric.Decimal) bool {

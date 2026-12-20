@@ -78,8 +78,8 @@ func MCPInvoicePaymentPreview(ctx context.Context, accountID int64, in MCPInvoic
 		if err != nil {
 			return empty, err
 		}
-		settled := value.Cmp(i.Remaining)
-		due = i.ProformaFollowup.IssuesDocument(company.VatPayer(), settled == 0 || settled == i.Remaining.Sign()) && companyTaxNumberDue(company)
+		settles := value.Abs().Cmp(i.Remaining.Abs()) >= 0
+		due = i.ProformaFollowup.IssuesDocument(company.VatPayer(), settles) && companyTaxNumberDue(company)
 	}
 	return MCPInvoicePaymentEffect{Number: ValueOr(i.Number, ""), Currency: i.Currency, Amount: a.Document.String(), RemainingBefore: i.Remaining.String(), BankCurrency: bank.Currency, BankAmount: ValueOr(a.Bank, a.Document).String(), LocalCurrency: CountryCurrency(currentCountry(ctx)), LocalAmount: ValueOr(a.Local, a.Document).String(), Followup: i.ProformaFollowup, TaxNumberDue: due}, nil
 }

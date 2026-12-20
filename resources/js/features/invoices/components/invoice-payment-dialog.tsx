@@ -1,5 +1,5 @@
 import { InvoiceStatus } from "@/types/invoices";
-import { sameAmount, isPositive } from "@/lib/amount";
+import { coversAmount, sameAmount, isPositive } from "@/lib/amount";
 import { router, useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 
@@ -85,7 +85,7 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
     send_tax_document_email: null,
   });
   const { data, errors, processing } = form;
-  const markAsPaid = data.mark_as_paid ?? sameAmount(data.amount, inv.remaining);
+  const markAsPaid = data.mark_as_paid ?? coversAmount(data.amount, inv.remaining);
   const vatPayer = !!useShellProps().account?.vat_payer;
   const canThank = inv.document_type === DocumentType.Invoice && markAsPaid;
   const thanksWithInvoice =

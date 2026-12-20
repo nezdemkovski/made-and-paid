@@ -1,8 +1,8 @@
 import { sameAmount, isPositive, isZero } from "@/lib/amount";
 import { Fiscalization } from "@/types/shared";
-import { advanceLabel } from "@/features/invoices/lib/invoice-values";
+import { advanceLabel, followupIssuesDocument } from "@/features/invoices/lib/invoice-values";
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
-import { useAccess } from "@/features/navigation/lib/shell-props";
+import { useAccess, useShellProps } from "@/features/navigation/lib/shell-props";
 import { DocumentDesk } from "@/features/documents/components/document-desk";
 import { ListKind } from "@/types/lists";
 import { Initials } from "@/components/common/initials";
@@ -163,6 +163,7 @@ export default function Show({
   const { supports, invoiceFormats } = useAccess();
   const eInvoiceNext = useEInvoiceAfterIssue();
   const issueWarning = useTaxNumberDueIssue();
+  const companyVatPayer = !!useShellProps().account?.vat_payer;
   useCatchUp(inv.eet_sale?.status === EetSaleStatus.Pending, ["invoice", "events"]);
 
   const path = `/invoices/${inv.id}`;
@@ -190,6 +191,15 @@ export default function Show({
   const payToday = () => {
     if (foreignAccountOf(paymentAccounts, inv.bank_account_id)) {
       setDialog(DocumentDialog.Payment);
+      return;
+    }
+    if (issueWarning && followupIssuesDocument(inv.proforma_followup, companyVatPayer, true)) {
+      confirm({
+        title: t("detail.confirmPayToday.title"),
+        description: issueWarning,
+        confirm: t("detail.confirmPayToday.confirm"),
+        onConfirm: () => post(`${path}/paid`),
+      });
       return;
     }
     post(`${path}/paid`);

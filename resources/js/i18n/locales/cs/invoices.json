@@ -221,6 +221,10 @@
       "description": "Faktura zůstane v seznamu, ale nebude se počítat do výnosů.",
       "confirm": "Stornovat"
     },
+    "confirmPayToday": {
+      "title": "Označit jako zaplacenou dnes?",
+      "confirm": "Označit jako zaplacenou"
+    },
     "meta": {
       "issued": "Vystavení",
       "taxable": "Zdanitelné plnění",
