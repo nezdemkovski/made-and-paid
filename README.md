@@ -23,28 +23,14 @@
 
 ## AI assistants
 
-Made & Paid has a built-in [MCP server](mcpserver). Connect ChatGPT, Claude Code, Cursor or another
-compatible client in **Settings → AI assistants**. Try asking it to do something specific.
+Connect ChatGPT, Claude Code, Cursor or another [MCP](mcpserver) assistant in **Settings → AI assistants**.
 
-> Which invoices are overdue, and how much is left to collect after partial payments?
+> Who still owes me money, and how much is overdue?
 
-> Turn the café’s accepted estimate into a draft invoice. Leave it unissued.
+> Copy last month’s invoice for the café. Change the hours to 12 and save it as a draft.
 
-> Compare last quarter’s cash flow with the previous quarter.
-
-Choose read-only access or allow direct changes per company. With permission, an assistant
-can save drafts, issue invoices and record payments directly. Each needs its own instruction.
-Made & Paid asks for browser approval before queuing customer email, starting, resuming or
-changing automatic invoicing, or changing the recipient of active automatic invoice emails.
-Pausing or disabling automation takes effect directly. Reconnect older integrations to grant
-direct write access.
-
-Clients that send an MCP progress token and display streamed progress can show the review link
-while the call waits up to 90 seconds. Approval resumes that call. Clients that hide progress,
-buffer responses or time out may miss the link or the result. A pending approval URL is not
-confirmation of execution. Recover with the identical request ID and arguments within the
-ten-minute approval window. Completed requests return their stored ID. Never retry a denial.
-You can revoke access at any time or use the entire app without an assistant.
+For each company, choose read-only access or let your assistant make changes directly.
+You still approve customer emails and changes to automatic invoicing in Made & Paid.
 
 ## From estimate to payday
 
