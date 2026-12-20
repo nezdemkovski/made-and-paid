@@ -242,6 +242,11 @@ test("collapsed companies distinguish direct issuance from email requiring appro
   const owner = await createAccount("Studio");
   const page = await pageFor(browser, owner);
   try {
+    await beginConnection(page, request, "mail:send");
+    await expect(page.getByRole("region", { name: "Studio s.r.o." }).locator("strong")).toHaveText(
+      "Email requires browser approval",
+    );
+    await expect(page.getByText(/the assistant can act directly/)).toHaveCount(0);
     await app(page.request).expectOk("POST", "/settings/accounts", {
       country: "DE",
       name: "North",

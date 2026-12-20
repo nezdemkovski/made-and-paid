@@ -36,6 +36,7 @@ export default function MCPConsent({
 }: Props) {
   const { t } = useTranslation("auth");
   const available = offline ? [...requested, OfflineAccessScope] : requested;
+  const requestedChanges = changeSummary(requested);
   const form = useForm({
     nonce,
     companies: companies.length === 1 ? [{ account_id: companies[0].id, scopes: available }] : [],
@@ -99,7 +100,7 @@ export default function MCPConsent({
         ) : (
           <>
             <p className="font-bold">{t("connection.select")}</p>
-            {requested.some(writeScope) && (
+            {requestedChanges && requestedChanges !== "connection.emailApproval" && (
               <div className="text-sm">
                 <p>{t("connection.write")}</p>
                 <details>
