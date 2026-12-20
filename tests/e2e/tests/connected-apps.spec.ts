@@ -18,7 +18,7 @@ test("disconnecting an assistant only revokes the selected company's access", as
     await page.getByRole("switch", { name: "První firma" }).click();
     await page.getByText("Review permissions").click();
     await expect(page.getByText("Create and edit contacts")).toBeVisible();
-    await expect(page.getByText(/the assistant can act directly/)).toBeVisible();
+    await expect(page.getByText(/You approve changes to recipients/)).toBeVisible();
     await page.getByRole("button", { name: "Connect app" }).click();
     const { redeem, refresh } = await first();
     const { access_token, refresh_token } = await (await redeem()).json();
@@ -150,7 +150,7 @@ test("choosing fewer permissions and restricting a connected assistant", async (
     await expect(page.getByText(/claude mcp add/)).toBeHidden();
     await expect(page.getByText(/CIMD|DCR|OAuth|MCP server URL/)).toHaveCount(0);
     await page.locator("summary").filter({ hasText: "ChatGPT" }).click();
-    await expect(page.getByText(/ChatGPT can’t reach/)).toBeVisible();
+    await expect(page.getByText(/For ChatGPT, open Made & Paid/)).toBeVisible();
     await page.locator("summary").filter({ hasText: "Claude Code" }).click();
     await expect(page.getByText(/claude mcp add .* made-and-paid http/)).toBeVisible();
     await expect(page.getByText("claude mcp login made-and-paid", { exact: true })).toBeVisible();
@@ -204,7 +204,7 @@ test("one assistant keeps distinct permissions when a company is disconnected", 
     const card = page.getByRole("article");
     await card.getByRole("button", { name: /North GmbH View only/ }).click();
     await expect(card.getByRole("switch", { name: "Create and edit contacts" })).toHaveCount(0);
-    await card.getByRole("button", { name: /Studio Can make changes directly/ }).click();
+    await card.getByRole("button", { name: /Studio Can make changes/ }).click();
     await expect(card.getByRole("switch", { name: "Create and edit contacts" })).toBeChecked();
     await card.getByRole("button", { name: "Disconnect", exact: true }).click();
     await page

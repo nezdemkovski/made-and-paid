@@ -72,7 +72,7 @@
     },
     "ai": {
       "question": "Kann ich Made & Paid ohne KI nutzen?",
-      "answer": "Ja. Alles funktioniert auch in der Web-App. Unter Einstellungen → KI-Assistenten erlauben Sie je Unternehmen Lesezugriff oder direkte Änderungen. Kunden-E-Mails sowie den Start und Änderungen der automatischen Rechnungsstellung geben Sie weiterhin selbst frei."
+      "answer": "Ja. Alle Funktionen stehen in der Web-App zur Verfügung. Unter Einstellungen → KI-Assistenten verbinden Sie ChatGPT, Claude Code oder Cursor und legen die Rechte für jedes Unternehmen fest."
     },
     "hosting": {
       "question": "Ist Made & Paid zum Selbsthosten kostenlos?",

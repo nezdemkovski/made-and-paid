@@ -72,7 +72,7 @@
     },
     "ai": {
       "question": "Can I use Made & Paid without AI?",
-      "answer": "Yes. You can do everything in the web app. In Settings → AI assistants, choose read-only access or allow direct changes for each company. You still approve customer emails and changes that start or affect automatic invoicing."
+      "answer": "Yes. All features are available in the web app. To use ChatGPT, Claude Code or Cursor, go to Settings → AI assistants and choose what the assistant can do for each company."
     },
     "hosting": {
       "question": "Is Made & Paid free to self-host?",

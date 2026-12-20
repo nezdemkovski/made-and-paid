@@ -142,7 +142,7 @@ test("full assistant permissions stay collapsed and edits only affect the chosen
     for (const company of [studio, second]) {
       await company.getByRole("switch").click();
       await expect(company.locator("strong")).toHaveText(
-        "Can make changes directly. Some require browser approval.",
+        "Can make changes · You confirm emails, automatic invoicing, recipient changes",
       );
       await expect(company.getByText("Company details", { exact: true })).toBeHidden();
     }
@@ -158,10 +158,10 @@ test("full assistant permissions stay collapsed and edits only affect the chosen
     await studio.getByRole("switch", { name: "Company details" }).click();
     await summary.press("Space");
     await expect(studio.getByText("Read only", { exact: true })).toBeVisible();
-    await expect(studio.getByText("Access lasts for 15 minutes.")).toBeVisible();
-    await expect(second.getByText(/even after you sign out/)).toBeVisible();
+    await expect(studio.getByText("15 minutes")).toBeVisible();
+    await expect(second.getByText(/including after sign-out/)).toBeVisible();
     await expect(second.locator("strong")).toHaveText(
-      "Can make changes directly. Some require browser approval.",
+      "Can make changes · You confirm emails, automatic invoicing, recipient changes",
     );
     await summary.press("Enter");
     await expect(studio.getByRole("switch", { name: "Company details" })).toBeChecked();
@@ -206,7 +206,7 @@ test("German consent keeps long return addresses and full permissions within the
       await request.get("/.well-known/oauth-authorization-server")
     ).json();
     await page.addInitScript(() => localStorage.setItem("language", "de-DE"));
-    await page.setViewportSize({ width: 360, height: 720 });
+    await page.setViewportSize({ width: 320, height: 568 });
     for (const multiple of [false, true]) {
       if (multiple)
         await app(page.request).expectOk("POST", "/settings/accounts", {
@@ -218,15 +218,39 @@ test("German consent keeps long return addresses and full permissions within the
       if (multiple)
         for (const company of await page.locator("[data-company]").all())
           await company.press("Space");
-      const details = page.getByText("Berechtigungen prüfen");
+      const details = page.locator("summary").filter({ hasText: "Berechtigungen prüfen" });
       await expect(details).toHaveCount(multiple ? 2 : 1);
       await details.first().press("Enter");
       await expect(page.getByRole("group", { name: "Lesezugriff" })).toBeVisible();
-      await page.getByRole("group", { name: "Kann Änderungen vornehmen" }).scrollIntoViewIfNeeded();
+      if (multiple) await details.last().press("Enter");
+      const companies = page.getByRole("region").filter({ has: details });
+      await expect(companies).toHaveCount(multiple ? 2 : 1);
+      for (const company of await companies.all()) {
+        await company.locator("summary").focus();
+        const switches = company.getByRole("switch");
+        await expect(switches).toHaveCount(scopes_supported.length + 1);
+        const controls = company
+          .locator("details")
+          .getByRole("switch")
+          .or(company.getByRole("button"));
+        await expect(controls.first()).toBeVisible();
+        for (const control of await controls.all()) {
+          await page.keyboard.press("Tab");
+          await expect(control).toBeFocused();
+          expect(
+            await control.evaluate((el) => {
+              const rect = el.getBoundingClientRect();
+              return el.contains(
+                document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
+              );
+            }),
+          ).toBe(true);
+        }
+      }
       for (const name of ["Ablehnen", "App verbinden"])
         await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        360,
+        320,
       );
     }
   } finally {
@@ -244,17 +268,20 @@ test("collapsed companies distinguish direct issuance from email requiring appro
   try {
     await beginConnection(page, request, "mail:send");
     await expect(page.getByRole("region", { name: "Studio s.r.o." }).locator("strong")).toHaveText(
-      "Email requires browser approval",
+      "Email with your approval",
     );
-    await expect(page.getByText(/the assistant can act directly/)).toHaveCount(0);
+    await page.getByText("Review permissions").click();
+    await expect(
+      page.getByRole("switch", { name: "Email documents with your approval" }),
+    ).toBeChecked();
     await app(page.request).expectOk("POST", "/settings/accounts", {
       country: "DE",
       name: "North",
     });
     await beginConnection(page, request, "invoices:issue mail:send");
     for (const [name, remove, summary] of [
-      ["Studio s.r.o.", "Email documents", "Can make changes directly"],
-      ["North", "Issue invoices, estimates and tax documents", "Email requires browser approval"],
+      ["Studio s.r.o.", "Email documents", "Can make changes"],
+      ["North", "Issue invoices, estimates and tax documents", "Email with your approval"],
     ] as const) {
       const company = page.getByRole("region", { name });
       await company.getByRole("switch").click();
