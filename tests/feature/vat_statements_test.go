@@ -122,9 +122,10 @@ func TestEUInvoicesSeparateSupplyCodesForTheSameBuyer(t *testing.T) {
 	ret := vatFile(t, client, "/vat-statements/2026/vat-return?period=12m", "DPH-2026-12.xml")
 	checkFilingSchema(t, "dphshv.xsd", sh)
 	checkFilingSchema(t, "dphdp3.xsd", ret)
-	assertContains(t, ret, `dod_zb="1101"`, `pln_sluzby="7607"`)
+	assertContains(t, ret, `<Veta2 dod_zb="3203" pln_sluzby="3303"/>`, `<Veta3 tri_dozb="2202"/>`)
 	overview := zipped(t, client.Get("/vat-statements/2026/overview?period=12m").AssertOK().Body)
-	assertContains(t, overview["xl/worksheets/sheet2.xml"], "Dodání zboží do jiného členského státu", "<v>1101</v>", "<v>7607</v>")
+	assertContains(t, overview["xl/worksheets/sheet2.xml"], "Dodání zboží do jiného členského státu", "<v>3203</v>", "<v>3303</v>",
+		"Třístranný obchod – prostřední osoba, dodání zboží", "<v>2202</v>")
 	if got := vatPeriods(client, "2026")["12m"].EuServices; got != "8708.00" {
 		t.Errorf("EU invoicing = %s", got)
 	}

@@ -2,6 +2,7 @@ package vat
 
 import (
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -291,6 +292,10 @@ const (
 	LineDan23       Line = "dan23"
 	LineObrat5      Line = "obrat5"
 	LineDan5        Line = "dan5"
+	LinePZb23       Line = "p_zb23"
+	LineDanPzb23    Line = "dan_pzb23"
+	LinePZb5        Line = "p_zb5"
+	LineDanPzb5     Line = "dan_pzb5"
 	LinePSl23E      Line = "p_sl23_e"
 	LineDanPsl23E   Line = "dan_psl23_e"
 	LinePSl5E       Line = "p_sl5_e"
@@ -307,6 +312,8 @@ const (
 	LinePlnSluzby   Line = "pln_sluzby"
 	LinePlnRezPren  Line = "pln_rez_pren"
 	LinePlnOst      Line = "pln_ost"
+	LineTriPozb     Line = "tri_pozb"
+	LineTriDozb     Line = "tri_dozb"
 	LinePln23       Line = "pln23"
 	LineOdpTuz23Nar Line = "odp_tuz23_nar"
 	LinePln5        Line = "pln5"
@@ -318,22 +325,49 @@ const (
 	LineCelkZdA2    Line = "celk_zd_a2"
 )
 
-var returnKeys = []Line{
+var veta1Keys = []Line{
 	LineObrat23, LineDan23, LineObrat5, LineDan5,
+	LinePZb23, LineDanPzb23, LinePZb5, LineDanPzb5,
 	LinePSl23E, LineDanPsl23E, LinePSl5E, LineDanPsl5E,
 	LineRezPren23, LineDanRpren23, LineRezPren5, LineDanRpren5,
 	LinePSl23Z, LineDanPsl23Z, LinePSl5Z, LineDanPsl5Z,
-	LineDodZb, LinePlnSluzby, LinePlnRezPren, LinePlnOst,
+}
+
+var veta2Keys = []Line{LineDodZb, LinePlnSluzby, LinePlnRezPren, LinePlnOst}
+
+var veta3Keys = []Line{LineTriPozb, LineTriDozb}
+
+var veta4Keys = []Line{
 	LinePln23, LineOdpTuz23Nar, LinePln5, LineOdpTuz5Nar,
 	LineNarZdp23, LineOdZdp23, LineNarZdp5, LineOdZdp5,
 }
 
+var returnKeys = slices.Concat(veta1Keys, veta2Keys, veta3Keys, veta4Keys)
+
 var issuedReverseCharge = map[Place]Line{Domestic: LinePlnRezPren, EU: LinePlnSluzby, Foreign: LinePlnOst}
+
+var issuedEUSupply = map[SupplyCode]Line{SupplyGoods: LineDodZb, SupplyTransfer: LineDodZb, SupplyTriangulation: LineTriDozb}
 
 var receivedReverseCharge = map[Place][4]Line{
 	Domestic: {LineRezPren23, LineDanRpren23, LineRezPren5, LineDanRpren5},
 	EU:       {LinePSl23E, LineDanPsl23E, LinePSl5E, LineDanPsl5E},
 	Foreign:  {LinePSl23Z, LineDanPsl23Z, LinePSl5Z, LineDanPsl5Z},
+}
+
+var euAcquisitionOfGoods = [4]Line{LinePZb23, LineDanPzb23, LinePZb5, LineDanPzb5}
+
+func receivedReverseChargeLines(d Document, place Place) [4]Line {
+	if place == EU {
+		switch euSupplyCode(d) {
+		case SupplyGoods, SupplyTransfer:
+			return euAcquisitionOfGoods
+		}
+	}
+	return receivedReverseCharge[place]
+}
+
+func middlePersonAcquisition(d Document) bool {
+	return d.Kind == Received && d.ReverseCharge && placeOf(d) == EU && euSupplyCode(d) == SupplyTriangulation
 }
 
 type Return map[Line]decimal.Money
@@ -360,8 +394,8 @@ func ComputeReturn(docs []Document, o Options) Return {
 		if d.Kind == Issued {
 			if d.ReverseCharge {
 				line := issuedReverseCharge[place]
-				if place == EU && euSupplyCode(d) == SupplyGoods {
-					line = LineDodZb
+				if eu, ok := issuedEUSupply[euSupplyCode(d)]; ok && place == EU {
+					line = eu
 				}
 				add(line, totalBase(d))
 				continue
@@ -375,8 +409,12 @@ func ComputeReturn(docs []Document, o Options) Return {
 			}
 			continue
 		}
+		if middlePersonAcquisition(d) {
+			add(LineTriPozb, totalBase(d))
+			continue
+		}
 		if d.ReverseCharge {
-			keys := receivedReverseCharge[place]
+			keys := receivedReverseChargeLines(d, place)
 			add(keys[0], high.Base)
 			add(keys[1], high.VAT)
 			add(keys[2], low.Base)
@@ -424,14 +462,14 @@ func (l roundedLines) sum(keys ...Line) decimal.Money {
 }
 
 func (l roundedLines) summary() country.VATSummary {
-	output := l.sum(LineDan23, LineDan5, LineDanPsl23E, LineDanPsl5E, LineDanRpren23, LineDanRpren5, LineDanPsl23Z, LineDanPsl5Z)
+	output := l.sum(LineDan23, LineDan5, LineDanPzb23, LineDanPzb5, LineDanPsl23E, LineDanPsl5E, LineDanRpren23, LineDanRpren5, LineDanPsl23Z, LineDanPsl5Z)
 	deduction := l.sum(LineOdpTuz23Nar, LineOdpTuz5Nar, LineOdZdp23, LineOdZdp5)
 	result := output.Minus(deduction)
 	return country.VATSummary{
 		OutputVAT: output, Deduction: deduction, Result: result,
 		OwnTax:          decimal.NewMoney(decimal.Max(result.Amount, decimal.Int(0))),
 		ExcessDeduction: decimal.NewMoney(decimal.Max(result.Negate(), decimal.Int(0))),
-		EUServices:      l.sum(LineDodZb, LinePlnSluzby),
+		EUServices:      l.sum(LineDodZb, LinePlnSluzby, LineTriDozb),
 	}
 }
 
@@ -520,6 +558,9 @@ func ComputeControlStatement(docs []Document) ControlStatement {
 			} else {
 				ks.A5 = ks.A5.plus(d, rateBand)
 			}
+			continue
+		}
+		if middlePersonAcquisition(d) {
 			continue
 		}
 		if d.ReverseCharge {
