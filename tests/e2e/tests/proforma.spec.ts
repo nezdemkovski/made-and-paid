@@ -62,7 +62,7 @@ test.describe("proforma flow (non-VAT payer)", () => {
       .getByRole("link")
       .click();
 
-    await expect(page.getByRole("heading", { name: /^Invoice / })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Invoice / })).toBeVisible();
     await expect(page.getByText("Paid deposits")).toBeVisible();
     await expect(
       page.getByRole("link", { name: `From proforma ${proforma.number}` }),
@@ -88,10 +88,6 @@ test.describe("proforma flow (non-VAT payer)", () => {
     await page.goto(`/invoices/${proforma.id}?dialog=payment`);
 
     await page.getByRole("button", { name: "Paid today" }).click();
-    await page
-      .getByRole("dialog", { name: "The payment was recorded." })
-      .getByRole("button", { name: "Close" })
-      .click();
     await expect(
       page.getByRole("heading", { name: `Invoice for proforma ${proforma.number}` }),
     ).toBeVisible();

@@ -10,7 +10,7 @@ import (
 	"app/models"
 )
 
-func TestMCPApprovalUsesTheConnectedCompanyWithoutSwitchingTheBrowser(t *testing.T) {
+func TestMCPWriteUsesTheConnectedCompanyWithoutSwitchingTheBrowser(t *testing.T) {
 	a := startMCPAuthorization(t)
 	original := a.account
 	a.account = memberOf(a.guest, a.user, models.RoleWrite, "Second company")
@@ -18,18 +18,12 @@ func TestMCPApprovalUsesTheConnectedCompanyWithoutSwitchingTheBrowser(t *testing
 	request := map[string]any{"request_id": rand.Text(), "input": map[string]any{"name": "North", "country": "CZ"}}
 	create := func() int64 {
 		result := mcpResult(a.invoke(t, pair.Access, "create_contact", request).AssertJSONMissingPath("result.isError"))
-		if result.ID != 0 {
-			return result.ID
-		}
-		path := "/mcp/approvals/" + itoa(result.ApprovalID)
-		a.web.Get(path).AssertOK().AssertProp("approval.company", a.account.Name)
-		submit(t, a.web, http.MethodPatch, path, map[string]any{"approve": true}).AssertRedirect(path)
-		return 0
-	}
-	if create() != 0 {
-		t.Fatal("skipped approval")
+		return result.ID
 	}
 	id := create()
+	if id == 0 || create() != id {
+		t.Fatal("expected a direct, idempotent write")
+	}
 	a.guest.AssertDatabaseHas("contacts", db.Values{"id": id, "account_id": a.account.ID})
 	a.guest.AssertDatabaseMissing("contacts", db.Values{"name": "North", "account_id": original.ID})
 }

@@ -183,7 +183,7 @@ func (s *Server) Decide(ctx context.Context, query string, userID int64, compani
 				if slices.Contains(c.Scopes, Offline) {
 					expires = now.Add(lifetime)
 				}
-				if err = db.Table("mcp_grant_companies").Insert(ctx, db.Values{"id": rand.Text(), "grant_id": req.GetID(), "membership_id": membershipID, "scopes": db.NewJSON(c.Scopes), "expires_at": expires}); err != nil {
+				if err = db.Table("mcp_grant_companies").Insert(ctx, db.Values{"id": rand.Text(), "grant_id": req.GetID(), "membership_id": membershipID, "direct_writes": true, "scopes": db.NewJSON(c.Scopes), "expires_at": expires}); err != nil {
 					return err
 				}
 			}

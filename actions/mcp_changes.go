@@ -23,11 +23,12 @@ import (
 )
 
 type MCPChange struct {
-	Operation string
-	Key       string
-	Input     json.RawMessage
-	Run       func(context.Context) (int64, error)
-	Preview   func(context.Context) (any, error)
+	Operation        string
+	Key              string
+	Input            json.RawMessage
+	Run              func(context.Context) (int64, error)
+	Preview          func(context.Context) (any, error)
+	RequiresApproval func(any) bool
 }
 
 type MCPResult struct {
@@ -80,7 +81,22 @@ func ApplyMCPChange(ctx context.Context, change MCPChange) (MCPResult, error) {
 	digest := fmt.Sprintf("%x", sha256.Sum256(change.Input))
 	return db.TransactionValue(ctx, func(ctx context.Context) (MCPResult, error) {
 		now := date.Now(ctx)
-		_, err := activeMCPGrants(ctx, m.ID).WhereEq("mcp_grants.id", grant).WhereEq("user_id", u.ID).
+		current, err := model.Query[models.Membership]().Scope(models.AcceptedMemberships(u.ID)).WhereEq("id", m.ID).WhereEq("account_id", m.AccountID).SharedLock().First(ctx)
+		if db.IsNotFound(err) || err == nil && mcpGrant(current) != mcpGrant(m) {
+			return MCPResult{}, errMCPUnavailable
+		}
+		if err != nil {
+			return MCPResult{}, err
+		}
+		_, err = db.Table("companies").Join("accounts", "accounts.id", "=", "companies.account_id").WhereEq("accounts.id", m.AccountID).WhereEq("accounts.mcp_disabled", false).WhereEq("companies.country", currentCountry(ctx)).SharedLock().Value[string](ctx, "companies.country")
+		if db.IsNotFound(err) {
+			return MCPResult{}, errMCPUnavailable
+		}
+		if err != nil {
+			return MCPResult{}, err
+		}
+		_, err = activeMCPGrants(ctx, m.ID).WhereEq("mcp_grants.id", grant).WhereEq("mcp_grants.user_id", u.ID).
+			WhereRaw("(direct_writes or ?)", change.Operation == string(mcpscope.SendDocumentEmail)).
 			WhereRaw("jsonb_exists(scopes, ?)", string(mcpscope.Required(change.Operation))).SharedLock().Value[string](ctx, "mcp_grants.id")
 		if db.IsNotFound(err) {
 			return MCPResult{}, errMCPUnavailable
@@ -107,10 +123,13 @@ func ApplyMCPChange(ctx context.Context, change MCPChange) (MCPResult, error) {
 		}
 		q := db.Table("mcp_requests").WhereEq("id", row.ID)
 
-		if !row.ExpiresAt.After(now) || row.Approved != nil && !*row.Approved {
+		if row.Approved != nil && !*row.Approved {
+			return MCPResult{}, apierr.Conflict("APPROVAL_DENIED", "Declined")
+		}
+		if !row.ExpiresAt.After(now) {
 			return MCPResult{}, errMCPExpired
 		}
-		version, review, err := change.review(ctx, m.AccountID)
+		version, review, needsApproval, err := change.review(ctx, m.AccountID)
 		version = mcpGrant(m) + version
 		if err != nil {
 			return MCPResult{}, err
@@ -118,7 +137,7 @@ func ApplyMCPChange(ctx context.Context, change MCPChange) (MCPResult, error) {
 		if row.Version != nil && *row.Version != version {
 			return MCPResult{}, errMCPExpired
 		}
-		if row.Approved == nil {
+		if row.Approved == nil && needsApproval {
 			if row.Version == nil {
 				ciphertext, err := crypt.EncryptString(ctx, string(review))
 				if err != nil {
@@ -140,10 +159,10 @@ func ApplyMCPChange(ctx context.Context, change MCPChange) (MCPResult, error) {
 	})
 }
 
-func (change MCPChange) review(ctx context.Context, accountID int64) (string, []byte, error) {
+func (change MCPChange) review(ctx context.Context, accountID int64) (string, []byte, bool, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(change.Input, &fields); err != nil {
-		return "", nil, err
+		return "", nil, false, err
 	}
 	hash := sha256.New()
 	for _, ref := range []struct{ field, table string }{
@@ -158,27 +177,39 @@ func (change MCPChange) review(ctx context.Context, accountID int64) (string, []
 		row, err := db.Table(ref.table).WhereEq("account_id", accountID).WhereEq("id", id).
 			SelectRaw("to_jsonb(" + ref.table + ")::text as snapshot").LockForUpdate().First[struct{ Snapshot string }](ctx)
 		if db.IsNotFound(err) {
-			return "", nil, errMCPUnavailable
+			return "", nil, false, errMCPUnavailable
 		}
 		if err != nil {
-			return "", nil, err
+			return "", nil, false, err
 		}
 		hash.Write([]byte(row.Snapshot))
 	}
 	preview, err := change.Preview(ctx)
 	if err != nil {
-		return "", nil, err
+		return "", nil, false, err
+	}
+	if template, ok := preview.(MCPTemplatePreview); ok && template.SendEmail && template.ContactID != nil {
+		contact, err := findForUpdate[models.Contact](ctx, accountID, *template.ContactID)
+		if err != nil {
+			return "", nil, false, err
+		}
+		template.Recipient = ValueOr(contact.Email, "")
+		preview = template
+	}
+	needsApproval := change.RequiresApproval(preview)
+	if !needsApproval {
+		return "", nil, false, nil
 	}
 	review, err := json.Marshal(struct {
 		Input  json.RawMessage `json:"input"`
 		Effect any             `json:"effect"`
 	}{change.Input, preview})
 	if err != nil {
-		return "", nil, err
+		return "", nil, false, err
 	}
 	hash.Write(review)
 	hash.Write([]byte(models.Today(ctx).String()))
-	return fmt.Sprintf("%x", hash.Sum(nil)), review, nil
+	return fmt.Sprintf("%x", hash.Sum(nil)), review, true, nil
 }
 
 type MCPApproval struct {
@@ -276,4 +307,16 @@ func DecideMCPApproval(ctx context.Context, id int64, approve bool) error {
 		return errMCPUnavailable
 	}
 	return nil
+}
+
+func MCPDecisionReady(ctx context.Context, id int64) (bool, error) {
+	q, err := mcpApprovalQuery(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	row, err := q.Select("approved", "expires_at").First[mcpRequest](ctx)
+	if db.IsNotFound(err) {
+		return false, errMCPUnavailable
+	}
+	return row.Approved != nil || !row.ExpiresAt.After(date.Now(ctx)), err
 }

@@ -32,9 +32,18 @@ compatible client in **Settings → AI assistants**. Try asking it to do somethi
 
 > Compare last quarter’s cash flow with the previous quarter.
 
-Choose which companies to share. Keep access read-only or let the assistant propose changes.
-Each change needs your approval in Made & Paid. Saving a draft, issuing it and emailing it
-are separate actions. Your permissions and the company’s country determine which tools are available.
+Choose read-only access or allow direct changes per company. With permission, an assistant
+can save drafts, issue invoices and record payments directly. Each needs its own instruction.
+Made & Paid asks for browser approval before queuing customer email, starting, resuming or
+changing automatic invoicing, or changing the recipient of active automatic invoice emails.
+Pausing or disabling automation takes effect directly. Reconnect older integrations to grant
+direct write access.
+
+Clients that send an MCP progress token and display streamed progress can show the review link
+while the call waits up to 90 seconds. Approval resumes that call. Clients that hide progress,
+buffer responses or time out may miss the link or the result. A pending approval URL is not
+confirmation of execution. Recover with the identical request ID and arguments within the
+ten-minute approval window. Completed requests return their stored ID. Never retry a denial.
 You can revoke access at any time or use the entire app without an assistant.
 
 ## From estimate to payday

@@ -17,7 +17,7 @@ test("disconnecting an assistant only revokes the selected company's access", as
     const first = await beginConnection(page, request, "contacts:write offline_access");
     await page.getByRole("switch", { name: "První firma" }).click();
     await expect(page.getByText("Create and edit contacts")).toBeVisible();
-    await expect(page.getByText(/Each change needs your separate approval/)).toBeVisible();
+    await expect(page.getByText(/the assistant can make changes directly/)).toBeVisible();
     await page.getByRole("button", { name: "Connect app" }).click();
     const { redeem, refresh } = await first();
     const { access_token, refresh_token } = await (await redeem()).json();
@@ -50,19 +50,13 @@ test("disconnecting an assistant only revokes the selected company's access", as
       });
       return response.json();
     };
-    const [proposal, denied] = await Promise.all([
+    const [created, denied] = await Promise.all([
       create(access_token),
       create(second.access_token),
     ]);
     expect(denied.error.code).toBe(-32602);
-    const review = proposal.result.structuredContent;
-    expect(review.approval_id).toBeGreaterThan(0);
-    await page.goto(review.approval_url);
-    await expect(page.getByText("První firma", { exact: true })).toBeVisible();
-    await expect(page.getByText("Orion", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Approve once" }).click();
-    await expect(page.getByText(/Approved\./)).toBeVisible();
-    const saved = (await create(access_token)).result.structuredContent;
+    const saved = created.result.structuredContent;
+    expect(saved).not.toHaveProperty("approval_url");
     expect(saved.id).toBeGreaterThan(0);
     expect((await create(access_token)).result.structuredContent.id).toBe(saved.id);
 
@@ -199,7 +193,7 @@ test("one assistant keeps distinct permissions when a company is disconnected", 
     const card = page.getByRole("article");
     await card.getByRole("button", { name: /North GmbH View only/ }).click();
     await expect(card.getByRole("switch", { name: "Create and edit contacts" })).toHaveCount(0);
-    await card.getByRole("button", { name: /Studio Can propose changes/ }).click();
+    await card.getByRole("button", { name: /Studio Can make changes/ }).click();
     await expect(card.getByRole("switch", { name: "Create and edit contacts" })).toBeChecked();
     await card.getByRole("button", { name: "Disconnect", exact: true }).click();
     await page

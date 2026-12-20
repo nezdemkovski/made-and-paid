@@ -34,11 +34,15 @@ func mcpConfirmed(t *testing.T, api, web *laraveltest.Client, name string, args 
 	request := map[string]any{"request_id": rand.Text(), "input": args}
 	proposal := mcpCall(t, api, name, request)
 	id := mcpResult(proposal).ApprovalID
+	protected := name == "send_document_email" || name == "save_invoice_template" && args["recurring"] == true || name == "set_recurring_invoice_schedule" && args["active"] == true
 	if id == 0 {
-		if mcpResult(proposal).ID != 0 {
+		if protected && mcpResult(proposal).ID != 0 {
 			t.Fatal("write skipped approval")
 		}
 		return proposal
+	}
+	if !protected {
+		t.Fatalf("%s unexpectedly required approval", name)
 	}
 	path := "/mcp/approvals/" + itoa(id)
 	submit(t, web, http.MethodPatch, path, map[string]any{"approve": true}).AssertRedirect(path)
@@ -60,6 +64,12 @@ func TestMCPAdvancePaymentAndTaxDocument(t *testing.T) {
 	s.guest.AssertDatabaseHas("invoices", db.Values{"id": tax.ID, "total": "1210.00", "vat_total": "210.00"})
 	mcpCall(t, api, "get_invoice", map[string]any{"id": p.ID}).AssertJSONPath("result.structuredContent.payments.items.0.id", id).AssertJSONPath("result.structuredContent.payments.items.0.tax_document_id", tax.ID)
 	mcpWrite(t, api, "issue_payment_tax_document", args).AssertJSONPath("result.isError", true)
+	auto := s.create(t, map[string]any{"document_type": "proforma", "proforma_followup": "tax_document", "lines": []any{line("Service", "1", "5000", "21")}})
+	input["invoice_id"] = auto.ID
+	payment := workspaceResultID(t, mcpWrite(t, api, "record_invoice_payment", input))
+	mcpCall(t, api, "get_invoice", map[string]any{"id": auto.ID}).AssertJSONPath("result.structuredContent.payments.items.0.id", payment).AssertJSONCount("result.structuredContent.payments.items", 1)
+	s.guest.AssertDatabaseHas("invoices", db.Values{"document_type": "tax_document", "proforma_id": auto.ID, "total": "1210.00"})
+	s.guest.AssertDatabaseEmpty("email_messages")
 }
 
 func TestMCPDocumentDeliveryAndOutcome(t *testing.T) {
@@ -95,7 +105,7 @@ func TestMCPEmailApprovalIsPrivateAndOneShot(t *testing.T) {
 	s.guest.AssertDatabaseHas("mcp_requests", db.Values{"id": proposal.ApprovalID, "approved": nil})
 	submit(t, s.web, http.MethodPatch, path, map[string]any{"approve": true}).AssertRedirect(path)
 	args["to"] = "different@example.com"
-	call().AssertJSONPath("result.content.0.text", "REQUEST_CONFLICT")
+	call().AssertJSONPath("result.content.0.text", "REQUEST_CONFLICT. Use a new request_id for a different operation.")
 	args["to"] = "buyer@example.com"
 	id := mcpResult(call().AssertJSONMissingPath("result.isError")).ID
 	call().AssertJSONPath("result.structuredContent.id", id)
@@ -137,8 +147,8 @@ func TestMCPApprovalRefusesDeniedExpiredOrChangedDocuments(t *testing.T) {
 			s := newInvoicesAPI(t)
 			api := mcpClient(t, s.web, s.account)
 			i := s.create(t, nil)
-			req := map[string]any{"request_id": rand.Text(), "input": map[string]any{"invoice_id": i.ID}}
-			call := func() *webtest.Response { return mcpCall(t, api, "mark_document_sent", req) }
+			req := map[string]any{"request_id": rand.Text(), "input": map[string]any{"invoice_id": i.ID, "to": "buyer@example.com", "subject": "Services", "body": "Your invoice", "attach_pdf": false}}
+			call := func() *webtest.Response { return mcpCall(t, api, "send_document_email", req) }
 			path := "/mcp/approvals/" + itoa(mcpResult(call()).ApprovalID)
 			submit(t, s.web, http.MethodPatch, path, map[string]any{"approve": scenario != "denied"}).AssertRedirect(path)
 			switch scenario {
@@ -147,7 +157,12 @@ func TestMCPApprovalRefusesDeniedExpiredOrChangedDocuments(t *testing.T) {
 			case "expired":
 				s.guest.Travel(11 * time.Minute)
 			}
-			call().AssertJSONPath("result.content.0.text", "APPROVAL_EXPIRED")
+			expected := "APPROVAL_EXPIRED"
+			if scenario == "denied" {
+				expected = "APPROVAL_DENIED. Stop this operation and dependent steps."
+			}
+			call().AssertJSONPath("result.content.0.text", expected)
+			s.guest.AssertDatabaseCount("email_messages", 0)
 			s.guest.AssertDatabaseHas("invoices", db.Values{"id": i.ID, "status": "open"})
 		})
 	}
@@ -157,8 +172,8 @@ func TestMCPApprovalBecomesPrivateWhenAccessIsRevoked(t *testing.T) {
 	s := newInvoicesAPI(t)
 	i := s.create(t, nil)
 	web, api := mcpMember(t, s.apiOwner, models.RoleWrite, models.SectionInvoices)
-	req := map[string]any{"request_id": rand.Text(), "input": map[string]any{"invoice_id": i.ID}}
-	call := func() *webtest.Response { return mcpCall(t, api, "mark_document_sent", req) }
+	req := map[string]any{"request_id": rand.Text(), "input": map[string]any{"invoice_id": i.ID, "to": "buyer@example.com", "subject": "Services", "body": "Your invoice", "attach_pdf": false}}
+	call := func() *webtest.Response { return mcpCall(t, api, "send_document_email", req) }
 	path := "/mcp/approvals/" + itoa(mcpResult(call()).ApprovalID)
 	web.Get(path).AssertOK()
 	if _, err := db.Table("memberships").WhereEq("account_id", s.account.ID).WhereEq("role", models.RoleWrite).Update(s.guest.Context(), db.Values{"sections": `["expenses"]`}); err != nil {

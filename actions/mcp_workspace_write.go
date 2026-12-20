@@ -178,3 +178,31 @@ func MCPTaskPreview(reopen bool) func(context.Context, int64, MCPTaskChange) (MC
 		return impact, nil
 	}
 }
+
+type MCPContactEffect struct {
+	Previous  string  `json:"previous_email"`
+	Recipient string  `json:"new_email"`
+	Schedules []int64 `json:"automatic_invoice_templates"`
+}
+
+func MCPPreviewContactUpdate(ctx context.Context, accountID int64, in MCPContactUpdate) (MCPContactEffect, error) {
+	var effect MCPContactEffect
+	if in.Email == nil {
+		return effect, nil
+	}
+	c, err := findForUpdate[models.Contact](ctx, accountID, in.ContactID)
+	if err != nil {
+		return effect, err
+	}
+	changes, err := MCPForm[ContactChanges](ctx, in)
+	if err != nil {
+		return effect, err
+	}
+	effect.Previous = ValueOr(c.Email, "")
+	effect.Recipient = ValueOr(changes.Email.Value, "")
+	if effect.Previous == effect.Recipient {
+		return effect, nil
+	}
+	effect.Schedules, err = db.Table("generators").WhereEq("account_id", accountID).WhereEq("contact_id", c.ID).WhereEq("active", true).WhereEq("recurring", true).WhereEq("send_email", true).WhereRaw("(end_on is null or next_occurrence_on is null or next_occurrence_on <= end_on)").OrderBy("id").LockForUpdate().Pluck[int64](ctx, "id")
+	return effect, err
+}

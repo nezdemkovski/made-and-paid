@@ -5,8 +5,10 @@
 @import "./chapters.css";
 
 @layer base {
-  html:has(.home[data-moving="true"]) {
-    scroll-behavior: smooth;
+  @media (prefers-reduced-motion: no-preference) {
+    html:has(.home) {
+      scroll-behavior: smooth;
+    }
   }
 }
 

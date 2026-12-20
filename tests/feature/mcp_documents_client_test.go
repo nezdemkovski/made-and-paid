@@ -3,7 +3,6 @@ package feature_test
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"net/url"
 	"strings"
 	"testing"
@@ -35,9 +34,9 @@ func TestMCPDocumentIdentityFollowsConsentAndRefresh(t *testing.T) {
 	a.call(pair.Access, "get_company_context").AssertJSONPath("result.structuredContent.name", a.account.Name)
 	a.web.Get("/settings/user/connected-apps").AssertOK().AssertProp("connections.0.client_name", "ChatGPT · chatgpt.com")
 	draft := mcpResult(a.invoke(t, pair.Access, "create_contact", map[string]any{"request_id": "review", "input": map[string]any{"name": "Orion", "country": "CZ"}}))
-	path := "/mcp/approvals/" + itoa(draft.ApprovalID)
-	a.web.Get(path).AssertOK().AssertProp("approval.client_name", "ChatGPT · chatgpt.com")
-	submit(t, a.web, http.MethodPatch, path, map[string]any{"approve": true}).AssertRedirect(path)
+	if draft.ID == 0 {
+		t.Fatal("expected direct contact creation")
+	}
 	q := a.refresh(pair.Refresh)
 	q.Set("client_id", documentID)
 	next := a.token(q).AssertOK().JSON[delegatedPair]()

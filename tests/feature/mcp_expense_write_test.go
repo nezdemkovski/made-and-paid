@@ -102,11 +102,6 @@ func TestMCPExpenseWriteForeignPaymentRequiresTheDebitAmount(t *testing.T) {
 	mcpConfirmed(t, api, o.web, "record_expense_payment", payment).AssertJSONPath("result.isError", true)
 	o.guest.AssertDatabaseCount("expense_payments", 0)
 	payment["account_amount"] = "251.50"
-	approval := mcpResult(mcpWrite(t, api, "record_expense_payment", payment))
-	o.web.Get("/mcp/approvals/"+itoa(approval.ApprovalID)).AssertOK().
-		AssertProp("approval.review.effect.currency", "EUR").AssertProp("approval.review.effect.amount", "10.00").
-		AssertProp("approval.review.effect.bank_currency", "CZK").AssertProp("approval.review.effect.debit", "251.50")
-	o.guest.AssertDatabaseCount("expense_payments", 0)
 	id := mcpResult(mcpConfirmed(t, api, o.web, "record_expense_payment", payment).AssertJSONMissingPath("result.isError")).ID
 	o.guest.AssertDatabaseHas("expense_payments", db.Values{"id": id, "amount": "10.00", "account_amount": "251.50", "local_amount": "251.50"})
 	o.guest.AssertDatabaseHas("events", db.Values{"expense_id": e.ID, "name": models.EventExpensePaid})

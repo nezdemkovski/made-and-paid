@@ -13,7 +13,7 @@ import (
 func registerChanges(ctx context.Context, server *mcp.Server) {
 	if models.Can(ctx, models.ChangeSection(models.SectionContacts)) {
 		confirm(ctx, server, mcpscope.CreateContact, "Create a billing contact. Existing registration numbers in the same country are rejected.", actions.MCPCreateContact)
-		confirm(ctx, server, mcpscope.UpdateContact, "Change only the specified contact billing fields. Use an empty string to clear an optional text value.", actions.MCPUpdateContact)
+		confirmWithPreview(ctx, server, mcpscope.UpdateContact, "Change only the specified contact billing fields. Use an empty string to clear an optional text value.", actions.MCPUpdateContact, actions.MCPPreviewContactUpdate)
 		confirm(ctx, server, mcpscope.CreateDeal, "Open a deal in the first stage of a sales pipeline for the selected contact.", actions.MCPCreateDeal)
 		confirm(ctx, server, mcpscope.MoveDeal, "Move a deal to another stage in its current pipeline.", actions.MCPMoveDeal)
 		confirm(ctx, server, mcpscope.AddDealNextStep, "Schedule a single pending follow-up for a deal and return the step ID.", actions.MCPAddDealNextStep)

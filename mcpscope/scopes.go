@@ -210,9 +210,19 @@ func All() []string {
 	return slices.Compact(scopes)
 }
 
+func ConsentedScopes(scopes []string, direct bool) []string {
+	if direct {
+		return scopes
+	}
+	return slices.DeleteFunc(scopes, directWriteScope)
+}
+func directWriteScope(s string) bool {
+	return strings.HasSuffix(s, ":write") || s == string(InvoicesIssue)
+}
+
 func Writes(scopes []string) bool {
 	for _, s := range scopes {
-		if strings.HasSuffix(s, ":write") || s == string(InvoicesIssue) || s == string(MailSend) {
+		if directWriteScope(s) || s == string(MailSend) {
 			return true
 		}
 	}

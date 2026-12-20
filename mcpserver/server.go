@@ -1,8 +1,11 @@
 package mcpserver
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"time"
@@ -18,6 +21,7 @@ import (
 const (
 	maxRequestBytes       = 32 << 10
 	maxConcurrentRequests = 16
+	approvalWait          = 90 * time.Second
 	requestTimeout        = 10 * time.Second
 )
 
@@ -35,18 +39,43 @@ func (w privateResponse) Write(b []byte) (int, error) {
 
 func (w privateResponse) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
+type progressKey struct{}
+
+func wantsProgress(w http.ResponseWriter, r *http.Request) bool {
+	if r.Method != http.MethodPost {
+		return false
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRequestBytes+1))
+	r.Body = io.NopCloser(bytes.NewReader(body))
+	if err != nil {
+		return false
+	}
+	var envelope struct {
+		Method string `json:"method"`
+		Params struct {
+			Meta struct {
+				Token any `json:"progressToken"`
+			} `json:"_meta"`
+		} `json:"params"`
+	}
+	return json.Unmarshal(body, &envelope) == nil && envelope.Method == "tools/call" && envelope.Params.Meta.Token != nil
+}
+
 func Handler() http.Handler {
 	return streamableHandler(serverFor)
 }
 
 func streamableHandler(build func(*http.Request) *mcp.Server) http.Handler {
-	transport := mcp.NewStreamableHTTPHandler(build, &mcp.StreamableHTTPOptions{
-		Stateless:                    true,
-		JSONResponse:                 true,
-		PropagateRequestCancellation: true,
-		MaxRequestBodyBytes:          maxRequestBytes,
-	})
-	protected := http.NewCrossOriginProtection().Handler(transport)
+	handler := func(jsonResponse bool) http.Handler {
+		transport := mcp.NewStreamableHTTPHandler(build, &mcp.StreamableHTTPOptions{
+			Stateless:                    true,
+			JSONResponse:                 jsonResponse,
+			PropagateRequestCancellation: true,
+			MaxRequestBodyBytes:          maxRequestBytes,
+		})
+		return http.NewCrossOriginProtection().Handler(transport)
+	}
+	standard, stream := handler(true), handler(false)
 	slots := make(chan struct{}, maxConcurrentRequests)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -61,7 +90,12 @@ func streamableHandler(build func(*http.Request) *mcp.Server) http.Handler {
 			http.Error(w, "Too many requests", http.StatusTooManyRequests)
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
+		protected, timeout := standard, requestTimeout
+		if wantsProgress(w, r) {
+			protected, timeout = stream, requestTimeout+approvalWait
+			r = r.WithContext(context.WithValue(r.Context(), progressKey{}, true))
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), timeout)
 		defer cancel()
 		protected.ServeHTTP(privateResponse{w}, r.WithContext(ctx))
 	})
@@ -69,7 +103,7 @@ func streamableHandler(build func(*http.Request) *mcp.Server) http.Handler {
 
 func serverFor(r *http.Request) *mcp.Server {
 	ctx := r.Context()
-	server := mcp.NewServer(&mcp.Implementation{Name: "made-and-paid", Version: "0.1.0"}, nil)
+	server := mcp.NewServer(&mcp.Implementation{Name: "made-and-paid", Version: "0.1.0"}, &mcp.ServerOptions{Instructions: "Proceed on clear requests. Ask one focused question for ambiguous intent, company, recipient or document, grouping batch uncertainties. Draft, issue and send require distinct user intent. Before fiscalised issuance tell the user data goes to the tax authority. Never infer delivery from queuing. Stop dependent actions on failure or pending approval. Never retry a denial."})
 	server.AddReceivingMiddleware(privateCatalog)
 	companies := mcpscope.Companies(ctx)
 	if len(companies) == 0 {
@@ -85,7 +119,7 @@ func registerTools(ctx context.Context, server *mcp.Server) {
 		return actions.MCPCompany(ctx, accountID)
 	})
 	if models.Can(ctx, models.ViewSection(models.SectionInvoices)) {
-		read(ctx, server, mcpscope.ListInvoices, "List issued invoices by exact number, status or inclusive due dates (YYYY-MM-DD). Pages start at 1. Amounts are decimal strings in the document currency.", actions.MCPInvoices)
+		read(ctx, server, mcpscope.ListInvoices, "List issued invoices by contact_id, exact number, status and inclusive issue and due dates (YYYY-MM-DD). Pages start at 1. Amounts are decimal strings in the document currency.", actions.MCPInvoices)
 		read(ctx, server, mcpscope.GetInvoice, "Get one issued invoice including payments, advances and the outstanding balance in its currency.", actions.MCPInvoice)
 	}
 	if models.Can(ctx, models.ViewSection(models.SectionContacts)) {

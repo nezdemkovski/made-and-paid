@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -10,9 +11,13 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"go.laravel.com/config"
 	"go.laravel.com/laraveltest"
 
+	"app/mcpoauth"
+	"app/mcpserver"
 	"app/models"
+	"app/services"
 )
 
 var mcpWriteTools = []string{"save_invoice_draft", "save_estimate_draft", "issue_invoice", "issue_estimate", "record_invoice_payment", "issue_payment_tax_document", "send_document_email", "mark_document_sent", "set_estimate_outcome", "save_invoice_template", "set_recurring_invoice_schedule", "create_expense", "update_expense", "record_expense_payment", "save_recurring_expense", "set_recurring_expense_schedule", "update_inbox_note", "attach_inbox_file_to_expense", "create_inventory_item", "update_inventory_item", "record_inventory_move", "create_contact", "update_contact", "create_deal", "move_deal", "add_deal_next_step", "complete_deal_next_step", "resolve_task", "reopen_task"}
@@ -160,5 +165,76 @@ func TestMCPUsesCanonicalOriginBehindIngress(t *testing.T) {
 	}
 	if post(origin) != http.StatusOK || post(origin+".invalid") != http.StatusForbidden || post("null") != http.StatusForbidden {
 		t.Fatal("incorrect origin handling")
+	}
+}
+
+func TestMCPProgressResumesOriginalEmailCallAfterBrowserApproval(t *testing.T) {
+	a := startMCPAuthorization(t)
+	inv := issue(t, a.web, invoiceForm(asseco(t, a.web).ID, nil))
+	pair := a.grant(t, "invoices:read mail:send")
+	ctx := a.guest.Context()
+	handler := mcpoauth.New(config.From(ctx).App, services.From(ctx).MCPClients).Protect(mcpserver.Handler())
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Header.Set("Authorization", "Bearer "+pair.Access)
+		handler.ServeHTTP(w, r.WithContext(ctx))
+	}))
+	defer server.Close()
+	links := make(chan string, 1)
+	client := mcp.NewClient(&mcp.Implementation{Name: "assistant", Version: "1"}, &mcp.ClientOptions{ProgressNotificationHandler: func(_ context.Context, r *mcp.ProgressNotificationClientRequest) {
+		links <- r.Params.Message
+	}})
+	deadline, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	session, err := client.Connect(deadline, &mcp.StreamableClientTransport{Endpoint: server.URL + "/mcp", DisableStandaloneSSE: true, MaxRetries: -1}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+	args := map[string]any{"request_id": "send-once", "input": map[string]any{"invoice_id": inv.ID, "to": "buyer@example.com", "subject": "Services", "body": "Your invoice", "attach_pdf": false}}
+	params := &mcp.CallToolParams{Name: "send_document_email", Arguments: args}
+	params.SetProgressToken("send")
+	result := make(chan *mcp.CallToolResult, 1)
+	failures := make(chan error, 1)
+	go func() {
+		r, e := session.CallTool(deadline, params)
+		if e != nil {
+			failures <- e
+			return
+		}
+		result <- r
+	}()
+	select {
+	case msg := <-links:
+		_, path, ok := strings.Cut(msg, "/mcp/approvals/")
+		if !ok {
+			t.Fatal(msg)
+		}
+		path = "/mcp/approvals/" + path
+		a.web.Get(path).AssertOK().AssertProp("approval.company", a.account.Name)
+		a.guest.AssertDatabaseEmpty("email_messages")
+		submit(t, a.web, http.MethodPatch, path, map[string]any{"approve": true}).AssertRedirect(path)
+		submit(t, a.web, http.MethodPatch, path, map[string]any{"approve": true}).AssertNotFound()
+	case e := <-failures:
+		t.Fatal(e)
+	case r := <-result:
+		t.Fatalf("returned before approval: %+v", r.Content)
+	case <-deadline.Done():
+		t.Fatal("missing progress")
+	}
+	select {
+	case r := <-result:
+		if r.IsError {
+			t.Fatal(r.Content)
+		}
+		id := r.StructuredContent.(map[string]any)["id"]
+		if id == nil {
+			t.Fatal("no queued email")
+		}
+		a.invoke(t, pair.Access, params.Name, args).AssertJSONPath("result.structuredContent.id", id)
+		a.guest.AssertDatabaseCount("email_messages", 1)
+	case e := <-failures:
+		t.Fatal(e)
+	case <-deadline.Done():
+		t.Fatal("approval did not resume")
 	}
 }
