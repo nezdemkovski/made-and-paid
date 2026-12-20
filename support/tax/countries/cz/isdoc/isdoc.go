@@ -17,6 +17,7 @@ import (
 	"app/support/tax/country"
 	"app/support/tax/decimal"
 	"app/support/tax/documents"
+	"app/support/tax/reports"
 )
 
 const (
@@ -62,7 +63,18 @@ func (w *writer) el(name, value string) {
 func (w *writer) open(name string)  { w.b.WriteString("<" + name + ">\n") }
 func (w *writer) close(name string) { w.b.WriteString("</" + name + ">\n") }
 
-func money(a num.Amount) string { return a.Rescale(decimal.MoneyScale).String() }
+func money(a num.Amount, code currency.Code) string {
+	return decimal.NewMoney(a).In(code).Round().String()
+}
+
+func linePrice(a num.Amount, code currency.Code) string {
+	minimum := decimal.NewMoney(a).In(code).Scale()
+	a = a.Rescale(reports.UnitPriceScale)
+	for a.Exp() > minimum && a.Value()%10 == 0 {
+		a = a.Rescale(a.Exp() - 1)
+	}
+	return a.String()
+}
 
 func documentType(inv *bill.Invoice) documentTypeCode {
 	switch inv.Type {
@@ -285,12 +297,12 @@ func Write(opts Options) ([]byte, error) {
 		if reverseSigns {
 			lineTax = lineTax.Negate()
 		}
-		w.el("LineExtensionTaxAmount", money(lineTax))
+		w.el("LineExtensionTaxAmount", money(lineTax, localCode))
 		unit := func(a num.Amount) string {
 			if amounts.foreign {
-				a = *currency.Convert(inv.ExchangeRates, inv.Currency, localCode, a)
+				a = reports.LocalUnitPrice(reports.Conversion{Amount: a, Rate: rate}).Amount
 			}
-			return money(a)
+			return linePrice(a, localCode)
 		}
 		w.el("UnitPrice", unit(unitPrice))
 		w.el("UnitPriceTaxInclusive", unit(unitPriceWithTax))
@@ -332,7 +344,7 @@ func Write(opts Options) ([]byte, error) {
 		if reverseSigns {
 			paid = paid.Negate()
 		}
-		w.el("PaidAmount", money(paid))
+		w.el("PaidAmount", money(paid, localCode))
 		w.el("PaymentMeansCode", string(code))
 		w.open("Details")
 		w.el("PaymentDueDate", due)
