@@ -37,7 +37,7 @@ func confirmWithPreview[T, P any](ctx context.Context, s *mcp.Server, name mcpsc
 		if err != nil {
 			return nil, actions.MCPResult{}, err
 		}
-		req := actions.MCPChange{RequiresApproval: policy.required, Operation: string(name), Key: in.RequestID, Input: raw, Run: func(ctx context.Context) (int64, error) { return run(ctx, accountID, in.Input) }}
+		req := actions.MCPChange{RequiresApproval: policy.required, Operation: name, Key: in.RequestID, Input: raw, Run: func(ctx context.Context) (int64, error) { return run(ctx, accountID, in.Input) }}
 
 		req.Preview = func(ctx context.Context) (any, error) { return preview(ctx, accountID, in.Input) }
 		result, err := actions.ApplyMCPChange(ctx, req)
@@ -62,12 +62,12 @@ func toolError(err error, write bool) error {
 		correction = " Use a new request_id for changed input."
 	}
 	if problem, ok := errors.AsType[*apierr.Error](err); ok && problem.Status < 500 {
-		switch problem.Code {
-		case "REQUEST_CONFLICT":
-			return errors.New("REQUEST_CONFLICT. Use a new request_id for a different operation.")
-		case "APPROVAL_DENIED", "REQUEST_NOT_FOUND":
+		switch actions.MCPErrorCode(problem.Code) {
+		case actions.MCPRequestConflict:
+			return errors.New(problem.Code + ". Use a new request_id for a different operation.")
+		case actions.MCPApprovalDenied, actions.MCPRequestNotFound:
 			return errors.New(problem.Code + ". Stop this operation and dependent steps.")
-		case "DOCUMENT_SOURCE_CONFLICT":
+		case actions.MCPDocumentSourceConflict:
 			return errors.New(problem.Code + ". Choose a single source." + correction)
 		}
 		if problem.Field != "" && safeField.MatchString(problem.Field) {

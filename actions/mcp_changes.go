@@ -22,8 +22,19 @@ import (
 	"app/support/apierr"
 )
 
+type MCPErrorCode string
+
+const (
+	MCPRequestConflict        MCPErrorCode = "REQUEST_CONFLICT"
+	MCPApprovalExpired        MCPErrorCode = "APPROVAL_EXPIRED"
+	MCPRequestNotFound        MCPErrorCode = "REQUEST_NOT_FOUND"
+	MCPApprovalDenied         MCPErrorCode = "APPROVAL_DENIED"
+	MCPDocumentSourceConflict MCPErrorCode = "DOCUMENT_SOURCE_CONFLICT"
+	MCPInvalidRequestID       MCPErrorCode = "INVALID_REQUEST_ID"
+)
+
 type MCPChange struct {
-	Operation        string
+	Operation        mcpscope.Tool
 	Key              string
 	Input            json.RawMessage
 	Run              func(context.Context) (int64, error)
@@ -42,7 +53,7 @@ type MCPResult struct {
 type mcpRequest struct {
 	ID           int64
 	MembershipID int64
-	Operation    string
+	Operation    mcpscope.Tool
 	Digest       string
 	Version      *string
 	Review       *string
@@ -52,9 +63,9 @@ type mcpRequest struct {
 }
 
 var mcpRequestKey = regexp.MustCompile(`^[a-zA-Z0-9._:-]{1,128}$`)
-var errMCPConflict = apierr.Conflict("REQUEST_CONFLICT", "Use a fresh request ID for a different operation")
-var errMCPExpired = apierr.Conflict("APPROVAL_EXPIRED", "Request a new approval")
-var errMCPUnavailable = apierr.NotFound("REQUEST_NOT_FOUND", "Request unavailable")
+var errMCPConflict = apierr.Conflict(string(MCPRequestConflict), "Use a fresh request ID for a different operation")
+var errMCPExpired = apierr.Conflict(string(MCPApprovalExpired), "Request a new approval")
+var errMCPUnavailable = apierr.NotFound(string(MCPRequestNotFound), "Request unavailable")
 
 const mcpApprovalLifetime = 10 * time.Minute
 
@@ -78,7 +89,7 @@ func ApplyMCPChange(ctx context.Context, change MCPChange) (MCPResult, error) {
 		return MCPResult{}, errMCPUnavailable
 	}
 	if !mcpRequestKey.MatchString(change.Key) {
-		return MCPResult{}, apierr.BadRequest("INVALID_REQUEST_ID", "Invalid request key")
+		return MCPResult{}, apierr.BadRequest(string(MCPInvalidRequestID), "Invalid request key")
 	}
 	digest := fmt.Sprintf("%x", sha256.Sum256(change.Input))
 	return db.TransactionValue(ctx, func(ctx context.Context) (MCPResult, error) {
@@ -98,8 +109,8 @@ func ApplyMCPChange(ctx context.Context, change MCPChange) (MCPResult, error) {
 			return MCPResult{}, err
 		}
 		_, err = activeMCPGrants(ctx, m.ID).WhereEq("mcp_grants.id", grant).WhereEq("mcp_grants.user_id", u.ID).
-			WhereRaw("(direct_writes or ?)", change.Operation == string(mcpscope.SendDocumentEmail)).
-			WhereRaw("jsonb_exists(scopes, ?)", string(mcpscope.Required(change.Operation))).SharedLock().Value[string](ctx, "mcp_grants.id")
+			WhereRaw("(direct_writes or ?)", change.Operation == mcpscope.SendDocumentEmail).
+			WhereRaw("jsonb_exists(scopes, ?)", mcpscope.Required(change.Operation)).SharedLock().Value[string](ctx, "mcp_grants.id")
 		if db.IsNotFound(err) {
 			return MCPResult{}, errMCPUnavailable
 		}
@@ -126,7 +137,7 @@ func ApplyMCPChange(ctx context.Context, change MCPChange) (MCPResult, error) {
 		q := db.Table("mcp_requests").WhereEq("id", row.ID)
 
 		if row.Approved != nil && !*row.Approved {
-			return MCPResult{}, apierr.Conflict("APPROVAL_DENIED", "Declined")
+			return MCPResult{}, apierr.Conflict(string(MCPApprovalDenied), "Declined")
 		}
 		if !row.ExpiresAt.After(now) {
 			return MCPResult{}, errMCPExpired
@@ -217,7 +228,7 @@ func (change MCPChange) review(ctx context.Context, accountID int64) (string, []
 type MCPApproval struct {
 	Executed   bool            `json:"executed"`
 	ID         int64           `json:"id"`
-	Operation  string          `json:"operation"`
+	Operation  mcpscope.Tool   `json:"operation"`
 	Review     json.RawMessage `json:"review"`
 	Approved   *bool           `json:"approved"`
 	ExpiresAt  time.Time       `json:"expires_at"`
@@ -260,7 +271,7 @@ func MCPApprovalOf(ctx context.Context, id int64) (MCPApproval, error) {
 		SelectRaw("(select name from accounts where id=mcp_requests.account_id) as company").First[struct {
 		ID             int64
 		ResultID       *int64
-		Operation      string
+		Operation      mcpscope.Tool
 		Review         *string
 		Approved       *bool
 		ExpiresAt      time.Time

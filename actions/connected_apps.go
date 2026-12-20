@@ -120,7 +120,7 @@ func PurgeExpiredMCPAccess(ctx context.Context) error {
 	return err
 }
 
-func RecordMCPActivity(ctx context.Context, grant, operation string, success bool) error {
+func RecordMCPActivity(ctx context.Context, grant string, operation mcpscope.Tool, success bool) error {
 	m, _ := models.CurrentMembership(ctx)
 	values := db.Values{
 		"activity": db.Raw("(jsonb_build_array(jsonb_build_object('operation', ?::text, 'success', ?::boolean, 'at', ?::timestamptz)) || activity) - 10", operation, success, date.Now(ctx)),

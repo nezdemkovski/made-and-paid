@@ -86,10 +86,11 @@ func MCPInvoices(ctx context.Context, accountID int64, input MCPInvoiceQuery) (M
 		where, args := models.InvoiceFilter(input.Status).Condition(accountID, today)
 		q = q.WhereRaw(where, args...)
 	default:
-		if !slices.Contains(models.InvoiceStatuses, models.InvoiceStatus(input.Status)) {
+		status := models.InvoiceStatus(input.Status)
+		if !slices.Contains(models.InvoiceStatuses, status) {
 			return MCPInvoicePage{}, apierr.BadRequest("INVALID_INVOICE_STATUS", "Invalid invoice status").On("status")
 		}
-		q = q.WhereEq("status", input.Status)
+		q = q.WhereEq("status", status)
 	}
 	if input.DueFrom != "" {
 		from, err := date.Parse(input.DueFrom)

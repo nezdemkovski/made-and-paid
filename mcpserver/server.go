@@ -18,11 +18,14 @@ import (
 	"app/models"
 )
 
+type rpcMethod string
+
 const (
-	maxRequestBytes       = 32 << 10
-	maxConcurrentRequests = 16
-	approvalWait          = 90 * time.Second
-	requestTimeout        = 10 * time.Second
+	methodCallTool        rpcMethod = "tools/call"
+	maxRequestBytes                 = 32 << 10
+	maxConcurrentRequests           = 16
+	approvalWait                    = 90 * time.Second
+	requestTimeout                  = 10 * time.Second
 )
 
 type privateResponse struct{ http.ResponseWriter }
@@ -51,14 +54,14 @@ func wantsProgress(w http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	var envelope struct {
-		Method string `json:"method"`
+		Method rpcMethod `json:"method"`
 		Params struct {
 			Meta struct {
 				Token any `json:"progressToken"`
 			} `json:"_meta"`
 		} `json:"params"`
 	}
-	return json.Unmarshal(body, &envelope) == nil && envelope.Method == "tools/call" && envelope.Params.Meta.Token != nil
+	return json.Unmarshal(body, &envelope) == nil && envelope.Method == methodCallTool && envelope.Params.Meta.Token != nil
 }
 
 func Handler() http.Handler {
@@ -161,7 +164,7 @@ func addTool[In, Out any](request context.Context, server *mcp.Server, tool *mcp
 		info := mcpauth.TokenInfoFromContext(ctx)
 		if grant, ok := info.Extra["grant"].(string); ok {
 			success := err == nil && (result == nil || !result.IsError)
-			if activityErr := actions.RecordMCPActivity(ctx, grant, tool.Name, success); activityErr != nil {
+			if activityErr := actions.RecordMCPActivity(ctx, grant, mcpscope.Tool(tool.Name), success); activityErr != nil {
 				slog.ErrorContext(ctx, "Record assistant activity", "error", activityErr)
 			}
 			slog.InfoContext(ctx, "mcp.tool", "operation", tool.Name, "success", success, "user_id", models.CurrentUser(ctx).ID, "account_id", models.CurrentAccountID(ctx), "client_id", info.Extra["client"])

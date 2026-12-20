@@ -214,15 +214,16 @@ func ConsentedScopes(scopes []string, direct bool) []string {
 	if direct {
 		return scopes
 	}
-	return slices.DeleteFunc(scopes, directWriteScope)
+	return slices.DeleteFunc(scopes, func(s string) bool { return Scope(s).directWrite() })
 }
-func directWriteScope(s string) bool {
-	return strings.HasSuffix(s, ":write") || s == string(InvoicesIssue)
+
+func (s Scope) directWrite() bool {
+	return strings.HasSuffix(string(s), ":write") || s == InvoicesIssue
 }
 
 func Writes(scopes []string) bool {
 	for _, s := range scopes {
-		if directWriteScope(s) || s == string(MailSend) {
+		if scope := Scope(s); scope.directWrite() || scope == MailSend {
 			return true
 		}
 	}
@@ -237,7 +238,7 @@ func Has(ctx context.Context, scope Scope) bool {
 	return false
 }
 
-func Required(tool string) Scope { return required[Tool(tool)] }
+func Required(tool Tool) Scope { return required[tool] }
 
 func Known(tool string) bool { _, ok := required[Tool(tool)]; return ok }
 

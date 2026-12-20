@@ -16,7 +16,7 @@ import (
 
 var (
 	errMCPDraftRequired  = apierr.Conflict("DRAFT_REQUIRED", "Choose an existing draft")
-	errMCPSourceConflict = apierr.BadRequest("DOCUMENT_SOURCE_CONFLICT", "Choose one document source")
+	errMCPSourceConflict = apierr.BadRequest(string(MCPDocumentSourceConflict), "Choose one document source")
 )
 
 type MCPDocumentFields struct {
