@@ -177,6 +177,7 @@ func TestThePublicInvoiceIsRateLimited(t *testing.T) {
 	token := tokenOf(t, client, issue(t, client, invoiceForm(buyer.ID, nil)).ID)
 	guest.Freeze()
 
+	guest.Freeze()
 	for range 60 {
 		publicInvoice(guest, token)
 	}
