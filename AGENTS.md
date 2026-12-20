@@ -75,5 +75,6 @@ Link to existing instructions instead of repeating them.
   customer country independently. Check isolation across companies and memberships.
 - For palette changes extend the [contrast suite](tests/e2e/tests/theme-contrast.spec.ts)
   and inspect both themes with keyboard focus, hover, selection and errors.
-- Before every push, run the [full local checks](CONTRIBUTING.md#local-checks) and fix failures.
+- Follow the [focused local checks](CONTRIBUTING.md#local-checks) during development and on
+  follow-ups. Fix failures and report what ran, what you reused and any coverage gaps.
   Browser tests recreate their database. Use a disposable one.

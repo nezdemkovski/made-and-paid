@@ -48,8 +48,17 @@ Vite writes browser bundle notices to `public/build/third-party-licenses.md`.
 
 ## Local checks
 
-With the development services running, start with the tests closest to your change.
-For example, run `go test ./support/tax/reports` for report calculations.
+During development, before the first push and on follow-ups, choose checks for what changed.
+Reuse passing results while their inputs are unchanged. A push, PR update or unrelated edit
+alone never calls for a full run.
+
+| Change | Local checks |
+| --- | --- |
+| Documentation or agent instructions | Review `git diff` and changed links or examples. Skip application checks. |
+| Copy, translations or CSS | Inspect the affected locale or rendered state, including hover or focus where relevant. Check contrast for colour changes. |
+| Frontend behaviour | Check touched files and exercise the interaction. Run a focused Playwright spec when useful. |
+| Go logic or endpoints | Format touched files with `gofmt -w` and run affected packages or feature cases with their dependencies. For report calculations, start with `go test ./support/tax/reports`. |
+| Shared calculations, permissions, migrations or other cross-cutting changes | Trace affected callers and explain why you need broader coverage. Check downstream totals, access boundaries or upgrades as applicable. |
 
 **Browser tests recreate their database** (default `laravel_e2e`). Install Google Chrome
 and use a disposable database. Never point the suite at your development or production data.
@@ -62,7 +71,13 @@ E2E_APP_PORT=8101 E2E_DB_NAME=laravel_e2e_mine pnpm run e2e --workers=1 home.spe
 For release workflows or chart changes, install Helm and [Mike Farah’s yq](https://github.com/mikefarah/yq)
 with `eval-all` support and run `pnpm run test:release`.
 
-Run the full checks before pushing code.
+### Optional full checks
+
+Use the full list on request, for release verification or when a specific risk spans the
+application. [CI](.github/workflows/ci.yml) checks Go formatting, vet and tests, frontend types
+and checks, releases and the [Docker build](Dockerfile), which runs `pnpm run build`.
+CI skips Playwright. Run `pnpm run e2e` on demand on a development machine with Chrome and
+a disposable database before a release or when a change affects many browser workflows.
 
 ```sh
 gofmt -l .
