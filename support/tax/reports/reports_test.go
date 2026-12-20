@@ -148,6 +148,23 @@ func TestTagYearListsItsDocumentsNewestFirst(t *testing.T) {
 	}
 }
 
+func TestTagKeepsInvoiceAndExpenseWithSameIDAndPaymentDateSeparate(t *testing.T) {
+	t.Parallel()
+	out := Tag(TagOptions{Year: 2026, Ledger: Ledger{
+		Income: []Entry{
+			{Kind: "invoice", ID: 7, Date: "2026-03-02", Amount: m("40.05")},
+			{Kind: "invoice", ID: 7, Date: "2026-03-02", Amount: m("59.95")},
+		},
+		Costs: []Entry{{Kind: "expense", ID: 7, Date: "2026-03-02", Amount: m("25")}},
+	}})
+	if len(out.Documents) != 2 || out.Documents[0].Kind != "invoice" || out.Documents[1].Kind != "expense" {
+		t.Fatalf("documents in ledger order: %+v", out.Documents)
+	}
+	if got := s(out.Documents[0].AmountLocal, out.Documents[1].AmountLocal, out.Totals.Result); got != "100.00 25.00 75.00" {
+		t.Fatalf("invoice, expense and profit: %s", got)
+	}
+}
+
 func TestTagChartBucketsFollowThePeriodTotalsStayInTheYear(t *testing.T) {
 	t.Parallel()
 	three := 3

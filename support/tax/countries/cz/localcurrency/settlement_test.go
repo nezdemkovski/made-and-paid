@@ -22,6 +22,19 @@ func TestSettlementRefundAtAdvanceRate(t *testing.T) {
 		return country.VATRow{Rate: num.MakePercentage(21, 2), Base: decimal.NewMoney(decimal.MustParse(base)), VAT: decimal.NewMoney(decimal.MustParse(tax))}
 	}
 	stored := []country.VATRow{row("2400.00", "504.00")}
+	t.Run("refund exhausts the newest advance before using the earlier rate", func(t *testing.T) {
+		advances := []country.Advance{
+			{Rows: []country.VATRow{row("100.00", "21.00")}, ExchangeRate: decimal.Int(23)},
+			{Rows: []country.VATRow{row("100.00", "21.00")}, LocalRows: stored, ExchangeRate: decimal.Int(24)},
+		}
+		got, err := localcurrency.Settlement(inv, currency.CZK, row("-150.00", "0"), advances)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Base.String() != "-3550.00" || got.VAT.String() != "-745.50" {
+			t.Fatalf("refund across two advances: got %s + %s", got.Base, got.VAT)
+		}
+	})
 	for _, tc := range []struct {
 		balance   string
 		local     []country.VATRow

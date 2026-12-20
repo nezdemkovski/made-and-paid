@@ -50,6 +50,19 @@ func TestStatementWithoutOptionalBankDetails(t *testing.T) {
 	}
 }
 
+func TestGPCSeparatesThePrefixOnlyBeyondTenAccountDigits(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ account, want string }{
+		{"0000001234567890", "1234567890/0800"},
+		{"0000011234567890", "1-1234567890/0800"},
+		{"0000190000123457", "19-123457/0800"},
+	} {
+		if got := str(gpcAccount(tc.account, "0800")); got != tc.want {
+			t.Errorf("%s: got %s, want %s", tc.account, got, tc.want)
+		}
+	}
+}
+
 func TestGPCRecordTypeAndCentury(t *testing.T) {
 	t.Parallel()
 	raw := read(t, "vypis.gpc")

@@ -27,6 +27,15 @@ func TestMoneyJSON(t *testing.T) {
 	}
 }
 
+func TestZeroBalanceInheritsCurrencyPrecisionFromFirstEntry(t *testing.T) {
+	t.Parallel()
+	entry := NewMoney(MustParse("1.234")).In("KWD")
+	balances := []Money{ZeroMoney().Plus(entry), ZeroMoney().Minus(entry)}
+	if got, err := json.Marshal(balances); err != nil || string(got) != `[1.234,-1.234]` {
+		t.Fatalf("KWD balances %s, error %v", got, err)
+	}
+}
+
 func TestMoneyRefusesWhatIsNotANumber(t *testing.T) {
 	t.Parallel()
 	var m Money

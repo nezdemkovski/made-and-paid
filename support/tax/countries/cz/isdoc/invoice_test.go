@@ -1,12 +1,14 @@
 package isdoc
 
 import (
+	"encoding/xml"
 	"strings"
 	"testing"
 
 	"github.com/invopop/gobl/cbc"
 	"github.com/invopop/gobl/currency"
 	"github.com/invopop/gobl/num"
+	"github.com/invopop/gobl/org"
 	"github.com/invopop/gobl/pay"
 
 	"app/support/tax/country"
@@ -64,6 +66,26 @@ func TestPaymentInstructions(t *testing.T) {
 	payment.Terms = nil
 	if strings.Contains(exportInvoiceXML(t, opts), "<PaymentMeans>") {
 		t.Error("unexpected payment without terms")
+	}
+}
+
+func TestPartyIdentificationKeepsRegistrationNumbersSeparateFromOtherCodes(t *testing.T) {
+	t.Parallel()
+	opts := parseInvoiceOptions(t, fullInvoice)
+	opts.Invoice.Supplier.Identities = []*org.Identity{{Type: IdentityTypeICO, Code: "27082440"}}
+	opts.Invoice.Customer.Identities = []*org.Identity{
+		{Scope: org.IdentityScopeLegal, Code: "HRB 123"},
+		{Type: "GLN", Code: "1234567890128"},
+	}
+	var parties struct {
+		Supplier party `xml:"AccountingSupplierParty"`
+		Customer party `xml:"AccountingCustomerParty"`
+	}
+	if err := xml.Unmarshal([]byte(exportInvoiceXML(t, opts)), &parties); err != nil {
+		t.Fatal(err)
+	}
+	if parties.Supplier.ID != "27082440" || parties.Customer.ID != "HRB 123" {
+		t.Fatalf("supplier %q, customer %q", parties.Supplier.ID, parties.Customer.ID)
 	}
 }
 
@@ -214,6 +236,21 @@ func TestCreditLinesWithZeroAndNegativePrices(t *testing.T) {
 	input := strings.NewReplacer(`"lines": [`, creditNoteFields+`"lines":[{"quantity":"2","item":{"name":"Free","price":"0"}},`, `"price": "500"`, `"price": "-500"`).Replace(fullInvoice)
 	doc := write(t, input, documents.Options{})
 	expectElements(t, doc, `<InvoicedQuantity unitCode="">-2</InvoicedQuantity>`, "<UnitPrice>500.00</UnitPrice>\n<UnitPriceTaxInclusive>605.00</UnitPriceTaxInclusive>")
+}
+
+func TestCreditNoteSubtractsTheCollectionFeeFromTheRefund(t *testing.T) {
+	t.Parallel()
+	input := strings.NewReplacer(
+		`"lines": [`, creditNoteFields+`"lines": [
+			{"quantity":"1","item":{"name":"Collection","price":"120"},"taxes":[{"cat":"VAT","percent":"21%"}]},`,
+		`"price": "500"`, `"price": "-500"`,
+	).Replace(fullInvoice)
+	doc := write(t, input, documents.Options{Validate: true})
+	expectElements(t, doc,
+		"<LineExtensionAmountTaxInclusive>-145.20</LineExtensionAmountTaxInclusive>",
+		"<LineExtensionAmountTaxInclusive>1210.00</LineExtensionAmountTaxInclusive>",
+		"<TaxInclusiveAmount>1064.80</TaxInclusiveAmount>",
+	)
 }
 
 func TestCurrencyPairsHaveOneCompanionInSchemaOrder(t *testing.T) {
