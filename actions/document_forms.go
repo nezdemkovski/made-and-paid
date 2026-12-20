@@ -17,6 +17,7 @@ import (
 	"app/support/documents"
 	"app/support/money"
 	"app/support/numbering"
+	"app/support/tax/country"
 )
 
 var errRateCurrency = apierr.BadRequest("CURRENCY_INVALID", "Unknown currency").On("rate_currency")
@@ -203,7 +204,10 @@ type ExchangeRateLookup struct {
 	PublishedOn      *date.Date       `json:"published_on,omitempty"`
 }
 
-var ErrExchangeRateNotFound = apierr.NotFound("EXCHANGE_RATE_NOT_FOUND", "Exchange rate not found")
+var (
+	ErrExchangeRateNotFound    = apierr.NotFound("EXCHANGE_RATE_NOT_FOUND", "Exchange rate not found")
+	errExchangeRateUnavailable = apierr.BadRequest("EXCHANGE_RATE_UNAVAILABLE", "The exchange rate could not be loaded right now. Try again later or enter the amount in local currency.")
+)
 
 func ExchangeRateFor(ctx context.Context, accountID int64, currency string, day *date.Date) (ExchangeRateLookup, error) {
 	if !KnownCurrency(currency) {
@@ -231,14 +235,18 @@ func exchangeRateIn(ctx context.Context, accountID int64, local, currency string
 		if day == nil || day.IsZero() || day.After(models.Today(ctx)) || !CurrentCapabilities(ctx).DailyExchangeRates {
 			return out, nil
 		}
-		if result, ok := documents.Registry().ExchangeRateOn(ctx, currentCountry(ctx), currency, *day); ok {
-			if result.Rate == nil {
-				out.currencyUnlisted = true
-				return out, nil
-			}
-			rate := money.FromAmount(*result.Rate)
-			out.Rate, out.PublishedOn = &rate, &result.PublishedOn
+		result, err := documents.Registry().ExchangeRateOn(ctx, currentCountry(ctx), currency, *day)
+		switch {
+		case errors.Is(err, country.ErrNoExchangeRate):
+			return out, nil
+		case err != nil:
+			return out, errExchangeRateUnavailable
+		case result.Rate == nil:
+			out.currencyUnlisted = true
+			return out, nil
 		}
+		rate := money.FromAmount(*result.Rate)
+		out.Rate, out.PublishedOn = &rate, &result.PublishedOn
 		return out, nil
 	}
 	if err != nil {
@@ -250,6 +258,9 @@ func exchangeRateIn(ctx context.Context, accountID int64, local, currency string
 
 func initialDocumentRate(ctx context.Context, accountID int64, local, currency string) (numeric.Decimal, error) {
 	rate, err := exchangeRateIn(ctx, accountID, local, currency, nil)
+	if errors.Is(err, errExchangeRateUnavailable) {
+		return numeric.FromInt(0), nil
+	}
 	if err != nil || rate.Rate == nil {
 		return numeric.FromInt(0), err
 	}

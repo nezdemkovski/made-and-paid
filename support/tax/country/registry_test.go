@@ -2,6 +2,7 @@ package country
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"testing"
@@ -55,9 +56,12 @@ func (formatted) UnitKey(name string) (cbc.Key, bool) {
 }
 func (formatted) UnitName(cbc.Key) (string, bool) { return "", false }
 
-func (formatted) ExchangeRateOn(_ context.Context, currency string, day date.Date) (ExchangeRate, bool) {
+func (formatted) ExchangeRateOn(_ context.Context, currency string, day date.Date) (ExchangeRate, error) {
+	if currency != "EUR" {
+		return ExchangeRate{}, ErrNoExchangeRate
+	}
 	rate := num.MakeAmount(2451, 2)
-	return ExchangeRate{PublishedOn: day, Rate: &rate}, currency == "EUR"
+	return ExchangeRate{PublishedOn: day, Rate: &rate}, nil
 }
 
 func (formatted) RegistrationIdentity() cbc.Code { return "REG" }
@@ -286,12 +290,12 @@ func TestExchangeRatesComeFromTheIssuersCountry(t *testing.T) {
 	t.Parallel()
 	r := registry()
 	day, _ := date.Parse("2026-11-03")
-	got, ok := r.ExchangeRateOn(context.Background(), "xa", "EUR", day)
-	if !ok || got.Rate.String() != "24.51" || got.PublishedOn != day {
-		t.Errorf("XA: got %+v, %v", got, ok)
+	got, err := r.ExchangeRateOn(context.Background(), "xa", "EUR", day)
+	if err != nil || got.Rate.String() != "24.51" || got.PublishedOn != day {
+		t.Errorf("XA: got %+v, %v", got, err)
 	}
-	if got, ok := r.ExchangeRateOn(context.Background(), "XB", "EUR", day); ok {
-		t.Errorf("XB has no exchange rates, got %+v", got)
+	if got, err := r.ExchangeRateOn(context.Background(), "XB", "EUR", day); !errors.Is(err, ErrNoExchangeRate) {
+		t.Errorf("XB has no exchange rates, got %+v, %v", got, err)
 	}
 }
 

@@ -293,7 +293,7 @@ func TestForeignRefundsDebitTheBankAndAllocateVATOnceAcrossYears(t *testing.T) {
 	}
 }
 
-func TestPaymentConversionUsesTheDatedOrCurrentFixing(t *testing.T) {
+func TestPaymentConversionUsesTheFixingForThePaymentDate(t *testing.T) {
 	const endpoint = "https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/daily.txt?date="
 	for _, tc := range []struct {
 		day, want string
@@ -301,7 +301,7 @@ func TestPaymentConversionUsesTheDatedOrCurrentFixing(t *testing.T) {
 	}{
 		{"2027-03-15", "3577.98", 1},
 		{"2024-10-07", "3702.14", 1},
-		{"1990-01-01", "3577.98", 2},
+		{"2024-10-05", "3697.32", 1},
 	} {
 		t.Run(tc.day, func(t *testing.T) {
 			client, _ := ownerClient(t)
@@ -311,11 +311,56 @@ func TestPaymentConversionUsesTheDatedOrCurrentFixing(t *testing.T) {
 			fx := httpclienttest.New(client).
 				Respond(endpoint+"13.12.2026", httpclienttest.Text("11 Dec 2026 #240\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|24.495\n")).
 				Respond(endpoint+"07.10.2024", httpclienttest.Text("07 Oct 2024 #194\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|25.345\n")).
-				Respond(endpoint+"01.01.1990", httpclienttest.Text("")).PreventStrayRequests()
+				Respond(endpoint+"05.10.2024", httpclienttest.Text("04 Oct 2024 #193\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|25.312\n")).PreventStrayRequests()
 			onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": tc.day, "amount": "146.07"}).AssertProp("invoice.status", "paid")
 			client.AssertDatabaseHas("invoice_payments", db.Values{"invoice_id": inv.ID, "local_amount": tc.want})
 			client.AssertDatabaseHas("bank_movements", db.Values{"bank_account_id": bank.ID, "amount": "146.07"})
 			fx.AssertSentCount(tc.requests)
+		})
+	}
+}
+
+func TestAPaymentIsNotConvertedAtARateFromAnotherDate(t *testing.T) {
+	const endpoint = "https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/daily.txt?date="
+	for _, tc := range []struct {
+		name, day, code string
+		answer          httpclienttest.Answer
+	}{
+		{"timeout", "2024-10-07", "EXCHANGE_RATE_UNAVAILABLE", httpclienttest.FailedConnection()},
+		{"server error", "2024-10-07", "EXCHANGE_RATE_UNAVAILABLE", httpclienttest.Status(http.StatusServiceUnavailable)},
+		{"no fixing", "1990-01-01", "PAYMENT_LOCAL_AMOUNT_REQUIRED", httpclienttest.Text("")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client, _ := ownerClient(t)
+			client.TravelTo(day(t, "2026-12-13"))
+			bank := addBankAccount(t, client, map[string]any{"name": "Fio", "currency": "EUR"})
+			inv := issue(t, client, invoiceForm(asseco(t, client).ID, map[string]any{"bank_account_id": bank.ID, "currency": "EUR", "exchange_rate": "25.03", "issued_on": "2024-10-07", "lines": []any{line("Fee", "1", "146.07", "0")}}))
+			fx := httpclienttest.New(client).Respond(endpoint+day(t, tc.day).Format("02.01.2006"), tc.answer).PreventStrayRequests()
+			path := "/invoices/" + itoa(inv.ID)
+			assertFlashedError(submit(t, client.From(path), http.MethodPost, path+"/payments", map[string]any{"paid_on": tc.day, "amount": "146.07"}), tc.code)
+			client.AssertDatabaseCount("invoice_payments", 0)
+			client.AssertDatabaseCount("bank_movements", 0)
+			client.AssertDatabaseMissing("events", db.Values{"invoice_id": inv.ID, "name": models.EventInvoicePaid})
+			invoicePage(client, inv.ID).AssertProp("invoice.status", "open").AssertProp("invoice.paid_amount", "0.00")
+			fx.AssertSentCount(1)
+
+			onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": tc.day, "amount": "146.07", "local_amount": "3700"}).AssertProp("invoice.status", "paid")
+			client.AssertDatabaseHas("invoice_payments", db.Values{"invoice_id": inv.ID, "local_amount": "3700.00"})
+		})
+	}
+}
+
+func TestCountriesWithoutDailyFixingsConvertPaymentsAtTheDocumentRate(t *testing.T) {
+	for _, tc := range []struct{ country, currency, rate, want string }{{"DE", "USD", "0.92", "92.00"}, {"US", "EUR", "1.085", "108.50"}} {
+		t.Run(tc.country, func(t *testing.T) {
+			client, company := ownerClient(t)
+			companyIn(t, client, company, tc.country)
+			fx := httpclienttest.New(client).PreventStrayRequests()
+			buyer := addContact(t, client, map[string]any{"name": "Payer", "country": tc.country})
+			inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": tc.currency, "exchange_rate": tc.rate, "issued_on": "2024-10-07", "lines": []any{line("Fee", "1", "100", "0")}}))
+			onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2024-10-07", "amount": "100"}).AssertProp("invoice.status", "paid")
+			client.AssertDatabaseHas("invoice_payments", db.Values{"invoice_id": inv.ID, "local_amount": tc.want})
+			fx.AssertNothingSent()
 		})
 	}
 }

@@ -390,6 +390,8 @@
     "PAYMENT_ACCOUNT_AMOUNT_INVALID": "Der Betrag auf dem Konto muss dasselbe Vorzeichen haben wie die Zahlung",
     "PAYMENT_ACCOUNT_AMOUNT_REQUIRED": "Geben Sie den Betrag in der Kontowährung ein",
     "PAYMENT_LOCAL_AMOUNT_INVALID": "Der Betrag in Landeswährung muss dasselbe Vorzeichen haben wie die Zahlung",
+    "PAYMENT_LOCAL_AMOUNT_REQUIRED": "Für das Zahlungsdatum gibt es keinen Wechselkurs. Geben Sie den Betrag in Landeswährung ein.",
+    "EXCHANGE_RATE_UNAVAILABLE": "Der Wechselkurs konnte gerade nicht abgerufen werden. Versuchen Sie es später erneut oder geben Sie den Betrag in Landeswährung ein.",
     "REGISTRY_UNAVAILABLE": "Das Unternehmensregister ist vorübergehend nicht erreichbar. Versuchen Sie es später erneut.",
     "INVALID_REGISTRATION_NO": "Geben Sie eine gültige Registernummer ein.",
     "REGISTRY_NOT_FOUND": "Zu dieser Registernummer wurde kein Unternehmen gefunden.",
