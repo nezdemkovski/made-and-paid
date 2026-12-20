@@ -155,12 +155,12 @@ func TestImportedLinePrices(t *testing.T) {
 		}
 	}
 	for _, tc := range []struct{ currency, amounts, want string }{
-		{"", `<UnitPrice>7</UnitPrice><UnitPriceCurr>8</UnitPriceCurr>`, "7"},
-		{"EUR", `<UnitPrice>75</UnitPrice><UnitPriceCurr>3</UnitPriceCurr>`, "3"},
+		{"", `<UnitPrice>7</UnitPrice>`, "7"},
+		{"EUR", `<UnitPrice>75</UnitPrice>`, "3"},
 		{"EUR", `<UnitPrice>75</UnitPrice><LineExtensionAmountCurr>5</LineExtensionAmountCurr>`, "2.5"},
 		{"", `<UnitPrice>5</UnitPrice><LineExtensionAmount>7</LineExtensionAmount>`, "3.5"},
 	} {
-		raw := `<Invoice xmlns="isdoc"><ForeignCurrencyCode>` + tc.currency + `</ForeignCurrencyCode><InvoiceLines><InvoiceLine><InvoicedQuantity>2</InvoicedQuantity>` + tc.amounts + `</InvoiceLine></InvoiceLines></Invoice>`
+		raw := `<Invoice xmlns="isdoc"><ForeignCurrencyCode>` + tc.currency + `</ForeignCurrencyCode><CurrRate>25</CurrRate><InvoiceLines><InvoiceLine><InvoicedQuantity>2</InvoicedQuantity>` + tc.amounts + `</InvoiceLine></InvoiceLines></Invoice>`
 		inv, ok := Parse([]byte(raw))
 		if !ok || len(inv.Lines) != 1 {
 			t.Fatal("missing invoice line")

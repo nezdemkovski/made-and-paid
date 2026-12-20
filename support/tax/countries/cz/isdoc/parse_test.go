@@ -1,6 +1,7 @@
 package isdoc
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -135,5 +136,73 @@ func TestParseReadsAForeignCurrencyPrefixedElementsAndPieces(t *testing.T) {
 	}
 	if l.Name != "Licence" || l.UnitName != "" || l.Quantity.String() != "3" || l.UnitPrice.String() != "33.33" || l.VatRate.String() != "0" {
 		t.Errorf("line %+v", l)
+	}
+}
+
+func foreignInvoice(header, line string) string {
+	return `<Invoice xmlns="http://isdoc.cz/namespace/2013" version="6.0.2"><ID>F-1</ID><VATApplicable>true</VATApplicable>
+  <LocalCurrencyCode>CZK</LocalCurrencyCode>` + header + `
+  <InvoiceLines><InvoiceLine><InvoicedQuantity unitCode="C62">1</InvoicedQuantity>` + line + `
+    <ClassifiedTaxCategory><Percent>21</Percent></ClassifiedTaxCategory><Item><Description>Licence</Description></Item>
+  </InvoiceLine></InvoiceLines></Invoice>`
+}
+
+func TestParseDividesTheRateByTheReferenceUnits(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ name, currency, rate, ref, want string }{
+		{"per 100 yen", "JPY", "15.5", "<RefCurrRate>100</RefCurrRate>", "0.155"},
+		{"per 100 forint", "HUF", "6.45", "<RefCurrRate>100</RefCurrRate>", "0.0645"},
+		{"per 1000 rupiah", "IDR", "1.45", "<RefCurrRate>1000</RefCurrRate>", "0.00145"},
+		{"per unit", "EUR", "25.3", "<RefCurrRate>1</RefCurrRate>", "25.3"},
+		{"without reference units", "EUR", "25.3", "", "25.3"},
+		{"with zero reference units", "EUR", "25.3", "<RefCurrRate>0</RefCurrRate>", "25.3"},
+		{"rounded to the stored rate scale", "EUR", "1", "<RefCurrRate>3</RefCurrRate>", "0.333333"},
+	} {
+		doc, ok := Parse([]byte(foreignInvoice(`<ForeignCurrencyCode>`+tc.currency+`</ForeignCurrencyCode><CurrRate>`+tc.rate+`</CurrRate>`+tc.ref,
+			`<LineExtensionAmountCurr>10</LineExtensionAmountCurr><LineExtensionAmount>10</LineExtensionAmount><UnitPrice>10</UnitPrice>`)))
+		if !ok || doc.Currency != tc.currency || doc.ExchangeRate.String() != tc.want {
+			t.Errorf("%s: got rate %s in %+v", tc.name, doc.ExchangeRate, doc)
+		}
+	}
+}
+
+func TestParsePricesForeignLinesInTheForeignCurrency(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ name, header, line, quantity, price string }{
+		{"from the foreign line amount", `<CurrRate>25</CurrRate><RefCurrRate>1</RefCurrRate>`,
+			`<LineExtensionAmountCurr>500.00</LineExtensionAmountCurr><LineExtensionAmount>12500.00</LineExtensionAmount><UnitPrice>12500</UnitPrice>`, "1", "500"},
+		{"from the local line amount without foreign amounts", `<CurrRate>25</CurrRate><RefCurrRate>1</RefCurrRate>`,
+			`<LineExtensionAmount>12500.00</LineExtensionAmount><UnitPrice>12500</UnitPrice>`, "1", "500"},
+		{"from the local unit price without line amounts", `<CurrRate>25</CurrRate><RefCurrRate>1</RefCurrRate>`,
+			`<UnitPrice>12500</UnitPrice>`, "1", "500"},
+		{"per reference units", `<CurrRate>15.5</CurrRate><RefCurrRate>100</RefCurrRate>`,
+			`<LineExtensionAmount>1550.00</LineExtensionAmount><UnitPrice>1550</UnitPrice>`, "1", "10000"},
+		{"per piece of the foreign line amount", `<CurrRate>25</CurrRate><RefCurrRate>1</RefCurrRate>`,
+			`<LineExtensionAmountCurr>100.00</LineExtensionAmountCurr><LineExtensionAmount>2500.00</LineExtensionAmount><UnitPrice>833.33</UnitPrice>`, "3", "33.33333"},
+	} {
+		raw := strings.Replace(foreignInvoice(`<ForeignCurrencyCode>EUR</ForeignCurrencyCode>`+tc.header, tc.line),
+			`<InvoicedQuantity unitCode="C62">1</InvoicedQuantity>`, `<InvoicedQuantity unitCode="C62">`+tc.quantity+`</InvoicedQuantity>`, 1)
+		doc, ok := Parse([]byte(raw))
+		if !ok || len(doc.Lines) != 1 || doc.Lines[0].Quantity.String() != tc.quantity || doc.Lines[0].UnitPrice.String() != tc.price {
+			t.Errorf("%s: got %+v", tc.name, doc)
+		}
+	}
+}
+
+func TestParseKeepsDerivedLocalUnitPricesWithinTheLinePrecision(t *testing.T) {
+	t.Parallel()
+	doc, ok := Parse([]byte(strings.Replace(foreignInvoice("",
+		`<LineExtensionAmount>100.00</LineExtensionAmount><UnitPrice>33.33</UnitPrice>`),
+		`unitCode="C62">1<`, `unitCode="C62">3<`, 1)))
+	if !ok || doc.Lines[0].UnitPrice.String() != "33.33333" {
+		t.Errorf("got %+v", doc)
+	}
+}
+
+func TestParseRefusesAForeignInvoiceWithoutAnyWayToConvertItsLines(t *testing.T) {
+	t.Parallel()
+	if doc, ok := Parse([]byte(foreignInvoice(`<ForeignCurrencyCode>EUR</ForeignCurrencyCode><CurrRate>0</CurrRate>`,
+		`<LineExtensionAmount>12500.00</LineExtensionAmount><UnitPrice>12500</UnitPrice>`))); ok || doc != nil {
+		t.Errorf("read as %+v", doc)
 	}
 }

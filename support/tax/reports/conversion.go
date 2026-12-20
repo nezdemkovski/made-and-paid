@@ -26,8 +26,7 @@ func LocalUnitPrice(c Conversion) decimal.Money {
 }
 
 func LocalDealAmount(c Conversion) decimal.Money {
-	const rateScale = 6
 	c.Amount = decimal.NewMoney(c.Amount).In(c.Source).Round().Amount
-	c.Rate = c.Rate.Rescale(rateScale)
+	c.Rate = c.Rate.Rescale(decimal.RateScale)
 	return LocalAmount(c)
 }

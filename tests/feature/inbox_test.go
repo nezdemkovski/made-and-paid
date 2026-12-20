@@ -163,6 +163,16 @@ func TestAnIsdocInvoiceSuggestsItsSupplierUntilExplicitCreation(t *testing.T) {
 	client.Get("/expenses/create?inbox_file_id="+itoa(notIsdoc.ID)).AssertProp("values.isdoc", nil).AssertProp("values.original_number", nil)
 }
 
+func TestAForeignIsdocInvoicePrefillsTheRatePerReferenceUnitsAndForeignPrices(t *testing.T) {
+	client, _ := inboxOwner(t)
+	raw := strings.NewReplacer("<CurrRate>1</CurrRate>", "<ForeignCurrencyCode>JPY</ForeignCurrencyCode><CurrRate>15.5</CurrRate><RefCurrRate>100</RefCurrRate>",
+		"<UnitPrice>450</UnitPrice>", "<UnitPrice>155</UnitPrice>").Replace(string(isdocInvoice("FJ-1", "27082440", "Tokio s.r.o.", "false")))
+	f := uploaded(t, client, "FJ-1.isdoc", []byte(raw))
+	client.Get("/expenses/create?inbox_file_id="+itoa(f.ID)).AssertOK().
+		AssertProp("values.currency", "JPY").AssertProp("values.exchange_rate", "0.155").AssertProp("values.isdoc.currency", "JPY").
+		AssertProp("values.lines.0.quantity", "3").AssertProp("values.lines.0.unit_price", "1000")
+}
+
 func createSuggestedSupplier(t *testing.T, client *laraveltest.Client, path string) int64 {
 	t.Helper()
 	supplier := client.Get(path).AssertOK().Prop[map[string]any]("values.suggested_supplier")
