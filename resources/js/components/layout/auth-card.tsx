@@ -10,7 +10,15 @@ export function AuthFooter() {
   return <footer className="py-6 text-center text-sm text-muted-foreground">{t("tagline")}</footer>;
 }
 
-export function AuthCard({ title, children }: { title: string; children: ReactNode }) {
+export function AuthCard({
+  title,
+  children,
+  wide,
+}: {
+  title: string;
+  wide?: boolean;
+  children: ReactNode;
+}) {
   const { t } = useTranslation("auth");
   return (
     <main className="auth-page">
@@ -20,15 +28,29 @@ export function AuthCard({ title, children }: { title: string; children: ReactNo
           <Brand />
           <LanguageSwitch />
         </header>
-        <div className="auth-paper">
-          <div className="vault-art">
-            <p className="relative hidden font-heading text-hero leading-none font-extrabold tracking-tight text-balance md:block lg:text-hero-lg">
-              {t("headline")}
-            </p>
-            <VaultCat />
-          </div>
-          <div className="flex min-w-0 items-center p-5 sm:p-8 lg:px-14 lg:py-12">
-            <div className="mx-auto w-full max-w-md">
+        <div
+          className={
+            wide
+              ? "mx-auto max-w-3xl rounded-3xl border border-foreground bg-card shadow-dialog"
+              : "auth-paper"
+          }
+        >
+          {!wide && (
+            <div className="vault-art">
+              <p className="relative hidden font-heading text-hero leading-none font-extrabold tracking-tight text-balance md:block lg:text-hero-lg">
+                {t("headline")}
+              </p>
+              <VaultCat />
+            </div>
+          )}
+          <div
+            className={
+              wide
+                ? "px-4 pt-5 sm:px-8 sm:pt-8"
+                : "flex min-w-0 items-center p-5 sm:p-8 lg:px-14 lg:py-12"
+            }
+          >
+            <div className={wide ? undefined : "mx-auto w-full max-w-md"}>
               <h1 className="mb-2 text-3xl leading-tight font-extrabold tracking-tight text-balance wrap-anywhere lg:text-hero">
                 {title}
               </h1>

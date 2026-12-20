@@ -16,8 +16,9 @@ test("disconnecting an assistant only revokes the selected company's access", as
     });
     const first = await beginConnection(page, request, "contacts:write offline_access");
     await page.getByRole("switch", { name: "První firma" }).click();
+    await page.getByText("Review permissions").click();
     await expect(page.getByText("Create and edit contacts")).toBeVisible();
-    await expect(page.getByText(/the assistant can make changes directly/)).toBeVisible();
+    await expect(page.getByText(/the assistant can act directly/)).toBeVisible();
     await page.getByRole("button", { name: "Connect app" }).click();
     const { redeem, refresh } = await first();
     const { access_token, refresh_token } = await (await redeem()).json();
@@ -124,6 +125,7 @@ test("choosing fewer permissions and restricting a connected assistant", async (
       request,
       "company:read contacts:read contacts:write offline_access",
     );
+    await page.getByText("Review permissions").click();
     await page.getByRole("switch", { name: "Create and edit contacts" }).click();
     await page.getByRole("button", { name: "Allow read access" }).click();
     const { redeem, refresh } = await start();
@@ -189,6 +191,7 @@ test("one assistant keeps distinct permissions when a company is disconnected", 
     await expect(allow).toBeDisabled();
     for (const name of ["Studio", "North GmbH"])
       await page.getByRole("switch", { name, exact: true }).click();
+    await page.getByRole("region", { name: "North GmbH" }).locator("summary").click();
     await page
       .getByRole("region", { name: "North GmbH" })
       .getByRole("switch", { name: "Create and edit contacts" })

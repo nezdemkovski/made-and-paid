@@ -20,14 +20,14 @@ export function ConnectionPermissions({
     onChange(scopes.filter((s) => (group.includes(s) ? enabled : selected.includes(s))));
   }
   return (
-    <div className="grid gap-4">
+    <div className="grid items-start gap-4 md:grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))]">
       {[reads, writes].map(
         (group, i) =>
           group.length > 0 && (
             <fieldset
               key={i}
               disabled={disabled}
-              className="min-w-0 overflow-hidden rounded-xl border"
+              className="min-w-0 overflow-hidden rounded-xl border wrap-anywhere"
             >
               <legend className="sr-only">
                 {t(i ? "connection.changes" : "connection.reading")}
@@ -36,7 +36,7 @@ export function ConnectionPermissions({
                 {t(i ? "connection.changes" : "connection.reading")}
                 {group.length > 1 && (
                   <button
-                    className="cursor-pointer text-xs text-primary hover:link-mark hover:text-foreground"
+                    className="scroll-mb-32 cursor-pointer text-xs text-primary hover:link-mark hover:text-foreground"
                     type="button"
                     onClick={() => toggle(group, !group.every((s) => selected.includes(s)))}
                   >
@@ -51,7 +51,7 @@ export function ConnectionPermissions({
               {group.map((scope) => (
                 <label
                   key={scope}
-                  className="flex cursor-pointer items-center justify-between gap-3 border-t px-3 py-2.5 text-sm"
+                  className="flex scroll-mb-32 cursor-pointer items-center justify-between gap-3 border-t px-3 py-2.5 text-sm"
                 >
                   {t(`connection.scopes.${scope.replace(":", "_")}`, { defaultValue: scope })}
                   <Switch
