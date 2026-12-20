@@ -88,6 +88,10 @@ test.describe("proforma flow (non-VAT payer)", () => {
     await page.goto(`/invoices/${proforma.id}?dialog=payment`);
 
     await page.getByRole("button", { name: "Paid today" }).click();
+    await page
+      .getByRole("dialog", { name: "The payment was recorded." })
+      .getByRole("button", { name: "Close" })
+      .click();
     await expect(
       page.getByRole("heading", { name: `Invoice for proforma ${proforma.number}` }),
     ).toBeVisible();

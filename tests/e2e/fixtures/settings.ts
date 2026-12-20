@@ -1,4 +1,4 @@
-import type { APIRequestContext } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 
 import { app } from "./app";
 
@@ -26,4 +26,14 @@ export const updateAppearance = async (
 ) => {
   const { appearance } = await appearanceOf(request);
   return app(request).expectOk("PUT", "/settings/appearance", { ...appearance, ...changes });
+};
+
+export const chooseLanguage = async (page: Page, company: string, language: string) => {
+  await page.getByRole("button", { name: company }).click();
+  await page.getByRole("menuitem", { name: /^(Language|Jazyk|Sprache)/ }).click();
+  const saved = page.waitForResponse(
+    (res) => res.url().endsWith("/settings/interface") && res.request().method() === "PUT",
+  );
+  await page.getByRole("menuitemradio", { name: language }).click();
+  return saved;
 };
