@@ -230,8 +230,17 @@ func unpaidInvoices(accountID int64) *db.Query {
 }
 
 func unpaidInvoiceEntries(ctx context.Context, accountID int64, span reports.Span) ([]reports.Entry, error) {
-	q := unpaidInvoices(accountID).WhereEq("i.document_type", models.DocumentTypeInvoice).WhereBetween("i.issued_on", span.From, span.To)
-	return groupedEntries(ctx, reports.EntryInvoice, q, monthlyTotals.date("i.issued_on"), "i.remaining_local")
+	rows, err := owedInvoices(ctx, accountID)
+	if err != nil {
+		return nil, err
+	}
+	out := []reports.Entry{}
+	for _, r := range rows {
+		if amount := r.money(ctx); amount.IsPositive() && r.IssuedOn >= span.From && r.IssuedOn <= span.To {
+			out = append(out, reports.Entry{Kind: reports.EntryInvoice, Date: r.IssuedOn, Amount: amount})
+		}
+	}
+	return out, nil
 }
 
 type dashboardLedgerKey struct {
@@ -287,11 +296,12 @@ type OwedSums struct {
 
 type UnpaidOverview struct {
 	Invoices *OwedSums `json:"invoices"`
+	Refunds  *OwedSums `json:"refunds"`
 	Expenses *OwedSums `json:"expenses"`
 }
 
 var owedInvoices = laravel.OnceFor(func(ctx context.Context, accountID int64) ([]owedRow, error) {
-	return unpaidInvoices(accountID).Select("i.document_type").SelectRaw("i.due_on::text as due_on").
+	return unpaidInvoices(accountID).Select("i.document_type").SelectRaw("i.issued_on::text as issued_on, i.due_on::text as due_on").
 		SelectRaw("i.remaining_local::text as owed").OrderBy("i.id").Get[owedRow](ctx)
 })
 
@@ -309,6 +319,20 @@ func owedOf(ctx context.Context, rows []owedRow, today string) []reports.Owed {
 	return out
 }
 
+func owedToAndByUs(owed []reports.Owed) (receivable, refunds []reports.Owed) {
+	receivable, refunds = []reports.Owed{}, []reports.Owed{}
+	for _, o := range owed {
+		switch {
+		case o.Amount.IsPositive():
+			receivable = append(receivable, o)
+		case o.Amount.IsNegative():
+			o.Amount = decimal.ZeroMoney().Minus(o.Amount)
+			refunds = append(refunds, o)
+		}
+	}
+	return receivable, refunds
+}
+
 func owedSums(s reports.OwedSums) OwedSums {
 	return OwedSums{Unpaid: fromMoney(s.Unpaid), UnpaidCount: s.UnpaidCount, Overdue: fromMoney(s.Overdue), OverdueCount: s.OverdueCount}
 }
@@ -317,13 +341,13 @@ func UnpaidOverviewOf(ctx context.Context, accountID int64) (UnpaidOverview, err
 	today := models.Today(ctx).String()
 	canViewInvoices := models.Can(ctx, models.ViewSection(models.SectionInvoices))
 	canViewExpenses := models.Can(ctx, models.ViewSection(models.SectionExpenses))
-	var rows reports.Receivables
+	var rows, refunds reports.Receivables
 	if canViewInvoices {
 		invoices, err := owedInvoices(ctx, accountID)
 		if err != nil {
 			return UnpaidOverview{}, err
 		}
-		rows.Invoices = owedOf(ctx, invoices, today)
+		rows.Invoices, refunds.Invoices = owedToAndByUs(owedOf(ctx, invoices, today))
 	}
 	if canViewExpenses {
 		expenses, err := owedExpenses(ctx, accountID)
@@ -336,6 +360,7 @@ func UnpaidOverviewOf(ctx context.Context, accountID int64) (UnpaidOverview, err
 	var out UnpaidOverview
 	if canViewInvoices {
 		out.Invoices = new(owedSums(s.Invoices))
+		out.Refunds = new(owedSums(reports.Unpaid(refunds).Invoices))
 	}
 	if canViewExpenses {
 		out.Expenses = new(owedSums(s.Expenses))

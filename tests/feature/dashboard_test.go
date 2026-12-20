@@ -83,8 +83,30 @@ func TestTheUnpaidChartCountsOpenInvoicesIssuedWithinItsBuckets(t *testing.T) {
 
 	dashboardPage(client, "").LoadDeferredProps().
 		AssertProp("chart_issued_on_with_unpaid.variant", "issued_on_with_unpaid").
-		AssertProp("chart_issued_on_with_unpaid.buckets.0", map[string]any{"key": "2026-07", "income": "400.00", "expenses": "0.00", "profit": "400.00", "unpaid": "400.00"}).
+		AssertProp("chart_issued_on_with_unpaid.buckets.0", map[string]any{"key": "2026-07", "income": "400.00", "expenses": "0.00", "profit": "400.00", "unpaid": "1200.00"}).
 		AssertProp("chart_issued_on_with_unpaid.buckets.5.unpaid", "300.00")
+}
+
+func TestTheUnpaidPanelAndChartCountTheSameDocumentsAndShowCreditNotesAsRefunds(t *testing.T) {
+	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-03"))
+	becomeVatPayer(t, client)
+	buyer := asseco(t, client)
+	sell(t, client, buyer.ID, "2026-11-20", "1000", nil)
+	refunded := sell(t, client, buyer.ID, "2026-11-02", "300", nil)
+	onInvoice(t, client, http.MethodPost, refunded.ID, "/payments", map[string]any{"paid_on": "2026-11-03", "amount": "300"})
+	sell(t, client, buyer.ID, "2026-11-25", "-300", map[string]any{"document_type": "correction", "corrected_invoice_id": refunded.ID, "note": "Refund", "due": 1})
+	sell(t, client, buyer.ID, "2026-11-26", "200", map[string]any{"document_type": "proforma"})
+	submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{
+		map[string]any{"content": "chart", "variant": "issued_on_with_unpaid"},
+		map[string]any{"content": "unpaid_invoices_and_expenses"},
+	}}).AssertValid()
+
+	page := dashboardPage(client, "").LoadDeferredProps().
+		AssertProp("unpaid.invoices", map[string]any{"unpaid": "1200.00", "unpaid_count": 2, "overdue": "0.00", "overdue_count": 0}).
+		AssertProp("unpaid.refunds", map[string]any{"unpaid": "300.00", "unpaid_count": 1, "overdue": "300.00", "overdue_count": 1}).
+		AssertProp("chart_issued_on_with_unpaid.buckets.4", map[string]any{"key": "2026-11", "income": "1000.00", "expenses": "0.00", "profit": "1000.00", "unpaid": "1200.00"})
+	page.AssertProp("unpaid.expenses.unpaid_count", 0)
 }
 
 func TestABankBalanceIsAsOfItsLastChange(t *testing.T) {

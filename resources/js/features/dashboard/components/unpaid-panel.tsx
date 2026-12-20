@@ -51,10 +51,12 @@ function balanceCat(sums: OwedSums, incoming: boolean) {
 function Balance({
   href,
   sums,
+  refunds,
   currency,
 }: {
   href: "/invoices" | "/expenses";
   sums: OwedSums;
+  refunds?: OwedSums | null;
   currency: string;
 }) {
   const { t } = useTranslation("dashboard");
@@ -92,6 +94,11 @@ function Balance({
         <p className="font-heading text-balance-amount leading-tight font-extrabold tracking-tighter tabular-nums wrap-anywhere">
           {money(sums.unpaid, currency)}
         </p>
+        {refunds && refunds.unpaid_count > 0 && (
+          <span className="text-body font-medium tabular-nums wrap-anywhere">
+            {t("refunds")} ({refunds.unpaid_count}): {money(refunds.unpaid, currency)}
+          </span>
+        )}
       </Link>
       {sums.overdue_count > 0 ? (
         <Link href={`${href}?filter=overdue`} className="banknote-ribbon">
@@ -158,6 +165,15 @@ export function UnpaidInvoicesAndExpensesWidget({
                   {amount(s.unpaid)}
                 </span>
               </Link>
+              {!i && data.refunds && data.refunds.unpaid_count > 0 && (
+                <Link
+                  className="flex justify-between gap-2 text-body text-summary-foreground"
+                  href={href + "?filter=unpaid"}
+                >
+                  {t("refunds")} ({data.refunds.unpaid_count})
+                  <span>{amount(data.refunds.unpaid)}</span>
+                </Link>
+              )}
               {s.overdue_count > 0 ? (
                 <Link
                   className="flex justify-between gap-2 text-body text-summary-foreground"
@@ -187,7 +203,14 @@ export function UnpaidInvoicesAndExpensesWidget({
             "@3xl:grid-cols-[1.4fr_1fr] @4xl:grid-cols-[1.55fr_1fr]",
         )}
       >
-        {data.invoices && <Balance href="/invoices" sums={data.invoices} currency={currency} />}
+        {data.invoices && (
+          <Balance
+            href="/invoices"
+            sums={data.invoices}
+            refunds={data.refunds}
+            currency={currency}
+          />
+        )}
         {data.expenses && <Balance href="/expenses" sums={data.expenses} currency={currency} />}
       </div>
     </section>
