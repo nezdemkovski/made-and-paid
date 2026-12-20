@@ -255,7 +255,8 @@ func TestCompanyProfile(t *testing.T) {
 		Fiscalization: FiscalizationEET, VATFilings: true, IncomeTax: true, VATThreshold: true,
 		DailyExchangeRates: true, AutomaticPaymentReference: true, DomesticBankLookup: true, PaymentQRCode: true,
 		VATReportingFields: true, RegistrationGuidance: true, CompanyRegistry: true,
-		InvoiceFormats: []country.FormatKey{FormatISDOC}, ReadableFormat: FormatISDOC, ExpenseFormat: FormatISDOC,
+		PaymentAdjustment: &country.PaymentAdjustment{Currency: "CZK", Limit: "1.99"},
+		InvoiceFormats:    []country.FormatKey{FormatISDOC}, ReadableFormat: FormatISDOC, ExpenseFormat: FormatISDOC,
 	}
 	if !reflect.DeepEqual(p.Capabilities, want) {
 		t.Errorf("got %+v, want %+v", p.Capabilities, want)

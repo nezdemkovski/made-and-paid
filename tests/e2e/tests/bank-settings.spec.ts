@@ -92,6 +92,31 @@ test("shows each bank account with its pairing and balance settings", async () =
   });
 });
 
+test("offers small payment differences only in the currency the company's country allows", async ({
+  browser,
+}) => {
+  const other = await createAccount("Euro account");
+  const euro = await createBankAccount(
+    other.request,
+    { name: "Účet v eurech", number: "2000145400/0800", currency: "EUR" },
+    ACCOUNT_PASSWORD,
+  );
+  const view = await pageFor(browser, other);
+  try {
+    await view.goto(`/bank/accounts/${euro.id}`);
+    const card = view.getByRole("region", { name: /Bank account: Účet v eurech/ });
+    await expect(
+      card.getByRole("switch", { name: "Match payments from statements" }),
+    ).toBeVisible();
+    await expect(card.getByRole("switch", { name: "Allow small payment differences" })).toHaveCount(
+      0,
+    );
+  } finally {
+    await view.context().close();
+    await other.request.dispose();
+  }
+});
+
 test("a fresh login can list banks but must confirm before editing", async ({ browser }) => {
   const login = await signedIn(acc.email, ACCOUNT_PASSWORD);
   const fresh = await pageFor(browser, { email: acc.email, request: login.request });

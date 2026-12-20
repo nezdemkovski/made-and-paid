@@ -25,6 +25,12 @@ type Capabilities struct {
 	ReadableFormat            FormatKey             `json:"readableFormat,omitempty"`
 	ExpenseFormat             FormatKey             `json:"expenseFormat,omitempty"`
 	CompanyRegistry           bool                  `json:"companyRegistry"`
+	PaymentAdjustment         *PaymentAdjustment    `json:"paymentAdjustment,omitempty"`
+}
+
+type PaymentAdjustment struct {
+	Currency string `json:"currency"`
+	Limit    string `json:"limit"`
 }
 
 type Defaults struct {

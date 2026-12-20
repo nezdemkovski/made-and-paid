@@ -17,7 +17,10 @@ import (
 	"app/support/apierr"
 	"app/support/money"
 	"app/support/statements"
+	"app/support/tax/decimal"
 	"app/support/tax/documents"
+
+	"github.com/invopop/gobl/num"
 )
 
 const statementPreviewRows = 10
@@ -71,8 +74,26 @@ type pairTarget struct {
 	Remaining numeric.Decimal
 }
 
-func paymentMatch(m models.BankMovement, account models.BankAccount, remaining numeric.Decimal) documents.PaymentMatch {
-	return documents.PaymentMatch{Amount: money.MustAmount(m.Amount), Remaining: money.MustAmount(remaining), AllowAdjustment: account.PaymentAdjustment}
+func paymentMatch(m models.BankMovement, limit num.Amount, remaining numeric.Decimal) documents.PaymentMatch {
+	return documents.PaymentMatch{Amount: money.MustAmount(m.Amount), Remaining: money.MustAmount(remaining), AdjustmentLimit: limit}
+}
+
+func paymentAdjustmentLimit(ctx context.Context, account models.BankAccount) (num.Amount, error) {
+	if !account.PaymentAdjustment {
+		return decimal.Zero(), nil
+	}
+	company, err := CompanyOf(ctx, account.AccountID)
+	if err != nil {
+		return decimal.Zero(), err
+	}
+	return adjustmentLimitIn(company.Country, account.Currency), nil
+}
+
+func adjustmentLimitIn(country, currency string) num.Amount {
+	if a := CapabilitiesFor(country).PaymentAdjustment; a != nil && a.Currency == currency {
+		return decimal.MustParse(a.Limit)
+	}
+	return decimal.Zero()
 }
 
 func pairableAccount(ctx context.Context, accountID, bankAccountID int64) (models.BankAccount, error) {
@@ -266,9 +287,13 @@ func matchTarget(ctx context.Context, accountID int64, m models.BankMovement, ac
 	if err != nil {
 		return nil, err
 	}
+	limit, err := paymentAdjustmentLimit(ctx, account)
+	if err != nil {
+		return nil, err
+	}
 	var hit *pairTarget
 	for _, r := range rows {
-		if !paymentMatch(m, account, r.Remaining).Matches() {
+		if !paymentMatch(m, limit, r.Remaining).Matches() {
 			continue
 		}
 		if hit != nil {
@@ -311,6 +336,10 @@ func openSideOf(m models.BankMovement) openDocuments {
 }
 
 func applyPairing(ctx context.Context, accountID int64, m models.BankMovement, account models.BankAccount, id int64) error {
+	limit, err := paymentAdjustmentLimit(ctx, account)
+	if err != nil {
+		return err
+	}
 	if m.Incoming() {
 		i, err := findForUpdate[models.Invoice](ctx, accountID, id)
 		if err != nil {
@@ -322,7 +351,7 @@ func applyPairing(ctx context.Context, accountID int64, m models.BankMovement, a
 		if i.Remaining.Sign() <= 0 {
 			return errPairDirection
 		}
-		payment := paymentMatch(m, account, i.Remaining)
+		payment := paymentMatch(m, limit, i.Remaining)
 		full := payment.Covers()
 		return recordPayment(ctx, i, InvoicePaymentForm{
 			PaidOn: sent(m.PaidOn), Amount: sent(money.FromAmount(payment.Amount.Abs())), MarkAsPaid: &full, PaymentReference: m.PaymentReference,
@@ -339,7 +368,7 @@ func applyPairing(ctx context.Context, accountID int64, m models.BankMovement, a
 	if e.Remaining.Sign() <= 0 {
 		return errPairDirection
 	}
-	payment := paymentMatch(m, account, e.Remaining)
+	payment := paymentMatch(m, limit, e.Remaining)
 	full := payment.Covers()
 	_, err = addExpensePayment(ctx, e, ExpensePaymentForm{
 		PaidOn: sent(m.PaidOn), Amount: sent(money.FromAmount(payment.Amount.Abs())), MarkAsPaid: &full, PaymentReference: m.PaymentReference,
@@ -419,9 +448,13 @@ func PairingCandidates(ctx context.Context, accountID, id int64, q string) ([]Pa
 	if err != nil {
 		return nil, err
 	}
+	limit, err := paymentAdjustmentLimit(ctx, account)
+	if err != nil {
+		return nil, err
+	}
 	list := make([]PairingCandidate, 0, len(rows))
 	for _, r := range rows {
-		r.Exact = r.SameVs && paymentMatch(m, account, r.Remaining).Matches()
+		r.Exact = r.SameVs && paymentMatch(m, limit, r.Remaining).Matches()
 		list = append(list, r.PairingCandidate)
 	}
 	return list, nil

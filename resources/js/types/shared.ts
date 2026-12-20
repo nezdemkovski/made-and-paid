@@ -57,8 +57,14 @@ export const CountryFeature = {
 } as const;
 export type CountryFeature = (typeof CountryFeature)[keyof typeof CountryFeature];
 
+export interface PaymentAdjustment {
+  currency: string;
+  limit: string;
+}
+
 export interface CountryCapabilities extends Record<CountryFeature, boolean> {
   fiscalization: Fiscalization;
+  paymentAdjustment?: PaymentAdjustment;
   invoiceFormats: string[];
   readableFormat?: string;
   expenseFormat?: string;

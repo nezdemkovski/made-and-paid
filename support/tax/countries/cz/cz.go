@@ -61,6 +61,7 @@ func (Czechia) Profile() country.Profile {
 			VATReportingFields:        true,
 			RegistrationGuidance:      true,
 			CompanyRegistry:           true,
+			PaymentAdjustment:         &country.PaymentAdjustment{Currency: "CZK", Limit: "1.99"},
 		},
 		Defaults:         country.Defaults{DocumentLanguage: "cs", CashRegisterName: "Pokladna"},
 		PaymentReference: country.PaymentReference{MaxLength: 10, Pattern: `^\d*$`},

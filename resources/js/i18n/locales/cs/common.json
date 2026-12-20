@@ -332,6 +332,7 @@
     "SMTP_AUTH_FAILED": "SMTP server odmítl přihlašovací údaje",
     "SMTP_CONNECTION_FAILED": "Ke SMTP serveru se nepodařilo připojit",
     "BANK_ACCOUNT_DEFAULT": "Výchozí účet nejde smazat ani deaktivovat",
+    "PAYMENT_ADJUSTMENT_UNAVAILABLE": "Malé rozdíly v platbách nejsou pro měnu tohoto účtu v zemi vaší firmy dostupné.",
     "BANK_ACCOUNT_IN_USE": "Účet je použitý na dokladech nebo má platby",
     "BANK_ACCOUNT_INACTIVE": "Neaktivní účet nejde vybrat jako výchozí",
     "ACCOUNT_HAS_PAYMENTS": "Na účet jsou navázané platby",

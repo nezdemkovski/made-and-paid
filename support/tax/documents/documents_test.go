@@ -422,12 +422,13 @@ func TestUntaxedAdvance(t *testing.T) {
 func TestPaymentMatch(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
-		amount                 string
-		adjust, match, covered bool
+		amount, limit  string
+		match, covered bool
 	}{
-		{"-100", false, true, true}, {"-98.01", true, true, true}, {"98.01", false, false, false}, {"98", true, false, false}, {"102", true, false, true},
+		{"-100", "0", true, true}, {"-98.01", "1.99", true, true}, {"98.01", "0", false, false}, {"98", "1.99", false, false}, {"102", "1.99", false, true},
+		{"99.50", "0.50", true, true}, {"99.49", "0.50", false, false},
 	} {
-		p := PaymentMatch{Amount: decimal.MustParse(tc.amount), Remaining: decimal.Int(100), AllowAdjustment: tc.adjust}
+		p := PaymentMatch{Amount: decimal.MustParse(tc.amount), Remaining: decimal.Int(100), AdjustmentLimit: decimal.MustParse(tc.limit)}
 		if p.Matches() != tc.match || p.Covers() != tc.covered {
 			t.Errorf("%+v got %v %v", tc, p.Matches(), p.Covers())
 		}

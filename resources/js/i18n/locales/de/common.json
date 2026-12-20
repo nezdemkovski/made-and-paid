@@ -324,6 +324,7 @@
     "SMTP_AUTH_FAILED": "Der SMTP-Server hat die Anmeldedaten abgelehnt",
     "SMTP_CONNECTION_FAILED": "Keine Verbindung zum SMTP-Server möglich",
     "BANK_ACCOUNT_DEFAULT": "Das Standardkonto kann nicht gelöscht oder deaktiviert werden",
+    "PAYMENT_ADJUSTMENT_UNAVAILABLE": "Kleine Zahlungsdifferenzen sind für die Währung dieses Kontos im Land Ihres Unternehmens nicht verfügbar.",
     "BANK_ACCOUNT_IN_USE": "Das Konto wird auf Belegen verwendet oder hat Zahlungen",
     "BANK_ACCOUNT_INACTIVE": "Ein inaktives Konto kann nicht das Standardkonto sein",
     "ACCOUNT_HAS_PAYMENTS": "Mit dem Konto sind Zahlungen verknüpft",

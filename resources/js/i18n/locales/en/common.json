@@ -323,6 +323,7 @@
     "SMTP_AUTH_FAILED": "The SMTP server rejected the credentials",
     "SMTP_CONNECTION_FAILED": "Could not connect to the SMTP server",
     "BANK_ACCOUNT_DEFAULT": "The default account cannot be deleted or deactivated",
+    "PAYMENT_ADJUSTMENT_UNAVAILABLE": "Small payment differences are not available for this account’s currency in your company’s country.",
     "BANK_ACCOUNT_IN_USE": "The account is used on documents or has payments",
     "BANK_ACCOUNT_INACTIVE": "An inactive account cannot be the default",
     "ACCOUNT_HAS_PAYMENTS": "Payments are linked to the account",
