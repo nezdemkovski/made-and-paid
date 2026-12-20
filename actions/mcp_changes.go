@@ -32,6 +32,8 @@ type MCPChange struct {
 }
 
 type MCPResult struct {
+	Pending     bool   `json:"pending,omitempty"`
+	RequestID   string `json:"request_id,omitempty"`
 	ID          int64  `json:"id,omitempty"`
 	ApprovalID  int64  `json:"approval_id,omitempty"`
 	ApprovalURL string `json:"approval_url,omitempty"`
@@ -88,7 +90,7 @@ func ApplyMCPChange(ctx context.Context, change MCPChange) (MCPResult, error) {
 		if err != nil {
 			return MCPResult{}, err
 		}
-		_, err = db.Table("companies").Join("accounts", "accounts.id", "=", "companies.account_id").WhereEq("accounts.id", m.AccountID).WhereEq("accounts.mcp_disabled", false).WhereEq("companies.country", currentCountry(ctx)).SharedLock().Value[string](ctx, "companies.country")
+		_, err = db.Table("companies").Join("accounts", "accounts.id", "=", "companies.account_id").WhereEq("accounts.id", m.AccountID).WhereEq("accounts.mcp_disabled", false).WhereEq("companies.country", currentCountry(ctx)).LockForUpdate().Value[string](ctx, "companies.country")
 		if db.IsNotFound(err) {
 			return MCPResult{}, errMCPUnavailable
 		}
@@ -148,7 +150,7 @@ func ApplyMCPChange(ctx context.Context, change MCPChange) (MCPResult, error) {
 				}
 			}
 			link, err := urls.Route(ctx, "mcp-approvals.show", "approval", row.ID)
-			return MCPResult{ApprovalID: row.ID, ApprovalURL: link}, err
+			return MCPResult{Pending: true, RequestID: change.Key, ApprovalID: row.ID, ApprovalURL: link}, err
 		}
 		id, err := change.Run(ctx)
 		if err != nil {
@@ -196,7 +198,7 @@ func (change MCPChange) review(ctx context.Context, accountID int64) (string, []
 		template.Recipient = ValueOr(contact.Email, "")
 		preview = template
 	}
-	needsApproval := change.RequiresApproval(preview)
+	needsApproval := change.RequiresApproval != nil && change.RequiresApproval(preview)
 	if !needsApproval {
 		return "", nil, false, nil
 	}
@@ -213,6 +215,7 @@ func (change MCPChange) review(ctx context.Context, accountID int64) (string, []
 }
 
 type MCPApproval struct {
+	Executed   bool            `json:"executed"`
 	ID         int64           `json:"id"`
 	Operation  string          `json:"operation"`
 	Review     json.RawMessage `json:"review"`
@@ -251,11 +254,12 @@ func MCPApprovalOf(ctx context.Context, id int64) (MCPApproval, error) {
 	if err != nil {
 		return MCPApproval{}, err
 	}
-	row, err := q.Select("id", "operation", "review", "approved", "expires_at").
+	row, err := q.Select("id", "operation", "review", "approved", "expires_at", "result_id").
 		SelectRaw("(select c.name from mcp_clients c join mcp_grants g on g.client_id=c.id where g.id=mcp_requests.grant_id) as registered_name").
 		SelectRaw("(select client_id from mcp_grants where id=mcp_requests.grant_id) as client").
 		SelectRaw("(select name from accounts where id=mcp_requests.account_id) as company").First[struct {
 		ID             int64
+		ResultID       *int64
 		Operation      string
 		Review         *string
 		Approved       *bool
@@ -270,7 +274,7 @@ func MCPApprovalOf(ctx context.Context, id int64) (MCPApproval, error) {
 	if err != nil {
 		return MCPApproval{}, err
 	}
-	result := MCPApproval{ID: id, Operation: row.Operation, ExpiresAt: row.ExpiresAt, Approved: row.Approved, Client: row.Client, Company: row.Company, ClientName: services.From(ctx).MCPClients.Label(row.Client, row.RegisteredName)}
+	result := MCPApproval{ID: id, Executed: row.ResultID != nil, Operation: row.Operation, ExpiresAt: row.ExpiresAt, Approved: row.Approved, Client: row.Client, Company: row.Company, ClientName: services.From(ctx).MCPClients.Label(row.Client, row.RegisteredName)}
 	if result.ClientName == "" {
 		return MCPApproval{}, errMCPUnavailable
 	}

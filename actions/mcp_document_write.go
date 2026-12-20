@@ -89,8 +89,10 @@ type MCPDocumentPreview struct {
 }
 
 type MCPDocumentLines struct {
-	VatPriceMode models.VatPriceMode `json:"vat_price_mode"`
-	Lines        []MCPLine           `json:"lines"`
+	TransferredTaxLiability bool                `json:"transferred_tax_liability"`
+	ReverseChargeCode       *string             `json:"reverse_charge_code,omitempty"`
+	VatPriceMode            models.VatPriceMode `json:"vat_price_mode"`
+	Lines                   []MCPLine           `json:"lines"`
 }
 
 func mcpDocumentPreview(ctx context.Context, values db.Values, totals documents.Totals) MCPDocumentPreview {
@@ -288,6 +290,8 @@ func (in MCPInvoiceDraft) preview(ctx context.Context, accountID int64, issue bo
 		}
 		out := mcpDocumentPreview(ctx, b.values, b.Totals)
 		out.DocumentType = string(b.DocumentType)
+		out.TransferredTaxLiability = b.values["transferred_tax_liability"].(bool)
+		out.ReverseChargeCode = b.values["reverse_charge_code"].(*string)
 		out.DueOn = b.DueOn.String()
 		out.TaxableFulfillmentDue = b.values["taxable_fulfillment_due"].(date.Date).String()
 		out.AdvancesTotal = b.AdvancesTotal.String()

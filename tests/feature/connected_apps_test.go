@@ -194,7 +194,7 @@ func TestApprovalOnlyGrantKeepsReadsWithoutInheritingDirectWrites(t *testing.T) 
 		t.Fatal(err)
 	}
 	a.call(pair.Access, "get_company_context").AssertJSONPath("result.structuredContent.name", a.account.Name)
-	a.call(pair.Access, "create_contact").AssertJSONPath("error.code", -32602)
+	a.invoke(t, pair.Access, "create_contact", map[string]any{"request_id": "old", "input": map[string]any{"name": "North", "country": "CZ"}}).AssertJSONPath("error.code", -32602)
 	a.web.Get("/settings/user/connected-apps").AssertProp("connections.0.scopes", []string{"company:read", "offline_access"})
 	a.guest.AssertDatabaseEmpty("contacts")
 }

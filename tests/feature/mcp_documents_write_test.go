@@ -53,7 +53,8 @@ func TestMCPDocumentsTemplatesAndSchedules(t *testing.T) {
 	mcpWrite(t, api, "update_contact", map[string]any{"contact_id": s.buyer.ID, "city": "Brno"}).AssertJSONPath("result.structuredContent.id", s.buyer.ID)
 	for _, recipient := range []string{"new@example.com", ""} {
 		proposal := mcpResult(mcpWrite(t, api, "update_contact", update(recipient)))
-		s.web.Get("/mcp/approvals/"+itoa(proposal.ApprovalID)).AssertOK().AssertProp("approval.review.effect.previous_email", "old@example.com").AssertProp("approval.review.effect.new_email", recipient)
+		s.web.Get("/mcp/approvals/"+itoa(proposal.ApprovalID)).AssertOK().AssertProp("approval.review.effect.previous_email", "old@example.com").AssertProp("approval.review.effect.new_email", recipient).
+			AssertProp("approval.review.effect.automatic_invoice_templates.0.name", "Monthly renamed")
 	}
 	s.guest.AssertDatabaseHas("contacts", map[string]any{"id": s.buyer.ID, "email": "old@example.com"})
 	proposal := mcpResult(mcpWrite(t, api, save, map[string]any{"generator_id": id, "lines": []any{line("Review", "1", "100", "0")}}))
@@ -112,7 +113,8 @@ func TestMCPDocumentsLocalCurrency(t *testing.T) {
 func TestMCPCopyByIssueDatePreservesLinesAndOnlySavesOneDraft(t *testing.T) {
 	s := newInvoicesAPI(t)
 	api := mcpClient(t, s.web, s.account)
-	source := s.create(t, map[string]any{"issued_on": "2026-01-31", "due_on": "2026-02-14", "lines": []any{line("Design", "1.25", "12.34", "0"), line("Review", "2", "15", "0")}})
+	becomeVatPayer(t, s.web)
+	source := s.create(t, map[string]any{"transferred_tax_liability": true, "reverse_charge_code": "4", "issued_on": "2026-01-31", "due_on": "2026-02-14", "lines": []any{line("Design", "1.25", "12.34", "0"), line("Review", "2", "15", "0")}})
 	filters := map[string]any{"issued_from": "2026-01-01", "issued_to": "2026-01-31", "due_from": "2026-02-01", "contact_id": s.buyer.ID, "status": "open", "page": 1}
 	mcpCall(t, api, "list_invoices", filters).AssertJSONPath("result.structuredContent.invoices.0.id", source.ID).AssertJSONMissingPath("result.structuredContent.invoices.0.lines")
 	filters["issued_from"] = "2026-01-31"
@@ -123,14 +125,15 @@ func TestMCPCopyByIssueDatePreservesLinesAndOnlySavesOneDraft(t *testing.T) {
 	filters["issued_to"] = "2026-02-28"
 	mcpCall(t, api, "list_invoices", filters).AssertJSONCount("result.structuredContent.invoices", 0)
 	filters["issued_to"] = "2025-12-31"
-	mcpCall(t, api, "list_invoices", filters).AssertJSONPath("result.content.0.text", "INVALID_ISSUED_TO. Check issued_to and use a new request_id for changed input.")
-	mcpCall(t, api, "get_invoice", map[string]any{"id": source.ID}).AssertJSONPath("result.structuredContent.lines.0.quantity", "1.25").AssertJSONPath("result.structuredContent.lines.1.name", "Review")
+	mcpCall(t, api, "list_invoices", filters).AssertJSONPath("result.content.0.text", "INVALID_ISSUED_TO. Check issued_to.")
+	mcpCall(t, api, "get_invoice", map[string]any{"id": source.ID}).AssertJSONPath("result.structuredContent.reverse_charge_code", "4").AssertJSONPath("result.structuredContent.lines.0.quantity", "1.25").AssertJSONPath("result.structuredContent.lines.1.name", "Review")
 	input := map[string]any{"from_invoice_id": source.ID, "issued_on": "2026-02-01", "due_on": "2026-02-15"}
-	mcpCall(t, api, "preview_invoice", input).AssertJSONPath("result.structuredContent.taxable_fulfillment_due", "2026-02-01").AssertJSONPath("result.structuredContent.due_on", "2026-02-15").AssertJSONPath("result.structuredContent.total", "45.43")
+	mcpCall(t, api, "preview_invoice", input).AssertJSONPath("result.structuredContent.transferred_tax_liability", true).AssertJSONPath("result.structuredContent.reverse_charge_code", "4").AssertJSONPath("result.structuredContent.taxable_fulfillment_due", "2026-02-01").AssertJSONPath("result.structuredContent.due_on", "2026-02-15").AssertJSONPath("result.structuredContent.total", "45.43")
 	req := map[string]any{"request_id": "copy", "input": input}
 	id := mcpResult(mcpCall(t, api, "save_invoice_draft", req)).ID
 	mcpCall(t, api, "save_invoice_draft", req).AssertJSONPath("result.structuredContent.id", id)
 	s.guest.AssertDatabaseHas("invoices", map[string]any{"id": id, "draft": true, "issued_on": "2026-02-01", "taxable_fulfillment_due": "2026-02-01", "due_on": "2026-02-15", "total": "45.43"})
+	mcpCall(t, api, "preview_invoice", map[string]any{"invoice_id": id}).AssertJSONPath("result.structuredContent.reverse_charge_code", "4").AssertJSONPath("result.structuredContent.lines.0.name", "Design").AssertJSONPath("result.structuredContent.lines.0.quantity", "1.25").AssertJSONPath("result.structuredContent.lines.0.unit_price", "12.34").AssertJSONPath("result.structuredContent.lines.1.name", "Review").AssertJSONPath("result.structuredContent.lines.1.quantity", "2").AssertJSONPath("result.structuredContent.lines.1.unit_price", "15")
 	s.guest.AssertDatabaseCount("invoices", 2)
 	s.guest.AssertDatabaseCount("email_messages", 0)
 }

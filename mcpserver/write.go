@@ -50,13 +50,17 @@ func confirmWithPreview[T, P any](ctx context.Context, s *mcp.Server, name mcpsc
 			}
 		}
 		if err != nil {
-			return nil, actions.MCPResult{}, toolError(err)
+			return nil, actions.MCPResult{}, toolError(err, true)
 		}
 		return nil, result, nil
 	})
 }
 
-func toolError(err error) error {
+func toolError(err error, write bool) error {
+	correction := ""
+	if write {
+		correction = " Use a new request_id for changed input."
+	}
 	if problem, ok := errors.AsType[*apierr.Error](err); ok && problem.Status < 500 {
 		switch problem.Code {
 		case "REQUEST_CONFLICT":
@@ -64,15 +68,18 @@ func toolError(err error) error {
 		case "APPROVAL_DENIED", "REQUEST_NOT_FOUND":
 			return errors.New(problem.Code + ". Stop this operation and dependent steps.")
 		case "DOCUMENT_SOURCE_CONFLICT":
-			return errors.New(problem.Code + ". Choose a single source and use a new request_id.")
+			return errors.New(problem.Code + ". Choose a single source." + correction)
 		}
 		if problem.Field != "" && safeField.MatchString(problem.Field) {
-			return errors.New(problem.Code + ". Check " + problem.Field + " and use a new request_id for changed input.")
+			return errors.New(problem.Code + ". Check " + problem.Field + "." + correction)
 		}
 		return errors.New(problem.Code)
 	}
 	if invalid, ok := errors.AsType[*web.InputError](err); ok && len(invalid.Fields) > 0 && safeField.MatchString(invalid.Fields[0].Field) {
-		return errors.New("Invalid field: " + invalid.Fields[0].Field + ". Correct the value and use a new request_id.")
+		return errors.New("Invalid field: " + invalid.Fields[0].Field + ". Correct the value." + correction)
+	}
+	if !write {
+		return errors.New("Unable to complete company request")
 	}
 	return errors.New("Unable to confirm outcome. After transport failure reuse the exact request_id and input. Stop dependent steps.")
 }
@@ -97,7 +104,7 @@ func policyFor(name mcpscope.Tool) writePolicy {
 	case mcpscope.CreateExpense, mcpscope.UpdateExpense, mcpscope.RecordExpensePayment, mcpscope.SaveRecurringExpense, mcpscope.SetRecurringExpenseSchedule, mcpscope.UpdateInboxNote, mcpscope.AttachInboxFileToExpense,
 		mcpscope.CreateContact, mcpscope.CreateDeal, mcpscope.MoveDeal, mcpscope.AddDealNextStep, mcpscope.CompleteDealNextStep, mcpscope.ResolveTask, mcpscope.ReopenTask, mcpscope.CreateInventoryItem, mcpscope.UpdateInventoryItem, mcpscope.RecordInventoryMove,
 		mcpscope.RecordInvoicePayment, mcpscope.IssuePaymentTaxDocument, mcpscope.MarkDocumentSent, mcpscope.SetEstimateOutcome, mcpscope.SaveInvoiceDraft, mcpscope.SaveEstimateDraft, mcpscope.IssueInvoice, mcpscope.IssueEstimate:
-		return writePolicy{" Executes directly within granted permissions.", func(any) bool { return false }}
+		return writePolicy{" Executes directly within granted permissions.", nil}
 	default:
 		panic("missing MCP write policy for " + name)
 	}
@@ -113,7 +120,7 @@ func waitForApproval(ctx context.Context, change actions.MCPChange, pending acti
 		case <-ctx.Done():
 			return pending, ctx.Err()
 		case <-timer.C:
-			return pending, nil
+			return actions.ApplyMCPChange(ctx, change)
 		case <-ticker.C:
 			ready, err := actions.MCPDecisionReady(ctx, pending.ApprovalID)
 			if err != nil {

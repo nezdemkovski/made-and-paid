@@ -99,16 +99,19 @@ func TestMCPEmailApprovalIsPrivateAndOneShot(t *testing.T) {
 	submit(t, other, http.MethodPatch, path, map[string]any{"approve": true}).AssertNotFound()
 	s.guest.AssertDatabaseHas("mcp_requests", db.Values{"id": proposal.ApprovalID, "approved": nil})
 	s.web.Get(path).AssertOK().AssertInertia("MCPApprovals/Show").AssertProp("approval.review.effect.to", "buyer@example.com")
-	call().AssertJSONPath("result.structuredContent.approval_id", proposal.ApprovalID)
+	call().AssertJSONPath("result.structuredContent.approval_id", proposal.ApprovalID).
+		AssertJSONPath("result.structuredContent.pending", true).AssertJSONPath("result.structuredContent.request_id", req["request_id"])
 	s.guest.AssertDatabaseCount("email_messages", 0)
 	submit(t, s.web, http.MethodPatch, path, map[string]any{}).AssertInvalid("approve")
 	s.guest.AssertDatabaseHas("mcp_requests", db.Values{"id": proposal.ApprovalID, "approved": nil})
 	submit(t, s.web, http.MethodPatch, path, map[string]any{"approve": true}).AssertRedirect(path)
+	s.web.Get(path).AssertOK().AssertProp("approval.executed", false)
 	args["to"] = "different@example.com"
 	call().AssertJSONPath("result.content.0.text", "REQUEST_CONFLICT. Use a new request_id for a different operation.")
 	args["to"] = "buyer@example.com"
 	id := mcpResult(call().AssertJSONMissingPath("result.isError")).ID
 	call().AssertJSONPath("result.structuredContent.id", id)
+	s.web.Get(path).AssertOK().AssertProp("approval.executed", true)
 	s.guest.AssertDatabaseCount("email_messages", 1)
 	s.guest.AssertDatabaseHas("email_messages", db.Values{"id": id, "status": "scheduled"})
 	if len(sentDocuments(emails)) != 0 {
@@ -182,5 +185,6 @@ func TestMCPApprovalBecomesPrivateWhenAccessIsRevoked(t *testing.T) {
 	web.Get(path).AssertNotFound()
 	submit(t, web, http.MethodPatch, path, map[string]any{"approve": true}).AssertNotFound()
 	call().AssertJSONPath("error.code", -32602)
+	s.guest.AssertDatabaseEmpty("email_messages")
 	s.guest.AssertDatabaseHas("invoices", db.Values{"id": i.ID, "status": "open"})
 }

@@ -172,6 +172,8 @@ func TestMCPProgressResumesOriginalEmailCallAfterBrowserApproval(t *testing.T) {
 	a := startMCPAuthorization(t)
 	inv := issue(t, a.web, invoiceForm(asseco(t, a.web).ID, nil))
 	pair := a.grant(t, "invoices:read mail:send")
+	other := memberOf(a.guest, a.user, models.RoleWrite, "Different company")
+	submit(t, a.web.From("/settings/accounts"), http.MethodPut, "/settings/current-account", map[string]any{"account_id": other.ID}).AssertRedirect("/settings/accounts")
 	ctx := a.guest.Context()
 	handler := mcpoauth.New(config.From(ctx).App, services.From(ctx).MCPClients).Protect(mcpserver.Handler())
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -232,6 +234,7 @@ func TestMCPProgressResumesOriginalEmailCallAfterBrowserApproval(t *testing.T) {
 		}
 		a.invoke(t, pair.Access, params.Name, args).AssertJSONPath("result.structuredContent.id", id)
 		a.guest.AssertDatabaseCount("email_messages", 1)
+		a.guest.AssertDatabaseHas("email_messages", map[string]any{"account_id": a.account.ID, "id": id})
 	case e := <-failures:
 		t.Fatal(e)
 	case <-deadline.Done():

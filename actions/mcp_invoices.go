@@ -130,7 +130,7 @@ type MCPReceivedPayment struct {
 }
 
 func MCPInvoice(ctx context.Context, accountID int64, input MCPDocumentDetailQuery) (MCPInvoiceWithPayments, error) {
-	invoice, err := mcpInvoiceRows(accountID).Select("lines", "vat_price_mode").WhereEq("id", input.ID).First[models.Invoice](ctx)
+	invoice, err := mcpInvoiceRows(accountID).Select("lines", "vat_price_mode", "transferred_tax_liability", "reverse_charge_code").WhereEq("id", input.ID).First[models.Invoice](ctx)
 	if err != nil {
 		return MCPInvoiceWithPayments{}, notFound[models.Invoice](err)
 	}
@@ -139,7 +139,9 @@ func MCPInvoice(ctx context.Context, accountID int64, input MCPDocumentDetailQue
 	if err != nil {
 		return MCPInvoiceWithPayments{}, err
 	}
-	return MCPInvoiceWithPayments{MCPDocumentLines: mcpDocumentLines(invoice.Lines.V, invoice.VatPriceMode), MCPInvoiceDetail: mcpInvoiceDetail(invoice, models.Today(ctx)), Payments: mcpMapPage(payments, func(p models.InvoicePayment) MCPReceivedPayment {
+	lines := mcpDocumentLines(invoice.Lines.V, invoice.VatPriceMode)
+	lines.TransferredTaxLiability, lines.ReverseChargeCode = invoice.TransferredTaxLiability, invoice.ReverseChargeCode
+	return MCPInvoiceWithPayments{MCPDocumentLines: lines, MCPInvoiceDetail: mcpInvoiceDetail(invoice, models.Today(ctx)), Payments: mcpMapPage(payments, func(p models.InvoicePayment) MCPReceivedPayment {
 		return MCPReceivedPayment{ID: p.ID, PaidOn: p.PaidOn.String(), Amount: p.Amount.String(), TaxDocumentID: p.TaxDocumentID}
 	})}, nil
 }

@@ -101,11 +101,13 @@ type MCPTemplateDetail struct {
 }
 
 func MCPInvoiceTemplateOf(ctx context.Context, accountID int64, input MCPIDQuery) (MCPTemplateDetail, error) {
-	g, err := mcpTemplateRows(accountID).Select("lines", "vat_price_mode").WhereEq("id", input.ID).First[models.Generator](ctx)
+	g, err := mcpTemplateRows(accountID).Select("lines", "vat_price_mode", "transferred_tax_liability", "reverse_charge_code").WhereEq("id", input.ID).First[models.Generator](ctx)
 	if err != nil {
 		return MCPTemplateDetail{}, notFound[models.Generator](err)
 	}
-	return MCPTemplateDetail{mcpInvoiceTemplate(g), mcpDocumentLines(g.Lines.V, g.VatPriceMode)}, nil
+	lines := mcpDocumentLines(g.Lines.V, g.VatPriceMode)
+	lines.TransferredTaxLiability, lines.ReverseChargeCode = g.TransferredTaxLiability, g.ReverseChargeCode
+	return MCPTemplateDetail{mcpInvoiceTemplate(g), lines}, nil
 }
 
 func mcpTemplateRows(accountID int64) *db.Query {

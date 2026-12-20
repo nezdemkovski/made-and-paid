@@ -179,10 +179,15 @@ func MCPTaskPreview(reopen bool) func(context.Context, int64, MCPTaskChange) (MC
 	}
 }
 
+type MCPRecipientSchedule struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
 type MCPContactEffect struct {
-	Previous  string  `json:"previous_email"`
-	Recipient string  `json:"new_email"`
-	Schedules []int64 `json:"automatic_invoice_templates"`
+	Previous  string                 `json:"previous_email"`
+	Recipient string                 `json:"new_email"`
+	Schedules []MCPRecipientSchedule `json:"automatic_invoice_templates"`
 }
 
 func MCPPreviewContactUpdate(ctx context.Context, accountID int64, in MCPContactUpdate) (MCPContactEffect, error) {
@@ -203,6 +208,6 @@ func MCPPreviewContactUpdate(ctx context.Context, accountID int64, in MCPContact
 	if effect.Previous == effect.Recipient {
 		return effect, nil
 	}
-	effect.Schedules, err = db.Table("generators").WhereEq("account_id", accountID).WhereEq("contact_id", c.ID).WhereEq("active", true).WhereEq("recurring", true).WhereEq("send_email", true).WhereRaw("(end_on is null or next_occurrence_on is null or next_occurrence_on <= end_on)").OrderBy("id").LockForUpdate().Pluck[int64](ctx, "id")
+	effect.Schedules, err = db.Table("generators").WhereEq("account_id", accountID).WhereEq("contact_id", c.ID).WhereEq("active", true).WhereEq("recurring", true).WhereEq("send_email", true).WhereRaw("(end_on is null or next_occurrence_on is null or next_occurrence_on <= end_on)").OrderBy("id").LockForUpdate().Select("id", "name").Get[MCPRecipientSchedule](ctx)
 	return effect, err
 }

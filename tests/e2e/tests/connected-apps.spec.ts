@@ -32,7 +32,7 @@ test("disconnecting an assistant only revokes the selected company's access", as
     const otherCode = await other();
     const second = await (await otherCode.redeem()).json();
 
-    const create = async (token: string) => {
+    const create = async (token: string, key = "company-contact") => {
       const response = await request.post("/mcp", {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -44,7 +44,7 @@ test("disconnecting an assistant only revokes the selected company's access", as
           method: "tools/call",
           params: {
             name: "create_contact",
-            arguments: { request_id: "company-contact", input: { name: "Orion", country: "CZ" } },
+            arguments: { request_id: key, input: { name: key, country: "CZ" } },
           },
         },
       });
@@ -59,6 +59,14 @@ test("disconnecting an assistant only revokes the selected company's access", as
     expect(saved).not.toHaveProperty("approval_url");
     expect(saved.id).toBeGreaterThan(0);
     expect((await create(access_token)).result.structuredContent.id).toBe(saved.id);
+
+    const batch = async () =>
+      Promise.all(
+        Array.from({ length: 10 }, (_, index) => create(access_token, `contact-${index}`)),
+      );
+    const ids = (await batch()).map((response) => response.result.structuredContent.id);
+    expect(new Set(ids).size).toBe(10);
+    expect((await batch()).map((response) => response.result.structuredContent.id)).toEqual(ids);
 
     await page.goto("/settings");
     const assistants = page.getByRole("link", { name: "AI assistants", exact: true });

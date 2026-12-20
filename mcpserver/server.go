@@ -155,6 +155,9 @@ func addTool[In, Out any](request context.Context, server *mcp.Server, tool *mcp
 			}
 		}
 		result, out, err := run(ctx, req, input)
+		if change, ok := any(out).(actions.MCPResult); ok && change.Pending {
+			return result, out, err
+		}
 		info := mcpauth.TokenInfoFromContext(ctx)
 		if grant, ok := info.Extra["grant"].(string); ok {
 			success := err == nil && (result == nil || !result.IsError)
@@ -179,7 +182,7 @@ func read[In, Out any](ctx context.Context, server *mcp.Server, name mcpscope.To
 			return nil, output, nil
 		}
 		var zero Out
-		return nil, zero, toolError(err)
+		return nil, zero, toolError(err, false)
 	})
 }
 
