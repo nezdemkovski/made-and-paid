@@ -68,6 +68,9 @@ const (
 
 var khLimit = num.MakeAmount(10000, 0)
 var lastDualReducedRateDay = cal.MakeDate(2023, time.December, 31)
+var secondReducedRate = num.MakePercentage(10, 2)
+
+const firstSecondReducedRateYear = 2015
 
 var (
 	vatNoPrefix = regexp.MustCompile(`^([A-Z]{2})(.+)$`)
@@ -134,23 +137,46 @@ func Compute(docs []Document, o Options) Filings {
 	return f
 }
 
-func rateBand(rate num.Percentage, on cal.Date) RateBand {
+type RateStatus int
+
+const (
+	RateValid RateStatus = iota
+	RateBeforeChange
+	RateUnknown
+)
+
+func classifyRate(rate num.Percentage, on cal.Date) (RateBand, RateStatus) {
 	if !rate.IsPositive() {
-		return BandNone
+		return BandNone, RateValid
 	}
 	vat := tax.RegimeDefFor(homeCountry).CategoryDef(tax.CategoryVAT)
-	if general := rateOn(vat, tax.RateGeneral, on); general != nil && rate.Compare(*general) >= 0 {
-		return BandStandard
+	if general := rateOn(vat, tax.RateGeneral, on); general != nil && rate.Compare(*general) == 0 {
+		return BandStandard, RateValid
 	}
 	if reduced := rateOn(vat, tax.RateReduced, on); reduced != nil && rate.Compare(*reduced) == 0 {
-		return BandFirstReduced
+		return BandFirstReduced, RateValid
 	}
-	if on.Year > lastDualReducedRateDay.Year {
-		if previous := rateOn(vat, tax.RateReduced, lastDualReducedRateDay); previous != nil && rate.Compare(*previous) == 0 {
-			return BandFirstReduced
+	if on.Year < firstSecondReducedRateYear {
+		return BandNone, RateUnknown
+	}
+	if on.Year <= lastDualReducedRateDay.Year {
+		if rate.Compare(secondReducedRate) == 0 {
+			return BandSecondReduced, RateValid
 		}
+		return BandNone, RateUnknown
 	}
-	return BandSecondReduced
+	if previous := rateOn(vat, tax.RateReduced, lastDualReducedRateDay); previous != nil && rate.Compare(*previous) == 0 {
+		return BandFirstReduced, RateBeforeChange
+	}
+	if rate.Compare(secondReducedRate) == 0 {
+		return BandSecondReduced, RateBeforeChange
+	}
+	return BandNone, RateUnknown
+}
+
+func rateBand(rate num.Percentage, on cal.Date) RateBand {
+	band, _ := classifyRate(rate, on)
+	return band
 }
 
 func rateOn(vat *tax.CategoryDef, rate cbc.Key, on cal.Date) *num.Percentage {
@@ -219,7 +245,7 @@ func totalBase(d Document) decimal.Money {
 
 func zeroBase(d Document) decimal.Money {
 	return sumRows(d.Rows, func(r Row) decimal.Money {
-		if rateBand(r.Rate, dateOf(d)) == BandNone {
+		if !r.Rate.IsPositive() {
 			return r.Base
 		}
 		return decimal.ZeroMoney()
@@ -384,7 +410,7 @@ func ComputeReturn(docs []Document, o Options) Return {
 	}
 	rates := rateBands{}
 	for _, d := range docs {
-		if MissingSupplierVATID(d) {
+		if Omitted(d) {
 			continue
 		}
 		place := placeOf(d)
@@ -537,7 +563,7 @@ func ComputeControlStatement(docs []Document) ControlStatement {
 		B1: []KhListed{}, B2: []KhListed{}, B3: emptyBands(), C: map[Line]decimal.Money{}}
 	celkA2 := decimal.ZeroMoney()
 	for _, d := range docs {
-		if MissingSupplierVATID(d) {
+		if Omitted(d) {
 			continue
 		}
 		place := placeOf(d)

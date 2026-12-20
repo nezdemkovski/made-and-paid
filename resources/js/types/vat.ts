@@ -11,6 +11,30 @@ export const VatFileKind = {
 } as const;
 export type VatFileKind = (typeof VatFileKind)[keyof typeof VatFileKind];
 
+export const VatDocumentKind = {
+  Issued: "issued",
+  Received: "received",
+} as const;
+export type VatDocumentKind = (typeof VatDocumentKind)[keyof typeof VatDocumentKind];
+
+export const VatIssueCode = {
+  MissingSupplierVatId: "missing_supplier_vat_id",
+  UnknownRate: "unknown_rate",
+  RateBeforeChange: "rate_before_change",
+  ExemptSupply: "exempt_supply",
+  ZeroRatedSupplyAbroad: "zero_rated_supply_abroad",
+  ForeignPurchaseWithoutVat: "foreign_purchase_without_vat",
+  EuSupplyCodeMissing: "eu_supply_code_missing",
+} as const;
+export type VatIssueCode = (typeof VatIssueCode)[keyof typeof VatIssueCode];
+
+export interface VatPeriodIssue {
+  code: VatIssueCode;
+  omitted: boolean;
+  count: number;
+  documents: { id: number; kind: VatDocumentKind; number: string }[];
+}
+
 export interface VatPeriodSummary {
   year: number;
   month: number | null;
@@ -20,7 +44,7 @@ export interface VatPeriodSummary {
   code: string;
   documents: number;
   excluded_count: number;
-  excluded_expenses: { id: number; number: string }[];
+  issues: VatPeriodIssue[];
   output_vat: string;
   deduction: string;
   result: string;

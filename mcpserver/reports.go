@@ -24,7 +24,7 @@ func registerReports(ctx context.Context, server *mcp.Server) {
 		read(ctx, server, mcpscope.GetVatThreshold, "Get annual VAT registration turnover, limits and threshold usage.", actions.MCPVATThresholdOf)
 	}
 	if capabilities.VATFilings {
-		read(ctx, server, mcpscope.GetVatSummary, "Get the VAT statement for one month or quarter and count of omitted expenses.", actions.MCPVATSummaryOf)
+		read(ctx, server, mcpscope.GetVatSummary, "Get the VAT statement for one month or quarter, the count of omitted documents and the filing issues that need manual handling.", actions.MCPVATSummaryOf)
 	}
 	if capabilities.IncomeTax {
 		read(ctx, server, mcpscope.GetIncomeTaxEstimate, "Estimate yearly income tax, social insurance and health insurance for a supported year.", actions.MCPIncomeTaxEstimateOf)

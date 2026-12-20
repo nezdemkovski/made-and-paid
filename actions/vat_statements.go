@@ -90,14 +90,22 @@ func ParseVatPeriod(year int, code string) (VatPeriod, error) {
 	return p, nil
 }
 
-type VatExcludedExpense struct {
-	ID     int    `json:"id"`
-	Number string `json:"number"`
+type VatDocumentRef struct {
+	ID     int          `json:"id"`
+	Kind   country.Kind `json:"kind"`
+	Number string       `json:"number"`
+}
+
+type VatPeriodIssue struct {
+	Code      string           `json:"code"`
+	Omitted   bool             `json:"omitted"`
+	Count     int              `json:"count"`
+	Documents []VatDocumentRef `json:"documents"`
 }
 
 type VatPeriodSummary struct {
-	ExcludedCount    int                  `json:"excluded_count"`
-	ExcludedExpenses []VatExcludedExpense `json:"excluded_expenses"`
+	ExcludedCount int              `json:"excluded_count"`
+	Issues        []VatPeriodIssue `json:"issues"`
 	VatPeriod
 	Code              string          `json:"code"`
 	Documents         int             `json:"documents"`
@@ -256,7 +264,7 @@ func (decoder *vatRowDecoder) document(r vatInvoiceRow, kind country.Kind) (coun
 func eligibleVATDocuments(filings country.VATFilings, all []country.VATDocument) ([]country.VATDocument, []country.VATDocument) {
 	omitted := []country.VATDocument{}
 	all = slices.DeleteFunc(all, func(d country.VATDocument) bool {
-		if !filings.OmittedFromVATFilings(d) {
+		if !slices.ContainsFunc(filings.VATFilingIssues(d), func(i country.VATIssue) bool { return i.Omitted }) {
 			return false
 		}
 		omitted = append(omitted, d)
@@ -278,7 +286,10 @@ func VatYearOf(ctx context.Context, accountID int64, year int) (VatYear, error) 
 		Year: year, VatMode: company.VatMode, HasVatNo: filings.ValidVATFilingID(ValueOr(company.VatNo, "")),
 		Periods: []VatPeriodSummary{},
 	}
-	showExpenses := models.Can(ctx, models.ViewSection(models.SectionExpenses))
+	visible := map[country.Kind]bool{
+		country.Issued:   models.Can(ctx, models.ViewSection(models.SectionInvoices)),
+		country.Received: models.Can(ctx, models.ViewSection(models.SectionExpenses)),
+	}
 	all, omitted := eligibleVATDocuments(filings, all)
 	for q := 1; q <= quarters; q++ {
 		codes := []string{}
@@ -290,7 +301,7 @@ func VatYearOf(ctx context.Context, accountID int64, year int) (VatYear, error) 
 			if err != nil {
 				return VatYear{}, err
 			}
-			out.Periods = append(out.Periods, vatSummary(filings, p, p.documents(all), p.documents(omitted), identifiedPerson(company), showExpenses))
+			out.Periods = append(out.Periods, vatSummary(filings, p, p.documents(all), p.documents(omitted), identifiedPerson(company), visible))
 		}
 	}
 	return out, nil
@@ -313,17 +324,31 @@ func (p VatPeriod) documents(sorted []country.VATDocument) []country.VATDocument
 	return sorted[from:to]
 }
 
-func vatSummary(filings country.VATFilings, p VatPeriod, docs, omitted []country.VATDocument, identified, showExpenses bool) VatPeriodSummary {
-	excluded := []VatExcludedExpense{}
-	if showExpenses {
-		excluded = make([]VatExcludedExpense, len(omitted))
-		for i, d := range omitted {
-			excluded[i] = VatExcludedExpense{ID: d.ID, Number: d.Number}
+func vatPeriodIssues(filings country.VATFilings, docs []country.VATDocument, visible map[country.Kind]bool) []VatPeriodIssue {
+	out := []VatPeriodIssue{}
+	index := map[string]int{}
+	for _, d := range docs {
+		for _, issue := range filings.VATFilingIssues(d) {
+			i, ok := index[issue.Code]
+			if !ok {
+				i = len(out)
+				index[issue.Code] = i
+				out = append(out, VatPeriodIssue{Code: issue.Code, Omitted: issue.Omitted, Documents: []VatDocumentRef{}})
+			}
+			out[i].Count++
+			if visible[d.Kind] {
+				out[i].Documents = append(out[i].Documents, VatDocumentRef{ID: d.ID, Kind: d.Kind, Number: d.Number})
+			}
 		}
 	}
+	return out
+}
+
+func vatSummary(filings country.VATFilings, p VatPeriod, docs, omitted []country.VATDocument, identified bool, visible map[country.Kind]bool) VatPeriodSummary {
 	f := filings.SummarizeVATFilings(filingInput(docs, identified))
 	return VatPeriodSummary{
-		VatPeriod: p, Code: p.Code(), Documents: len(docs), ExcludedCount: len(omitted), ExcludedExpenses: excluded,
+		VatPeriod: p, Code: p.Code(), Documents: len(docs), ExcludedCount: len(omitted),
+		Issues:    vatPeriodIssues(filings, slices.Concat(omitted, docs), visible),
 		OutputVat: fromMoney(f.OutputVAT), Deduction: fromMoney(f.Deduction), Result: fromMoney(f.Result),
 		EuServices: fromMoney(f.EUServices), OwnTax: fromMoney(f.OwnTax), ExcessDeduction: fromMoney(f.ExcessDeduction),
 		HasRecapitulative: slices.Contains(f.Forms, country.FormRecapitulative),

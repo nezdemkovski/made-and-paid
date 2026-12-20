@@ -4,7 +4,15 @@
   "nextYear": "Next year",
   "quarter": "Q{{quarter}} {{year}}",
   "wholeQuarter": "Whole quarter",
-  "excludedExpenses": "Expenses excluded because the supplier VAT ID is missing ({{count}})",
+  "issues": {
+    "missing_supplier_vat_id": "Expenses excluded because the supplier VAT ID is missing ({{count}})",
+    "unknown_rate": "Documents excluded because their VAT rate is not a Czech rate ({{count}})",
+    "rate_before_change": "Documents at a rate that applied until 31 December 2023. Use it only to correct a supply from before 2024 ({{count}})",
+    "exempt_supply": "Domestic sales without VAT. Add exempt supplies to line 50 yourself and check whether you must reduce your deduction ({{count}})",
+    "zero_rated_supply_abroad": "Foreign sales without VAT are on line 26. Move exports of goods to line 22 and sales to consumers in other EU countries to line 24 ({{count}})",
+    "foreign_purchase_without_vat": "Foreign purchases without VAT and without reverse charge are not in the filings. Add import VAT yourself (lines 7–8 or 42), or mark the purchase as reverse charge ({{count}})",
+    "eu_supply_code_missing": "EU reverse-charge sales without a supply code are on line 21 and under code 3 in the recapitulative statement. Add the code to each invoice ({{count}})"
+  },
   "files": {
     "vatReturn": "VAT",
     "controlStatement": "Control statement",
