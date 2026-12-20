@@ -184,6 +184,10 @@ func TestThePublicInvoiceIsRateLimited(t *testing.T) {
 	guest.Get("/public/invoices/" + token).AssertStatus(http.StatusTooManyRequests)
 	guest.Get("/public/invoices/" + token + "/pdf").AssertStatus(http.StatusTooManyRequests)
 	publicInvoice(guest.WithIP("203.0.113.7"), token)
+
+	guest.Travel(time.Second)
+	publicInvoice(guest, token)
+	guest.Get("/public/invoices/" + token).AssertStatus(http.StatusTooManyRequests)
 }
 
 func TestAViewOfAnOlderCopyPreservesTheLastEdit(t *testing.T) {
