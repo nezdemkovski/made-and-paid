@@ -30,10 +30,6 @@ anderen Assistenten mit [MCP](mcpserver).
 
 > Kopiere die Rechnung fürs Café vom letzten Monat. Ändere die Stundenzahl auf 12 und speichere den Entwurf.
 
-Für jedes Unternehmen legen Sie fest, ob Ihr Assistent Daten nur lesen oder auch direkt ändern darf.
-E-Mails an Kunden und Änderungen an der automatischen Rechnungsstellung geben Sie weiterhin
-in Made & Paid frei.
-
 ## Vom Angebot bis zur Zahlung
 
 Aus einem angenommenen Angebot erstellen Sie eine Rechnung und senden Ihrem Kunden ein PDF oder einen

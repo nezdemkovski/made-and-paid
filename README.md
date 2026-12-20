@@ -29,9 +29,6 @@ Connect ChatGPT, Claude Code, Cursor or another [MCP](mcpserver) assistant in **
 
 > Copy last month’s invoice for the café. Change the hours to 12 and save it as a draft.
 
-For each company, choose read-only access or let your assistant make changes directly.
-You still approve customer emails and changes to automatic invoicing in Made & Paid.
-
 ## From estimate to payday
 
 Turn an accepted estimate into an invoice and send your client a PDF or a private link.

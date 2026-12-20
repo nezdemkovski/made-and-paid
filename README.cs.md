@@ -30,9 +30,6 @@ s podporou [MCP](mcpserver).
 
 > Zkopíruj fakturu pro kavárnu z minulého měsíce. Změň počet hodin na 12 a ulož ji jako koncept.
 
-U každé firmy si vyberete, jestli asistent může údaje jen číst, nebo je i rovnou měnit.
-E-maily zákazníkům i nastavení automatické fakturace dál schvalujete v Made & Paid.
-
 ## Od nabídky po zaplacení
 
 Z přijaté nabídky vystavíte fakturu a pošlete zákazníkovi PDF nebo soukromý odkaz.
