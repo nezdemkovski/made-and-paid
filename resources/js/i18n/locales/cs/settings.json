@@ -551,7 +551,7 @@
   "connections": {
     "list": "Asistenti",
     "setup": "Připojit asistenta",
-    "start": "Vyberte asistenta. Při přihlášení mu nastavíte přístup ke každé firmě zvlášť. Bez vašeho schválení v Made & Paid nemůže nic změnit.",
+    "start": "Vyberte asistenta a nastavte přístup pro každou firmu. S právem zápisu může rovnou ukládat koncepty, vystavovat faktury a evidovat platby.",
     "setupHint": "Adresa a návod",
     "address": "Odkaz pro připojení",
     "command": "Zkopírujte tento příkaz do terminálu a spusťte ho.",
@@ -583,7 +583,7 @@
     "description": "Asistent okamžitě ztratí přístup k této firmě. Nevyřízené žádosti o schválení u této firmy vyprší. Ostatní firmy to neovlivní.",
     "local": "ChatGPT se k Made & Paid na tomto počítači nedostane. Otevřete Made & Paid na veřejné adrese začínající https:// a zkopírujte odkaz tam.",
     "personal": "Toto připojení můžete používat jen vy. Přístup nastavíte pro každou firmu zvlášť.",
-    "propose": "Může navrhovat změny",
+    "propose": "Může provádět změny",
     "view": "Pouze čtení",
     "hide": "Skrýt",
     "manage": "Upravit",

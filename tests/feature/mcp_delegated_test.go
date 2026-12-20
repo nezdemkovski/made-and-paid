@@ -109,12 +109,13 @@ func TestMCPDelegatedScopesCannotExpandOnRefreshOrOverrideMembership(t *testing.
 
 func TestMCPDelegatedApprovalFollowsTheGrantAcrossTokenRotation(t *testing.T) {
 	a := startMCPAuthorization(t)
-	const scopes = "contacts:read contacts:write offline_access"
+	inv := issue(t, a.web, invoiceForm(asseco(t, a.web).ID, nil))
+	const scopes = "invoices:read mail:send offline_access"
 	first := a.grant(t, scopes)
 	second := a.grant(t, scopes)
-	request := map[string]any{"request_id": rand.Text(), "input": map[string]any{"name": "Atlas", "country": "CZ"}}
+	request := map[string]any{"request_id": rand.Text(), "input": map[string]any{"invoice_id": inv.ID, "to": "buyer@example.com", "subject": "Services", "body": "Your invoice", "attach_pdf": false}}
 	call := func(token string) *webtest.Response {
-		return a.invoke(t, token, "create_contact", request).AssertJSONMissingPath("result.isError")
+		return a.invoke(t, token, "send_document_email", request).AssertJSONMissingPath("result.isError")
 	}
 	proposal := mcpResult(call(first.Access))
 	path := "/mcp/approvals/" + itoa(proposal.ApprovalID)
@@ -125,7 +126,7 @@ func TestMCPDelegatedApprovalFollowsTheGrantAcrossTokenRotation(t *testing.T) {
 	if other.ApprovalID == 0 || other.ApprovalID == proposal.ApprovalID {
 		t.Fatal("separate consent must require separate approval")
 	}
-	a.guest.AssertDatabaseEmpty("contacts")
+	a.guest.AssertDatabaseEmpty("email_messages")
 	otherPath := "/mcp/approvals/" + itoa(other.ApprovalID)
 	a.web.Get(otherPath).AssertOK()
 	revoke := url.Values{"client_id": {mcpoauth.ClientID}, "token": {second.Access}}
@@ -135,8 +136,8 @@ func TestMCPDelegatedApprovalFollowsTheGrantAcrossTokenRotation(t *testing.T) {
 	rotated := a.token(a.refresh(first.Refresh)).AssertOK().JSON[delegatedPair]()
 	id := workspaceResultID(t, call(rotated.Access))
 	call(rotated.Access).AssertJSONPath("result.structuredContent.id", id)
-	a.guest.AssertDatabaseHas("contacts", db.Values{"id": id, "account_id": a.account.ID, "name": "Atlas"})
-	a.guest.AssertDatabaseCount("contacts", 1)
+	a.guest.AssertDatabaseHas("email_messages", db.Values{"id": id})
+	a.guest.AssertDatabaseCount("email_messages", 1)
 }
 
 func TestMCPDelegatedAttachmentsRequireTheMatchingDocumentScope(t *testing.T) {

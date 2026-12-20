@@ -15,7 +15,7 @@ import (
 	"app/models"
 )
 
-const pendingKey = "mcp_consent"
+const pendingKey = "mcp_direct_write_consent"
 
 type access struct {
 	ID       int64

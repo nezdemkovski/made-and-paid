@@ -40,6 +40,7 @@ func AssistantCompaniesOf(ctx context.Context, userID int64) ([]AssistantCompany
 }
 
 type ConnectedApp struct {
+	DirectWrites   bool              `json:"-"`
 	AccountID      int64             `json:"account_id"`
 	GrantID        string            `json:"grant_id"`
 	MembershipID   int64             `json:"-"`
@@ -65,13 +66,14 @@ func ConnectedAppsOf(ctx context.Context, userID int64) ([]ConnectedApp, error) 
 		WhereEq("mcp_grants.user_id", userID).WhereEq("memberships.user_id", userID).WhereNotNull("memberships.accepted_at").
 		WhereGt("mcp_grants.expires_at", date.Now(ctx)).WhereGt("mcp_grant_companies.expires_at", date.Now(ctx)).WhereExists(active).
 		Select("memberships.account_id", "mcp_clients.name as registered_name", "mcp_grant_companies.activity", "mcp_grant_companies.id", "mcp_grant_companies.grant_id", "accounts.name as company", "mcp_grants.client_id as client", "mcp_grant_companies.scopes",
-			"mcp_grants.created_at", "mcp_grant_companies.last_used_at", "mcp_grant_companies.expires_at").
+			"mcp_grants.created_at", "mcp_grant_companies.direct_writes", "mcp_grant_companies.last_used_at", "mcp_grant_companies.expires_at").
 		OrderByDesc("mcp_grants.created_at").OrderByDesc("mcp_grants.id").OrderBy("accounts.name").Get[ConnectedApp](ctx)
 	if err != nil {
 		return nil, err
 	}
 	for i := range connections {
 		c := &connections[i]
+		c.Scopes.V = mcpscope.ConsentedScopes(c.Scopes.V, c.DirectWrites)
 		c.ClientName = services.From(ctx).MCPClients.Label(c.Client, c.RegisteredName)
 		if c.ClientName == "" {
 			c.ClientName = c.Client
@@ -118,7 +120,7 @@ func PurgeExpiredMCPAccess(ctx context.Context) error {
 	return err
 }
 
-func RecordMCPActivity(ctx context.Context, grant, operation string, success bool) error {
+func RecordMCPActivity(ctx context.Context, grant string, operation mcpscope.Tool, success bool) error {
 	m, _ := models.CurrentMembership(ctx)
 	values := db.Values{
 		"activity": db.Raw("(jsonb_build_array(jsonb_build_object('operation', ?::text, 'success', ?::boolean, 'at', ?::timestamptz)) || activity) - 10", operation, success, date.Now(ctx)),

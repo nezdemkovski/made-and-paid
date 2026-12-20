@@ -23,20 +23,8 @@
 
 ## KI-Assistenten
 
-Made & Paid hat einen eigenen [MCP-Server](mcpserver). Unter **Einstellungen → KI-Assistenten** verbinden Sie
-ChatGPT, Claude Code, Cursor oder einen anderen kompatiblen Client. Probieren Sie zum Beispiel diese Aufgaben.
-
-> Welche Rechnungen sind überfällig, und wie viel ist nach den Teilzahlungen noch offen?
-
-> Mach aus dem angenommenen Angebot des Cafés einen Rechnungsentwurf. Stell die Rechnung noch nicht aus.
-
-> Vergleiche den Cashflow des letzten Quartals mit dem Quartal davor.
-
-Sie entscheiden, auf welche Unternehmen der Assistent zugreifen darf. Sie können ihm nur Lesezugriff geben
-oder ihm erlauben, Änderungen vorzuschlagen. Jede Änderung geben Sie in Made & Paid frei. Einen Entwurf
-speichern, die Rechnung ausstellen und sie per E-Mail versenden sind drei getrennte Schritte. Welche Werkzeuge
-verfügbar sind, hängt von Ihren Berechtigungen und vom Land des Unternehmens ab. Sie können den Zugriff
-jederzeit entziehen. Die gesamte App lässt sich auch ohne Assistenten nutzen.
+Verbinden Sie unter **Einstellungen → KI-Assistenten** ChatGPT, Claude Code, Cursor oder einen
+anderen Assistenten mit [MCP](mcpserver).
 
 ## Vom Angebot bis zur Zahlung
 

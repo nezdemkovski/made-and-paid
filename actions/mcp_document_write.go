@@ -16,7 +16,7 @@ import (
 
 var (
 	errMCPDraftRequired  = apierr.Conflict("DRAFT_REQUIRED", "Choose an existing draft")
-	errMCPSourceConflict = apierr.BadRequest("DOCUMENT_SOURCE_CONFLICT", "Choose one document source")
+	errMCPSourceConflict = apierr.BadRequest(string(MCPDocumentSourceConflict), "Choose one document source")
 )
 
 type MCPDocumentFields struct {
@@ -67,24 +67,32 @@ type MCPEstimateDraft struct {
 }
 
 type MCPDocumentPreview struct {
-	DocumentType  string    `json:"document_type"`
-	Number        *string   `json:"number,omitempty"`
-	ClientName    string    `json:"client_name"`
-	IssuedOn      string    `json:"issued_on"`
-	DueOn         string    `json:"due_on,omitempty"`
-	ExpiresOn     string    `json:"expires_on,omitempty"`
-	Currency      string    `json:"currency"`
-	ExchangeRate  string    `json:"exchange_rate"`
-	Subtotal      string    `json:"subtotal"`
-	VatTotal      string    `json:"vat_total"`
-	Total         string    `json:"total"`
-	LocalCurrency string    `json:"local_currency"`
-	TotalLocal    string    `json:"total_local"`
-	AdvancesTotal string    `json:"advances_total,omitempty"`
-	Payable       string    `json:"payable,omitempty"`
-	Fiscalization bool      `json:"fiscalization,omitempty"`
-	EstimateID    *int64    `json:"estimate_id,omitempty"`
-	Lines         []MCPLine `json:"lines"`
+	DocumentType          string  `json:"document_type"`
+	Number                *string `json:"number,omitempty"`
+	ClientName            string  `json:"client_name"`
+	IssuedOn              string  `json:"issued_on"`
+	DueOn                 string  `json:"due_on,omitempty"`
+	ExpiresOn             string  `json:"expires_on,omitempty"`
+	Currency              string  `json:"currency"`
+	ExchangeRate          string  `json:"exchange_rate"`
+	Subtotal              string  `json:"subtotal"`
+	VatTotal              string  `json:"vat_total"`
+	Total                 string  `json:"total"`
+	LocalCurrency         string  `json:"local_currency"`
+	TotalLocal            string  `json:"total_local"`
+	AdvancesTotal         string  `json:"advances_total,omitempty"`
+	Payable               string  `json:"payable,omitempty"`
+	Fiscalization         bool    `json:"fiscalization,omitempty"`
+	EstimateID            *int64  `json:"estimate_id,omitempty"`
+	TaxableFulfillmentDue string  `json:"taxable_fulfillment_due,omitempty"`
+	MCPDocumentLines
+}
+
+type MCPDocumentLines struct {
+	TransferredTaxLiability bool                `json:"transferred_tax_liability"`
+	ReverseChargeCode       *string             `json:"reverse_charge_code,omitempty"`
+	VatPriceMode            models.VatPriceMode `json:"vat_price_mode"`
+	Lines                   []MCPLine           `json:"lines"`
 }
 
 func mcpDocumentPreview(ctx context.Context, values db.Values, totals documents.Totals) MCPDocumentPreview {
@@ -94,8 +102,13 @@ func mcpDocumentPreview(ctx context.Context, values db.Values, totals documents.
 		Number: values["number"].(*string), Currency: values["currency"].(string),
 		Subtotal: totals.Subtotal.String(), VatTotal: totals.VatTotal.String(), Total: totals.Total.String(),
 		LocalCurrency: CountryCurrency(currentCountry(ctx)), TotalLocal: totals.TotalLocal.String(),
-		Lines: make([]MCPLine, len(lines)),
+		MCPDocumentLines: mcpDocumentLines(lines, values["vat_price_mode"].(models.VatPriceMode)),
 	}
+	return out
+}
+
+func mcpDocumentLines(lines []models.DocumentLine, mode models.VatPriceMode) MCPDocumentLines {
+	out := MCPDocumentLines{VatPriceMode: mode, Lines: make([]MCPLine, len(lines))}
 	for i, l := range lines {
 		out.Lines[i] = MCPLine{Name: l.Name, Quantity: l.Quantity.String(), UnitPrice: l.UnitPrice.String(), VatRate: l.VatRate.String(), UnitName: l.UnitName, InventoryItemID: l.InventoryItemID}
 	}
@@ -277,7 +290,10 @@ func (in MCPInvoiceDraft) preview(ctx context.Context, accountID int64, issue bo
 		}
 		out := mcpDocumentPreview(ctx, b.values, b.Totals)
 		out.DocumentType = string(b.DocumentType)
+		out.TransferredTaxLiability = b.values["transferred_tax_liability"].(bool)
+		out.ReverseChargeCode = b.values["reverse_charge_code"].(*string)
 		out.DueOn = b.DueOn.String()
+		out.TaxableFulfillmentDue = b.values["taxable_fulfillment_due"].(date.Date).String()
 		out.AdvancesTotal = b.AdvancesTotal.String()
 		out.Payable = b.Payable.String()
 		out.Fiscalization = b.values["fiscalization"].(bool)

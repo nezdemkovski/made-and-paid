@@ -89,7 +89,6 @@ func TestMCPWorkspaceTasksRequireTheSourceSectionAndPreserveBankPairing(t *testi
 	_, limited := mcpMember(t, o, models.RoleWrite, models.SectionInvoices)
 	mcpWrite(t, limited, "resolve_task", input).AssertJSONPath("result.isError", true)
 	writer, api := mcpMember(t, o, models.RoleWrite, models.SectionExpenses)
-	mcpWrite(t, api, "resolve_task", input).AssertJSONMissingPath("result.structuredContent.id")
 	o.guest.AssertDatabaseHas("bank_movements", db.Values{"id": task.Movement.ID, "pairing_state": models.PairingUnpaired})
 	mcpConfirmed(t, api, writer, "resolve_task", input).AssertJSONPath("result.structuredContent.id", task.ID)
 	o.guest.AssertDatabaseHas("bank_movements", db.Values{"id": task.Movement.ID, "pairing_state": models.PairingDismissed})

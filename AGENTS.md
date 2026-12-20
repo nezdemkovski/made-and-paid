@@ -10,8 +10,10 @@ Link to existing instructions instead of repeating them.
   customer, currency, document language or interface language.
 - Check membership permissions, country capabilities and OAuth scopes independently. Recheck
   access in the target company when executing queued work or retrying an approved MCP request.
-  Approval covers one exact change. Retries must be idempotent. Drafting, issuing and sending
-  an invoice each require separate approval.
+  Approval covers one exact change. Retries must be idempotent. Drafting, issuing and sending require distinct user intent.
+  Only customer email queues, enabling or changing automatic invoices, resuming invoice
+  schedules and changing active automatic email recipients need browser approval.
+  Warn in chat before fiscalised issuance.
 - Localize public landing URLs only. Keep application routes identical across languages.
   Exclude account pages, shared documents and downloads from indexing.
 - Avoid compatibility paths for superseded pre-release formats. Keep the baseline migration

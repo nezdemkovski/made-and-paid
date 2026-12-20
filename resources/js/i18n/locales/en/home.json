@@ -72,7 +72,7 @@
     },
     "ai": {
       "question": "Can I use Made & Paid without AI?",
-      "answer": "Yes. You can do everything in the web app. To connect ChatGPT, Claude Code or Cursor, open Settings → AI assistants. Choose which companies to share and whether to allow read-only access or proposed changes. You approve each change in Made & Paid."
+      "answer": "Yes. You can do everything in the web app. In Settings → AI assistants, choose read-only access or allow direct changes for each company. You still approve customer emails and changes that start or affect automatic invoicing."
     },
     "hosting": {
       "question": "Is Made & Paid free to self-host?",

@@ -1,4 +1,4 @@
-import { writeScope } from "@/lib/assistant-permissions";
+import { WriteScope, writeScope } from "@/lib/assistant-permissions";
 import { useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import { ConnectionPermissions } from "@/components/common/connection-permissions";
@@ -122,9 +122,22 @@ export default function MCPConsent({
                           onChange={(v) => choose(c.id, v)}
                         />
                         <p className="text-sm">
-                          {t(
-                            choice.scopes.some(writeScope) ? "connection.write" : "connection.read",
-                          )}
+                          {[
+                            !choice.scopes.some(writeScope) && t("connection.read"),
+                            choice.scopes.some(
+                              (scope) => writeScope(scope) && scope !== WriteScope.MailSend,
+                            ) && t("connection.write"),
+                            choice.scopes.includes(WriteScope.MailSend) &&
+                              t("connection.reviewMail"),
+                            choice.scopes.includes(WriteScope.Templates) &&
+                              t("connection.reviewTemplates"),
+                            choice.scopes.includes(WriteScope.Schedules) &&
+                              t("connection.reviewSchedules"),
+                            choice.scopes.includes(WriteScope.Contacts) &&
+                              t("connection.reviewContacts"),
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
                         </p>
                         <p className="text-sm text-muted-foreground">
                           {t(

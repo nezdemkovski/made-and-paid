@@ -73,11 +73,11 @@ func TestConnectedAppsHidesUnusedCodesRevokedFamiliesAndExpiredGrants(t *testing
 
 func TestExpiredMCPReviewsAreClearedWithoutForgettingCompletedRequests(t *testing.T) {
 	a := startMCPAuthorization(t)
-	pair := a.grant(t, "contacts:write offline_access")
+	pair := a.grant(t, "mail:send offline_access")
 	short := a.grant(t, "company:read")
-	input := map[string]any{"name": "North", "country": "CZ"}
+	input := pendingEmailInput(t, a)
 	propose := func(id string) actions.MCPResult {
-		return mcpResult(a.invoke(t, pair.Access, "create_contact", map[string]any{"request_id": id, "input": input}).AssertJSONMissingPath("result.isError"))
+		return mcpResult(a.invoke(t, pair.Access, "send_document_email", map[string]any{"request_id": id, "input": input}).AssertJSONMissingPath("result.isError"))
 	}
 	complete := propose("first")
 	path := "/mcp/approvals/" + itoa(complete.ApprovalID)
@@ -106,7 +106,7 @@ func TestExpiredMCPReviewsAreClearedWithoutForgettingCompletedRequests(t *testin
 
 func TestConnectedAppCanOnlyLoseScopesAcrossRefresh(t *testing.T) {
 	a := startMCPAuthorization(t)
-	pair := a.grant(t, "company:read contacts:write offline_access")
+	pair := a.grant(t, "company:read contacts:write mail:send offline_access")
 	const path = "/settings/user/connected-apps"
 	for range 12 {
 		a.call(pair.Access, "get_company_context").AssertOK()
@@ -120,7 +120,7 @@ func TestConnectedAppCanOnlyLoseScopesAcrossRefresh(t *testing.T) {
 	other, _ := strangerWithAccount(a.guest.NewBrowser())
 	body := map[string]any{"scopes": []string{"company:read", "offline_access"}}
 	submit(t, other, http.MethodPatch, target, body).AssertNotFound()
-	draft := a.invoke(t, pair.Access, "create_contact", map[string]any{"request_id": "before", "input": map[string]any{"name": "North", "country": "CZ"}})
+	draft := a.invoke(t, pair.Access, "send_document_email", map[string]any{"request_id": "before", "input": pendingEmailInput(t, a)})
 	review := mcpResult(draft)
 	if review.ApprovalID == 0 {
 		t.Fatal("expected approval")
@@ -179,4 +179,22 @@ func TestAssistantConsentNeedsADecisionAndACompanyToApprove(t *testing.T) {
 	submit(t, a.web, http.MethodPost, "/oauth/authorize", map[string]any{"nonce": nonce, "approve": true, "companies": []any{}}).AssertInvalid("companies")
 	a.guest.AssertDatabaseEmpty("mcp_grants")
 	a.grant(t, "company:read")
+}
+
+func pendingEmailInput(t *testing.T, a mcpAuthorization) map[string]any {
+	t.Helper()
+	invoice := issue(t, a.web, invoiceForm(asseco(t, a.web).ID, nil))
+	return map[string]any{"invoice_id": invoice.ID, "to": "buyer@example.com", "subject": "Services", "body": "Your invoice", "attach_pdf": false}
+}
+
+func TestApprovalOnlyGrantKeepsReadsWithoutInheritingDirectWrites(t *testing.T) {
+	a := startMCPAuthorization(t)
+	pair := a.grant(t, "company:read contacts:write offline_access")
+	if _, err := db.Table("mcp_grant_companies").WhereEq("direct_writes", true).Update(a.guest.Context(), db.Values{"direct_writes": false}); err != nil {
+		t.Fatal(err)
+	}
+	a.call(pair.Access, "get_company_context").AssertJSONPath("result.structuredContent.name", a.account.Name)
+	a.invoke(t, pair.Access, "create_contact", map[string]any{"request_id": "old", "input": map[string]any{"name": "North", "country": "CZ"}}).AssertJSONPath("error.code", -32602)
+	a.web.Get("/settings/user/connected-apps").AssertProp("connections.0.scopes", []string{"company:read", "offline_access"})
+	a.guest.AssertDatabaseEmpty("contacts")
 }

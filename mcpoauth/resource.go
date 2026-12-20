@@ -85,16 +85,17 @@ func (s *Server) Protect(next http.Handler) http.Handler {
 			WhereEq("mcp_grants.id", grant).WhereEq("mcp_grants.user_id", id).WhereEq("memberships.user_id", id).
 			WhereNotNull("memberships.accepted_at").WhereEq("accounts.mcp_disabled", false).
 			WhereGt("mcp_grant_companies.expires_at", date.Now(ctx)).
-			Select("mcp_grants.multiple", "memberships.id", "memberships.account_id", "memberships.role", "memberships.sections", "accounts.name", "companies.country", "mcp_grant_companies.scopes").
+			Select("mcp_grants.multiple", "memberships.id", "memberships.account_id", "memberships.role", "memberships.sections", "accounts.name", "companies.country", "mcp_grant_companies.direct_writes", "mcp_grant_companies.scopes").
 			OrderBy("memberships.id").Get[struct {
-			Multiple  bool
-			ID        int64
-			AccountID int64
-			Role      models.Role
-			Sections  db.JSON[[]models.Section]
-			Name      string
-			Country   string
-			Scopes    db.JSON[[]string]
+			DirectWrites bool
+			Multiple     bool
+			ID           int64
+			AccountID    int64
+			Role         models.Role
+			Sections     db.JSON[[]models.Section]
+			Name         string
+			Country      string
+			Scopes       db.JSON[[]string]
 		}](ctx)
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
@@ -102,7 +103,7 @@ func (s *Server) Protect(next http.Handler) http.Handler {
 		}
 		var companies []mcpscope.Company
 		for _, row := range rows {
-			scopes := slices.DeleteFunc(row.Scopes.V, func(scope string) bool { return !slices.Contains(info.Scopes, scope) })
+			scopes := slices.DeleteFunc(mcpscope.ConsentedScopes(row.Scopes.V, row.DirectWrites), func(scope string) bool { return !slices.Contains(info.Scopes, scope) })
 			if len(scopes) == 0 || len(scopes) == 1 && scopes[0] == Offline {
 				continue
 			}

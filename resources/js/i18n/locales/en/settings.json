@@ -544,7 +544,7 @@
   "connections": {
     "list": "Assistants",
     "setup": "Connect an assistant",
-    "start": "Choose an assistant. When you sign in, set permissions for each company you want to connect. Each proposed change needs your approval in Made & Paid.",
+    "start": "Choose an assistant and set access for each company. With write access, it can save drafts, issue invoices and record payments directly.",
     "setupHint": "Address and instructions",
     "address": "Connection link",
     "command": "Copy this command into your terminal and run it.",
@@ -576,7 +576,7 @@
     "description": "The assistant will lose access to this company immediately. Pending approvals for this company will expire. Other companies won’t be affected.",
     "local": "ChatGPT can’t reach Made & Paid on this computer. Open Made & Paid at a public web address that starts with https:// and copy the link there.",
     "personal": "Only you can use this connection. Manage access separately for each company.",
-    "propose": "Can propose changes",
+    "propose": "Can make changes",
     "view": "View only",
     "hide": "Hide",
     "manage": "Manage",

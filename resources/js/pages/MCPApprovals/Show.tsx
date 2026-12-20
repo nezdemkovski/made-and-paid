@@ -23,17 +23,36 @@ interface Approval {
   review: { input: Value; effect: Value } | null;
   expires_at: string;
   approved: boolean | null;
+  executed: boolean;
 }
 
 function Details({ value }: { value: Value }) {
+  const { t } = useTranslation("auth");
   if (value === null) return <span>—</span>;
   if (typeof value !== "object")
     return <bdi className="whitespace-pre-wrap wrap-anywhere">{String(value)}</bdi>;
+  if (Array.isArray(value))
+    return (
+      <ul>
+        {value.map((item, index) => (
+          <li key={index}>
+            <Details value={item} />
+          </li>
+        ))}
+      </ul>
+    );
+  const labels: Record<string, string> = {
+    automatic_invoice_templates: t("approval.templates"),
+    previous_email: t("approval.oldEmail"),
+    new_email: t("approval.newEmail"),
+  };
   return (
     <dl className="grid gap-3">
       {Object.entries(value).map(([key, item]) => (
         <div key={key} className="grid gap-1 sm:grid-cols-3">
-          <dt className="text-muted-foreground capitalize">{key.replaceAll("_", " ")}</dt>
+          <dt className="text-muted-foreground capitalize">
+            {labels[key] ?? key.replaceAll("_", " ")}
+          </dt>
           <dd className="min-w-0 sm:col-span-2">
             <Details value={item} />
           </dd>
@@ -96,7 +115,11 @@ export default function Show({ approval }: { approval: Approval }) {
             </>
           ) : (
             <CardContent role="status">
-              {approval.approved ? t("approval.approved") : t("approval.denied")}
+              {approval.executed
+                ? t("approval.executed")
+                : approval.approved
+                  ? t("approval.approved")
+                  : t("approval.denied")}
             </CardContent>
           )}
         </Card>

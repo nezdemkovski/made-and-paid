@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"reflect"
 
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
@@ -39,15 +40,22 @@ type MCPInvoiceSchedule struct {
 }
 
 type MCPTemplatePreview struct {
-	Name             string `json:"name"`
-	ContactID        *int64 `json:"contact_id,omitempty"`
-	Currency         string `json:"currency"`
-	Total            string `json:"total"`
-	Recurring        bool   `json:"recurring"`
-	Active           bool   `json:"active"`
-	SendEmail        bool   `json:"send_email"`
-	NextOccurrenceOn string `json:"next_occurrence_on,omitempty"`
-	Fiscalization    bool   `json:"fiscalization"`
+	ChangesAutomation bool                  `json:"-"`
+	Recipient         string                `json:"recipient,omitempty"`
+	PeriodUnit        models.RecurrenceUnit `json:"period_unit,omitempty"`
+	PeriodCount       int                   `json:"period_count,omitempty"`
+	EndOn             string                `json:"end_on,omitempty"`
+	LastDayInMonth    bool                  `json:"last_day_in_month"`
+	Lines             []MCPLine             `json:"lines"`
+	Name              string                `json:"name"`
+	ContactID         *int64                `json:"contact_id,omitempty"`
+	Currency          string                `json:"currency"`
+	Total             string                `json:"total"`
+	Recurring         bool                  `json:"recurring"`
+	Active            bool                  `json:"active"`
+	SendEmail         bool                  `json:"send_email"`
+	NextOccurrenceOn  string                `json:"next_occurrence_on,omitempty"`
+	Fiscalization     bool                  `json:"fiscalization"`
 }
 
 func (in MCPInvoiceTemplateInput) form(ctx context.Context, accountID int64, existing *models.Generator) (GeneratorForm, error) {
@@ -124,6 +132,15 @@ func MCPPreviewInvoiceTemplate(ctx context.Context, accountID int64, in MCPInvoi
 			return MCPTemplatePreview{}, err
 		}
 		p := MCPTemplatePreview{Name: f.Name, ContactID: f.ContactID, Currency: v["currency"].(string), Total: v["total"].(numeric.Decimal).String(), Recurring: ValueOr(f.Recurring, false), SendEmail: ValueOr(f.SendEmail, false), Fiscalization: v["fiscalization"].(bool)}
+		p.PeriodUnit, p.PeriodCount = v["period_unit"].(models.RecurrenceUnit), v["period_count"].(int)
+		p.EndOn, p.LastDayInMonth = dateText(f.EndOn), v["last_day_in_month"].(bool)
+		p.Lines = mcpDocumentLines(f.Lines, f.VatPriceMode).Lines
+		p.ChangesAutomation = p.Recurring
+		if existing != nil && existing.Recurring {
+			before := generatorFormOf(*existing)
+			before.Name = f.Name
+			p.ChangesAutomation = p.Recurring && !reflect.DeepEqual(before, f)
+		}
 		p.Active = p.Recurring && (existing == nil || existing.Active)
 		if next, ok := v["next_occurrence_on"].(date.Date); ok {
 			p.NextOccurrenceOn = next.String()
@@ -174,6 +191,8 @@ func MCPPreviewInvoiceSchedule(ctx context.Context, accountID int64, in MCPInvoi
 		return MCPTemplatePreview{}, errInvoiceScheduleActive
 	}
 	p := MCPTemplatePreview{Name: g.Name, ContactID: g.ContactID, Currency: g.Currency, Total: g.Total.String(), Recurring: true, Active: in.Active, SendEmail: g.SendEmail, Fiscalization: g.Fiscalization}
+	p.PeriodUnit, p.PeriodCount, p.EndOn, p.LastDayInMonth = g.PeriodUnit, g.PeriodCount, dateText(g.EndOn), g.LastDayInMonth
+	p.Lines = mcpDocumentLines(g.Lines.V, g.VatPriceMode).Lines
 	if in.Active {
 		today := models.Today(ctx)
 		next := generatorResumeOn(g, today)

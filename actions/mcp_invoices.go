@@ -15,11 +15,14 @@ import (
 )
 
 type MCPInvoiceQuery struct {
-	Number  string `json:"number,omitempty" jsonschema:"Exact invoice number"`
-	Status  string `json:"status,omitempty" jsonschema:"Filter by open, sent, paid, cancelled, uncollectible, unpaid or overdue. Unpaid includes open and sent. Overdue uses the company's business date."`
-	DueFrom string `json:"due_from,omitempty" jsonschema:"First due date inclusive (YYYY-MM-DD)"`
-	DueTo   string `json:"due_to,omitempty" jsonschema:"Last due date inclusive (YYYY-MM-DD)"`
-	Page    int    `json:"page,omitempty" jsonschema:"Page number starting at 1"`
+	ContactID  int64  `json:"contact_id,omitempty"`
+	IssuedFrom string `json:"issued_from,omitempty" jsonschema:"Inclusive first issue date (YYYY-MM-DD)"`
+	IssuedTo   string `json:"issued_to,omitempty" jsonschema:"Inclusive last issue date (YYYY-MM-DD)"`
+	Number     string `json:"number,omitempty" jsonschema:"Exact invoice number"`
+	Status     string `json:"status,omitempty" jsonschema:"Filter by open, sent, paid, cancelled, uncollectible, unpaid or overdue. Unpaid includes open and sent. Overdue uses the company's business date."`
+	DueFrom    string `json:"due_from,omitempty" jsonschema:"First due date inclusive (YYYY-MM-DD)"`
+	DueTo      string `json:"due_to,omitempty" jsonschema:"Last due date inclusive (YYYY-MM-DD)"`
+	Page       int    `json:"page,omitempty" jsonschema:"Page number starting at 1"`
 }
 
 type MCPInvoicePage struct {
@@ -51,6 +54,26 @@ func MCPInvoices(ctx context.Context, accountID int64, input MCPInvoiceQuery) (M
 	}
 	today := models.Today(ctx)
 	q := mcpInvoiceRows(accountID)
+	if input.ContactID < 0 {
+		return MCPInvoicePage{}, apierr.BadRequest("INVALID_CONTACT_ID", "Expected a positive customer ID").On("contact_id")
+	}
+	if input.ContactID > 0 {
+		q = q.WhereEq("contact_id", input.ContactID)
+	}
+	if input.IssuedFrom != "" {
+		from, err := date.Parse(input.IssuedFrom)
+		if err != nil || from.Year == 0 {
+			return MCPInvoicePage{}, apierr.BadRequest("INVALID_ISSUED_FROM", "Expected YYYY-MM-DD").On("issued_from")
+		}
+		q = q.WhereGe("issued_on", from)
+	}
+	if input.IssuedTo != "" {
+		to, err := date.Parse(input.IssuedTo)
+		if err != nil || to.Year == 0 || input.IssuedTo < input.IssuedFrom {
+			return MCPInvoicePage{}, apierr.BadRequest("INVALID_ISSUED_TO", "Expected YYYY-MM-DD on or after issued_from").On("issued_to")
+		}
+		q = q.WhereLe("issued_on", to)
+	}
 	if input.Number != "" {
 		if utf8.RuneCountInString(input.Number) > 50 || strings.ContainsRune(input.Number, 0) {
 			return MCPInvoicePage{}, apierr.BadRequest("INVALID_INVOICE_NUMBER", "Invalid invoice number").On("number")
@@ -63,10 +86,11 @@ func MCPInvoices(ctx context.Context, accountID int64, input MCPInvoiceQuery) (M
 		where, args := models.InvoiceFilter(input.Status).Condition(accountID, today)
 		q = q.WhereRaw(where, args...)
 	default:
-		if !slices.Contains(models.InvoiceStatuses, models.InvoiceStatus(input.Status)) {
+		status := models.InvoiceStatus(input.Status)
+		if !slices.Contains(models.InvoiceStatuses, status) {
 			return MCPInvoicePage{}, apierr.BadRequest("INVALID_INVOICE_STATUS", "Invalid invoice status").On("status")
 		}
-		q = q.WhereEq("status", input.Status)
+		q = q.WhereEq("status", status)
 	}
 	if input.DueFrom != "" {
 		from, err := date.Parse(input.DueFrom)
@@ -95,6 +119,7 @@ func MCPInvoices(ctx context.Context, accountID int64, input MCPInvoiceQuery) (M
 
 type MCPInvoiceWithPayments struct {
 	MCPInvoiceDetail
+	MCPDocumentLines
 	Payments MCPPage[MCPReceivedPayment] `json:"payments"`
 }
 
@@ -106,7 +131,7 @@ type MCPReceivedPayment struct {
 }
 
 func MCPInvoice(ctx context.Context, accountID int64, input MCPDocumentDetailQuery) (MCPInvoiceWithPayments, error) {
-	invoice, err := mcpInvoiceRows(accountID).WhereEq("id", input.ID).First[models.Invoice](ctx)
+	invoice, err := mcpInvoiceRows(accountID).Select("lines", "vat_price_mode", "transferred_tax_liability", "reverse_charge_code").WhereEq("id", input.ID).First[models.Invoice](ctx)
 	if err != nil {
 		return MCPInvoiceWithPayments{}, notFound[models.Invoice](err)
 	}
@@ -115,7 +140,9 @@ func MCPInvoice(ctx context.Context, accountID int64, input MCPDocumentDetailQue
 	if err != nil {
 		return MCPInvoiceWithPayments{}, err
 	}
-	return MCPInvoiceWithPayments{MCPInvoiceDetail: mcpInvoiceDetail(invoice, models.Today(ctx)), Payments: mcpMapPage(payments, func(p models.InvoicePayment) MCPReceivedPayment {
+	lines := mcpDocumentLines(invoice.Lines.V, invoice.VatPriceMode)
+	lines.TransferredTaxLiability, lines.ReverseChargeCode = invoice.TransferredTaxLiability, invoice.ReverseChargeCode
+	return MCPInvoiceWithPayments{MCPDocumentLines: lines, MCPInvoiceDetail: mcpInvoiceDetail(invoice, models.Today(ctx)), Payments: mcpMapPage(payments, func(p models.InvoicePayment) MCPReceivedPayment {
 		return MCPReceivedPayment{ID: p.ID, PaidOn: p.PaidOn.String(), Amount: p.Amount.String(), TaxDocumentID: p.TaxDocumentID}
 	})}, nil
 }

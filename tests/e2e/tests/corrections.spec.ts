@@ -72,7 +72,11 @@ test.describe("corrective tax documents", () => {
     await expect(page.getByRole("heading", { name: "Corrective tax document" })).toBeVisible();
     await expect(page.getByText("Summary after correction")).toBeVisible();
     await page.getByRole("button", { name: "Create corrective document" }).click();
-    await expect(page.getByText("The reason for the correction is required").first()).toBeVisible();
+    const error = page.locator('[data-slot="toast"]').filter({
+      hasText: "The reason for the correction is required",
+    });
+    await expect(error).toBeVisible();
+    await error.locator('[data-slot="toast-close"]').click();
 
     await page.getByLabel("Reason for the correction (required)").fill("Vrácení zboží");
     await page.getByRole("button", { name: "Create corrective document" }).click();

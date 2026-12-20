@@ -545,7 +545,7 @@
   "connections": {
     "list": "Assistenten",
     "setup": "Assistenten verbinden",
-    "start": "Wählen Sie einen Assistenten. Bei der Anmeldung legen Sie die Berechtigungen für jedes Unternehmen fest, das Sie verbinden möchten. Jede vorgeschlagene Änderung müssen Sie in Made & Paid freigeben.",
+    "start": "Wählen Sie einen Assistenten und legen Sie den Zugriff je Unternehmen fest. Mit Schreibzugriff kann er direkt Entwürfe speichern, Rechnungen ausstellen und Zahlungen erfassen.",
     "setupHint": "Adresse und Anleitung",
     "address": "Verbindungslink",
     "command": "Kopieren Sie diesen Befehl in Ihr Terminal und führen Sie ihn aus.",
@@ -577,7 +577,7 @@
     "description": "Der Assistent verliert sofort den Zugriff auf dieses Unternehmen. Offene Freigaben für dieses Unternehmen verfallen. Andere Unternehmen sind nicht betroffen.",
     "local": "ChatGPT kann Made & Paid auf diesem Computer nicht erreichen. Öffnen Sie Made & Paid unter einer öffentlichen Webadresse, die mit https:// beginnt, und kopieren Sie den Link dort.",
     "personal": "Nur Sie können diese Verbindung nutzen. Den Zugriff verwalten Sie für jedes Unternehmen einzeln.",
-    "propose": "Darf Änderungen vorschlagen",
+    "propose": "Darf Änderungen vornehmen",
     "view": "Nur lesen",
     "hide": "Ausblenden",
     "manage": "Verwalten",

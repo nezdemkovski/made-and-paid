@@ -72,7 +72,7 @@
     },
     "ai": {
       "question": "Kann ich Made & Paid ohne KI nutzen?",
-      "answer": "Ja. Alles funktioniert auch in der Web-App. Um ChatGPT, Claude Code oder Cursor zu verbinden, öffnen Sie Einstellungen → KI-Assistenten. Dort legen Sie fest, welche Unternehmen Sie freigeben und ob der Assistent nur lesen oder auch Änderungen vorschlagen darf. Jede Änderung bestätigen Sie in Made & Paid."
+      "answer": "Ja. Alles funktioniert auch in der Web-App. Unter Einstellungen → KI-Assistenten erlauben Sie je Unternehmen Lesezugriff oder direkte Änderungen. Kunden-E-Mails sowie den Start und Änderungen der automatischen Rechnungsstellung geben Sie weiterhin selbst frei."
     },
     "hosting": {
       "question": "Ist Made & Paid zum Selbsthosten kostenlos?",

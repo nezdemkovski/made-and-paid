@@ -23,19 +23,7 @@
 
 ## AI assistants
 
-Made & Paid has a built-in [MCP server](mcpserver). Connect ChatGPT, Claude Code, Cursor or another
-compatible client in **Settings → AI assistants**. Try asking it to do something specific.
-
-> Which invoices are overdue, and how much is left to collect after partial payments?
-
-> Turn the café’s accepted estimate into a draft invoice. Leave it unissued.
-
-> Compare last quarter’s cash flow with the previous quarter.
-
-Choose which companies to share. Keep access read-only or let the assistant propose changes.
-Each change needs your approval in Made & Paid. Saving a draft, issuing it and emailing it
-are separate actions. Your permissions and the company’s country determine which tools are available.
-You can revoke access at any time or use the entire app without an assistant.
+Connect ChatGPT, Claude Code, Cursor or another [MCP](mcpserver) assistant in **Settings → AI assistants**.
 
 ## From estimate to payday
 

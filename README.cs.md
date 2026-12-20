@@ -23,19 +23,8 @@
 
 ## AI asistenti
 
-Made & Paid má vlastní [MCP server](mcpserver). V nabídce **Nastavení → AI asistenti** připojte
-ChatGPT, Claude Code, Cursor nebo jiného kompatibilního klienta. Zkuste třeba tyhle úkoly.
-
-> Které faktury jsou po splatnosti a kolik zbývá doplatit po započtení částečných úhrad?
-
-> Z nabídky, kterou kavárna přijala, připrav koncept faktury. Zatím ji nevystavuj.
-
-> Porovnej cash flow za poslední čtvrtletí s předchozím čtvrtletím.
-
-Sami vyberete, ke kterým firmám bude mít asistent přístup. Můžete mu povolit jen čtení nebo
-i navrhování změn. Každou změnu schvalujete v Made & Paid. Uložení konceptu, vystavení faktury
-a odeslání emailem jsou tři samostatné kroky. Dostupné nástroje závisí na vašich oprávněních
-a zemi firmy. Přístup můžete kdykoli odebrat. Celou aplikaci můžete používat i bez asistenta.
+V **Nastavení → AI asistenti** připojte ChatGPT, Claude Code, Cursor nebo jiného asistenta
+s podporou [MCP](mcpserver).
 
 ## Od nabídky po zaplacení
 
