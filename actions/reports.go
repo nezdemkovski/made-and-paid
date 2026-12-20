@@ -291,15 +291,17 @@ func ReportOptionsOf(ctx context.Context, accountID int64, basis models.ReportBa
 }
 
 type entryRow struct {
-	ID            int64                    `db:"id"`
-	TagID         *int64                   `db:"tag_id"`
-	ContactID     *int64                   `db:"contact_id"`
-	Party         string                   `db:"party"`
-	Date          string                   `db:"date"`
-	Amount        string                   `db:"amount"`
-	Previous      string                   `db:"previous"`
-	DocumentVAT   string                   `db:"document_vat"`
-	AfterAdvances *db.JSON[[]vatAmountRow] `db:"after_advances"`
+	ID               int64                    `db:"id"`
+	TagID            *int64                   `db:"tag_id"`
+	ContactID        *int64                   `db:"contact_id"`
+	Party            string                   `db:"party"`
+	Date             string                   `db:"date"`
+	Amount           string                   `db:"amount"`
+	Previous         string                   `db:"previous"`
+	DocumentVAT      string                   `db:"document_vat"`
+	DocumentTotal    *string                  `db:"document_total"`
+	SelfAssessedCost *string                  `db:"self_assessed_cost"`
+	AfterAdvances    *db.JSON[[]vatAmountRow] `db:"after_advances"`
 }
 
 func reportCurrency(ctx context.Context) currency.Code {
@@ -330,6 +332,17 @@ func (e entryRow) paymentVAT(unit currency.Code) decimal.Money {
 	return reports.Sum(amounts)
 }
 
+func (e entryRow) selfAssessedCost(payment decimal.Money) decimal.Money {
+	extra := payment
+	extra.Amount = decimal.Zero()
+	if e.SelfAssessedCost != nil && e.DocumentTotal != nil {
+		extra.Amount = decimal.Proportion(decimal.Share{
+			Amount: decimal.MustParse(*e.SelfAssessedCost), Part: payment.Amount, Total: decimal.MustParse(*e.DocumentTotal),
+		})
+	}
+	return extra
+}
+
 func byPayments(basis models.ReportBasis) bool {
 	return basis == models.ReportPaid || basis == models.ReportCashflow
 }
@@ -354,7 +367,14 @@ var (
 		models.ReportWithoutVat: "(case when e.transferred_tax_liability then e.total_local else e.total_local - e.vat_total_local end)",
 		models.ReportWithVat:    "e.total_local",
 		models.ReportVatOnly:    "e.vat_total_local",
+		withoutDeductibleVat:    "(e.total_local + " + selfAssessedExpenseVat + " - " + deductibleExpenseVat + ")",
 	}
+)
+
+const (
+	withoutDeductibleVat   models.ReportVat = "without_deductible_vat"
+	deductibleExpenseVat                    = "(case when e.vat_payer or e.transferred_tax_liability then round(e.vat_total_local * coalesce(e.vat_deduction_percent, 100) / 100, 2) else 0 end)"
+	selfAssessedExpenseVat                  = "(case when e.transferred_tax_liability then e.vat_total_local else 0 end)"
 )
 
 const (
@@ -461,6 +481,10 @@ func paymentEntries(ctx context.Context, q *db.Query, scope ledgerScope, vat mod
 		partition by p.` + k.documentID + ` order by p.paid_on, p.id
 		rows between unbounded preceding and 1 preceding), 0)`
 	documentVAT := "case when e.transferred_tax_liability then 0 else e.vat_total_local end"
+	if vat == withoutDeductibleVat {
+		documentVAT = "case when e.transferred_tax_liability then 0 else " + deductibleExpenseVat + " end"
+		q = q.SelectRaw("e.total_local::text as document_total, (" + selfAssessedExpenseVat + " - case when e.transferred_tax_liability then " + deductibleExpenseVat + " else 0 end)::text as self_assessed_cost")
+	}
 	if kind == reports.EntryInvoice {
 		q = q.LeftJoin("invoices as tax_document", "tax_document.id", "=", "p.tax_document_id")
 		previous = "case when tax_document.id is null then " + previous + " else 0 end"
@@ -474,6 +498,9 @@ func paymentEntries(ctx context.Context, q *db.Query, scope ledgerScope, vat mod
 		SelectRaw(scope.Group.date("paid_on")+"::text as date").Select("amount", "previous", "document_vat")
 	if kind == reports.EntryInvoice {
 		q = q.Select("after_advances")
+	}
+	if vat == withoutDeductibleVat {
+		q = q.Select("document_total", "self_assessed_cost")
 	}
 	if scope.Group == individualEntries {
 		q = q.Select("id", "tag_id", "contact_id", "party")
@@ -491,7 +518,7 @@ func paymentEntries(ctx context.Context, q *db.Query, scope ledgerScope, vat mod
 			Previous:    decimal.NewMoney(decimal.MustParse(row.Previous)),
 			DocumentVAT: row.paymentVAT(unit),
 		})
-		entry.Amount = split.Net
+		entry.Amount = split.Net.Plus(row.selfAssessedCost(entry.Amount))
 		if vat == models.ReportVatOnly {
 			entry.Amount = split.VAT
 		}

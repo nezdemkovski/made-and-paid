@@ -319,3 +319,39 @@ func TestGiftThresholdOnTaxPageAndDashboard(t *testing.T) {
 		dashboardPage(client, "").LoadDeferredProps().AssertProp("taxOverview", page.Prop[map[string]any]("estimate"))
 	}
 }
+
+func TestOnlyNonDeductibleInputVatIsAnIncomeTaxExpense(t *testing.T) {
+	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-15"))
+	submit(t, client, http.MethodPut, "/settings/taxes/profile", taxSettingsForm(map[string]any{"accounting_type": "single_entry", "flat_rate": nil})).AssertRedirect("/settings/taxes/profile")
+	supplier := asseco(t, client)
+	income := sell(t, client, supplier.ID, "2026-02-02", "1000000", nil)
+	onInvoice(t, client, http.MethodPost, income.ID, "/payments", map[string]any{"paid_on": "2026-02-10", "amount": "1000000"})
+	pay := func(amount string, fields map[string]any) {
+		t.Helper()
+		form := expenseForm(supplier.ID, map[string]any{"issued_on": "2026-03-02", "lines": []any{line("Služba", "1", "100000", "21")}})
+		for k, v := range fields {
+			form[k] = v
+		}
+		e := record(t, client, form)
+		onExpense(t, client, http.MethodPost, e.ID, "/payments", map[string]any{"paid_on": "2026-03-10", "amount": amount}, "PAYMENT_RECORDED")
+	}
+	check := func(expenses, profit, social, health, tax string) {
+		t.Helper()
+		taxesPage(client, "?year=2026").LoadDeferredProps().
+			AssertProp("estimate.expenses", expenses).AssertProp("estimate.profit", profit).
+			AssertProp("estimate.rows.0.due", social).AssertProp("estimate.rows.1.due", health).AssertProp("estimate.rows.2.due", tax)
+	}
+	pay("121000", nil)
+	check("121000.00", "879000.00", "141168.00", "59333.00", "101010.00")
+
+	becomeVatPayer(t, client)
+	pay("121000", nil)
+	pay("121000", map[string]any{"vat_deduction_percent": 50})
+	pay("100000", map[string]any{"transferred_tax_liability": true, "reverse_charge_code": "12"})
+	pay("100000", map[string]any{"transferred_tax_liability": true, "reverse_charge_code": "12", "vat_deduction_percent": 50})
+	check("542000.00", "458000.00", "73555.00", "39664.00", "37860.00")
+
+	submit(t, client, http.MethodPut, "/settings/taxes/profile", taxSettingsForm(map[string]any{"accounting_type": "double_entry", "flat_rate": nil})).AssertRedirect("/settings/taxes/profile")
+	check("542000.00", "458000.00", "73555.00", "39664.00", "37860.00")
+}
