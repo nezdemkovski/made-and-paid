@@ -106,7 +106,7 @@
     "gifts": "Dary",
     "giftsHint": "Úhrn darů musí dosáhnout alespoň 1 000 Kč nebo přesáhnout 2 % základu daně (§ 15 odst. 1).",
     "mortgages": "Úroky z hypoték",
-    "mortgagesHint": "Nejvýš {{cap}} ročně, u bydlení pořízeného po 1. 1. 2021 {{capAfter}}; za každý měsíc 1/12 (§ 15 odst. 3 a 4).",
+    "mortgagesHint": "Nejvýš {{cap}} ročně za všechny úvěry ve společné domácnosti. Úvěry na bydlení pořízené po 1. 1. 2021 mají dohromady nejvýš {{capAfter}} a počítají se jako první. Za každý měsíc placení úroků 1/12 (§ 15 odst. 3 a 4).",
     "paidFor": "placeny",
     "mortgageMonths": "Počet měsíců placení úroků – hypotéka {{n}}",
     "after2021": "Pořízeno po 1. 1. 2021",
