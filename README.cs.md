@@ -26,10 +26,6 @@
 V **Nastavení → AI asistenti** připojte ChatGPT, Claude Code, Cursor nebo jiného asistenta
 s podporou [MCP](mcpserver).
 
-> Kdo mi ještě dluží a kolik už je po splatnosti?
-
-> Zkopíruj fakturu pro kavárnu z minulého měsíce. Změň počet hodin na 12 a ulož ji jako koncept.
-
 ## Od nabídky po zaplacení
 
 Z přijaté nabídky vystavíte fakturu a pošlete zákazníkovi PDF nebo soukromý odkaz.

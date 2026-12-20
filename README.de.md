@@ -26,10 +26,6 @@
 Verbinden Sie unter **Einstellungen → KI-Assistenten** ChatGPT, Claude Code, Cursor oder einen
 anderen Assistenten mit [MCP](mcpserver).
 
-> Wer schuldet mir noch Geld und wie viel davon ist überfällig?
-
-> Kopiere die Rechnung fürs Café vom letzten Monat. Ändere die Stundenzahl auf 12 und speichere den Entwurf.
-
 ## Vom Angebot bis zur Zahlung
 
 Aus einem angenommenen Angebot erstellen Sie eine Rechnung und senden Ihrem Kunden ein PDF oder einen

@@ -25,10 +25,6 @@
 
 Connect ChatGPT, Claude Code, Cursor or another [MCP](mcpserver) assistant in **Settings → AI assistants**.
 
-> Who still owes me money, and how much is overdue?
-
-> Copy last month’s invoice for the café. Change the hours to 12 and save it as a draft.
-
 ## From estimate to payday
 
 Turn an accepted estimate into an invoice and send your client a PDF or a private link.
