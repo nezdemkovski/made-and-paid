@@ -9,7 +9,9 @@ import (
 
 	"github.com/invopop/gobl"
 
+	"app/models"
 	"app/support/apierr"
+	"app/support/tax/country"
 	taxdocs "app/support/tax/documents"
 )
 
@@ -17,12 +19,10 @@ const goblDocPath = "$.doc"
 
 var ErrDocumentInvalid = apierr.New(http.StatusUnprocessableEntity, "DOCUMENT_INVALID", "The document is invalid")
 
-type faultTarget struct{ field, code string }
-
-var faultRules = map[string]faultTarget{
-	"GOBL-EU-EN16931-BILL-INVOICE-04": {"supplier_address", "SUPPLIER_ADDRESS_REQUIRED"},
-	"GOBL-EU-EN16931-BILL-INVOICE-05": {"client_address", "CONTACT_ADDRESS_REQUIRED"},
-	"GOBL-EU-EN16931-BILL-INVOICE-07": {"due_on", "DOCUMENT_DUE_DATE_REQUIRED"},
+var faultRules = map[string]country.Fault{
+	"GOBL-EU-EN16931-BILL-INVOICE-04": country.FaultSupplierAddress,
+	"GOBL-EU-EN16931-BILL-INVOICE-05": country.FaultClientAddress,
+	"GOBL-EU-EN16931-BILL-INVOICE-07": {Field: "due_on", Code: "DOCUMENT_DUE_DATE_REQUIRED"},
 }
 
 var faultFields = []struct {
@@ -37,76 +37,139 @@ var faultFields = []struct {
 	{regexp.MustCompile(`^payment\.instructions`), "bank_account_id", "BANK_ACCOUNT_INVALID"},
 }
 
-func faultOf(rule, path string) (field, code string) {
+func faultOf(rule, path string) country.Fault {
 	if f, ok := faultRules[rule]; ok {
-		return f.field, f.code
+		return f
+	}
+	if f, ok := Registry().Fault(rule); ok {
+		return f
 	}
 	for _, f := range faultFields {
 		if f.path.MatchString(path) {
-			return f.field, f.code
+			return country.Fault{Field: f.field, Code: f.code}
 		}
 	}
-	return "document", ""
+	return country.Fault{Field: "document"}
+}
+
+func faultContext(f country.Fault, mode models.VatMode) string {
+	if mode == "" || mode == models.VatModeNonPayer {
+		return ""
+	}
+	return f.Context
+}
+
+func TaxNumberDueContext(code string, mode models.VatMode) string {
+	m, ok := country.Capability[country.MissingTaxNumber](Registry(), code)
+	if !ok {
+		return ""
+	}
+	return faultContext(m.MissingTaxNumber(), mode)
+}
+
+func blocksIssuing(f country.Fault) bool { return !f.EInvoiceOnly }
+
+func blocksAll(country.Fault) bool { return true }
+
+type goblFault struct {
+	message string
+	faults  []country.Fault
+}
+
+func faultsOf(ge *gobl.Error) []goblFault {
+	var out []goblFault
+	for _, f := range ge.Faults().List() {
+		paths := f.Paths()
+		if len(paths) == 0 {
+			paths = []string{""}
+		}
+		g := goblFault{message: f.Message()}
+		for _, p := range paths {
+			g.faults = append(g.faults, faultOf(string(f.Code()), strings.TrimPrefix(strings.TrimPrefix(p, goblDocPath), ".")))
+		}
+		out = append(out, g)
+	}
+	return out
+}
+
+func issuable(err error) bool {
+	var ge *gobl.Error
+	if !errors.As(err, &ge) || ge.Faults() == nil {
+		return false
+	}
+	found := faultsOf(ge)
+	for _, g := range found {
+		if slices.ContainsFunc(g.faults, blocksIssuing) {
+			return false
+		}
+	}
+	return len(found) > 0
+}
+
+func refusedFor(supplier models.PartySnapshot, err error, blocks func(country.Fault) bool) error {
+	matched, err := refusal(err, blocks)
+	var e *apierr.Error
+	if !errors.As(err, &e) {
+		return err
+	}
+	for _, f := range matched {
+		if context := faultContext(f, supplier.VatMode); context != "" {
+			return e.With("context", context)
+		}
+	}
+	return err
 }
 
 func refused(err error) error {
+	_, err = refusal(err, blocksAll)
+	return err
+}
+
+func refusal(err error, blocks func(country.Fault) bool) ([]country.Fault, error) {
 	var r *taxdocs.RefusedError
 	if !errors.As(err, &r) {
-		return err
+		return nil, err
 	}
 	var ge *gobl.Error
 	if !errors.As(r.Err, &ge) || ge.Faults() == nil {
-		return ErrDocumentInvalid.With("errors", map[string][]string{"document": {r.Err.Error()}})
+		return nil, ErrDocumentInvalid.With("errors", map[string][]string{"document": {r.Err.Error()}})
 	}
-	faults := newFormFaults()
-	for _, f := range ge.Faults().List() {
-		faults.add(string(f.Code()), f.Paths(), f.Message())
-	}
-	return faults.problem()
-}
-
-type formFaults struct {
-	fields                    map[string][]string
-	codes                     map[string]bool
-	known, messages, unmapped []string
-}
-
-func newFormFaults() formFaults {
-	return formFaults{fields: map[string][]string{}, codes: map[string]bool{}}
-}
-
-func (ff *formFaults) add(rule string, paths []string, message string) {
-	if len(paths) == 0 {
-		paths = []string{""}
-	}
-	for _, p := range paths {
-		field, code := faultOf(rule, strings.TrimPrefix(strings.TrimPrefix(p, goblDocPath), "."))
-		ff.fields[field] = append(ff.fields[field], message)
-		ff.codes[code] = true
-		if code != "" && !slices.Contains(ff.known, code) {
-			ff.known = append(ff.known, code)
+	var matched []country.Fault
+	fields := map[string][]string{}
+	codes := map[string]bool{}
+	var known, messages, unmapped []string
+	for _, g := range faultsOf(ge) {
+		kept := slices.DeleteFunc(g.faults, func(f country.Fault) bool { return !blocks(f) })
+		if len(kept) == 0 {
+			continue
 		}
-		if code == "" && !slices.Contains(ff.unmapped, message) {
-			ff.unmapped = append(ff.unmapped, message)
+		for _, fault := range kept {
+			matched = append(matched, fault)
+			field, code := fault.Field, fault.Code
+			fields[field] = append(fields[field], g.message)
+			codes[code] = true
+			if code != "" && !slices.Contains(known, code) {
+				known = append(known, code)
+			}
+			if code == "" && !slices.Contains(unmapped, g.message) {
+				unmapped = append(unmapped, g.message)
+			}
 		}
+		messages = append(messages, g.message)
 	}
-	ff.messages = append(ff.messages, message)
-}
-
-func (ff formFaults) problem() *apierr.Error {
-	e := ErrDocumentInvalid.With("errors", ff.fields)
-	if ff.codes[""] && len(ff.known) > 0 {
-		ff.known = append(ff.known, ErrDocumentInvalid.Code)
-		ff.messages = ff.unmapped
+	e := ErrDocumentInvalid.With("errors", fields)
+	if codes[""] && len(known) > 0 {
+		known = append(known, ErrDocumentInvalid.Code)
+		messages = unmapped
 	}
-	if len(ff.known) > 0 {
-		e = e.With("faults", ff.known)
+	if len(known) > 0 {
+		e = e.With("faults", known)
 	}
-	if len(ff.codes) == 1 && !ff.codes[""] {
-		for code := range ff.codes {
+	if len(codes) == 1 && !codes[""] {
+		for code := range codes {
 			e = e.With("fault", code)
 		}
 	}
-	e.Message = strings.Join(ff.messages, "; ")
-	return e
+	e.Message = strings.Join(messages, "; ")
+	return matched, e
 }

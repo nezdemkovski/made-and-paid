@@ -107,6 +107,8 @@
       "always": "Always"
     },
     "orderNumber": "Order number",
+    "buyerReference": "Buyer reference",
+    "buyerReferenceHint": "The customer’s order number or Leitweg-ID. XRechnung requires it.",
     "paymentReference": "Variable symbol",
     "transactionAt": "Earlier EET payment, instruction or refund time with UTC offset (optional, entered at issuance)",
     "turnoverAmount": "If only part qualifies, enter the net amount in CZK",
@@ -195,6 +197,13 @@
       "cancel": "Cancel",
       "createTemplate": "Create template",
       "eInvoice": "Download {{format}}",
+      "eInvoiceIssuedWithout": "This invoice was issued without a Steuernummer, so it can’t become an e-invoice.",
+      "eInvoiceIssuedWithout_vat_id": "This invoice was issued without a Steuernummer or VAT ID, so it can’t become an e-invoice.",
+      "eInvoiceAddNumber": "Add your Steuernummer so invoices you issue from now on can become e-invoices.",
+      "eInvoiceAddNumber_vat_id": "Add your Steuernummer or VAT ID so invoices you issue from now on can become e-invoices.",
+      "eInvoiceAddNumberAsk": "Ask someone who can edit company settings to add the Steuernummer. Invoices issued after that can become e-invoices.",
+      "eInvoiceAddNumberAsk_vat_id": "Ask someone who can edit company settings to add the Steuernummer or VAT ID. Invoices issued after that can become e-invoices.",
+      "eInvoiceFromNowOn": "Invoices you issue from now on can become e-invoices.",
       "createRecurring": "Create recurring invoice",
       "undoUncollectible": "Remove uncollectible status",
       "markUncollectible": "Mark as uncollectible",
@@ -369,6 +378,20 @@
         "title": "Your address",
         "hint": "Street, postcode and city."
       },
+      "SUPPLIER_CONTACT_REQUIRED": {
+        "title": "Your contact details",
+        "hint": "Issued by (full name), Email and Phone."
+      },
+      "SUPPLIER_TAX_NUMBER_REQUIRED": {
+        "title": "Tax number (Steuernummer)",
+        "title_vat_id": "Tax number or VAT ID",
+        "hint": "A German invoice states your Steuernummer.",
+        "hint_vat_id": "A German invoice states your Steuernummer or VAT ID."
+      },
+      "SUPPLIER_TAX_NUMBER_INVALID": {
+        "title": "Tax number",
+        "hint": "Write the Steuernummer like 21/815/08150."
+      },
       "SUPPLIER_VAT_ID_INVALID": {
         "title": "Your VAT ID",
         "hint": "Fix it in company settings, then apply it to documents issued since this invoice."
@@ -377,9 +400,17 @@
         "title": "Customer’s address",
         "hint": "Street, postcode and city."
       },
+      "CONTACT_EMAIL_REQUIRED": {
+        "title": "Customer’s email",
+        "hint": "The e-invoice is addressed to it."
+      },
       "CONTACT_VAT_ID_INVALID": {
         "title": "Customer’s VAT ID",
         "hint": "The invoice keeps the VAT ID it was issued with. Fix it in the customer’s contact."
+      },
+      "DOCUMENT_BUYER_REFERENCE_REQUIRED": {
+        "title": "Buyer reference",
+        "hint": "The customer’s order number, or the Leitweg-ID of a public authority."
       },
       "DOCUMENT_DUE_DATE_REQUIRED": {
         "title": "Due date",

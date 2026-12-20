@@ -76,9 +76,17 @@ func TestGOBLFaultsLandOnTheirFormFields(t *testing.T) {
 		{"GOBL-EU-EN16931-BILL-INVOICE-07", "payment.terms", "due_on", "DOCUMENT_DUE_DATE_REQUIRED"},
 		{"GOBL-EU-EN16931-BILL-INVOICE-09", "customer.name", "document", ""},
 		{"", "supplier.addresses", "document", ""},
+		{"GOBL-DE-BILL-INVOICE-01", "supplier", "supplier_tax_number", "SUPPLIER_TAX_NUMBER_REQUIRED"},
+		{"GOBL-DE-ORG-IDENTITY-01", "supplier.identities.0.code", "supplier_tax_number", "SUPPLIER_TAX_NUMBER_INVALID"},
+		{"GOBL-DE-XRECHNUNG-BILL-INVOICE-09", "supplier", "supplier_contact", "SUPPLIER_CONTACT_REQUIRED"},
+		{"GOBL-DE-XRECHNUNG-BILL-INVOICE-15", "customer.inboxes", "client_email", "CONTACT_EMAIL_REQUIRED"},
+		{"GOBL-DE-XRECHNUNG-BILL-INVOICE-29", "ordering", "order_number", "DOCUMENT_BUYER_REFERENCE_REQUIRED"},
+		{"GOBL-DE-XRECHNUNG-BILL-INVOICE-12", "customer.addresses", "client_address", "CONTACT_ADDRESS_REQUIRED"},
+		{"GOBL-DE-XRECHNUNG-BILL-INVOICE-27", "delivery.receiver.addresses", "client_address", "CONTACT_ADDRESS_REQUIRED"},
+		{"GOBL-DE-XRECHNUNG-BILL-INVOICE-11", "customer", "document", ""},
 	} {
-		if field, code := faultOf(tc.rule, tc.path); field != tc.field || code != tc.code {
-			t.Errorf("%s %s lands on %s %s", tc.rule, tc.path, field, code)
+		if f := faultOf(tc.rule, tc.path); f.Field != tc.field || f.Code != tc.code {
+			t.Errorf("%s %s lands on %s %s", tc.rule, tc.path, f.Field, f.Code)
 		}
 	}
 }

@@ -375,10 +375,19 @@ func readableFormat(code string) (country.Format, bool) {
 	return format, ok && format.Read != nil
 }
 
+func readerOf(code string, f models.File) (country.Format, bool) {
+	for _, format := range documents.Registry().Formats(code) {
+		if format.Read != nil && f.MayBeStructured(format.Suffix) {
+			return format, true
+		}
+	}
+	return country.Format{}, false
+}
+
 func readStructured(ctx context.Context, accountID int64, f models.File) (InboxPrefill, error) {
 	p := InboxPrefill{File: f}
-	format, ok := readableFormat(currentCountry(ctx))
-	if !ok || !f.MayBeStructured(format.Suffix) || f.Size > structuredReadLimit {
+	format, ok := readerOf(currentCountry(ctx), f)
+	if !ok || f.Size > structuredReadLimit {
 		return p, nil
 	}
 	raw, err := storage.GetWithLimit(ctx, f.Path, structuredReadLimit)

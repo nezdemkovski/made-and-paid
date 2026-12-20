@@ -49,6 +49,16 @@ const (
 
 var ProformaFollowups = []ProformaFollowup{FollowupFinalInvoicePaid, FollowupFinalInvoice, FollowupTaxDocument, FollowupNone}
 
+func (f ProformaFollowup) IssuesDocument(vatPayer, settled bool) bool {
+	switch f {
+	case FollowupTaxDocument:
+		return vatPayer
+	case FollowupFinalInvoicePaid:
+		return settled
+	}
+	return false
+}
+
 type IbanVisibility string
 
 const (
@@ -217,40 +227,41 @@ type InvoiceView struct {
 }
 
 type InvoiceListItem struct {
-	VATTurnoverAmount  *numeric.Decimal `json:"vat_turnover_amount,omitempty"`
-	CustomID           *string          `json:"custom_id"`
-	ID                 int64            `json:"id"`
-	DocumentType       DocumentType     `json:"document_type"`
-	Number             *string          `json:"number"`
-	Status             InvoiceStatus    `json:"status"`
-	DisplayStatus      DisplayStatus    `json:"display_status"`
-	IssuedOn           date.Date        `json:"issued_on"`
-	DueOn              date.Date        `json:"due_on"`
-	PaidOn             *date.Date       `json:"paid_on"`
-	OverdueDays        int              `json:"overdue_days"`
-	DaysUntilDue       *int             `json:"days_until_due"`
-	ContactID          *int64           `json:"contact_id"`
-	ClientName         string           `json:"client_name"`
-	Currency           string           `json:"currency"`
-	Subtotal           numeric.Decimal  `json:"subtotal"`
-	VatTotal           numeric.Decimal  `json:"vat_total"`
-	Total              numeric.Decimal  `json:"total"`
-	TotalLocal         numeric.Decimal  `json:"total_local"`
-	PaidAmount         numeric.Decimal  `json:"paid_amount"`
-	PaidPercent        int              `json:"paid_percent"`
-	PartiallyPaid      bool             `json:"partially_paid"`
-	Remaining          numeric.Decimal  `json:"remaining"`
-	Unpaid             bool             `json:"unpaid"`
-	ProformaID         *int64           `json:"proforma_id"`
-	CorrectedInvoiceID *int64           `json:"corrected_invoice_id"`
-	Token              string           `json:"token"`
-	Sent               bool             `json:"sent"`
-	Viewed             bool             `json:"viewed"`
-	Locked             bool             `json:"locked"`
-	Actions            InvoiceActions   `json:"actions"`
-	DeletedAt          *time.Time       `json:"deleted_at"`
-	Tags               []TagRef         `json:"tags,omitzero"`
-	EetSale            *InvoiceEet      `json:"eet_sale,omitzero"`
+	VATTurnoverAmount  *numeric.Decimal  `json:"vat_turnover_amount,omitempty"`
+	CustomID           *string           `json:"custom_id"`
+	ID                 int64             `json:"id"`
+	DocumentType       DocumentType      `json:"document_type"`
+	Number             *string           `json:"number"`
+	Status             InvoiceStatus     `json:"status"`
+	DisplayStatus      DisplayStatus     `json:"display_status"`
+	IssuedOn           date.Date         `json:"issued_on"`
+	DueOn              date.Date         `json:"due_on"`
+	PaidOn             *date.Date        `json:"paid_on"`
+	OverdueDays        int               `json:"overdue_days"`
+	DaysUntilDue       *int              `json:"days_until_due"`
+	ContactID          *int64            `json:"contact_id"`
+	ClientName         string            `json:"client_name"`
+	Currency           string            `json:"currency"`
+	Subtotal           numeric.Decimal   `json:"subtotal"`
+	VatTotal           numeric.Decimal   `json:"vat_total"`
+	Total              numeric.Decimal   `json:"total"`
+	TotalLocal         numeric.Decimal   `json:"total_local"`
+	PaidAmount         numeric.Decimal   `json:"paid_amount"`
+	PaidPercent        int               `json:"paid_percent"`
+	PartiallyPaid      bool              `json:"partially_paid"`
+	Remaining          numeric.Decimal   `json:"remaining"`
+	Unpaid             bool              `json:"unpaid"`
+	ProformaID         *int64            `json:"proforma_id"`
+	CorrectedInvoiceID *int64            `json:"corrected_invoice_id"`
+	Token              string            `json:"token"`
+	Sent               bool              `json:"sent"`
+	Viewed             bool              `json:"viewed"`
+	Locked             bool              `json:"locked"`
+	Actions            InvoiceActions    `json:"actions"`
+	DeletedAt          *time.Time        `json:"deleted_at"`
+	Tags               []TagRef          `json:"tags,omitzero"`
+	EetSale            *InvoiceEet       `json:"eet_sale,omitzero"`
+	ProformaFollowup   *ProformaFollowup `json:"proforma_followup,omitempty"`
 }
 
 func (i Invoice) CoveredBy(paid numeric.Decimal) bool {
@@ -364,7 +375,7 @@ func (i Invoice) ListItem(today date.Date, related []RelatedInvoice) InvoiceList
 		ContactID: i.ContactID, ClientName: i.Client.V.Name, Currency: i.Currency, Subtotal: i.Subtotal, VatTotal: i.VatTotal,
 		Total: i.Total, TotalLocal: i.TotalLocal, PaidAmount: i.PaidAmount, PaidPercent: i.PaidPercent,
 		PartiallyPaid: i.Unpaid() && i.PaidAmount.Sign() > 0, Remaining: i.Remaining, Unpaid: i.Unpaid(),
-		ProformaID: i.ProformaID, CorrectedInvoiceID: i.CorrectedInvoiceID, Token: i.Token,
+		ProformaID: i.ProformaID, ProformaFollowup: i.ProformaFollowup, CorrectedInvoiceID: i.CorrectedInvoiceID, Token: i.Token,
 		Sent: i.SentAt != nil, Viewed: i.ViewedAt != nil, Locked: i.LockedAt != nil, Actions: i.Actions(today, related),
 		DeletedAt: i.DeletedAt,
 	}

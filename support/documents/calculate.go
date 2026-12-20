@@ -38,6 +38,9 @@ func taxOptions(c Calculation) (taxdocs.Options, error) {
 		UnitNames:    make([]string, 0, len(c.Lines)),
 		UnitKey:      Registry().UnitKey,
 	}
+	if c.Validate {
+		opts.Tolerated = issuable
+	}
 	for _, l := range c.Lines {
 		opts.UnitNames = append(opts.UnitNames, l.UnitName)
 	}
@@ -75,7 +78,7 @@ func Calculate(ctx context.Context, c Calculation) (Totals, error) {
 	opts.LocalTotals = Registry().LocalTotals
 	calc, err := taxdocs.CalculateOwned(inv, opts)
 	if err != nil {
-		return Totals{}, refused(err)
+		return Totals{}, refusedFor(c.Supplier, err, blocksIssuing)
 	}
 	advances, err := taxAdvances(c.Advances)
 	if err != nil {
@@ -83,7 +86,7 @@ func Calculate(ctx context.Context, c Calculation) (Totals, error) {
 	}
 	after, err := balancesAfterAdvances(calc, advances, opts.LocalCurrency)
 	if err != nil {
-		return Totals{}, refused(err)
+		return Totals{}, refusedFor(c.Supplier, err, blocksIssuing)
 	}
 	totals := totalsOf(calc, c.SelfAssessed, after)
 	if len(c.Lines) != len(originalLines) {

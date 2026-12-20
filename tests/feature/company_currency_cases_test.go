@@ -20,7 +20,11 @@ func TestCompanyCurrencyInDocumentsPaymentsAndReports(t *testing.T) {
 		t.Run(tc.country+"-"+tc.currency, func(t *testing.T) {
 			s := newInvoicesAPI(t)
 			companyIn(t, s.web, s.account, tc.country)
-			saveCompany(t, s.web, map[string]any{"country": tc.country, "vat_no": nil, "identities": []any{}})
+			identities := []any{}
+			if tc.country == "DE" {
+				identities = append(identities, map[string]any{"type": "de-tax-number", "code": "21/815/08150"})
+			}
+			saveCompany(t, s.web, map[string]any{"country": tc.country, "vat_no": nil, "identities": identities})
 			bank := newBankAccount(s.web, tc.currency)
 			fx := httpclienttest.New(s.guest)
 			form := map[string]any{"currency": tc.currency, "exchange_rate": tc.rate, "lines": []any{line("Service", "2", "100", tc.tax)}}

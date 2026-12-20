@@ -32,6 +32,7 @@ export default function Index({
   accounts,
   vatModes,
   countryVatModes,
+  smallBusinessCountries,
   countries,
   countryDefaults,
 }: Props) {
@@ -94,6 +95,7 @@ export default function Index({
           <NewAccountForm
             vatModes={vatModes}
             countryVatModes={countryVatModes}
+            smallBusinessCountries={smallBusinessCountries}
             countries={countries}
             countryDefaults={countryDefaults}
             onClose={close}

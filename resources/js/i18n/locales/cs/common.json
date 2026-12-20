@@ -5,18 +5,22 @@
   },
   "invoiceFormat": {
     "isdoc": "ISDOC",
-    "peppol-ubl": "Peppol UBL"
+    "peppol-ubl": "Peppol UBL",
+    "xrechnung": "XRechnung",
+    "zugferd": "ZUGFeRD"
   },
   "identities": {
     "registration": "Registrační číslo",
     "local-tax-number": "Místní daňové číslo",
     "cz-ico": "IČO",
     "sk-ico": "IČO",
-    "sk-dic": "SK DIČ"
+    "sk-dic": "SK DIČ",
+    "de-tax-number": "Steuernummer"
   },
   "identityHints": {
     "local-tax-number": "Vyplňte místní daňové číslo, pokud se liší od ID pro DPH.",
-    "sk-dic": "Do pole ID pro DPH zadejte slovenské IČ DPH včetně předpony SK. Sem patří slovenské DIČ."
+    "sk-dic": "Do pole ID pro DPH zadejte slovenské IČ DPH včetně předpony SK. Sem patří slovenské DIČ.",
+    "de-tax-number": "Tiskne se na faktury. Německá faktura musí uvádět Steuernummer nebo ID pro DPH."
   },
   "autosaveFailed": "Automatické uložení se nezdařilo. Změny máte stále ve formuláři.",
   "openLatest": "Otevřít poslední verzi",
@@ -169,6 +173,8 @@
     "estimates_other": "{{count}} nabídek"
   },
   "inheritFromSettings": "Převzít z Nastavení",
+  "smallBusiness": "Malý podnikatel",
+  "smallBusiness_DE": "Malý podnikatel (Kleinunternehmer)",
   "vatMode": {
     "non_vat_payer": "Neplátce DPH",
     "identified_person": "Identifikovaná osoba",
@@ -321,6 +327,11 @@
     "DOCUMENT_INVALID": "Doklad nelze uložit",
     "CONTACT_VAT_ID_INVALID": "Doklad nelze uložit: Neplatné ID pro DPH odběratele",
     "SUPPLIER_VAT_ID_INVALID": "V nastavení firmy opravte ID pro DPH a doklad uložte znovu.",
+    "EINVOICE_NONE_CONVERTIBLE": "Žádnou z těchto faktur nelze převést na e-fakturu v tomto formátu. Co chybí, zjistíte stažením z nabídky faktury.",
+    "EINVOICE_NOT_CONFORMANT": "E-faktura neprošla kontrolou ZUGFeRD. Zkontrolujte údaje faktury a zkuste to znovu.",
+    "SUPPLIER_TAX_NUMBER_INVALID": "V nastavení firmy opravte Steuernummer, například na 21/815/08150, a zkuste to znovu.",
+    "SUPPLIER_TAX_NUMBER_REQUIRED": "Pro e-faktury doplňte Steuernummer v nastavení firmy.",
+    "SUPPLIER_TAX_NUMBER_REQUIRED_vat_id": "Pro e-faktury doplňte Steuernummer nebo ID pro DPH v nastavení firmy.",
     "DOCUMENT_LINES_INVALID": "Doklad nelze uložit: Zkontrolujte položky dokladu",
     "EXCHANGE_RATE_INVALID": "Doklad nelze uložit: Chybí kurz měny",
     "BANK_ACCOUNT_INVALID": "Doklad nelze uložit: Zkontrolujte bankovní účet",

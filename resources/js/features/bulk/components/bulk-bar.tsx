@@ -43,6 +43,7 @@ import { BulkActionKey } from "@/features/bulk/lib/bulk-actions";
 import type { PayOptions, TagOptions } from "@/features/bulk/lib/bulk-actions";
 import type { TagRef } from "@/types/tags";
 import { useToday } from "@/features/navigation/lib/shell-props";
+import { TaxNumberDueIssue } from "@/features/settings/components/tax-number-due";
 
 const BULK_ICONS: Record<BulkActionKey, ReactNode> = {
   [BulkActionKey.Remind]: <BellIcon />,
@@ -71,6 +72,7 @@ export function BulkBar({
   floating,
   menuActions = [],
   amount,
+  taxNumberWarning,
 }: {
   tags: TagRef[];
   count: number;
@@ -84,6 +86,7 @@ export function BulkBar({
   floating?: boolean;
   menuActions?: BulkActionKey[];
   amount?: string;
+  taxNumberWarning?: boolean;
 }) {
   const { t } = useTranslation("bulk");
   const [confirm, confirmDialog] = useConfirm();
@@ -115,6 +118,7 @@ export function BulkBar({
       {confirmDialog}
       <PayDialog
         open={dialog === BulkActionKey.Pay}
+        taxNumberWarning={taxNumberWarning}
         onClose={() => setDialog(null)}
         onSubmit={(o) => {
           setDialog(null);
@@ -241,10 +245,12 @@ export function BulkBar({
 
 function PayDialog({
   open,
+  taxNumberWarning,
   onClose,
   onSubmit,
 }: {
   open: boolean;
+  taxNumberWarning?: boolean;
   onClose: () => void;
   onSubmit: (o: PayOptions) => void;
 }) {
@@ -283,6 +289,7 @@ function PayDialog({
             <Alert>
               <AlertDescription>{t("pay.tip")}</AlertDescription>
             </Alert>
+            {taxNumberWarning && <TaxNumberDueIssue />}
           </FieldGroup>
           <DialogFooter>
             <Button type="submit" variant="secondary">

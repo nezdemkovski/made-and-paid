@@ -85,6 +85,7 @@ type MCPDocumentPreview struct {
 	Fiscalization         bool    `json:"fiscalization,omitempty"`
 	EstimateID            *int64  `json:"estimate_id,omitempty"`
 	TaxableFulfillmentDue string  `json:"taxable_fulfillment_due,omitempty"`
+	TaxNumberDue          bool    `json:"tax_number_due,omitempty"`
 	MCPDocumentLines
 }
 
@@ -298,6 +299,7 @@ func (in MCPInvoiceDraft) preview(ctx context.Context, accountID int64, issue bo
 		out.Payable = b.Payable.String()
 		out.Fiscalization = b.values["fiscalization"].(bool)
 		out.EstimateID = b.EstimateID
+		out.TaxNumberDue = issue && b.DocumentType != models.DocumentTypeProforma && supplierTaxNumberDue(b.values["supplier"].(db.JSON[models.PartySnapshot]).V)
 		return out, nil
 	})
 }

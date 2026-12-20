@@ -1,6 +1,6 @@
 import { SettingsGroup } from "@/types/settings";
 import { CompanyRegion } from "@/features/auth/components/company-region";
-import { vatIdLabel } from "@/lib/labels";
+import { vatIdLabel, vatModeLabel } from "@/lib/labels";
 import {
   declaredIdentities,
   identityCode,
@@ -20,7 +20,8 @@ import { useTranslation } from "react-i18next";
 import { Segmented } from "@/components/common/segmented";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useToday } from "@/features/navigation/lib/shell-props";
+import { useAccess, useToday } from "@/features/navigation/lib/shell-props";
+import { CountryFeature } from "@/types/shared";
 import { BillingWorkspace } from "@/features/settings/components/billing-address";
 import { BillingOverview } from "@/features/settings/components/billing-overview";
 import { SettingsForm } from "@/features/settings/components/settings-form";
@@ -68,6 +69,8 @@ const cancel = () => router.visit("/settings/company", { replace: true });
 function Editor({ company, vatModes }: Omit<Props, "editing">) {
   const { t } = useTranslation("settings");
   const { t: tc } = useTranslation();
+  const { supports } = useAccess();
+  const smallBusiness = supports(CountryFeature.SmallBusinessExemption);
   const confirmed = usePasswordConfirmed();
   const { save } = useProtectedSettings();
   const form = useForm<CompanyForm>(pick(company));
@@ -185,7 +188,10 @@ function Editor({ company, vatModes }: Omit<Props, "editing">) {
                 equalWidth
                 value={data.vat_mode}
                 onChange={(vat_mode: VatMode) => form.setData("vat_mode", vat_mode)}
-                options={vatModes.map((value) => ({ value, label: tc(`vatMode.${value}`) }))}
+                options={vatModes.map((value) => ({
+                  value,
+                  label: vatModeLabel(value, company.country, smallBusiness),
+                }))}
               />
               {data.vat_mode === VatMode.NonVatPayer && company.vat_no && (
                 <FieldDescription>

@@ -54,6 +54,8 @@ export const CountryFeature = {
   VatReportingFields: "vatReportingFields",
   RegistrationGuidance: "registrationGuidance",
   CompanyRegistry: "companyRegistry",
+  SmallBusinessExemption: "smallBusinessExemption",
+  BuyerReference: "buyerReference",
 } as const;
 export type CountryFeature = (typeof CountryFeature)[keyof typeof CountryFeature];
 
@@ -79,6 +81,9 @@ export interface CurrentAccount {
   local_currency: string;
   time_zone: string;
   country: string;
+  vat_payer: boolean;
+  tax_number_due: boolean;
+  tax_number_due_context?: string;
 }
 
 export interface AccountChoice {
@@ -125,6 +130,7 @@ export interface SharedProps {
 export interface Problem {
   code: string;
   message: string;
+  context?: string;
 }
 
 export type Lookup<T> = T | { error: Problem; errors?: Record<string, string[]> };

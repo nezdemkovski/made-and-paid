@@ -30,6 +30,16 @@ func CompanyVatModes(code string) []models.VatMode {
 	return models.DefaultVatModes
 }
 
+func SmallBusinessCountries() []string {
+	countries := []string{}
+	for _, code := range documents.Registry().Codes() {
+		if CapabilitiesFor(code).SmallBusinessExemption {
+			countries = append(countries, code)
+		}
+	}
+	return countries
+}
+
 func CountryVatModes() map[string][]models.VatMode {
 	modes := make(map[string][]models.VatMode)
 	for _, code := range documents.Registry().Codes() {

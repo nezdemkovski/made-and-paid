@@ -1,6 +1,6 @@
 import { CountryFeature } from "@/types/shared";
 import { useCompanyClock } from "@/features/navigation/lib/use-company-clock";
-import { ExportStatus } from "@/types/exports";
+import { ExportKind, ExportStatus } from "@/types/exports";
 import { Link } from "@inertiajs/react";
 import {
   ArrowDownToLineIcon,
@@ -193,7 +193,12 @@ export default function Index({ exports, invoiceBundles = false }: Props) {
                             : t(`generation.${x.status}`)}
                           {x.locked && ` · ${t("locked")}`}
                           {x.omitted_count > 0 &&
-                            ` · ${t("withoutReceipts", { count: x.omitted_count })}`}
+                            ` · ${t(
+                              x.kind === ExportKind.Expenses
+                                ? "withoutReceipts"
+                                : "withoutEInvoice",
+                              { count: x.omitted_count },
+                            )}`}
                         </div>
                       </div>
                     </div>

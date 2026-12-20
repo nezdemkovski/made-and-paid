@@ -256,7 +256,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 			return BuiltInvoice{}, errInvoiceRefused.On("vat_adjustment_notified_on")
 		}
 	}
-	calc.Validate = !draft
+	calc.Validate = !draft || f.validateAsIssued
 	calc.Advances = advances
 	totals, err := documents.Calculate(ctx, calc)
 	if err != nil {

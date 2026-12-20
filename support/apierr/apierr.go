@@ -30,6 +30,7 @@ type LookupFailure struct {
 type Problem struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	Context string `json:"context,omitempty"`
 }
 
 func (e *Error) Error() string { return e.Message }
@@ -55,7 +56,8 @@ func (e *Error) Respond(r *web.Request) *web.Response {
 		return web.Back().WithError(e.Field, e.Message).WithInput().WithStatus(http.StatusSeeOther)
 	}
 	if fault, ok := e.Extra["fault"].(string); ok {
-		inertia.Flash(r, "error", Problem{Code: fault, Message: e.Message})
+		context, _ := e.Extra["context"].(string)
+		inertia.Flash(r, "error", Problem{Code: fault, Message: e.Message, Context: context})
 		return web.Back().WithInput().WithStatus(http.StatusSeeOther)
 	}
 	if fields := e.FieldErrors(); len(fields) > 0 {

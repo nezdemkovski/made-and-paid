@@ -110,6 +110,12 @@ func toGoblParty(p models.PartySnapshot, o partyOptions) *org.Party {
 	if email := value(p.Email); email != "" {
 		party.Emails = []*org.Email{{Address: email}}
 	}
+	if person := trim(value(p.FullName)); person != "" {
+		party.People = []*org.Person{{Name: &org.Name{Given: person}}}
+	}
+	if phone := trim(value(p.Phone)); phone != "" {
+		party.Telephones = []*org.Telephone{{Number: phone}}
+	}
 	return party
 }
 
@@ -251,6 +257,13 @@ func pricingInvoice(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 	return inv, nil
 }
 
+func smallBusinessMeta(ctx context.Context, c Calculation) cbc.Meta {
+	if !c.Supplier.SmallBusiness {
+		return nil
+	}
+	return cbc.Meta{country.MetaSmallBusiness: TextsFor(ctx, c.Language).partyLabel("smallBusinessExemption", c.country())}
+}
+
 func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 	regime := c.country()
 	inv := &bill.Invoice{
@@ -262,6 +275,7 @@ func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 
 		Tax:      &bill.Tax{Rounding: tax.RoundingRuleCurrency},
 		Supplier: toGoblParty(c.Supplier, partyOptions{country: regime}),
+		Meta:     smallBusinessMeta(ctx, c),
 		Lines:    make([]*bill.Line, 0, len(c.Lines)),
 	}
 	switch c.Type {
@@ -360,10 +374,10 @@ func goblIdentities(p models.PartySnapshot, issued string) []*org.Identity {
 		if code == "" {
 			continue
 		}
-		id := &org.Identity{Type: kind.Gobl, Code: cbc.Code(code)}
+		id := &org.Identity{Type: kind.Gobl.Type, Key: kind.Gobl.Key, Scope: kind.Gobl.Scope, Code: cbc.Code(code)}
 		if kind.Role == country.IdentityRegistration {
 			id.Scope = org.IdentityScopeLegal
-		} else if kind.Gobl == "" {
+		} else if kind.Gobl.IsZero() {
 			continue
 		}
 		out = append(out, id)

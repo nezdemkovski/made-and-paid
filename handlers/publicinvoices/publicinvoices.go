@@ -20,10 +20,14 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	formats, err := actions.InvoiceExportFormats(r, i)
+	if err != nil {
+		return web.Fail(err)
+	}
 	capabilities := actions.CapabilitiesFor(actions.ValueOr(i.Supplier.V.Country, ""))
 	return inertia.Render("PublicInvoices/Show", inertia.Props{
 		"invoice": page.Invoice, "otherInvoices": page.OtherInvoices, "history": page.History,
-		"issuerCapabilities": capabilities,
-		"paymentCode":        page.PaymentCode, "attachments": page.Attachments,
+		"issuerCapabilities": capabilities, "exportFormats": formats,
+		"paymentCode": page.PaymentCode, "attachments": page.Attachments,
 	})
 }

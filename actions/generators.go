@@ -309,13 +309,11 @@ func generatorValues(ctx context.Context, accountID int64, f GeneratorForm, exis
 		return nil, err
 	}
 	defaults := dc.settings
-	draft := true
 	form := f.invoiceForm(existing)
 	if existing != nil && form.ExchangeRate == nil && cmp.Or(form.Currency, defaults.Currency) == existing.Currency {
 		form.ExchangeRate = &existing.ExchangeRate
 	}
-	form.Draft, form.IssuedOn = &draft, models.Today(ctx)
-	b, err := buildInvoice(ctx, dc, accountID, form, nil)
+	b, err := buildGeneratorInvoice(ctx, dc, accountID, form, ValueOr(f.Recurring, false) && (existing == nil || existing.Active))
 	if err != nil {
 		return nil, err
 	}
@@ -339,6 +337,12 @@ func generatorValues(ctx context.Context, accountID int64, f GeneratorForm, exis
 		values[c] = b.values[c]
 	}
 	return values, scheduleGenerator(ctx, f, existing, values)
+}
+
+func buildGeneratorInvoice(ctx context.Context, dc documentContext, accountID int64, form InvoiceForm, asIssued bool) (BuiltInvoice, error) {
+	draft := true
+	form.Draft, form.IssuedOn, form.validateAsIssued = &draft, models.Today(ctx), asIssued
+	return buildInvoice(ctx, dc, accountID, form, nil)
 }
 
 func (f GeneratorForm) invoiceForm(existing *models.Generator) InvoiceForm {

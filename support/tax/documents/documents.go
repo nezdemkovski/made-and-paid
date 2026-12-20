@@ -29,6 +29,7 @@ type Options struct {
 	RoundTotal    bool
 	ExchangeRate  num.Amount
 	Validate      bool
+	Tolerated     func(error) bool
 	UnitNames     []string
 	UnitKey       func(country, name string) (cbc.Key, bool)
 	LocalTotals   func(country string, inv *bill.Invoice, to currency.Code) (country.LocalTotals, bool, error)
@@ -64,9 +65,9 @@ func PrepareOwned(inv *bill.Invoice, opts Options) (*bill.Invoice, error) {
 	if rates := exchangeRates(inv, opts); rates != nil {
 		inv.ExchangeRates = rates
 	}
-	err := build(inv, opts.Validate)
+	err := build(inv, opts)
 	if err == nil && opts.RoundTotal && applyRounding(inv) {
-		err = build(inv, opts.Validate)
+		err = build(inv, opts)
 	}
 	if err != nil {
 		return nil, &RefusedError{Err: err}
@@ -161,13 +162,16 @@ func regimeCountry(inv *bill.Invoice) string {
 	return ""
 }
 
-func build(inv *bill.Invoice, validate bool) error {
-	if !validate {
+func build(inv *bill.Invoice, opts Options) error {
+	if !opts.Validate {
 		return inv.Calculate()
 	}
 	env, err := gobl.Envelop(inv)
 	if err != nil {
 		return err
 	}
-	return env.Validate()
+	if err := env.Validate(); err != nil && (opts.Tolerated == nil || !opts.Tolerated(err)) {
+		return err
+	}
+	return nil
 }

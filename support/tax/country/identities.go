@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/invopop/gobl/cbc"
+	"github.com/invopop/gobl/org"
 )
 
 type IdentityRole string
@@ -16,12 +17,20 @@ type IdentityType struct {
 	Key     string       `json:"key"`
 	Role    IdentityRole `json:"role,omitempty"`
 	Numeric bool         `json:"numeric,omitempty"`
-	Gobl    cbc.Code     `json:"-"`
+	Gobl    GoblIdentity `json:"-"`
 }
+
+type GoblIdentity struct {
+	Type  cbc.Code `json:"type"`
+	Key   cbc.Key  `json:"key"`
+	Scope cbc.Key  `json:"scope"`
+}
+
+func (g GoblIdentity) IsZero() bool { return g == GoblIdentity{} }
 
 type identityDeclaration struct {
 	IdentityType
-	Gobl cbc.Code `json:"gobl"`
+	Gobl GoblIdentity `json:"gobl"`
 }
 
 const anyCountry = "*"
@@ -62,6 +71,15 @@ func IdentityTypesByCountry() map[string][]IdentityType { return identityTypes }
 func RegistrationType(country string) (IdentityType, bool) {
 	for _, t := range IdentityTypes(country) {
 		if t.Role == IdentityRegistration {
+			return t, true
+		}
+	}
+	return IdentityType{}, false
+}
+
+func TaxScopedType(country string) (IdentityType, bool) {
+	for _, t := range IdentityTypes(country) {
+		if t.Gobl.Scope == org.IdentityScopeTax {
 			return t, true
 		}
 	}

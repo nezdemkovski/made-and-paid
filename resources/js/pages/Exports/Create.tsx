@@ -18,13 +18,15 @@ import { Segmented } from "@/components/common/segmented";
 import { inner, PageHeader, Panel } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { FieldError, FieldGroup } from "@/components/ui/field";
+import { FieldDescription, FieldError, FieldGroup } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 import { exportDownloadUrl } from "@/features/exports/lib/exports";
 import { SubjectCombobox } from "@/features/subjects/components/subject-combobox";
+import { useTaxNumberDueExport } from "@/features/settings/lib/tax-number-due";
+import { ButtonLink } from "@/components/common/button-link";
 import { monthName } from "@/lib/format";
 import { cn } from "cn";
 import type { DocumentContactOption } from "@/types/documents";
@@ -53,6 +55,8 @@ export default function Create({ options, ids, contacts }: Props) {
   const { kind } = options;
   const recurring = kind === ExportKind.Recurring;
   const [custom, setCustom] = useState(false);
+  const eInvoicesDue = useTaxNumberDueExport();
+  const blocked = (f: ExportFormat) => !!eInvoicesDue && options.e_invoices.includes(f);
   const form = useForm<Values>({
     format: options.formats[0]!,
     period: options.period,
@@ -130,13 +134,23 @@ export default function Create({ options, ids, contacts }: Props) {
             >
               {options.formats.map((f) => (
                 <Label key={f}>
-                  <RadioGroupItem value={f} />
+                  <RadioGroupItem value={f} disabled={blocked(f)} />
                   {kind === ExportKind.Expenses && f === ExportFormat.Zip
                     ? t("format.zipAttachments")
                     : t(`format.${f}`)}
                 </Label>
               ))}
             </RadioGroup>
+            {eInvoicesDue && options.formats.some(blocked) && (
+              <FieldDescription className="w-full">
+                {eInvoicesDue.reason}{" "}
+                {eInvoicesDue.action && (
+                  <ButtonLink variant="link" size="inline" href="/settings/company">
+                    {eInvoicesDue.action}
+                  </ButtonLink>
+                )}
+              </FieldDescription>
+            )}
             {errors.format && <FieldError className="w-full">{errors.format}</FieldError>}
           </FormRow>
           {ids.length > 0 ? (

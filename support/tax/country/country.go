@@ -268,6 +268,8 @@ type IncomeTax[S, E any] interface {
 
 type FormatKey string
 
+const MetaSmallBusiness cbc.Key = "small-business"
+
 type Advance struct {
 	Number, Reference string
 	Total             num.Amount
@@ -289,12 +291,15 @@ type FormatOptions struct {
 type FormatWriter func(inv *bill.Invoice, options FormatOptions) (File, error)
 
 type Format struct {
-	Key         FormatKey
-	Suffix      string
-	ContentType string
-	Archive     string
-	Write       FormatWriter
-	Read        FormatReader
+	Key            FormatKey
+	Suffix         string
+	ContentType    string
+	Archive        string
+	Write          FormatWriter
+	Read           FormatReader
+	Expenses       bool
+	EmbedInPDF     bool
+	BuyerReference bool
 }
 
 func (f Format) FileName(name string) string { return name + f.Suffix }

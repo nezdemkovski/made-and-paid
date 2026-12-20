@@ -1,4 +1,6 @@
-import { vatIdLabel } from "@/lib/labels";
+import { vatIdLabel, vatModeLabel } from "@/lib/labels";
+import { useAccess } from "@/features/navigation/lib/shell-props";
+import { CountryFeature } from "@/types/shared";
 import { identityLabel } from "@/lib/identities";
 import type { ReactNode } from "react";
 import { CopyIcon, GlobeIcon, MailIcon, PhoneIcon, UserRoundIcon } from "@/components/icons";
@@ -64,7 +66,8 @@ export function BillingWorkspace({
   children: ReactNode;
 }) {
   const { t } = useTranslation("settings");
-  const { t: tc } = useTranslation();
+  const { supports } = useAccess();
+  const smallBusiness = supports(CountryFeature.SmallBusinessExemption);
   const address = [
     company.street,
     [company.zip, company.city].filter(Boolean).join(" "),
@@ -115,7 +118,9 @@ export function BillingWorkspace({
                 </address>
               </div>
               <div className="pt-2 text-sm">
-                <div className="font-bold">{tc(`vatMode.${company.vat_mode}`)}</div>
+                <div className="font-bold">
+                  {vatModeLabel(company.vat_mode, company.country, smallBusiness)}
+                </div>
                 <dl>
                   {ids.map(
                     ([label, value]) =>

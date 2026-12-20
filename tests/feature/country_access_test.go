@@ -25,7 +25,7 @@ func TestCountryFeaturesRequireTheCompanyCountry(t *testing.T) {
 	client.Get("/settings/notifications").AssertOK().AssertProp("settings.categories.2.groups.0.group", "emails")
 	assertFlashedError(submit(t, client, http.MethodPut, "/settings/notifications", map[string]any{"group": "vat_turnover", "email": true}), "COUNTRY_UNSUPPORTED")
 	assertFlashedError(submit(t, client, http.MethodPatch, "/settings/reports", map[string]any{"vat_turnover_limit": "42"}), "COUNTRY_UNSUPPORTED")
-	client.Get("/exports/create").AssertOK().AssertProp("options.formats", []any{"pdf", "zip", "xlsx", "csv", "ubl.zip", "xml"})
+	client.Get("/exports/create").AssertOK().AssertProp("options.formats", []any{"pdf", "zip", "xlsx", "csv", "xrechnung.zip", "ubl.zip", "xml"})
 	client.Get("/exports/create?kind=expenses").AssertOK().AssertProp("options.formats", []any{"zip", "xlsx", "csv", "xml"})
 	assertFlashedError(submit(t, client, http.MethodPost, "/exports", map[string]any{"kind": "invoices", "format": "isdoc.zip"}), "EXPORT_FORMAT_INVALID")
 }
@@ -37,7 +37,7 @@ func TestPublicInvoiceExportsUseTheIssuersCountry(t *testing.T) {
 	invoice := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "100", "0")}}))
 	path := "/public/invoices/" + invoice.Token
 	visitor, _ := strangerWithAccount(client.NewBrowser())
-	visitor.Get(path).AssertOK().AssertProp("issuerCapabilities.invoiceFormats", []any{"peppol-ubl"}).AssertPropMissing("issuerCapabilities.readableFormat").AssertProp("issuerCapabilities.automaticPaymentReference", false).AssertProp("paymentCode", nil)
+	visitor.Get(path).AssertOK().AssertProp("issuerCapabilities.invoiceFormats", []any{"xrechnung", "zugferd", "peppol-ubl"}).AssertProp("issuerCapabilities.readableFormat", "xrechnung").AssertProp("issuerCapabilities.automaticPaymentReference", false).AssertProp("paymentCode", nil)
 	visitor.Get(path + "/exports/isdoc").AssertNotFound()
 	client.Get("/invoices/" + itoa(invoice.ID) + "/exports/isdoc").AssertNotFound()
 }

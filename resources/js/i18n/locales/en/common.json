@@ -4,18 +4,22 @@
   },
   "invoiceFormat": {
     "isdoc": "ISDOC",
-    "peppol-ubl": "Peppol UBL"
+    "peppol-ubl": "Peppol UBL",
+    "xrechnung": "XRechnung",
+    "zugferd": "ZUGFeRD"
   },
   "identities": {
     "registration": "Registration number",
     "local-tax-number": "Local tax ID",
     "cz-ico": "Registration number",
     "sk-ico": "Registration number",
-    "sk-dic": "Slovak tax ID"
+    "sk-dic": "Slovak tax ID",
+    "de-tax-number": "Tax number (Steuernummer)"
   },
   "identityHints": {
     "local-tax-number": "Enter the local tax ID if it differs from the VAT ID.",
-    "sk-dic": "Enter the Slovak tax ID here. The VAT ID starting with SK goes in the VAT ID field."
+    "sk-dic": "Enter the Slovak tax ID here. The VAT ID starting with SK goes in the VAT ID field.",
+    "de-tax-number": "Printed on invoices. A German invoice must show the tax number or the VAT ID."
   },
   "autosaveFailed": "Autosave failed. Your changes are still in this form.",
   "openLatest": "Open latest version",
@@ -160,6 +164,8 @@
     "estimates_other": "{{count}} estimates"
   },
   "inheritFromSettings": "Use the default from Settings",
+  "smallBusiness": "Small business",
+  "smallBusiness_DE": "Small business (Kleinunternehmer)",
   "vatMode": {
     "non_vat_payer": "Not a VAT payer",
     "identified_person": "Identified person",
@@ -312,6 +318,11 @@
     "DOCUMENT_INVALID": "The document can't be saved",
     "CONTACT_VAT_ID_INVALID": "The document can't be saved: the client's VAT ID is invalid",
     "SUPPLIER_VAT_ID_INVALID": "Correct your VAT ID in company settings, then save the document again.",
+    "EINVOICE_NONE_CONVERTIBLE": "None of these invoices can become an e-invoice in this format. Download one from its invoice menu to see what is missing.",
+    "EINVOICE_NOT_CONFORMANT": "The e-invoice did not pass the ZUGFeRD checks. Check the invoice details, then try again.",
+    "SUPPLIER_TAX_NUMBER_INVALID": "Correct your tax number (Steuernummer) in company settings, for example 21/815/08150, then try again.",
+    "SUPPLIER_TAX_NUMBER_REQUIRED": "E-invoices need your tax number (Steuernummer). Add it in company settings.",
+    "SUPPLIER_TAX_NUMBER_REQUIRED_vat_id": "E-invoices need your tax number (Steuernummer) or VAT ID. Add one in company settings.",
     "DOCUMENT_LINES_INVALID": "The document can't be saved: check its lines",
     "EXCHANGE_RATE_INVALID": "The document can't be saved: the exchange rate is missing",
     "BANK_ACCOUNT_INVALID": "The document can't be saved: check the bank account",

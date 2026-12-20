@@ -73,6 +73,7 @@ export interface ExportOptions {
   year: number;
   years: number[];
   contact_id: number | null;
+  e_invoices: ExportFormat[];
 }
 
 export const ExportStatus = {

@@ -45,6 +45,7 @@ var (
 	errExportFormat   = apierr.BadRequest("EXPORT_FORMAT_INVALID", "This format cannot be exported").On("format")
 	errExportChanged  = apierr.Conflict("EXPORT_CHANGED", "Documents changed during export. Try again.")
 	errExportEmpty    = apierr.BadRequest("EXPORT_EMPTY", "There is nothing to export")
+	errNoEInvoice     = apierr.BadRequest("EINVOICE_NONE_CONVERTIBLE", "None of the invoices can become an e-invoice in this format").On("format")
 	errExportPeriod   = apierr.BadRequest("EXPORT_PERIOD_INVALID", "Invalid period").On("period")
 	exportPeriod      = regexp.MustCompile(`^(\d{1,2})([yqm])$`)
 	unsafeFileName    = regexp.MustCompile(`[^\w.-]+`)
@@ -98,6 +99,7 @@ type ExportOptions struct {
 	Year        int                   `json:"year"`
 	Years       []int                 `json:"years"`
 	ContactID   *int64                `json:"contact_id"`
+	EInvoices   []models.ExportFormat `json:"e_invoices"`
 }
 
 func exportFormats(ctx context.Context, kind models.ExportKind) []models.ExportFormat {
@@ -114,9 +116,10 @@ func exportFormats(ctx context.Context, kind models.ExportKind) []models.ExportF
 func ExportOptionsOf(ctx context.Context, kind models.ExportKind) ExportOptions {
 	today := models.Today(ctx)
 	period, year := defaultExportPeriod(today)
-	out := ExportOptions{Kind: kind, Formats: exportFormats(ctx, kind), Statuses: []string{}, DateColumns: []models.DateColumn{}, Period: period, Year: year}
+	out := ExportOptions{Kind: kind, Formats: exportFormats(ctx, kind), Statuses: []string{}, DateColumns: []models.DateColumn{}, Period: period, Year: year, EInvoices: []models.ExportFormat{}}
 	switch kind {
 	case models.ExportInvoices:
+		out.EInvoices = append(out.EInvoices, invoiceArchives(ctx)...)
 		out.Statuses = strs(models.ExportInvoiceStatuses)
 		out.DateColumns = models.ExportDateColumns
 	case models.ExportExpenses:
@@ -461,13 +464,29 @@ func invoicesExport(ctx context.Context, accountID int64, f ExportForm, today da
 		})
 	}
 	out := exportFile{count: len(rows)}
+	document, archived := documents.Registry().ArchivedFormat(string(f.Format))
+	if archived {
+		kept := rows[:0:0]
+		for _, r := range rows {
+			ok, err := invoiceExportable(ctx, r, document.Key)
+			if err != nil {
+				return exportFile{}, err
+			}
+			if ok {
+				kept = append(kept, r)
+			}
+		}
+		if len(kept) == 0 {
+			return exportFile{}, errNoEInvoice
+		}
+		out.omittedCount, out.count, rows = len(rows)-len(kept), len(kept), kept
+	}
 	if f.LockExported {
 		out.versions = make(map[int64]time.Time, len(rows))
 		for _, r := range rows {
 			out.versions[r.ID] = r.UpdatedAt
 		}
 	}
-	_, archived := documents.Registry().ArchivedFormat(string(f.Format))
 	switch {
 	case f.Format == models.ExportPdf:
 		out.write = func(dst io.Writer) error {

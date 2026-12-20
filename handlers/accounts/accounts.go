@@ -44,7 +44,7 @@ func (f *NewAccount) Rules() validation.Rules {
 func Index(*web.Request) *web.Response {
 	return inertia.Render("Accounts/Index", inertia.Props{
 		"vatModes":        models.DefaultVatModes,
-		"countryVatModes": actions.CountryVatModes(),
+		"countryVatModes": actions.CountryVatModes(), "smallBusinessCountries": actions.SmallBusinessCountries(),
 		"countryDefaults": models.CompanyDefaults, "countries": models.CompanyCountries,
 	})
 }

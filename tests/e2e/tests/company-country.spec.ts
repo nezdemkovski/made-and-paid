@@ -1,7 +1,23 @@
+import type { Locator } from "@playwright/test";
+
 import { expect, test } from "../fixtures/test";
 import { createExpense } from "../fixtures/expenses";
 import { createContact } from "../fixtures/contacts";
-import { createAccount, pageFor } from "../fixtures/accounts";
+import { line } from "../fixtures/documents";
+import {
+  acceptInvitation,
+  createAccount,
+  invite,
+  pageFor,
+  updateCompany,
+} from "../fixtures/accounts";
+import { unique } from "../fixtures/app";
+import { createGenerator } from "../fixtures/generators";
+import {
+  createInvoice as createInvoiceRecord,
+  invoiceOf,
+  recordInvoicePayment,
+} from "../fixtures/invoices";
 
 for (const [country, currency] of [
   ["CZ", "CZK"],
@@ -77,16 +93,23 @@ for (const [country, currency] of [
       await expect(page.locator("#s-country")).toHaveValue(country);
       await expect(page.locator("#ares-lookup")).toHaveCount(czech);
       const slovak = country === "SK";
+      const german = country === "DE";
       await expect(
         page.getByLabel(czech || slovak ? "IČO" : "Registrační číslo", { exact: true }),
       ).toBeVisible();
       await expect(page.getByLabel(czech ? "DIČ" : "ID pro DPH", { exact: true })).toBeVisible();
       const localTaxId = page.locator(
-        slovak ? "#s-identities-sk-dic" : "#s-identities-local-tax-number",
+        slovak
+          ? "#s-identities-sk-dic"
+          : german
+            ? "#s-identities-de-tax-number"
+            : "#s-identities-local-tax-number",
       );
       await expect(localTaxId).toHaveCount(1 - czech);
       if (!czech) {
-        await expect(localTaxId).toHaveAccessibleName(slovak ? "SK DIČ" : "Místní daňové číslo");
+        await expect(localTaxId).toHaveAccessibleName(
+          slovak ? "SK DIČ" : german ? "Steuernummer" : "Místní daňové číslo",
+        );
         await localTaxId.fill("0012345678");
       }
       await page.locator("#s-country").selectOption("CZ");
@@ -107,6 +130,9 @@ for (const [country, currency] of [
         czech ? "Variabilní symbol" : "Reference platby",
       );
       if (!czech) await expect(page.locator("#payment_reference")).toHaveValue("");
+      await expect(page.locator('label[for="order"]')).toHaveText(
+        german ? "Reference odběratele" : "Číslo objednávky",
+      );
 
       await page.goto("/settings/reports");
       await expect(page.locator("#goal_basis")).toBeVisible();
@@ -117,7 +143,10 @@ for (const [country, currency] of [
       await expect(page.getByLabel("Registration number", { exact: true })).toBeVisible();
       await expect(page.getByLabel("VAT ID", { exact: true })).toBeVisible();
       if (czech) await expect(localTaxId).toHaveCount(0);
-      else await expect(localTaxId).toHaveAccessibleName(slovak ? "Slovak tax ID" : "Local tax ID");
+      else
+        await expect(localTaxId).toHaveAccessibleName(
+          slovak ? "Slovak tax ID" : german ? "Tax number (Steuernummer)" : "Local tax ID",
+        );
       await expect(page.locator("#ares-lookup")).toHaveCount(czech);
     } finally {
       await page.context().close();
@@ -127,7 +156,7 @@ for (const [country, currency] of [
 }
 
 for (const [country, city, zip, amount] of [
-  ["DE", "Berlin", "10115", /125,00\s*€/],
+  ["PT", "Lisboa", "1100-148", /125,00\s*€/],
   ["SK", "Bratislava", "811 01", /125,00\s*€/],
   ["GB", "London", "SW1A 1AA", /125,00\s*£/],
   ["US", "Boston", "02108", /125,00\s*(?:US)?\$/],
@@ -157,7 +186,9 @@ for (const [country, city, zip, amount] of [
       await expect(page.getByText(amount).first()).toBeVisible();
       await page.getByRole("button", { name: "Více", exact: true }).click();
       await expect(page.getByRole("menuitem", { name: "Stáhnout Peppol UBL" })).toBeVisible();
-      await expect(page.getByRole("menuitem", { name: "Stáhnout ISDOC" })).toHaveCount(0);
+      for (const format of ["ISDOC", "XRechnung", "ZUGFeRD"]) {
+        await expect(page.getByRole("menuitem", { name: `Stáhnout ${format}` })).toHaveCount(0);
+      }
       await page.keyboard.press("Escape");
       await expect(page.getByRole("menu")).toBeHidden();
       await page.getByRole("button", { name: "Dodací list" }).click();
@@ -184,6 +215,256 @@ for (const [country, city, zip, amount] of [
     }
   });
 }
+
+test("a German company without a tax number issues invoices with a warning and no e-invoices", async ({
+  browser,
+}) => {
+  const company = await createAccount("Studio Berlin", { country: "DE" });
+  const page = await pageFor(browser, company);
+  try {
+    await page.goto("/dashboard");
+    await page.evaluate(() => localStorage.setItem("language", "cs"));
+    const customer = await createContact(company.request, {
+      name: "Berlin Books",
+      country: "DE",
+      city: "Berlin",
+      zip: "10115",
+    });
+    const issueText =
+      "Doklad se vystaví bez Steuernummer, takže nemusí splňovat § 14 UStG a nepůjde stáhnout jako e-faktura.";
+    const vatIdIssueText =
+      "Doklad se vystaví bez Steuernummer nebo ID pro DPH, takže nemusí splňovat § 14 UStG a nepůjde stáhnout jako e-faktura.";
+    const anyIssueText = /^Doklad se vystaví bez Steuernummer/;
+    const issueWarning = page.getByText(issueText);
+    const anyIssueWarning = page.getByText(anyIssueText);
+    const createInvoice = async ({ warning }: { warning: Locator | null }) => {
+      await page.goto("/invoices/create");
+      await page.getByRole("combobox", { name: "Odběratel" }).fill(customer.name);
+      await page.getByRole("option", { name: /Books/ }).click();
+      await page.getByRole("textbox", { name: "Popis" }).fill("Design");
+      await page.getByRole("textbox", { name: "Cena za MJ" }).fill("125");
+      if (warning) await expect(warning).toBeVisible();
+      else await expect(anyIssueWarning).toHaveCount(0);
+      await page.getByRole("button", { name: "Vytvořit fakturu", exact: true }).click();
+      await expect(page).toHaveURL(/\/invoices\/\d+$/);
+    };
+    const eInvoiceReason = page.getByText("Pro e-faktury doplňte Steuernummer v nastavení firmy.");
+    await createInvoice({ warning: issueWarning });
+    const issuedWithout = new URL(page.url()).pathname;
+    await page.getByRole("button", { name: "Více", exact: true }).click();
+    await expect(
+      page.getByText(
+        "Tato faktura byla vystavena bez Steuernummer, takže z ní nejde udělat e-fakturu. Doplňte Steuernummer, aby faktury, které vystavíte odteď, už e-fakturou být mohly.",
+      ),
+    ).toBeVisible();
+    for (const format of ["XRechnung", "ZUGFeRD"]) {
+      await expect(page.getByRole("menuitem", { name: `Stáhnout ${format}` })).toBeDisabled();
+    }
+    await page.getByRole("menuitem", { name: "Stáhnout XRechnung" }).click({ force: true });
+    await expect(page.getByRole("dialog", { name: /XRechnung/ })).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: "Otevřít nastavení firmy" })).toHaveAttribute(
+      "href",
+      /\/settings\/company$/,
+    );
+    await page.keyboard.press("Escape");
+    await page.goto("/exports/create?kind=invoices");
+    await expect(page.getByRole("radio", { name: "XRechnung (ZIP)" })).toBeDisabled();
+    await expect(eInvoiceReason).toBeVisible();
+    await page.goto("/invoices/create?proforma=true");
+    await expect(issueWarning).toBeVisible();
+    await page.getByRole("button", { name: "Faktura k úpravě" }).click();
+    await expect(anyIssueWarning).toHaveCount(0);
+    await page.getByRole("button", { name: "Daňový doklad" }).click();
+    await expect(anyIssueWarning).toHaveCount(0);
+    const proforma = await createInvoiceRecord(company.request, {
+      contact_id: customer.id,
+      document_type: "proforma",
+      proforma_followup: "final_invoice_paid",
+    });
+    await page.goto(`/invoices/${proforma.id}?dialog=payment`);
+    const payment = page.getByRole("dialog");
+    await expect(payment.getByText(issueText)).toBeVisible();
+    await payment.getByRole("button", { name: "Faktura k úpravě" }).click();
+    await expect(payment.getByText(anyIssueText)).toHaveCount(0);
+    await payment.getByRole("button", { name: "Daňový doklad" }).click();
+    await expect(payment.getByText(anyIssueText)).toHaveCount(0);
+    await payment.getByRole("button", { name: "Zaplacená faktura" }).click();
+    await expect(payment.getByText(issueText)).toBeVisible();
+    await payment.getByRole("textbox", { name: "Zaplacená částka" }).fill("1");
+    await expect(payment.getByText(anyIssueText)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    const invoiceNumber = (await invoiceOf(company.request, Number(issuedWithout.split("/").pop())))
+      .number;
+    await page.goto(`/invoices?q=${encodeURIComponent(customer.name)}`);
+    const select = (number: string | null) =>
+      page.getByRole("checkbox", { name: `Vybrat ${number} pro hromadnou akci` }).click();
+    const bulkPay = page.getByRole("dialog", { name: "Označit jako zaplacené" });
+    await select(invoiceNumber);
+    await page.getByRole("toolbar").getByRole("button", { name: "Zaplaceno" }).click();
+    await expect(bulkPay.getByText("Při hromadném zadání plateb")).toBeVisible();
+    await expect(bulkPay.getByText(anyIssueText)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await select(proforma.number);
+    await page.getByRole("toolbar").getByRole("button", { name: "Zaplaceno" }).click();
+    await expect(bulkPay.getByText(issueText)).toBeVisible();
+    await page.keyboard.press("Escape");
+    const warning = page.getByText(
+      "Faktury vystavit můžete, ale bez Steuernummer nemusí splňovat § 14 UStG. E-faktury jako XRechnung a ZUGFeRD budou k dispozici u faktur, které vystavíte po doplnění Steuernummer.",
+    );
+    await page.goto("/invoices/create");
+    await expect(warning).toBeVisible();
+    await expect(page.getByText("Chybí Steuernummer", { exact: true })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Reference odběratele" })).toBeVisible();
+    const draft = await createInvoiceRecord(company.request, {
+      contact_id: customer.id,
+      draft: true,
+    });
+    await page.goto(`/invoices/${draft.id}/edit`);
+    await expect(warning).toBeVisible();
+    await expect(issueWarning).toBeVisible();
+    await expect(page.getByRole("link", { name: "Otevřít nastavení firmy" })).toHaveAttribute(
+      "href",
+      /\/settings\/company$/,
+    );
+    await page.goto("/generators?recurring=true");
+    await expect(warning).toBeVisible();
+    await page.goto("/generators/create?recurring=true");
+    await expect(warning).toBeVisible();
+    for (const [documentType, warned] of [
+      ["invoice", true],
+      ["proforma", false],
+    ] as const) {
+      const template = await createGenerator(company.request, {
+        name: unique("Template"),
+        contact_id: customer.id,
+        document_type: documentType,
+        recurring: false,
+        lines: [line(800, "Design")],
+      });
+      await page.goto(`/generators/${template.id}`);
+      await page.getByRole("button", { name: "Vystavit fakturu" }).click();
+      const confirmation = page.getByRole("alertdialog");
+      await expect(confirmation.getByText(/Faktura se vystaví hned s dnešním datem/)).toBeVisible();
+      await expect(warning).toHaveCount(0);
+      await expect(confirmation.getByText(issueText)).toHaveCount(warned ? 1 : 0);
+      await page.keyboard.press("Escape");
+    }
+    const email = `${unique("reader").replace(/\W+/g, "-")}@fakturace.test`.toLowerCase();
+    const { token } = await invite(company.request, { email, role: "read" });
+    const reader = await acceptInvitation(token, {
+      email,
+      name: "Reader",
+      password: "reader-password-123",
+    });
+    const readerPage = await pageFor(browser, { email, request: reader });
+    try {
+      await readerPage.goto("/generators?recurring=true");
+      await expect(
+        readerPage.getByText(
+          "You can issue invoices, but without the Steuernummer they may not meet § 14 UStG. E-invoices such as XRechnung and ZUGFeRD become available for invoices issued after someone who can edit company settings adds it.",
+        ),
+      ).toBeVisible();
+      await expect(readerPage.getByRole("link", { name: "Open company settings" })).toHaveCount(0);
+    } finally {
+      await readerPage.context().close();
+      await reader.dispose();
+    }
+    await updateCompany(company.request, { vat_mode: "vat_payer" });
+    await createInvoice({ warning: page.getByText(vatIdIssueText) });
+    await page.goto("/invoices/create");
+    await expect(
+      page.getByText(
+        "Faktury vystavit můžete, ale bez Steuernummer nebo ID pro DPH nemusí splňovat § 14 UStG. E-faktury jako XRechnung a ZUGFeRD budou k dispozici u faktur, které vystavíte po doplnění jednoho z nich.",
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Chybí Steuernummer nebo ID pro DPH", { exact: true }),
+    ).toBeVisible();
+    await page.goto("/invoices/create?proforma=true");
+    await page.getByRole("button", { name: "Daňový doklad" }).click();
+    await expect(page.getByText(vatIdIssueText)).toBeVisible();
+    const advance = await createInvoiceRecord(company.request, {
+      contact_id: customer.id,
+      document_type: "proforma",
+      proforma_followup: "none",
+      lines: [line("1000", "Design", { vat_rate: "19" })],
+    });
+    await recordInvoicePayment(company.request, advance.id, { amount: "500", mark_as_paid: false });
+    await page.goto(`/invoices/${advance.id}`);
+    await page.getByRole("button", { name: "Vystavit daňový doklad", exact: true }).click();
+    await expect(page.getByRole("alertdialog").getByText(vatIdIssueText)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await updateCompany(company.request, {
+      vat_mode: "non_vat_payer",
+      identities: [{ type: "de-tax-number", code: "21/815/08150" }],
+    });
+    await page.goto(`/invoices/${draft.id}/edit`);
+    await expect(page.getByRole("heading", { name: "Koncept faktury" })).toBeVisible();
+    await expect(warning).toHaveCount(0);
+    await expect(issueWarning).toHaveCount(0);
+    await page.goto("/exports/create?kind=invoices");
+    await expect(page.getByRole("radio", { name: "XRechnung (ZIP)" })).toBeEnabled();
+    await expect(eInvoiceReason).toHaveCount(0);
+    await page.goto(issuedWithout);
+    await page.getByRole("button", { name: "Více", exact: true }).click();
+    await expect(
+      page.getByText(
+        "Tato faktura byla vystavena bez Steuernummer, takže z ní nejde udělat e-fakturu. Faktury, které vystavíte odteď, už e-fakturou být můžou.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Stáhnout XRechnung" })).toBeDisabled();
+    await expect(page.getByRole("menuitem", { name: "Otevřít nastavení firmy" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await createInvoice({ warning: null });
+    const path = new URL(page.url()).pathname;
+    await page.getByRole("button", { name: "Více", exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: "Stáhnout ZUGFeRD" })).toBeEnabled();
+    await expect(page.getByText(/byla vystavena bez Steuernummer/)).toHaveCount(0);
+    await page.getByRole("menuitem", { name: "Stáhnout XRechnung" }).click();
+    const refusal = page.getByRole("dialog", { name: "XRechnung potřebuje ještě pár údajů" });
+    const onInvoice = refusal.locator("section").filter({ hasText: "Na faktuře" });
+    await expect(onInvoice).toContainText("Reference odběratele");
+    await expect(onInvoice).toContainText(
+      "Číslo objednávky odběratele, u úřadů jejich Leitweg-ID.",
+    );
+    await expect(onInvoice.getByRole("link", { name: "Upravit fakturu" })).toHaveAttribute(
+      "href",
+      new RegExp(`${path}/edit$`),
+    );
+    await expect(
+      refusal
+        .locator("section")
+        .filter({ hasText: "V nastavení firmy" })
+        .getByRole("link", { name: "Nastavení firmy" }),
+    ).toHaveAttribute("href", /\/settings\/company$/);
+    await expect(
+      refusal
+        .locator("section")
+        .filter({ hasText: "V kontaktu odběratele" })
+        .getByRole("link", { name: "Upravit kontakt" }),
+    ).toHaveAttribute("href", new RegExp(`/contacts/${customer.id}/edit$`));
+    await refusal.getByRole("button", { name: "Zavřít" }).click();
+    await expect(refusal).toHaveCount(0);
+    await page.getByRole("button", { name: "Dodací list" }).click();
+    const print = page.getByRole("dialog");
+    await expect(print.getByRole("heading", { name: /^Lieferschein/ })).toBeVisible();
+    await expect(print.getByText("Steuernummer: 21/815/08150")).toBeVisible();
+    const issued = await invoiceOf(company.request, Number(path.split("/").pop()));
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    try {
+      const shared = await visitor.newPage();
+      await shared.goto(`/public/invoices/${issued.token}`);
+      await expect(shared.getByRole("link", { name: "Download", exact: true })).toBeVisible();
+      await expect(shared.getByRole("link", { name: "XRechnung" })).toHaveCount(0);
+    } finally {
+      await visitor.close();
+    }
+  } finally {
+    await page.context().close();
+    await company.request.dispose();
+  }
+});
 
 test("a German interface labels a contact's identifiers by the contact's country", async ({
   browser,

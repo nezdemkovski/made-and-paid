@@ -25,7 +25,7 @@ func Export(ctx context.Context, c Calculation, key country.FormatKey) (country.
 	opts.Validate = false
 	inv, err := taxdocs.PrepareOwned(built, opts)
 	if err != nil {
-		return country.File{}, refused(err)
+		return country.File{}, refusedFor(c.Supplier, err, blocksAll)
 	}
 	advances, err := taxAdvances(c.Advances)
 	if err != nil {
@@ -33,7 +33,7 @@ func Export(ctx context.Context, c Calculation, key country.FormatKey) (country.
 	}
 	file, err := format.Write(inv, country.FormatOptions{UUID: c.ExportUUID, UnitNames: opts.UnitNames, Advances: advances})
 	if err != nil {
-		return country.File{}, refused(err)
+		return country.File{}, refusedFor(c.Supplier, err, blocksAll)
 	}
 	return file, nil
 }

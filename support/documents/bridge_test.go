@@ -145,9 +145,13 @@ func TestCompaniesCanPriceDocumentsInTheirOwnCurrencyAndUSD(t *testing.T) {
 				rate = numeric.FromInt(2)
 				expected = numeric.FromInt(238)
 			}
+			ids := registrationOf(code, "12345679")
+			if code == "DE" {
+				ids = append(ids, models.Identity{Type: "de-tax-number", Code: "2181508150"})
+			}
 			result, err := Calculate(ctx, Calculation{
 				IssuedOn: issued, Currency: currency, ExchangeRate: rate,
-				Supplier: models.PartySnapshot{Name: "Seller", Country: &code, Identities: registrationOf(code, "12345679")},
+				Supplier: models.PartySnapshot{Name: "Seller", Country: &code, Identities: ids},
 				Client:   &models.PartySnapshot{Name: "Customer", Country: &code},
 				Type:     models.DocumentTypeInvoice, ChargeVat: true, VatPriceMode: models.VatPriceWithoutVat, Validate: true,
 				Lines: []models.DocumentLine{{Name: "Service", Quantity: numeric.MustParse("2.5"), UnitPrice: numeric.FromInt(40), VatRate: numeric.FromInt(19)}},

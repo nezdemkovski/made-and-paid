@@ -18,6 +18,8 @@ import (
 	"app/jobs/cleanup"
 	"app/models"
 	"app/support/apierr"
+	"app/support/documents"
+	"app/support/tax/country"
 )
 
 const MaxOwnAccounts = 5
@@ -156,20 +158,25 @@ type AccountChoice struct {
 	Name       string                     `json:"name" db:"name"`
 	Country    string                     `json:"country" db:"country"`
 	Identities db.JSON[models.Identities] `json:"identities" db:"identities"`
+	VatNo      *string                    `json:"-" db:"vat_no"`
+	VatMode    models.VatMode             `json:"-" db:"vat_mode"`
 	Role       models.Role                `json:"role" db:"role"`
 	Current    bool                       `json:"current" db:"-"`
 	Default    bool                       `json:"default" db:"is_default"`
 }
 
 type CurrentAccount struct {
-	Capabilities  CountryCapabilities `json:"capabilities"`
-	ID            int64               `json:"id"`
-	Name          string              `json:"name"`
-	Role          models.Role         `json:"role"`
-	Sections      []models.Section    `json:"sections"`
-	TimeZone      string              `json:"time_zone"`
-	LocalCurrency string              `json:"local_currency"`
-	Country       string              `json:"country"`
+	Capabilities        CountryCapabilities `json:"capabilities"`
+	ID                  int64               `json:"id"`
+	Name                string              `json:"name"`
+	Role                models.Role         `json:"role"`
+	Sections            []models.Section    `json:"sections"`
+	TimeZone            string              `json:"time_zone"`
+	LocalCurrency       string              `json:"local_currency"`
+	Country             string              `json:"country"`
+	VatPayer            bool                `json:"vat_payer"`
+	TaxNumberDue        bool                `json:"tax_number_due"`
+	TaxNumberDueContext string              `json:"tax_number_due_context,omitempty"`
 }
 
 var AccountChoices = laravel.Once(func(ctx context.Context) ([]AccountChoice, error) {
@@ -180,7 +187,7 @@ var AccountChoices = laravel.Once(func(ctx context.Context) ([]AccountChoice, er
 	out, err := db.Table("memberships").
 		Join("accounts", "accounts.id", "=", "memberships.account_id").
 		Join("companies", "companies.account_id", "=", "memberships.account_id").
-		Select("accounts.id", "accounts.name", "companies.country", "companies.identities", "memberships.role", "memberships.is_default").
+		Select("accounts.id", "accounts.name", "companies.country", "companies.identities", "companies.vat_no", "companies.vat_mode", "memberships.role", "memberships.is_default").
 		WhereEq("memberships.user_id", user.ID).WhereNotNull("memberships.accepted_at").
 		OrderBy("memberships.id").Get[AccountChoice](ctx)
 	if err != nil {
@@ -202,12 +209,32 @@ func CurrentAccountOf(ctx context.Context) (*CurrentAccount, error) {
 		if !account.Current {
 			continue
 		}
+		due := taxNumberDue(account.Country, account.VatNo, account.Identities.V)
+		var dueContext string
+		if due {
+			dueContext = documents.TaxNumberDueContext(account.Country, account.VatMode)
+		}
 		return &CurrentAccount{
 			ID: account.ID, Name: account.Name, Role: account.Role, Sections: models.ViewableSections(ctx),
 			TimeZone: models.AccountLocation(ctx).String(), LocalCurrency: CountryCurrency(account.Country), Country: account.Country, Capabilities: CapabilitiesFor(account.Country),
+			VatPayer:     account.VatMode == models.VatModeVatPayer,
+			TaxNumberDue: due, TaxNumberDueContext: dueContext,
 		}, nil
 	}
 	return nil, nil
+}
+
+func companyTaxNumberDue(c models.Company) bool {
+	return taxNumberDue(c.Country, c.VatNo, c.Identities.V)
+}
+
+func supplierTaxNumberDue(s models.PartySnapshot) bool {
+	return taxNumberDue(ValueOr(s.Country, ""), s.VatNo, s.Identities)
+}
+
+func taxNumberDue(code string, vatNo *string, ids models.Identities) bool {
+	kind, ok := country.TaxScopedType(code)
+	return ok && blank(vatNo) && ids.Code(kind.Key) == ""
 }
 
 var errOwnsAccounts = apierr.Conflict("USER_OWNS_ACCOUNTS", "Close the accounts you own or hand them over first")

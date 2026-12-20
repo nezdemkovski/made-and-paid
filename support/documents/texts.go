@@ -186,7 +186,11 @@ func formatDatePtr(d *date.Date, l models.Language) string {
 }
 
 func issuerTexts(ctx context.Context, i models.Invoice) Texts {
-	return textsFor(ctx, i.Language.Tag(), Registry().Profile(value(i.Supplier.V.Country)).Capabilities.AutomaticPaymentReference)
+	t := textsFor(ctx, i.Language.Tag(), Registry().Profile(value(i.Supplier.V.Country)).Capabilities.AutomaticPaymentReference)
+	if i.Supplier.V.SmallBusiness {
+		t.NotVatPayer = t.partyLabel("smallBusinessExemption", value(i.Supplier.V.Country))
+	}
+	return t
 }
 
 func (t Texts) reference(symbol *string) string {

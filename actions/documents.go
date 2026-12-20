@@ -46,6 +46,7 @@ func supplierOfCompany(ctx context.Context, c models.Company) (models.PartySnaps
 		Name: account.Name, Street: c.Street, City: c.City, Zip: c.Zip, Country: &country,
 		Identities: c.Identities.V.Clean(), VatNo: c.VatNo, Email: c.Email, Phone: c.Phone, Web: c.Web,
 		FullName: c.FullName, VatPayer: c.VatPayer(), VatMode: c.VatMode,
+		SmallBusiness: c.VatMode == models.VatModeNonPayer && CapabilitiesFor(country).SmallBusinessExemption,
 	}, nil
 }
 

@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
+import { TaxNumberDueIssue } from "@/features/settings/components/tax-number-due";
 import type { InvoiceNextStep } from "@/types/invoices";
 
 export function InvoiceFormActions({
@@ -21,6 +22,7 @@ export function InvoiceFormActions({
   onPreview,
   nextSteps,
   onSubmitAndContinue,
+  taxNumberWarning,
 }: {
   submitLabel: string;
   pending: boolean;
@@ -29,11 +31,13 @@ export function InvoiceFormActions({
   onPreview?: () => void;
   nextSteps?: InvoiceNextStep[];
   onSubmitAndContinue?: (step: InvoiceNextStep) => void;
+  taxNumberWarning?: boolean;
 }) {
   const split = nextSteps && onSubmitAndContinue && nextSteps.length > 0;
   const { t } = useTranslation("invoices");
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end sm:gap-4">
+      {taxNumberWarning && <TaxNumberDueIssue className="basis-full" />}
       {onDraft && (
         <Button
           type="button"

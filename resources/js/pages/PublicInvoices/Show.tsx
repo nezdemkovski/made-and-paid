@@ -45,6 +45,7 @@ interface Props {
   otherInvoices: Sibling[];
   history: WebinvoiceHistory;
   issuerCapabilities: CountryCapabilities;
+  exportFormats: string[];
   paymentCode: string | null;
   attachments: Attachment[];
 }
@@ -103,6 +104,7 @@ export default function Show({
   paymentCode,
   attachments,
   issuerCapabilities,
+  exportFormats,
 }: Props) {
   const { t } = useTranslation("webinvoice");
   const signedIn = !!usePage().props.auth?.user;
@@ -200,10 +202,10 @@ export default function Show({
           )}
           {paymentCode && unpaid && <QrPayment code={paymentCode} />}
           <PublicAttachments files={attachments} path={path} />
-          {issuerCapabilities.invoiceFormats.length > 0 && (
+          {exportFormats.length > 0 && (
             <div className="text-center text-sm">
               {t("downloadFormats")}{" "}
-              {issuerCapabilities.invoiceFormats.map((format, i) => (
+              {exportFormats.map((format, i) => (
                 <Fragment key={format}>
                   {i > 0 && " · "}
                   <a href={`${path}/exports/${format}`}>{invoiceFormatLabel(format)}</a>

@@ -22,7 +22,8 @@ import { ListTrashLink } from "@/features/lists/components/list-trash-link";
 import { InvoiceRow } from "@/features/invoices/components/invoice-row";
 import { InvoiceTableHeader } from "@/features/invoices/components/invoice-table";
 import { DraftsLink } from "@/features/drafts/components/drafts-link";
-import { useLocalCurrency } from "@/features/navigation/lib/shell-props";
+import { useLocalCurrency, useShellProps } from "@/features/navigation/lib/shell-props";
+import { followupIssuesDocument } from "@/features/invoices/lib/invoice-values";
 import { money } from "@/lib/format";
 import { useCatchUp } from "@/lib/live";
 import { EetSaleStatus } from "@/types/eet";
@@ -33,7 +34,7 @@ import type {
   InvoiceSort,
   InvoiceTabs,
 } from "@/types/invoices";
-import { InvoiceFilter } from "@/types/invoices";
+import { DocumentType, InvoiceFilter } from "@/types/invoices";
 import type { ListFacets, ListMoreOptions, PeriodOption } from "@/types/lists";
 import type { Paginator } from "@/types/shared";
 import type { TagRef } from "@/types/tags";
@@ -89,6 +90,14 @@ export default function Index({
   const bulk = useBulkSelection(
     ListKind.Invoices,
     invoices.data.map((i) => i.id),
+  );
+  const vatPayer = !!useShellProps().account?.vat_payer;
+  const paymentIssuesDocument = invoices.data.some(
+    (i) =>
+      bulk.selected.has(i.id) &&
+      i.unpaid &&
+      i.document_type === DocumentType.Proforma &&
+      followupIssuesDocument(i.proforma_followup, vatPayer, true),
   );
 
   const views = (Object.keys(TABS) as TabFilter[]).map((key) => ({
@@ -162,6 +171,7 @@ export default function Index({
             onSelectAll={bulk.selectAll}
             onClear={bulk.clear}
             onAction={bulk.run}
+            taxNumberWarning={paymentIssuesDocument}
           />
         )}
         <ListTable>

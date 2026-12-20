@@ -3,7 +3,16 @@ import type { TFunction } from "i18next";
 import { previewQuery } from "@/features/documents/lib/preview";
 import { date } from "@/lib/format";
 import type { InvoiceAdvance, InvoiceValues } from "@/types/invoices";
-import { DocumentType, VATTurnoverClass } from "@/types/invoices";
+import { DocumentType, VATTurnoverClass, ProformaFollowup } from "@/types/invoices";
+
+export const followupIssuesDocument = (
+  followup: ProformaFollowup | null | undefined,
+  vatPayer: boolean,
+  settled: boolean,
+) =>
+  followup === ProformaFollowup.TaxDocument
+    ? vatPayer
+    : followup === ProformaFollowup.FinalInvoicePaid && settled;
 
 export const toInvoiceInput = (
   { settlement, tax_document_ids, proforma_followup, attachments, ...v }: InvoiceValues,

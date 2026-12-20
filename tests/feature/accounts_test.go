@@ -144,15 +144,17 @@ func TestNewAccountsUseTheirOwnCountryAndCapabilities(t *testing.T) {
 	client.AssertDatabaseMissing("accounts", db.Values{"name": "Omitted country"})
 	page := client.Get("/settings/accounts").AssertOK().AssertPropMissing("defaultCountry")
 	page.AssertProp("vatModes.0", "non_vat_payer").AssertProp("vatModes.1", "vat_payer").AssertPropCount("vatModes", 2).
-		AssertProp("countryVatModes.CZ.1", "identified_person").AssertPropMissing("countryVatModes.DE")
+		AssertProp("countryVatModes.CZ.1", "identified_person").AssertPropCount("countryVatModes.DE", 2).AssertPropMissing("countryVatModes.US").
+		AssertProp("smallBusinessCountries", []any{"DE"})
 	if countries := page.Prop[[]string]("countries"); !slices.Contains(countries, "DE") || !slices.Contains(countries, "IS") || !slices.Contains(countries, "CZ") {
 		t.Fatalf("countries %v", countries)
 	}
 	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Firma DE", "country": "XX"}).AssertInvalid("country")
 	client.AssertDatabaseMissing("accounts", db.Values{"name": "Firma DE"})
 	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Firma DE", "country": "de", "vat_mode": "identified_person"}).AssertInvalid("vat_mode")
-	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Firma DE", "country": "de"}).AssertRedirect("/dashboard").AssertProp("account.country", "DE").AssertProp("account.local_currency", "EUR").AssertProp("account.capabilities.fiscalization", "none").AssertProp("account.capabilities.vatFilings", false)
-	client.Get("/settings/documents").AssertOK().AssertProp("settings.language", "en").AssertProp("settings.default_vat_rate", 19)
+	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Firma DE", "country": "de"}).AssertRedirect("/dashboard").AssertProp("account.country", "DE").AssertProp("account.local_currency", "EUR").AssertProp("account.capabilities.fiscalization", "none").AssertProp("account.capabilities.vatFilings", false).
+		AssertProp("account.capabilities.smallBusinessExemption", true).AssertProp("account.capabilities.buyerReference", true).AssertProp("account.tax_number_due", true)
+	client.Get("/settings/documents").AssertOK().AssertProp("settings.language", "de").AssertProp("settings.default_vat_rate", 19)
 	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Firma CZ", "country": "cz"}).AssertProp("account.capabilities.fiscalization", "eet").AssertProp("account.capabilities.vatFilings", true).AssertRedirect("/dashboard").
 		AssertProp("account.country", "CZ").AssertProp("account.local_currency", "CZK")
 }

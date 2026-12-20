@@ -9,6 +9,7 @@
   "historyHint": "Exporte werden nach 90 Tagen automatisch gelöscht.",
   "historyEmpty": "Hier ist noch nichts",
   "withoutReceipts": "Ausgelassen (ohne Anhänge): {{count}}",
+  "withoutEInvoice": "Ausgelassen (keine E-Rechnung möglich): {{count}}",
   "locked": "gesperrt",
   "kind": {
     "invoices": "Rechnungen",
@@ -51,6 +52,7 @@
     "csv": "CSV",
     "isdoc.zip": "ISDOC (ZIP)",
     "ubl.zip": "Peppol UBL (ZIP)",
+    "xrechnung.zip": "XRechnung (ZIP)",
     "xml": "XML"
   },
   "dateColumn": {

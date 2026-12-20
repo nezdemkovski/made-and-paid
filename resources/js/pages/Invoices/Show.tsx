@@ -27,6 +27,7 @@ import {
   PencilIcon,
   PrinterIcon,
   RepeatIcon,
+  SettingsIcon,
   SendIcon,
   Trash2Icon,
   Undo2Icon,
@@ -48,6 +49,7 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
@@ -84,13 +86,22 @@ import { downloadExport, type Refusal } from "@/features/invoices/lib/download-e
 import { EInvoiceRefusal } from "@/features/invoices/components/e-invoice-refusal";
 import { InvoicePrintoutLinks } from "@/features/printouts/components/printout-links";
 import { DocumentTags } from "@/features/tags/components/document-tags";
+import {
+  useEInvoiceAfterIssue,
+  useTaxNumberDueIssue,
+} from "@/features/settings/lib/tax-number-due";
 import { date, money, number } from "@/lib/format";
 import { flag, invoiceFormatLabel, paymentMethodLabel, statusLabel } from "@/lib/labels";
 import { cn } from "cn";
 import { EmailKind } from "@/types/emails";
 import type { CashVoucher } from "@/types/documents";
 import type { EventView } from "@/types/events";
-import type { InvoiceDetail, PaymentAccount, ProformaFollowup } from "@/types/invoices";
+import type {
+  EInvoiceBlock,
+  InvoiceDetail,
+  PaymentAccount,
+  ProformaFollowup,
+} from "@/types/invoices";
 import type { TagRef } from "@/types/tags";
 import { DocumentType } from "@/types/invoices";
 import { TagList } from "@/features/tags/lib/tags";
@@ -106,6 +117,7 @@ interface Props {
   events: EventView[];
   cashReceipt?: CashVoucher;
   paymentEmailDefaults?: PaymentEmailDefaults;
+  eInvoiceBlocked: EInvoiceBlock | null;
 }
 
 const post = (url: string) => router.post(url, {}, { preserveScroll: true });
@@ -137,6 +149,7 @@ export default function Show({
   tags,
   events,
   cashReceipt,
+  eInvoiceBlocked,
   ...props
 }: Props) {
   const { t } = useTranslation("invoices");
@@ -148,9 +161,14 @@ export default function Show({
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const reference = usePaymentReference();
   const { supports, invoiceFormats } = useAccess();
+  const eInvoiceNext = useEInvoiceAfterIssue();
+  const issueWarning = useTaxNumberDueIssue();
   useCatchUp(inv.eet_sale?.status === EetSaleStatus.Pending, ["invoice", "events"]);
 
   const path = `/invoices/${inv.id}`;
+  const eInvoiceNote =
+    eInvoiceBlocked &&
+    `${t("detail.actions.eInvoiceIssuedWithout", { context: eInvoiceBlocked.context })} ${eInvoiceNext.next}`;
   const { dialog, open: setDialog, close: closeDialog } = useDocumentDialog(props.dialog, path);
   const locked = !!inv.locked_at;
   const deleted = !!inv.deleted_at;
@@ -354,6 +372,7 @@ export default function Show({
                     </DropdownMenuItem>
                   )}
                   {!inv.draft &&
+                    !eInvoiceBlocked &&
                     invoiceFormats.map((format) => (
                       <DropdownMenuItem
                         key={format}
@@ -391,6 +410,26 @@ export default function Show({
                     </DropdownMenuItem>
                   )}
                 </DropdownMenuGroup>
+                {eInvoiceNote && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                      <DropdownMenuLabel variant="note">{eInvoiceNote}</DropdownMenuLabel>
+                      {invoiceFormats.map((format) => (
+                        <DropdownMenuItem key={format} disabled>
+                          <FileDownIcon />
+                          {t("detail.actions.eInvoice", { format: invoiceFormatLabel(format) })}
+                        </DropdownMenuItem>
+                      ))}
+                      {eInvoiceNext.action && (
+                        <DropdownMenuItem render={<Link href="/settings/company" />}>
+                          <SettingsIcon />
+                          {eInvoiceNext.action}
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuGroup>
+                  </>
+                )}
                 {can.delete && (
                   <>
                     <DropdownMenuSeparator />
@@ -738,6 +777,7 @@ export default function Show({
                                 amount: money(p.amount, inv.currency),
                                 date: date(p.paid_on),
                               }),
+                              description: issueWarning,
                               confirm: t("detail.payments.issue"),
                               onConfirm: () => router.post(`${path}/payments/${p.id}/tax-document`),
                             })

@@ -1,4 +1,5 @@
 import { SaveIssue } from "@/components/common/save-issue";
+import { TaxNumberDue } from "@/features/settings/components/tax-number-due";
 import { DocumentType } from "@/types/invoices";
 import { VatMode } from "@/types/documents";
 import { router, useForm } from "@inertiajs/react";
@@ -6,7 +7,8 @@ import { useTranslation } from "react-i18next";
 
 import { ButtonLink } from "@/components/common/button-link";
 import { Segmented } from "@/components/common/segmented";
-import { PageHeader, Panel } from "@/components/layout/page";
+import { inner, PageHeader, Panel } from "@/components/layout/page";
+import { cn } from "cn";
 import { useDocumentSave } from "@/features/drafts/hooks/use-document-save";
 import { worthSaving } from "@/features/drafts/lib/drafts";
 import { InvoiceForm } from "@/features/invoices/components/invoice-form";
@@ -52,6 +54,7 @@ export default function Create({
   return (
     <Panel>
       <SaveIssue errors={form.errors} retry={retry} conflict={conflict} />
+      <TaxNumberDue className={cn(inner, "pt-panel")} />
       <InvoiceForm
         form={form}
         options={props}
@@ -114,6 +117,7 @@ export default function Create({
           onDraft={() => void save(true)}
           nextSteps={correctedNumber ? undefined : props.nextSteps}
           onSubmitAndContinue={saveAndContinue}
+          taxNumberWarning={!proforma}
         />
       </InvoiceForm>
     </Panel>
