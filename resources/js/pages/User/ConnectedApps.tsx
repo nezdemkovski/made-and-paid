@@ -9,7 +9,7 @@ import { AssistantIcon, CopyIcon, PlusIcon } from "@/components/icons";
 import { PageHeader } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { Initials } from "@/components/common/initials";
-import { writeScope } from "@/lib/assistant-permissions";
+import { changeSummary } from "@/lib/assistant-permissions";
 import { useCanLeave } from "@/features/settings/lib/pending-changes";
 import { SettingsForm } from "@/features/settings/components/settings-form";
 import { SettingsArt } from "@/features/settings/components/settings-art";
@@ -127,6 +127,8 @@ function Setup({ serverUrl, claude, automaticRegistration }: SetupProps) {
   );
 }
 
+const hasAccess = (scopes: string[]) => scopes.some((scope) => scope !== OfflineAccessScope);
+
 function Editor({ item }: { item: Connection }) {
   const { t } = useTranslation("settings", { keyPrefix: "connections" });
   const { t: operation } = useTranslation("auth", { keyPrefix: "operations" });
@@ -144,7 +146,7 @@ function Editor({ item }: { item: Connection }) {
           router.delete(path, { preserveScroll: true, onFinish: () => resolve() }),
         ),
     });
-  const empty = !form.data.scopes.some((s) => s !== OfflineAccessScope);
+  const empty = !hasAccess(form.data.scopes);
   return (
     <div className="grid gap-4">
       {dialog}
@@ -185,23 +187,25 @@ function Editor({ item }: { item: Connection }) {
           </ul>
         )}
       </details>
-      <SettingsForm
-        form={form}
-        disabled={empty}
-        className="grid gap-3"
-        onSave={(done) => form.patch(path, { preserveScroll: true, onSuccess: () => done() })}
-      >
-        <h3 className="font-bold">{t("permissions", { count: form.data.scopes.length })}</h3>
-        <p className="text-sm text-muted-foreground">{t("restrict")}</p>
-        <ConnectionPermissions
-          scopes={item.scopes}
-          selected={form.data.scopes}
-          onChange={(v) => form.setData("scopes", v)}
-          disabled={form.processing}
-        />
-        {empty && <p role="alert">{t("emptySelection")}</p>}
-        {form.errors.scopes && <p role="alert">{t("conflict")}</p>}
-      </SettingsForm>
+      {hasAccess(item.scopes) && (
+        <SettingsForm
+          form={form}
+          disabled={empty}
+          className="grid gap-3"
+          onSave={(done) => form.patch(path, { preserveScroll: true, onSuccess: () => done() })}
+        >
+          <h3 className="font-bold">{t("permissions", { count: form.data.scopes.length })}</h3>
+          <p className="text-sm text-muted-foreground">{t("restrict")}</p>
+          <ConnectionPermissions
+            scopes={item.scopes}
+            selected={form.data.scopes}
+            onChange={(v) => form.setData("scopes", v)}
+            disabled={form.processing}
+          />
+          {empty && <p role="alert">{t("emptySelection")}</p>}
+          {form.errors.scopes && <p role="alert">{t("conflict")}</p>}
+        </SettingsForm>
+      )}
       <div className="flex justify-end">
         <Button
           type="button"
@@ -229,6 +233,7 @@ function Assistant({
   const shared = new Set(items.map((item) => item.account_id));
   const others = companies.filter((c) => !shared.has(c.id));
   const { t } = useTranslation("settings", { keyPrefix: "connections" });
+  const { t: permission } = useTranslation("auth");
   const canLeave = useCanLeave();
   const [open, setOpen] = useState<string | undefined>(
     items.length === 1 ? items[0].id : undefined,
@@ -241,6 +246,7 @@ function Assistant({
         icon={<AssistantIcon className="size-9 shrink-0" />}
       >
         {items.map((item) => {
+          const summary = changeSummary(item.scopes, permission);
           const active = open === item.id;
           const toggle = () => setOpen(active ? undefined : item.id);
           return (
@@ -257,7 +263,7 @@ function Assistant({
                 <span className="min-w-0 flex-1 wrap-anywhere">
                   <strong>{item.company}</strong>
                   <span className="block text-sm text-muted-foreground">
-                    {t(item.scopes.some(writeScope) ? "propose" : "view")}
+                    {summary ?? t(hasAccess(item.scopes) ? "view" : "noAccess")}
                   </span>
                 </span>
                 <span className="text-sm font-bold">{t(active ? "hide" : "manage")}</span>

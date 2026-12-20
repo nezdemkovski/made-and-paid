@@ -1,4 +1,4 @@
-import { WriteScope, writeScope } from "@/lib/assistant-permissions";
+import { changeSummary, writeScope } from "@/lib/assistant-permissions";
 import { useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import { ConnectionPermissions } from "@/components/common/connection-permissions";
@@ -52,9 +52,10 @@ export default function MCPConsent({
   }
   return (
     <AuthCard
+      wide
       title={unverified ? t("connection.verifyTitle") : t("connection.title", { app: clientName })}
     >
-      <div className="mt-5 grid gap-5">
+      <div className="mt-3 grid gap-4 wrap-anywhere">
         <p className="text-sm text-muted-foreground">{email}</p>
         {unverified && (
           <Alert>
@@ -85,6 +86,15 @@ export default function MCPConsent({
             </AlertDescription>
           </Alert>
         )}
+        {!unverified && (
+          <p className="text-sm">
+            {t("connection.redirect")}
+            <span className="mt-1 block font-bold">{t("connection.callback")}</span>
+            <bdi dir="ltr" className="block wrap-anywhere font-mono">
+              {callback}
+            </bdi>
+          </p>
+        )}
         {companies.length === 0 ? (
           <p role="status">{t("connection.unavailable")}</p>
         ) : (
@@ -93,6 +103,9 @@ export default function MCPConsent({
             <div className="grid gap-3">
               {companies.map((c) => {
                 const choice = selected.find((item) => item.account_id === c.id);
+                const permissions = choice?.scopes.filter((s) => s !== OfflineAccessScope) ?? [];
+                const changes = permissions.filter(writeScope).length;
+                const reads = permissions.length - changes;
                 return (
                   <section key={c.id} aria-label={c.name} className="rounded-2xl border p-4">
                     <label className="flex items-center gap-3 font-semibold">
@@ -114,52 +127,47 @@ export default function MCPConsent({
                       />
                     </label>
                     {choice && (
-                      <div className="mt-4 grid gap-3">
-                        <ConnectionPermissions
-                          scopes={available}
-                          selected={choice.scopes}
-                          disabled={form.processing}
-                          onChange={(v) => choose(c.id, v)}
-                        />
-                        <p className="text-sm">
-                          {[
-                            !choice.scopes.some(writeScope) && t("connection.read"),
-                            choice.scopes.some(
-                              (scope) => writeScope(scope) && scope !== WriteScope.MailSend,
-                            ) && t("connection.write"),
-                            choice.scopes.includes(WriteScope.MailSend) &&
-                              t("connection.reviewMail"),
-                            choice.scopes.includes(WriteScope.Templates) &&
-                              t("connection.reviewTemplates"),
-                            choice.scopes.includes(WriteScope.Schedules) &&
-                              t("connection.reviewSchedules"),
-                            choice.scopes.includes(WriteScope.Contacts) &&
-                              t("connection.reviewContacts"),
-                          ]
-                            .filter(Boolean)
-                            .join(" ")}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
+                      <div className="mt-3 grid gap-1 text-sm">
+                        <strong>
+                          {changeSummary(permissions, t) ??
+                            t(permissions.length ? "connection.read" : "connection.empty")}
+                        </strong>
+                        <p className="text-muted-foreground">
                           {t(
                             choice.scopes.includes(OfflineAccessScope)
                               ? "connection.offline"
                               : "connection.once",
                           )}
                         </p>
+                        <details>
+                          <summary className="w-fit cursor-pointer rounded-md py-2 font-bold text-primary hover:link-mark focus-visible:shadow-focus">
+                            <span>{t("connection.edit")}</span>
+                            <span className="ml-2 inline-flex flex-wrap gap-x-2 font-normal text-muted-foreground">
+                              {" "}
+                              {reads > 0 && (
+                                <span>{t("connection.readCount", { count: reads })}</span>
+                              )}
+                              {changes > 0 && (
+                                <span>{t("connection.changeCount", { count: changes })}</span>
+                              )}
+                            </span>
+                          </summary>
+                          <ConnectionPermissions
+                            scopes={available}
+                            selected={choice.scopes}
+                            disabled={form.processing}
+                            onChange={(v) => choose(c.id, v)}
+                          />
+                        </details>
                       </div>
                     )}
                   </section>
                 );
               })}
             </div>
-            {!unverified && (
-              <p className="text-sm">
-                {t("connection.redirect")} <bdi className="break-all">{callback}</bdi>
-              </p>
-            )}
           </>
         )}
-        <div className="flex flex-wrap justify-end gap-3">
+        <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-3 border-t bg-card py-4">
           <Button variant="outline" disabled={form.processing} onClick={() => decide(false)}>
             {t("approval.deny")}
           </Button>

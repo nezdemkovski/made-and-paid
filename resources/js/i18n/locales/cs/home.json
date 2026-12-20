@@ -72,7 +72,7 @@
     },
     "ai": {
       "question": "Můžu Made & Paid používat i bez AI?",
-      "answer": "Ano. Vše zvládnete v prohlížeči. V nabídce Nastavení → AI asistenti povolíte pro každou firmu jen čtení, nebo i přímé změny. Odesílání e-mailů zákazníkům a spuštění či úpravy automatické fakturace dál schvalujete."
+      "answer": "Ano. Vše zvládnete ve webové aplikaci. ChatGPT, Claude Code nebo Cursor připojíte v Nastavení → AI asistenti. Pro každou firmu vyberete, co v ní asistent smí dělat."
     },
     "hosting": {
       "question": "Kolik stojí fakturace na vlastním serveru?",
