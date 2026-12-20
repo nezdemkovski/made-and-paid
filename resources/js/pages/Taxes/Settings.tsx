@@ -14,8 +14,9 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
-import { TaxHeader } from "@/features/countries/cz/income-tax/components/tax-header";
+import { TaxHeader } from "@/features/income-tax/components/tax-header";
 import {
+  NATIONALITIES_FIRST,
   ACCOUNTING_SOFTWARE,
   AccountingSoftware,
   TAX_OFFICES,
@@ -198,7 +199,7 @@ function Editor({ settings, accountingTypes, flatRates, flatTaxBands, ossModes }
             value={v.nationality}
             onChange={(e) => set({ nationality: e.target.value })}
           >
-            {countryOptions().map((c) => (
+            {countryOptions(NATIONALITIES_FIRST).map((c) => (
               <NativeSelectOption key={c.code} value={c.code}>
                 {c.name}
               </NativeSelectOption>

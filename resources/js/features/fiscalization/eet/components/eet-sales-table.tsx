@@ -10,7 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { EetStatusBadge } from "@/features/countries/cz/eet/components/eet-status";
+import { EetStatusBadge } from "@/features/fiscalization/eet/components/eet-status";
 import { dateTime, money } from "@/lib/format";
 import { EetSaleKind } from "@/types/eet";
 import type { EetSaleView } from "@/types/eet";

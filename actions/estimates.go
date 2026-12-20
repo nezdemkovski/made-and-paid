@@ -11,7 +11,6 @@ import (
 	"go.laravel.com/numeric"
 	"go.laravel.com/urls"
 	"go.laravel.com/validation"
-	"go.laravel.com/validation/rule"
 
 	"app/models"
 	"app/support/apierr"
@@ -56,21 +55,7 @@ type EstimateForm struct {
 }
 
 func (f *EstimateForm) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.AutosaveKey, rule.UUIDVersion(4)),
-		rule.Field(&f.CustomID, rule.Max(255)),
-		rule.Field(&f.Lines, rule.Max(500)),
-		rule.Field(&f.IssuedOn, rule.Required),
-		rule.Field(&f.ExpiresOn, rule.Required),
-		rule.Field(&f.DocumentType, rule.In(models.EstimateDocumentTypes...)),
-		rule.Field(&f.Number, rule.Max(50)),
-		rule.Field(&f.Currency, rule.Func(ValidCurrency)),
-		rule.Field(&f.Language, rule.In(models.Languages...)),
-		rule.Field(&f.VatPriceMode, rule.In(models.VatPriceModes...)),
-		rule.Field(&f.OrderNumber, rule.Max(100)),
-		rule.Field(&f.AttachmentIDs, rule.Max(MaxAttachments)),
-		rule.Field(&f.Tags, rule.Max(MaxDocumentTags), rule.Each(rule.Max(TagNameMaxLength))),
-	)
+	return rulesFor(f, estimateCreateRules, estimateRules)
 }
 
 type BuiltEstimate struct {

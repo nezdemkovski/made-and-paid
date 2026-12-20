@@ -1,6 +1,6 @@
 import { SettingsGroup } from "@/types/settings";
 import type { FlashData } from "@/types/flash";
-import { BankSuggestion } from "@/features/countries/cz/bank/bank-suggestion";
+import { BankSuggestion } from "@/features/bank-lookup/components/bank-suggestion";
 import { SudoGate } from "@/features/settings/components/sudo-gate";
 import { useProtectedSettings } from "@/features/settings/lib/sudo";
 import type { VisitOptions } from "@inertiajs/core";

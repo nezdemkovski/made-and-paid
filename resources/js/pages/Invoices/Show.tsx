@@ -39,7 +39,7 @@ import { DocumentDialog } from "@/types/documents";
 import { VatSummary } from "@/components/common/vat-summary";
 import { inner } from "@/components/layout/page";
 import { Badge } from "@/components/ui/badge";
-import { InvoiceEetStatus } from "@/features/countries/cz/eet/components/eet-status";
+import { InvoiceEetStatus } from "@/features/fiscalization/eet/components/eet-status";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenuContent,

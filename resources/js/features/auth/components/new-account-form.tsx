@@ -1,4 +1,3 @@
-import { CountryCode } from "@/types/countries";
 import { SettingsGroup } from "@/types/settings";
 import { CompanyRegion } from "@/features/auth/components/company-region";
 import type { CountryDefaults } from "@/types/settings";
@@ -112,9 +111,7 @@ export function NewAccountForm({
         <Input
           id={`account-identities-${type.key}`}
           aria-invalid={!!message}
-          inputMode={
-            isRegistration(type) && data.country === CountryCode.Czechia ? "numeric" : "text"
-          }
+          inputMode={type.numeric ? "numeric" : "text"}
           className="w-40"
           value={identityCode(data.identities, type.key)}
           onChange={(e) =>

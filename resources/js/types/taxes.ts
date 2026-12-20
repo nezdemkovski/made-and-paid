@@ -83,21 +83,6 @@ export interface TaxChild {
   handicapped: boolean;
 }
 
-export interface TaxYearConstants {
-  min_social: string;
-  min_social_base: string;
-  min_reduced_social: string | null;
-  min_reduced_social_base: string | null;
-  min_health: string;
-  basic_discount: string;
-  spouse_discount: string;
-  spouse_income_limit: string;
-  child_benefits: string[];
-  mortgage_cap: string;
-  mortgage_cap_after_2021: string;
-  savings_cap: string;
-}
-
 export interface TaxYear {
   year: number;
   years: number[];
@@ -110,13 +95,12 @@ export interface TaxYear {
   flat_tax_band: FlatTaxBand | null;
   advances: TaxAdvance[];
   income_tax_months: number[];
-  social_prefill: { from_month: number; normal: string; reduced: string }[];
   deductions: TaxDeductions;
   apply_basic_discount: boolean;
   spouse_months: number;
   spouse_handicapped_months: number;
   children: TaxChild[];
-  constants: TaxYearConstants;
+  details: unknown;
 }
 
 export interface TaxEstimate {

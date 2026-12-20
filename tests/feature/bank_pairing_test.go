@@ -358,3 +358,36 @@ func TestForeignCompanyPairsAnExplicitPaymentReference(t *testing.T) {
 	}
 	client.Get("/invoices/"+itoa(inv.ID)).AssertOK().AssertProp("invoice.status", "paid")
 }
+
+func TestTheIssuersReferenceFormatDecidesWhatMatchesAMovement(t *testing.T) {
+	for _, tc := range []struct {
+		name, country, currency, reference, contactReference string
+		exact                                                bool
+	}{
+		{"DE alphanumeric", "DE", "EUR", "INV-2024-07", "", false},
+		{"DE digits", "DE", "EUR", "202407", "", true},
+		{"CZ digits", "CZ", "CZK", "202407", "", true},
+		{"CZ copied from the contact", "CZ", "CZK", "", "0202407", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client, account := ownerClient(t)
+			companyIn(t, client, account, tc.country)
+			ledger := newBankAccount(client, tc.currency)
+			onLedger(t, client, http.MethodPatch, ledger.ID, "", map[string]any{"pairing": true}, "LEDGER_ACCOUNT_SAVED")
+			payer := addContact(t, client, map[string]any{"name": "Payer", "country": tc.country, "payment_reference": tc.contactReference})
+			form := invoiceForm(payer.ID, map[string]any{"currency": tc.currency, "lines": []any{line("Design", "1", "100", "0")}})
+			if tc.reference != "" {
+				form["payment_reference"] = tc.reference
+			}
+			inv := issue(t, client, form)
+			issue(t, client, form)
+			other := addContact(t, client, map[string]any{"name": "Other", "country": tc.country})
+			issue(t, client, invoiceForm(other.ID, map[string]any{"currency": tc.currency, "lines": []any{line("Design", "1", "100", "0")}}))
+			imported(t, client, ledger.ID, "vypis.gpc", gpc(gpcLine{amount: 100, vs: "202407", name: "Buyer"}), nil)
+			m := unpairedOf(client, "incoming")[0]
+			pairingCandidates(client, "/bank/movements/"+itoa(m.ID), "").
+				AssertProp("candidates.0.id", inv.ID).AssertProp("candidates.0.exact", tc.exact).AssertProp("candidates.1.exact", tc.exact).
+				AssertPropCount("candidates", 3).AssertProp("candidates.2.exact", false)
+		})
+	}
+}

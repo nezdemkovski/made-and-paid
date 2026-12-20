@@ -202,4 +202,8 @@ func TestContactCSVPreservesEveryIdentifierOfTheContactsCountry(t *testing.T) {
 	importCsv(dest, "/contact-imports/create", "/contact-imports", "comma", "name,country,identities\nWrong,SK,cz-ico=12345678\n").
 		AssertFlash("importErrors", []any{map[string]any{"row": 2, "field": "identities", "code": "invalid"}})
 	dest.AssertDatabaseMissing("contacts", db.Values{"name": "Wrong"})
+
+	importCsv(dest, "/contact-imports/create", "/contact-imports", "comma", "name,payment_reference\nSlashed,2024/07\n").
+		AssertFlash("importErrors", []any{map[string]any{"row": 2, "field": "payment_reference", "code": "invalid"}})
+	dest.AssertDatabaseMissing("contacts", db.Values{"name": "Slashed"})
 }

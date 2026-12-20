@@ -7,25 +7,7 @@ import (
 	"app/support/tax/country"
 )
 
-type VATFilings = country.VATFilings[Filer]
-
-type Filer struct {
-	LegalPerson     bool
-	Name            string
-	FullName        string
-	VatNo           string
-	Street          string
-	City            string
-	Zip             string
-	Email           string
-	Phone           string
-	TaxOffice       string
-	TaxOfficeBranch string
-	ActivityCode    string
-	RcCode          string
-}
-
-func (f Filer) taxpayer(identifiedPerson bool) vat.Taxpayer {
+func taxpayer(f country.Filer, identifiedPerson bool) vat.Taxpayer {
 	kind := vat.NaturalPerson
 	if f.LegalPerson {
 		kind = vat.LegalPerson
@@ -44,3 +26,7 @@ func (f Filer) taxpayer(identifiedPerson bool) vat.Taxpayer {
 		TaxOfficeBranch: f.TaxOfficeBranch, ActivityCode: f.ActivityCode, IdentifiedPerson: identifiedPerson,
 	}
 }
+
+func (Czechia) ValidVATFilingID(vatNo string) bool { return vat.ValidFilingID(vatNo) }
+
+func (Czechia) OmittedFromVATFilings(d country.VATDocument) bool { return vat.MissingSupplierVATID(d) }

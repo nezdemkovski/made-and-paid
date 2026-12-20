@@ -12,7 +12,7 @@ import {
 } from "@/components/icons";
 import { money } from "@/lib/format";
 import { AccountingType, TaxTab, TaxKind, type TaxEstimate } from "@/types/taxes";
-import { taxesHref } from "../income-tax/lib/links";
+import { taxesHref } from "../lib/links";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 

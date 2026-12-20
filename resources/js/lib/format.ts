@@ -1,4 +1,4 @@
-import { CountryCode } from "@/types/countries";
+import postcodes from "@/lib/postcodes.json";
 import {
   DEFAULT_LANGUAGE,
   dateDisplayOf,
@@ -205,12 +205,14 @@ export const fileSize = (bytes: number) => {
   return `${number(bytes / (1024 * 1024), 1)} MB`;
 };
 
+const postcodeFormats: Partial<Record<string, { digits: number; split: number }>> = postcodes;
+
 export const zipCode = (zip: string | null | undefined, country?: string | null) => {
   if (!zip) return "";
+  const format = postcodeFormats[(country ?? "").toUpperCase()];
   const digits = zip.replace(/\s/g, "");
-  return (country === CountryCode.Czechia || country === CountryCode.Slovakia) &&
-    /^\d{5}$/.test(digits)
-    ? `${digits.slice(0, 3)} ${digits.slice(3)}`
+  return format && digits.length === format.digits && /^\d+$/.test(digits)
+    ? `${digits.slice(0, format.split)} ${digits.slice(format.split)}`
     : zip;
 };
 

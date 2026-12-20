@@ -13,9 +13,10 @@ type IdentityRole string
 const IdentityRegistration IdentityRole = "registration"
 
 type IdentityType struct {
-	Key  string       `json:"key"`
-	Role IdentityRole `json:"role,omitempty"`
-	Gobl cbc.Code     `json:"-"`
+	Key     string       `json:"key"`
+	Role    IdentityRole `json:"role,omitempty"`
+	Numeric bool         `json:"numeric,omitempty"`
+	Gobl    cbc.Code     `json:"-"`
 }
 
 type identityDeclaration struct {

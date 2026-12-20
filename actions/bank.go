@@ -75,7 +75,7 @@ func (f *MovementForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.PaidOn, rule.Required),
 		rule.Field(&f.Amount, rule.Required),
-		rule.Field(&f.PaymentReference, rule.Max(10)),
+		rule.Field(&f.PaymentReference, paymentReferenceLength),
 		rule.Field(&f.Note, rule.Max(1000)),
 	)
 }

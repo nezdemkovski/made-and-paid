@@ -62,18 +62,22 @@ export function useLookup(only: string, data: ReloadData | null, delay = 300) {
   }, [only, query]);
 }
 
-export function useCandidates<T>(term: string | null, delay: number) {
-  const query = useDebounced(term, delay);
-  const [result, setResult] = useState<{ query: string; candidates: T }>();
+export function useLookupResult<T>(only: string, data: ReloadData | null, delay: number) {
+  const key = data === null ? null : JSON.stringify(data);
+  const query = useDebounced(key, delay);
+  const [result, setResult] = useState<{ query: string; value: T }>();
   useEffect(() => {
     if (query === null) return;
     let active = true;
-    reloadLookup("candidates", { q: query }, ({ candidates }) => {
-      if (active) setResult({ query, candidates: candidates as T });
+    reloadLookup(only, JSON.parse(query) as ReloadData, (props) => {
+      if (active) setResult({ query, value: props[only] as T });
     });
     return () => {
       active = false;
     };
-  }, [query]);
-  return result?.query === term ? result.candidates : undefined;
+  }, [only, query]);
+  return result?.query === key ? result.value : undefined;
 }
+
+export const useCandidates = <T>(term: string | null, delay: number) =>
+  useLookupResult<T>("candidates", term === null ? null : { q: term }, delay);

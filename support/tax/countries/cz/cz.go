@@ -1,6 +1,7 @@
 package cz
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"regexp"
@@ -9,7 +10,10 @@ import (
 	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/currency"
 	"github.com/invopop/gobl/l10n"
+	"go.laravel.com/date"
 
+	"app/models"
+	"app/support/tax/countries/cz/cnb"
 	"app/support/tax/countries/cz/incometax"
 	"app/support/tax/countries/cz/isdoc"
 	"app/support/tax/countries/cz/localcurrency"
@@ -28,12 +32,14 @@ const (
 type Czechia struct{}
 
 var (
-	_ VATFilings            = Czechia{}
-	_ IncomeTax             = Czechia{}
-	_ country.Formats       = Czechia{}
-	_ country.Units         = Czechia{}
-	_ country.PaymentCodes  = Czechia{}
-	_ country.LocalCurrency = Czechia{}
+	_ country.VATFilings     = Czechia{}
+	_ models.IncomeTaxModule = Czechia{}
+	_ country.Formats        = Czechia{}
+	_ country.Units          = Czechia{}
+	_ country.PaymentCodes   = Czechia{}
+	_ country.LocalCurrency  = Czechia{}
+	_ country.ExchangeRates  = Czechia{}
+	_ country.BankDirectory  = Czechia{}
 )
 
 func Register(r *country.Registry) {
@@ -50,20 +56,32 @@ func (Czechia) Profile() country.Profile {
 			VATFilings:                true,
 			IncomeTax:                 true,
 			VATThreshold:              true,
-			DailyExchangeRates:        true,
 			AutomaticPaymentReference: true,
-			DomesticBankLookup:        true,
 			PaymentQRCode:             true,
 			VATReportingFields:        true,
 			RegistrationGuidance:      true,
 			CompanyRegistry:           true,
 		},
-		Defaults: country.Defaults{DocumentLanguage: "cs", CashRegisterName: "Pokladna"},
+		Defaults:         country.Defaults{DocumentLanguage: "cs", CashRegisterName: "Pokladna"},
+		PaymentReference: country.PaymentReference{MaxLength: 10, Pattern: `^\d*$`},
 	}
 }
 
 func (Czechia) PaymentCodes() []country.PaymentCodeWriter {
 	return []country.PaymentCodeWriter{{Format: spayd.Format, Encode: spayd.Encode}}
+}
+
+func (Czechia) ExchangeRateOn(ctx context.Context, currency string, day date.Date) (country.ExchangeRate, bool) {
+	t, ok := cnb.RateOn(ctx, currency, day)
+	return country.ExchangeRate{PublishedOn: t.Date, Rate: t.Rate}, ok
+}
+
+func (Czechia) DomesticBankAccount(number string) (country.BankAccount, bool) {
+	d := spayd.Details(number)
+	if d == nil {
+		return country.BankAccount{}, false
+	}
+	return country.BankAccount(*d), true
 }
 
 func (Czechia) LocalTotals(inv *bill.Invoice, to currency.Code) (country.LocalTotals, error) {
@@ -95,7 +113,7 @@ func (Czechia) SummarizeVATFilings(in country.VATFilingsInput) country.VATSummar
 	return summary
 }
 
-func (Czechia) WriteVATFiling(opts country.VATFormOptions[Filer]) (country.File, error) {
+func (Czechia) WriteVATFiling(opts country.VATFormOptions) (country.File, error) {
 	form, ok := map[country.Form]vat.Form{
 		country.FormReturn: vat.FormReturn, country.FormControlStatement: vat.FormControlStatement,
 		country.FormRecapitulative: vat.FormRecapitulative,
@@ -105,7 +123,7 @@ func (Czechia) WriteVATFiling(opts country.VATFormOptions[Filer]) (country.File,
 	}
 	data, err := vat.EPO(vat.EPOOptions{
 		Form: form, Documents: opts.Documents, Period: opts.Period,
-		Taxpayer: opts.Filer.taxpayer(opts.IdentifiedPerson), FiledOn: opts.FiledOn, RcCode: opts.Filer.RcCode,
+		Taxpayer: taxpayer(opts.Filer, opts.IdentifiedPerson), FiledOn: opts.FiledOn, RcCode: opts.Filer.ReverseChargeCode,
 	})
 	if errors.Is(err, vat.ErrUnknownForm) {
 		return country.File{}, fmt.Errorf("%w %s", country.ErrUnknownForm, opts.Form)
@@ -116,25 +134,27 @@ func (Czechia) WriteVATFiling(opts country.VATFormOptions[Filer]) (country.File,
 	return country.File{ContentType: xmlContentType, Data: data}, nil
 }
 
-func (Czechia) EstimateIncomeTax(in country.IncomeTaxInput[IncomeTaxSettings]) (country.IncomeTaxEstimate[EstimateDetails], error) {
+func estimateIncomeTax(in country.IncomeTaxInput[IncomeTaxSettings]) (country.IncomeTaxEstimate[models.IncomeTaxDetails], error) {
 	if err := in.Settings.validate(); err != nil {
-		return country.IncomeTaxEstimate[EstimateDetails]{}, err
+		return country.IncomeTaxEstimate[models.IncomeTaxDetails]{}, err
 	}
 	e, err := incometax.EstimateYear(estimateOptions(in))
 	if err != nil {
-		return country.IncomeTaxEstimate[EstimateDetails]{}, err
+		return country.IncomeTaxEstimate[models.IncomeTaxDetails]{}, err
 	}
 	rows := make([]country.IncomeTaxRow, 0, len(e.Rows))
 	for _, r := range e.Rows {
 		rows = append(rows, country.IncomeTaxRow(r))
 	}
-	return country.IncomeTaxEstimate[EstimateDetails]{
+	return country.IncomeTaxEstimate[models.IncomeTaxDetails]{
 		Income: e.Income, Expenses: e.Expenses, Profit: e.Profit, Rows: rows,
-		Details: EstimateDetails{SideActivity: e.SideActivity, AppliedFlatRate: e.AppliedFlatRate},
+		Details: models.IncomeTaxDetails{SideActivity: e.SideActivity, AppliedFlatRate: e.AppliedFlatRate},
 	}, nil
 }
 
-func (Czechia) IncomeTaxYear(year int) country.TaxYear[incometax.YearInfo] {
+func (Czechia) IncomeTaxYears() []int { return incometax.Years() }
+
+func incomeTaxYear(year int) country.TaxYear[incometax.YearInfo] {
 	info := country.TaxYear[incometax.YearInfo]{Years: incometax.Years()}
 	if details, ok := incometax.Year(year); ok {
 		info.AdvanceMonths, info.Details = incometax.TaxAdvanceMonths(), details

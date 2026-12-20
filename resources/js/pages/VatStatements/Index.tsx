@@ -7,7 +7,7 @@ import { inner, PageHeader, Panel } from "@/components/layout/page";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FilingProfileForm } from "@/features/countries/cz/vat/components/filing-profile-form";
+import { FilingProfileForm } from "@/features/vat-filings/components/filing-profile-form";
 import { YearPager } from "@/features/reports/components/report-toolbar";
 import { Section } from "@/types/shared";
 import { useAccess, useLocalCurrency } from "@/features/navigation/lib/shell-props";

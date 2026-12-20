@@ -1,6 +1,10 @@
 package country
 
-import "cmp"
+import (
+	"cmp"
+	"regexp"
+	"unicode/utf8"
+)
 
 type FiscalizationProvider string
 
@@ -28,10 +32,25 @@ type Defaults struct {
 	CashRegisterName string
 }
 
+type PaymentReference struct {
+	MaxLength int
+	Pattern   string
+}
+
+func (p PaymentReference) Accepts(reference string) bool {
+	if utf8.RuneCountInString(reference) > p.MaxLength {
+		return false
+	}
+	return p.Pattern == "" || regexp.MustCompile(p.Pattern).MatchString(reference)
+}
+
+const PaymentReferenceMaxLength = 35
+
 type Profile struct {
 	IdentifiedPerson bool
 	Capabilities     Capabilities
 	Defaults         Defaults
+	PaymentReference PaymentReference
 }
 
 func (r *Registry) Profile(code string) Profile {
@@ -49,8 +68,11 @@ func (r *Registry) Profile(code string) Profile {
 			}
 		}
 	}
+	_, p.Capabilities.DailyExchangeRates = Capability[ExchangeRates](r, code)
+	_, p.Capabilities.DomesticBankLookup = Capability[BankDirectory](r, code)
 	p.Capabilities.Fiscalization = cmp.Or(p.Capabilities.Fiscalization, FiscalizationNone)
 	p.Defaults.DocumentLanguage = cmp.Or(p.Defaults.DocumentLanguage, "en")
 	p.Defaults.CashRegisterName = cmp.Or(p.Defaults.CashRegisterName, "Cash register")
+	p.PaymentReference.MaxLength = cmp.Or(p.PaymentReference.MaxLength, PaymentReferenceMaxLength)
 	return p
 }

@@ -6,8 +6,6 @@ import (
 	"app/support/tax/decimal"
 )
 
-type IncomeTax = country.IncomeTax[IncomeTaxSettings, EstimateDetails, incometax.YearInfo]
-
 const settingsPath = "settings"
 
 var accountingTypes = map[incometax.AccountingType]bool{
@@ -28,11 +26,6 @@ type IncomeTaxSettings struct {
 	SpouseMonths             int
 	SpouseHandicappedMonths  int
 	Children                 []incometax.Child
-}
-
-type EstimateDetails struct {
-	SideActivity    bool
-	AppliedFlatRate int
 }
 
 func (s IncomeTaxSettings) validate() error {

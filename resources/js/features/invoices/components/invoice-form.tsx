@@ -18,8 +18,8 @@ import {
   MoreOptionsButton,
   UnshownErrors,
 } from "@/components/common/document-form";
-import { EetSwitch } from "@/features/countries/cz/eet/components/eet-switch";
-import { SupplyCode, MissingVatId } from "@/features/countries/cz/vat/components/supply-code";
+import { EetSwitch } from "@/features/fiscalization/eet/components/eet-switch";
+import { SupplyCode, MissingVatId } from "@/features/vat-reporting/components/supply-code";
 import { AttachmentsField } from "@/features/files/components/attachments-field";
 import { LinesEditor } from "@/features/invoices/components/lines-editor";
 import { TagPicker } from "@/features/tags/components/tag-picker";
@@ -29,6 +29,7 @@ import { CorrectionSummaryTable } from "@/features/invoices/components/correctio
 import { lookupValue, useLookup } from "@/lib/lookups";
 import { useLocalCurrency, useAccess } from "@/features/navigation/lib/shell-props";
 import { inner } from "@/components/layout/page";
+import { TotalBar } from "@/features/documents/components/total-bar";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldError, FieldGroup } from "@/components/ui/field";
@@ -90,42 +91,6 @@ const SHOWN_FIELDS = new Set([
   "currency",
   "exchange_rate",
 ]);
-
-export function TotalBar({
-  retry,
-  total,
-  currency,
-  children,
-}: {
-  retry?: () => void;
-  total: string;
-  currency: string;
-  children?: ReactNode;
-}) {
-  const { t } = useTranslation();
-  if (retry)
-    return (
-      <div className={cn(inner, "flex items-center justify-end gap-3 py-5")} role="alert">
-        {t("editor.previewFailed")}
-        <Button type="button" variant="outline" onClick={retry}>
-          {t("actions.retry")}
-        </Button>
-      </div>
-    );
-  return (
-    <div
-      className={cn(
-        inner,
-        "flex flex-col items-end gap-1 border-t border-dashed border-input bg-wash py-5",
-      )}
-    >
-      {children}
-      <div className="ink-line w-fit max-w-full font-heading text-3xl font-extrabold tracking-tight tabular-nums wrap-anywhere">
-        {money(total, currency)}
-      </div>
-    </div>
-  );
-}
 
 export function InvoiceForm<T extends InvoiceValues>({
   form,
@@ -583,7 +548,7 @@ export function InvoiceForm<T extends InvoiceValues>({
                 {editVs || !reference.automatic ? (
                   <Input
                     id="payment_reference"
-                    className="w-44"
+                    className="w-96 max-w-full"
                     aria-invalid={!!errors.payment_reference}
                     value={
                       v.payment_reference ??

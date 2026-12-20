@@ -6,7 +6,6 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
-	"go.laravel.com/validation/rule"
 
 	"app/models"
 )
@@ -55,29 +54,7 @@ type InvoiceChanges struct {
 }
 
 func (f *InvoiceChanges) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.CustomID, rule.Max(255)),
-
-		rule.Field(&f.ReverseChargeCode, rule.Regex(`^[0-9][0-9A-Za-z]{0,2}$`)),
-		rule.Field(&f.Lines, rule.Max(500)),
-		rule.Field(&f.LineChanges, rule.Max(500)),
-		rule.Field(&f.IssuedOn, rule.Required),
-		rule.Field(&f.DocumentType, rule.In(models.DocumentTypes...)),
-		rule.Field(&f.Number, rule.Max(50)),
-		rule.Field(&f.PaymentReference, rule.Max(10), rule.Regex(`^\d*$`)),
-		rule.Field(&f.Due, rule.Min(0), rule.Max(365)),
-		rule.Field(&f.PaymentMethod, rule.In(models.PaymentMethods...)),
-		rule.Field(&f.Currency, rule.Func(ValidCurrency)),
-		rule.Field(&f.Language, rule.In(models.Languages...)),
-		rule.Field(&f.IbanVisibility, rule.In(models.IbanVisibilities...)),
-		rule.Field(&f.Theme, rule.In(models.Themes...)),
-		rule.Field(&f.VatPriceMode, rule.In(models.VatPriceModes...)),
-		rule.Field(&f.ProformaFollowup, rule.In(models.ProformaFollowups...)),
-		rule.Field(&f.OrderNumber, rule.Max(100)),
-		rule.Field(&f.TaxDocumentIDs, rule.Max(50)),
-		rule.Field(&f.AttachmentIDs, rule.Max(MaxAttachments)),
-		rule.Field(&f.Tags, rule.Max(MaxDocumentTags), rule.Each(rule.Max(TagNameMaxLength))),
-	)
+	return rulesFor(f, invoiceRules, lineChangeRules)
 }
 
 func ChangeInvoice(ctx context.Context, accountID, id int64, c InvoiceChanges) error {
@@ -159,21 +136,7 @@ type EstimateChanges struct {
 }
 
 func (f *EstimateChanges) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.CustomID, rule.Max(255)),
-		rule.Field(&f.Lines, rule.Max(500)),
-		rule.Field(&f.LineChanges, rule.Max(500)),
-		rule.Field(&f.IssuedOn, rule.Required),
-		rule.Field(&f.ExpiresOn, rule.Required),
-		rule.Field(&f.DocumentType, rule.In(models.EstimateDocumentTypes...)),
-		rule.Field(&f.Number, rule.Max(50)),
-		rule.Field(&f.Currency, rule.Func(ValidCurrency)),
-		rule.Field(&f.Language, rule.In(models.Languages...)),
-		rule.Field(&f.VatPriceMode, rule.In(models.VatPriceModes...)),
-		rule.Field(&f.OrderNumber, rule.Max(100)),
-		rule.Field(&f.AttachmentIDs, rule.Max(MaxAttachments)),
-		rule.Field(&f.Tags, rule.Max(MaxDocumentTags), rule.Each(rule.Max(TagNameMaxLength))),
-	)
+	return rulesFor(f, estimateRules, lineChangeRules)
 }
 
 func ChangeEstimate(ctx context.Context, accountID, id int64, c EstimateChanges) error {

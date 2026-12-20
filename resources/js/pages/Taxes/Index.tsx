@@ -5,9 +5,9 @@ import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdvancesForm } from "@/features/countries/cz/income-tax/components/advances-form";
 import { DeductionsForm } from "@/features/countries/cz/income-tax/components/deductions-form";
-import { TaxOverview } from "@/features/countries/cz/income-tax/components/tax-overview";
-import { TaxHeader } from "@/features/countries/cz/income-tax/components/tax-header";
-import { taxesHref } from "@/features/countries/cz/income-tax/lib/links";
+import { TaxOverview } from "@/features/income-tax/components/tax-overview";
+import { TaxHeader } from "@/features/income-tax/components/tax-header";
+import { taxesHref } from "@/features/income-tax/lib/links";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { TaxTab } from "@/types/taxes";
 import { useLocalCurrency } from "@/features/navigation/lib/shell-props";
@@ -24,7 +24,7 @@ export default function Index({ taxYear: data, estimate, tab }: Props) {
   const currency = useLocalCurrency();
   const year = data.year;
   const canLeave = useCanLeave();
-  if (!("constants" in data)) {
+  if (!("details" in data)) {
     return (
       <>
         <TaxHeader tab={tab} />

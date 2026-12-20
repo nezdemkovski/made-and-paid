@@ -104,7 +104,7 @@ export function MovementForm({
           <FormRow label={reference.label} htmlFor="payment_reference">
             <Input
               id="payment_reference"
-              className="w-44"
+              className="w-96 max-w-full"
               aria-invalid={!!errors.payment_reference}
               value={data.payment_reference}
               onChange={(e) => form.setData("payment_reference", e.target.value)}

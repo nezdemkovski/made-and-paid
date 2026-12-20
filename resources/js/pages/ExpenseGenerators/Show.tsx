@@ -20,7 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { periodLabel } from "@/features/expenses/lib/recurring-period";
-import { ExpenseVatNotes } from "@/features/countries/cz/vat/components/expense-vat-fields";
+import { ExpenseVatNotes } from "@/features/vat-reporting/components/expense-vat-fields";
 import { date, money } from "@/lib/format";
 import { expenseDocumentTypeOptions, paymentMethodLabel } from "@/lib/labels";
 import { cn } from "cn";

@@ -1,5 +1,5 @@
 {
   "*": [{ "key": "registration", "role": "registration" }, { "key": "local-tax-number" }],
-  "CZ": [{ "key": "cz-ico", "role": "registration", "gobl": "ICO" }],
+  "CZ": [{ "key": "cz-ico", "role": "registration", "numeric": true, "gobl": "ICO" }],
   "SK": [{ "key": "sk-ico", "role": "registration" }, { "key": "sk-dic" }]
 }

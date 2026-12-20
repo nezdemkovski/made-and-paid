@@ -1,7 +1,9 @@
 package country
 
 import (
+	"context"
 	"errors"
+	"slices"
 
 	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/cbc"
@@ -9,6 +11,7 @@ import (
 	"github.com/invopop/gobl/num"
 	"github.com/invopop/gobl/tax"
 	"github.com/invopop/gobl/uuid"
+	"go.laravel.com/date"
 
 	"app/support/tax/decimal"
 )
@@ -95,21 +98,39 @@ type VATFilingsInput struct {
 	IdentifiedPerson bool
 }
 
-type VATFormOptions[F any] struct {
+type Filer struct {
+	LegalPerson       bool
+	Name              string
+	FullName          string
+	VatNo             string
+	Street            string
+	City              string
+	Zip               string
+	Email             string
+	Phone             string
+	TaxOffice         string
+	TaxOfficeBranch   string
+	ActivityCode      string
+	ReverseChargeCode string
+}
+
+type VATFormOptions struct {
 	VATFilingsInput
 	Form    Form
 	Period  Period
 	FiledOn string
-	Filer   F
+	Filer   Filer
 }
 
-type VATFilings[F any] interface {
+type VATFilings interface {
 	Country
 	VATFilingForms() []Form
 	VATFilingProfileDefaults(name string) VATProfileDefaults
+	ValidVATFilingID(vatNo string) bool
+	OmittedFromVATFilings(d VATDocument) bool
 	SummarizeVATFilings(in VATFilingsInput) VATSummary
 	VATFilingOverview(in VATFilingsInput) VATOverview
-	WriteVATFiling(opts VATFormOptions[F]) (File, error)
+	WriteVATFiling(opts VATFormOptions) (File, error)
 }
 
 type VATOverview struct {
@@ -172,10 +193,20 @@ type TaxYear[D any] struct {
 	Details       D
 }
 
-type IncomeTax[S, E, Y any] interface {
+type IncomeTaxYears interface {
 	Country
+	IncomeTaxYears() []int
+}
+
+type IncomeTax[S, E any] interface {
+	IncomeTaxYears
 	EstimateIncomeTax(in IncomeTaxInput[S]) (IncomeTaxEstimate[E], error)
-	IncomeTaxYear(year int) TaxYear[Y]
+	IncomeTaxYear(year int) TaxYear[any]
+}
+
+func (r *Registry) IncomeTaxCovers(code string, year int) bool {
+	it, ok := Capability[IncomeTaxYears](r, code)
+	return ok && slices.Contains(it.IncomeTaxYears(), year)
 }
 
 type FormatKey string
@@ -265,4 +296,26 @@ type LocalCurrency interface {
 	Country
 	LocalTotals(inv *bill.Invoice, to currency.Code) (LocalTotals, error)
 	LocalSettlement(inv *bill.Invoice, to currency.Code, balance VATRow, advances []Advance) (VATRow, error)
+}
+
+type ExchangeRate struct {
+	PublishedOn date.Date
+	Rate        *num.Amount
+}
+
+type ExchangeRates interface {
+	Country
+	ExchangeRateOn(ctx context.Context, currency string, day date.Date) (ExchangeRate, bool)
+}
+
+type BankAccount struct {
+	Number string `json:"number"`
+	IBAN   string `json:"iban"`
+	BIC    string `json:"swift_bic"`
+	Valid  bool   `json:"valid"`
+}
+
+type BankDirectory interface {
+	Country
+	DomesticBankAccount(number string) (BankAccount, bool)
 }

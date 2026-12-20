@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -191,6 +192,19 @@ func TestTheTaxOverviewIsUnavailableWithoutIncomeTaxRules(t *testing.T) {
 	page.ReloadOnly("panelPreview").AssertPropMissing("panelPreview.taxOverview").AssertPropMissing("panelPreview.vatTurnover")
 	assertFlashedError(submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{map[string]any{"content": "vat_turnover"}}}), "COUNTRY_UNSUPPORTED")
 	assertFlashedError(submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{map[string]any{"content": "tax_overview"}}}), "COUNTRY_UNSUPPORTED")
+}
+
+func TestCzechTaxOverviewNeedsAnIncomeTaxScheduleForTheYear(t *testing.T) {
+	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2028-02-01"))
+	panels := dashboardPage(client, "").Prop[[]string]("panelOptions")
+	if slices.Contains(panels, "tax_overview") || !slices.Contains(panels, "vat_turnover") {
+		t.Fatalf("panels for a year without an income tax schedule: %v", panels)
+	}
+	client.TravelTo(day(t, "2027-02-01"))
+	if panels := dashboardPage(client, "").Prop[[]string]("panelOptions"); !slices.Contains(panels, "tax_overview") {
+		t.Fatalf("panels for a scheduled year: %v", panels)
+	}
 }
 
 func TestDashboardBelongsToEachMemberEvenWithReadOnlyAccess(t *testing.T) {

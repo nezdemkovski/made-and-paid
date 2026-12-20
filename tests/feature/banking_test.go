@@ -249,3 +249,15 @@ func TestDomesticBankSuggestionsWarnWithoutBlockingAnInvalidChecksum(t *testing.
 		}
 	}
 }
+
+func TestDomesticBankSuggestionsComeOnlyFromTheIssuersCountry(t *testing.T) {
+	for _, country := range []string{"DE", "US"} {
+		t.Run(country, func(t *testing.T) {
+			client, account := ownerClient(t)
+			companyIn(t, client, account, country)
+			for _, path := range []string{"/contacts/create", "/settings/bank-accounts"} {
+				lookUpOnForm(client, path, "bankDetails", map[string]any{"domestic_account": "2000145399/0800"}).AssertProp("bankDetails", nil)
+			}
+		})
+	}
+}

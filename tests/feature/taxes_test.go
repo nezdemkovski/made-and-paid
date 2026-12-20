@@ -156,20 +156,20 @@ func TestATaxYearCarriesItsMinimumsAndDiscounts(t *testing.T) {
 		{"2026", "17139.00", "5005.00", "3306.00"}, {"2025", "16295.00", "4759.00", "3143.00"},
 	} {
 		page := taxesPage(client, "?year="+tc.year).
-			AssertProp("taxYear.constants.min_social_base", tc.base).AssertProp("taxYear.constants.min_social", tc.social).
-			AssertProp("taxYear.constants.min_health", tc.health).AssertProp("taxYear.constants.basic_discount", "30840.00").
-			AssertProp("taxYear.constants.child_benefits", []any{"15204.00", "22320.00", "27840.00"}).
-			AssertProp("taxYear.constants.savings_cap", "48000.00").AssertProp("taxYear.income_tax_months", []any{3, 6, 9, 12}).
+			AssertProp("taxYear.details.constants.min_social_base", tc.base).AssertProp("taxYear.details.constants.min_social", tc.social).
+			AssertProp("taxYear.details.constants.min_health", tc.health).AssertProp("taxYear.details.constants.basic_discount", "30840.00").
+			AssertProp("taxYear.details.constants.child_benefits", []any{"15204.00", "22320.00", "27840.00"}).
+			AssertProp("taxYear.details.constants.savings_cap", "48000.00").AssertProp("taxYear.income_tax_months", []any{3, 6, 9, 12}).
 			AssertProp("taxYear.flat_rate", 60).AssertProp("taxYear.apply_basic_discount", true)
 		if advances := page.Prop[[]any]("taxYear.advances"); len(advances) != 12 {
 			t.Fatalf("advances %d", len(advances))
 		}
 	}
-	taxesPage(client, "?year=2026").AssertProp("taxYear.constants.min_reduced_social_base", "12242.00").
-		AssertProp("taxYear.social_prefill.0.normal", "5720.00").
-		AssertProp("taxYear.social_prefill.1.from_month", 7).AssertProp("taxYear.social_prefill.1.normal", "5005.00").AssertProp("taxYear.years", []any{2025, 2026, 2027})
-	taxesPage(client, "?year=2025").AssertProp("taxYear.constants.min_reduced_social_base", "11640.00").
-		AssertProp("taxYear.social_prefill.0.reduced", "3399.00")
+	taxesPage(client, "?year=2026").AssertProp("taxYear.details.constants.min_reduced_social_base", "12242.00").
+		AssertProp("taxYear.details.social_prefill.0.normal", "5720.00").
+		AssertProp("taxYear.details.social_prefill.1.from_month", 7).AssertProp("taxYear.details.social_prefill.1.normal", "5005.00").AssertProp("taxYear.years", []any{2025, 2026, 2027})
+	taxesPage(client, "?year=2025").AssertProp("taxYear.details.constants.min_reduced_social_base", "11640.00").
+		AssertProp("taxYear.details.social_prefill.0.reduced", "3399.00")
 }
 
 func TestTaxDeductionsKeepOnlyWhatCounts(t *testing.T) {
@@ -249,7 +249,7 @@ func TestUnsupportedTaxYearsNeverUseAdjacentRates(t *testing.T) {
 	for _, year := range []int{2024, 2028} {
 		y := itoa(int64(year))
 		taxesPage(client, "?year="+y).AssertProp("taxYear.year", year).
-			AssertProp("taxYear.years", []any{2025, 2026, 2027}).AssertPropMissing("taxYear.constants").AssertPropMissing("estimate")
+			AssertProp("taxYear.years", []any{2025, 2026, 2027}).AssertPropMissing("taxYear.details").AssertPropMissing("estimate")
 		assertFlashedError(submit(t, client, http.MethodPut, "/settings/taxes/"+y+"/advances", advances(map[string]any{"month": 1, "health": "500"})), "TAX_YEAR_UNSUPPORTED")
 		assertFlashedError(submit(t, client, http.MethodPut, "/settings/taxes/"+y+"/deductions", map[string]any{}), "TAX_YEAR_UNSUPPORTED")
 		client.AssertDatabaseMissing("tax_years", db.Values{"account_id": account.ID, "year": year})

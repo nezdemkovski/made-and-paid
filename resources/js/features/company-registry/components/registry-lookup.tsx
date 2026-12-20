@@ -14,7 +14,7 @@ import type { Lookup } from "@/types/shared";
 
 type OnPick = (values: Partial<ContactValues>) => void;
 
-function useAres(onPick: OnPick) {
+function useRegistryLookup(onPick: OnPick) {
   const { reloading: loading, reload } = useReload();
   const pick = (registrationNo: string) => {
     reload(
@@ -35,7 +35,7 @@ function useAres(onPick: OnPick) {
   return { loading, pick };
 }
 
-export function AresButton({
+export function RegistryButton({
   registrationNo,
   onPick,
 }: {
@@ -43,7 +43,7 @@ export function AresButton({
   onPick: OnPick;
 }) {
   const { t } = useTranslation("subjects");
-  const { loading, pick } = useAres(onPick);
+  const { loading, pick } = useRegistryLookup(onPick);
   return (
     <Button
       type="button"
@@ -62,11 +62,11 @@ export function AresButton({
   );
 }
 
-export function AresLookup({ onPick }: { onPick: OnPick }) {
+export function RegistryLookup({ onPick }: { onPick: OnPick }) {
   const { t } = useTranslation("subjects");
   const { registrySuggestions } = useWorkspacePage<ContactFormProps>().props;
   const [q, setQ] = useState("");
-  const { loading, pick } = useAres((values) => {
+  const { loading, pick } = useRegistryLookup((values) => {
     onPick(values);
     setQ("");
   });

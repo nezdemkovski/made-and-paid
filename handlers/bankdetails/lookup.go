@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/inertia"
 
 	"app/actions"
-	"app/support/tax/countries/cz/spayd"
+	"app/support/tax/country"
 )
 
 type Lookup struct {
@@ -14,10 +14,7 @@ type Lookup struct {
 }
 
 func (q Lookup) Details() *inertia.Prop {
-	return inertia.Optional(func(ctx context.Context) (*spayd.BankDetails, error) {
-		if !actions.CurrentCapabilities(ctx).DomesticBankLookup {
-			return nil, nil
-		}
-		return spayd.Details(q.DomesticAccount), nil
+	return inertia.Optional(func(ctx context.Context) (*country.BankAccount, error) {
+		return actions.DomesticBankAccountOf(ctx, q.DomesticAccount), nil
 	})
 }

@@ -8,6 +8,8 @@ import (
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
+
+	"app/support/tax/country"
 )
 
 type AccountingType string
@@ -183,4 +185,16 @@ type TaxYear struct {
 	Children                 db.JSON[[]TaxChild]    `json:"children"`
 	CreatedAt                time.Time              `json:"-"`
 	UpdatedAt                time.Time              `json:"-"`
+}
+
+type IncomeTaxRecords struct {
+	Settings TaxSettings
+	Year     TaxYear
+}
+
+type IncomeTaxModule = country.IncomeTax[IncomeTaxRecords, IncomeTaxDetails]
+
+type IncomeTaxDetails struct {
+	SideActivity    bool
+	AppliedFlatRate int
 }

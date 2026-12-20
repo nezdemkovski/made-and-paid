@@ -75,7 +75,7 @@ func MCPVATSummaryOf(ctx context.Context, accountID int64, q MCPReportPeriod) (M
 	if err != nil {
 		return MCPVATSummary{}, err
 	}
-	docs, omitted := eligibleVATDocuments(all)
+	docs, omitted := eligibleVATDocuments(filings, all)
 	r := vatSummary(filings, p, docs, omitted, identifiedPerson(company), false)
 	return MCPVATSummary{
 		From: p.From, To: p.To, Currency: string(reportCurrency(ctx)), Documents: r.Documents, ExcludedCount: r.ExcludedCount,

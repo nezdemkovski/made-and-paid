@@ -15,7 +15,6 @@ import (
 	"app/models"
 	"app/support/apierr"
 	"app/support/documents"
-	"app/support/exchangerates/cnb"
 	"app/support/money"
 	"app/support/numbering"
 )
@@ -232,13 +231,13 @@ func exchangeRateIn(ctx context.Context, accountID int64, local, currency string
 		if day == nil || day.IsZero() || day.After(models.Today(ctx)) || !CurrentCapabilities(ctx).DailyExchangeRates {
 			return out, nil
 		}
-		if result, ok := cnb.RateOn(ctx, currency, *day); ok {
+		if result, ok := documents.Registry().ExchangeRateOn(ctx, currentCountry(ctx), currency, *day); ok {
 			if result.Rate == nil {
 				out.currencyUnlisted = true
 				return out, nil
 			}
 			rate := money.FromAmount(*result.Rate)
-			out.Rate, out.PublishedOn = &rate, &result.Date
+			out.Rate, out.PublishedOn = &rate, &result.PublishedOn
 		}
 		return out, nil
 	}

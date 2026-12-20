@@ -25,8 +25,6 @@ import (
 	"app/support/documents"
 	"app/support/money"
 	"app/support/spreadsheet"
-	"app/support/tax/countries/cz"
-	"app/support/tax/countries/cz/vat"
 	"app/support/tax/country"
 	"app/support/tax/decimal"
 )
@@ -142,12 +140,12 @@ func (f *VatFilingProfileForm) Rules() validation.Rules {
 	)
 }
 
-func vatFilings(ctx context.Context, accountID int64) (cz.VATFilings, models.Company, error) {
+func vatFilings(ctx context.Context, accountID int64) (country.VATFilings, models.Company, error) {
 	company, err := CompanyOf(ctx, accountID)
 	if err != nil {
 		return nil, models.Company{}, err
 	}
-	filings, ok := country.Capability[cz.VATFilings](documents.Registry(), company.Country)
+	filings, ok := country.Capability[country.VATFilings](documents.Registry(), company.Country)
 	if !ok {
 		return nil, company, ErrCountryUnsupported
 	}
@@ -255,10 +253,10 @@ func (decoder *vatRowDecoder) document(r vatInvoiceRow, kind country.Kind) (coun
 	return d, nil
 }
 
-func eligibleVATDocuments(all []country.VATDocument) ([]country.VATDocument, []country.VATDocument) {
+func eligibleVATDocuments(filings country.VATFilings, all []country.VATDocument) ([]country.VATDocument, []country.VATDocument) {
 	omitted := []country.VATDocument{}
 	all = slices.DeleteFunc(all, func(d country.VATDocument) bool {
-		if !vat.MissingSupplierVATID(d) {
+		if !filings.OmittedFromVATFilings(d) {
 			return false
 		}
 		omitted = append(omitted, d)
@@ -277,11 +275,11 @@ func VatYearOf(ctx context.Context, accountID int64, year int) (VatYear, error) 
 		return VatYear{}, err
 	}
 	out := VatYear{
-		Year: year, VatMode: company.VatMode, HasVatNo: vat.ValidFilingID(ValueOr(company.VatNo, "")),
+		Year: year, VatMode: company.VatMode, HasVatNo: filings.ValidVATFilingID(ValueOr(company.VatNo, "")),
 		Periods: []VatPeriodSummary{},
 	}
 	showExpenses := models.Can(ctx, models.ViewSection(models.SectionExpenses))
-	all, omitted := eligibleVATDocuments(all)
+	all, omitted := eligibleVATDocuments(filings, all)
 	for q := 1; q <= quarters; q++ {
 		codes := []string{}
 		for i := range 3 {
@@ -315,7 +313,7 @@ func (p VatPeriod) documents(sorted []country.VATDocument) []country.VATDocument
 	return sorted[from:to]
 }
 
-func vatSummary(filings cz.VATFilings, p VatPeriod, docs, omitted []country.VATDocument, identified, showExpenses bool) VatPeriodSummary {
+func vatSummary(filings country.VATFilings, p VatPeriod, docs, omitted []country.VATDocument, identified, showExpenses bool) VatPeriodSummary {
 	excluded := []VatExcludedExpense{}
 	if showExpenses {
 		excluded = make([]VatExcludedExpense, len(omitted))
@@ -381,21 +379,21 @@ func SaveVatFilingProfile(ctx context.Context, accountID int64, f VatFilingProfi
 	})
 }
 
-func filerOf(ctx context.Context, accountID int64, company models.Company) (cz.Filer, error) {
+func filerOf(ctx context.Context, accountID int64, company models.Company) (country.Filer, error) {
 	profile, err := VatFilingProfileOf(ctx, accountID)
 	if err != nil {
-		return cz.Filer{}, err
+		return country.Filer{}, err
 	}
 	account, err := model.Find[models.Account](ctx, accountID)
 	if err != nil {
-		return cz.Filer{}, err
+		return country.Filer{}, err
 	}
-	return cz.Filer{
+	return country.Filer{
 		LegalPerson: profile.EffectiveTaxpayerType == models.TaxpayerLegalPerson,
 		Name:        account.Name, FullName: ValueOr(company.FullName, ""), VatNo: ValueOr(company.VatNo, ""), Street: ValueOr(company.Street, ""), City: ValueOr(company.City, ""),
 		Zip: ValueOr(company.Zip, ""), Email: ValueOr(company.Email, ""), Phone: ValueOr(company.Phone, ""), TaxOffice: ValueOr(profile.TaxOffice, ""),
 		TaxOfficeBranch: ValueOr(profile.TaxOfficeBranch, ""), ActivityCode: ValueOr(profile.ActivityCode, ""),
-		RcCode: profile.ReverseChargeCode,
+		ReverseChargeCode: profile.ReverseChargeCode,
 	}, nil
 }
 
@@ -433,7 +431,7 @@ func VatFileOf(ctx context.Context, accountID int64, year int, code string, kind
 	} else {
 		p.Quarter = *period.Quarter
 	}
-	file, err := filings.WriteVATFiling(country.VATFormOptions[cz.Filer]{
+	file, err := filings.WriteVATFiling(country.VATFormOptions{
 		VATFilingsInput: filingInput(docs, identifiedPerson(company)),
 		Form:            country.Form(kind), Period: p, FiledOn: models.Today(ctx).String(), Filer: filer,
 	})

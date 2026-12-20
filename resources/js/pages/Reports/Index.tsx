@@ -16,7 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ReportToolbar, VatSwitch } from "@/features/reports/components/report-toolbar";
-import { TurnoverBox } from "@/features/countries/cz/vat/components/turnover-box";
+import { TurnoverBox } from "@/features/vat-threshold/components/turnover-box";
 import { Yoy } from "@/features/reports/components/yoy";
 import { cashBasis, reportHref, visitReport } from "@/features/reports/lib/search";
 import { useLocalCurrency, useShellProps } from "@/features/navigation/lib/shell-props";

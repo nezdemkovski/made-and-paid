@@ -14,7 +14,7 @@ import {
 import { useWorkspacePage } from "@/lib/workspace";
 import { ViesResult } from "@/types/contacts";
 import { Link, type InertiaPrecognitiveFormProps } from "@inertiajs/react";
-import { AresButton } from "@/features/countries/cz/registry/ares-lookup";
+import { RegistryButton } from "@/features/company-registry/components/registry-lookup";
 import { useTranslation } from "react-i18next";
 
 import { FormRow } from "@/components/common/form-row";
@@ -140,7 +140,7 @@ export function SubjectFields({
               className="max-w-40"
             />
             {isRegistration(type) && registry && (
-              <AresButton registrationNo={code || null} onPick={onChange} />
+              <RegistryButton registrationNo={code || null} onPick={onChange} />
             )}
           </div>
           {isRegistration(type) && code && (

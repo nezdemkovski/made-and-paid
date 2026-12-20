@@ -9,7 +9,7 @@ import { StampIcon } from "@/components/icons";
 import { PageHeader } from "@/components/layout/page";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { EetSalesTable } from "@/features/countries/cz/eet/components/eet-sales-table";
+import { EetSalesTable } from "@/features/fiscalization/eet/components/eet-sales-table";
 import { SettingsArt } from "@/features/settings/components/settings-art";
 import { SettingsEmpty } from "@/features/settings/components/settings-split";
 import { date } from "@/lib/format";
