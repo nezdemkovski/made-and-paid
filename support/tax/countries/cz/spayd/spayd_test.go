@@ -49,6 +49,18 @@ func TestEncode(t *testing.T) {
 		{name: "instant payment in euros", p: country.PaymentCode{
 			Account: "2001234567/2010", Amount: decimal.MustParse("4"), Currency: "EUR", Reference: "20260090", Message: "Faktura za prosinec",
 		}, want: "SPD*1.0*ACC:CZ4720100000002001234567*AM:4.00*CC:EUR*PT:IP*X-VS:20260090*MSG:Faktura za prosinec"},
+		{name: "the largest amount the format holds", p: country.PaymentCode{
+			Account: "2001234567/2010", Amount: decimal.MustParse("9999999.99"), Currency: "CZK", Reference: "20260033", Message: "Faktura",
+		}, want: "SPD*1.0*ACC:CZ4720100000002001234567*AM:9999999.99*CC:CZK*PT:IP*X-VS:20260033*MSG:Faktura"},
+		{name: "a larger amount is left for the payer to type", p: country.PaymentCode{
+			Account: "2001234567/2010", Amount: decimal.MustParse("10000000"), Currency: "CZK", Reference: "20260033", Message: "Faktura",
+		}, want: "SPD*1.0*ACC:CZ4720100000002001234567*CC:CZK*PT:IP*X-VS:20260033*MSG:Faktura"},
+		{name: "a larger euro amount rounded up past the limit", p: country.PaymentCode{
+			Account: "2001234567/2010", Amount: decimal.MustParse("9999999.995"), Currency: "EUR", Message: "Faktura",
+		}, want: "SPD*1.0*ACC:CZ4720100000002001234567*CC:EUR*PT:IP*MSG:Faktura"},
+		{name: "the smallest amount", p: country.PaymentCode{
+			Account: "2001234567/2010", Amount: decimal.MustParse("0.01"), Currency: "CZK", Message: "Faktura",
+		}, want: "SPD*1.0*ACC:CZ4720100000002001234567*AM:0.01*CC:CZK*PT:IP*MSG:Faktura"},
 		{name: "another currency", p: country.PaymentCode{IBAN: "CZ6508000000192000145399", Amount: decimal.MustParse("1"), Currency: "USD"}},
 		{name: "no account", p: country.PaymentCode{Amount: decimal.MustParse("1"), Currency: "CZK"}},
 	} {

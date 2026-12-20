@@ -78,6 +78,10 @@ func TestTheQrPaymentOfACzkInvoiceWithAnIban(t *testing.T) {
 	if want := "SPD*1.0*ACC:CZ4720100000002001234567*AM:308.64*CC:CZK*PT:IP*X-VS:20260001*MSG:ASSECO CENTRAL EUROPE, A.S."; string(spayd) != want {
 		t.Errorf("the SPAYD is %q, want %q", spayd, want)
 	}
+	large := issue(t, client, invoiceForm(buyer.ID, map[string]any{"lines": []any{line("Dodávka", "1", "10000000", "0")}}))
+	if got, want := string(client.Get("/public/invoices/"+tokenOf(t, client, large.ID)+"/spayd").AssertOK().Body), "SPD*1.0*ACC:CZ4720100000002001234567*CC:CZK*PT:IP*X-VS:20260002*MSG:ASSECO CENTRAL EUROPE, A.S."; got != want {
+		t.Errorf("the SPAYD of 10,000,000 CZK is %q, want %q", got, want)
+	}
 
 	submit(t, client, http.MethodPut, "/settings/appearance", appearanceForm(map[string]any{"show_qr": false})).AssertRedirect("/settings/appearance")
 	assertContains(t, htmlOf(client, inv.ID), `class="qr"`)
