@@ -241,8 +241,8 @@ test("restores account PDFs and both reminders after clearing contact overrides"
   });
   const contact = await createContact(request, {
     email,
-    custom_email_text: "Invoice #no# #link#",
-    custom_estimate_email_text: "Offer #no# #link#",
+    custom_email_text: "Invoice #no# attached",
+    custom_estimate_email_text: "Offer #no# attached",
     pdf_attachments: true,
     estimate_pdf_attachments: false,
     due_reminders: false,
@@ -266,10 +266,8 @@ test("restores account PDFs and both reminders after clearing contact overrides"
   const explicit = await settledMails(email, (items) => items.length >= 2);
   expect(explicit).toHaveLength(2);
   expect(explicit[0]?.text).toContain(`Invoice ${invoice.number} `);
-  expect(explicit[0]?.text).toContain(`/public/invoices/${invoice.token}`);
   expect(explicit[0]?.attachments).toEqual(pdfOf(invoice.number));
   expect(explicit[1]?.text).toContain(`Offer ${offer.number} `);
-  expect(explicit[1]?.text).toContain(`/public/estimates/${offer.token}`);
   expect(explicit[1]?.attachments).toEqual([]);
 
   await updateContact(request, contact.id, {
@@ -286,7 +284,7 @@ test("restores account PDFs and both reminders after clearing contact overrides"
   const messages = await settledMails(email, (items) => items.length >= 6);
   expect(messages).toHaveLength(6);
   expect(messages[2]?.text).not.toContain(`Invoice ${invoice.number}`);
-  expect(messages[2]?.attachments).toEqual([]);
+  expect(messages[2]?.attachments).toEqual(pdfOf(invoice.number));
   expect(messages[3]?.text).not.toContain(`Offer ${offer.number}`);
   expect(messages[3]?.attachments).toEqual(pdfOf(offer.number));
   expect(messages.slice(4).map((m) => m.subject)).toEqual([

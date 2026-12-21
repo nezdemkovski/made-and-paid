@@ -2,4 +2,4 @@
 
 {{.Locale.T "mails.invitation.body" "account" .Account}}
 
-{{route "invitations.show" "token" .Token}}
+{{.URL}}

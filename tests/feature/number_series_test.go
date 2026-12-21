@@ -23,9 +23,9 @@ type seriesView struct {
 	Last      string `json:"last"`
 }
 
-func ownerClient(t *testing.T) (*laraveltest.Client, models.Account) {
+func ownerClient(t *testing.T, with ...laraveltest.Option) (*laraveltest.Client, models.Account) {
 	t.Helper()
-	client := tests.New(t)
+	client := tests.New(t, with...)
 	user := client.Create(factories.User)
 	account := memberOf(client, user, models.RoleOwner, "Moje firma")
 	return client.ActingAs(&user), account

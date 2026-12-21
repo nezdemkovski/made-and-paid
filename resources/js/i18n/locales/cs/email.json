@@ -81,6 +81,7 @@
     "ccHint": "Zadejte až tři adresy oddělené čárkou nebo středníkem.",
     "body": "Text zprávy",
     "attachPdf": "Přiložit PDF",
+    "pdfInstead": "Zákazník dostane PDF. Chcete-li posílat odkazy, připojte vlastní doménu.",
     "linkMissing": "Pro odkaz na doklad vložte do zprávy #link#. Zprávu můžete odeslat i bez něj.",
     "submit": {
       "invoice": "Odeslat email",

@@ -2,6 +2,8 @@ package emails
 
 import (
 	"regexp"
+	"slices"
+	"strings"
 
 	"app/models"
 )
@@ -32,6 +34,14 @@ func Fill(text string, vars map[string]string) string {
 		}
 		return match
 	})
+}
+
+func HasLink(texts ...string) bool {
+	return slices.ContainsFunc(texts, func(text string) bool { return strings.Contains(text, "#link#") })
+}
+
+func AttachedPdf(language models.Language) string {
+	return language.Tag().T("emails.attached_pdf")
 }
 
 func DefaultTemplate(kind models.EmailKind, language models.Language, accountName string) Template {

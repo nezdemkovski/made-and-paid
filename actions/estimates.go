@@ -9,7 +9,6 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
-	"go.laravel.com/urls"
 	"go.laravel.com/validation"
 
 	"app/models"
@@ -385,7 +384,7 @@ func EstimateDetailFrom(ctx context.Context, e models.Estimate) (EstimateDetail,
 func EstimateViewOf(ctx context.Context, e models.Estimate) (models.EstimateView, error) {
 	v := e.View(models.Today(ctx), models.AccountLocation(ctx))
 	var err error
-	v.PublicURL, err = urls.Route(ctx, "public-estimates.show", "token", e.Token)
+	v.PublicURL, err = sharedRoute(ctx, "public-estimates.show", "token", e.Token)
 	return v, err
 }
 

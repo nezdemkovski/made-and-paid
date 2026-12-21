@@ -24,9 +24,9 @@ type invoicesAPI struct {
 	buyer models.Contact
 }
 
-func newInvoicesAPI(t *testing.T) invoicesAPI {
+func newInvoicesAPI(t *testing.T, with ...laraveltest.Option) invoicesAPI {
 	t.Helper()
-	o := newAPIOwner(t)
+	o := newAPIOwner(t, with...)
 	o.guest.TravelTo(time.Date(2026, 11, 5, 10, 0, 0, 0, time.UTC))
 	buyer := o.guest.Create(factories.Contact.For(&o.account), func(c *models.Contact) {
 		c.Name, c.Email = "Odběratel API s.r.o.", new("klient@example.com")

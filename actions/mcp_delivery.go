@@ -171,7 +171,7 @@ type MCPDocumentEmail struct {
 	To        string `json:"to"`
 	Cc        string `json:"cc,omitempty"`
 	Subject   string `json:"subject"`
-	Body      string `json:"body"`
+	Body      string `json:"body" jsonschema:"Write #link# where the link to the document belongs. Without a public address the customer gets the PDF instead."`
 	AttachPDF bool   `json:"attach_pdf" jsonschema:"Include the PDF and the document's attachments."`
 }
 

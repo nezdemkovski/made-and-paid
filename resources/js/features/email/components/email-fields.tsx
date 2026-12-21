@@ -20,6 +20,8 @@ export function EmailFields({
   linkMissing?: string;
 }) {
   const { t } = useTranslation("email");
+  const hasLink = v.body.includes("#link#");
+  const pdfInstead = hasLink && !v.links_work;
   const fieldError = (key: keyof EmailDraft) =>
     errors[key] && <FieldError className="w-full">{errors[key]}</FieldError>;
   return (
@@ -61,17 +63,20 @@ export function EmailFields({
         />
         {fieldError("body")}
       </FormRow>
-      {!v.body.includes("#link#") && (
+      {(pdfInstead || (!hasLink && v.links_work)) && (
         <FormRow label="">
           <Alert>
-            <AlertDescription>{linkMissing ?? t("send.linkMissing")}</AlertDescription>
+            <AlertDescription>
+              {pdfInstead ? t("send.pdfInstead") : (linkMissing ?? t("send.linkMissing"))}
+            </AlertDescription>
           </Alert>
         </FormRow>
       )}
       <FormRow label={t("send.attachPdf")} htmlFor="attachPdf">
         <Checkbox
           id="attachPdf"
-          checked={v.attach_pdf}
+          checked={pdfInstead || v.attach_pdf}
+          disabled={pdfInstead}
           onCheckedChange={(c) => set({ attach_pdf: !!c })}
         />
       </FormRow>

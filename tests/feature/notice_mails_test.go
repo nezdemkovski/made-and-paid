@@ -50,7 +50,7 @@ func TestGermanReadersGetGermanNoticeMails(t *testing.T) {
 		message       mail.Mailable
 		subject, body string
 	}{
-		{mails.Invitation{Locale: "de", Account: "Studio", Token: "sample"}, "Einladung zu Studio", "Guten Tag,\n\nSie wurden zu Studio eingeladen."},
+		{mails.Invitation{Locale: "de", Account: "Studio", URL: "https://billing.example/invitations/sample"}, "Einladung zu Studio", "Guten Tag,\n\nSie wurden zu Studio eingeladen."},
 		{mails.NotificationDigest{Locale: "de", Account: "Studio", Day: "02.12.2026"}, "Benachrichtigungen – Studio", "für Studio vom 02.12.2026."},
 		{mails.MonthlySummary{Locale: "de", Period: "Januar 2026", Accounts: []mails.AccountMonth{{Name: "Studio", Income: "1.000,00 €"}}}, "Monatsübersicht für Januar 2026", "- In Rechnung gestellt: 1.000,00 €"},
 		{mails.OwnershipOffer{Locale: "de", Account: "Studio", From: "Sam"}, "Inhaberschaft übernehmen: Studio", "Sam möchte Ihnen die Inhaberschaft von Studio übertragen."},
@@ -69,7 +69,7 @@ func TestNoticeMailDefaultsToEnglish(t *testing.T) {
 		message       mail.Mailable
 		subject, body string
 	}{
-		{mails.Invitation{Account: "Studio", Token: "sample"}, "Invitation to Studio", "You’ve been invited to join Studio."},
+		{mails.Invitation{Account: "Studio", URL: "https://billing.example/invitations/sample"}, "Invitation to Studio", "You’ve been invited to join Studio."},
 		{mails.NotificationDigest{Account: "Studio"}, "Notifications – Studio", "Good morning,"},
 		{mails.MonthlySummary{Period: "January"}, "Monthly summary for January", "Here’s your summary for January."},
 		{mails.OwnershipOffer{Account: "Studio", From: "Sam", Locale: "fr"}, "Accept ownership of Studio", "Sam invited you to take ownership of Studio."},

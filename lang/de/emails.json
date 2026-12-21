@@ -1,7 +1,8 @@
 {
+  "attached_pdf": "PDF im Anhang",
   "invoice": {
     "subject": "Rechnung Nr. #no#",
-    "body": "Guten Tag,\n\nunter diesem Link finden Sie Ihre Rechnung mit den Zahlungsdaten.\n\n#link#\n\nVielen Dank für die Zusammenarbeit.\n{{name}}"
+    "body": "Guten Tag,\n\nhier finden Sie Ihre Rechnung mit den Zahlungsdaten.\n\n#link#\n\nVielen Dank für die Zusammenarbeit.\n{{name}}"
   },
   "proforma": {
     "subject": "Vorauszahlungsrechnung Nr. #no#",

@@ -8,7 +8,6 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
-	"go.laravel.com/urls"
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
@@ -150,9 +149,9 @@ func InviteMember(ctx context.Context, accountID int64, email string, role model
 		}
 		return MemberInvitation{}, err
 	}
-	url, err := urls.Route(ctx, "invitations.show", "token", token)
+	url, err := sharedRoute(ctx, "invitations.show", "token", token)
 	if err != nil {
 		return MemberInvitation{}, err
 	}
-	return MemberInvitation{MembershipID: m.ID, Token: token, URL: url, EmailError: SendInvitationEmail(ctx, accountID, email, token)}, nil
+	return MemberInvitation{MembershipID: m.ID, Token: token, URL: url, EmailError: SendInvitationEmail(ctx, accountID, email, url)}, nil
 }

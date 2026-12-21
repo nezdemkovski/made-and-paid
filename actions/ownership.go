@@ -8,7 +8,6 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
-	"go.laravel.com/urls"
 
 	"app/identity"
 	"app/mails"
@@ -103,10 +102,10 @@ func RequestTransfer(ctx context.Context, accountID int64, from models.User, ema
 		return TransferRequest{}, err
 	}
 	req := TransferRequest{Transfer: pendingOf(t)}
-	if req.OwnerURL, err = urls.Route(ctx, "public-ownership-transfers.show", "token", ownerToken); err != nil {
+	if req.OwnerURL, err = sharedRoute(ctx, "public-ownership-transfers.show", "token", ownerToken); err != nil {
 		return TransferRequest{}, err
 	}
-	if req.NewURL, err = urls.Route(ctx, "public-ownership-transfers.show", "token", newToken); err != nil {
+	if req.NewURL, err = sharedRoute(ctx, "public-ownership-transfers.show", "token", newToken); err != nil {
 		return TransferRequest{}, err
 	}
 	ownerLanguage, err := recipientLanguage(ctx, from.Email)

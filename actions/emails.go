@@ -16,7 +16,6 @@ import (
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
-	"go.laravel.com/urls"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
@@ -69,6 +68,7 @@ type EmailDraft struct {
 	Subject   string           `json:"subject"`
 	Body      string           `json:"body"`
 	AttachPdf bool             `json:"attach_pdf"`
+	LinksWork bool             `json:"links_work"`
 }
 
 type ScheduledEmail struct {
@@ -126,6 +126,7 @@ func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, lan
 	return EmailDraft{
 		Kind: kind, To: ValueOr(c.Email, ValueOr(snapshotEmail, "")), Cc: ValueOr(c.EmailCopy, ""),
 		Subject: t.Subject, Body: ValueOr(c.EmailBody(kind), t.Body), AttachPdf: s.AttachesPdf(kind, c),
+		LinksWork: publicAddress(ctx) != nil,
 	}, nil
 }
 
@@ -154,7 +155,7 @@ func sendInvoiceEmail(ctx context.Context, i models.Invoice, f EmailForm, source
 	if err != nil {
 		return models.EmailMessage{}, err
 	}
-	return storeEmail(ctx, i.AccountID, emailRefs{invoiceID: &i.ID, contactID: i.ContactID}, vars, f, source)
+	return storeEmail(ctx, i.AccountID, emailRefs{invoiceID: &i.ID, contactID: i.ContactID}, vars, i.Language, f, source)
 }
 
 func SendEstimateEmail(ctx context.Context, accountID, id int64, f EmailForm) (models.EmailMessage, error) {
@@ -173,7 +174,7 @@ func SendEstimateEmail(ctx context.Context, accountID, id int64, f EmailForm) (m
 	if err != nil {
 		return models.EmailMessage{}, err
 	}
-	return storeEmail(ctx, accountID, emailRefs{estimateID: &e.ID, contactID: e.ContactID}, vars, f, emailSource{})
+	return storeEmail(ctx, accountID, emailRefs{estimateID: &e.ID, contactID: e.ContactID}, vars, e.Language, f, emailSource{})
 }
 
 func ScheduledEmailsOf(ctx context.Context, accountID int64) ([]ScheduledEmail, error) {
@@ -226,7 +227,7 @@ func changeScheduledEmail(ctx context.Context, accountID, id int64, change func(
 	return err
 }
 
-func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[string]string, f EmailForm, source emailSource) (models.EmailMessage, error) {
+func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[string]string, language models.Language, f EmailForm, source emailSource) (models.EmailMessage, error) {
 	to, err := parseRecipients(f.To, "to")
 	if err != nil {
 		return models.EmailMessage{}, err
@@ -245,13 +246,17 @@ func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[s
 	if err := assertCanSend(ctx, s); err != nil {
 		return models.EmailMessage{}, err
 	}
+	attachPdf := f.AttachPdf
+	if publicAddress(ctx) == nil && emails.HasLink(f.Subject, f.Body) {
+		vars["link"], attachPdf = emails.AttachedPdf(language), true
+	}
 	now := date.Now(ctx)
 	window := emails.Window{Enabled: s.ScheduledEmailsEnabled, Since: s.SendEmailsSince, Until: s.SendEmailsUntil}
 	sendAt := emails.NextSendTime(window, now, models.AccountLocation(ctx))
 	m := models.EmailMessage{
 		AccountID: accountID, RecipientContactID: refs.contactID, InvoiceID: refs.invoiceID, EstimateID: refs.estimateID, Kind: f.Kind, Status: models.EmailScheduled,
 		To: strings.Join(to, ", "), Subject: emails.Fill(f.Subject, vars), Body: emails.Fill(f.Body, vars),
-		AttachPdf: f.AttachPdf, Automatic: source.automatic, CreatedAt: now, UpdatedAt: now,
+		AttachPdf: attachPdf, Automatic: source.automatic, CreatedAt: now, UpdatedAt: now,
 	}
 	if len(cc) > 0 {
 		m.Cc = new(strings.Join(cc, ", "))
@@ -604,7 +609,7 @@ func invoiceVariables(ctx context.Context, i models.Invoice) (map[string]string,
 }
 
 func estimateVariables(ctx context.Context, e models.Estimate) (map[string]string, error) {
-	link, err := urls.Route(ctx, "public-estimates.show", "token", e.Token)
+	link, err := sharedRoute(ctx, "public-estimates.show", "token", e.Token)
 	if err != nil {
 		return nil, err
 	}

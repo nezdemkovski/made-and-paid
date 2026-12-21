@@ -126,7 +126,8 @@ Für einen Reverse Proxy setzen Sie `MP_URL` auf die externe Adresse mit Port un
 `127.0.0.1:8000` nicht erreicht. Für den E-Mail-Versand setzen Sie `MP_SMTP_URL` und `MP_MAIL_FROM`.
 Ohne systemweiten E-Mail-Versand können Sie Einladungslinks manuell teilen. Zum Zurücksetzen
 des Passworts ist der systemweite Versand erforderlich. Für Rechnungen und Angebote kann jedes
-Unternehmen einen eigenen SMTP-Server einrichten.
+Unternehmen einen eigenen SMTP-Server einrichten. Ist `MP_URL` eine öffentliche Adresse, verwenden
+E-Mails und geteilte Links immer diese. Andernfalls erhalten Kunden das PDF statt eines Links.
 
 Bei einer HTTPS-Adresse in `MP_URL` aktiviert Compose MCP automatisch. Verbinden Sie Ihren Assistenten
 unter **Einstellungen → KI-Assistenten**. Bei HTTP bleibt MCP deaktiviert. Mit `MCP_ENABLED=false`

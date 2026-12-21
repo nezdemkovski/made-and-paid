@@ -123,6 +123,8 @@ For a reverse proxy set `MP_URL` to the external origin including its port and
 reach `127.0.0.1:8000`. Set `MP_SMTP_URL` and `MP_MAIL_FROM` to enable outgoing mail.
 Without system email, share invitation links manually. Password reset links require system email.
 A company can configure its own SMTP server for invoices and estimates.
+If `MP_URL` is a public address, emails and shared links always use it. Otherwise customers get
+the PDF instead of a link.
 
 With an HTTPS origin in `MP_URL`, Compose enables MCP automatically. Open **Settings → AI assistants**
 to connect an assistant. Plain HTTP leaves MCP off. Set `MCP_ENABLED=false` to disable it on HTTPS.

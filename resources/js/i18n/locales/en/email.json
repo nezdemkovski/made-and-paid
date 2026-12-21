@@ -81,6 +81,7 @@
     "ccHint": "Enter up to three addresses, separated by commas or semicolons.",
     "body": "Message",
     "attachPdf": "Attach PDF",
+    "pdfInstead": "Your customer gets the PDF. To send links, connect your own domain.",
     "linkMissing": "Add #link# to include the document link, or send the message without it.",
     "submit": {
       "invoice": "Send email",

@@ -40,7 +40,7 @@ func (m MonthlySummary) Build() mail.Message {
 type Invitation struct {
 	Locale  lang.Tag
 	Account string
-	Token   string
+	URL     string
 }
 
 func (m Invitation) Build() mail.Message {
