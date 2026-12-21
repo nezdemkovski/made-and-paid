@@ -373,7 +373,7 @@ var (
 
 const (
 	withoutDeductibleVat   models.ReportVat = "without_deductible_vat"
-	deductibleExpenseVat                    = "(case when e.vat_payer or e.transferred_tax_liability then round(e.vat_total_local * coalesce(e.vat_deduction_percent, 100) / 100, 2) else 0 end)"
+	deductibleExpenseVat                    = "(case when e.vat_payer then round(e.vat_total_local * coalesce(e.vat_deduction_percent, 100) / 100, 2) else 0 end)"
 	selfAssessedExpenseVat                  = "(case when e.transferred_tax_liability then e.vat_total_local else 0 end)"
 )
 

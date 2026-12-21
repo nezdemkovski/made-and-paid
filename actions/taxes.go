@@ -343,10 +343,7 @@ func TaxEstimateOf(ctx context.Context, accountID int64, year int) (TaxEstimate,
 			input.CurrentIncome = append(input.CurrentIncome, e.Amount)
 		}
 	}
-	opts.Vat = models.ReportWithVat
-	if company.VatPayer() {
-		opts.Vat = withoutDeductibleVat
-	}
+	opts.Vat = withoutDeductibleVat
 	expenses, err := expenseEntries(ctx, accountID, opts, scope)
 	if err != nil {
 		return TaxEstimate{}, err

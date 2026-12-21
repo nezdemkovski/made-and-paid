@@ -345,13 +345,17 @@ func TestOnlyNonDeductibleInputVatIsAnIncomeTaxExpense(t *testing.T) {
 	pay("121000", nil)
 	check("121000.00", "879000.00", "141168.00", "59333.00", "101010.00")
 
+	saveCompany(t, client, map[string]any{"vat_mode": "identified_person"})
+	pay("100000", map[string]any{"transferred_tax_liability": true, "reverse_charge_code": "12"})
+	check("242000.00", "758000.00", "121735.00", "51165.00", "82860.00")
+
 	becomeVatPayer(t, client)
 	pay("121000", nil)
 	pay("121000", map[string]any{"vat_deduction_percent": 50})
 	pay("100000", map[string]any{"transferred_tax_liability": true, "reverse_charge_code": "12"})
 	pay("100000", map[string]any{"transferred_tax_liability": true, "reverse_charge_code": "12", "vat_deduction_percent": 50})
-	check("542000.00", "458000.00", "73555.00", "39664.00", "37860.00")
+	check("663000.00", "337000.00", "60056.00", "39664.00", "19710.00")
 
 	submit(t, client, http.MethodPut, "/settings/taxes/profile", taxSettingsForm(map[string]any{"accounting_type": "double_entry", "flat_rate": nil})).AssertRedirect("/settings/taxes/profile")
-	check("542000.00", "458000.00", "73555.00", "39664.00", "37860.00")
+	check("663000.00", "337000.00", "60056.00", "39664.00", "19710.00")
 }
