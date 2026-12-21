@@ -12,10 +12,12 @@ import { YearPager } from "@/features/reports/components/report-toolbar";
 import { Section } from "@/types/shared";
 import { useAccess, useLocalCurrency } from "@/features/navigation/lib/shell-props";
 import { money, monthName } from "@/lib/format";
+import { VatDocumentKind } from "@/types/vat";
 import type {
   TaxpayerType,
   VatFileKind,
   VatFilingProfile,
+  VatPeriodIssue,
   VatPeriodSummary,
   VatYear,
 } from "@/types/vat";
@@ -166,7 +168,9 @@ function PeriodRow({ year, period: p, requirement }: PeriodProps) {
           ))}
         </nav>
       </div>
-      {p.excluded_count > 0 && <ExcludedExpenses period={p} />}
+      {p.issues.map((issue) => (
+        <FilingIssue key={issue.code} issue={issue} />
+      ))}
       {open && (
         <div
           id={`report-area-${p.code}`}
@@ -181,22 +185,26 @@ function PeriodRow({ year, period: p, requirement }: PeriodProps) {
   );
 }
 
-function ExcludedExpenses({ period }: { period: VatPeriodSummary }) {
+const DOCUMENT_PATH: Record<VatDocumentKind, string> = {
+  [VatDocumentKind.Issued]: "/invoices",
+  [VatDocumentKind.Received]: "/expenses",
+};
+
+function FilingIssue({ issue }: { issue: VatPeriodIssue }) {
   const { t } = useTranslation("vat");
-  const message = t("excludedExpenses", { count: period.excluded_count });
-  if (!period.excluded_expenses.length)
-    return <p className="px-2 pb-2 text-sm text-warning">{message}</p>;
+  const message = t(`issues.${issue.code}`, { count: issue.count });
+  if (!issue.documents.length) return <p className="px-2 pb-2 text-sm text-warning">{message}</p>;
   return (
     <details className="px-2 pb-2 text-sm">
       <summary className="cursor-pointer text-warning">{message}</summary>
       <ul className="mt-2 flex max-h-40 flex-wrap gap-3 overflow-auto">
-        {period.excluded_expenses.map((expense) => (
-          <li key={expense.id}>
+        {issue.documents.map((document) => (
+          <li key={`${document.kind}-${document.id}`}>
             <Link
-              href={`/expenses/${expense.id}`}
+              href={`${DOCUMENT_PATH[document.kind]}/${document.id}`}
               className="font-semibold break-all hover:link-mark"
             >
-              {expense.number || `#${expense.id}`}
+              {document.number || `#${document.id}`}
             </Link>
           </li>
         ))}

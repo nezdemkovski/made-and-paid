@@ -4,7 +4,15 @@
   "nextYear": "Folgejahr",
   "quarter": "Q{{quarter}} {{year}}",
   "wholeQuarter": "Ganzes Quartal",
-  "excludedExpenses": "Ausgelassene Ausgaben ohne USt-IdNr. (DIČ) des Lieferanten ({{count}})",
+  "issues": {
+    "missing_supplier_vat_id": "Ausgelassene Ausgaben ohne USt-IdNr. (DIČ) des Lieferanten ({{count}})",
+    "unknown_rate": "Ausgelassene Belege mit einem Steuersatz, der kein tschechischer Satz ist ({{count}})",
+    "rate_before_change": "Belege mit einem bis 31.12.2023 gültigen Steuersatz. Verwenden Sie ihn nur zur Berichtigung von Leistungen vor 2024 ({{count}})",
+    "exempt_supply": "Inländische Verkäufe ohne USt. Tragen Sie steuerfreie Umsätze selbst in Zeile 50 ein und prüfen Sie, ob Sie den Vorsteuerabzug kürzen müssen ({{count}})",
+    "zero_rated_supply_abroad": "Auslandsverkäufe ohne USt stehen in Zeile 26. Verschieben Sie Warenausfuhren in Zeile 22 und Verkäufe an Verbraucher in anderen EU-Staaten in Zeile 24 ({{count}})",
+    "foreign_purchase_without_vat": "Auslandseinkäufe ohne USt und ohne Reverse-Charge sind nicht in den Meldungen. Tragen Sie die Einfuhrumsatzsteuer selbst ein (Zeilen 7–8 oder 42) oder kennzeichnen Sie den Einkauf als Reverse-Charge ({{count}})",
+    "eu_supply_code_missing": "EU-Verkäufe mit Reverse-Charge ohne Leistungscode stehen in Zeile 21 und mit Code 3 in der Zusammenfassenden Meldung. Ergänzen Sie den Code auf jeder Rechnung ({{count}})"
+  },
   "files": {
     "vatReturn": "USt-Erklärung",
     "controlStatement": "Kontrollmeldung",

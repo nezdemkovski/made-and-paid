@@ -39,16 +39,17 @@ func MCPVATThresholdOf(ctx context.Context, accountID int64, q MCPReportYear) (M
 }
 
 type MCPVATSummary struct {
-	From            string `json:"from"`
-	To              string `json:"to"`
-	Currency        string `json:"currency"`
-	Documents       int    `json:"documents"`
-	ExcludedCount   int    `json:"excluded_count"`
-	OutputVAT       string `json:"output_vat"`
-	Deduction       string `json:"deduction"`
-	Result          string `json:"result"`
-	OwnTax          string `json:"own_tax"`
-	ExcessDeduction string `json:"excess_deduction"`
+	From            string           `json:"from"`
+	To              string           `json:"to"`
+	Currency        string           `json:"currency"`
+	Documents       int              `json:"documents"`
+	ExcludedCount   int              `json:"excluded_count"`
+	Issues          []VatPeriodIssue `json:"issues"`
+	OutputVAT       string           `json:"output_vat"`
+	Deduction       string           `json:"deduction"`
+	Result          string           `json:"result"`
+	OwnTax          string           `json:"own_tax"`
+	ExcessDeduction string           `json:"excess_deduction"`
 }
 
 func MCPVATSummaryOf(ctx context.Context, accountID int64, q MCPReportPeriod) (MCPVATSummary, error) {
@@ -76,9 +77,9 @@ func MCPVATSummaryOf(ctx context.Context, accountID int64, q MCPReportPeriod) (M
 		return MCPVATSummary{}, err
 	}
 	docs, omitted := eligibleVATDocuments(filings, all)
-	r := vatSummary(filings, p, docs, omitted, identifiedPerson(company), false)
+	r := vatSummary(filings, p, docs, omitted, identifiedPerson(company), nil)
 	return MCPVATSummary{
-		From: p.From, To: p.To, Currency: string(reportCurrency(ctx)), Documents: r.Documents, ExcludedCount: r.ExcludedCount,
+		From: p.From, To: p.To, Currency: string(reportCurrency(ctx)), Documents: r.Documents, ExcludedCount: r.ExcludedCount, Issues: r.Issues,
 		OutputVAT: r.OutputVat.String(), Deduction: r.Deduction.String(), Result: r.Result.String(), OwnTax: r.OwnTax.String(), ExcessDeduction: r.ExcessDeduction.String(),
 	}, nil
 }

@@ -29,11 +29,15 @@ func TestMCPReportFiguresUseTheCompanyLedgerAndLeaveSettingsUntouched(t *testing
 		AssertJSONCount("result.structuredContent.rows", 1).AssertJSONPath("result.structuredContent.rows.0.name", s.buyer.Name).AssertDontSee(*s.buyer.Email).AssertDontSee("contact_id")
 	mcpCall(t, reader, "get_vat_threshold", year).
 		AssertJSONPath("result.structuredContent.limit", "2000000.00").AssertJSONPath("result.structuredContent.amount", "100.00")
-	mcpCall(t, reader, "get_vat_summary", map[string]any{"year": 2026, "quarter": 4}).
-		AssertJSONPath("result.structuredContent.output_vat", "21.00").AssertJSONPath("result.structuredContent.documents", 1).AssertDontSee("excluded_expenses")
 	mcpCall(t, reader, "get_income_tax_estimate", year).
 		AssertJSONPath("result.structuredContent.income", "100.00").AssertJSONPath("result.structuredContent.profit", "40.00").
 		AssertJSONCount("result.structuredContent.rows", 3).AssertDontSee("spouse").AssertDontSee("children")
+	sell(t, s.web, asseco(t, s.web).ID, "2026-11-03", "500", nil)
+	mcpCall(t, reader, "get_vat_summary", map[string]any{"year": 2026, "quarter": 4}).
+		AssertJSONPath("result.structuredContent.output_vat", "21.00").AssertJSONPath("result.structuredContent.documents", 2).
+		AssertJSONCount("result.structuredContent.issues", 1).AssertJSONPath("result.structuredContent.issues.0.code", "exempt_supply").
+		AssertJSONPath("result.structuredContent.issues.0.omitted", false).AssertJSONPath("result.structuredContent.issues.0.count", 1).
+		AssertJSONCount("result.structuredContent.issues.0.documents", 0).AssertDontSee("excluded_expenses")
 	for _, table := range []string{"tax_years", "tax_settings", "report_settings"} {
 		s.guest.AssertDatabaseMissing(table, db.Values{"account_id": s.account.ID})
 	}

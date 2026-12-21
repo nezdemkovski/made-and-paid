@@ -13,20 +13,29 @@ import (
 	"app/models"
 )
 
-type vatPeriodView struct {
-	ExcludedCount    int `json:"excluded_count"`
-	ExcludedExpenses []struct {
+type vatPeriodIssue struct {
+	Code      string `json:"code"`
+	Omitted   bool   `json:"omitted"`
+	Count     int    `json:"count"`
+	Documents []struct {
+		ID     int64  `json:"id"`
+		Kind   string `json:"kind"`
 		Number string `json:"number"`
-	} `json:"excluded_expenses"`
-	Code              string `json:"code"`
-	Documents         int    `json:"documents"`
-	OutputVat         string `json:"output_vat"`
-	Deduction         string `json:"deduction"`
-	Result            string `json:"result"`
-	EuServices        string `json:"eu_services"`
-	OwnTax            string `json:"own_tax"`
-	ExcessDeduction   string `json:"excess_deduction"`
-	HasRecapitulative bool   `json:"has_recapitulative"`
+	} `json:"documents"`
+}
+
+type vatPeriodView struct {
+	ExcludedCount     int              `json:"excluded_count"`
+	Issues            []vatPeriodIssue `json:"issues"`
+	Code              string           `json:"code"`
+	Documents         int              `json:"documents"`
+	OutputVat         string           `json:"output_vat"`
+	Deduction         string           `json:"deduction"`
+	Result            string           `json:"result"`
+	EuServices        string           `json:"eu_services"`
+	OwnTax            string           `json:"own_tax"`
+	ExcessDeduction   string           `json:"excess_deduction"`
+	HasRecapitulative bool             `json:"has_recapitulative"`
 }
 
 func vatPeriods(client *laraveltest.Client, year string) map[string]vatPeriodView {
@@ -306,15 +315,17 @@ func TestAnIdentifiedPersonFilesOnlyWhatItSelfAssesses(t *testing.T) {
 			foreign := addContact(t, client, map[string]any{"name": "E Ltd", "country": tc.country, "vat_no": tc.vat})
 			record(t, client, expenseForm(supplier.ID, map[string]any{"issued_on": "2026-11-02", "lines": []any{line("Server", "1", "20000", "21")}}))
 			record(t, client, expenseForm(foreign.ID, map[string]any{"issued_on": "2026-11-03", "transferred_tax_liability": true, "lines": []any{line("Cloud", "1", "100", "21")}}))
+			sell(t, client, supplier.ID, "2026-11-04", "5000", nil)
+			sell(t, client, addContact(t, client, map[string]any{"name": "US Buyer Inc.", "country": "US"}).ID, "2026-11-05", "7000", nil)
 
 			client.Get("/vat-statements?year=2026").AssertOK().AssertProp("vatYear.vat_mode", "identified_person")
-			if p := vatPeriods(client, "2026")["11m"]; fmt.Sprintln(p.Documents, p.OutputVat, p.Deduction, p.Result, p.OwnTax) != "1 21.00 0.00 21.00 21.00\n" {
+			if p := vatPeriods(client, "2026")["11m"]; fmt.Sprintln(p.Documents, p.OutputVat, p.Deduction, p.Result, p.OwnTax, len(p.Issues)) != "3 21.00 0.00 21.00 21.00 0\n" {
 				t.Errorf("identified person %+v", p)
 			}
 			setFilingTaxOffice(t, client)
 			ret := vatFile(t, client, "/vat-statements/2026/vat-return?period=11m", "DPH-2026-11.xml")
 			assertContains(t, ret, `typ_platce="I"`, `p_sl23_e="100"`, `dan_psl23_e="21"`, `dano_da="21"`)
-			if strings.Contains(ret, "odp_tuz23_nar=") || strings.Contains(ret, "od_zdp23=") {
+			if strings.Contains(ret, "odp_tuz23_nar=") || strings.Contains(ret, "od_zdp23=") || strings.Contains(ret, "pln_ost=") {
 				t.Errorf("unexpected deduction in %s", ret)
 			}
 			checkFilingSchema(t, "dphdp3.xsd", ret)
@@ -409,7 +420,8 @@ func TestVatExportsExcludeDomesticExpensesWithoutSupplierVatNumber(t *testing.T)
 	periods := vatPeriods(client, "2026")
 	for _, code := range []string{"12m", "4q"} {
 		p := periods[code]
-		if p.ExcludedCount != 3 || len(p.ExcludedExpenses) != 3 || p.ExcludedExpenses[0].Number != "MISSING-LARGE" {
+		if p.ExcludedCount != 3 || len(p.Issues) != 1 || p.Issues[0].Code != "missing_supplier_vat_id" || !p.Issues[0].Omitted ||
+			p.Issues[0].Count != 3 || len(p.Issues[0].Documents) != 3 || p.Issues[0].Documents[0].Number != "MISSING-LARGE" {
 			t.Errorf("missing exclusions %+v", p)
 		}
 		if p.Documents != 1 || p.OutputVat != "0.00" || p.Deduction != "1260.00" {
@@ -427,7 +439,7 @@ func TestVatExportsExcludeDomesticExpensesWithoutSupplierVatNumber(t *testing.T)
 	}
 	reader := client.Create(factories.User)
 	client.Create(factories.Invitation.For(&account).State(factories.Member(reader, models.RoleRead)).State(onlySections(models.SectionReports)))
-	if p := vatPeriods(client.ActingAs(&reader), "2026")["12m"]; p.ExcludedCount != 3 || len(p.ExcludedExpenses) != 0 {
+	if p := vatPeriods(client.ActingAs(&reader), "2026")["12m"]; p.ExcludedCount != 3 || len(p.Issues) != 1 || p.Issues[0].Count != 3 || len(p.Issues[0].Documents) != 0 {
 		t.Errorf("reports-only view %+v", p)
 	}
 }

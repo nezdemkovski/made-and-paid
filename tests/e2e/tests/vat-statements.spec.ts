@@ -16,6 +16,7 @@ test.describe.configure({ mode: "serial" });
 
 let api: APIRequestContext;
 let acc: Account;
+let exempt: { id: number; number: string | null };
 const year = currentYear();
 const month = currentMonth();
 const today = todayIn();
@@ -59,6 +60,11 @@ test.beforeAll(async () => {
     reverse_charge_code: "3",
     lines: [line("5000", "21")],
   });
+  exempt = await createInvoice(api, {
+    contact_id: domestic.id,
+    issued_on: today,
+    lines: [line("3000", "0")],
+  });
   await createExpense(api, {
     contact_id: domestic.id,
     issued_on: today,
@@ -84,7 +90,7 @@ test("sums the month and its quarter", async () => {
   const data = await vatYearOf(api, year);
   const m = data.periods.find((p) => p.code === `${month}m`)!;
   expect(m).toMatchObject({
-    documents: 3,
+    documents: 4,
     output_vat: "4200.00",
     deduction: "210.00",
     result: "3990.00",
@@ -151,6 +157,16 @@ test("the page opens each export under its period", async ({ page }) => {
     .first()
     .click();
   await expect(page.getByRole("link", { name: "NO-VAT-ID" })).toBeVisible();
+  await page
+    .getByText("Domestic sales without VAT. Add exempt supplies to line 50 yourself", {
+      exact: false,
+    })
+    .first()
+    .click();
+  await expect(page.getByRole("link", { name: exempt.number! }).first()).toHaveAttribute(
+    "href",
+    `/invoices/${exempt.id}`,
+  );
   await expect(files.getByRole("button", { name: "OSS" })).toHaveCount(0);
   await files.getByRole("button", { name: "VAT", exact: true }).click();
   const area = page.getByRole("region", { name: new RegExp(`^VAT – ${monthName} ${year}$`, "i") });

@@ -78,6 +78,11 @@ type Period struct {
 	Quarter int
 }
 
+type VATIssue struct {
+	Code    string
+	Omitted bool
+}
+
 type VATSummary struct {
 	OutputVAT       decimal.Money
 	Deduction       decimal.Money
@@ -127,7 +132,7 @@ type VATFilings interface {
 	VATFilingForms() []Form
 	VATFilingProfileDefaults(name string) VATProfileDefaults
 	ValidVATFilingID(vatNo string) bool
-	OmittedFromVATFilings(d VATDocument) bool
+	VATFilingIssues(d VATDocument) []VATIssue
 	SummarizeVATFilings(in VATFilingsInput) VATSummary
 	VATFilingOverview(in VATFilingsInput) VATOverview
 	WriteVATFiling(opts VATFormOptions) (File, error)

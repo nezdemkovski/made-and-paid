@@ -46,7 +46,7 @@ func (Czechia) VATFilingOverview(in country.VATFilingsInput) country.VATOverview
 	}
 	rates := []num.Amount{num.MakeAmount(21, 0), num.MakeAmount(12, 0), num.MakeAmount(10, 0)}
 	for _, d := range in.Documents {
-		if vat.MissingSupplierVATID(d) {
+		if vat.Omitted(d) {
 			continue
 		}
 		for _, row := range d.Rows {
@@ -63,7 +63,7 @@ func (Czechia) VATFilingOverview(in country.VATFilingsInput) country.VATOverview
 	}
 	out.DocumentColumns = append(out.DocumentColumns, "Základ 0 %")
 	for i, d := range in.Documents {
-		if vat.MissingSupplierVATID(d) {
+		if vat.Omitted(d) {
 			continue
 		}
 		bands := f.Documents[i]

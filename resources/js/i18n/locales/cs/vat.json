@@ -4,7 +4,15 @@
   "nextYear": "Příští rok",
   "quarter": "{{quarter}}. čtvrtletí {{year}}",
   "wholeQuarter": "Celé čtvrtletí",
-  "excludedExpenses": "Vynechané náklady bez DIČ dodavatele ({{count}})",
+  "issues": {
+    "missing_supplier_vat_id": "Vynechané náklady bez DIČ dodavatele ({{count}})",
+    "unknown_rate": "Vynechané doklady se sazbou DPH, která není českou sazbou ({{count}})",
+    "rate_before_change": "Doklady se sazbou platnou do 31. 12. 2023. Použijte ji jen pro opravu plnění z doby před rokem 2024 ({{count}})",
+    "exempt_supply": "Tuzemské prodeje bez DPH. Osvobozená plnění doplňte na řádek 50 sami a ověřte, zda nemusíte krátit odpočet ({{count}})",
+    "zero_rated_supply_abroad": "Prodeje do zahraničí bez DPH jsou na řádku 26. Vývoz zboží přesuňte na řádek 22 a prodeje spotřebitelům v jiných státech EU na řádek 24 ({{count}})",
+    "foreign_purchase_without_vat": "Nákupy ze zahraničí bez DPH a bez přenesené daňové povinnosti nejsou v podáních. DPH z dovozu doplňte sami (řádky 7–8 nebo 42), nebo nákup označte jako přenesenou daňovou povinnost ({{count}})",
+    "eu_supply_code_missing": "Prodeje do EU s přenesenou daňovou povinností bez kódu plnění jsou na řádku 21 a v souhrnném hlášení s kódem 3. Doplňte kód na každou fakturu ({{count}})"
+  },
   "files": {
     "vatReturn": "DPH",
     "controlStatement": "Kontrolní hlášení",

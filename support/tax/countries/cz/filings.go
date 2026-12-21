@@ -29,4 +29,11 @@ func taxpayer(f country.Filer, identifiedPerson bool) vat.Taxpayer {
 
 func (Czechia) ValidVATFilingID(vatNo string) bool { return vat.ValidFilingID(vatNo) }
 
-func (Czechia) OmittedFromVATFilings(d country.VATDocument) bool { return vat.MissingSupplierVATID(d) }
+func (Czechia) VATFilingIssues(d country.VATDocument) []country.VATIssue {
+	issues := vat.Issues(d)
+	out := make([]country.VATIssue, len(issues))
+	for i, issue := range issues {
+		out[i] = country.VATIssue{Code: string(issue), Omitted: issue.Omits()}
+	}
+	return out
+}
