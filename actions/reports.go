@@ -3,6 +3,7 @@ package actions
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/invopop/gobl/currency"
@@ -422,9 +423,11 @@ func documentDate(alias string, basis models.ReportBasis) string {
 	return alias + ".issued_on"
 }
 
+var issuedIncomeTypes = []models.DocumentType{models.DocumentTypeInvoice, models.DocumentTypeCorrection}
+
 func incomeEntries(ctx context.Context, accountID int64, opts ReportOptions, scope ledgerScope) ([]reports.Entry, error) {
 	vat := entryVat(opts)
-	types := []models.DocumentType{models.DocumentTypeInvoice, models.DocumentTypeCorrection}
+	types := slices.Clone(issuedIncomeTypes)
 	q := db.Table("invoices as i").WhereEq("i.account_id", accountID).WhereRaw(liveInvoice).WhereNe("i.status", models.InvoiceCancelled)
 	amount := invoiceAmounts[vat]
 	if byPayments(opts.Basis) {

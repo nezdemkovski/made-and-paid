@@ -65,6 +65,7 @@ export interface OwedSums {
 
 export interface UnpaidOverview {
   invoices: OwedSums | null;
+  refunds: OwedSums | null;
   expenses: OwedSums | null;
 }
 
