@@ -27,6 +27,7 @@ interface Props {
   automationModes: AutomationMode[];
   emailTriggers: EmailTrigger[];
   sendingTimes: string[];
+  linksWork: boolean;
 }
 
 const valuesOf = (s: EmailSettings): EmailSettingsValues => ({
@@ -59,6 +60,7 @@ export default function Edit(props: Props) {
 function Editor({
   settings,
   pdfAttachmentModes,
+  linksWork,
   automationModes,
   emailTriggers,
   sendingTimes,
@@ -107,7 +109,13 @@ function Editor({
         <SendingWindowFields v={v} set={set} errors={errors} sendingTimes={sendingTimes} />
       </SettingsSection>
       <SettingsSection title={t("settings.attachments")} icon={PaperclipIcon}>
-        <AttachmentFields v={v} set={set} errors={errors} modes={pdfAttachmentModes} />
+        <AttachmentFields
+          v={v}
+          set={set}
+          errors={errors}
+          modes={pdfAttachmentModes}
+          linksWork={linksWork}
+        />
       </SettingsSection>
       <SettingsSection title={t("automation.title")} icon={CalendarClockIcon}>
         <EmailAutomationFields

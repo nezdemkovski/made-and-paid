@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import { FormRow } from "@/components/common/form-row";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -142,7 +143,8 @@ export function AttachmentFields({
   set,
   errors = {},
   modes,
-}: FieldsProps & { modes: PdfAttachmentMode[] }) {
+  linksWork,
+}: FieldsProps & { modes: PdfAttachmentMode[]; linksWork: boolean }) {
   const { t } = useTranslation("email");
   const options = modes.map((value) => ({
     value,
@@ -151,6 +153,13 @@ export function AttachmentFields({
   }));
   return (
     <>
+      {!linksWork && (
+        <FormRow label="">
+          <Alert>
+            <AlertDescription>{t("settings.pdfAlways")}</AlertDescription>
+          </Alert>
+        </FormRow>
+      )}
       <FormRow label={t("settings.invoicePdf")}>
         <Choices
           label={t("settings.invoicePdf")}

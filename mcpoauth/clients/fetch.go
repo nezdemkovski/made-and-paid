@@ -38,7 +38,7 @@ func ValidMetadataURL(id string) bool {
 		return false
 	}
 	host := strings.ToLower(u.Hostname())
-	if !metadataHost.MatchString(host) || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
+	if !metadataHost.MatchString(host) || !network.PublicHost(host) {
 		return false
 	}
 	if u.Host != u.Hostname() && u.Host != u.Hostname()+":443" {

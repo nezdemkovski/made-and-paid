@@ -59,6 +59,14 @@ func TestSharedLinksUseThePublicAddressWhereverTheAppIsOpened(t *testing.T) {
 	invited := submit(t, client, http.MethodPost, "/settings/members", map[string]any{"email": "petr@example.cz", "role": "read", "sections": []string{"invoices"}})
 	invitation := "https://billing.example/invitations/" + invited.Flash[string]("invitation.token")
 	invited.AssertFlash("invitation.url", invitation)
+	requestTransfer(t, client, "novy@example.cz")
+	transferPrefix := "https://billing.example/public/ownership-transfers/"
+	emails.AssertSent(func(_ mails.OwnershipRequest, email *mail.Email) bool {
+		return strings.Contains(email.Text, transferPrefix)
+	})
+	emails.AssertSent(func(_ mails.OwnershipOffer, email *mail.Email) bool {
+		return strings.Contains(email.Text, transferPrefix)
+	})
 	emails.AssertSent(func(_ mails.Invitation, email *mail.Email) bool { return strings.Contains(email.Text, invitation) })
 }
 
@@ -85,6 +93,7 @@ func TestDocumentsAreAttachedWhenCustomersCannotOpenLinks(t *testing.T) {
 				t.Error("the draft promises a working link")
 			}
 			draft.AttachPdf = false
+			client.Get("/settings/emails/edit").AssertOK().AssertProp("linksWork", false)
 			emailInvoice(t, client, inv.ID, draftForm(draft), "EMAIL_SENT")
 			client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attach_pdf": true})
 			path := "/estimates/" + itoa(quote.ID)

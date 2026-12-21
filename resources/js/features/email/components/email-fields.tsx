@@ -21,7 +21,7 @@ export function EmailFields({
 }) {
   const { t } = useTranslation("email");
   const hasLink = v.body.includes("#link#");
-  const pdfInstead = hasLink && !v.links_work;
+  const pdfInstead = !v.links_work && `${v.subject}\n${v.body}`.includes("#link#");
   const fieldError = (key: keyof EmailDraft) =>
     errors[key] && <FieldError className="w-full">{errors[key]}</FieldError>;
   return (

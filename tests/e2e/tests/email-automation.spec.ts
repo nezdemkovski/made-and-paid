@@ -178,6 +178,7 @@ test("saves the sending window on the settings page", async ({ page }) => {
 
   await page.goto("/settings/emails/edit");
   await expect(page.getByLabel("Start sending")).toHaveValue("08:00");
+  await expect(page.getByText("Emails with #link# always include attachments")).toBeVisible();
   await settings({ scheduled_emails_enabled: false });
 });
 
@@ -257,7 +258,10 @@ test("restores account PDFs and both reminders after clearing contact overrides"
     ] as const) {
       const draft = await emailDraftOf(request, resource, doc.id);
       expect(draft.attach_pdf).toBe(pdf);
-      await sendEmail(request, resource, doc.id, draft);
+      await sendEmail(request, resource, doc.id, {
+        ...draft,
+        body: draft.body.replace("#link#", ""),
+      });
     }
   };
   await sendPair(true);
@@ -284,7 +288,7 @@ test("restores account PDFs and both reminders after clearing contact overrides"
   const messages = await settledMails(email, (items) => items.length >= 6);
   expect(messages).toHaveLength(6);
   expect(messages[2]?.text).not.toContain(`Invoice ${invoice.number}`);
-  expect(messages[2]?.attachments).toEqual(pdfOf(invoice.number));
+  expect(messages[2]?.attachments).toEqual([]);
   expect(messages[3]?.text).not.toContain(`Offer ${offer.number}`);
   expect(messages[3]?.attachments).toEqual(pdfOf(offer.number));
   expect(messages.slice(4).map((m) => m.subject)).toEqual([
