@@ -551,7 +551,8 @@ func invoiceTable(ctx context.Context, rows []models.Invoice) ([][]spreadsheet.C
 	country := sharedCountry(rows, func(r models.Invoice) string { return ValueOr(r.Client.V.Country, "") })
 	out := [][]spreadsheet.Cell{columnHeader(noticeLanguage(ctx), country,
 		"number", "type", "customer", "registrationNo", "vatNo", "otherIdentities", "issuedOn", "taxDate", "dueOn", "paidOn",
-		paymentReferenceColumn(ctx), "currency", "exchangeRate", "subtotal", "tax", "total", "remaining", "status", "tags",
+		paymentReferenceColumn(ctx), "currency", "exchangeRate", "subtotal", "tax", "total", "remaining", "subtotalLocal", "taxLocal", "totalLocal",
+		"status", "tags",
 	)}
 	language := noticeLanguage(ctx)
 	for _, r := range rows {
@@ -564,7 +565,8 @@ func invoiceTable(ctx context.Context, rows []models.Invoice) ([][]spreadsheet.C
 			spreadsheet.OptionalText(client.VatNo), other, dateCell(&r.IssuedOn), dateCell(r.TaxableFulfillmentDue), dateCell(&dueOn), dateCell(r.PaidOn),
 			spreadsheet.OptionalText(r.PaymentReference), spreadsheet.Text(r.Currency), spreadsheet.Number(r.ExchangeRate.String()),
 			spreadsheet.Number(r.Subtotal.String()), spreadsheet.Number(r.VatTotal.String()), spreadsheet.Number(r.Total.String()),
-			spreadsheet.Number(r.Remaining.String()), spreadsheet.Text(string(r.DisplayStatus(today))),
+			spreadsheet.Number(r.Remaining.String()), spreadsheet.Number(r.SubtotalLocal.String()), spreadsheet.Number(r.VatTotalLocal.String()),
+			spreadsheet.Number(r.TotalLocal.String()), spreadsheet.Text(string(r.DisplayStatus(today))),
 			spreadsheet.Text(strings.Join(names, ", ")),
 		})
 	}
@@ -632,6 +634,9 @@ type xmlInvoice struct {
 	VatTotal              string    `xml:"vat_total"`
 	Total                 string    `xml:"total"`
 	PaidAmount            string    `xml:"paid_amount"`
+	SubtotalLocal         string    `xml:"subtotal_local"`
+	VatTotalLocal         string    `xml:"vat_total_local"`
+	TotalLocal            string    `xml:"total_local"`
 }
 
 type xmlExpense struct {
@@ -641,9 +646,15 @@ type xmlExpense struct {
 	DueOn          string    `xml:"due_on"`
 	PaidOn         string    `xml:"paid_on"`
 	Currency       string    `xml:"currency"`
+	ExchangeRate   string    `xml:"exchange_rate"`
 	Supplier       xmlParty  `xml:"supplier"`
 	Lines          []xmlLine `xml:"lines>line"`
+	Subtotal       string    `xml:"subtotal"`
+	VatTotal       string    `xml:"vat_total"`
 	Total          string    `xml:"total"`
+	SubtotalLocal  string    `xml:"subtotal_local"`
+	VatTotalLocal  string    `xml:"vat_total_local"`
+	TotalLocal     string    `xml:"total_local"`
 }
 
 func dateText(d *date.Date) string {
@@ -684,7 +695,8 @@ func invoicesXML(rows []models.Invoice, today date.Date) ([]byte, error) {
 			ExchangeRate: r.ExchangeRate.String(), PaymentMethod: string(r.PaymentMethod),
 			Client: xmlPartyOf(c),
 			Lines:  xmlLines(r.Lines.V), Subtotal: r.Subtotal.String(), VatTotal: r.VatTotal.String(), Total: r.Total.String(),
-			PaidAmount: r.PaidAmount.String(),
+			PaidAmount: r.PaidAmount.String(), SubtotalLocal: r.SubtotalLocal.String(), VatTotalLocal: r.VatTotalLocal.String(),
+			TotalLocal: r.TotalLocal.String(),
 		})
 	}
 	return xmlDocument(doc)
@@ -765,7 +777,8 @@ func expenseTable(ctx context.Context, rows []models.Expense) [][]spreadsheet.Ce
 	})
 	out := [][]spreadsheet.Cell{columnHeader(noticeLanguage(ctx), country,
 		"number", "originalNumber", "supplier", "registrationNo", "description", "issuedOn", "taxDate", "dueOn", "paidOn",
-		paymentReferenceColumn(ctx), "currency", "subtotal", "tax", "total", "otherIdentities",
+		paymentReferenceColumn(ctx), "currency", "exchangeRate", "subtotal", "tax", "total", "subtotalLocal", "taxLocal", "totalLocal",
+		"otherIdentities",
 	)}
 	language := noticeLanguage(ctx)
 	for _, r := range rows {
@@ -774,8 +787,9 @@ func expenseTable(ctx context.Context, rows []models.Expense) [][]spreadsheet.Ce
 		out = append(out, []spreadsheet.Cell{
 			spreadsheet.OptionalText(r.Number), spreadsheet.OptionalText(r.OriginalNumber), spreadsheet.Text(supplier.Name), registration, spreadsheet.OptionalText(r.Description),
 			dateCell(&r.IssuedOn), dateCell(r.TaxableFulfillmentDue), dateCell(r.DueOn), dateCell(r.PaidOn), spreadsheet.OptionalText(r.PaymentReference),
-			spreadsheet.Text(r.Currency), spreadsheet.Number(r.Subtotal.String()), spreadsheet.Number(r.VatTotal.String()),
-			spreadsheet.Number(r.Total.String()), other,
+			spreadsheet.Text(r.Currency), spreadsheet.Number(r.ExchangeRate.String()), spreadsheet.Number(r.Subtotal.String()),
+			spreadsheet.Number(r.VatTotal.String()), spreadsheet.Number(r.Total.String()), spreadsheet.Number(r.SubtotalLocal.String()),
+			spreadsheet.Number(r.VatTotalLocal.String()), spreadsheet.Number(r.TotalLocal.String()), other,
 		})
 	}
 	return out
@@ -790,8 +804,9 @@ func expensesXML(rows []models.Expense) ([]byte, error) {
 		supplier := supplierOf(r)
 		doc.Expenses = append(doc.Expenses, xmlExpense{
 			Number: ValueOr(r.Number, ""), OriginalNumber: ValueOr(r.OriginalNumber, ""), IssuedOn: r.IssuedOn.String(), DueOn: dateText(r.DueOn),
-			PaidOn: dateText(r.PaidOn), Currency: r.Currency, Supplier: xmlPartyOf(supplier),
-			Lines: xmlLines(r.Lines.V), Total: r.Total.String(),
+			PaidOn: dateText(r.PaidOn), Currency: r.Currency, ExchangeRate: r.ExchangeRate.String(), Supplier: xmlPartyOf(supplier),
+			Lines: xmlLines(r.Lines.V), Subtotal: r.Subtotal.String(), VatTotal: r.VatTotal.String(), Total: r.Total.String(),
+			SubtotalLocal: r.SubtotalLocal.String(), VatTotalLocal: r.VatTotalLocal.String(), TotalLocal: r.TotalLocal.String(),
 		})
 	}
 	return xmlDocument(doc)
