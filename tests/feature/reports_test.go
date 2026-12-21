@@ -579,3 +579,43 @@ func TestPaidReportsCountBothRatesAfterAnAdvance(t *testing.T) {
 	reportPage(client, "?year=2024&basis=paid&vat=vat_only").AssertProp("report.totals.income", "2340.00")
 	reportPage(client, "?year=2024&basis=paid&vat=without_vat").AssertProp("report.totals.income", "12000.00")
 }
+
+func TestReportsRankingsAndDashboardSumInTheIssuersCurrency(t *testing.T) {
+	for _, tc := range []struct {
+		country, language, customer, foreign, rate, local string
+		vatRules                                          bool
+	}{
+		{"CZ", "cs", "DE", "EUR", "25", "3734.56", true},
+		{"DE", "en", "US", "USD", "0.9", "1324.56", false},
+		{"US", "de", "CZ", "EUR", "1.2", "1354.56", false},
+	} {
+		t.Run(tc.country, func(t *testing.T) {
+			client, account := ownerClient(t)
+			client.TravelTo(day(t, "2026-12-03"))
+			companyIn(t, client, account, tc.country)
+			saveCompany(t, client, map[string]any{"country": tc.country, "vat_no": nil, "identities": []any{}})
+			submit(t, client.From("/settings/interface"), http.MethodPut, "/settings/interface", map[string]any{"app_theme": "auto", "language": tc.language}).AssertRedirect("/settings/interface")
+			buyer := addContact(t, client, map[string]any{"name": "Partner", "country": tc.customer})
+			sell(t, client, buyer.ID, "2026-11-10", "1234.56", nil)
+			sell(t, client, buyer.ID, "2026-11-12", "100", map[string]any{"currency": tc.foreign, "exchange_rate": tc.rate})
+			submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{
+				map[string]any{"content": "unpaid_invoices_and_expenses"}, map[string]any{"content": "expected_cashflow"},
+			}}).AssertValid()
+
+			report := reportPage(client, "?year=2026&basis=issued&vat=with_vat").AssertProp("report.totals.income", tc.local).AssertProp("report.rows.10.income", tc.local)
+			if tc.vatRules {
+				report.AssertProp("report.turnover.total", tc.local)
+			} else {
+				report.AssertPropMissing("report.turnover")
+			}
+			client.Get("/reports/rankings?year=2026").AssertOK().AssertProp("rankings.customers.0", map[string]any{"contact_id": buyer.ID, "name": "Partner", "amount": tc.local, "count": 2})
+			dashboardPage(client, "").LoadDeferredProps().
+				AssertProp("unpaid.invoices", map[string]any{"unpaid": tc.local, "unpaid_count": 2, "overdue": tc.local, "overdue_count": 2}).
+				AssertProp("cashflow.overdue.income", tc.local)
+
+			submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"country": tc.country, "name": "Second"}).AssertRedirect("/dashboard")
+			reportPage(client, "?year=2026&basis=issued&vat=with_vat").AssertProp("report.totals.income", "0.00")
+			dashboardPage(client, "").LoadDeferredProps().AssertProp("unpaid.invoices.unpaid_count", 0)
+		})
+	}
+}
