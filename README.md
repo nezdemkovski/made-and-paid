@@ -102,7 +102,8 @@ For later sessions, start Compose and run `pnpm run dev` again. Keep your existi
 
 ### Docker Compose
 
-Copy [compose.yaml](compose.yaml) to an empty folder with a unique name.
+Copy `compose.yaml` from the [latest release](https://github.com/nezdemkovski/made-and-paid/releases/latest) source archive into a new empty folder with a unique name.
+If you pin an image with `MP_IMAGE`, use the Compose file from the same release.
 Use Docker Compose with support for volume subpaths. Run these commands in that folder.
 
 ```sh

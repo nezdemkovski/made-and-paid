@@ -105,7 +105,8 @@ Ponechte si stávající soubor `.env` i klíč aplikace.
 
 ### Docker Compose
 
-Zkopírujte [compose.yaml](compose.yaml) do prázdné složky s jedinečným názvem.
+Z archivu zdrojového kódu [nejnovějšího vydání](https://github.com/nezdemkovski/made-and-paid/releases/latest) zkopírujte `compose.yaml` do prázdné složky s jedinečným názvem.
+Pokud v `MP_IMAGE` určíte konkrétní verzi, použijte soubor Compose ze stejného vydání.
 Použijte Docker Compose s podporou podcest ve svazcích. Ve složce spusťte tyto příkazy.
 
 ```sh

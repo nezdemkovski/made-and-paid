@@ -105,7 +105,8 @@ Behalten Sie Ihre bestehende `.env` und den App-Schlüssel.
 
 ### Docker Compose
 
-Kopieren Sie [compose.yaml](compose.yaml) in einen leeren Ordner mit eindeutigem Namen.
+Kopieren Sie `compose.yaml` aus dem Quellcodearchiv der [neuesten Version](https://github.com/nezdemkovski/made-and-paid/releases/latest) in einen leeren Ordner mit eindeutigem Namen.
+Wenn Sie mit `MP_IMAGE` eine Version festlegen, verwenden Sie die Compose-Datei derselben Version.
 Verwenden Sie Docker Compose mit Unterstützung für Volume-Unterpfade. Führen Sie dort diese Befehle aus.
 
 ```sh
