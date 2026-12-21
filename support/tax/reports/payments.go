@@ -1,6 +1,10 @@
 package reports
 
-import "app/support/tax/decimal"
+import (
+	"app/support/tax/decimal"
+
+	"github.com/invopop/gobl/num"
+)
 
 type LocalPaymentInput struct {
 	Amount      decimal.Money
@@ -14,13 +18,13 @@ type PaymentSplit struct {
 }
 
 func SplitLocalPayment(d LocalPaymentInput) PaymentSplit {
-	remaining := decimal.Max(decimal.Zero(), decimal.Sub(d.DocumentVAT.Amount.Abs(), d.Previous.Amount.Abs()))
-	part := decimal.Min(d.Amount.Amount.Abs(), remaining)
-	if d.Amount.IsNegative() {
-		part = part.Negate()
+	low, high := decimal.Zero(), d.DocumentVAT.Amount
+	if high.IsNegative() {
+		low, high = high, low
 	}
+	cover := func(paid num.Amount) num.Amount { return decimal.Min(high, decimal.Max(low, paid)) }
 	vat := d.Amount
-	vat.Amount = part
+	vat.Amount = decimal.Sub(cover(decimal.Add(d.Previous.Amount, d.Amount.Amount)), cover(d.Previous.Amount))
 	return PaymentSplit{Net: d.Amount.Minus(vat), VAT: vat}
 }
 

@@ -331,8 +331,34 @@ func TestSplitPayment(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			if got := parts(SplitPayment(SplitOptions{Currency: currency.CZK, Amount: decimal.MustParse(tc.amount), Rates: tc.rates})); got != tc.want {
+			split, err := SplitPayment(SplitOptions{Currency: currency.CZK, Amount: decimal.MustParse(tc.amount), Rates: tc.rates})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := parts(split); got != tc.want {
 				t.Fatalf("parts %s", got)
+			}
+		})
+	}
+}
+
+func TestSplitPaymentRefusesRatesWithOppositeSigns(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, amount string
+		rates        []RateRow
+	}{
+		{"half", "56", []RateRow{rateRow(21, "1000", "210"), rateRow(0, "-1210", "0"), rateRow(12, "100", "12")}},
+		{"full", "112", []RateRow{rateRow(21, "1000", "210"), rateRow(0, "-1210", "0"), rateRow(12, "100", "12")}},
+		{"overpaid", "1000", []RateRow{rateRow(21, "1000", "210"), rateRow(0, "-1210", "0"), rateRow(12, "100", "12")}},
+		{"negative first", "100", []RateRow{rateRow(0, "-10", "0"), rateRow(21, "100", "21")}},
+		{"opposite signs netting to zero", "100", []RateRow{rateRow(21, "100", "21"), rateRow(12, "-108.04", "-12.96")}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			split, err := SplitPayment(SplitOptions{Currency: currency.CZK, Amount: decimal.MustParse(tc.amount), Rates: tc.rates})
+			if !errors.Is(err, ErrMixedRateSigns) || split != nil {
+				t.Fatalf("split %v, error %v", parts(split), err)
 			}
 		})
 	}
@@ -433,7 +459,11 @@ func TestPaymentSplitsUseCurrencySubunits(t *testing.T) {
 		{currency.JPY, "307", "1", "3", "{20 77} {10 230}"},
 	} {
 		opts := SplitOptions{Currency: tc.code, Amount: decimal.MustParse(tc.amount), Rates: []RateRow{rateRow(20, tc.first, "0"), rateRow(10, tc.second, "0")}}
-		if got := parts(SplitPayment(opts)); got != tc.want {
+		split, err := SplitPayment(opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := parts(split); got != tc.want {
 			t.Errorf("%s payment split %s, want %s", tc.code, got, tc.want)
 		}
 	}

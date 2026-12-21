@@ -135,6 +135,31 @@ func TestRoundingAFinalInvoiceRoundsTheAmountDueAfterTheTaxDocument(t *testing.T
 	assertContains(t, string(isdoc.Body), "<PayableRoundingAmount>-0.18</PayableRoundingAmount>", "<PayableAmount>605.00</PayableAmount>")
 }
 
+func TestAProformaWithRatesOfOppositeSignsIsPaidWithoutAnAutomaticTaxDocument(t *testing.T) {
+	client, _ := ownerClient(t)
+	becomeVatPayer(t, client)
+	buyer := asseco(t, client)
+	lines := []any{line("Služba", "1", "1000", "21"), line("Odpočet", "1", "-1210", "0"), line("Kniha", "1", "100", "12")}
+	p := proforma(t, client, buyer, "tax_document", lines)
+	invoicePage(client, p.ID).AssertProp("invoice.total", "112.00")
+
+	onInvoice(t, client, http.MethodPost, p.ID, "/payments", map[string]any{"paid_on": "2024-10-15", "amount": "56", "mark_as_paid": false}).
+		AssertProp("invoice.status", "open").AssertProp("invoice.payments.0.tax_document_id", nil).AssertProp("invoice.payments.0.can_issue_tax_document", false)
+	onInvoice(t, client, http.MethodPost, p.ID, "/payments", map[string]any{"paid_on": "2024-10-25", "amount": "1000", "mark_as_paid": true}).
+		AssertProp("invoice.status", "paid").AssertProp("invoice.paid_amount", "1056.00").AssertProp("invoice.payments.1.tax_document_id", nil)
+	if docs := related(t, client, p.ID, "tax_document"); len(docs) != 0 {
+		t.Fatalf("tax documents: %v", docs)
+	}
+
+	payment := invoicePage(client, p.ID).Prop[int64]("invoice.payments.0.id")
+	page := client.From("/invoices/" + itoa(p.ID))
+	assertFlashedError(submit(t, page, http.MethodPost, "/invoices/"+itoa(p.ID)+"/payments/"+itoa(payment)+"/tax-document", nil), "TAX_DOCUMENT_MIXED_RATES")
+	invoicePage(client, p.ID).AssertProp("invoice.payments.0.tax_document_id", nil)
+	if docs := related(t, client, p.ID, "tax_document"); len(docs) != 0 {
+		t.Fatalf("tax documents after the refused issue: %v", docs)
+	}
+}
+
 func TestASettlementCannotApplyAnotherBuyersAdvance(t *testing.T) {
 	s := newInvoicesAPI(t)
 	becomeVatPayer(t, s.web)

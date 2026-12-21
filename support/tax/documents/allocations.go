@@ -1,6 +1,7 @@
 package documents
 
 import (
+	"errors"
 	"sort"
 
 	"app/support/tax/decimal"
@@ -30,7 +31,9 @@ type SplitOptions struct {
 	Rates    []RateRow
 }
 
-func SplitPayment(opts SplitOptions) []RateAmount {
+var ErrMixedRateSigns = errors.New("documents: VAT rates with opposite signs")
+
+func SplitPayment(opts SplitOptions) ([]RateAmount, error) {
 	cur := opts.Currency.Def()
 	amount := cur.Rescale(opts.Amount)
 	gross := decimal.Zero()
@@ -41,12 +44,15 @@ func SplitPayment(opts SplitOptions) []RateAmount {
 	var rates []rate
 	for _, r := range opts.Rates {
 		if total := decimal.Add(r.Base, r.VAT); !total.IsZero() {
+			if len(rates) > 0 && total.IsNegative() != rates[0].total.IsNegative() {
+				return nil, ErrMixedRateSigns
+			}
 			rates = append(rates, rate{r.Percent, total})
 			gross = decimal.Add(gross, total)
 		}
 	}
 	if len(rates) == 0 {
-		return []RateAmount{{Percent: num.MakePercentage(0, 0), Amount: amount}}
+		return []RateAmount{{Percent: num.MakePercentage(0, 0), Amount: amount}}, nil
 	}
 	parts := make([]RateAmount, 0, len(rates))
 	left := amount
@@ -58,7 +64,7 @@ func SplitPayment(opts SplitOptions) []RateAmount {
 		left = decimal.Sub(left, part)
 		parts = append(parts, RateAmount{Percent: r.percent, Amount: part})
 	}
-	return parts
+	return parts, nil
 }
 
 type DiscountOptions struct {

@@ -416,6 +416,39 @@ func TestLocalPaymentsSettleVATFirst(t *testing.T) {
 	}
 }
 
+func TestRefundsReverseTheVATTheyPaid(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name     string
+		vat      string
+		payments []string
+		want     []string
+		total    string
+	}{
+		{"pay then refund", "21", []string{"121", "-121"}, []string{"100.00 21.00", "-100.00 -21.00"}, "0.00 0.00"},
+		{"overpay then refund the excess", "21", []string{"150", "-29"}, []string{"129.00 21.00", "-29.00 0.00"}, "100.00 21.00"},
+		{"partial refund above the VAT", "21", []string{"121", "-50"}, []string{"100.00 21.00", "-50.00 0.00"}, "50.00 21.00"},
+		{"partial refund into the VAT", "21", []string{"121", "-110"}, []string{"100.00 21.00", "-100.00 -10.00"}, "0.00 11.00"},
+		{"credit note paid then reversed", "-21", []string{"-121", "121"}, []string{"-100.00 -21.00", "100.00 21.00"}, "0.00 0.00"},
+		{"refund then pay again", "21", []string{"121", "-121", "121"}, []string{"100.00 21.00", "-100.00 -21.00", "100.00 21.00"}, "100.00 21.00"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			previous, net, vat := m("0"), m("0"), m("0")
+			for i, paid := range tc.payments {
+				split := SplitLocalPayment(LocalPaymentInput{Amount: m(paid), Previous: previous, DocumentVAT: m(tc.vat)})
+				if got := s(split.Net, split.VAT); got != tc.want[i] {
+					t.Errorf("payment %d of %s: got %s, want %s", i+1, paid, got, tc.want[i])
+				}
+				previous, net, vat = previous.Plus(m(paid)), net.Plus(split.Net), vat.Plus(split.VAT)
+			}
+			if got := s(net, vat); got != tc.total {
+				t.Errorf("totals: got %s, want %s", got, tc.total)
+			}
+		})
+	}
+}
+
 func TestLocalPaymentRoundsOnceAndPreservesRefunds(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct{ amount, rate, want string }{

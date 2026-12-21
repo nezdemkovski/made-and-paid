@@ -115,7 +115,7 @@ func paymentActions(ctx context.Context, i models.Invoice, related []models.Rela
 	for j := range payments {
 		p := &payments[j]
 		p.CanRemove = p.TaxDocumentID == nil
-		p.CanIssueTaxDocument = issue && p.TaxDocumentID == nil && p.Amount.Sign() > 0
+		p.CanIssueTaxDocument = issue && p.TaxDocumentID == nil && p.Amount.Sign() > 0 && splitsIntoTaxDocument(i, p.Amount)
 	}
 	return nil
 }

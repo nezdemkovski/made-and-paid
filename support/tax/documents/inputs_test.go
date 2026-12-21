@@ -136,8 +136,11 @@ func TestLastRateReceivesRemainingCents(t *testing.T) {
 		{"0.01", "{21 0.00} {12 0.00} {0 0.01}"},
 		{"-0.01", "{21 0.00} {12 0.00} {0 -0.01}"},
 	} {
-		got := parts(SplitPayment(SplitOptions{Currency: currency.CZK, Amount: decimal.MustParse(tc.amount), Rates: rates}))
-		if got != tc.want {
+		split, err := SplitPayment(SplitOptions{Currency: currency.CZK, Amount: decimal.MustParse(tc.amount), Rates: rates})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := parts(split); got != tc.want {
 			t.Errorf("%s: %s", tc.amount, got)
 		}
 	}

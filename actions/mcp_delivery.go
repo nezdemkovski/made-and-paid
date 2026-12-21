@@ -108,6 +108,9 @@ func MCPTaxPaymentPreview(ctx context.Context, accountID int64, in MCPTaxPayment
 	if !company.VatPayer() || !taxableProforma(i) || p.Amount.Sign() <= 0 || p.TaxDocumentID != nil {
 		return MCPTaxPaymentEffect{}, errInvoiceRefused
 	}
+	if !splitsIntoTaxDocument(i, p.Amount) {
+		return MCPTaxPaymentEffect{}, errTaxRatesMixed
+	}
 	return MCPTaxPaymentEffect{Number: ValueOr(i.Number, ""), PaidOn: p.PaidOn.String(), Currency: i.Currency, Amount: p.Amount.String()}, assertNoFinalInvoice(ctx, i.ID)
 }
 func MCPIssuePaymentTaxDocument(ctx context.Context, accountID int64, in MCPTaxPayment) (int64, error) {
