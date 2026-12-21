@@ -17,6 +17,7 @@ const Format country.PaymentCodeFormat = "spayd"
 const (
 	header       = "SPD*1.0"
 	messageLimit = 60
+	amountLimit  = 10
 	invoiceKind  = "Faktura"
 	advanceKind  = "Zaloha"
 )
@@ -56,7 +57,11 @@ func Encode(p country.PaymentCode) (string, bool) {
 	if p.BIC != "" {
 		account += "+" + p.BIC
 	}
-	parts := []string{header, account, "AM:" + p.Amount.Rescale(decimal.MoneyScale).String(), "CC:" + p.Currency, "PT:IP"}
+	parts := []string{header, account}
+	if amount := p.Amount.Rescale(decimal.MoneyScale).String(); len(amount) <= amountLimit {
+		parts = append(parts, "AM:"+amount)
+	}
+	parts = append(parts, "CC:"+p.Currency, "PT:IP")
 	if p.Reference != "" {
 		parts = append(parts, "X-VS:"+p.Reference)
 	}
