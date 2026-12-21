@@ -1,0 +1,145 @@
+name: made-and-paid-selfhost
+
+x-runtime: &runtime
+  image: ${MP_IMAGE:-ghcr.io/nezdemkovski/made-and-paid:latest}
+  environment:
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_URL: ${MP_URL:-http://localhost:8000}
+    LANDING_ENABLED: ${LANDING_ENABLED:-false}
+    ALLOW_SIGNUP: "false"
+    MCP_ENABLED: "false"
+    SESSION_DRIVER: database
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    BROADCAST_CONNECTION: discard
+    FILESYSTEM_DISK: local
+    MAIL_MAILER: smtp
+    MAIL_SMTP_URL: ${MP_SMTP_URL:-}
+    MAIL_FROM_ADDRESS: ${MP_MAIL_FROM:-}
+    TRUSTED_PROXIES: ${MP_TRUSTED_PROXIES:-}
+    PDF_SERVICE_URL: http://pdf:3000
+  volumes:
+    - storage:/app/storage
+    - type: volume
+      source: config
+      target: /app/.env
+      read_only: true
+      volume:
+        subpath: app.env
+        nocopy: true
+
+x-running: &running
+  <<: *runtime
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    pdf:
+      condition: service_healthy
+
+services:
+  init:
+    image: postgres:18.7-alpine
+    volumes:
+      - config:/config
+      - database-secret:/database
+      - pdf-secret:/pdf
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        set -eu -o pipefail
+        umask 077
+        random() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
+        if [ -f /config/app.env ]; then
+          test -s /config/app.env && test -s /database/password && test -s /pdf/password || {
+            echo 'Restore the configuration and both service credentials from backup.' >&2
+            exit 1
+          }
+        elif [ ! -f /config/pending ]; then
+          if [ -e /database/password ] || [ -e /pdf/password ]; then
+            echo 'Configuration missing. Restore the configuration volume before starting.' >&2
+            exit 1
+          fi
+          key=$$(head -c 32 /dev/urandom | base64)
+          db=$$(random)
+          pdf=$$(random)
+          test "$${#key}" = 44 && test "$${#db}" = 64 && test "$${#pdf}" = 64 || exit 1
+          printf '%s' "$$db" > /database/tmp
+          printf '%s' "$$pdf" > /pdf/tmp
+          printf 'APP_KEY=base64:%s\nDATABASE_URL=postgres://mp:%s@postgres/mp?sslmode=disable\nPDF_SERVICE_TOKEN=%s\n' "$$key" "$$db" "$$pdf" > /config/tmp
+          chown 65532:65532 /config/tmp
+          chown 1001:1001 /pdf/tmp
+          chown postgres:postgres /database/tmp
+          mv /config/tmp /config/pending
+        fi
+        if [ -f /config/pending ]; then
+          if [ -f /database/tmp ]; then mv /database/tmp /database/password; fi
+          if [ -f /pdf/tmp ]; then mv /pdf/tmp /pdf/password; fi
+          test -s /database/password && test -s /pdf/password || exit 1
+          mv /config/pending /config/app.env
+        fi
+
+  postgres:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_USER: mp
+      POSTGRES_PASSWORD_FILE: /run/database/password
+    volumes:
+      - database:/var/lib/postgresql
+      - database-secret:/run/database:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "mp"]
+      interval: 2s
+      retries: 30
+
+  pdf:
+    image: gotenberg/gotenberg:9.14.0-chromium
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - pdf-secret:/run/pdf:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/health"]
+      interval: 3s
+      retries: 30
+    entrypoint: ["/usr/bin/tini", "--", "/bin/sh", "-ec"]
+    command:
+      - |
+        export GOTENBERG_API_BASIC_AUTH_USERNAME=made-and-paid
+        GOTENBERG_API_BASIC_AUTH_PASSWORD=$$(cat /run/pdf/password)
+        export GOTENBERG_API_BASIC_AUTH_PASSWORD
+        exec gotenberg --api-enable-basic-auth --chromium-disable-javascript --chromium-deny-private-ips --chromium-deny-public-ips
+
+  migrate:
+    <<: *runtime
+    command: ["migrate", "--force"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    <<: *running
+    ports:
+      - "${MP_BIND:-127.0.0.1:8000}:8000"
+
+  worker:
+    <<: *running
+    command: ["queue:work"]
+
+  scheduler:
+    <<: *running
+    command: ["schedule:work"]
+
+volumes:
+  config:
+  storage:
+  database:
+  database-secret:
+  pdf-secret:
