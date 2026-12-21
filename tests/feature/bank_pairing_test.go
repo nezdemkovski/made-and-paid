@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
 )
@@ -377,6 +378,35 @@ func TestMalformedStatementQuotesRejectTheWholeFile(t *testing.T) {
 	importStatement(client, bank.ID, "broken.csv", file, columns("date_column", "0", "amount_column", "1")).AssertRedirectBackWithErrors("file")
 	client.AssertDatabaseCount("bank_movements", 0)
 	client.AssertDatabaseCount("bank_statements", 0)
+}
+
+func TestAStatementImportedDuringAnExchangeRateOutageWritesNothingAndCanBeImportedAgain(t *testing.T) {
+	const fixing = "https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/daily.txt?date=07.10.2024"
+	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-13"))
+	bank := newBankAccount(client, "EUR")
+	inv := issue(t, client, invoiceForm(asseco(t, client).ID, map[string]any{"currency": "EUR", "exchange_rate": "25.03", "issued_on": "2024-10-07", "payment_reference": "202407", "lines": []any{line("Fee", "1", "146.07", "0")}}))
+	file := "Date;Amount;Reference\n2024-10-07;146.07;202407\n2024-10-07;-20.00;\n"
+	mapping := columns("date_column", "0", "amount_column", "1", "payment_reference_column", "2")
+
+	table := httpclienttest.Text("07 Oct 2024 #194\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|25.345\n")
+	fx := httpclienttest.New(client).Respond(fixing, httpclienttest.NewSequence(httpclienttest.FailedConnection()).WhenEmpty(table)).PreventStrayRequests()
+	assertFlashedError(importStatement(client, bank.ID, "october.csv", file, mapping), "EXCHANGE_RATE_UNAVAILABLE")
+	client.AssertDatabaseCount("bank_statements", 0)
+	client.AssertDatabaseCount("bank_movements", 0)
+	client.AssertDatabaseCount("invoice_payments", 0)
+	invoicePage(client, inv.ID).AssertProp("invoice.status", "open").AssertProp("invoice.paid_amount", "0.00")
+
+	fx.AssertSentCount(1)
+	if result := imported(t, client, bank.ID, "october.csv", file, mapping); result.Imported != 2 || result.Paired != 1 {
+		t.Fatalf("retry: %+v", result)
+	}
+	client.AssertDatabaseHas("invoice_payments", db.Values{"invoice_id": inv.ID, "local_amount": "3702.14"})
+	if again := imported(t, client, bank.ID, "october.csv", file, mapping); again.Imported != 0 || again.Duplicates != 2 || again.Paired != 0 {
+		t.Fatalf("second retry: %+v", again)
+	}
+	client.AssertDatabaseCount("invoice_payments", 1)
+	invoicePage(client, inv.ID).AssertProp("invoice.status", "paid")
 }
 
 func TestForeignCompanyPairsAnExplicitPaymentReference(t *testing.T) {
