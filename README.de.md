@@ -126,7 +126,9 @@ Für einen Reverse Proxy setzen Sie `MP_URL` auf die externe Adresse mit Port un
 `127.0.0.1:8000` nicht erreicht. Die App antwortet nur unter dem Host aus `MP_URL` und dessen
 Subdomains. Weitere Hostnamen oder IP-Adressen tragen Sie durch Kommas getrennt in
 `MP_TRUSTED_HOSTS` ein. Verwenden Sie `*` nur hinter einem Proxy mit eigener Anmeldung. Sonst kann
-ein gefälschter Host in Links zum Zurücksetzen des Passworts gelangen. Für den E-Mail-Versand setzen Sie `MP_SMTP_URL` und `MP_MAIL_FROM`.
+ein gefälschter Host in Links zum Zurücksetzen des Passworts gelangen. Links zu Dokumenten und
+Einladungen verwenden die Adresse, unter der Sie die App geöffnet haben. Versenden Sie sie daher
+unter einer Adresse, die der Empfänger erreichen kann. Für den E-Mail-Versand setzen Sie `MP_SMTP_URL` und `MP_MAIL_FROM`.
 Ohne systemweiten E-Mail-Versand können Sie Einladungslinks manuell teilen. Zum Zurücksetzen
 des Passworts ist der systemweite Versand erforderlich. Für Rechnungen und Angebote kann jedes
 Unternehmen einen eigenen SMTP-Server einrichten.
