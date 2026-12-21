@@ -176,20 +176,27 @@ func TestTheFirstVisitorCanRegisterExactlyOneOwnerWhenSignupIsClosed(t *testing.
 	client.Get("/register").AssertOK().AssertProp("setup", true)
 	second.Get("/register").AssertOK().AssertProp("setup", true)
 	form := signUpForm("first@example.cz")
+	form["first_owner"] = true
 	form["password"] = "short"
 	submit(t, client.From("/register"), http.MethodPost, "/register", form).AssertRedirectBackWithErrors("password").AssertInvalidMessage("password", "The password field must be at least 10 characters.").AssertSessionMissingInput("password").AssertGuest()
 	client.AssertDatabaseEmpty("users")
 	client.AssertDatabaseEmpty("accounts")
 	client.AssertDatabaseEmpty("user_events")
-	submit(t, client, http.MethodPost, "/register", signUpForm("first@example.cz")).AssertRedirect("/dashboard").AssertAuthenticated()
+	form["password"] = "correct horse"
+	submit(t, client, http.MethodPost, "/register", form).AssertRedirect("/dashboard").AssertAuthenticated().
+		AssertProp("account.country", "CZ").AssertProp("account.local_currency", "CZK")
 	client.AssertDatabaseHas("memberships", db.Values{"email": "first@example.cz", "role": models.RoleOwner})
 	stale := signUpForm("stale@example.cz")
 	stale["first_owner"] = true
-	submit(t, second, http.MethodPost, "/register", stale).AssertRedirect("/login").AssertProp("status", "Setup complete").AssertGuest()
+	submit(t, second, http.MethodPost, "/register", stale).AssertRedirect("/login").AssertProp("status", string(identity.LoginSetupComplete)).AssertGuest()
+	stale["email"] = "first@example.cz"
+	submit(t, second.From("/register"), http.MethodPost, "/register", stale).AssertRedirect("/login").AssertProp("status", string(identity.LoginSetupComplete)).AssertGuest()
 	second.Get("/").AssertRedirect("/login")
 	second.Get("/register").AssertRedirect("/login")
 	submit(t, second.From("/register"), http.MethodPost, "/register", signUpForm("second@example.cz")).AssertRedirectBackWithErrors("email").AssertInvalidMessage("email", "Sign-up is closed").AssertGuest()
 	client.AssertDatabaseCount("users", 1)
 	client.AssertDatabaseCount("accounts", 1)
+	client.AssertDatabaseCount("memberships", 1)
+	client.AssertDatabaseCount("companies", 1)
 	client.Command("owner:create").AssertFailed().AssertErrorOutputContains("already has users")
 }

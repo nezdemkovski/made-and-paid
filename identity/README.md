@@ -26,7 +26,11 @@ identity.Record(ctx, userID, identity.EmailChanged, "new@example.cz")
 ```
 
 `CanSignUp` decides who may register (invitations, `ALLOW_SIGNUP`); without it
-sign-up is open. `SavedProfile` runs inside the transaction that saves the name on either profile or credential updates and may save more of the same form (the app's monthly summary). `DeletingUser` runs in the transaction that deletes a login and may refuse it (the app refuses
+sign-up is open. When general sign-up is closed and there are no users, the first visitor
+can create the owner. The browser and `owner:create` both check for existing users under
+the same database lock. Keep the installation private until setup finishes.
+
+`SavedProfile` runs inside the transaction that saves the name on either profile or credential updates and may save more of the same form (the app's monthly summary). `DeletingUser` runs in the transaction that deletes a login and may refuse it (the app refuses
 while the user owns an account). `CreateUser` makes a login without the sign-up event, `DeleteUser` removes one
 with its sessions. Sessions are listed from the `database` session driver. Revoking a device also invalidates the
 user’s shared remember token so its cookie cannot restore access. Other active sessions remain signed in
@@ -39,7 +43,7 @@ The hooks are Fortify's shape: the app's actions decide, and `actions` imports `
 | Route | Body | Answer |
 | --- | --- | --- |
 | `GET /register` (`register`) | `?invitation=` | `Auth/Register` or redirect to the configured invitation route |
-| `POST /register` | name, email, password (10+), invitation? | redirect home · 403 page `SIGNUP_CLOSED` |
+| `POST /register` | name, email, password (10+), country unless invited, invitation?, first_owner? | redirect home · closed sign-up returns an email error · stale setup redirects to login |
 | `GET /login` (`login`) | | `Auth/Login` (guests are sent here) |
 | `POST /login` | email, password | redirect to the intended page or home · to `/two-factor-challenge` with two-factor |
 | `GET`/`POST /two-factor-challenge` | code or recovery_code | `Auth/TwoFactorChallenge` · redirect home (within 5 minutes of the password) |

@@ -111,7 +111,7 @@ func signUp(opts Options) web.Handler {
 	return func(r *web.Request) *web.Response {
 		form, err := r.Validate[SignUp]()
 		if err != nil {
-			return web.Fail(err)
+			return invalidSignUp(r, form, err)
 		}
 		mode, err := opts.Registration(r, form)
 		if err != nil {
@@ -126,7 +126,7 @@ func signUp(opts Options) web.Handler {
 		}
 		if mode == RegistrationClosed || errors.Is(err, ErrAlreadyInstalled) {
 			if form.FirstOwner {
-				return web.RedirectRoute("login").With("status", "Setup complete")
+				return setupComplete()
 			}
 			return web.Fail(apierr.New(http.StatusUnprocessableEntity, "SIGNUP_CLOSED", "Sign-up is closed").On("email"))
 		}
@@ -140,14 +140,38 @@ func signUp(opts Options) web.Handler {
 	}
 }
 
+func invalidSignUp(r *web.Request, form SignUp, err error) *web.Response {
+	if _, invalid := errors.AsType[*web.InputError](err); !invalid || !form.FirstOwner {
+		return web.Fail(err)
+	}
+	empty, checkErr := NeedsSetup(r)
+	if checkErr != nil {
+		return web.Fail(checkErr)
+	}
+	if !empty {
+		return setupComplete()
+	}
+	return web.Fail(err)
+}
+
+func setupComplete() *web.Response {
+	return web.RedirectRoute("login").With("status", string(LoginSetupComplete))
+}
+
 func RegisterUser(parent context.Context, form SignUp) (models.User, error) {
-	var user models.User
-	err := db.Transaction(parent, func(ctx context.Context) error {
-		var err error
-		if user, err = CreateUser(ctx, form.Name, form.Email, form.Password); err != nil {
-			return err
-		}
-		return event.Dispatch(ctx, UserRegistered{Country: form.Country, TimeZone: form.TimeZone, UserID: user.ID, Name: user.Name, Email: user.Email, Invitation: form.Invitation})
+	return db.TransactionValue(parent, func(ctx context.Context) (models.User, error) {
+		return createUserAndDispatchRegistration(ctx, form)
+	})
+}
+
+func createUserAndDispatchRegistration(ctx context.Context, form SignUp) (models.User, error) {
+	user, err := CreateUser(ctx, form.Name, form.Email, form.Password)
+	if err != nil {
+		return models.User{}, err
+	}
+	err = event.Dispatch(ctx, UserRegistered{
+		Country: form.Country, TimeZone: form.TimeZone, UserID: user.ID,
+		Name: user.Name, Email: user.Email, Invitation: form.Invitation,
 	})
 	return user, err
 }

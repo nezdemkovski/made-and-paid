@@ -33,7 +33,7 @@ func TestAForgottenPasswordIsResetFromTheEmailedLink(t *testing.T) {
 	client.Get(link.RequestURI()).AssertOK().AssertInertia("Auth/ResetPassword").AssertProp("token", token).AssertProp("email", user.Email).AssertProp("minPasswordLength", identity.MinPasswordLength)
 
 	submit(t, client, http.MethodPost, "/reset-password", map[string]any{"token": token, "email": user.Email, "password": "brand new pass"}).
-		AssertRedirect("/login").AssertProp("status", "Your password has been reset.")
+		AssertRedirect("/login").AssertProp("status", string(identity.LoginPasswordReset))
 
 	client.AssertDatabaseHas("user_events", db.Values{"user_id": user.ID, "kind": identity.PasswordReset})
 	submit(t, client, http.MethodPost, "/login", map[string]any{"email": user.Email, "password": "brand new pass"}).AssertAuthenticated()

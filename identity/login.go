@@ -18,6 +18,13 @@ import (
 	"app/models"
 )
 
+type LoginStatus string
+
+const (
+	LoginSetupComplete LoginStatus = "Setup complete"
+	LoginPasswordReset LoginStatus = "Your password has been reset."
+)
+
 const (
 	pendingUser     = "identity.pending_user"
 	pendingSince    = "identity.pending_since"
