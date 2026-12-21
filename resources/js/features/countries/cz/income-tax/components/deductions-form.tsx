@@ -273,7 +273,10 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
       </SettingsSection>
       <SettingsSection title={t("deductions.savings")} icon={PiggyBankIcon}>
         <p className="text-sm text-muted-foreground">
-          {t("deductions.savingsHint", { cap: money(c.savings_cap, localCurrency) })}
+          {t("deductions.savingsHint", {
+            cap: money(c.savings_cap, localCurrency),
+            threshold: money(c.pension_threshold, localCurrency),
+          })}
         </p>
         {SIMPLE.filter((k) => k !== "gifts").map((k) => (
           <AmountList
@@ -324,6 +327,7 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
             first: money(c.child_benefits[0] ?? "0", localCurrency),
             second: money(c.child_benefits[1] ?? "0", localCurrency),
             third: money(c.child_benefits[2] ?? "0", localCurrency),
+            bonusIncome: money(c.child_bonus_income, localCurrency),
           })}
         >
           <div className="flex flex-col gap-2">

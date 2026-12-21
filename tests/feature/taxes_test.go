@@ -152,14 +152,16 @@ func TestATaxYearCarriesItsMinimumsAndDiscounts(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-03"))
 
-	for _, tc := range []struct{ year, base, social, health string }{
-		{"2026", "17139.00", "5005.00", "3306.00"}, {"2025", "16295.00", "4759.00", "3143.00"},
+	for _, tc := range []struct{ year, base, social, health, bonusIncome string }{
+		{"2026", "17139.00", "5005.00", "3306.00", "134400.00"}, {"2025", "16295.00", "4759.00", "3143.00", "124800.00"},
+		{"2027", "18083.00", "5281.00", "3488.00", "149400.00"},
 	} {
 		page := taxesPage(client, "?year="+tc.year).
 			AssertProp("taxYear.details.constants.min_social_base", tc.base).AssertProp("taxYear.details.constants.min_social", tc.social).
 			AssertProp("taxYear.details.constants.min_health", tc.health).AssertProp("taxYear.details.constants.basic_discount", "30840.00").
 			AssertProp("taxYear.details.constants.child_benefits", []any{"15204.00", "22320.00", "27840.00"}).
-			AssertProp("taxYear.details.constants.savings_cap", "48000.00").AssertProp("taxYear.income_tax_months", []any{3, 6, 9, 12}).
+			AssertProp("taxYear.details.constants.savings_cap", "48000.00").AssertProp("taxYear.details.constants.pension_threshold", "1700.00").
+			AssertProp("taxYear.details.constants.child_bonus_income", tc.bonusIncome).AssertProp("taxYear.income_tax_months", []any{3, 6, 9, 12}).
 			AssertProp("taxYear.flat_rate", 60).AssertProp("taxYear.apply_basic_discount", true)
 		if advances := page.Prop[[]any]("taxYear.advances"); len(advances) != 12 {
 			t.Fatalf("advances %d", len(advances))
@@ -170,6 +172,7 @@ func TestATaxYearCarriesItsMinimumsAndDiscounts(t *testing.T) {
 		AssertProp("taxYear.details.social_prefill.1.from_month", 7).AssertProp("taxYear.details.social_prefill.1.normal", "5005.00").AssertProp("taxYear.years", []any{2025, 2026, 2027})
 	taxesPage(client, "?year=2025").AssertProp("taxYear.details.constants.min_reduced_social_base", "11640.00").
 		AssertProp("taxYear.details.social_prefill.0.reduced", "3399.00")
+	taxesPage(client, "?year=2027").AssertProp("taxYear.details.social_prefill", []any{map[string]any{"from_month": 1, "normal": "5281.00", "reduced": "3772.00"}})
 }
 
 func TestTaxDeductionsKeepOnlyWhatCounts(t *testing.T) {

@@ -14,6 +14,8 @@ interface TaxYearConstants {
   mortgage_cap: string;
   mortgage_cap_after_2021: string;
   savings_cap: string;
+  pension_threshold: string;
+  child_bonus_income: string;
 }
 
 interface TaxYearDetails {
