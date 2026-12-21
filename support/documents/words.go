@@ -26,7 +26,7 @@ var (
 	enTens = []string{"", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"}
 )
 
-type spelling func(whole, minor int64, code, fraction string) string
+type spelling func(negative bool, whole, minor int64, code, fraction string) string
 
 var spellings = map[lang.Tag]spelling{
 	models.LanguageCzech.Tag(): czechAmount,
@@ -36,16 +36,17 @@ var spellings = map[lang.Tag]spelling{
 func AmountInWords(amount numeric.Decimal, code string, language models.Language) string {
 	amount = money.WithPrecision(amount, code)
 	whole, minor := wholeAndMinor(amount)
+	negative := amount.Sign() < 0
 	fraction := strconv.FormatInt(minor, 10) + "/1" + strings.Repeat("0", amount.Scale())
 	for _, tag := range language.Tag().Lineage() {
 		if spell, ok := spellings[tag]; ok {
-			return capitalize(spell(whole, minor, code, fraction))
+			return capitalize(spell(negative, whole, minor, code, fraction))
 		}
 	}
 	return ""
 }
 
-func czechAmount(whole, minor int64, code, fraction string) string {
+func czechAmount(negative bool, whole, minor int64, code, fraction string) string {
 	crowns := currency.Code(code) == currency.CZK
 	unit := code
 	if crowns {
@@ -58,10 +59,10 @@ func czechAmount(whole, minor int64, code, fraction string) string {
 	case minor > 0:
 		tail = " " + fraction
 	}
-	return czWords(whole) + " " + unit + tail
+	return signed(negative, "mínus", czWords(whole)) + " " + unit + tail
 }
 
-func englishAmount(whole, minor int64, code, fraction string) string {
+func englishAmount(negative bool, whole, minor int64, code, fraction string) string {
 	unit := code
 	if currency.Code(code) == currency.CZK {
 		unit = "Czech crowns"
@@ -73,7 +74,14 @@ func englishAmount(whole, minor int64, code, fraction string) string {
 	if minor > 0 {
 		tail = " and " + fraction
 	}
-	return enWords(whole) + " " + unit + tail
+	return signed(negative, "minus", enWords(whole)) + " " + unit + tail
+}
+
+func signed(negative bool, minus, words string) string {
+	if negative {
+		return minus + " " + words
+	}
+	return words
 }
 
 func wholeAndMinor(amount numeric.Decimal) (int64, int64) {
