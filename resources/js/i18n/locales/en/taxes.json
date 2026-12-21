@@ -106,7 +106,7 @@
     "gifts": "Gifts",
     "giftsHint": "Total gifts must reach CZK 1,000 or exceed 2% of the tax base (§ 15(1)).",
     "mortgages": "Mortgage interest",
-    "mortgagesHint": "At most {{cap}} a year, {{capAfter}} for housing acquired after 1 Jan 2021; 1/12 per month (§ 15(3, 4)).",
+    "mortgagesHint": "At most {{cap}} a year for all loans in your household together. Loans for housing acquired after 1 Jan 2021 share {{capAfter}} of it and count first. 1/12 for each month with interest paid (§ 15(3, 4)).",
     "paidFor": "paid for",
     "mortgageMonths": "Months of interest paid – mortgage {{n}}",
     "after2021": "Acquired after 1 Jan 2021",

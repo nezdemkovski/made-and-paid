@@ -88,6 +88,34 @@ func sumMoney(lists ...[]decimal.Money) num.Amount {
 	return s
 }
 
+type loanInterest struct {
+	amount num.Amount
+	months int
+}
+
+func (l loanInterest) add(m Mortgage) loanInterest {
+	return loanInterest{decimal.Add(l.amount, m.Amount.OrZero().Amount), max(l.months, min(monthsInYear, max(0, m.Months)))}
+}
+
+func prorated(limit num.Amount, months int) num.Amount {
+	return decimal.Div(decimal.Mul(limit, decimal.Int(months)), decimal.Int(monthsInYear))
+}
+
+func mortgageInterest(list []Mortgage, c Constants) num.Amount {
+	recent, older, all := loanInterest{amount: decimal.Zero()}, loanInterest{amount: decimal.Zero()}, loanInterest{amount: decimal.Zero()}
+	for _, m := range list {
+		if m.AcquiredAfter2021 {
+			recent = recent.add(m)
+		} else {
+			older = older.add(m)
+		}
+		all = all.add(m)
+	}
+	allowed := decimal.Min(recent.amount, prorated(c.MortgageCapAfter2021, recent.months))
+	left := decimal.Max(decimal.Zero(), decimal.Sub(prorated(c.MortgageCap, all.months), allowed))
+	return decimal.Add(allowed, decimal.Min(decimal.Min(older.amount, prorated(c.MortgageCap, older.months)), left))
+}
+
 func taxBase(profit num.Amount, dd Deductions, year int) num.Amount {
 	c := constants[year]
 	gifts := sumMoney(dd.Gifts)
@@ -95,16 +123,7 @@ func taxBase(profit num.Amount, dd Deductions, year int) num.Amount {
 	if gifts.Compare(c.GiftMin) >= 0 || gifts.Compare(decimal.Mul(profit, minGiftShare)) > 0 {
 		allowed = decimal.Min(gifts, decimal.Mul(profit, c.GiftMaxShare))
 	}
-	mortgages := decimal.Zero()
-	for _, m := range dd.Mortgages {
-		limit := c.MortgageCap
-		if m.AcquiredAfter2021 {
-			limit = c.MortgageCapAfter2021
-		}
-		months := decimal.Int(min(monthsInYear, max(0, m.Months)))
-		mortgages = decimal.Add(mortgages, decimal.Min(m.Amount.OrZero().Amount, decimal.Div(decimal.Mul(limit, months), decimal.Int(monthsInYear))))
-	}
-	mortgage := decimal.Min(mortgages, c.MortgageCap)
+	mortgage := mortgageInterest(dd.Mortgages, c)
 	savings := decimal.Min(sumMoney(dd.Pension, dd.LifeInsurance, dd.LongTermCare, dd.Investment), c.SavingsCap)
 	base := decimal.Max(decimal.Zero(), decimal.Sub(decimal.Sub(decimal.Sub(profit, allowed), mortgage), savings))
 	return floorHundreds(base)

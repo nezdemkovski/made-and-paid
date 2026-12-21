@@ -106,7 +106,7 @@
     "gifts": "Spenden",
     "giftsHint": "Die Spenden müssen insgesamt mindestens 1.000 CZK erreichen oder 2 % der Steuerbemessungsgrundlage übersteigen (§ 15 Abs. 1).",
     "mortgages": "Hypothekenzinsen",
-    "mortgagesHint": "Höchstens {{cap}} pro Jahr, {{capAfter}} für Wohnraum, der nach dem 1. Januar 2021 erworben wurde; 1/12 pro Monat (§ 15 Abs. 3, 4).",
+    "mortgagesHint": "Höchstens {{cap}} pro Jahr für alle Darlehen Ihres Haushalts zusammen. Darlehen für Wohnraum, der nach dem 1. Januar 2021 erworben wurde, teilen sich davon höchstens {{capAfter}} und zählen zuerst. 1/12 für jeden Monat mit Zinszahlung (§ 15 Abs. 3, 4).",
     "paidFor": "gezahlt für",
     "mortgageMonths": "Monate mit Zinszahlung – Hypothek {{n}}",
     "after2021": "Nach dem 1. Januar 2021 erworben",
