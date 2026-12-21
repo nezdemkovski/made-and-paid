@@ -13,7 +13,10 @@ import (
 )
 
 func TestSearchEnginesCanIndexTheLandingPagesButNotAccountScreens(t *testing.T) {
-	client, guest, _ := ownerAndGuest(t)
+	guest := tests.New(t, laraveltest.Env(map[string]string{"LANDING_ENABLED": "true"}))
+	user := guest.Create(factories.User)
+	memberOf(guest, user, models.RoleOwner, "Test")
+	client := guest.ActingAs(&user)
 	paths := []string{"/robots.txt", "/sitemap.xml"}
 	for _, l := range lang.Landing() {
 		paths = append(paths, l.Landing)

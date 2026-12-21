@@ -175,3 +175,26 @@ func TestOwnerSetupValidatesThePasswordBeforeWriting(t *testing.T) {
 	client.AssertDatabaseEmpty("users")
 	client.AssertDatabaseEmpty("accounts")
 }
+
+func TestInstallationPasswordCreatesOnlyTheFirstOwner(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"SETUP_PASSWORD": "installation-secret", "ALLOW_SIGNUP": "false", "LANDING_ENABLED": "false"}))
+	client.Get("/").AssertRedirect("/register")
+	client.Get("/register").AssertOK().AssertProp("setup", true).AssertDontSee("installation-secret")
+	form := signUpForm("first@example.cz")
+	form["current_password"] = "wrong-secret"
+	submit(t, client.From("/register"), http.MethodPost, "/register", form).AssertRedirectBackWithErrors("current_password").AssertInvalidMessage("current_password", "These credentials do not match our records.").AssertGuest()
+	client.AssertDatabaseEmpty("users")
+	client.AssertDatabaseEmpty("accounts")
+	client.AssertDatabaseEmpty("user_events")
+	form["current_password"] = "installation-secret"
+	submit(t, client, http.MethodPost, "/register", form).AssertRedirect("/dashboard").AssertAuthenticated()
+	client.AssertDatabaseHas("memberships", db.Values{"email": "first@example.cz", "role": models.RoleOwner})
+	submit(t, client, http.MethodPost, "/logout", nil)
+	client.Get("/").AssertRedirect("/login")
+	client.Get("/register").AssertRedirect("/login")
+	form["email"] = "second@example.cz"
+	submit(t, client.From("/register"), http.MethodPost, "/register", form).AssertRedirectBackWithErrors("email").AssertGuest()
+	client.AssertDatabaseCount("users", 1)
+	client.AssertDatabaseCount("accounts", 1)
+	client.Command("owner:create").AssertFailed().AssertErrorOutputContains("already has users")
+}

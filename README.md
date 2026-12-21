@@ -123,8 +123,14 @@ your backups. All processes need the same key and access to the same database an
   Use addresses reachable from the containers. See [environment variables](.env.example)
   and [Helm values](charts/made-and-paid/values.yaml).
 - Run `migrate --force` before starting the new version. On the first installation, run
-  `docker exec -it <web-container> /app/app owner:create` from the host.
+  `docker exec -it <web-container> /app/app owner:create` from the host. Alternatively, set a
+  unique random `SETUP_PASSWORD` on the web service. Open `/register` over HTTPS or loopback
+  and enter it alongside the new owner's credentials. Setup closes when a user exists.
+  Remove the setup password once the owner has signed in.
   Keep `ALLOW_SIGNUP=false` for invitation-only access, including on an empty database.
+- The marketing site is off by default. To keep serving it when upgrading, explicitly set
+  `LANDING_ENABLED=true` or Helm `landingEnabled=true`. Otherwise the root and localized
+  landing URLs open setup, sign-in or the dashboard. The public Railway site opts in.
 - To count visits with [Plausible](https://plausible.io), set `PLAUSIBLE_URL` to its origin.
   Add a site named after the `APP_URL` host. Without it, no analytics are sent.
 

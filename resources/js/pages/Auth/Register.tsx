@@ -15,38 +15,51 @@ import { CountrySelect } from "@/components/common/country-select";
 import { Spinner } from "@/components/ui/spinner";
 
 interface Props {
+  setup?: boolean;
   minPasswordLength?: number;
   countries: string[];
   countryDefaults: Record<string, CountryDefaults>;
 }
 
-export default function Register({ minPasswordLength, countries, countryDefaults }: Props) {
+export default function Register({ setup, minPasswordLength, countries, countryDefaults }: Props) {
   const [country, setCountry] = useState("");
   const { t } = useTranslation("auth");
   return (
-    <AuthCard title={t("signup.submit")}>
-      <p className="text-sm text-muted-foreground">
-        {t("signup.haveAccount")}{" "}
-        <Link href="/login" className="font-semibold">
-          {t("signup.signIn")}
-        </Link>
-        .
-      </p>
+    <AuthCard title={setup ? t("signup.owner") : t("signup.submit")}>
+      {!setup && (
+        <p className="text-sm text-muted-foreground">
+          {t("signup.haveAccount")}{" "}
+          <Link href="/login" className="font-semibold">
+            {t("signup.signIn")}
+          </Link>
+          .
+        </p>
+      )}
       <Form
         action="/register"
         method={FormMethod.Post}
-        resetOnError={["password"]}
+        resetOnError={["password", "current_password"]}
         className="mt-7"
       >
         {({ errors, processing }) => (
           <>
             <FieldGroup className="gap-4">
+              {setup && (
+                <PasswordField
+                  id="current_password"
+                  name="current_password"
+                  label={t("signup.setupPassword")}
+                  required
+                  autoComplete="off"
+                  error={errors.current_password ? t("signup.invalidSetupPassword") : undefined}
+                />
+              )}
               <Field data-invalid={!!errors.name}>
                 <FieldLabel htmlFor="name">{t("signup.name")}</FieldLabel>
                 <Input
                   id="name"
                   name="name"
-                  autoFocus
+                  autoFocus={!setup}
                   required
                   autoComplete="organization"
                   size="lg"

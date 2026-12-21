@@ -8,6 +8,7 @@ appUrl: ""
 
 # With public sign-up disabled, use owner:create for the first login, then invite teammates.
 allowSignup: false
+landingEnabled: false
 
 mcp:
   enabled: true

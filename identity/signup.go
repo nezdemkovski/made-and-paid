@@ -2,6 +2,8 @@ package identity
 
 import (
 	"context"
+	"crypto/subtle"
+	"errors"
 	"net/http"
 
 	"go.laravel.com/auth"
@@ -15,6 +17,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
+	"app/services"
 	"app/support/apierr"
 )
 
@@ -24,6 +27,7 @@ type SignUp struct {
 	LocalCurrency string `json:"local_currency,omitempty" transform:"uppercase"`
 	Name          string `json:"name"`
 	Email         string `json:"email" transform:"lowercase"`
+	SetupPassword string `json:"current_password,omitempty"`
 	Password      string `json:"password"`
 	Invitation    string `json:"invitation,omitempty"`
 }
@@ -65,7 +69,11 @@ func showSignUp(opts Options) web.Handler {
 		if q.Invitation != "" && opts.InvitationRoute != "" {
 			return web.RedirectRoute(opts.InvitationRoute, "token", q.Invitation)
 		}
-		if opts.CanSignUp != nil {
+		setup, err := NeedsSetup(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if opts.CanSignUp != nil && !setup {
 			allowed, err := opts.CanSignUp(r, SignUp{})
 			if err != nil {
 				return web.Fail(err)
@@ -74,7 +82,7 @@ func showSignUp(opts Options) web.Handler {
 				return web.RedirectRoute("login")
 			}
 		}
-		return inertia.Render("Auth/Register", inertia.Props{"minPasswordLength": MinPasswordLength, "countryDefaults": models.CompanyDefaults, "countries": models.CompanyCountries})
+		return inertia.Render("Auth/Register", inertia.Props{"setup": setup, "minPasswordLength": MinPasswordLength, "countryDefaults": models.CompanyDefaults, "countries": models.CompanyCountries})
 	}
 }
 
@@ -84,7 +92,11 @@ func signUp(opts Options) web.Handler {
 		if err != nil {
 			return web.Fail(err)
 		}
-		if opts.CanSignUp != nil {
+		setup, err := NeedsSetup(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if opts.CanSignUp != nil && !setup {
 			allowed, err := opts.CanSignUp(r, form)
 			if err != nil {
 				return web.Fail(err)
@@ -93,7 +105,18 @@ func signUp(opts Options) web.Handler {
 				return web.Fail(apierr.New(http.StatusUnprocessableEntity, "SIGNUP_CLOSED", "Sign-up is closed").On("email"))
 			}
 		}
-		user, err := RegisterUser(r, form)
+		var user models.User
+		if setup {
+			if form.Invitation != "" || subtle.ConstantTimeCompare([]byte(form.SetupPassword), []byte(services.From(r).SetupPassword)) != 1 {
+				return web.Invalid("current_password", "These credentials do not match our records.")
+			}
+			user, err = CreateOwner(r, form)
+			if errors.Is(err, ErrAlreadyInstalled) {
+				return web.RedirectRoute("login")
+			}
+		} else {
+			user, err = RegisterUser(r, form)
+		}
 		if err != nil {
 			return web.Fail(err)
 		}

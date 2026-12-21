@@ -53,6 +53,7 @@ export const appEnv = (): Record<string, string> => ({
   MAIL_MAILER: "smtp",
   MAIL_SMTP_URL: E2E.smtpUrl,
   PDF_SERVICE_URL: E2E.pdfUrl,
+  LANDING_ENABLED: "true",
   ALLOW_SIGNUP: "true",
   BROADCAST_CONNECTION: "reverb",
   REVERB_APP_ID: "e2e",

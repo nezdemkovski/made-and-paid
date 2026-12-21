@@ -7,8 +7,6 @@ import (
 	"strings"
 
 	"go.laravel.com/console"
-	"go.laravel.com/db"
-	"go.laravel.com/model"
 	"go.laravel.com/validation"
 
 	"app/identity"
@@ -22,19 +20,8 @@ func (*CreateOwner) Description() string {
 	return "Create the first user and their company on an empty installation"
 }
 
-func requireEmptyInstallation(ctx context.Context) error {
-	exists, err := model.Query[models.User]().Exists(ctx)
-	if err != nil {
-		return err
-	}
-	if exists {
-		return errors.New("this installation already has users")
-	}
-	return nil
-}
-
 func (*CreateOwner) Run(ctx context.Context, out *console.Console) error {
-	if err := requireEmptyInstallation(ctx); err != nil {
+	if err := identity.RequireEmptyInstallation(ctx); err != nil {
 		return err
 	}
 	var form identity.SignUp
@@ -76,16 +63,7 @@ func (*CreateOwner) Run(ctx context.Context, out *console.Console) error {
 	for field, messages := range failed.All() {
 		return fmt.Errorf("%s: %s", field, strings.Join(messages, " "))
 	}
-	err = db.Transaction(ctx, func(ctx context.Context) error {
-		if _, err := db.Exec(ctx, "lock table users in share row exclusive mode"); err != nil {
-			return err
-		}
-		if err := requireEmptyInstallation(ctx); err != nil {
-			return err
-		}
-		_, err := identity.RegisterUser(ctx, form)
-		return err
-	})
+	_, err = identity.CreateOwner(ctx, form)
 	if err != nil {
 		return err
 	}
