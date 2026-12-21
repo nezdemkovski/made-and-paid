@@ -68,7 +68,7 @@ func TestTheDashboardShowsItsDefaultPanels(t *testing.T) {
 		AssertProp("bankBalances", []any{})
 }
 
-func TestTheUnpaidChartCountsOpenInvoicesIssuedWithinItsBuckets(t *testing.T) {
+func TestTheUnpaidChartCountsOpenInvoicesIssuedWithinItsBucketsAndThePanelAlsoCountsProformas(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-03"))
 	buyer := asseco(t, client)
@@ -79,15 +79,17 @@ func TestTheUnpaidChartCountsOpenInvoicesIssuedWithinItsBuckets(t *testing.T) {
 	onInvoice(t, client, http.MethodPost, partly.ID, "/payments", map[string]any{"paid_on": "2026-12-02", "amount": "200"})
 	submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{
 		map[string]any{"content": "chart", "variant": "issued_on_with_unpaid"},
+		map[string]any{"content": "unpaid_invoices_and_expenses"},
 	}}).AssertRedirect("/dashboard")
 
 	dashboardPage(client, "").LoadDeferredProps().
+		AssertProp("unpaid.invoices.unpaid", "2400.00").AssertProp("unpaid.invoices.unpaid_count", 4).
 		AssertProp("chart_issued_on_with_unpaid.variant", "issued_on_with_unpaid").
-		AssertProp("chart_issued_on_with_unpaid.buckets.0", map[string]any{"key": "2026-07", "income": "400.00", "expenses": "0.00", "profit": "400.00", "unpaid": "1200.00"}).
+		AssertProp("chart_issued_on_with_unpaid.buckets.0", map[string]any{"key": "2026-07", "income": "400.00", "expenses": "0.00", "profit": "400.00", "unpaid": "400.00"}).
 		AssertProp("chart_issued_on_with_unpaid.buckets.5.unpaid", "300.00")
 }
 
-func TestTheUnpaidPanelAndChartCountTheSameDocumentsAndShowCreditNotesAsRefunds(t *testing.T) {
+func TestTheUnpaidChartCountsOnlyTheIncomeBarAndThePanelShowsCreditNotesAsRefunds(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-03"))
 	becomeVatPayer(t, client)
@@ -97,15 +99,18 @@ func TestTheUnpaidPanelAndChartCountTheSameDocumentsAndShowCreditNotesAsRefunds(
 	onInvoice(t, client, http.MethodPost, refunded.ID, "/payments", map[string]any{"paid_on": "2026-11-03", "amount": "300"})
 	sell(t, client, buyer.ID, "2026-11-25", "-300", map[string]any{"document_type": "correction", "corrected_invoice_id": refunded.ID, "note": "Refund", "due": 1})
 	sell(t, client, buyer.ID, "2026-11-26", "200", map[string]any{"document_type": "proforma"})
+	vat := sell(t, client, buyer.ID, "2026-10-05", "1000", map[string]any{"lines": []any{line("Práce", "1", "1000", "21")}, "due": 90})
+	onInvoice(t, client, http.MethodPost, vat.ID, "/payments", map[string]any{"paid_on": "2026-10-06", "amount": "121"})
 	submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{
 		map[string]any{"content": "chart", "variant": "issued_on_with_unpaid"},
 		map[string]any{"content": "unpaid_invoices_and_expenses"},
 	}}).AssertValid()
 
 	page := dashboardPage(client, "").LoadDeferredProps().
-		AssertProp("unpaid.invoices", map[string]any{"unpaid": "1200.00", "unpaid_count": 2, "overdue": "0.00", "overdue_count": 0}).
+		AssertProp("unpaid.invoices", map[string]any{"unpaid": "2289.00", "unpaid_count": 3, "overdue": "0.00", "overdue_count": 0}).
 		AssertProp("unpaid.refunds", map[string]any{"unpaid": "300.00", "unpaid_count": 1, "overdue": "300.00", "overdue_count": 1}).
-		AssertProp("chart_issued_on_with_unpaid.buckets.4", map[string]any{"key": "2026-11", "income": "1000.00", "expenses": "0.00", "profit": "1000.00", "unpaid": "1200.00"})
+		AssertProp("chart_issued_on_with_unpaid.buckets.3", map[string]any{"key": "2026-10", "income": "1000.00", "expenses": "0.00", "profit": "1000.00", "unpaid": "900.00"}).
+		AssertProp("chart_issued_on_with_unpaid.buckets.4", map[string]any{"key": "2026-11", "income": "1000.00", "expenses": "0.00", "profit": "1000.00", "unpaid": "1000.00"})
 	page.AssertProp("unpaid.expenses.unpaid_count", 0)
 }
 

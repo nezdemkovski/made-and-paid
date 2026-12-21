@@ -219,6 +219,8 @@ type owedRow struct {
 	IssuedOn     string  `db:"issued_on"`
 	DueOn        *string `db:"due_on"`
 	Owed         string  `db:"owed"`
+	Total        string  `db:"total"`
+	Vat          string  `db:"vat"`
 }
 
 func (o owedRow) money(ctx context.Context) decimal.Money {
@@ -229,16 +231,22 @@ func unpaidInvoices(accountID int64) *db.Query {
 	return db.Table("invoices as i").WhereEq("i.account_id", accountID).WhereRaw(liveInvoice).WhereIn("i.status", models.UnpaidInvoiceStatuses)
 }
 
-func unpaidInvoiceEntries(ctx context.Context, accountID int64, span reports.Span) ([]reports.Entry, error) {
+func unpaidInvoiceEntries(ctx context.Context, accountID int64, vat models.ReportVat, span reports.Span) ([]reports.Entry, error) {
 	rows, err := owedInvoices(ctx, accountID)
 	if err != nil {
 		return nil, err
 	}
 	out := []reports.Entry{}
 	for _, r := range rows {
-		if amount := r.money(ctx); amount.IsPositive() && r.IssuedOn >= span.From && r.IssuedOn <= span.To {
-			out = append(out, reports.Entry{Kind: reports.EntryInvoice, Date: r.IssuedOn, Amount: amount})
+		owed := decimal.MustParse(r.Owed)
+		if !slices.Contains(issuedIncomeTypes, models.DocumentType(r.DocumentType)) || !owed.IsPositive() || r.IssuedOn < span.From || r.IssuedOn > span.To {
+			continue
 		}
+		if vat == models.ReportWithoutVat {
+			total := decimal.MustParse(r.Total)
+			owed = decimal.Proportion(decimal.Share{Amount: decimal.Sub(total, decimal.MustParse(r.Vat)), Part: owed, Total: total})
+		}
+		out = append(out, reports.Entry{Kind: reports.EntryInvoice, Date: r.IssuedOn, Amount: decimal.NewMoney(owed).In(reportCurrency(ctx))})
 	}
 	return out, nil
 }
@@ -269,7 +277,11 @@ func DashboardChartOf(ctx context.Context, accountID int64, variant models.Dashb
 	keys := lastKeys(models.Today(ctx), period)
 	opts := reports.BucketsOptions{Ledger: ledger, Keys: keys, Period: reports.Period(period)}
 	if variant == models.ChartIssuedOnWithUnpaid {
-		opts.Unpaid, err = unpaidInvoiceEntries(ctx, accountID, reports.BucketsWindow(keys))
+		vat, err := DefaultReportVat(ctx, accountID)
+		if err != nil {
+			return DashboardChartData{}, err
+		}
+		opts.Unpaid, err = unpaidInvoiceEntries(ctx, accountID, vat, reports.BucketsWindow(keys))
 		if err != nil {
 			return DashboardChartData{}, err
 		}
@@ -302,7 +314,7 @@ type UnpaidOverview struct {
 
 var owedInvoices = laravel.OnceFor(func(ctx context.Context, accountID int64) ([]owedRow, error) {
 	return unpaidInvoices(accountID).Select("i.document_type").SelectRaw("i.issued_on::text as issued_on, i.due_on::text as due_on").
-		SelectRaw("i.remaining_local::text as owed").OrderBy("i.id").Get[owedRow](ctx)
+		SelectRaw("i.remaining_local::text as owed, i.total_local::text as total, i.vat_total_local::text as vat").OrderBy("i.id").Get[owedRow](ctx)
 })
 
 var owedExpenses = laravel.OnceFor(func(ctx context.Context, accountID int64) ([]owedRow, error) {
