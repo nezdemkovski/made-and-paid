@@ -27,6 +27,7 @@ var (
 	errMovementNotManual  = apierr.BadRequest("MOVEMENT_NOT_MANUAL", "Only a movement entered by hand can be changed")
 	ErrAccountHasPayments = apierr.BadRequest("ACCOUNT_HAS_PAYMENTS", "The account has payments, so its currency cannot change").On("currency")
 	errDefaultDeactivated = apierr.BadRequest("BANK_ACCOUNT_DEFAULT", "The default account cannot be deactivated").On("active")
+	errAdjustmentAbsent   = apierr.BadRequest("PAYMENT_ADJUSTMENT_UNAVAILABLE", "Small payment differences are not available for this account’s currency in your company’s country").On("payment_adjustment")
 	errNotCashRegister    = apierr.BadRequest("NOT_A_CASH_ACCOUNT", "This is not a cash register")
 )
 
@@ -323,6 +324,15 @@ func UpdateLedgerAccount(ctx context.Context, accountID, id int64, f LedgerAccou
 		balance, err := openingBalance(orStored(f.InitialBalance, a.InitialBalance), currency)
 		if err != nil {
 			return err
+		}
+		if adjust, ok := f.PaymentAdjustment.Get(); ok && adjust {
+			company, err := CompanyOf(ctx, accountID)
+			if err != nil {
+				return err
+			}
+			if adjustmentLimitIn(company.Country, currency).IsZero() {
+				return errAdjustmentAbsent
+			}
 		}
 		return model.Update(ctx, &a, db.Values{
 			"name": f.Name, "currency": f.Currency, "initial_balance": balance, "balance_visibility": f.BalanceVisibility,

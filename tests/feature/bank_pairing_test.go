@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
 )
@@ -158,6 +159,38 @@ func TestHalerAdjustmentPairsPaymentsWithinOneNinetyNine(t *testing.T) {
 		t.Fatalf("with the adjustment: %+v", on)
 	}
 	invoicePage(client, inv.ID).AssertProp("invoice.status", "paid").AssertProp("invoice.paid_amount", "192.01")
+	over := issue(t, client, invoiceForm(buyer.ID, map[string]any{"lines": []any{line("Vývoj", "1", "100", "0")}}))
+	if more := imported(t, client, account.ID, "over.csv", "Datum;Částka;VS\n2026-12-02;101,99;"+*over.PaymentReference+"\n", mapping); more.Paired != 1 {
+		t.Fatalf("overpayment: %+v", more)
+	}
+	invoicePage(client, over.ID).AssertProp("invoice.status", "paid").AssertProp("invoice.paid_amount", "101.99")
+}
+
+func TestPaymentAdjustmentNeedsTheIssuersCountryAndCurrency(t *testing.T) {
+	for _, tc := range []struct{ country, currency, rate string }{{"CZ", "EUR", "25"}, {"DE", "EUR", "1"}, {"US", "USD", "1"}} {
+		t.Run(tc.country+"/"+tc.currency, func(t *testing.T) {
+			client, company := ownerClient(t)
+			companyIn(t, client, company, tc.country)
+			account := newBankAccount(client, tc.currency)
+			buyer := addContact(t, client, map[string]any{"name": "Payer", "country": "CZ"})
+			inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": tc.currency, "exchange_rate": tc.rate, "payment_reference": "202407", "lines": []any{line("Design", "1", "100", "0")}}))
+			path := "/bank/accounts/" + itoa(account.ID)
+
+			assertFlashedError(submit(t, client.From(path), http.MethodPatch, path, map[string]any{"payment_adjustment": true}), "PAYMENT_ADJUSTMENT_UNAVAILABLE")
+			client.AssertDatabaseHas("bank_accounts", db.Values{"id": account.ID, "payment_adjustment": false})
+			if _, err := db.Table("bank_accounts").WhereEq("id", account.ID).Update(client.Context(), db.Values{"payment_adjustment": true}); err != nil {
+				t.Fatal(err)
+			}
+			result := imported(t, client, account.ID, "near.csv", "Date;Amount;Reference\n2026-12-01;98.01;202407\n", columns("date_column", "0", "amount_column", "1", "payment_reference_column", "2"))
+			if result.Paired != 0 || result.Unpaired != 1 {
+				t.Fatalf("a payment 1.99 short was paired: %+v", result)
+			}
+			invoicePage(client, inv.ID).AssertProp("invoice.paid_amount", "0.00").AssertPropCount("invoice.payments", 0)
+			movements := unpairedOf(client, "incoming")
+			candidates := pairingCandidates(client, "/bank/movements/"+itoa(movements[0].ID), "")
+			candidates.AssertProp("candidates.0.id", inv.ID).AssertProp("candidates.0.exact", false)
+		})
+	}
 }
 
 func TestOutgoingPaymentsPairWithExpensesWhenEnabled(t *testing.T) {

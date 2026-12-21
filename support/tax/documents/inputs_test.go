@@ -17,15 +17,15 @@ import (
 func TestIncomingPaymentMatches(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
-		amount               string
-		adjust, match, cover bool
+		amount, limit string
+		match, cover  bool
 	}{
-		{"100", false, true, true},
-		{"101.99", true, true, true},
-		{"98.01", true, true, true},
-		{"97.99", true, false, false},
+		{"100", "0", true, true},
+		{"101.99", "1.99", true, true},
+		{"98.01", "1.99", true, true},
+		{"97.99", "1.99", false, false},
 	} {
-		p := PaymentMatch{Amount: decimal.MustParse(tc.amount), Remaining: decimal.Int(100), AllowAdjustment: tc.adjust}
+		p := PaymentMatch{Amount: decimal.MustParse(tc.amount), Remaining: decimal.Int(100), AdjustmentLimit: decimal.MustParse(tc.limit)}
 		if p.Matches() != tc.match || p.Covers() != tc.cover {
 			t.Errorf("%s: match %t, covered %t", tc.amount, p.Matches(), p.Covers())
 		}

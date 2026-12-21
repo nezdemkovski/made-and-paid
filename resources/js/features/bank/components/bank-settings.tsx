@@ -7,6 +7,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
+import { useShellProps } from "@/features/navigation/lib/shell-props";
 import { money } from "@/lib/format";
 import type { BalanceVisibility, LedgerAccount } from "@/types/bank";
 
@@ -103,6 +104,8 @@ export function BankAccountCard({
   balanceVisibilities: BalanceVisibility[];
 }) {
   const { t } = useTranslation("bank");
+  const { account } = useShellProps();
+  const adjustable = account?.capabilities.paymentAdjustment?.currency === a.currency;
   const save = (patch: LedgerAccountPatch) => saveLedgerAccount(a.id, patch);
   return (
     <Card aria-labelledby={`bank-account-${a.id}`} role="region">
@@ -137,18 +140,22 @@ export function BankAccountCard({
                 checked={a.expense_pairing}
                 onChange={(expense_pairing) => save({ expense_pairing })}
               />
-              <SwitchRow
-                id={`adjustment-${a.id}`}
-                label={t("settings.adjustment")}
-                checked={a.payment_adjustment}
-                onChange={(payment_adjustment) => save({ payment_adjustment })}
-              >
-                <details className="text-muted-foreground">
-                  <summary className="cursor-pointer">{t("settings.adjustmentHelpTitle")}</summary>
-                  <p>{t("settings.adjustmentHelp", { currency: a.currency })}</p>
-                  <p>{t("settings.adjustmentExample", { currency: a.currency })}</p>
-                </details>
-              </SwitchRow>
+              {adjustable && (
+                <SwitchRow
+                  id={`adjustment-${a.id}`}
+                  label={t("settings.adjustment")}
+                  checked={a.payment_adjustment}
+                  onChange={(payment_adjustment) => save({ payment_adjustment })}
+                >
+                  <details className="text-muted-foreground">
+                    <summary className="cursor-pointer">
+                      {t("settings.adjustmentHelpTitle")}
+                    </summary>
+                    <p>{t("settings.adjustmentHelp", { currency: a.currency })}</p>
+                    <p>{t("settings.adjustmentExample", { currency: a.currency })}</p>
+                  </details>
+                </SwitchRow>
+              )}
               {a.movement_count === 0 && (
                 <p className="text-muted-foreground">{t("settings.waiting")}</p>
               )}
