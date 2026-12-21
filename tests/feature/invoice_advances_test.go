@@ -303,6 +303,30 @@ func TestSettledTaxDocumentKeepsTheDeductedVAT(t *testing.T) {
 	}
 }
 
+func TestTheVatOnlyReportBooksTheAdvanceInTheMonthOfItsTaxDocument(t *testing.T) {
+	c, _ := ownerClient(t)
+	c.TravelTo(day(t, "2024-04-20"))
+	becomeVatPayer(t, c)
+	b := asseco(t, c)
+	p := issue(t, c, invoiceForm(b.ID, map[string]any{
+		"document_type": "proforma", "proforma_followup": "tax_document", "issued_on": "2024-03-10",
+		"lines": []any{line("Deposit", "1", "100", "21")},
+	}))
+	onInvoice(t, c, "POST", p.ID, "/payments", map[string]any{"paid_on": "2024-03-15", "amount": "121"})
+	d := related(t, c, p.ID, "tax_document")[0]
+	issue(t, c, invoiceForm(b.ID, map[string]any{"tax_document_ids": []int64{d}, "issued_on": "2024-04-10", "lines": []any{line("Work", "1", "200", "21")}}))
+	periods := vatPeriods(c, "2024")
+	if periods["3m"].OutputVat != "21.00" || periods["4m"].OutputVat != "21.00" {
+		t.Fatalf("VAT statement March %s, April %s", periods["3m"].OutputVat, periods["4m"].OutputVat)
+	}
+	for _, basis := range []string{"issued", "taxable"} {
+		reportPage(c, "?year=2024&basis="+basis+"&vat=vat_only").AssertProp("report.rows.2.income", "21.00").
+			AssertProp("report.rows.3.income", "21.00").AssertProp("report.totals.income", "42.00")
+		reportPage(c, "?year=2024&basis="+basis+"&vat=with_vat").AssertProp("report.rows.2.income", "0.00").
+			AssertProp("report.rows.3.income", "242.00").AssertProp("report.totals.income", "242.00")
+	}
+}
+
 func TestCashSettlementCannotClaimCancelledTaxDocument(t *testing.T) {
 	s := newInvoicesAPI(t)
 	c := s.web

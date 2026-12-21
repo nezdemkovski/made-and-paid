@@ -88,6 +88,7 @@ func TestTheFinalInvoiceAndVatFilingsConvertOnlyTheOutstandingBaseAtTheSupplyRat
 	assertContains(t, control, `zakl_dane1="9600.00" dan1="2016.00"`, `zakl_dane1="15000.00" dan1="3150.00"`)
 	ret := vatFile(t, client, "/vat-statements/2026/vat-return?period=12m", "DPH-2026-12.xml")
 	assertContains(t, ret, `obrat23="24600" dan23="5166"`)
+	reportPage(client, "?year=2026&basis=taxable&vat=vat_only").AssertProp("report.rows.11.income", "5166.00")
 	checkFilingSchema(t, "dphkh1.xsd", control)
 	checkFilingSchema(t, "dphdp3.xsd", ret)
 }
