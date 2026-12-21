@@ -31,7 +31,7 @@ export default function Register({ setup, minPasswordLength, countries, countryD
       title={setup ? t("signup.workspace") : t("signup.submit")}
       artwork={
         setup ? (
-          <div className="flex items-center justify-between gap-4 overflow-hidden border-b border-ink bg-mint px-5 py-3 text-ink md:flex-col md:items-start md:justify-center md:gap-10 md:border-r md:border-b-0 md:p-8 lg:p-10">
+          <div className="flex items-center justify-between gap-4 overflow-hidden border-b border-ink bg-gold px-5 py-3 text-ink md:flex-col md:items-start md:justify-center md:gap-10 md:border-r md:border-b-0 md:p-8 lg:p-10">
             <p className="font-heading text-2xl leading-none font-extrabold tracking-tight text-balance md:text-hero lg:text-hero-lg">
               {t("signup.welcome")}
             </p>
