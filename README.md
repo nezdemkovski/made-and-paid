@@ -112,7 +112,9 @@ docker compose ps
 
 Open http://localhost:8000 and create the owner before allowing others to connect.
 Check `/up` and, after a minute, `/api/health/progress`. For startup errors run
-`docker compose logs init migrate`. The app uses local files, PostgreSQL and Gotenberg.
+`docker compose logs init rustfs bucket migrate`. RustFS stores uploads in the private
+`made-and-paid` S3 bucket on the `storage` volume. Compose creates the bucket automatically.
+The S3 endpoint is available only inside the Compose network.
 
 In the folder’s `.env`, set `MP_IMAGE` to pin a release (default `ghcr.io/nezdemkovski/made-and-paid:latest`).
 For a reverse proxy set `MP_URL` to the external origin including its port and

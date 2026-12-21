@@ -115,7 +115,9 @@ docker compose ps
 
 Otevřete http://localhost:8000 a vytvořte účet vlastníka, než povolíte přístup ostatním.
 Ověřte `/up` a po minutě `/api/health/progress`. Při potížích spusťte
-`docker compose logs init migrate`. Aplikace využívá místní soubory, PostgreSQL a Gotenberg.
+`docker compose logs init rustfs bucket migrate`. RustFS ukládá soubory do soukromého
+bucketu S3 `made-and-paid` na svazku `storage`. Compose ho vytvoří automaticky.
+Rozhraní S3 je dostupné pouze uvnitř sítě Compose.
 
 V souboru `.env` můžete pomocí `MP_IMAGE` zvolit konkrétní obraz (výchozí je `ghcr.io/nezdemkovski/made-and-paid:latest`).
 Pro reverzní proxy nastavte `MP_URL` na vnější adresu včetně portu a `MP_TRUSTED_PROXIES`

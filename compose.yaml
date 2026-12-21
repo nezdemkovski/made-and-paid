@@ -11,14 +11,18 @@ x-runtime: &runtime
     CACHE_STORE: database
     QUEUE_CONNECTION: database
     BROADCAST_CONNECTION: discard
-    FILESYSTEM_DISK: local
+    FILESYSTEM_DISK: s3
+    AWS_ENDPOINT: http://rustfs:9000
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_BUCKET: made-and-paid
+    AWS_USE_PATH_STYLE_ENDPOINT: "true"
+    AWS_ACCESS_KEY_ID: made-and-paid
     MAIL_MAILER: smtp
     MAIL_SMTP_URL: ${MP_SMTP_URL:-}
     MAIL_FROM_ADDRESS: ${MP_MAIL_FROM:-}
     TRUSTED_PROXIES: ${MP_TRUSTED_PROXIES:-}
     PDF_SERVICE_URL: http://pdf:3000
   volumes:
-    - storage:/app/storage
     - type: volume
       source: config
       target: /app/.env
@@ -31,6 +35,8 @@ x-running: &running
   <<: *runtime
   restart: unless-stopped
   depends_on:
+    bucket:
+      condition: service_completed_successfully
     migrate:
       condition: service_completed_successfully
     pdf:
@@ -51,7 +57,7 @@ services:
         random() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
         if [ -d /config/credentials ]; then
           cd /config/credentials
-          test -s app.env && test -s database && test -s pdf &&
+          test -s app.env && test -s database && test -s pdf && test -s rustfs &&
             cmp id /database/.installation && cmp id /files/.installation || {
               echo 'Restore config, database and storage from the same backup.' >&2
               exit 1
@@ -66,19 +72,75 @@ services:
           random > id
           cp id /database/.installation
           cp id /files/.installation
-          chown 65532:65532 /files
+          mkdir -p /files/data
+          chown 10001:10001 /files/data
           key=$$(head -c 32 /dev/urandom | base64)
           db=$$(random)
           pdf=$$(random)
-          test "$${#key}" = 44 && test "$${#db}" = 64 && test "$${#pdf}" = 64 || exit 1
+          s3=$$(random)
+          test "$${#key}" = 44 && test "$${#db}" = 64 && test "$${#pdf}" = 64 && test "$${#s3}" = 64 || exit 1
           printf '%s' "$$db" > database
           printf '%s' "$$pdf" > pdf
-          printf 'APP_KEY=base64:%s\nDATABASE_URL=postgres://mp:%s@postgres/mp?sslmode=disable\nPDF_SERVICE_TOKEN=%s\n' "$$key" "$$db" "$$pdf" > app.env
+          printf '%s' "$$s3" > rustfs
+          chown 10001:10001 rustfs
+          printf 'APP_KEY=base64:%s\nDATABASE_URL=postgres://mp:%s@postgres/mp?sslmode=disable\nPDF_SERVICE_TOKEN=%s\nAWS_SECRET_ACCESS_KEY=%s\n' "$$key" "$$db" "$$pdf" "$$s3" > app.env
           chown 65532:65532 app.env
           chown 1001:1001 pdf
           chown postgres:postgres database
           mv /config/pending /config/credentials
         fi
+
+  rustfs:
+    image: &rustfs-image rustfs/rustfs:1.0.7
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      RUSTFS_ACCESS_KEY: made-and-paid
+      RUSTFS_SECRET_KEY_FILE: /run/rustfs/secret
+      RUSTFS_REGION: us-east-1
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_VOLUMES: /data
+    volumes:
+      - type: volume
+        source: storage
+        target: /data
+        volume:
+          subpath: data
+          nocopy: true
+      - &rustfs-secret
+        type: volume
+        source: config
+        target: /run/rustfs/secret
+        read_only: true
+        volume:
+          subpath: credentials/rustfs
+          nocopy: true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health/ready"]
+      interval: 2s
+      retries: 30
+
+  bucket:
+    image: *rustfs-image
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    volumes:
+      - *rustfs-secret
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        secret=$$(cat /run/rustfs/secret)
+        bucket() {
+          curl -sS --aws-sigv4 aws:amz:us-east-1:s3 -u "made-and-paid:$$secret" "$$@" http://rustfs:9000/made-and-paid
+        }
+        case $$(bucket -I -o /dev/null -w '%{http_code}') in
+          200) exit 0 ;;
+          404) bucket -f -X PUT ;;
+          *) echo 'Cannot access the RustFS bucket.' >&2; exit 1 ;;
+        esac
 
   postgres:
     image: postgres:18.7-alpine

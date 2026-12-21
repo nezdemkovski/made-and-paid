@@ -115,7 +115,9 @@ docker compose ps
 
 Öffnen Sie http://localhost:8000 und erstellen Sie das Inhaberkonto, bevor Sie anderen Zugriff geben.
 Prüfen Sie `/up` und nach einer Minute `/api/health/progress`. Bei Startproblemen hilft
-`docker compose logs init migrate`. Die App nutzt lokale Dateien, PostgreSQL und Gotenberg.
+`docker compose logs init rustfs bucket migrate`. RustFS speichert hochgeladene Dateien im privaten
+S3-Bucket `made-and-paid` auf dem Volume `storage`. Compose legt den Bucket automatisch an.
+Der S3-Endpunkt ist nur im Compose-Netzwerk erreichbar.
 
 In der Datei `.env` können Sie mit `MP_IMAGE` eine Version festlegen (Standard `ghcr.io/nezdemkovski/made-and-paid:latest`).
 Für einen Reverse Proxy setzen Sie `MP_URL` auf die externe Adresse mit Port und
