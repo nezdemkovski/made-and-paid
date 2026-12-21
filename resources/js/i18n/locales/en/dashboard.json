@@ -69,9 +69,12 @@
     "count_other": "{{count}} items"
   },
   "cashflow": {
-    "hint": "Unpaid invoices and expenses by due date.",
+    "hint": "Unpaid invoices, expenses and refunds by due date.",
     "recurring_one": "Includes {{count}} scheduled invoice.",
     "recurring_other": "Includes {{count}} scheduled invoices.",
+    "recurringExpenses_one": "Includes {{count}} scheduled expense.",
+    "recurringExpenses_other": "Includes {{count}} scheduled expenses.",
+    "foreignRate": "Scheduled foreign-currency amounts use the exchange rate saved in each template.",
     "income": "Income",
     "expenses": "Outlays",
     "net": "Difference",

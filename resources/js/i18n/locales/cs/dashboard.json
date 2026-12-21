@@ -71,11 +71,16 @@
     "count_other": "{{count}} položek"
   },
   "cashflow": {
-    "hint": "Nezaplacené faktury a náklady podle data splatnosti.",
+    "hint": "Nezaplacené faktury, náklady a dobropisy k vrácení podle data splatnosti.",
     "recurring_one": "Výhled zahrnuje {{count}} plánovanou fakturu.",
     "recurring_few": "Výhled zahrnuje {{count}} plánované faktury.",
     "recurring_many": "Výhled zahrnuje {{count}} plánované faktury.",
     "recurring_other": "Výhled zahrnuje {{count}} plánovaných faktur.",
+    "recurringExpenses_one": "Výhled zahrnuje {{count}} plánovaný náklad.",
+    "recurringExpenses_few": "Výhled zahrnuje {{count}} plánované náklady.",
+    "recurringExpenses_many": "Výhled zahrnuje {{count}} plánovaného nákladu.",
+    "recurringExpenses_other": "Výhled zahrnuje {{count}} plánovaných nákladů.",
+    "foreignRate": "Plánované částky v cizí měně jsou přepočtené kurzem uloženým v šabloně.",
     "income": "Příjmy",
     "expenses": "Výdaje",
     "net": "Rozdíl",

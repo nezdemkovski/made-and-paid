@@ -162,19 +162,40 @@ func TestTheCashflowForecastLooksThirtyDaysAhead(t *testing.T) {
 	sell(t, client, buyer.ID, "2026-12-05", "80", map[string]any{"document_type": "proforma"})
 	record(t, client, expenseForm(buyer.ID, map[string]any{"issued_on": "2026-12-01", "due_on": "2026-12-20", "lines": []any{line("Nájem", "1", "300", "0")}}))
 	saveGenerator(t, client, recurringForm(buyer.ID, map[string]any{"start_on": "2026-12-10", "due": 14}))
+	saveExpenseGenerator(t, client, expenseGeneratorForm(buyer.ID, map[string]any{"start_on": "2026-12-13", "due": 0, "lines": []any{line("Nájem", "1", "400", "0")}}))
 	submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{map[string]any{"content": "expected_cashflow"}}})
 
 	page := dashboardPage(client, "").LoadDeferredProps().
 		AssertProp("cashflow.from", "2026-12-03").AssertProp("cashflow.to", "2027-01-01").AssertProp("cashflow.recurring_count", 1).
+		AssertProp("cashflow.recurring_expense_count", 1).AssertProp("cashflow.recurring_foreign", false).
 		AssertProp("cashflow.overdue", map[string]any{"income": "1000.00", "expenses": "0.00", "net": "1000.00"}).
 		AssertProp("cashflow.weeks.0", map[string]any{"from": "2026-12-03", "to": "2026-12-09", "income": "0.00", "expenses": "0.00", "net": "0.00"}).
-		AssertProp("cashflow.weeks.1.income", "300.00").
+		AssertProp("cashflow.weeks.1", map[string]any{"from": "2026-12-10", "to": "2026-12-16", "income": "300.00", "expenses": "400.00", "net": "-100.00"}).
 		AssertProp("cashflow.weeks.2", map[string]any{"from": "2026-12-17", "to": "2026-12-23", "income": "80.00", "expenses": "300.00", "net": "-220.00"}).
 		AssertProp("cashflow.weeks.3", map[string]any{"from": "2026-12-24", "to": "2027-01-01", "income": "500.00", "expenses": "0.00", "net": "500.00"}).
-		AssertProp("cashflow.totals", map[string]any{"income": "880.00", "expenses": "300.00", "net": "580.00"})
+		AssertProp("cashflow.totals", map[string]any{"income": "880.00", "expenses": "700.00", "net": "180.00"})
 	if weeks := page.Prop[[]any]("cashflow.weeks"); len(weeks) != 4 {
 		t.Fatalf("weeks %d", len(weeks))
 	}
+}
+
+func TestTheCashflowForecastPaysOutPendingRefunds(t *testing.T) {
+	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-03"))
+	becomeVatPayer(t, client)
+	buyer := asseco(t, client)
+	sell(t, client, buyer.ID, "2026-12-03", "1000", map[string]any{"due": 17})
+	refunded := sell(t, client, buyer.ID, "2026-11-02", "300", nil)
+	onInvoice(t, client, http.MethodPost, refunded.ID, "/payments", map[string]any{"paid_on": "2026-11-03", "amount": "300"})
+	sell(t, client, buyer.ID, "2026-11-25", "-300", map[string]any{"document_type": "correction", "corrected_invoice_id": refunded.ID, "note": "Refund", "due": 1})
+	sell(t, client, buyer.ID, "2026-12-03", "200", map[string]any{"document_type": "proforma", "due": 7})
+	submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{map[string]any{"content": "expected_cashflow"}}})
+
+	dashboardPage(client, "").LoadDeferredProps().
+		AssertProp("cashflow.overdue", map[string]any{"income": "0.00", "expenses": "300.00", "net": "-300.00"}).
+		AssertProp("cashflow.weeks.1", map[string]any{"from": "2026-12-10", "to": "2026-12-16", "income": "200.00", "expenses": "0.00", "net": "200.00"}).
+		AssertProp("cashflow.weeks.2.income", "1000.00").
+		AssertProp("cashflow.totals", map[string]any{"income": "1200.00", "expenses": "0.00", "net": "1200.00"})
 }
 
 func TestTheTaxOverviewIsUnavailableWithoutIncomeTaxRules(t *testing.T) {
@@ -308,8 +329,13 @@ func TestRecurringInvoiceForecastUsesTheConvertedVATBands(t *testing.T) {
 	generatorList(client, "").AssertProp("stats.next_30_days.net", "71690.98").AssertProp("stats.next_30_days.gross", "85759.73").AssertProp("stats.year.net", "860291.76")
 	saveGenerator(t, client, recurringForm(buyer.ID, map[string]any{"start_on": "2027-01-11", "due": 0}))
 	saveGenerator(t, client, recurringForm(buyer.ID, map[string]any{"start_on": "2027-01-12", "due": 0}))
+	saveExpenseGenerator(t, client, expenseGeneratorForm(buyer.ID, map[string]any{
+		"start_on": "2027-01-05", "due": 0, "currency": "EUR", "exchange_rate": "24.495", "lines": []any{line("Hosting", "1", "100", "0")},
+	}))
+	submit(t, client, http.MethodPost, "/settings/exchange-rates", map[string]any{"currency": "EUR", "rate": "25"}).AssertRedirect("/settings/exchange-rates")
 	submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{map[string]any{"content": "expected_cashflow"}}})
-	dashboardPage(client, "").LoadDeferredProps().AssertProp("cashflow.to", "2027-01-11").AssertProp("cashflow.recurring_count", 2).AssertProp("cashflow.totals.income", "86259.73")
+	dashboardPage(client, "").LoadDeferredProps().AssertProp("cashflow.to", "2027-01-11").AssertProp("cashflow.recurring_count", 2).AssertProp("cashflow.totals.income", "86259.73").
+		AssertProp("cashflow.recurring_expense_count", 1).AssertProp("cashflow.recurring_foreign", true).AssertProp("cashflow.totals.expenses", "2449.50")
 }
 
 func TestDirectOverlaysLoadTheVisibleDashboardOnlyOnEntry(t *testing.T) {

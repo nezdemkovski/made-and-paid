@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/invopop/gobl/currency"
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/date"
@@ -399,12 +400,14 @@ type Flow struct {
 }
 
 type CashflowForecast struct {
-	From           string `json:"from"`
-	To             string `json:"to"`
-	Overdue        Flow   `json:"overdue"`
-	Weeks          []Flow `json:"weeks"`
-	Totals         Flow   `json:"totals"`
-	RecurringCount int    `json:"recurring_count"`
+	From                  string `json:"from"`
+	To                    string `json:"to"`
+	Overdue               Flow   `json:"overdue"`
+	Weeks                 []Flow `json:"weeks"`
+	Totals                Flow   `json:"totals"`
+	RecurringCount        int    `json:"recurring_count"`
+	RecurringExpenseCount int    `json:"recurring_expense_count"`
+	RecurringForeign      bool   `json:"recurring_foreign"`
 }
 
 func flowOf(f reports.Flow) Flow {
@@ -423,27 +426,55 @@ func CashflowForecastOf(ctx context.Context, accountID int64) (CashflowForecast,
 		return CashflowForecast{}, err
 	}
 	generators, err := model.Query[models.Generator]().WhereEq("account_id", accountID).WhereEq("recurring", true).WhereEq("active", true).
-		WhereLe("next_occurrence_on", to).OrderBy("id").Select("next_occurrence_on", "start_on", "end_on", "period_unit", "period_count", "last_day_in_month", "due", "total_local").Get[models.Generator](ctx)
+		WhereLe("next_occurrence_on", to).OrderBy("id").Select("next_occurrence_on", "start_on", "end_on", "period_unit", "period_count", "last_day_in_month", "due", "currency", "total_local").Get[models.Generator](ctx)
 	if err != nil {
 		return CashflowForecast{}, err
 	}
-	incoming := []reports.Owed{}
+	expenseGenerators, err := model.Query[models.ExpenseGenerator]().WhereEq("account_id", accountID).WhereEq("active", true).
+		WhereLe("next_occurrence_on", to).OrderBy("id").Select("next_occurrence_on", "start_on", "end_on", "period_unit", "period_count", "last_day_in_month", "due", "occurrences", "currency", "exchange_rate", "total").Get[models.ExpenseGenerator](ctx)
+	if err != nil {
+		return CashflowForecast{}, err
+	}
+	local := reportCurrency(ctx)
+	incoming, outgoing := []reports.Owed{}, make([]reports.Owed, 0, len(expenses))
 	for _, i := range invoices {
-		if i.DocumentType == string(models.DocumentTypeInvoice) || i.DocumentType == string(models.DocumentTypeProforma) {
-			incoming = append(incoming, reports.Owed{Date: *i.DueOn, Amount: i.money(ctx)})
+		switch amount := i.money(ctx); {
+		case amount.IsPositive():
+			incoming = append(incoming, reports.Owed{Date: *i.DueOn, Amount: amount})
+		case amount.IsNegative():
+			outgoing = append(outgoing, reports.Owed{Date: *i.DueOn, Amount: decimal.ZeroMoney().Minus(amount)})
 		}
 	}
 	out := CashflowForecast{From: from.String(), To: to.String()}
 	for _, g := range generators {
-		schedule, amount := generatorSchedule(g), decimal.NewMoney(money.MustAmount(g.TotalLocal)).In(reportCurrency(ctx))
+		schedule, amount := generatorSchedule(g), decimal.NewMoney(money.MustAmount(g.TotalLocal)).In(local)
 		for next := g.NextOccurrenceOn; next != nil && !next.After(to) && (g.EndOn == nil || !next.After(*g.EndOn)); next = new(schedule.Next(*next)) {
 			if !next.Before(from) {
 				out.RecurringCount++
+				out.RecurringForeign = out.RecurringForeign || g.Currency != string(local)
 				incoming = append(incoming, reports.Owed{Date: next.AddDays(g.Due).String(), Amount: amount})
 			}
 		}
 	}
-	outgoing := make([]reports.Owed, 0, len(expenses))
+	for _, g := range expenseGenerators {
+		if g.NextOccurrenceOn == nil {
+			continue
+		}
+		n, schedule := g.Occurrences, expenseSchedule(g)
+		amount := reports.LocalAmount(reports.Conversion{
+			Amount: money.MustAmount(g.Total), Rate: money.MustAmount(g.ExchangeRate), Source: currency.Code(g.Currency), Currency: local,
+		})
+		for _, next := range occurrencesUntil(*g.NextOccurrenceOn, to, g.EndOn, func(date.Date) date.Date {
+			n++
+			return schedule.Occurrence(g.StartOn, n)
+		}) {
+			if !next.Before(from) {
+				out.RecurringExpenseCount++
+				out.RecurringForeign = out.RecurringForeign || g.Currency != string(local)
+				outgoing = append(outgoing, reports.Owed{Date: next.AddDays(g.Due).String(), Amount: amount})
+			}
+		}
+	}
 	for _, e := range expenses {
 		on := e.IssuedOn
 		if e.DueOn != nil {

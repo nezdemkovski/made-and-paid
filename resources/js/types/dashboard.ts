@@ -92,6 +92,8 @@ export interface CashflowForecast {
   weeks: Flow[];
   totals: Flow;
   recurring_count: number;
+  recurring_expense_count: number;
+  recurring_foreign: boolean;
 }
 
 export const WidgetSize = { Small: "small", Medium: "medium", Large: "large" } as const;

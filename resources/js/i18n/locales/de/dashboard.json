@@ -69,9 +69,12 @@
     "count_other": "{{count}} Einträge"
   },
   "cashflow": {
-    "hint": "Offene Rechnungen und Ausgaben nach Fälligkeitsdatum.",
+    "hint": "Offene Rechnungen, Ausgaben und zu erstattende Gutschriften nach Fälligkeitsdatum.",
     "recurring_one": "Enthält {{count}} geplante Rechnung.",
     "recurring_other": "Enthält {{count}} geplante Rechnungen.",
+    "recurringExpenses_one": "Enthält {{count}} geplante Ausgabe.",
+    "recurringExpenses_other": "Enthält {{count}} geplante Ausgaben.",
+    "foreignRate": "Geplante Beträge in Fremdwährung werden mit dem in der Vorlage gespeicherten Wechselkurs umgerechnet.",
     "income": "Einnahmen",
     "expenses": "Ausgaben",
     "net": "Differenz",
