@@ -81,10 +81,14 @@ func PrepareOwned(inv *bill.Invoice, opts Options) (*bill.Invoice, error) {
 		due = decimal.Sub(due, *inv.Totals.Rounding)
 	}
 	rounding := decimal.Sub(due.Rescale(0), due)
-	if rounding.IsZero() {
+	switch {
+	case !rounding.IsZero():
+		inv.Totals.Rounding = &rounding
+	case inv.Totals.Rounding != nil:
+		inv.Totals.Rounding = nil
+	default:
 		return inv, nil
 	}
-	inv.Totals.Rounding = &rounding
 	if err := build(inv, opts.Validate); err != nil {
 		return nil, &RefusedError{Err: err}
 	}

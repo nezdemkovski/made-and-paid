@@ -128,6 +128,27 @@ func TestRoundsTheAmountDueAfterAdvances(t *testing.T) {
 	}
 }
 
+func TestRecalculatingARoundedDocumentReplacesItsRounding(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ name, advance, want string }{
+		{"same amount due", "605.30", "-0.18 1210.30 605.00"},
+		{"amount due became whole", "605.48", "0 1210.48 605.00"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			extra := `, "totals": {"rounding": "-0.48"}, "payment": {"advances": [{"description": "Záloha", "amount": "` + tc.advance + `"}]}`
+			tot := calculate(t, invoice(extra, line("1", "1000.40", "21%")), Options{RoundTotal: true, Validate: true}).Invoice.Totals
+			rounding := "0"
+			if tot.Rounding != nil {
+				rounding = tot.Rounding.String()
+			}
+			if got := rounding + " " + amounts(tot.Payable, *tot.Due); got != tc.want {
+				t.Fatalf("rounding, payable and due %s, want %s", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestLeavesAWholeTotalUnrounded(t *testing.T) {
 	t.Parallel()
 	if tot := calculate(t, invoice("", line("2", "50", "21%")), Options{RoundTotal: true}).Invoice.Totals; tot.Rounding != nil {
