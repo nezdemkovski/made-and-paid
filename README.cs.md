@@ -105,7 +105,8 @@ Ponechte si stávající soubor `.env` i klíč aplikace.
 
 ### Docker Compose
 
-Zkopírujte [compose.yaml](compose.yaml) do prázdné složky s jedinečným názvem.
+Z archivu zdrojového kódu [nejnovějšího vydání](https://github.com/nezdemkovski/made-and-paid/releases/latest) zkopírujte `compose.yaml` do prázdné složky s jedinečným názvem.
+Pokud v `MP_IMAGE` určíte konkrétní verzi, použijte soubor Compose ze stejného vydání.
 Použijte Docker Compose s podporou podcest ve svazcích. Ve složce spusťte tyto příkazy.
 
 ```sh
@@ -125,6 +126,9 @@ na adresu proxy. `MP_BIND` změňte jen tehdy, když proxy nedosáhne na `127.0.
 Pro odesílání e-mailů nastavte `MP_SMTP_URL` a `MP_MAIL_FROM`.
 Bez systémové pošty sdílejte odkazy na pozvánky ručně. Pro obnovu hesla je systémová pošta nutná.
 Pro faktury a nabídky si firma může nastavit vlastní SMTP server.
+
+Pokud v `MP_URL` uvedete adresu s HTTPS, Compose automaticky zapne MCP. Asistenta připojíte
+v **Nastavení → AI asistenti**. Přes HTTP zůstává MCP vypnuté. Na HTTPS ho vypnete pomocí `MCP_ENABLED=false`.
 
 Před aktualizací spusťte `docker compose down` bez `-v`. Zálohujte společně všechny tři svazky
 (`config` se šifrovacím klíčem, `database` a `storage`).

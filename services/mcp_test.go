@@ -19,6 +19,16 @@ func TestMCPProductionRollout(t *testing.T) {
 	if err != nil || registry.Name("claude-code") != "Claude Code" || registry.Name("made-and-paid-inspector") != "MCP Inspector" || !slices.Equal(registry.ResourceScopes(), mcpscope.All()) {
 		t.Fatal("missing default clients or permissions", err)
 	}
+	env["MCP_ENABLED"] = "auto"
+	http := *cfg
+	http.App.URL = "http://localhost:8000"
+	if clients, err := mcpClients(config.NewEnv(env), &http); err != nil || clients.Len() != 0 {
+		t.Fatal("automatic MCP must leave HTTP installations running without OAuth", err)
+	}
+	if clients, err := mcpClients(config.NewEnv(env), cfg); err != nil || clients.Name("claude-code") != "Claude Code" {
+		t.Fatal("automatic MCP did not register the default clients on HTTPS", err)
+	}
+	env["MCP_ENABLED"] = "true"
 	env["MCP_CLIENTS"] = appClients
 	registry, err = mcpClients(config.NewEnv(env), cfg)
 	if err != nil || registry.Len() != 1 || len(registry.Scopes()) != 5 {
