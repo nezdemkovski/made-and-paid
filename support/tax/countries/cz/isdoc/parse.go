@@ -20,6 +20,7 @@ import (
 
 type document struct {
 	XMLName             xml.Name
+	DocumentType        string    `xml:"DocumentType"`
 	ID                  string    `xml:"ID"`
 	IssueDate           string    `xml:"IssueDate"`
 	TaxPointDate        string    `xml:"TaxPointDate"`
@@ -89,6 +90,11 @@ func Parse(raw []byte) (*country.ReceivedInvoice, bool) {
 		return nil, false
 	}
 
+	sign, ok := signOf(documentTypeCode(strings.TrimSpace(doc.DocumentType)))
+	if !ok {
+		return nil, false
+	}
+
 	foreign := text(doc.ForeignCurrencyCode)
 	currency := "CZK"
 	if local := text(doc.LocalCurrencyCode); local != nil {
@@ -125,8 +131,10 @@ func Parse(raw []byte) (*country.ReceivedInvoice, bool) {
 		if !ok {
 			return nil, false
 		}
+		line.Quantity = sign(line.Quantity)
 		inv.Lines = append(inv.Lines, line)
 	}
+	inv.Total, inv.VatTotal = signed(inv.Total, sign), signed(inv.VatTotal, sign)
 	for _, p := range doc.Payments {
 		if p.Details == nil {
 			continue
@@ -142,6 +150,23 @@ func Parse(raw []byte) (*country.ReceivedInvoice, bool) {
 		break
 	}
 	return inv, true
+}
+
+func signOf(t documentTypeCode) (func(num.Amount) num.Amount, bool) {
+	switch t {
+	case typeCreditNote, typePrepaymentCreditNote:
+		return num.Amount.Negate, true
+	case "", typeInvoice, typeDebitNote, typeProforma, typePrepayment, typeSimplified:
+		return func(a num.Amount) num.Amount { return a }, true
+	}
+	return nil, false
+}
+
+func signed(a *num.Amount, sign func(num.Amount) num.Amount) *num.Amount {
+	if a == nil {
+		return nil
+	}
+	return new(sign(*a))
 }
 
 func (p *party) snapshot() *country.ReceivedParty {

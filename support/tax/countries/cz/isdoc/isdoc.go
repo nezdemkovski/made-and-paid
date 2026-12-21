@@ -28,11 +28,13 @@ const (
 type documentTypeCode string
 
 const (
-	typeInvoice    documentTypeCode = "1"
-	typeCreditNote documentTypeCode = "2"
-	typeDebitNote  documentTypeCode = "3"
-	typeProforma   documentTypeCode = "4"
-	typePrepayment documentTypeCode = "5"
+	typeInvoice              documentTypeCode = "1"
+	typeCreditNote           documentTypeCode = "2"
+	typeDebitNote            documentTypeCode = "3"
+	typeProforma             documentTypeCode = "4"
+	typePrepayment           documentTypeCode = "5"
+	typePrepaymentCreditNote documentTypeCode = "6"
+	typeSimplified           documentTypeCode = "7"
 )
 
 type meansCode string

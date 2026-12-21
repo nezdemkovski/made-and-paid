@@ -3,6 +3,9 @@ package isdoc
 import (
 	"strings"
 	"testing"
+
+	"app/support/tax/decimal"
+	"app/support/tax/documents"
 )
 
 const sample = `<?xml version="1.0" encoding="UTF-8"?>
@@ -204,5 +207,54 @@ func TestParseRefusesAForeignInvoiceWithoutAnyWayToConvertItsLines(t *testing.T)
 	if doc, ok := Parse([]byte(foreignInvoice(`<ForeignCurrencyCode>EUR</ForeignCurrencyCode><CurrRate>0</CurrRate>`,
 		`<LineExtensionAmount>12500.00</LineExtensionAmount><UnitPrice>12500</UnitPrice>`))); ok || doc != nil {
 		t.Errorf("read as %+v", doc)
+	}
+}
+
+func TestParseSubtractsCreditNotesAndKeepsOtherDocumentTypes(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ name, kind, quantity, total, vat string }{
+		{"invoice", "1", "2", "1210", "210"},
+		{"credit note", "2", "-2", "-1210", "-210"},
+		{"debit note", "3", "2", "1210", "210"},
+		{"credit note on an advance tax document", "6", "-2", "-1210", "-210"},
+		{"simplified tax document", "7", "2", "1210", "210"},
+		{"without a type", "", "2", "1210", "210"},
+	} {
+		raw := strings.NewReplacer("<DocumentType>1</DocumentType>", "<DocumentType>"+tc.kind+"</DocumentType>",
+			"<LegalMonetaryTotal>", "<TaxTotal><TaxAmount>210</TaxAmount></TaxTotal><LegalMonetaryTotal><TaxInclusiveAmount>1210</TaxInclusiveAmount>").Replace(sample)
+		doc, ok := Parse([]byte(raw))
+		if !ok {
+			t.Fatalf("%s: not read", tc.name)
+		}
+		l := doc.Lines[0]
+		if l.Quantity.String() != tc.quantity || l.UnitPrice.String() != "500" || doc.Total.String() != tc.total || doc.VatTotal.String() != tc.vat {
+			t.Errorf("%s: got %+v with line %+v", tc.name, doc, l)
+		}
+	}
+}
+
+func TestParseRefusesAnUnknownDocumentType(t *testing.T) {
+	t.Parallel()
+	if doc, ok := Parse([]byte(strings.Replace(sample, "<DocumentType>1</DocumentType>", "<DocumentType>9</DocumentType>", 1))); ok || doc != nil {
+		t.Errorf("read as %+v", doc)
+	}
+}
+
+func TestParseReadsBackAnExportedCreditNote(t *testing.T) {
+	t.Parallel()
+	for _, price := range []string{"-500", "500"} {
+		credit := strings.NewReplacer(`"lines":`, creditNoteFields+`"lines":`, `"price": "500"`, `"price": "`+price+`"`).Replace(fullInvoice)
+		if price == "500" {
+			credit = strings.Replace(credit, `"quantity": "2"`, `"quantity": "-2"`, 1)
+		}
+		doc, ok := Parse([]byte(write(t, credit, documents.Options{})))
+		if !ok || len(doc.Lines) != 1 {
+			t.Fatalf("price %s: not read", price)
+		}
+		l := doc.Lines[0]
+		net := decimal.Mul(l.Quantity, l.UnitPrice)
+		if net.Compare(decimal.Int(-1000)) != 0 || doc.Total.Compare(decimal.Int(-1210)) != 0 || doc.VatTotal.Compare(decimal.Int(-210)) != 0 {
+			t.Errorf("price %s: got %s × %s, total %s, VAT %s", price, l.Quantity, l.UnitPrice, doc.Total, doc.VatTotal)
+		}
 	}
 }
