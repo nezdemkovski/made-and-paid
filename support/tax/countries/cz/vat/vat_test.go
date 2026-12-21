@@ -353,7 +353,7 @@ func TestEUStatementRoundsEachSupplyCodeAfterGrouping(t *testing.T) {
 	if got := fmt.Sprint(f.Recapitulative); got != "[{DE 123456788 0 1302 2} {DE 123456788 1 2102 1} {DE 123456788 2 2202 1} {DE 123456788 3 3303 1}]" {
 		t.Fatal(got)
 	}
-	if f.Rounded.Lines[LineDodZb] != 1301 || f.Rounded.Lines[LinePlnSluzby] != 7607 {
+	if f.Rounded.Lines[LineDodZb] != 3403 || f.Rounded.Lines[LinePlnSluzby] != 3303 || f.Rounded.Lines[LineTriDozb] != 2202 {
 		t.Fatal(f.Rounded.Lines)
 	}
 }

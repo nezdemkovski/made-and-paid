@@ -16,6 +16,8 @@ var vatReturnLines = []struct {
 }{
 	{"1", "Dodání zboží / poskytnutí služeb v tuzemsku, základní sazba", vat.LineObrat23, vat.LineDan23},
 	{"2", "Dodání zboží / poskytnutí služeb v tuzemsku, snížená sazba", vat.LineObrat5, vat.LineDan5},
+	{"3", "Pořízení zboží z jiného členského státu, základní sazba", vat.LinePZb23, vat.LineDanPzb23},
+	{"4", "Pořízení zboží z jiného členského státu, snížená sazba", vat.LinePZb5, vat.LineDanPzb5},
 	{"5", "Přijetí služby z jiného členského státu, základní sazba", vat.LinePSl23E, vat.LineDanPsl23E},
 	{"6", "Přijetí služby z jiného členského státu, snížená sazba", vat.LinePSl5E, vat.LineDanPsl5E},
 	{"10", "Přenesení daňové povinnosti – příjemce, základní sazba", vat.LineRezPren23, vat.LineDanRpren23},
@@ -26,6 +28,8 @@ var vatReturnLines = []struct {
 	{"21", "Poskytnutí služeb do jiného členského státu", vat.LinePlnSluzby, ""},
 	{"25", "Přenesení daňové povinnosti – dodavatel", vat.LinePlnRezPren, ""},
 	{"26", "Ostatní uskutečněná plnění s nárokem na odpočet", vat.LinePlnOst, ""},
+	{"30", "Třístranný obchod – prostřední osoba, pořízení zboží", vat.LineTriPozb, ""},
+	{"31", "Třístranný obchod – prostřední osoba, dodání zboží", vat.LineTriDozb, ""},
 	{"40", "Přijatá plnění od plátců v tuzemsku, základní sazba", vat.LinePln23, vat.LineOdpTuz23Nar},
 	{"41", "Přijatá plnění od plátců v tuzemsku, snížená sazba", vat.LinePln5, vat.LineOdpTuz5Nar},
 	{"43", "Odpočet z plnění na ř. 3–13, základní sazba", vat.LineNarZdp23, vat.LineOdZdp23},

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -295,15 +296,14 @@ func returnXML(r Return, opts EPOOptions) string {
 	vetaD := append([]attr{{"dokument", documentReturn}, {"k_uladis", agendaVAT}, {"dapdph_forma", regularFiling}, {"typ_platce", typ}, {"trans", trans}},
 		periodAttrs(opts.Period)...)
 	vetaD = append(vetaD, attr{"d_poddp", epoDate(opts.FiledOn)}, attr{"c_okec", opts.Taxpayer.ActivityCode})
-	return envelope(FormReturn, []string{
-		el("VetaD", vetaD...),
-		vetaP(opts.Taxpayer),
-		el("Veta1", line(returnKeys[:16]...)...),
-		el("Veta2", line(LineDodZb, LinePlnSluzby, LinePlnRezPren, LinePlnOst)...),
-		el("Veta4", append(line(LinePln23, LineOdpTuz23Nar, LinePln5, LineOdpTuz5Nar, LineNarZdp23, LineOdZdp23, LineNarZdp5, LineOdZdp5),
-			attr{"odp_sum_nar", rr.OdpSumNar})...),
+	body := []string{el("VetaD", vetaD...), vetaP(opts.Taxpayer), el("Veta1", line(veta1Keys...)...), el("Veta2", line(veta2Keys...)...)}
+	if slices.ContainsFunc(veta3Keys, func(k Line) bool { return l[k] != 0 }) {
+		body = append(body, el("Veta3", line(veta3Keys...)...))
+	}
+	return envelope(FormReturn, append(body,
+		el("Veta4", append(line(veta4Keys...), attr{"odp_sum_nar", rr.OdpSumNar})...),
 		el("Veta6", attr{"dan_zocelk", rr.DanZocelk}, attr{"odp_zocelk", rr.OdpZocelk}, attr{"dano_da", rr.DanoDa}, attr{"dano_no", rr.DanoNo}),
-	})
+	))
 }
 
 func controlStatementXML(ks ControlStatement, opts EPOOptions) string {
