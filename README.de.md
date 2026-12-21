@@ -127,6 +127,10 @@ Ohne systemweiten E-Mail-Versand können Sie Einladungslinks manuell teilen. Zum
 des Passworts ist der systemweite Versand erforderlich. Für Rechnungen und Angebote kann jedes
 Unternehmen einen eigenen SMTP-Server einrichten.
 
+Bei einer HTTPS-Adresse in `MP_URL` aktiviert Compose MCP automatisch. Verbinden Sie Ihren Assistenten
+unter **Einstellungen → KI-Assistenten**. Bei HTTP bleibt MCP deaktiviert. Mit `MCP_ENABLED=false`
+schalten Sie MCP auch bei HTTPS aus.
+
 Führen Sie vor einem Update `docker compose down` ohne `-v` aus. Sichern Sie alle drei Volumes
 zusammen (`config` mit dem Schlüssel, `database` und `storage`).
 Schützen Sie die Sicherung vor fremdem Zugriff. Führen Sie `docker compose pull` und danach

@@ -12,12 +12,19 @@ import (
 func mcpClients(env *config.Env, cfg *config.Config) (clients.Registry, error) {
 	var empty clients.Registry
 	local := cfg.App.Env == config.Local || cfg.App.Env == config.Testing
-	if !env.Bool("MCP_ENABLED", true) {
+	auto := env.String("MCP_ENABLED") == "auto"
+	if !auto && !env.Bool("MCP_ENABLED", true) {
 		return empty, nil
 	}
 	if !local {
 		u, err := url.Parse(cfg.App.URL)
-		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || cfg.App.URL != "https://"+u.Host {
+		if err != nil || u.Hostname() == "" || u.User != nil || cfg.App.URL != u.Scheme+"://"+u.Host {
+			return empty, errors.New("MCP requires an HTTPS origin in APP_URL")
+		}
+		if auto && u.Scheme == "http" {
+			return empty, nil
+		}
+		if u.Scheme != "https" {
 			return empty, errors.New("MCP requires an HTTPS origin in APP_URL")
 		}
 		if cfg.App.Debug || cfg.Session.Secure == config.SecureNever {

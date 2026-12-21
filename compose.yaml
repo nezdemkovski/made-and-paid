@@ -6,7 +6,7 @@ x-runtime: &runtime
     APP_URL: ${MP_URL:-http://localhost:8000}
     LANDING_ENABLED: ${LANDING_ENABLED:-false}
     ALLOW_SIGNUP: "false"
-    MCP_ENABLED: "false"
+    MCP_ENABLED: ${MCP_ENABLED:-auto}
     SESSION_DRIVER: database
     CACHE_STORE: database
     QUEUE_CONNECTION: database

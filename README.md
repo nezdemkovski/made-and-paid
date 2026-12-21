@@ -123,6 +123,9 @@ reach `127.0.0.1:8000`. Set `MP_SMTP_URL` and `MP_MAIL_FROM` to enable outgoing 
 Without system email, share invitation links manually. Password reset links require system email.
 A company can configure its own SMTP server for invoices and estimates.
 
+With an HTTPS origin in `MP_URL`, Compose enables MCP automatically. Open **Settings → AI assistants**
+to connect an assistant. Plain HTTP leaves MCP off. Set `MCP_ENABLED=false` to disable it on HTTPS.
+
 Before updating, run `docker compose down` without `-v`. Back up all three volumes together
 (`config` contains the encryption key, plus `database` and `storage`). Keep the backup private. Run `docker compose pull` then `docker compose up -d`.
 Migrations run automatically. To restore, stop the stack and restore the whole set with
