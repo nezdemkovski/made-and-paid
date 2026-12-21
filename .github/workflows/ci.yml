@@ -82,10 +82,10 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          platforms: linux/amd64
+          platforms: linux/amd64,linux/arm64
           push: false
-          cache-from: type=gha,scope=made-and-paid-amd64
-          cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=made-and-paid-amd64,mode=max,ignore-error=true' || '' }}
+          cache-from: type=gha,scope=made-and-paid-multiarch
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,scope=made-and-paid-multiarch,mode=max,ignore-error=true' || '' }}
           build-args: |
             VITE_SOURCE_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
             VITE_SOURCE_REVISION=${{ github.sha }}

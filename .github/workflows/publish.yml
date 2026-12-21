@@ -92,8 +92,8 @@ jobs:
           build-args: |
             VITE_SOURCE_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
             VITE_SOURCE_REVISION=${{ github.sha }}
-          platforms: linux/amd64
-          cache-from: type=gha,scope=made-and-paid-amd64
+          platforms: linux/amd64,linux/arm64
+          cache-from: type=gha,scope=made-and-paid-multiarch
           push: true
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
