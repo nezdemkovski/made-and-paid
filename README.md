@@ -64,9 +64,11 @@ Go requirement and [package.json](package.json) for the supported Node.js versio
 Compose starts PostgreSQL, Gotenberg for PDFs and Mailpit for test email. The app runs on your host.
 Run these commands from the root of a fresh clone.
 
+If you already run development services, run `docker compose down` with the old file before updating. Keep the database volume. The development stack now uses the project name `made-and-paid-dev`.
+
 ```sh
 cp .env.example .env
-docker compose up -d --wait
+docker compose -f compose.dev.yaml up -d --wait
 pnpm install --frozen-lockfile
 go run . key:generate
 go run . migrate
@@ -100,7 +102,7 @@ For later sessions, start Compose and run `pnpm run dev` again. Keep your existi
 
 ### Docker Compose
 
-Copy [compose.selfhost.yaml](compose.selfhost.yaml) to an empty folder with a unique name as `compose.yaml`.
+Copy [compose.yaml](compose.yaml) to an empty folder with a unique name.
 Use Docker Compose with support for volume subpaths. Run these commands in that folder.
 
 ```sh
@@ -125,7 +127,7 @@ the matching image versions before starting it again.
 ### Other deployments
 
 Use the [Dockerfile](Dockerfile) to build the app or deploy the [Helm chart](charts/made-and-paid).
-The [Compose file](compose.yaml) supplies local development services. Its mail stays in Mailpit.
+The [Compose file](compose.dev.yaml) supplies local development services. Its mail stays in Mailpit.
 
 ```sh
 docker build --build-arg VITE_SOURCE_REVISION="$(git rev-parse HEAD)" -t made-and-paid .

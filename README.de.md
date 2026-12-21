@@ -66,9 +66,11 @@ Sie benötigen **Go**, **Node.js**, **pnpm** und **Docker Compose**. Die erforde
 Compose startet PostgreSQL, Gotenberg für PDFs und Mailpit für Test-E-Mails. Die App selbst läuft direkt
 auf Ihrem Rechner. Führen Sie diese Befehle im Stammverzeichnis eines frischen Klons aus.
 
+Falls die Entwicklungsdienste bereits laufen, führen Sie vor dem Update `docker compose down` mit der alten Datei aus. Behalten Sie das Datenbank-Volume. Die Entwicklungsumgebung verwendet jetzt den Projektnamen `made-and-paid-dev`.
+
 ```sh
 cp .env.example .env
-docker compose up -d --wait
+docker compose -f compose.dev.yaml up -d --wait
 pnpm install --frozen-lockfile
 go run . key:generate
 go run . migrate
@@ -103,7 +105,7 @@ Behalten Sie Ihre bestehende `.env` und den App-Schlüssel.
 
 ### Docker Compose
 
-Kopieren Sie [compose.selfhost.yaml](compose.selfhost.yaml) als `compose.yaml` in einen leeren Ordner mit eindeutigem Namen.
+Kopieren Sie [compose.yaml](compose.yaml) in einen leeren Ordner mit eindeutigem Namen.
 Verwenden Sie Docker Compose mit Unterstützung für Volume-Unterpfade. Führen Sie dort diese Befehle aus.
 
 ```sh
@@ -129,7 +131,7 @@ die Dienste und stellen alle Volumes mit den passenden Image-Versionen vor dem N
 ### Weitere Installationsmöglichkeiten
 
 Bauen Sie die App mit dem [Dockerfile](Dockerfile) oder installieren Sie das [Helm-Chart](charts/made-and-paid).
-Die [Compose-Datei](compose.yaml) stellt Dienste für die lokale Entwicklung bereit. E-Mails bleiben dort in Mailpit.
+Die [Compose-Datei](compose.dev.yaml) stellt Dienste für die lokale Entwicklung bereit. E-Mails bleiben dort in Mailpit.
 
 ```sh
 docker build --build-arg VITE_SOURCE_REVISION="$(git rev-parse HEAD)" -t made-and-paid .

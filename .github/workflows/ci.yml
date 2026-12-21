@@ -36,12 +36,12 @@ jobs:
         working-directory: .railway
         run: go vet ./...
       - name: Start Postgres
-        run: docker compose up -d --wait postgres
+        run: docker compose -f compose.dev.yaml up -d --wait postgres
       - run: go vet ./...
       - run: go test -count=1 -exec "$PWD/scripts/parallel-feature-tests.sh" ./...
       - name: Remove test database
         if: always()
-        run: docker compose down -v postgres
+        run: docker compose -f compose.dev.yaml down -v postgres
 
   frontend:
     name: Types, lint and format

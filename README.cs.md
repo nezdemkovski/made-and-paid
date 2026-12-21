@@ -66,9 +66,11 @@ Compose spustí PostgreSQL, Gotenberg pro tvorbu PDF a Mailpit pro testovací em
 Samotná aplikace poběží přímo na vašem počítači. Po naklonování repozitáře spusťte
 v jeho kořenovém adresáři následující příkazy.
 
+Pokud už vývojové služby běží, před aktualizací spusťte `docker compose down` se starým souborem. Svazek databáze zachovejte. Vývojové prostředí nyní používá název projektu `made-and-paid-dev`.
+
 ```sh
 cp .env.example .env
-docker compose up -d --wait
+docker compose -f compose.dev.yaml up -d --wait
 pnpm install --frozen-lockfile
 go run . key:generate
 go run . migrate
@@ -103,7 +105,7 @@ Ponechte si stávající soubor `.env` i klíč aplikace.
 
 ### Docker Compose
 
-Zkopírujte [compose.selfhost.yaml](compose.selfhost.yaml) do prázdné složky s jedinečným názvem jako `compose.yaml`.
+Zkopírujte [compose.yaml](compose.yaml) do prázdné složky s jedinečným názvem.
 Použijte Docker Compose s podporou podcest ve svazcích. Ve složce spusťte tyto příkazy.
 
 ```sh
@@ -129,7 +131,7 @@ před spuštěním nastavte odpovídající verze obrazů.
 ### Další možnosti nasazení
 
 Aplikaci můžete sestavit pomocí [Dockerfile](Dockerfile) nebo nasadit přes [Helm chart](charts/made-and-paid).
-[Konfigurace Compose](compose.yaml) slouží k lokálnímu vývoji. Emaily zůstávají v Mailpitu.
+[Konfigurace Compose](compose.dev.yaml) slouží k lokálnímu vývoji. Emaily zůstávají v Mailpitu.
 
 ```sh
 docker build --build-arg VITE_SOURCE_REVISION="$(git rev-parse HEAD)" -t made-and-paid .

@@ -17,24 +17,20 @@ test("the self-hosted stack preserves invoices and files without SMTP or object 
   await assertPortFree(E2E.appPort);
   const project = "mp-local-" + randomBytes(8).toString("hex");
   const compose = (...args: string[]) =>
-    execFileSync(
-      "docker",
-      ["compose", "--env-file", "/dev/null", "-p", project, "-f", "compose.selfhost.yaml", ...args],
-      {
-        cwd: root,
-        env: {
-          ...process.env,
-          MP_IMAGE: image,
-          MP_URL: webUrl,
-          MP_BIND: "127.0.0.1:" + E2E.appPort,
-          MP_SMTP_URL: "",
-          MP_TRUSTED_PROXIES: "",
-          LANDING_ENABLED: "false",
-        },
-        encoding: "utf8",
-        timeout: 120_000,
+    execFileSync("docker", ["compose", "--env-file", "/dev/null", "-p", project, ...args], {
+      cwd: root,
+      env: {
+        ...process.env,
+        MP_IMAGE: image,
+        MP_URL: webUrl,
+        MP_BIND: "127.0.0.1:" + E2E.appPort,
+        MP_SMTP_URL: "",
+        MP_TRUSTED_PROXIES: "",
+        LANDING_ENABLED: "false",
       },
-    );
+      encoding: "utf8",
+      timeout: 120_000,
+    });
   const start = async () => {
     compose("up", "-d");
     await expect

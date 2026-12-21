@@ -1,0 +1,53 @@
+name: made-and-paid-dev
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    container_name: made-and-paid-postgres-laravel
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: made_and_paid
+      POSTGRES_PASSWORD: made_and_paid
+      POSTGRES_DB: laravel
+    ports:
+      - "127.0.0.1:5452:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U made_and_paid -d laravel"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pdf:
+    image: gotenberg/gotenberg:9.14.0-chromium
+    container_name: made-and-paid-pdf-laravel
+    restart: unless-stopped
+    command:
+      - gotenberg
+      - --chromium-disable-javascript
+      # Documents are self-contained (data: URIs): deny every outbound request
+      - "--chromium-deny-list=^(?!data:|about:blank|file:///tmp/).*"
+      - --chromium-deny-private-ips
+      - --chromium-deny-public-ips
+      - --chromium-auto-start
+      - --webhook-disable
+      - --api-body-limit=20MB
+    ports:
+      - "127.0.0.1:3041:3000"
+
+  mail:
+    image: axllent/mailpit:v1.35.1
+    container_name: made-and-paid-mail-laravel
+    restart: unless-stopped
+    # Any login is accepted so an own-SMTP setup can be tried against it; mail without a login still goes through
+    command:
+      - --smtp-auth-accept-any
+      - --smtp-auth-allow-insecure
+    ports:
+      - "127.0.0.1:1026:1025"
+      - "127.0.0.1:8026:8025"
+
+volumes:
+  postgres-data:
+    name: made-and-paid-postgres-data-laravel
