@@ -1,6 +1,5 @@
 x-image: &image
   image: ghcr.io/nezdemkovski/made-and-paid@${RELEASE_DIGEST:?set RELEASE_DIGEST}
-  platform: linux/amd64
   environment: &env
     APP_KEY: ${RELEASE_APP_KEY:?}
     MCP_ENABLED: "false"
