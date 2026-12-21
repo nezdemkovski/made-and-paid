@@ -66,9 +66,11 @@ Compose spustí PostgreSQL, Gotenberg pro tvorbu PDF a Mailpit pro testovací em
 Samotná aplikace poběží přímo na vašem počítači. Po naklonování repozitáře spusťte
 v jeho kořenovém adresáři následující příkazy.
 
+Pokud už vývojové služby běží, před aktualizací spusťte `docker compose down` se starým souborem. Svazek databáze zachovejte. Vývojové prostředí nyní používá název projektu `made-and-paid-dev`.
+
 ```sh
 cp .env.example .env
-docker compose up -d --wait
+docker compose -f compose.dev.yaml up -d --wait
 pnpm install --frozen-lockfile
 go run . key:generate
 go run . migrate
@@ -101,8 +103,37 @@ Ponechte si stávající soubor `.env` i klíč aplikace.
 
 ## Provoz na vlastním serveru
 
+### Docker Compose
+
+Zkopírujte [compose.yaml](compose.yaml) do prázdné složky s jedinečným názvem.
+Použijte Docker Compose s podporou podcest ve svazcích. Ve složce spusťte tyto příkazy.
+
+```sh
+docker compose up -d
+docker compose ps
+```
+
+Otevřete http://localhost:8000 a vytvořte účet vlastníka, než povolíte přístup ostatním.
+Ověřte `/up` a po minutě `/api/health/progress`. Při potížích spusťte
+`docker compose logs init rustfs bucket migrate`. RustFS ukládá soubory do soukromého
+bucketu S3 `made-and-paid` na svazku `storage`. Compose ho vytvoří automaticky.
+Rozhraní S3 je dostupné pouze uvnitř sítě Compose.
+
+V souboru `.env` můžete pomocí `MP_IMAGE` zvolit konkrétní obraz (výchozí je `ghcr.io/nezdemkovski/made-and-paid:latest`).
+Pro reverzní proxy nastavte `MP_URL` na vnější adresu včetně portu a `MP_TRUSTED_PROXIES`
+na adresu proxy. `MP_BIND` změňte jen tehdy, když proxy nedosáhne na `127.0.0.1:8000`.
+Pro odesílání e-mailů nastavte `MP_SMTP_URL` a `MP_MAIL_FROM`.
+
+Před aktualizací spusťte `docker compose down` bez `-v`. Zálohujte společně všechny tři svazky
+(`config` se šifrovacím klíčem, `database` a `storage`).
+Zálohu chraňte před cizím přístupem. Spusťte `docker compose pull` a pak `docker compose up -d`.
+Migrace proběhnou automaticky. Při obnově zastavte služby, obnovte všechny svazky a
+před spuštěním nastavte odpovídající verze obrazů.
+
+### Další možnosti nasazení
+
 Aplikaci můžete sestavit pomocí [Dockerfile](Dockerfile) nebo nasadit přes [Helm chart](charts/made-and-paid).
-[Konfigurace Compose](compose.yaml) slouží k lokálnímu vývoji. Emaily zůstávají v Mailpitu.
+[Konfigurace Compose](compose.dev.yaml) slouží k lokálnímu vývoji. Emaily zůstávají v Mailpitu.
 
 ```sh
 docker build --build-arg VITE_SOURCE_REVISION="$(git rev-parse HEAD)" -t made-and-paid .

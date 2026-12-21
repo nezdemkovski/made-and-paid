@@ -64,9 +64,11 @@ Go requirement and [package.json](package.json) for the supported Node.js versio
 Compose starts PostgreSQL, Gotenberg for PDFs and Mailpit for test email. The app runs on your host.
 Run these commands from the root of a fresh clone.
 
+If you already run development services, run `docker compose down` with the old file before updating. Keep the database volume. The development stack now uses the project name `made-and-paid-dev`.
+
 ```sh
 cp .env.example .env
-docker compose up -d --wait
+docker compose -f compose.dev.yaml up -d --wait
 pnpm install --frozen-lockfile
 go run . key:generate
 go run . migrate
@@ -98,8 +100,36 @@ For later sessions, start Compose and run `pnpm run dev` again. Keep your existi
 
 ## Self-hosting
 
+### Docker Compose
+
+Copy [compose.yaml](compose.yaml) to an empty folder with a unique name.
+Use Docker Compose with support for volume subpaths. Run these commands in that folder.
+
+```sh
+docker compose up -d
+docker compose ps
+```
+
+Open http://localhost:8000 and create the owner before allowing others to connect.
+Check `/up` and, after a minute, `/api/health/progress`. For startup errors run
+`docker compose logs init rustfs bucket migrate`. RustFS stores uploads in the private
+`made-and-paid` S3 bucket on the `storage` volume. Compose creates the bucket automatically.
+The S3 endpoint is available only inside the Compose network.
+
+In the folder’s `.env`, set `MP_IMAGE` to pin a release (default `ghcr.io/nezdemkovski/made-and-paid:latest`).
+For a reverse proxy set `MP_URL` to the external origin including its port and
+`MP_TRUSTED_PROXIES` to the proxy address. Change `MP_BIND` only if the proxy cannot
+reach `127.0.0.1:8000`. Set `MP_SMTP_URL` and `MP_MAIL_FROM` to enable outgoing mail.
+
+Before updating, run `docker compose down` without `-v`. Back up all three volumes together
+(`config` contains the encryption key, plus `database` and `storage`). Keep the backup private. Run `docker compose pull` then `docker compose up -d`.
+Migrations run automatically. To restore, stop the stack and restore the whole set with
+the matching image versions before starting it again.
+
+### Other deployments
+
 Use the [Dockerfile](Dockerfile) to build the app or deploy the [Helm chart](charts/made-and-paid).
-The [Compose file](compose.yaml) supplies local development services. Its mail stays in Mailpit.
+The [Compose file](compose.dev.yaml) supplies local development services. Its mail stays in Mailpit.
 
 ```sh
 docker build --build-arg VITE_SOURCE_REVISION="$(git rev-parse HEAD)" -t made-and-paid .

@@ -66,9 +66,11 @@ Sie benötigen **Go**, **Node.js**, **pnpm** und **Docker Compose**. Die erforde
 Compose startet PostgreSQL, Gotenberg für PDFs und Mailpit für Test-E-Mails. Die App selbst läuft direkt
 auf Ihrem Rechner. Führen Sie diese Befehle im Stammverzeichnis eines frischen Klons aus.
 
+Falls die Entwicklungsdienste bereits laufen, führen Sie vor dem Update `docker compose down` mit der alten Datei aus. Behalten Sie das Datenbank-Volume. Die Entwicklungsumgebung verwendet jetzt den Projektnamen `made-and-paid-dev`.
+
 ```sh
 cp .env.example .env
-docker compose up -d --wait
+docker compose -f compose.dev.yaml up -d --wait
 pnpm install --frozen-lockfile
 go run . key:generate
 go run . migrate
@@ -101,8 +103,37 @@ Behalten Sie Ihre bestehende `.env` und den App-Schlüssel.
 
 ## Selbst hosten
 
+### Docker Compose
+
+Kopieren Sie [compose.yaml](compose.yaml) in einen leeren Ordner mit eindeutigem Namen.
+Verwenden Sie Docker Compose mit Unterstützung für Volume-Unterpfade. Führen Sie dort diese Befehle aus.
+
+```sh
+docker compose up -d
+docker compose ps
+```
+
+Öffnen Sie http://localhost:8000 und erstellen Sie das Inhaberkonto, bevor Sie anderen Zugriff geben.
+Prüfen Sie `/up` und nach einer Minute `/api/health/progress`. Bei Startproblemen hilft
+`docker compose logs init rustfs bucket migrate`. RustFS speichert hochgeladene Dateien im privaten
+S3-Bucket `made-and-paid` auf dem Volume `storage`. Compose legt den Bucket automatisch an.
+Der S3-Endpunkt ist nur im Compose-Netzwerk erreichbar.
+
+In der Datei `.env` können Sie mit `MP_IMAGE` eine Version festlegen (Standard `ghcr.io/nezdemkovski/made-and-paid:latest`).
+Für einen Reverse Proxy setzen Sie `MP_URL` auf die externe Adresse mit Port und
+`MP_TRUSTED_PROXIES` auf die Proxy-Adresse. Ändern Sie `MP_BIND` nur, wenn der Proxy
+`127.0.0.1:8000` nicht erreicht. Für den E-Mail-Versand setzen Sie `MP_SMTP_URL` und `MP_MAIL_FROM`.
+
+Führen Sie vor einem Update `docker compose down` ohne `-v` aus. Sichern Sie alle drei Volumes
+zusammen (`config` mit dem Schlüssel, `database` und `storage`).
+Schützen Sie die Sicherung vor fremdem Zugriff. Führen Sie `docker compose pull` und danach
+`docker compose up -d` aus. Migrationen laufen automatisch. Zur Wiederherstellung stoppen Sie
+die Dienste und stellen alle Volumes mit den passenden Image-Versionen vor dem Neustart wieder her.
+
+### Weitere Installationsmöglichkeiten
+
 Bauen Sie die App mit dem [Dockerfile](Dockerfile) oder installieren Sie das [Helm-Chart](charts/made-and-paid).
-Die [Compose-Datei](compose.yaml) stellt Dienste für die lokale Entwicklung bereit. E-Mails bleiben dort in Mailpit.
+Die [Compose-Datei](compose.dev.yaml) stellt Dienste für die lokale Entwicklung bereit. E-Mails bleiben dort in Mailpit.
 
 ```sh
 docker build --build-arg VITE_SOURCE_REVISION="$(git rev-parse HEAD)" -t made-and-paid .

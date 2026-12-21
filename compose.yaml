@@ -1,54 +1,218 @@
-# Local services for the Laravel app: Postgres, Gotenberg (PDFs) and Mailpit (catches outgoing
-# email, UI on http://localhost:8026). Names and ports differ from the TypeScript app's stack so
-# both can run at once. `docker compose up -d`, then run the app on the host from the repository root.
+x-runtime: &runtime
+  image: ${MP_IMAGE:-ghcr.io/nezdemkovski/made-and-paid:latest}
+  environment:
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_URL: ${MP_URL:-http://localhost:8000}
+    LANDING_ENABLED: ${LANDING_ENABLED:-false}
+    ALLOW_SIGNUP: "false"
+    MCP_ENABLED: "false"
+    SESSION_DRIVER: database
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    BROADCAST_CONNECTION: discard
+    FILESYSTEM_DISK: s3
+    AWS_ENDPOINT: http://rustfs:9000
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_BUCKET: made-and-paid
+    AWS_USE_PATH_STYLE_ENDPOINT: "true"
+    AWS_ACCESS_KEY_ID: made-and-paid
+    MAIL_MAILER: smtp
+    MAIL_SMTP_URL: ${MP_SMTP_URL:-}
+    MAIL_FROM_ADDRESS: ${MP_MAIL_FROM:-}
+    TRUSTED_PROXIES: ${MP_TRUSTED_PROXIES:-}
+    PDF_SERVICE_URL: http://pdf:3000
+  volumes:
+    - type: volume
+      source: config
+      target: /app/.env
+      read_only: true
+      volume:
+        subpath: credentials/app.env
+        nocopy: true
+
+x-running: &running
+  <<: *runtime
+  restart: unless-stopped
+  depends_on:
+    bucket:
+      condition: service_completed_successfully
+    migrate:
+      condition: service_completed_successfully
+    pdf:
+      condition: service_healthy
+
 services:
+  init:
+    image: postgres:18.7-alpine
+    volumes:
+      - config:/config
+      - database:/database
+      - storage:/files
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        set -eu -o pipefail
+        umask 077
+        random() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
+        if [ -d /config/credentials ]; then
+          cd /config/credentials
+          test -s app.env && test -s database && test -s pdf && test -s rustfs &&
+            cmp id /database/.installation && cmp id /files/.installation || {
+              echo 'Restore config, database and storage from the same backup.' >&2
+              exit 1
+            }
+        else
+          if [ -d /database/18 ] || { [ -f /files/.installation ] && [ ! -d /config/pending ]; }; then
+            echo 'Missing configuration. Restore all volumes from backup.' >&2
+            exit 1
+          fi
+          mkdir -p /config/pending
+          cd /config/pending
+          random > id
+          cp id /database/.installation
+          cp id /files/.installation
+          mkdir -p /files/data
+          chown 10001:10001 /files/data
+          key=$$(head -c 32 /dev/urandom | base64)
+          db=$$(random)
+          pdf=$$(random)
+          s3=$$(random)
+          test "$${#key}" = 44 && test "$${#db}" = 64 && test "$${#pdf}" = 64 && test "$${#s3}" = 64 || exit 1
+          printf '%s' "$$db" > database
+          printf '%s' "$$pdf" > pdf
+          printf '%s' "$$s3" > rustfs
+          chown 10001:10001 rustfs
+          printf 'APP_KEY=base64:%s\nDATABASE_URL=postgres://mp:%s@postgres/mp?sslmode=disable\nPDF_SERVICE_TOKEN=%s\nAWS_SECRET_ACCESS_KEY=%s\n' "$$key" "$$db" "$$pdf" "$$s3" > app.env
+          chown 65532:65532 app.env
+          chown 1001:1001 pdf
+          chown postgres:postgres database
+          mv /config/pending /config/credentials
+        fi
+
+  rustfs:
+    image: &rustfs-image rustfs/rustfs:1.0.7
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      RUSTFS_ACCESS_KEY: made-and-paid
+      RUSTFS_SECRET_KEY_FILE: /run/rustfs/secret
+      RUSTFS_REGION: us-east-1
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_VOLUMES: /data
+    volumes:
+      - type: volume
+        source: storage
+        target: /data
+        volume:
+          subpath: data
+          nocopy: true
+      - &rustfs-secret
+        type: volume
+        source: config
+        target: /run/rustfs/secret
+        read_only: true
+        volume:
+          subpath: credentials/rustfs
+          nocopy: true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health/ready"]
+      interval: 2s
+      retries: 30
+
+  bucket:
+    image: *rustfs-image
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    volumes:
+      - *rustfs-secret
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        secret=$$(cat /run/rustfs/secret)
+        bucket() {
+          curl -sS --aws-sigv4 aws:amz:us-east-1:s3 -u "made-and-paid:$$secret" "$$@" http://rustfs:9000/made-and-paid
+        }
+        case $$(bucket -I -o /dev/null -w '%{http_code}') in
+          200) exit 0 ;;
+          404) bucket -f -X PUT ;;
+          *) echo 'Cannot access the RustFS bucket.' >&2; exit 1 ;;
+        esac
+
   postgres:
     image: postgres:18.7-alpine
-    container_name: made-and-paid-postgres-laravel
     restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
     environment:
-      POSTGRES_USER: made_and_paid
-      POSTGRES_PASSWORD: made_and_paid
-      POSTGRES_DB: laravel
-    ports:
-      - "127.0.0.1:5452:5432"
+      POSTGRES_USER: mp
+      POSTGRES_PASSWORD_FILE: /run/database/password
     volumes:
-      - postgres-data:/var/lib/postgresql
+      - database:/var/lib/postgresql
+      - type: volume
+        source: config
+        target: /run/database/password
+        read_only: true
+        volume:
+          subpath: credentials/database
+          nocopy: true
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U made_and_paid -d laravel"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "mp"]
+      interval: 2s
+      retries: 30
 
   pdf:
     image: gotenberg/gotenberg:9.14.0-chromium
-    container_name: made-and-paid-pdf-laravel
     restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - type: volume
+        source: config
+        target: /run/pdf/password
+        read_only: true
+        volume:
+          subpath: credentials/pdf
+          nocopy: true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/health"]
+      interval: 3s
+      retries: 30
+    entrypoint: ["/usr/bin/tini", "--", "/bin/sh", "-ec"]
     command:
-      - gotenberg
-      - --chromium-disable-javascript
-      # Documents are self-contained (data: URIs): deny every outbound request
-      - "--chromium-deny-list=^(?!data:|about:blank|file:///tmp/).*"
-      - --chromium-deny-private-ips
-      - --chromium-deny-public-ips
-      - --chromium-auto-start
-      - --webhook-disable
-      - --api-body-limit=20MB
-    ports:
-      - "127.0.0.1:3041:3000"
+      - |
+        export GOTENBERG_API_BASIC_AUTH_USERNAME=made-and-paid
+        GOTENBERG_API_BASIC_AUTH_PASSWORD=$$(cat /run/pdf/password)
+        export GOTENBERG_API_BASIC_AUTH_PASSWORD
+        exec gotenberg --api-enable-basic-auth --chromium-disable-javascript --chromium-deny-private-ips --chromium-deny-public-ips
 
-  mail:
-    image: axllent/mailpit:v1.35.1
-    container_name: made-and-paid-mail-laravel
-    restart: unless-stopped
-    # Any login is accepted so an own-SMTP setup can be tried against it; mail without a login still goes through
-    command:
-      - --smtp-auth-accept-any
-      - --smtp-auth-allow-insecure
+  migrate:
+    <<: *runtime
+    command: ["migrate", "--force"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    <<: *running
     ports:
-      - "127.0.0.1:1026:1025"
-      - "127.0.0.1:8026:8025"
+      - "${MP_BIND:-127.0.0.1:8000}:8000"
+
+  worker:
+    <<: *running
+    command: ["queue:work"]
+    stop_grace_period: 1230s
+
+  scheduler:
+    <<: *running
+    command: ["schedule:work"]
 
 volumes:
-  postgres-data:
-    name: made-and-paid-postgres-data-laravel
+  config:
+  storage:
+  database:
