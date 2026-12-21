@@ -2,6 +2,8 @@ package cnb
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -19,12 +21,21 @@ type Table struct {
 	Rate *num.Amount
 }
 
-func RateOn(ctx context.Context, currency string, day date.Date) (Table, bool) {
+var ErrNoTable = errors.New("cnb: no exchange rate table for the day")
+
+func RateOn(ctx context.Context, currency string, day date.Date) (Table, error) {
 	res, err := httpclient.Timeout(3*time.Second).QueryParam("date", day.Format("02.01.2006")).Get(ctx, dailyURL)
-	if err != nil || !res.Successful() {
-		return Table{}, false
+	if err != nil {
+		return Table{}, fmt.Errorf("cnb: %w", err)
 	}
-	return readRate(string(res.Body), currency, day)
+	if !res.Successful() {
+		return Table{}, fmt.Errorf("cnb: status %d", res.Status)
+	}
+	table, ok := readRate(string(res.Body), currency, day)
+	if !ok {
+		return Table{}, ErrNoTable
+	}
+	return table, nil
 }
 
 func readRate(body, currency string, requested date.Date) (Table, bool) {

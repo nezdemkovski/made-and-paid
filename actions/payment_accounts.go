@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"errors"
 
 	"github.com/invopop/gobl/currency"
 	"go.laravel.com/date"
@@ -15,9 +16,10 @@ import (
 )
 
 var (
-	errPaymentPrecision     = apierr.BadRequest("PAYMENT_PRECISION_INVALID", "Use the number of decimal places supported by this currency.")
-	errPaymentCurrency      = apierr.BadRequest("PAYMENT_ACCOUNT_CURRENCY", "The account must be in the document's currency or be its own bank account").On("bank_account_id")
-	errPaymentAccountAmount = apierr.BadRequest("PAYMENT_ACCOUNT_AMOUNT_REQUIRED", "Enter the amount in the account's currency").On("account_amount")
+	errPaymentPrecision           = apierr.BadRequest("PAYMENT_PRECISION_INVALID", "Use the number of decimal places supported by this currency.")
+	errPaymentCurrency            = apierr.BadRequest("PAYMENT_ACCOUNT_CURRENCY", "The account must be in the document's currency or be its own bank account").On("bank_account_id")
+	errPaymentAccountAmount       = apierr.BadRequest("PAYMENT_ACCOUNT_AMOUNT_REQUIRED", "Enter the amount in the account's currency").On("account_amount")
+	errPaymentLocalAmountRequired = apierr.BadRequest("PAYMENT_LOCAL_AMOUNT_REQUIRED", "There is no exchange rate for the payment date. Enter the amount in local currency.").On("local_amount")
 )
 
 type PaymentAccount struct {
@@ -145,21 +147,23 @@ func localPaymentAmount(ctx context.Context, accountID int64, local string, in p
 	if err != nil {
 		return nil, err
 	}
-	today := models.Today(ctx)
 	day := in.PaidOn
-	if day.After(today) {
+	if today := models.Today(ctx); day.After(today) {
 		day = today
 	}
 	lookup, err := exchangeRateIn(ctx, accountID, local, in.Currency, &day)
-	if err == nil && lookup.Rate == nil && day.Before(today) && CurrentCapabilities(ctx).DailyExchangeRates {
-		lookup, err = exchangeRateIn(ctx, accountID, local, in.Currency, &today)
+	if errors.Is(err, errExchangeRateUnavailable) {
+		return nil, errExchangeRateUnavailable.On("local_amount")
 	}
 	if err != nil {
 		return nil, err
 	}
 	rate := in.Rate
-	if lookup.Rate != nil {
+	switch {
+	case lookup.Rate != nil:
 		rate = *lookup.Rate
+	case !lookup.currencyUnlisted && CurrentCapabilities(ctx).DailyExchangeRates:
+		return nil, errPaymentLocalAmountRequired
 	}
 	converted := reports.LocalAmount(reports.Conversion{Amount: amount, Rate: money.MustAmount(rate), Currency: currency.Code(local)})
 	return new(money.FromAmount(converted.Amount)), nil

@@ -308,9 +308,11 @@ type ExchangeRate struct {
 	Rate        *num.Amount
 }
 
+var ErrNoExchangeRate = errors.New("country: no exchange rate for the day")
+
 type ExchangeRates interface {
 	Country
-	ExchangeRateOn(ctx context.Context, currency string, day date.Date) (ExchangeRate, bool)
+	ExchangeRateOn(ctx context.Context, currency string, day date.Date) (ExchangeRate, error)
 }
 
 type BankAccount struct {

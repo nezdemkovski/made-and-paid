@@ -292,6 +292,9 @@ func issueTaxDocument(ctx context.Context, company models.Company, p models.Invo
 		return 0, err
 	}
 	rate, err := exchangeRateIn(ctx, p.AccountID, CountryCurrency(company.Country), p.Currency, &payment.PaidOn)
+	if errors.Is(err, errExchangeRateUnavailable) {
+		rate, err = ExchangeRateLookup{}, nil
+	}
 	if err != nil {
 		return 0, err
 	}

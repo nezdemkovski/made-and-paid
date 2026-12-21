@@ -159,10 +159,10 @@ func (r *Registry) LocalTotals(code string, inv *bill.Invoice, to currency.Code)
 	return t, true, err
 }
 
-func (r *Registry) ExchangeRateOn(ctx context.Context, code, currency string, day date.Date) (ExchangeRate, bool) {
+func (r *Registry) ExchangeRateOn(ctx context.Context, code, currency string, day date.Date) (ExchangeRate, error) {
 	e, ok := Capability[ExchangeRates](r, code)
 	if !ok {
-		return ExchangeRate{}, false
+		return ExchangeRate{}, ErrNoExchangeRate
 	}
 	return e.ExchangeRateOn(ctx, currency, day)
 }

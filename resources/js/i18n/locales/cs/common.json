@@ -398,6 +398,8 @@
     "PAYMENT_ACCOUNT_AMOUNT_INVALID": "Částka v měně účtu musí mít stejné znaménko jako platba",
     "PAYMENT_ACCOUNT_AMOUNT_REQUIRED": "Zadejte částku v měně účtu",
     "PAYMENT_LOCAL_AMOUNT_INVALID": "Částka v místní měně musí mít stejné znaménko jako platba",
+    "PAYMENT_LOCAL_AMOUNT_REQUIRED": "Pro den platby není k dispozici kurz. Zadejte částku v místní měně.",
+    "EXCHANGE_RATE_UNAVAILABLE": "Kurz se teď nepodařilo načíst. Zkuste to znovu později, nebo zadejte částku v místní měně.",
     "REGISTRY_UNAVAILABLE": "Registr firem je dočasně nedostupný. Zkuste to prosím později.",
     "INVALID_REGISTRATION_NO": "Zadejte platné registrační číslo.",
     "REGISTRY_NOT_FOUND": "Firma s tímto registračním číslem v registru není",
