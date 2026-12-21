@@ -35,11 +35,15 @@ export default function Register({ setup, minPasswordLength, countries, countryD
             <p className="font-heading text-2xl leading-none font-extrabold tracking-tight text-balance md:text-hero lg:text-hero-lg">
               {t("signup.welcome")}
             </p>
-            <img
-              src={Cat.Writing}
-              alt=""
-              className="h-24 w-28 object-contain md:h-auto md:w-full"
-            />
+            <div className="relative aspect-3/2 w-28 shrink-0 md:w-full" aria-hidden="true">
+              <img src={Cat.Writing} alt="" draggable={false} className="cat-eyes w-full" />
+              <img
+                src={Cat.Writing + "#closed"}
+                alt=""
+                draggable={false}
+                className="cat-blink absolute inset-0 w-full"
+              />
+            </div>
           </div>
         ) : undefined
       }
