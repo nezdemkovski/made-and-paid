@@ -103,7 +103,7 @@ Behalten Sie Ihre bestehende `.env` und den App-Schlüssel.
 
 ### Docker Compose
 
-Kopieren Sie [compose.selfhost.yaml](compose.selfhost.yaml) als `compose.yaml` in einen leeren Ordner.
+Kopieren Sie [compose.selfhost.yaml](compose.selfhost.yaml) als `compose.yaml` in einen leeren Ordner mit eindeutigem Namen.
 Verwenden Sie Docker Compose mit Unterstützung für Volume-Unterpfade. Führen Sie dort diese Befehle aus.
 
 ```sh
@@ -120,8 +120,8 @@ Für einen Reverse Proxy setzen Sie `MP_URL` auf die externe Adresse mit Port un
 `MP_TRUSTED_PROXIES` auf die Proxy-Adresse. Ändern Sie `MP_BIND` nur, wenn der Proxy
 `127.0.0.1:8000` nicht erreicht. Für den E-Mail-Versand setzen Sie `MP_SMTP_URL` und `MP_MAIL_FROM`.
 
-Führen Sie vor einem Update `docker compose down` ohne `-v` aus. Sichern Sie alle fünf Volumes
-zusammen (`config` mit dem Schlüssel, `database`, `storage`, `database-secret` und `pdf-secret`).
+Führen Sie vor einem Update `docker compose down` ohne `-v` aus. Sichern Sie alle drei Volumes
+zusammen (`config` mit dem Schlüssel, `database` und `storage`).
 Schützen Sie die Sicherung vor fremdem Zugriff. Führen Sie `docker compose pull` und danach
 `docker compose up -d` aus. Migrationen laufen automatisch. Zur Wiederherstellung stoppen Sie
 die Dienste und stellen alle Volumes mit den passenden Image-Versionen vor dem Neustart wieder her.

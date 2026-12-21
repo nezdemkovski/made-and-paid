@@ -1,5 +1,3 @@
-name: made-and-paid-selfhost
-
 x-runtime: &runtime
   image: ${MP_IMAGE:-ghcr.io/nezdemkovski/made-and-paid:latest}
   environment:
@@ -26,7 +24,7 @@ x-runtime: &runtime
       target: /app/.env
       read_only: true
       volume:
-        subpath: app.env
+        subpath: credentials/app.env
         nocopy: true
 
 x-running: &running
@@ -43,41 +41,43 @@ services:
     image: postgres:18.7-alpine
     volumes:
       - config:/config
-      - database-secret:/database
-      - pdf-secret:/pdf
+      - database:/database
+      - storage:/files
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
         set -eu -o pipefail
         umask 077
         random() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
-        if [ -f /config/app.env ]; then
-          test -s /config/app.env && test -s /database/password && test -s /pdf/password || {
-            echo 'Restore the configuration and both service credentials from backup.' >&2
-            exit 1
-          }
-        elif [ ! -f /config/pending ]; then
-          if [ -e /database/password ] || [ -e /pdf/password ]; then
-            echo 'Configuration missing. Restore the configuration volume before starting.' >&2
+        if [ -d /config/credentials ]; then
+          cd /config/credentials
+          test -s app.env && test -s database && test -s pdf &&
+            cmp id /database/.installation && cmp id /files/.installation || {
+              echo 'Restore config, database and storage from the same backup.' >&2
+              exit 1
+            }
+        else
+          if [ -d /database/18 ] || { [ -f /files/.installation ] && [ ! -d /config/pending ]; }; then
+            echo 'Missing configuration. Restore all volumes from backup.' >&2
             exit 1
           fi
+          mkdir -p /config/pending
+          cd /config/pending
+          random > id
+          cp id /database/.installation
+          cp id /files/.installation
+          chown 65532:65532 /files
           key=$$(head -c 32 /dev/urandom | base64)
           db=$$(random)
           pdf=$$(random)
           test "$${#key}" = 44 && test "$${#db}" = 64 && test "$${#pdf}" = 64 || exit 1
-          printf '%s' "$$db" > /database/tmp
-          printf '%s' "$$pdf" > /pdf/tmp
-          printf 'APP_KEY=base64:%s\nDATABASE_URL=postgres://mp:%s@postgres/mp?sslmode=disable\nPDF_SERVICE_TOKEN=%s\n' "$$key" "$$db" "$$pdf" > /config/tmp
-          chown 65532:65532 /config/tmp
-          chown 1001:1001 /pdf/tmp
-          chown postgres:postgres /database/tmp
-          mv /config/tmp /config/pending
-        fi
-        if [ -f /config/pending ]; then
-          if [ -f /database/tmp ]; then mv /database/tmp /database/password; fi
-          if [ -f /pdf/tmp ]; then mv /pdf/tmp /pdf/password; fi
-          test -s /database/password && test -s /pdf/password || exit 1
-          mv /config/pending /config/app.env
+          printf '%s' "$$db" > database
+          printf '%s' "$$pdf" > pdf
+          printf 'APP_KEY=base64:%s\nDATABASE_URL=postgres://mp:%s@postgres/mp?sslmode=disable\nPDF_SERVICE_TOKEN=%s\n' "$$key" "$$db" "$$pdf" > app.env
+          chown 65532:65532 app.env
+          chown 1001:1001 pdf
+          chown postgres:postgres database
+          mv /config/pending /config/credentials
         fi
 
   postgres:
@@ -91,7 +91,13 @@ services:
       POSTGRES_PASSWORD_FILE: /run/database/password
     volumes:
       - database:/var/lib/postgresql
-      - database-secret:/run/database:ro
+      - type: volume
+        source: config
+        target: /run/database/password
+        read_only: true
+        volume:
+          subpath: credentials/database
+          nocopy: true
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "mp"]
       interval: 2s
@@ -104,7 +110,13 @@ services:
       init:
         condition: service_completed_successfully
     volumes:
-      - pdf-secret:/run/pdf:ro
+      - type: volume
+        source: config
+        target: /run/pdf/password
+        read_only: true
+        volume:
+          subpath: credentials/pdf
+          nocopy: true
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:3000/health"]
       interval: 3s
@@ -132,6 +144,7 @@ services:
   worker:
     <<: *running
     command: ["queue:work"]
+    stop_grace_period: 1230s
 
   scheduler:
     <<: *running
@@ -141,5 +154,3 @@ volumes:
   config:
   storage:
   database:
-  database-secret:
-  pdf-secret:

@@ -58,6 +58,7 @@ test("the self-hosted stack preserves invoices and files without SMTP or object 
       compose("exec", "-T", "postgres", "psql", "-U", "mp", "-Atc", query).trim();
     sql("create table users (id bigint)");
     expect(() => compose("up", "-d")).toThrow();
+    expect(compose("logs", "migrate")).toMatch(/relation "users" already exists|42P07/);
     const running = compose("ps", "--status", "running", "--services").trim().split("\n");
     for (const role of ["web", "worker", "scheduler"]) expect(running).not.toContain(role);
     sql("drop table users");
@@ -103,6 +104,11 @@ test("the self-hosted stack preserves invoices and files without SMTP or object 
     ).toContain("Local invoice");
     expect(await (await request.get("/files/" + file!.id)).body()).toEqual(bytes);
     await request.dispose();
+    compose("down");
+    execFileSync("docker", ["volume", "rm", project + "_database"]);
+    expect(() => compose("up", "-d")).toThrow();
+    expect(compose("logs", "init")).toContain("Restore config, database and storage");
+    expect(compose("ps", "--status", "running", "--services").trim()).toBe("");
   } finally {
     compose("down", "--volumes");
   }

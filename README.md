@@ -100,7 +100,7 @@ For later sessions, start Compose and run `pnpm run dev` again. Keep your existi
 
 ### Docker Compose
 
-Copy [compose.selfhost.yaml](compose.selfhost.yaml) to an empty folder as `compose.yaml`.
+Copy [compose.selfhost.yaml](compose.selfhost.yaml) to an empty folder with a unique name as `compose.yaml`.
 Use Docker Compose with support for volume subpaths. Run these commands in that folder.
 
 ```sh
@@ -117,9 +117,8 @@ For a reverse proxy set `MP_URL` to the external origin including its port and
 `MP_TRUSTED_PROXIES` to the proxy address. Change `MP_BIND` only if the proxy cannot
 reach `127.0.0.1:8000`. Set `MP_SMTP_URL` and `MP_MAIL_FROM` to enable outgoing mail.
 
-Before updating, run `docker compose down` without `-v`. Back up all five volumes together
-(`config` contains the encryption key, plus `database`, `storage`, `database-secret` and
-`pdf-secret`). Keep the backup private. Run `docker compose pull` then `docker compose up -d`.
+Before updating, run `docker compose down` without `-v`. Back up all three volumes together
+(`config` contains the encryption key, plus `database` and `storage`). Keep the backup private. Run `docker compose pull` then `docker compose up -d`.
 Migrations run automatically. To restore, stop the stack and restore the whole set with
 the matching image versions before starting it again.
 

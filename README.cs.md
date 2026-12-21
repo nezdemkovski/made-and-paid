@@ -103,7 +103,7 @@ Ponechte si stávající soubor `.env` i klíč aplikace.
 
 ### Docker Compose
 
-Zkopírujte [compose.selfhost.yaml](compose.selfhost.yaml) do prázdné složky jako `compose.yaml`.
+Zkopírujte [compose.selfhost.yaml](compose.selfhost.yaml) do prázdné složky s jedinečným názvem jako `compose.yaml`.
 Použijte Docker Compose s podporou podcest ve svazcích. Ve složce spusťte tyto příkazy.
 
 ```sh
@@ -120,8 +120,8 @@ Pro reverzní proxy nastavte `MP_URL` na vnější adresu včetně portu a `MP_T
 na adresu proxy. `MP_BIND` změňte jen tehdy, když proxy nedosáhne na `127.0.0.1:8000`.
 Pro odesílání e-mailů nastavte `MP_SMTP_URL` a `MP_MAIL_FROM`.
 
-Před aktualizací spusťte `docker compose down` bez `-v`. Zálohujte společně všech pět svazků
-(`config` se šifrovacím klíčem, `database`, `storage`, `database-secret` a `pdf-secret`).
+Před aktualizací spusťte `docker compose down` bez `-v`. Zálohujte společně všechny tři svazky
+(`config` se šifrovacím klíčem, `database` a `storage`).
 Zálohu chraňte před cizím přístupem. Spusťte `docker compose pull` a pak `docker compose up -d`.
 Migrace proběhnou automaticky. Při obnově zastavte služby, obnovte všechny svazky a
 před spuštěním nastavte odpovídající verze obrazů.
