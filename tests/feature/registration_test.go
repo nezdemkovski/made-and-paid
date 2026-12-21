@@ -177,12 +177,15 @@ func TestTheFirstVisitorCanRegisterExactlyOneOwnerWhenSignupIsClosed(t *testing.
 	second.Get("/register").AssertOK().AssertProp("setup", true)
 	form := signUpForm("first@example.cz")
 	form["password"] = "short"
-	submit(t, client.From("/register"), http.MethodPost, "/register", form).AssertRedirectBackWithErrors("password").AssertSessionMissingInput("password").AssertGuest()
+	submit(t, client.From("/register"), http.MethodPost, "/register", form).AssertRedirectBackWithErrors("password").AssertInvalidMessage("password", "The password field must be at least 10 characters.").AssertSessionMissingInput("password").AssertGuest()
 	client.AssertDatabaseEmpty("users")
 	client.AssertDatabaseEmpty("accounts")
 	client.AssertDatabaseEmpty("user_events")
 	submit(t, client, http.MethodPost, "/register", signUpForm("first@example.cz")).AssertRedirect("/dashboard").AssertAuthenticated()
 	client.AssertDatabaseHas("memberships", db.Values{"email": "first@example.cz", "role": models.RoleOwner})
+	stale := signUpForm("stale@example.cz")
+	stale["first_owner"] = true
+	submit(t, second, http.MethodPost, "/register", stale).AssertRedirect("/login").AssertProp("status", "Setup complete").AssertGuest()
 	second.Get("/").AssertRedirect("/login")
 	second.Get("/register").AssertRedirect("/login")
 	submit(t, second.From("/register"), http.MethodPost, "/register", signUpForm("second@example.cz")).AssertRedirectBackWithErrors("email").AssertInvalidMessage("email", "Sign-up is closed").AssertGuest()

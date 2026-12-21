@@ -39,15 +39,11 @@ func (f *Login) Rules() validation.Rules {
 
 func showLogin(opts Options) web.Handler {
 	return func(r *web.Request) *web.Response {
-		open := true
-		if opts.CanSignUp != nil {
-			allowed, err := opts.CanSignUp(r, SignUp{})
-			if err != nil {
-				return web.Fail(err)
-			}
-			open = allowed
+		mode, err := opts.Registration(r, SignUp{})
+		if err != nil {
+			return web.Fail(err)
 		}
-		return inertia.Render("Auth/Login", inertia.Props{"canSignUp": open})
+		return inertia.Render("Auth/Login", inertia.Props{"canSignUp": mode != RegistrationClosed})
 	}
 }
 

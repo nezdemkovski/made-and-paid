@@ -64,6 +64,7 @@ export default function Register({ setup, minPasswordLength, countries, countryD
         {({ errors, processing }) => (
           <>
             <FieldGroup className="gap-4">
+              {setup && <input type="hidden" name="first_owner" value="true" />}
               <Field data-invalid={!!errors.name}>
                 <FieldLabel htmlFor="name">{t("signup.name")}</FieldLabel>
                 <Input

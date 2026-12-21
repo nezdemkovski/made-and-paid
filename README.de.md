@@ -72,15 +72,11 @@ docker compose up -d --wait
 pnpm install --frozen-lockfile
 go run . key:generate
 go run . migrate
-go run . owner:create
 pnpm run dev
 ```
 
-`owner:create` fragt nach Ihrem Namen, Ihrer E-Mail-Adresse, dem zweistelligen Ländercode des Unternehmens
-und einem Passwort. Das Land lässt sich später nicht ändern. Der Befehl funktioniert nur, solange die
-Installation noch keine Benutzer hat.
-
-Öffnen Sie [localhost:8000](http://localhost:8000) und melden Sie sich an. Drücken Sie in der Übersicht
+Öffnen Sie [localhost:8000](http://localhost:8000) und erstellen Sie das Inhaberkonto.
+Das Land des Unternehmens lässt sich später nicht ändern. Drücken Sie in der Übersicht
 <kbd>N</kbd>, um eine Rechnung zu erstellen. Senden Sie sie an eine Testadresse und sehen Sie in
 [Mailpit](http://localhost:8026) nach, was Ihr Kunde erhalten würde.
 
@@ -128,9 +124,10 @@ dieselbe Datenbank und dieselben Dateien.
 - Konfigurieren Sie `DATABASE_URL`, dauerhaften Dateispeicher, `PDF_SERVICE_URL` und den E-Mail-Versand.
   Verwenden Sie Adressen, die aus den Containern erreichbar sind. Siehe [Umgebungsvariablen](.env.example)
   und [Helm-Werte](charts/made-and-paid/values.yaml).
-- Führen Sie `migrate --force` aus, bevor Sie die neue Version starten. Bei der ersten Installation führen
-  Sie auf dem Host `docker exec -it <web-container> /app/app owner:create` aus.
-  Behalten Sie `ALLOW_SIGNUP=false` für Zugang nur auf Einladung bei, auch bei einer leeren Datenbank.
+- Führen Sie `migrate --force` aus, bevor Sie die neue Version starten. Beschränken Sie den Zugriff,
+  bis das Inhaberkonto im Browser oder mit `owner:create` erstellt wurde. Wer sich zuerst registriert,
+  wird Inhaber. Mit `ALLOW_SIGNUP=false` benötigen weitere Benutzer eine Einladung.
+- Aktivieren Sie die öffentliche Startseite mit `LANDING_ENABLED=true` oder in Helm mit `landingEnabled=true`.
 - Um Besuche mit [Plausible](https://plausible.io) zu zählen, setzen Sie `PLAUSIBLE_URL` auf dessen Adresse.
   Legen Sie dort eine Website an, die nach dem Host aus `APP_URL` benannt ist. Ohne diese Variable werden
   keine Analysedaten gesendet.

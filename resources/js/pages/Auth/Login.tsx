@@ -33,7 +33,11 @@ export default function Login({ status, canSignUp }: Props) {
       {status && (
         <Alert className="mt-4">
           <AlertDescription>
-            {status === "Your password has been reset." ? t("reset.done") : status}
+            {status === "Your password has been reset."
+              ? t("reset.done")
+              : status === "Setup complete"
+                ? t("signup.claimed")
+                : status}
           </AlertDescription>
         </Alert>
       )}

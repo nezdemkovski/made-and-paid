@@ -6,7 +6,6 @@
 # Public origin of the app (APP_URL): links in emails and PDFs, and the only host the server answers
 appUrl: ""
 
-# With public sign-up disabled, use owner:create for the first login, then invite teammates.
 allowSignup: false
 landingEnabled: false
 

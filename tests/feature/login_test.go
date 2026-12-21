@@ -82,7 +82,7 @@ func TestTheUserPageHidesSecrets(t *testing.T) {
 func TestTheLoginPageSaysWhetherSignUpIsOpen(t *testing.T) {
 	client := tests.New(t)
 
-	client.Get("/login").AssertProp("canSignUp", false)
+	client.Get("/login").AssertProp("canSignUp", true)
 	client.Create(factories.User)
 	client.Get("/login").AssertProp("canSignUp", false)
 }

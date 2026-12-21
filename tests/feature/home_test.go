@@ -12,7 +12,7 @@ import (
 func TestHomeShowsTheProductToGuestsAndOpensTheDashboardForUsers(t *testing.T) {
 	client := tests.New(t, laraveltest.Env(map[string]string{"LANDING_ENABLED": "true"}))
 
-	client.Get("/").AssertOK().AssertInertia("Home").AssertProp("canSignUp", false)
+	client.Get("/").AssertOK().AssertInertia("Home").AssertProp("canSignUp", true)
 	client.Get("/dashboard").AssertRedirect("/login")
 	user := client.Create(factories.User)
 	client.Get("/").AssertOK().AssertInertia("Home").AssertProp("canSignUp", false)

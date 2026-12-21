@@ -19,7 +19,37 @@ import (
 	"app/support/apierr"
 )
 
+type Registration uint8
+
+const (
+	RegistrationClosed Registration = iota
+	RegistrationOpen
+	RegistrationSetup
+)
+
+func (opts Options) Registration(ctx context.Context, form SignUp) (Registration, error) {
+	if opts.CanSignUp == nil {
+		return RegistrationOpen, nil
+	}
+	allowed, err := opts.CanSignUp(ctx, form)
+	if err != nil {
+		return RegistrationClosed, err
+	}
+	if allowed {
+		return RegistrationOpen, nil
+	}
+	if form.Invitation != "" {
+		return RegistrationClosed, nil
+	}
+	empty, err := NeedsSetup(ctx)
+	if err != nil || !empty {
+		return RegistrationClosed, err
+	}
+	return RegistrationSetup, nil
+}
+
 type SignUp struct {
+	FirstOwner    bool   `json:"first_owner,omitempty"`
 	Country       string `json:"country,omitempty" transform:"uppercase"`
 	TimeZone      string `json:"time_zone,omitempty"`
 	LocalCurrency string `json:"local_currency,omitempty" transform:"uppercase"`
@@ -66,20 +96,14 @@ func showSignUp(opts Options) web.Handler {
 		if q.Invitation != "" && opts.InvitationRoute != "" {
 			return web.RedirectRoute(opts.InvitationRoute, "token", q.Invitation)
 		}
-		setup, err := NeedsSetup(r)
+		mode, err := opts.Registration(r, SignUp{})
 		if err != nil {
 			return web.Fail(err)
 		}
-		if opts.CanSignUp != nil && !setup {
-			allowed, err := opts.CanSignUp(r, SignUp{})
-			if err != nil {
-				return web.Fail(err)
-			}
-			if !allowed {
-				return web.RedirectRoute("login")
-			}
+		if mode == RegistrationClosed {
+			return web.RedirectRoute("login")
 		}
-		return inertia.Render("Auth/Register", inertia.Props{"setup": setup, "minPasswordLength": MinPasswordLength, "countryDefaults": models.CompanyDefaults, "countries": models.CompanyCountries})
+		return inertia.Render("Auth/Register", inertia.Props{"setup": mode == RegistrationSetup, "minPasswordLength": MinPasswordLength, "countryDefaults": models.CompanyDefaults, "countries": models.CompanyCountries})
 	}
 }
 
@@ -89,28 +113,22 @@ func signUp(opts Options) web.Handler {
 		if err != nil {
 			return web.Fail(err)
 		}
-		setup, err := NeedsSetup(r)
+		mode, err := opts.Registration(r, form)
 		if err != nil {
 			return web.Fail(err)
 		}
-		setup = setup && form.Invitation == ""
-		if opts.CanSignUp != nil && !setup {
-			allowed, err := opts.CanSignUp(r, form)
-			if err != nil {
-				return web.Fail(err)
-			}
-			if !allowed {
-				return web.Fail(apierr.New(http.StatusUnprocessableEntity, "SIGNUP_CLOSED", "Sign-up is closed").On("email"))
-			}
-		}
 		var user models.User
-		if setup {
+		switch mode {
+		case RegistrationSetup:
 			user, err = CreateOwner(r, form)
-			if errors.Is(err, ErrAlreadyInstalled) {
-				return web.RedirectRoute("login")
-			}
-		} else {
+		case RegistrationOpen:
 			user, err = RegisterUser(r, form)
+		}
+		if mode == RegistrationClosed || errors.Is(err, ErrAlreadyInstalled) {
+			if form.FirstOwner {
+				return web.RedirectRoute("login").With("status", "Setup complete")
+			}
+			return web.Fail(apierr.New(http.StatusUnprocessableEntity, "SIGNUP_CLOSED", "Sign-up is closed").On("email"))
 		}
 		if err != nil {
 			return web.Fail(err)
