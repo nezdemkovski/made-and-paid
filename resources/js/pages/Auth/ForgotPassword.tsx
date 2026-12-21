@@ -11,7 +11,25 @@ import { Spinner } from "@/components/ui/spinner";
 
 const RESEND_SECONDS = 60;
 
-export default function ForgotPassword({ status }: { status: string | null }) {
+interface Props {
+  status: string | null;
+  mailAvailable: boolean;
+}
+
+export default function ForgotPassword({ status, mailAvailable }: Props) {
+  const { t } = useTranslation("auth");
+  if (mailAvailable) return <ResetLinkForm status={status} />;
+  return (
+    <AuthCard title={t("forgot.unavailable")}>
+      <p className="text-muted-foreground">{t("forgot.setup")}</p>
+      <Link href="/login" className="mt-7 inline-block font-semibold">
+        {t("forgot.signIn")}
+      </Link>
+    </AuthCard>
+  );
+}
+
+function ResetLinkForm({ status }: { status: string | null }) {
   const { t } = useTranslation("auth");
   const form = useForm({ email: "" });
   const [submitted, setSubmitted] = useState<{ email: string; until: number }>();

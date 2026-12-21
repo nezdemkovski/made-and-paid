@@ -53,6 +53,10 @@ func New(env *config.Env, cfg *config.Config) (*Services, error) {
 	}, nil
 }
 
+func HasSystemMail(ctx context.Context) bool {
+	return config.From(ctx).Mail.Mailer != smtp.Mailer || From(ctx).Smtp != nil
+}
+
 func From(ctx context.Context) *Services {
 	return laravel.ServicesOf[*Services](ctx)
 }

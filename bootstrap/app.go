@@ -98,7 +98,7 @@ func WithServices(build func(*config.Env, *config.Config) (*services.Services, e
 				routes.MCP(app, mcpoauth.New(app.Config().App, s.MCPClients))
 			}
 			app.SessionStore(databaseSessions, &quietSessions{})
-			app.Mailer("smtp", smtp.Transport{Default: s.Smtp})
+			app.Mailer(smtp.Mailer, smtp.Transport{Default: s.Smtp})
 			return nil
 		},
 	}

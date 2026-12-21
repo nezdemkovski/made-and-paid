@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
+	"app/services"
 )
 
 type ForgotPassword struct {
@@ -20,10 +21,13 @@ func (f *ForgotPassword) Rules() validation.Rules {
 }
 
 func showForgotPassword(r *web.Request) *web.Response {
-	return inertia.Render("Auth/ForgotPassword")
+	return inertia.Render("Auth/ForgotPassword", inertia.Props{"mailAvailable": services.HasSystemMail(r)})
 }
 
 func sendResetLink(r *web.Request) *web.Response {
+	if !services.HasSystemMail(r) {
+		return web.RedirectRoute("password.request")
+	}
 	form, err := r.Validate[ForgotPassword]()
 	if err != nil {
 		return web.Fail(err)

@@ -60,7 +60,7 @@ The hooks are Fortify's shape: the app's actions decide, and `actions` imports `
 | `POST /settings/user/two-factor` | password | redirect, flash `recoveryCodes` (10, `abc123-def456`) |
 | `POST /settings/user/two-factor/confirm` · `DELETE /settings/user/two-factor` | code · password | redirect |
 | `POST /settings/user/two-factor/recovery-codes` | | redirect, flash `recoveryCodes` · needs a confirmed password |
-| `GET`/`POST /forgot-password` | email | `Auth/ForgotPassword` · back with `status`, whether or not the account exists |
+| `GET`/`POST /forgot-password` | email | `Auth/ForgotPassword` · unavailable without system mail, otherwise back with `status` whether or not the account exists |
 | `GET /reset-password/{token}` · `POST /reset-password` | token, email, password | `Auth/ResetPassword` · redirect to `login` with `status` |
 
 Home is the route named `dashboard`, else `home`, else `/`, as `RedirectIfAuthenticated` decides.
