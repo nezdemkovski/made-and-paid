@@ -49,9 +49,19 @@ func TestProportionalDeductionReportsTheSameShareInTheControlStatementAndTheRetu
 
 func TestProportionalDeductionRoundsEachBandHalfAwayFromZero(t *testing.T) {
 	t.Parallel()
-	b := ComputeControlStatement([]Document{proportionalPurchase("ROUND", "999.99", "209.99", 33)}).B3.B1
-	if got := s(b.Base, b.VAT); got != "330.00 69.30" {
-		t.Fatalf("got %s, want 330.00 69.30", got)
+	for _, tc := range []struct {
+		base, tax string
+		percent   int
+		want      string
+	}{
+		{"999.99", "209.99", 33, "330.00 69.30"},
+		{"100.01", "21.01", 50, "50.01 10.51"},
+		{"-100.01", "-21.01", 50, "-50.01 -10.51"},
+	} {
+		b := ComputeControlStatement([]Document{proportionalPurchase("ROUND", tc.base, tc.tax, tc.percent)}).B3.B1
+		if got := s(b.Base, b.VAT); got != tc.want {
+			t.Errorf("%s + %s at %d%%: got %s, want %s", tc.base, tc.tax, tc.percent, got, tc.want)
+		}
 	}
 }
 
