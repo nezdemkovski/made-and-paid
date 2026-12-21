@@ -42,6 +42,7 @@ type deposit struct {
 
 type moneyFields struct {
 	foreign, reverseSigns bool
+	local, document       currency.Code
 	convert               func(num.Amount) num.Amount
 	groups                []vatGroup
 	deposits              []deposit
@@ -51,18 +52,18 @@ type moneyFields struct {
 func (m moneyFields) pair(a num.Amount) amountPair { return amountPair{m.convert(a), a} }
 
 func (m moneyFields) write(w *writer, name string, value amountPair, localFirst bool) {
-	format := func(a num.Amount) string {
+	format := func(a num.Amount, code currency.Code) string {
 		if m.reverseSigns {
 			a = a.Negate()
 		}
-		return money(a)
+		return money(a, code)
 	}
 	if m.foreign && !localFirst {
-		w.el(name+"Curr", format(value.document))
+		w.el(name+"Curr", format(value.document, m.document))
 	}
-	w.el(name, format(value.local))
+	w.el(name, format(value.local, m.local))
 	if m.foreign && localFirst {
-		w.el(name+"Curr", format(value.document))
+		w.el(name+"Curr", format(value.document, m.document))
 	}
 }
 
@@ -85,7 +86,7 @@ func localVAT(t *tax.Total) []*tax.RateTotal {
 }
 
 func documentMoney(inv *bill.Invoice, localCode currency.Code, advances []country.Advance, reverse bool) (moneyFields, error) {
-	out := moneyFields{foreign: inv.Currency != localCode, reverseSigns: reverse, convert: func(a num.Amount) num.Amount { return a }}
+	out := moneyFields{foreign: inv.Currency != localCode, reverseSigns: reverse, local: localCode, document: inv.Currency, convert: func(a num.Amount) num.Amount { return a }}
 	t := inv.Totals
 	localTotals := country.LocalTotals{Sum: t.Total, Tax: t.Tax, Taxes: t.Taxes}
 	if out.foreign {

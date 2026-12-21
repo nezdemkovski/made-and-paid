@@ -244,3 +244,41 @@ func TestWritesTheCustomersOrderNumber(t *testing.T) {
 		t.Error("an invoice without an order number has OrderReferences")
 	}
 }
+
+func TestISDOCWritesAmountsAtTheCurrencyPrecision(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, currency, price, quantity string
+		rate                            num.Amount
+		want                            []string
+	}{
+		{"three-decimal dinar", "KWD", "1.234", "1", decimal.Int(75), []string{
+			"<LineExtensionAmountCurr>1.234</LineExtensionAmountCurr>", "<LineExtensionAmountTaxInclusiveCurr>1.493</LineExtensionAmountTaxInclusiveCurr>",
+			"<TaxableAmountCurr>1.234</TaxableAmountCurr>", "<TaxAmountCurr>0.259</TaxAmountCurr>", "<TaxInclusiveAmountCurr>1.493</TaxInclusiveAmountCurr>",
+			"<TaxExclusiveAmountCurr>1.234</TaxExclusiveAmountCurr>", "<PayableAmountCurr>1.493</PayableAmountCurr>",
+			"<LineExtensionAmount>92.55</LineExtensionAmount>", "<UnitPrice>92.55</UnitPrice>",
+		}},
+		{"whole yen", "JPY", "1000", "3", decimal.MustParse("0.155"), []string{
+			"<LineExtensionAmountCurr>3000</LineExtensionAmountCurr>", "<TaxAmountCurr>630</TaxAmountCurr>",
+			"<TaxInclusiveAmountCurr>3630</TaxInclusiveAmountCurr>", "<PayableAmountCurr>3630</PayableAmountCurr>",
+			"<LineExtensionAmount>465.00</LineExtensionAmount>", "<UnitPrice>155.00</UnitPrice>",
+		}},
+		{"euro unit price beyond cents", "EUR", "10.335", "2", decimal.MustParse("25.3"), []string{
+			"<LineExtensionAmountCurr>20.67</LineExtensionAmountCurr>", "<UnitPrice>261.4755</UnitPrice>", "<UnitPriceTaxInclusive>316.3765</UnitPriceTaxInclusive>",
+		}},
+		{"crown unit price beyond hellers", "", "10.335", "2", decimal.Int(1), []string{
+			"<LineExtensionAmount>20.67</LineExtensionAmount>", "<UnitPrice>10.335</UnitPrice>", "<UnitPriceTaxInclusive>12.505</UnitPriceTaxInclusive>",
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			input := strings.NewReplacer(`"price": "500"`, `"price": "`+tc.price+`"`, `"quantity": "2"`, `"quantity": "`+tc.quantity+`"`,
+				`"advances": [{"description": "Uhrazeno", "amount": "200", "meta": {"kind": "payment"}}]`, `"advances": []`).Replace(fullInvoice)
+			opts := documents.Options{}
+			if tc.currency != "" {
+				input = strings.Replace(input, `"lines":`, `"currency":"`+tc.currency+`","lines":`, 1)
+				opts.ExchangeRate = tc.rate
+			}
+			expectElements(t, write(t, input, opts), tc.want...)
+		})
+	}
+}
