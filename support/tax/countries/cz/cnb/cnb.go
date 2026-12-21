@@ -12,10 +12,7 @@ import (
 	"app/support/tax/decimal"
 )
 
-const (
-	dailyURL  = "https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/daily.txt"
-	rateScale = 6
-)
+const dailyURL = "https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/daily.txt"
 
 type Table struct {
 	Date date.Date
@@ -68,7 +65,7 @@ func readRate(body, currency string, requested date.Date) (Table, bool) {
 		}
 		hasQuotes = true
 		if columns[3] == currency {
-			rate := decimal.Div(quote, units).Rescale(rateScale)
+			rate := decimal.Div(quote, units).Rescale(decimal.RateScale)
 			table.Rate = &rate
 		}
 	}

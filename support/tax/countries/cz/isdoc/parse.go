@@ -15,6 +15,7 @@ import (
 
 	"app/support/tax/country"
 	"app/support/tax/decimal"
+	"app/support/tax/reports"
 )
 
 type document struct {
@@ -26,6 +27,7 @@ type document struct {
 	LocalCurrencyCode   string    `xml:"LocalCurrencyCode"`
 	ForeignCurrencyCode string    `xml:"ForeignCurrencyCode"`
 	CurrRate            string    `xml:"CurrRate"`
+	RefCurrRate         string    `xml:"RefCurrRate"`
 	Supplier            *party    `xml:"AccountingSupplierParty"`
 	Seller              *party    `xml:"SellerSupplierParty"`
 	Lines               []line    `xml:"InvoiceLines>InvoiceLine"`
@@ -55,11 +57,9 @@ type line struct {
 		UnitCode string `xml:"unitCode,attr"`
 	} `xml:"InvoicedQuantity"`
 	UnitPrice     string `xml:"UnitPrice"`
-	UnitPriceCurr string `xml:"UnitPriceCurr"`
 	NetAmount     string `xml:"LineExtensionAmount"`
 	NetAmountCurr string `xml:"LineExtensionAmountCurr"`
 	TaxAmount     string `xml:"LineExtensionTaxAmount"`
-	TaxAmountCurr string `xml:"LineExtensionTaxAmountCurr"`
 	Percent       string `xml:"ClassifiedTaxCategory>Percent"`
 	Description   string `xml:"Item>Description"`
 	Note          string `xml:"Note"`
@@ -105,12 +105,14 @@ func Parse(raw []byte) (*country.ReceivedInvoice, bool) {
 		Total:                 cmp.Or(number(doc.Gross), number(doc.PayableAmount)),
 		VatTotal:              number(doc.TaxAmount),
 	}
+	opts := lineOptions{vatApplicable: inv.VatApplicable}
 	if foreign != nil {
 		inv.Currency, inv.Total = *foreign, cmp.Or(number(doc.GrossCurr), number(doc.PayableAmountCurr))
 		inv.VatTotal = number(doc.TaxAmountCurr)
+		opts.rate = doc.rate()
 		inv.ExchangeRate = decimal.Zero()
-		if rate := number(doc.CurrRate); rate != nil {
-			inv.ExchangeRate = *rate
+		if opts.rate != nil {
+			inv.ExchangeRate = compact(opts.rate.value().Rescale(decimal.RateScale))
 		}
 	}
 	supplier := doc.Supplier
@@ -119,7 +121,11 @@ func Parse(raw []byte) (*country.ReceivedInvoice, bool) {
 	}
 	inv.Supplier = supplier.snapshot()
 	for _, l := range doc.Lines {
-		inv.Lines = append(inv.Lines, l.documentLine(lineOptions{foreign: foreign != nil, vatApplicable: inv.VatApplicable}))
+		line, ok := l.documentLine(foreign != nil, opts)
+		if !ok {
+			return nil, false
+		}
+		inv.Lines = append(inv.Lines, line)
 	}
 	for _, p := range doc.Payments {
 		if p.Details == nil {
@@ -149,27 +155,53 @@ func (p *party) snapshot() *country.ReceivedParty {
 	}
 }
 
+type exchangeRate struct{ quote, units num.Amount }
+
+func (r exchangeRate) value() num.Amount { return decimal.Div(r.quote, r.units) }
+
+func (r exchangeRate) foreign(a num.Amount) num.Amount {
+	return decimal.Div(decimal.Mul(a, r.units), r.quote)
+}
+
+func (d document) rate() *exchangeRate {
+	quote := number(d.CurrRate)
+	if quote == nil || !quote.IsPositive() {
+		return nil
+	}
+	units := number(d.RefCurrRate)
+	if units == nil || !units.IsPositive() {
+		one := num.MakeAmount(1, 0)
+		units = &one
+	}
+	return &exchangeRate{*quote, *units}
+}
+
 type lineOptions struct {
-	foreign       bool
+	rate          *exchangeRate
 	vatApplicable bool
 }
 
-func (l line) documentLine(opts lineOptions) country.ReceivedLine {
+func (l line) documentLine(foreign bool, opts lineOptions) (country.ReceivedLine, bool) {
 	price := number(l.UnitPrice)
-	if curr := number(l.UnitPriceCurr); opts.foreign && curr != nil {
-		price = curr
-	}
 	quantity := orNumber(number(l.Quantity.Value), 1)
 	net := number(l.NetAmount)
-	if opts.foreign {
-		net = number(l.NetAmountCurr)
+	if foreign {
+		price, net = nil, number(l.NetAmountCurr)
+		if net == nil {
+			if opts.rate == nil {
+				return country.ReceivedLine{}, false
+			}
+			if local := number(l.NetAmount); local != nil {
+				net = new(opts.rate.foreign(*local))
+			} else if local := number(l.UnitPrice); local != nil {
+				price = new(unitPrice(opts.rate.foreign(*local)))
+			}
+		}
 	}
 	if net != nil && !quantity.IsZero() {
-
 		amount := orNumber(price, 0)
-		if decimal.Mul(amount, quantity).Rescale(decimal.MoneyScale).Compare(*net) != 0 {
-			unitPrice := decimal.Div(*net, quantity)
-			price = &unitPrice
+		if price == nil || decimal.Mul(amount, quantity).Rescale(decimal.MoneyScale).Compare(*net) != 0 {
+			price = new(unitPrice(decimal.Div(*net, quantity)))
 		}
 	}
 	name := text(l.Description)
@@ -182,13 +214,23 @@ func (l line) documentLine(opts lineOptions) country.ReceivedLine {
 	}
 	rate := orNumber(number(l.Percent), 0)
 
-	if !opts.vatApplicable && orNumber(number(l.TaxAmount), 0).IsZero() && orNumber(number(l.TaxAmountCurr), 0).IsZero() {
+	if !opts.vatApplicable && orNumber(number(l.TaxAmount), 0).IsZero() {
 		rate = num.MakeAmount(0, 0)
 	}
 	return country.ReceivedLine{
 		Name: deref(name), Quantity: quantity, UnitName: unit,
 		UnitPrice: orNumber(price, 0), VatRate: rate,
+	}, true
+}
+
+func unitPrice(a num.Amount) num.Amount { return compact(a.Rescale(reports.UnitPriceScale)) }
+
+func compact(a num.Amount) num.Amount {
+	trimmed, err := num.AmountFromString(a.MinimalString())
+	if err != nil {
+		return a
 	}
+	return trimmed
 }
 
 func text(s string) *string {

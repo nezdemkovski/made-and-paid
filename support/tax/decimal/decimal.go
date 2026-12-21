@@ -11,6 +11,7 @@ import (
 const (
 	MoneyScale    = 2
 	QuantityScale = 3
+	RateScale     = 6
 
 	mulRoom = 6
 	divRoom = 8
