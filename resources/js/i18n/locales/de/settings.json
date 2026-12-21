@@ -134,7 +134,7 @@
     "city": "Ort",
     "zip": "PLZ",
     "country": "Land",
-    "countryFixed": "Das Land Ihres Unternehmens bestimmt die Buchhaltungswährung. Für ein anderes Land legen Sie ein weiteres Unternehmen an.",
+    "countryFixed": "Das Land Ihres Unternehmens bestimmt die Buchhaltungswährung, die Steuerregeln und die verfügbaren Berichte. Für ein anderes Land legen Sie ein weiteres Unternehmen an.",
     "vatMode": "Umsatzsteuerstatus",
     "registrationNote": "Registereintrag",
     "registrationNoteHint": "Zum Beispiel „Einzelunternehmer, eingetragen im Gewerberegister“.",

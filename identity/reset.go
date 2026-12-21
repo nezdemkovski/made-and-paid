@@ -72,5 +72,5 @@ func resetPassword(r *web.Request) *web.Response {
 	if err := Record(r, user.ID, PasswordReset, ""); err != nil {
 		return web.Fail(err)
 	}
-	return web.RedirectRoute("login").With("status", "Your password has been reset.")
+	return web.RedirectRoute("login").With("status", string(LoginPasswordReset))
 }

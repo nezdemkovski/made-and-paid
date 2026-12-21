@@ -24,7 +24,7 @@ func TestInvitedSignUpShowsTheCompanyBeforeJoining(t *testing.T) {
 	client := tests.New(t)
 	account := client.Create(factories.Account)
 	invitation := client.Create(factories.Invitation.For(&account))
-	client.Get("/register").AssertRedirect("/login")
+	client.Get("/register").AssertOK().AssertProp("setup", true)
 	path := "/invitations/" + factories.InvitationToken
 	client.Get("/register?invitation=" + factories.InvitationToken).AssertRedirect(path)
 	client.Get(path).AssertOK().AssertInertia("Invitations/Show").AssertProp("invitation.account_name", account.Name).AssertProp("invitation.email", invitation.Email)
@@ -139,14 +139,6 @@ func TestRegistrationInACountryWithoutALocalTaxModule(t *testing.T) {
 	submit(t, client, http.MethodPut, "/settings/documents", documentsForm(map[string]any{"currency": "ISK", "default_vat_rate": 24})).AssertProp("settings.default_vat_rate", 24)
 }
 
-func TestClosedRegistrationRefusesTheFirstVisitor(t *testing.T) {
-	client := tests.New(t)
-	client.Get("/register").AssertRedirect("/login")
-	submit(t, client.From("/login"), http.MethodPost, "/register", signUpForm("first@example.com")).AssertRedirectBackWithErrors("email").AssertGuest()
-	client.AssertDatabaseEmpty("users")
-	client.AssertDatabaseEmpty("accounts")
-}
-
 func TestOwnerSetupCreatesOneCompanyAndLeavesRegistrationClosed(t *testing.T) {
 	client := tests.New(t)
 	client.Command("owner:create",
@@ -174,4 +166,37 @@ func TestOwnerSetupValidatesThePasswordBeforeWriting(t *testing.T) {
 	).AssertFailed().AssertErrorOutputContains("password")
 	client.AssertDatabaseEmpty("users")
 	client.AssertDatabaseEmpty("accounts")
+}
+
+func TestTheFirstVisitorCanRegisterExactlyOneOwnerWhenSignupIsClosed(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"ALLOW_SIGNUP": "false", "LANDING_ENABLED": "false"}))
+	second := client.NewBrowser()
+	client.Get("/").AssertRedirect("/register")
+	second.Get("/cs").AssertRedirect("/register")
+	client.Get("/register").AssertOK().AssertProp("setup", true)
+	second.Get("/register").AssertOK().AssertProp("setup", true)
+	form := signUpForm("first@example.cz")
+	form["first_owner"] = true
+	form["password"] = "short"
+	submit(t, client.From("/register"), http.MethodPost, "/register", form).AssertRedirectBackWithErrors("password").AssertInvalidMessage("password", "The password field must be at least 10 characters.").AssertSessionMissingInput("password").AssertGuest()
+	client.AssertDatabaseEmpty("users")
+	client.AssertDatabaseEmpty("accounts")
+	client.AssertDatabaseEmpty("user_events")
+	form["password"] = "correct horse"
+	submit(t, client, http.MethodPost, "/register", form).AssertRedirect("/dashboard").AssertAuthenticated().
+		AssertProp("account.country", "CZ").AssertProp("account.local_currency", "CZK")
+	client.AssertDatabaseHas("memberships", db.Values{"email": "first@example.cz", "role": models.RoleOwner})
+	stale := signUpForm("stale@example.cz")
+	stale["first_owner"] = true
+	submit(t, second, http.MethodPost, "/register", stale).AssertRedirect("/login").AssertProp("status", string(identity.LoginSetupComplete)).AssertGuest()
+	stale["email"] = "first@example.cz"
+	submit(t, second.From("/register"), http.MethodPost, "/register", stale).AssertRedirect("/login").AssertProp("status", string(identity.LoginSetupComplete)).AssertGuest()
+	second.Get("/").AssertRedirect("/login")
+	second.Get("/register").AssertRedirect("/login")
+	submit(t, second.From("/register"), http.MethodPost, "/register", signUpForm("second@example.cz")).AssertRedirectBackWithErrors("email").AssertInvalidMessage("email", "Sign-up is closed").AssertGuest()
+	client.AssertDatabaseCount("users", 1)
+	client.AssertDatabaseCount("accounts", 1)
+	client.AssertDatabaseCount("memberships", 1)
+	client.AssertDatabaseCount("companies", 1)
+	client.Command("owner:create").AssertFailed().AssertErrorOutputContains("already has users")
 }

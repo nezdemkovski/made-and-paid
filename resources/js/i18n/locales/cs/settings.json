@@ -134,7 +134,7 @@
     "city": "Město",
     "zip": "PSČ",
     "country": "Země",
-    "countryFixed": "Podle země se nastaví účetní měna. Pokud podnikáte i v jiné zemi, přidejte další firmu.",
+    "countryFixed": "Země firmy určuje účetní měnu, daňová pravidla a dostupné výkazy. Pokud podnikáte i v jiné zemi, přidejte další firmu.",
     "vatMode": "Režim DPH",
     "registrationNote": "Zápis v rejstříku",
     "registrationNoteHint": "Např. „Podnikatel vedený v živnostenském rejstříku“.",

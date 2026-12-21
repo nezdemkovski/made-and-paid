@@ -15,8 +15,15 @@ import { Spinner } from "@/components/ui/spinner";
 
 const INVALID_CREDENTIALS = "These credentials do not match our records.";
 
+const LoginStatus = {
+  PasswordReset: "Your password has been reset.",
+  SetupComplete: "Setup complete",
+} as const;
+
+type LoginStatus = (typeof LoginStatus)[keyof typeof LoginStatus];
+
 interface Props {
-  status: string | null;
+  status: LoginStatus | null;
   canSignUp?: boolean;
 }
 
@@ -33,7 +40,11 @@ export default function Login({ status, canSignUp }: Props) {
       {status && (
         <Alert className="mt-4">
           <AlertDescription>
-            {status === "Your password has been reset." ? t("reset.done") : status}
+            {status === LoginStatus.PasswordReset
+              ? t("reset.done")
+              : status === LoginStatus.SetupComplete
+                ? t("signup.claimed")
+                : status}
           </AlertDescription>
         </Alert>
       )}

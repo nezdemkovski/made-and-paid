@@ -70,14 +70,11 @@ docker compose up -d --wait
 pnpm install --frozen-lockfile
 go run . key:generate
 go run . migrate
-go run . owner:create
 pnpm run dev
 ```
 
-At the owner prompt, enter your name, email, two-letter company country code and password.
-The country is permanent. The command only runs while the installation has no users.
-
-Open [localhost:8000](http://localhost:8000) and sign in. Press <kbd>N</kbd> on the dashboard
+Open [localhost:8000](http://localhost:8000) and create the owner account. Choose the company
+country carefully because it is permanent. Press <kbd>N</kbd> on the dashboard
 to create an invoice. Send it to a test address and open [Mailpit](http://localhost:8026)
 to see what your client would receive.
 
@@ -122,9 +119,13 @@ your backups. All processes need the same key and access to the same database an
 - Configure `DATABASE_URL`, persistent file storage, `PDF_SERVICE_URL` and outbound mail.
   Use addresses reachable from the containers. See [environment variables](.env.example)
   and [Helm values](charts/made-and-paid/values.yaml).
-- Run `migrate --force` before starting the new version. On the first installation, run
-  `docker exec -it <web-container> /app/app owner:create` from the host.
-  Keep `ALLOW_SIGNUP=false` for invitation-only access, including on an empty database.
+- Run `migrate --force` before starting the new version. **Keep a fresh installation private until you
+  create the first owner.** Anyone who can reach an empty instance can register first.
+  Open the app and enter company details, email and a password, or run `owner:create`
+  before exposing the service. With `ALLOW_SIGNUP=false`, subsequent users need invitations.
+- The marketing site is off by default. To keep serving it when upgrading, explicitly set
+  `LANDING_ENABLED=true` or Helm `landingEnabled=true`. Otherwise the root and localized
+  landing URLs open setup, sign-in or the dashboard. The public Railway site opts in.
 - To count visits with [Plausible](https://plausible.io), set `PLAUSIBLE_URL` to its origin.
   Add a site named after the `APP_URL` host. Without it, no analytics are sent.
 

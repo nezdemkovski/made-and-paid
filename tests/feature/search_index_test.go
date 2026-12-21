@@ -17,7 +17,7 @@ import (
 const searchOrigin = "https://billing.example"
 
 func TestPublicPagesLinkToTheirTranslationsBeforeJavaScriptRuns(t *testing.T) {
-	client := tests.New(t, laraveltest.Env(map[string]string{"APP_URL": searchOrigin})).WithoutRedirects()
+	client := tests.New(t, laraveltest.Env(map[string]string{"LANDING_ENABLED": "true", "APP_URL": searchOrigin})).WithoutRedirects()
 	title := regexp.MustCompile(`<title[^>]*>([^<]+)</title>`)
 
 	for _, page := range []struct{ path, lang, image string }{{"/", "en", "en"}, {"/cs", "cs", "cs"}, {"/de", "de-DE", "de"}} {
@@ -65,7 +65,7 @@ func TestPublicPagesLinkToTheirTranslationsBeforeJavaScriptRuns(t *testing.T) {
 }
 
 func TestRobotsDirectsCrawlersToOnlyPublicLandingPages(t *testing.T) {
-	client := tests.New(t, laraveltest.Env(map[string]string{"APP_URL": searchOrigin})).WithoutRedirects()
+	client := tests.New(t, laraveltest.Env(map[string]string{"LANDING_ENABLED": "true", "APP_URL": searchOrigin})).WithoutRedirects()
 	client.Get("/robots.txt").AssertOK().AssertHeaderContains("Content-Type", "text/plain").
 		AssertSee("Sitemap: " + searchOrigin + "/sitemap.xml")
 	response := client.Get("/sitemap.xml").AssertOK().AssertHeaderContains("Content-Type", "application/xml")

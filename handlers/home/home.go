@@ -14,6 +14,7 @@ import (
 	"app/identity"
 	"app/lang"
 	"app/resources"
+	"app/services"
 )
 
 type feature struct{ Label, Text string }
@@ -98,10 +99,18 @@ func pages() []Page {
 func ogLocale(l lang.Language) string { return strings.ReplaceAll(l.Intl, "-", "_") }
 
 func (p Page) Show(r *web.Request) *web.Response {
-	open, err := actions.CanSignUp(r, identity.SignUp{})
+	options := identity.Options{CanSignUp: actions.CanSignUp}
+	mode, err := options.Registration(r, identity.SignUp{})
 	if err != nil {
 		return web.Fail(err)
 	}
+	if !services.From(r).LandingEnabled {
+		if mode == identity.RegistrationSetup {
+			return web.RedirectRoute("register")
+		}
+		return web.RedirectRoute("login")
+	}
+	open := mode != identity.RegistrationClosed
 	base := strings.TrimRight(config.From(r).App.URL, "/")
 	meta := head.Head{
 		Title:       p.Content.Title,

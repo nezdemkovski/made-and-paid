@@ -134,7 +134,7 @@
     "city": "City",
     "zip": "Postcode",
     "country": "Country",
-    "countryFixed": "Your company’s country determines its accounting currency. To use a different country, add another company.",
+    "countryFixed": "Your company’s country determines its accounting currency, tax rules and available reports. To use a different country, add another company.",
     "vatMode": "VAT status",
     "registrationNote": "Registration note",
     "registrationNoteHint": "For example, “Sole trader listed in the trade register”.",

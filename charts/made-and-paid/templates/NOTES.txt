@@ -30,7 +30,8 @@ and MAIL_SMTP_URL to send email{{ if eq .Values.storage.driver "s3" }}, plus AWS
 {{- if eq .Values.storage.driver "s3" }}
 Files are stored in the bucket "{{ .Values.storage.s3.bucket }}" at {{ include "made-and-paid.s3Endpoint" . }}.
 {{- end }}
-On an empty installation, create the first company owner:
+Keep ingress restricted until the first owner registers. Anyone with access can claim an empty
+installation. Open the app in your browser or create the first owner from the web pod:
 
   kubectl --namespace {{ .Release.Namespace }} exec -it deploy/{{ include "made-and-paid.processName" (dict "root" . "process" "web") }} -- /app/app owner:create
 

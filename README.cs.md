@@ -72,14 +72,11 @@ docker compose up -d --wait
 pnpm install --frozen-lockfile
 go run . key:generate
 go run . migrate
-go run . owner:create
 pnpm run dev
 ```
 
-Příkaz `owner:create` vás vyzve k zadání jména, emailu, dvoupísmenného kódu země firmy a hesla.
-Zemi později nelze změnit. Příkaz funguje jen v instalaci, ve které ještě nejsou žádní uživatelé.
-
-Otevřete [localhost:8000](http://localhost:8000) a přihlaste se. Na přehledu stiskněte <kbd>N</kbd>
+Otevřete [localhost:8000](http://localhost:8000) a založte účet vlastníka. Zemi firmy později nelze změnit.
+Na přehledu stiskněte <kbd>N</kbd>
 pro vytvoření faktury. Pošlete ji na zkušební adresu a v [Mailpitu](http://localhost:8026)
 se podívejte, co by zákazník dostal.
 
@@ -126,9 +123,10 @@ a zahrňte ho do plánu zálohování. Všechny procesy potřebují stejný klí
 - Nastavte `DATABASE_URL`, trvalé úložiště souborů, `PDF_SERVICE_URL` a odesílání emailů.
   Použijte adresy dostupné z kontejnerů. Podrobnosti najdete v [proměnných prostředí](.env.example)
   a [nastavení Helmu](charts/made-and-paid/values.yaml).
-- Před spuštěním nové verze spusťte `migrate --force`. Při první instalaci spusťte na hostitelském
-  počítači `docker exec -it <web-container> /app/app owner:create`.
-  Pokud chcete povolit přístup jen na pozvání, ponechte `ALLOW_SIGNUP=false` i u prázdné databáze.
+- Před spuštěním nové verze spusťte `migrate --force`. Do vytvoření prvního účtu omezte přístup k aplikaci.
+  První návštěvník se může stát vlastníkem. Účet založte v prohlížeči nebo příkazem `owner:create`.
+  Při `ALLOW_SIGNUP=false` potřebují další uživatelé pozvánku.
+- Veřejnou úvodní stránku zapnete pomocí `LANDING_ENABLED=true` nebo v Helmu `landingEnabled=true`.
 - Pro měření návštěv přes [Plausible](https://plausible.io) nastavte `PLAUSIBLE_URL` na jeho adresu.
   Přidejte web pojmenovaný podle hostitele z `APP_URL`. Bez této proměnné se žádná analytika neodesílá.
 

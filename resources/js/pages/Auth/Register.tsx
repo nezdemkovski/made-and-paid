@@ -7,6 +7,8 @@ import { Form, Link } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 
 import { PasswordField } from "@/components/common/password-input";
+import { Cat } from "@/components/layout/cats";
+import { ArrowRightIcon } from "@/components/icons";
 import { AuthCard } from "@/components/layout/auth-card";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -15,23 +17,48 @@ import { CountrySelect } from "@/components/common/country-select";
 import { Spinner } from "@/components/ui/spinner";
 
 interface Props {
+  setup?: boolean;
   minPasswordLength?: number;
   countries: string[];
   countryDefaults: Record<string, CountryDefaults>;
 }
 
-export default function Register({ minPasswordLength, countries, countryDefaults }: Props) {
+export default function Register({ setup, minPasswordLength, countries, countryDefaults }: Props) {
   const [country, setCountry] = useState("");
   const { t } = useTranslation("auth");
   return (
-    <AuthCard title={t("signup.submit")}>
-      <p className="text-sm text-muted-foreground">
-        {t("signup.haveAccount")}{" "}
-        <Link href="/login" className="font-semibold">
-          {t("signup.signIn")}
-        </Link>
-        .
-      </p>
+    <AuthCard
+      title={setup ? t("signup.workspace") : t("signup.submit")}
+      artwork={
+        setup ? (
+          <div className="flex items-center justify-between gap-4 overflow-hidden border-b border-ink bg-gold px-5 py-3 text-ink md:flex-col md:items-start md:justify-center md:gap-10 md:border-r md:border-b-0 md:p-8 lg:p-10">
+            <p className="font-heading text-2xl leading-none font-extrabold tracking-tight text-balance md:text-hero lg:text-hero-lg">
+              {t("signup.welcome")}
+            </p>
+            <div className="relative aspect-3/2 w-28 shrink-0 md:w-full" aria-hidden="true">
+              <img src={Cat.Writing} alt="" draggable={false} className="cat-eyes w-full" />
+              <img
+                src={Cat.Writing + "#closed"}
+                alt=""
+                draggable={false}
+                className="cat-blink absolute inset-0 w-full"
+              />
+            </div>
+          </div>
+        ) : undefined
+      }
+    >
+      {setup ? (
+        <p className="text-muted-foreground">{t("signup.ownerHint")}</p>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {t("signup.haveAccount")}{" "}
+          <Link href="/login" className="font-semibold">
+            {t("signup.signIn")}
+          </Link>
+          .
+        </p>
+      )}
       <Form
         action="/register"
         method={FormMethod.Post}
@@ -41,6 +68,7 @@ export default function Register({ minPasswordLength, countries, countryDefaults
         {({ errors, processing }) => (
           <>
             <FieldGroup className="gap-4">
+              {setup && <input type="hidden" name="first_owner" value="true" />}
               <Field data-invalid={!!errors.name}>
                 <FieldLabel htmlFor="name">{t("signup.name")}</FieldLabel>
                 <Input
@@ -108,7 +136,8 @@ export default function Register({ minPasswordLength, countries, countryDefaults
                 disabled={processing}
               >
                 {processing && <Spinner data-icon="inline-start" />}
-                {t("signup.submit")}
+                {setup ? t("signup.owner") : t("signup.submit")}
+                {setup && !processing && <ArrowRightIcon />}
               </Button>
             </FieldGroup>
           </>
