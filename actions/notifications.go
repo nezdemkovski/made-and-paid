@@ -8,7 +8,6 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/cache"
-	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
@@ -358,7 +357,7 @@ func recipientLanguage(ctx context.Context, email string) (lang.Tag, error) {
 }
 
 func notifyByMail(ctx context.Context, to string, m mail.Mailable) error {
-	if config.From(ctx).Mail.Mailer == SmtpMailer && services.From(ctx).Smtp == nil {
+	if !services.HasSystemMail(ctx) {
 		return errSmtpNotConfigured
 	}
 	return mail.To(mail.Addr(to)).Send(ctx, m)

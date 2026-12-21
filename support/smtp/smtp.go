@@ -15,6 +15,8 @@ import (
 	"go.laravel.com/mail"
 )
 
+const Mailer = "smtp"
+
 const timeout = 30 * time.Second
 
 var (

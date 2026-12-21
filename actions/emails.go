@@ -11,7 +11,6 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/cache"
-	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
@@ -304,7 +303,7 @@ func parseRecipients(value, field string) ([]string, error) {
 }
 
 func assertCanSend(ctx context.Context, s models.EmailSettings) error {
-	if config.From(ctx).Mail.Mailer == SmtpMailer && !s.OwnSmtp() && services.From(ctx).Smtp == nil {
+	if !s.OwnSmtp() && !services.HasSystemMail(ctx) {
 		return errSmtpNotConfigured
 	}
 	return nil

@@ -123,6 +123,9 @@ In der Datei `.env` können Sie mit `MP_IMAGE` eine Version festlegen (Standard 
 Für einen Reverse Proxy setzen Sie `MP_URL` auf die externe Adresse mit Port und
 `MP_TRUSTED_PROXIES` auf die Proxy-Adresse. Ändern Sie `MP_BIND` nur, wenn der Proxy
 `127.0.0.1:8000` nicht erreicht. Für den E-Mail-Versand setzen Sie `MP_SMTP_URL` und `MP_MAIL_FROM`.
+Ohne systemweiten E-Mail-Versand können Sie Einladungslinks manuell teilen. Zum Zurücksetzen
+des Passworts ist der systemweite Versand erforderlich. Für Rechnungen und Angebote kann jedes
+Unternehmen einen eigenen SMTP-Server einrichten.
 
 Führen Sie vor einem Update `docker compose down` ohne `-v` aus. Sichern Sie alle drei Volumes
 zusammen (`config` mit dem Schlüssel, `database` und `storage`).

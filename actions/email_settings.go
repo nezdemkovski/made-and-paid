@@ -19,8 +19,6 @@ import (
 	"app/support/smtp"
 )
 
-const SmtpMailer = "smtp"
-
 var (
 	errSmtpAuthFailed       = apierr.BadRequest("SMTP_AUTH_FAILED", "The server refused the credentials").On("smtp_password")
 	errSmtpConnectionFailed = apierr.BadRequest("SMTP_CONNECTION_FAILED", "Could not connect to the SMTP server").On("smtp_host")

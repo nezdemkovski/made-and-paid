@@ -123,6 +123,8 @@ V souboru `.env` můžete pomocí `MP_IMAGE` zvolit konkrétní obraz (výchozí
 Pro reverzní proxy nastavte `MP_URL` na vnější adresu včetně portu a `MP_TRUSTED_PROXIES`
 na adresu proxy. `MP_BIND` změňte jen tehdy, když proxy nedosáhne na `127.0.0.1:8000`.
 Pro odesílání e-mailů nastavte `MP_SMTP_URL` a `MP_MAIL_FROM`.
+Bez systémové pošty sdílejte odkazy na pozvánky ručně. Pro obnovu hesla je systémová pošta nutná.
+Pro faktury a nabídky si firma může nastavit vlastní SMTP server.
 
 Před aktualizací spusťte `docker compose down` bez `-v`. Zálohujte společně všechny tři svazky
 (`config` se šifrovacím klíčem, `database` a `storage`).

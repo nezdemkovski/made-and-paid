@@ -120,6 +120,8 @@ In the folder’s `.env`, set `MP_IMAGE` to pin a release (default `ghcr.io/nezd
 For a reverse proxy set `MP_URL` to the external origin including its port and
 `MP_TRUSTED_PROXIES` to the proxy address. Change `MP_BIND` only if the proxy cannot
 reach `127.0.0.1:8000`. Set `MP_SMTP_URL` and `MP_MAIL_FROM` to enable outgoing mail.
+Without system email, share invitation links manually. Password reset links require system email.
+A company can configure its own SMTP server for invoices and estimates.
 
 Before updating, run `docker compose down` without `-v`. Back up all three volumes together
 (`config` contains the encryption key, plus `database` and `storage`). Keep the backup private. Run `docker compose pull` then `docker compose up -d`.
