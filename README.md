@@ -120,8 +120,10 @@ The S3 endpoint is available only inside the Compose network.
 In the folder’s `.env`, set `MP_IMAGE` to pin a release (default `ghcr.io/nezdemkovski/made-and-paid:latest`).
 For a reverse proxy set `MP_URL` to the external origin including its port and
 `MP_TRUSTED_PROXIES` to the proxy address. Change `MP_BIND` only if the proxy cannot
-reach `127.0.0.1:8000`. The app answers only on the host in `MP_URL` and its subdomains. List other
-hostnames or IP addresses, separated by commas, in `MP_TRUSTED_HOSTS`. Set `MP_SMTP_URL` and `MP_MAIL_FROM` to enable outgoing mail.
+reach `127.0.0.1:8000`. Set `MP_SMTP_URL` and `MP_MAIL_FROM` to enable outgoing mail.
+The app answers only on the host in `MP_URL` and its subdomains. List other hostnames or IP addresses,
+separated by commas, in `MP_TRUSTED_HOSTS`. Use `*` only behind a proxy that requires its own login.
+Otherwise a forged host can end up in password reset links.
 Without system email, share invitation links manually. Password reset links require system email.
 A company can configure its own SMTP server for invoices and estimates.
 
