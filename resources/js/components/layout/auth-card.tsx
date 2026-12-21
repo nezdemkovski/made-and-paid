@@ -14,9 +14,11 @@ export function AuthCard({
   title,
   children,
   wide,
+  artwork,
 }: {
   title: string;
   wide?: boolean;
+  artwork?: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useTranslation("auth");
@@ -35,14 +37,15 @@ export function AuthCard({
               : "auth-paper"
           }
         >
-          {!wide && (
-            <div className="vault-art">
-              <p className="relative hidden font-heading text-hero leading-none font-extrabold tracking-tight text-balance md:block lg:text-hero-lg">
-                {t("headline")}
-              </p>
-              <VaultCat />
-            </div>
-          )}
+          {!wide &&
+            (artwork ?? (
+              <div className="vault-art">
+                <p className="relative hidden font-heading text-hero leading-none font-extrabold tracking-tight text-balance md:block lg:text-hero-lg">
+                  {t("headline")}
+                </p>
+                <VaultCat />
+              </div>
+            ))}
           <div
             className={
               wide

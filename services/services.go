@@ -19,7 +19,6 @@ type Services struct {
 	MCPClients          clients.Registry
 	FetchClientMetadata func(context.Context, string) ([]byte, error)
 	AllowSignUp         bool
-	SetupPassword       string
 	LandingEnabled      bool
 	Registries          map[string]registries.Registry
 	Pdf                 gotenberg.Client
@@ -41,7 +40,6 @@ func New(env *config.Env, cfg *config.Config) (*Services, error) {
 		MCPClients:          registry,
 		FetchClientMetadata: clients.FetchMetadata,
 		AllowSignUp:         env.Bool("ALLOW_SIGNUP"),
-		SetupPassword:       env.String("SETUP_PASSWORD"),
 		LandingEnabled:      env.Bool("LANDING_ENABLED"),
 		Registries:          map[string]registries.Registry{ares.HomeCountry: ares.Registry{}},
 		Smtp:                server,

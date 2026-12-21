@@ -8,32 +8,24 @@ import (
 	"go.laravel.com/model"
 
 	"app/models"
-	"app/services"
 )
 
 var ErrAlreadyInstalled = errors.New("this installation already has users")
 
-func RequireEmptyInstallation(ctx context.Context) error {
+func NeedsSetup(ctx context.Context) (bool, error) {
 	exists, err := model.Query[models.User]().Exists(ctx)
+	return !exists, err
+}
+
+func RequireEmptyInstallation(ctx context.Context) error {
+	empty, err := NeedsSetup(ctx)
 	if err != nil {
 		return err
 	}
-	if exists {
+	if !empty {
 		return ErrAlreadyInstalled
 	}
 	return nil
-}
-
-func NeedsSetup(ctx context.Context) (bool, error) {
-	s := services.From(ctx)
-	if s.SetupPassword == "" || s.AllowSignUp {
-		return false, nil
-	}
-	err := RequireEmptyInstallation(ctx)
-	if errors.Is(err, ErrAlreadyInstalled) {
-		return false, nil
-	}
-	return err == nil, err
 }
 
 func CreateOwner(parent context.Context, form SignUp) (models.User, error) {

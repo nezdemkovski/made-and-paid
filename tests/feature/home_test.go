@@ -33,6 +33,7 @@ func TestPagesReportVisitsOnlyWhenAnalyticsIsConfigured(t *testing.T) {
 
 func TestPrivateInstallationsSkipMarketingAndSearchIndexes(t *testing.T) {
 	client := tests.New(t)
+	client.Create(factories.User)
 	for _, path := range []string{"/", "/cs", "/de"} {
 		client.Get(path).AssertRedirect("/login").AssertHeader("X-Robots-Tag", "noindex, nofollow")
 	}

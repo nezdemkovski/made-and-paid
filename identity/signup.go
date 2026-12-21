@@ -2,7 +2,6 @@ package identity
 
 import (
 	"context"
-	"crypto/subtle"
 	"errors"
 	"net/http"
 
@@ -17,7 +16,6 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
-	"app/services"
 	"app/support/apierr"
 )
 
@@ -27,7 +25,6 @@ type SignUp struct {
 	LocalCurrency string `json:"local_currency,omitempty" transform:"uppercase"`
 	Name          string `json:"name"`
 	Email         string `json:"email" transform:"lowercase"`
-	SetupPassword string `json:"current_password,omitempty"`
 	Password      string `json:"password"`
 	Invitation    string `json:"invitation,omitempty"`
 }
@@ -96,6 +93,7 @@ func signUp(opts Options) web.Handler {
 		if err != nil {
 			return web.Fail(err)
 		}
+		setup = setup && form.Invitation == ""
 		if opts.CanSignUp != nil && !setup {
 			allowed, err := opts.CanSignUp(r, form)
 			if err != nil {
@@ -107,9 +105,6 @@ func signUp(opts Options) web.Handler {
 		}
 		var user models.User
 		if setup {
-			if form.Invitation != "" || subtle.ConstantTimeCompare([]byte(form.SetupPassword), []byte(services.From(r).SetupPassword)) != 1 {
-				return web.Invalid("current_password", "These credentials do not match our records.")
-			}
 			user, err = CreateOwner(r, form)
 			if errors.Is(err, ErrAlreadyInstalled) {
 				return web.RedirectRoute("login")

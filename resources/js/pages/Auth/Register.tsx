@@ -7,6 +7,8 @@ import { Form, Link } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 
 import { PasswordField } from "@/components/common/password-input";
+import { Cat } from "@/components/layout/cats";
+import { ArrowRightIcon } from "@/components/icons";
 import { AuthCard } from "@/components/layout/auth-card";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -25,8 +27,26 @@ export default function Register({ setup, minPasswordLength, countries, countryD
   const [country, setCountry] = useState("");
   const { t } = useTranslation("auth");
   return (
-    <AuthCard title={setup ? t("signup.owner") : t("signup.submit")}>
-      {!setup && (
+    <AuthCard
+      title={setup ? t("signup.workspace") : t("signup.submit")}
+      artwork={
+        setup ? (
+          <div className="flex items-center justify-between gap-4 overflow-hidden border-b border-ink bg-mint px-5 py-3 text-ink md:flex-col md:items-start md:justify-center md:gap-10 md:border-r md:border-b-0 md:p-8 lg:p-10">
+            <p className="font-heading text-2xl leading-none font-extrabold tracking-tight text-balance md:text-hero lg:text-hero-lg">
+              {t("signup.welcome")}
+            </p>
+            <img
+              src={Cat.Writing}
+              alt=""
+              className="h-24 w-28 object-contain md:h-auto md:w-full"
+            />
+          </div>
+        ) : undefined
+      }
+    >
+      {setup ? (
+        <p className="text-muted-foreground">{t("signup.ownerHint")}</p>
+      ) : (
         <p className="text-sm text-muted-foreground">
           {t("signup.haveAccount")}{" "}
           <Link href="/login" className="font-semibold">
@@ -38,28 +58,18 @@ export default function Register({ setup, minPasswordLength, countries, countryD
       <Form
         action="/register"
         method={FormMethod.Post}
-        resetOnError={["password", "current_password"]}
+        resetOnError={["password"]}
         className="mt-7"
       >
         {({ errors, processing }) => (
           <>
             <FieldGroup className="gap-4">
-              {setup && (
-                <PasswordField
-                  id="current_password"
-                  name="current_password"
-                  label={t("signup.setupPassword")}
-                  required
-                  autoComplete="off"
-                  error={errors.current_password ? t("signup.invalidSetupPassword") : undefined}
-                />
-              )}
               <Field data-invalid={!!errors.name}>
                 <FieldLabel htmlFor="name">{t("signup.name")}</FieldLabel>
                 <Input
                   id="name"
                   name="name"
-                  autoFocus={!setup}
+                  autoFocus
                   required
                   autoComplete="organization"
                   size="lg"
@@ -121,7 +131,8 @@ export default function Register({ setup, minPasswordLength, countries, countryD
                 disabled={processing}
               >
                 {processing && <Spinner data-icon="inline-start" />}
-                {t("signup.submit")}
+                {setup ? t("signup.owner") : t("signup.submit")}
+                {setup && !processing && <ArrowRightIcon />}
               </Button>
             </FieldGroup>
           </>

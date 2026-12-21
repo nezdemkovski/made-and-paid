@@ -24,7 +24,7 @@ func TestInvitedSignUpShowsTheCompanyBeforeJoining(t *testing.T) {
 	client := tests.New(t)
 	account := client.Create(factories.Account)
 	invitation := client.Create(factories.Invitation.For(&account))
-	client.Get("/register").AssertRedirect("/login")
+	client.Get("/register").AssertOK().AssertProp("setup", true)
 	path := "/invitations/" + factories.InvitationToken
 	client.Get("/register?invitation=" + factories.InvitationToken).AssertRedirect(path)
 	client.Get(path).AssertOK().AssertInertia("Invitations/Show").AssertProp("invitation.account_name", account.Name).AssertProp("invitation.email", invitation.Email)
@@ -139,14 +139,6 @@ func TestRegistrationInACountryWithoutALocalTaxModule(t *testing.T) {
 	submit(t, client, http.MethodPut, "/settings/documents", documentsForm(map[string]any{"currency": "ISK", "default_vat_rate": 24})).AssertProp("settings.default_vat_rate", 24)
 }
 
-func TestClosedRegistrationRefusesTheFirstVisitor(t *testing.T) {
-	client := tests.New(t)
-	client.Get("/register").AssertRedirect("/login")
-	submit(t, client.From("/login"), http.MethodPost, "/register", signUpForm("first@example.com")).AssertRedirectBackWithErrors("email").AssertGuest()
-	client.AssertDatabaseEmpty("users")
-	client.AssertDatabaseEmpty("accounts")
-}
-
 func TestOwnerSetupCreatesOneCompanyAndLeavesRegistrationClosed(t *testing.T) {
 	client := tests.New(t)
 	client.Command("owner:create",
@@ -176,24 +168,24 @@ func TestOwnerSetupValidatesThePasswordBeforeWriting(t *testing.T) {
 	client.AssertDatabaseEmpty("accounts")
 }
 
-func TestInstallationPasswordCreatesOnlyTheFirstOwner(t *testing.T) {
-	client := tests.New(t, laraveltest.Env(map[string]string{"SETUP_PASSWORD": "installation-secret", "ALLOW_SIGNUP": "false", "LANDING_ENABLED": "false"}))
+func TestTheFirstVisitorCanRegisterExactlyOneOwnerWhenSignupIsClosed(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"ALLOW_SIGNUP": "false", "LANDING_ENABLED": "false"}))
+	second := client.NewBrowser()
 	client.Get("/").AssertRedirect("/register")
-	client.Get("/register").AssertOK().AssertProp("setup", true).AssertDontSee("installation-secret")
+	second.Get("/cs").AssertRedirect("/register")
+	client.Get("/register").AssertOK().AssertProp("setup", true)
+	second.Get("/register").AssertOK().AssertProp("setup", true)
 	form := signUpForm("first@example.cz")
-	form["current_password"] = "wrong-secret"
-	submit(t, client.From("/register"), http.MethodPost, "/register", form).AssertRedirectBackWithErrors("current_password").AssertInvalidMessage("current_password", "These credentials do not match our records.").AssertGuest()
+	form["password"] = "short"
+	submit(t, client.From("/register"), http.MethodPost, "/register", form).AssertRedirectBackWithErrors("password").AssertSessionMissingInput("password").AssertGuest()
 	client.AssertDatabaseEmpty("users")
 	client.AssertDatabaseEmpty("accounts")
 	client.AssertDatabaseEmpty("user_events")
-	form["current_password"] = "installation-secret"
-	submit(t, client, http.MethodPost, "/register", form).AssertRedirect("/dashboard").AssertAuthenticated()
+	submit(t, client, http.MethodPost, "/register", signUpForm("first@example.cz")).AssertRedirect("/dashboard").AssertAuthenticated()
 	client.AssertDatabaseHas("memberships", db.Values{"email": "first@example.cz", "role": models.RoleOwner})
-	submit(t, client, http.MethodPost, "/logout", nil)
-	client.Get("/").AssertRedirect("/login")
-	client.Get("/register").AssertRedirect("/login")
-	form["email"] = "second@example.cz"
-	submit(t, client.From("/register"), http.MethodPost, "/register", form).AssertRedirectBackWithErrors("email").AssertGuest()
+	second.Get("/").AssertRedirect("/login")
+	second.Get("/register").AssertRedirect("/login")
+	submit(t, second.From("/register"), http.MethodPost, "/register", signUpForm("second@example.cz")).AssertRedirectBackWithErrors("email").AssertInvalidMessage("email", "Sign-up is closed").AssertGuest()
 	client.AssertDatabaseCount("users", 1)
 	client.AssertDatabaseCount("accounts", 1)
 	client.Command("owner:create").AssertFailed().AssertErrorOutputContains("already has users")
