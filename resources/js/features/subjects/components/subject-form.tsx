@@ -542,7 +542,7 @@ export function SubjectForm({
           </>
         )}
 
-        <div className="sticky bottom-0 z-10 mt-2 flex flex-wrap items-center justify-end gap-3 border-t bg-card py-4">
+        <div className="editor-actions sticky bottom-0 z-10 mt-2 flex flex-wrap items-center justify-end gap-3 border-t bg-card py-4">
           {extendedErrors.map(([key, error]) => (
             <a key={key} href={`#s-${key}`}>
               <FieldError>{error}</FieldError>

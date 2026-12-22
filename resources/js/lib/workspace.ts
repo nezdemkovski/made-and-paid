@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react";
 import type { Page, PageProps, SharedPageProps } from "@inertiajs/core";
 import { router } from "@inertiajs/react";
 
@@ -13,6 +13,30 @@ export const WorkspaceContext = createContext<WorkspaceLocation | null>(null);
 function subscribeToHash(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
   return () => window.removeEventListener("hashchange", onChange);
+}
+
+export function keepHashThroughInitialVisit() {
+  let hash: string | undefined;
+  const track = () => {
+    hash = window.location.hash;
+  };
+  window.addEventListener("hashchange", track);
+  const stop = router.on("navigate", () => {
+    stop();
+    window.removeEventListener("hashchange", track);
+    if (hash === undefined || hash === window.location.hash) return;
+    const { pathname, search } = window.location;
+    window.history.replaceState(window.history.state, "", pathname + search + hash);
+  });
+}
+
+const ORIGIN = /^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i;
+
+export function useRelativePage<T extends Page>(page: T): T {
+  return useMemo(() => {
+    const url = page.url.replace(ORIGIN, "");
+    return url === page.url ? page : { ...page, url };
+  }, [page]);
 }
 
 export function usePageAddress(url: string) {

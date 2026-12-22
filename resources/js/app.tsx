@@ -9,6 +9,7 @@ import GuestLayout from "@/layouts/guest-layout";
 import type { SharedProps } from "@/types/shared";
 import { listenForFlash } from "@/lib/flash";
 import { startAnalytics } from "@/lib/analytics";
+import { keepHashThroughInitialVisit } from "@/lib/workspace";
 
 const GUEST = /^(Auth|MCPApprovals|Invitations|PublicOwnershipTransfers)\//;
 const BARE = /^Public(Invoices|Estimates)\//;
@@ -28,6 +29,7 @@ async function preparePage(name: string, guest: boolean) {
 
 listenForFlash();
 listenForSettingsHistory();
+keepHashThroughInitialVisit();
 startAnalytics();
 
 const appName = import.meta.env.VITE_APP_NAME || "Made & Paid";
