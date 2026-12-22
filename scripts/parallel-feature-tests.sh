@@ -5,7 +5,7 @@ if [[ $PWD != */tests/feature ]]; then
   exec "$@"
 fi
 
-workers=${FEATURE_WORKERS:-6}
+workers=${FEATURE_WORKERS:-$(getconf _NPROCESSORS_ONLN)}
 [[ $workers =~ ^[1-9][0-9]*$ ]] || exit 2
 
 "$1" -test.list . | awk -v workers="$workers" '

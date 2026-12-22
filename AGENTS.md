@@ -94,7 +94,5 @@ Link to existing instructions instead of repeating them.
 - The portal serves built assets because a browser cannot load Vite from a second portal.
   Reload the page after a frontend change. Live updates are off there; test them with
   `pnpm run e2e`, which starts its own Reverb.
-- Set `FEATURE_WORKERS=$(nproc)` for
-  [scripts/parallel-feature-tests.sh](scripts/parallel-feature-tests.sh). On two cores the feature
-  suite takes about four minutes that way. The default of six workers was slower there and failed
-  the public invoice rate limit test once.
+- The [full Go test command](CONTRIBUTING.md#optional-full-checks) takes about two minutes on
+  four cores.
