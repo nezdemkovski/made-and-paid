@@ -3,7 +3,7 @@
 # rendering PDFs and RustFS holding files. Postgres is external (e.g. a CloudNativePG cluster):
 # pass its URL in the env secret.
 
-# Public origin of the app (APP_URL): links in emails and PDFs, and the only host the server answers
+# Public origin of the app (APP_URL): links in emails and PDFs, and the host the server answers (add others with config.extra.TRUSTED_HOSTS)
 appUrl: ""
 
 allowSignup: false

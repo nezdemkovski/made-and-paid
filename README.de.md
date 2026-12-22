@@ -123,7 +123,10 @@ Der S3-Endpunkt ist nur im Compose-Netzwerk erreichbar.
 In der Datei `.env` können Sie mit `MP_IMAGE` eine Version festlegen (Standard `ghcr.io/nezdemkovski/made-and-paid:latest`).
 Für einen Reverse Proxy setzen Sie `MP_URL` auf die externe Adresse mit Port und
 `MP_TRUSTED_PROXIES` auf die Proxy-Adresse. Ändern Sie `MP_BIND` nur, wenn der Proxy
-`127.0.0.1:8000` nicht erreicht. Für den E-Mail-Versand setzen Sie `MP_SMTP_URL` und `MP_MAIL_FROM`.
+`127.0.0.1:8000` nicht erreicht. Die App antwortet nur unter dem Host aus `MP_URL` und dessen
+Subdomains. Weitere Hostnamen oder IP-Adressen tragen Sie durch Kommas getrennt in
+`MP_TRUSTED_HOSTS` ein. Verwenden Sie `*` nur hinter einem Proxy mit eigener Anmeldung. Sonst kann
+ein gefälschter Host in Links zum Zurücksetzen des Passworts gelangen. Für den E-Mail-Versand setzen Sie `MP_SMTP_URL` und `MP_MAIL_FROM`.
 Ohne systemweiten E-Mail-Versand können Sie Einladungslinks manuell teilen. Zum Zurücksetzen
 des Passworts ist der systemweite Versand erforderlich. Für Rechnungen und Angebote kann jedes
 Unternehmen einen eigenen SMTP-Server einrichten. Ist `MP_URL` eine öffentliche Adresse, verwenden

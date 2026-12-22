@@ -29,3 +29,27 @@ func TestInertiaReloadUsesThePublicURLFromTheCallingProxy(t *testing.T) {
 		Get("http://internal:8000/login?lang=cs").
 		AssertStatus(409).AssertHeader("X-Inertia-Location", "https://billing.example/login?lang=cs")
 }
+
+func TestTrustedHostsExtendTheApplicationHost(t *testing.T) {
+	for name, tc := range map[string]struct {
+		trusted string
+		status  map[string]int
+	}{
+		"only the application host by default": {"", map[string]int{"billing.example": 200, "eu.billing.example": 200, "192.168.1.50": 400}},
+		"listed hosts":                         {"192.168.1.50,*.internal.example", map[string]int{"billing.example": 200, "eu.billing.example": 200, "192.168.1.50": 200, "books.internal.example": 200, "192.168.1.51": 400}},
+		"every host":                           {"*", map[string]int{"billing.example": 200, "192.168.1.51": 200}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := tests.New(t, laraveltest.Env(map[string]string{
+				"APP_ENV":       "production",
+				"APP_DEBUG":     "false",
+				"APP_URL":       "https://billing.example",
+				"MCP_ENABLED":   "false",
+				"TRUSTED_HOSTS": tc.trusted,
+			}))
+			for host, status := range tc.status {
+				client.Get("https://" + host + ":8424/login").AssertStatus(status)
+			}
+		})
+	}
+}

@@ -123,6 +123,9 @@ Rozhraní S3 je dostupné pouze uvnitř sítě Compose.
 V souboru `.env` můžete pomocí `MP_IMAGE` zvolit konkrétní obraz (výchozí je `ghcr.io/nezdemkovski/made-and-paid:latest`).
 Pro reverzní proxy nastavte `MP_URL` na vnější adresu včetně portu a `MP_TRUSTED_PROXIES`
 na adresu proxy. `MP_BIND` změňte jen tehdy, když proxy nedosáhne na `127.0.0.1:8000`.
+Aplikace odpovídá jen na adrese z `MP_URL` a jejích subdoménách. Další názvy hostitelů nebo IP adresy
+uveďte oddělené čárkami v `MP_TRUSTED_HOSTS`. Hodnotu `*` použijte jen za proxy s vlastním přihlášením.
+Jinak se podvržená adresa může dostat do odkazů pro obnovu hesla.
 Pro odesílání e-mailů nastavte `MP_SMTP_URL` a `MP_MAIL_FROM`.
 Bez systémové pošty sdílejte odkazy na pozvánky ručně. Pro obnovu hesla je systémová pošta nutná.
 Pro faktury a nabídky si firma může nastavit vlastní SMTP server.

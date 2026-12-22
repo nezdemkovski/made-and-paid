@@ -21,6 +21,7 @@ x-runtime: &runtime
     MAIL_SMTP_URL: ${MP_SMTP_URL:-}
     MAIL_FROM_ADDRESS: ${MP_MAIL_FROM:-}
     TRUSTED_PROXIES: ${MP_TRUSTED_PROXIES:-}
+    TRUSTED_HOSTS: ${MP_TRUSTED_HOSTS:-}
     PDF_SERVICE_URL: http://pdf:3000
   volumes:
     - type: volume

@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"context"
+	"net/url"
 	"time"
 
 	laravel "go.laravel.com"
@@ -11,6 +12,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
 	"go.laravel.com/web"
 
 	"app/accountaccess"
@@ -39,12 +41,13 @@ func Options() laravel.Options {
 }
 
 func WithServices(build func(*config.Env, *config.Config) (*services.Services, error)) laravel.Options {
-	var trustedProxies []string
+	var trustedProxies, trustedHosts []string
 	var plausible *plausibleClient
 
 	return laravel.Options{
 		Configure: func(cfg *config.Config, env *config.Env) {
 			trustedProxies = env.List("TRUSTED_PROXIES")
+			trustedHosts = env.List("TRUSTED_HOSTS")
 			plausible = plausibleClientOf(env, cfg.App.URL)
 			if disk, ok := cfg.Filesystems.Disks["s3"].(config.S3Disk); ok {
 				disk.ConnectTimeout = 5 * time.Second
@@ -60,6 +63,12 @@ func WithServices(build func(*config.Env, *config.Config) (*services.Services, e
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			m.Proxies = trustedProxies
+			if len(trustedHosts) > 0 {
+				if u, err := url.Parse(cfg.App.URL); err == nil {
+					trustedHosts = append(trustedHosts, u.Hostname(), "*."+u.Hostname())
+				}
+				m.Replace(middleware.TrustHosts{Hosts: trustedHosts})
+			}
 			m.Web.Append(auth.Session[models.User]{})
 			m.Web.Append(web.MiddlewareFunc(searchVisibility))
 			m.API.Append(web.MiddlewareFunc(searchVisibility))
