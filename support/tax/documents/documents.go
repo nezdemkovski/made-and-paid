@@ -146,13 +146,22 @@ func NetLines(inv *bill.Invoice) ([]NetLine, error) {
 	}
 	lines := make([]NetLine, 0, len(net.Lines))
 	for i, l := range net.Lines {
-		lines = append(lines, NetLine{
+		line := NetLine{
 			Price: *l.Item.Price,
 			Sum:   *l.Sum,
 			Total: lineTotal(inv, lineVersions{entered: inv.Lines[i], net: l}),
-		})
+		}
+		if vat := l.Taxes.Get(tax.CategoryVAT); net != inv && vat != nil && vat.Percent != nil {
+			line.Sum = grossLineBase(inv, line.Total, *vat.Percent)
+		}
+		lines = append(lines, line)
 	}
 	return lines, nil
+}
+
+func grossLineBase(inv *bill.Invoice, total num.Amount, rate num.Percentage) num.Amount {
+	cur := inv.Currency.Def()
+	return cur.Rescale(decimal.Div(total, decimal.Add(decimal.Int(1), rate.Base())))
 }
 
 func vatRates(inv *bill.Invoice) []*tax.RateTotal {
