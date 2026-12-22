@@ -1,4 +1,5 @@
 {
+  "attached_pdf": "PDF attached",
   "invoice": {
     "subject": "Invoice No. #no#",
     "body": "Hello,\n\nHere’s your invoice with payment details.\n\n#link#\n\nThank you for your business.\n{{name}}"

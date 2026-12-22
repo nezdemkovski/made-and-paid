@@ -32,9 +32,9 @@ type apiOwner struct {
 	account models.Account
 }
 
-func newAPIOwner(t *testing.T) apiOwner {
+func newAPIOwner(t *testing.T, with ...laraveltest.Option) apiOwner {
 	t.Helper()
-	client := tests.New(t)
+	client := tests.New(t, with...)
 	user := client.Create(factories.User, func(u *models.User) { u.Name = "Napojení" })
 	account := memberOf(client, user, models.RoleOwner, "Moje firma")
 	return apiOwner{guest: client, web: client.ActingAs(&user), user: user, account: account}

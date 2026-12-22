@@ -51,11 +51,11 @@ func FeedLinksOf(ctx context.Context, m models.Membership) (FeedLinks, error) {
 	if err != nil {
 		return FeedLinks{}, err
 	}
-	events, err := urls.Route(ctx, "public-feeds.show", "feed", string(FeedEvents), "token", feed.Token)
+	events, err := sharedRoute(ctx, "public-feeds.show", "feed", string(FeedEvents), "token", feed.Token)
 	if err != nil {
 		return FeedLinks{}, err
 	}
-	todos, err := urls.Route(ctx, "public-feeds.show", "feed", string(FeedTodos), "token", feed.Token)
+	todos, err := sharedRoute(ctx, "public-feeds.show", "feed", string(FeedTodos), "token", feed.Token)
 	return FeedLinks{Events: events, Todos: todos}, err
 }
 

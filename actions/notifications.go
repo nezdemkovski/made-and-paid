@@ -335,7 +335,7 @@ func sendMonthlySummary(ctx context.Context, userID int64, on *date.Date) (bool,
 	}, record)
 }
 
-func SendInvitationEmail(ctx context.Context, accountID int64, to, token string) error {
+func SendInvitationEmail(ctx context.Context, accountID int64, to, link string) error {
 	account, err := model.Find[models.Account](ctx, accountID)
 	if err != nil {
 		return err
@@ -344,7 +344,7 @@ func SendInvitationEmail(ctx context.Context, accountID int64, to, token string)
 	if err != nil {
 		return err
 	}
-	return notifyByMail(ctx, to, mails.Invitation{Locale: language, Account: account.Name, Token: token})
+	return notifyByMail(ctx, to, mails.Invitation{Locale: language, Account: account.Name, URL: link})
 }
 
 func recipientLanguage(ctx context.Context, email string) (lang.Tag, error) {

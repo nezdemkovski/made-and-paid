@@ -24,6 +24,7 @@
     "templates": "Email templates",
     "senderPlaceholder": "E.g. Alex Green or Linden Studio",
     "senderPreview": "Recipients will see {{sender}}",
+    "pdfAlways": "Emails with #link# always include attachments because the app has no public address (APP_URL).",
     "pdfModeText": {
       "disabled": "No attachments are added automatically, even if a contact has them enabled.",
       "attach": "Include attachments by default. You can turn them off for individual contacts.",
@@ -81,6 +82,7 @@
     "ccHint": "Enter up to three addresses, separated by commas or semicolons.",
     "body": "Message",
     "attachPdf": "Attach PDF",
+    "pdfInstead": "Your customer gets the PDF. To send links, set a public address for the app (APP_URL).",
     "linkMissing": "Add #link# to include the document link, or send the message without it.",
     "submit": {
       "invoice": "Send email",

@@ -29,6 +29,7 @@ type emailDraftView struct {
 	Subject   string `json:"subject"`
 	Body      string `json:"body"`
 	AttachPdf bool   `json:"attach_pdf"`
+	LinksWork bool   `json:"links_work"`
 }
 
 type emailView struct {
@@ -79,7 +80,7 @@ func TestAnInvoiceIsEmailedFromTheDialogsStartingValues(t *testing.T) {
 
 	draft := emailDraftOf(client, path)
 	if draft != (emailDraftView{Kind: "invoice", To: "klient@example.com", Cc: "ucetni@example.com", Subject: "Faktura č. #no#",
-		Body: "Dobrý den,\n\nna tomto odkazu najdete fakturu i údaje k platbě.\n\n#link#\n\nDěkujeme za spolupráci.\n" + account.Name}) {
+		Body: "Dobrý den,\n\nposíláme vám fakturu i s platebními údaji.\n\n#link#\n\nDěkujeme za spolupráci.\n" + account.Name, LinksWork: true}) {
 		t.Fatalf("draft %+v", draft)
 	}
 	emailInvoice(t, client, inv.ID, draftForm(draft), "EMAIL_SENT").

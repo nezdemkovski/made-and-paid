@@ -271,7 +271,8 @@ test.describe("estimates", () => {
       )
     ).filter((m) => m.subject === `Nabídka č. ${estimate.number}` && m.to.includes(CLIENT_EMAIL));
     expect(mails).toHaveLength(1);
-    expect(mails[0]?.text).toContain(`/public/estimates/${estimate.token}`);
+    expect(mails[0]?.text).toContain("PDF v příloze");
+    expect(mails[0]?.attachments).toHaveLength(1);
   });
 
   test("moves an estimate to the trash and back", async ({ page, request }) => {

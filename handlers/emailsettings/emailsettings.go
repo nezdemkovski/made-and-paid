@@ -35,6 +35,7 @@ func Edit(r *web.Request) *web.Response {
 		"automationModes":    models.AutomationModes,
 		"emailTriggers":      models.EmailTriggers,
 		"sendingTimes":       sendingTimes(),
+		"linksWork":          actions.LinksWork(r),
 	})
 }
 

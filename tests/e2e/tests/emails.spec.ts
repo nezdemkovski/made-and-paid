@@ -49,6 +49,10 @@ test.describe("sending invoices by email", () => {
     ).toBeVisible();
     await expect(page.getByLabel("Recipient email")).toHaveValue(CLIENT_EMAIL);
     await expect(page.getByLabel("Cc")).toHaveValue(COPY_EMAIL);
+    const attachPdf = page.getByRole("checkbox", { name: "Attach PDF" });
+    await expect(page.getByText("Your customer gets the PDF.")).toBeVisible();
+    await expect(attachPdf).toBeChecked();
+    await expect(attachPdf).toBeDisabled();
     await page.getByRole("button", { name: "Send email" }).click();
 
     await expect(page).toHaveURL(new RegExp(`/invoices/${invoice.id}$`));
@@ -61,7 +65,9 @@ test.describe("sending invoices by email", () => {
     expect(mail?.subject).toBe(`Faktura č. ${invoice.number}`);
     expect(mail?.to).toEqual([CLIENT_EMAIL]);
     expect(mail?.cc).toEqual([COPY_EMAIL]);
-    expect(mail?.text).toContain(`/public/invoices/${invoice.token}`);
+    expect(mail?.text).toContain("PDF v příloze");
+    expect(mail?.text).not.toContain(invoice.token);
+    expect(mail?.attachments).toHaveLength(1);
   });
 
   test("marks an invoice as sent without an email", async ({ page, request }) => {

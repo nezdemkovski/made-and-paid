@@ -126,6 +126,8 @@ na adresu proxy. `MP_BIND` změňte jen tehdy, když proxy nedosáhne na `127.0.
 Pro odesílání e-mailů nastavte `MP_SMTP_URL` a `MP_MAIL_FROM`.
 Bez systémové pošty sdílejte odkazy na pozvánky ručně. Pro obnovu hesla je systémová pošta nutná.
 Pro faktury a nabídky si firma může nastavit vlastní SMTP server.
+Je-li v `MP_URL` veřejná adresa, vedou na ni vždy odkazy na doklady, pozvánky a kalendáře.
+Jinak zákazník v emailu místo odkazu dostane PDF.
 
 Pokud v `MP_URL` uvedete adresu s HTTPS, Compose automaticky zapne MCP. Asistenta připojíte
 v **Nastavení → AI asistenti**. Přes HTTP zůstává MCP vypnuté. Na HTTPS ho vypnete pomocí `MCP_ENABLED=false`.

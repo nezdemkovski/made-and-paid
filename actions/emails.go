@@ -16,7 +16,6 @@ import (
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
-	"go.laravel.com/urls"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
@@ -69,6 +68,7 @@ type EmailDraft struct {
 	Subject   string           `json:"subject"`
 	Body      string           `json:"body"`
 	AttachPdf bool             `json:"attach_pdf"`
+	LinksWork bool             `json:"links_work"`
 }
 
 type ScheduledEmail struct {
@@ -126,6 +126,7 @@ func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, lan
 	return EmailDraft{
 		Kind: kind, To: ValueOr(c.Email, ValueOr(snapshotEmail, "")), Cc: ValueOr(c.EmailCopy, ""),
 		Subject: t.Subject, Body: ValueOr(c.EmailBody(kind), t.Body), AttachPdf: s.AttachesPdf(kind, c),
+		LinksWork: LinksWork(ctx),
 	}, nil
 }
 
@@ -245,13 +246,14 @@ func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[s
 	if err := assertCanSend(ctx, s); err != nil {
 		return models.EmailMessage{}, err
 	}
+	hasLink := strings.Contains(f.Subject, "#link#") || strings.Contains(f.Body, "#link#")
 	now := date.Now(ctx)
 	window := emails.Window{Enabled: s.ScheduledEmailsEnabled, Since: s.SendEmailsSince, Until: s.SendEmailsUntil}
 	sendAt := emails.NextSendTime(window, now, models.AccountLocation(ctx))
 	m := models.EmailMessage{
 		AccountID: accountID, RecipientContactID: refs.contactID, InvoiceID: refs.invoiceID, EstimateID: refs.estimateID, Kind: f.Kind, Status: models.EmailScheduled,
 		To: strings.Join(to, ", "), Subject: emails.Fill(f.Subject, vars), Body: emails.Fill(f.Body, vars),
-		AttachPdf: f.AttachPdf, Automatic: source.automatic, CreatedAt: now, UpdatedAt: now,
+		AttachPdf: f.AttachPdf || hasLink && !LinksWork(ctx), Automatic: source.automatic, CreatedAt: now, UpdatedAt: now,
 	}
 	if len(cc) > 0 {
 		m.Cc = new(strings.Join(cc, ", "))
@@ -588,7 +590,7 @@ func markEstimateEmailed(ctx context.Context, accountID, id int64, now time.Time
 }
 
 func invoiceVariables(ctx context.Context, i models.Invoice) (map[string]string, error) {
-	link, err := PublicInvoiceURL(ctx, i)
+	link, err := emailedLink(ctx, i.Language, "public-invoices.show", i.Token)
 	if err != nil {
 		return nil, err
 	}
@@ -604,7 +606,7 @@ func invoiceVariables(ctx context.Context, i models.Invoice) (map[string]string,
 }
 
 func estimateVariables(ctx context.Context, e models.Estimate) (map[string]string, error) {
-	link, err := urls.Route(ctx, "public-estimates.show", "token", e.Token)
+	link, err := emailedLink(ctx, e.Language, "public-estimates.show", e.Token)
 	if err != nil {
 		return nil, err
 	}

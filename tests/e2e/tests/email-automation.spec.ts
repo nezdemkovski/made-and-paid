@@ -178,6 +178,7 @@ test("saves the sending window on the settings page", async ({ page }) => {
 
   await page.goto("/settings/emails/edit");
   await expect(page.getByLabel("Start sending")).toHaveValue("08:00");
+  await expect(page.getByText("Emails with #link# always include attachments")).toBeVisible();
   await settings({ scheduled_emails_enabled: false });
 });
 
@@ -241,8 +242,8 @@ test("restores account PDFs and both reminders after clearing contact overrides"
   });
   const contact = await createContact(request, {
     email,
-    custom_email_text: "Invoice #no# #link#",
-    custom_estimate_email_text: "Offer #no# #link#",
+    custom_email_text: "Invoice #no# attached",
+    custom_estimate_email_text: "Offer #no# attached",
     pdf_attachments: true,
     estimate_pdf_attachments: false,
     due_reminders: false,
@@ -257,7 +258,10 @@ test("restores account PDFs and both reminders after clearing contact overrides"
     ] as const) {
       const draft = await emailDraftOf(request, resource, doc.id);
       expect(draft.attach_pdf).toBe(pdf);
-      await sendEmail(request, resource, doc.id, draft);
+      await sendEmail(request, resource, doc.id, {
+        ...draft,
+        body: draft.body.replace("#link#", ""),
+      });
     }
   };
   await sendPair(true);
@@ -266,10 +270,8 @@ test("restores account PDFs and both reminders after clearing contact overrides"
   const explicit = await settledMails(email, (items) => items.length >= 2);
   expect(explicit).toHaveLength(2);
   expect(explicit[0]?.text).toContain(`Invoice ${invoice.number} `);
-  expect(explicit[0]?.text).toContain(`/public/invoices/${invoice.token}`);
   expect(explicit[0]?.attachments).toEqual(pdfOf(invoice.number));
   expect(explicit[1]?.text).toContain(`Offer ${offer.number} `);
-  expect(explicit[1]?.text).toContain(`/public/estimates/${offer.token}`);
   expect(explicit[1]?.attachments).toEqual([]);
 
   await updateContact(request, contact.id, {

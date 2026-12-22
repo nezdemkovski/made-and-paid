@@ -7,7 +7,6 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
-	"go.laravel.com/urls"
 
 	"app/models"
 	"app/support/apierr"
@@ -103,7 +102,7 @@ func InvoiceViewOf(ctx context.Context, i models.Invoice) (models.InvoiceView, e
 }
 
 func PublicInvoiceURL(ctx context.Context, i models.Invoice) (string, error) {
-	return urls.Route(ctx, "public-invoices.show", "token", i.Token)
+	return sharedRoute(ctx, "public-invoices.show", "token", i.Token)
 }
 
 func InvoicePaymentCodeOf(ctx context.Context, i models.Invoice) (*country.EncodedPaymentCode, error) {

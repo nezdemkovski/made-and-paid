@@ -1,7 +1,8 @@
 {
+  "attached_pdf": "PDF v prílohe",
   "invoice": {
     "subject": "Faktúra č. #no#",
-    "body": "Dobrý deň,\n\nna tomto odkaze nájdete faktúru aj platobné údaje.\n\n#link#\n\nĎakujeme za spoluprácu.\n{{name}}"
+    "body": "Dobrý deň,\n\nposielame vám faktúru aj s platobnými údajmi.\n\n#link#\n\nĎakujeme za spoluprácu.\n{{name}}"
   },
   "proforma": {
     "subject": "Zálohová faktúra č. #no#",

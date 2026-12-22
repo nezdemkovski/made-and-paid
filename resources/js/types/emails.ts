@@ -139,6 +139,7 @@ export interface EmailDraft {
   subject: string;
   body: string;
   attach_pdf: boolean;
+  links_work: boolean;
 }
 
 export const EmailDocument = {

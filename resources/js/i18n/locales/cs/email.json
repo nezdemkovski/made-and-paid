@@ -24,6 +24,7 @@
     "templates": "Šablony emailů",
     "senderPlaceholder": "Např. Eva Veselá nebo Studio Lípa",
     "senderPreview": "Příjemce uvidí {{sender}}",
+    "pdfAlways": "Emaily s #link# obsahují přílohy vždy, protože aplikace nemá veřejnou adresu (APP_URL).",
     "pdfModeText": {
       "disabled": "Přílohy se nepřidají automaticky ani u kontaktů, které je mají zapnuté.",
       "attach": "Přílohy dostanou všichni kromě kontaktů, u kterých je vypnete.",
@@ -81,6 +82,7 @@
     "ccHint": "Zadejte až tři adresy oddělené čárkou nebo středníkem.",
     "body": "Text zprávy",
     "attachPdf": "Přiložit PDF",
+    "pdfInstead": "Zákazník dostane PDF. Chcete-li posílat odkazy, nastavte veřejnou adresu aplikace (APP_URL).",
     "linkMissing": "Pro odkaz na doklad vložte do zprávy #link#. Zprávu můžete odeslat i bez něj.",
     "submit": {
       "invoice": "Odeslat email",

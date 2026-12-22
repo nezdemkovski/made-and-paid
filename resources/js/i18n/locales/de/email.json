@@ -24,6 +24,7 @@
     "templates": "E-Mail-Vorlagen",
     "senderPlaceholder": "z. B. Anna Weber oder Studio Linde",
     "senderPreview": "Empfänger sehen {{sender}}",
+    "pdfAlways": "E-Mails mit #link# enthalten immer Anhänge, weil die App keine öffentliche Adresse hat (APP_URL).",
     "pdfModeText": {
       "disabled": "Es werden keine Anhänge automatisch beigefügt, auch wenn sie bei einem Kontakt aktiviert sind.",
       "attach": "Anhänge standardmäßig beifügen. Für einzelne Kontakte können Sie sie deaktivieren.",
@@ -81,6 +82,7 @@
     "ccHint": "Bis zu drei Adressen, getrennt durch Komma oder Semikolon.",
     "body": "Nachricht",
     "attachPdf": "PDF anhängen",
+    "pdfInstead": "Ihr Kunde erhält das PDF. Um Links zu senden, legen Sie eine öffentliche Adresse für die App fest (APP_URL).",
     "linkMissing": "Fügen Sie #link# ein, um den Link zum Dokument mitzusenden, oder senden Sie die Nachricht ohne Link.",
     "submit": {
       "invoice": "E-Mail senden",
