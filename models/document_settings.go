@@ -5,10 +5,9 @@ import (
 	"time"
 
 	"github.com/invopop/gobl/currency"
-
 	"go.laravel.com/model"
 
-	"app/lang"
+	"app/languages"
 )
 
 type PaymentMethod string
@@ -32,9 +31,9 @@ const (
 	LanguageGerman  Language = "de"
 )
 
-var Languages = lang.As[Language](lang.Documents())
+var Languages = languages.As[Language](languages.Documents())
 
-func (l Language) Tag() lang.Tag { return lang.Tag(l) }
+func (l Language) Tag() languages.Tag { return languages.Tag(l) }
 
 type VatPriceMode string
 

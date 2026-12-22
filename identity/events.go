@@ -47,7 +47,7 @@ func Record(ctx context.Context, userID int64, kind EventKind, detail string) er
 func listEvents(r *web.Request) *web.Response {
 	events, err := model.Query[Event]().
 		WhereEq("user_id", r.User[models.User]().ID).
-		Latest("created_at").
+		Latest().
 		OrderByDesc("id").
 		Paginate(r, r.Page(eventsPerPage))
 	if err != nil {

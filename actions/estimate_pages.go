@@ -57,7 +57,7 @@ func EstimatePDF(ctx context.Context, e models.Estimate) ([]byte, string, error)
 	}
 	number := ValueOr(e.Number, "")
 	if number == "" {
-		number = documents.Slug(documents.TextsFor(e.Language).Estimate)
+		number = documents.Slug(documents.TextsFor(ctx, e.Language).Estimate)
 	}
 	return documentPDF(ctx, html, e.AccountID, number, stored)
 }

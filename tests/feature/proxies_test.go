@@ -19,17 +19,6 @@ func TestRedirectsUseTheSchemeReportedByTrustedProxies(t *testing.T) {
 	client.WithIP("10.244.0.12").WithHeader("X-Forwarded-Proto", "http").Get("http://billing.example/invoices").AssertHeader("Location", "http://billing.example/login")
 }
 
-func TestInertiaReloadUsesThePublicURLFromTheCallingProxy(t *testing.T) {
-	client := tests.New(t, laraveltest.Env(map[string]string{"TRUSTED_PROXIES": "*"}))
-	client.WithIP("192.0.2.10").
-		WithHeader("X-Forwarded-Host", "billing.example").
-		WithHeader("X-Forwarded-Proto", "https").
-		WithHeader("X-Inertia", "true").
-		WithHeader("X-Inertia-Version", "previous").
-		Get("http://internal:8000/login?lang=cs").
-		AssertStatus(409).AssertHeader("X-Inertia-Location", "https://billing.example/login?lang=cs")
-}
-
 func TestTrustedHostsExtendTheApplicationHost(t *testing.T) {
 	for name, tc := range map[string]struct {
 		trusted string

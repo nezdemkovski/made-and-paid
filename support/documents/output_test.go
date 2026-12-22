@@ -6,9 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"app/models"
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
+
+	"app/languages"
+	"app/languages/languagestest"
+	"app/models"
 )
 
 func TestPrintedAmountsInWords(t *testing.T) {
@@ -68,23 +71,25 @@ func TestPrintedBankPaymentCode(t *testing.T) {
 }
 
 func TestExportInvoiceData(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	issued, err := date.Parse("2026-11-20")
 	if err != nil {
 		t.Fatal(err)
 	}
 	c := Calculation{Regime: "CZ", Currency: "CZK", Number: new("2026-42"), IssuedOn: issued, Supplier: models.PartySnapshot{Name: "Seller", Country: new("CZ")}, Client: &models.PartySnapshot{Name: "Buyer", Country: new("CZ")}, Lines: []models.DocumentLine{{Name: "Service", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(30)}}}
-	f, err := Export(c, "isdoc")
+	f, err := Export(ctx, c, "isdoc")
 	if err != nil || !bytes.Contains(f.Data, []byte("<ID>2026-42</ID>")) {
 		t.Fatalf("missing invoice number: %v", err)
 	}
 }
 
 func TestEveryDocumentLanguageHasEveryPrintedText(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	for _, language := range models.Languages {
 		for _, variableSymbol := range []bool{true, false} {
-			texts := textsFor(language.Tag(), variableSymbol)
+			texts := textsFor(ctx, language.Tag(), variableSymbol)
 			printed := []string{texts.message(texts.referencePhrase)}
 			fields := reflect.ValueOf(texts)
 			for i := range fields.NumField() {

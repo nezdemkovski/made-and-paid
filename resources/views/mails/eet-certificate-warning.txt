@@ -1,7 +1,7 @@
-{{.Locale.T "mails.greeting"}}
+{{__ "mails.greeting"}}
 
-{{.Locale.T "mails.eetCertificate.body" "account" .Account "date" .ExpiresOn}}{{if .Reason}} {{.Locale.T "mails.eetCertificate.reason" "reason" .Reason}}{{end}}
+{{__ "mails.eetCertificate.body" "account" .Account "date" .ExpiresOn}}{{if .Reason}} {{__ "mails.eetCertificate.reason" "reason" .Reason}}{{end}}
 
-{{.Locale.T "mails.eetCertificate.action"}}
+{{__ "mails.eetCertificate.action"}}
 
 {{route "eet-settings.edit"}}

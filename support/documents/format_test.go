@@ -1,11 +1,14 @@
 package documents_test
 
 import (
+	"strings"
 	"testing"
 
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 
+	"app/languages"
+	"app/languages/languagestest"
 	"app/models"
 	"app/support/documents"
 )
@@ -64,24 +67,42 @@ func TestThePdfFileName(t *testing.T) {
 
 func TestDocumentsDefaultToEnglish(t *testing.T) {
 	t.Parallel()
+	ctx := languagestest.Context(t, models.LanguageCzech.Tag())
 	for _, lang := range []models.Language{"", "fr"} {
-		if documents.TextsFor(lang).Invoice != "Invoice" || documents.FormatMoney(numeric.FromInt(1), "EUR", lang) != "€1.00" {
+		if documents.TextsFor(ctx, lang).Invoice != "Invoice" || documents.FormatMoney(numeric.FromInt(1), "EUR", lang) != "€1.00" {
 			t.Errorf("unexpected document locale %q", lang)
 		}
 	}
 }
 
+func TestEveryPaymentMethodAndSupplierTitleHasALabel(t *testing.T) {
+	t.Parallel()
+	texts := documents.TextsFor(languagestest.Context(t, languages.English), models.LanguageEnglish)
+	for _, method := range models.PaymentMethods {
+		if label := texts.Methods[method]; method != models.PaymentMethodCustom && (label == "" || strings.HasPrefix(label, "documents.")) {
+			t.Errorf("payment method %s has no label", method)
+		}
+	}
+	for _, title := range models.SupplierTitles {
+		if label := texts.SupplierTitles[title]; strings.HasPrefix(label, "documents.") {
+			t.Errorf("supplier title %s has no label", title)
+		}
+	}
+}
+
 func TestGermanPaymentReferencesFollowTheIssuer(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	issued, _ := date.Parse("2026-12-01")
 	inv := models.Invoice{Language: models.LanguageGerman, Number: new("P1")}
 	inv.Supplier.V.Country = new("DE")
-	if got := documents.TaxDocumentLine(inv, issued, new("123")); got != "Steuerbeleg zur am 01.12.2026 erhaltenen Zahlung mit Verwendungszweck 123 zur Vorauszahlungsrechnung Nr. P1." {
+	if got := documents.TaxDocumentLine(ctx, inv, issued, new("123")); got != "Steuerbeleg zur am 01.12.2026 erhaltenen Zahlung mit Verwendungszweck 123 zur Vorauszahlungsrechnung Nr. P1." {
 		t.Errorf("payment reference: %q", got)
 	}
 }
 
 func TestPrintedUnitPricesKeepTheirPrecisionWhileTotalsUseCurrencyDigits(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	for _, tc := range []struct {
 		language                                    models.Language
@@ -96,7 +117,7 @@ func TestPrintedUnitPricesKeepTheirPrecisionWhileTotalsUseCurrencyDigits(t *test
 		inv.LineSummaries.V = []models.LineSummary{{Base: numeric.MustParse(tc.total), NetUnitPrice: numeric.MustParse(tc.price)}}
 		for _, estimate := range []*documents.PageEstimate{nil, {}} {
 			inv.Supplier.V.VatPayer = estimate != nil
-			page, err := documents.NewInvoicePage(documents.PageInput{Invoice: inv, LocalCurrency: tc.currency, Estimate: estimate})
+			page, err := documents.NewInvoicePage(ctx, documents.PageInput{Invoice: inv, LocalCurrency: tc.currency, Estimate: estimate})
 			if err != nil {
 				t.Fatal(err)
 			}

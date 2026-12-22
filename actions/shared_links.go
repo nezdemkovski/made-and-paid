@@ -5,8 +5,10 @@ import (
 	"net/url"
 
 	"go.laravel.com/config"
+	"go.laravel.com/lang"
 	"go.laravel.com/urls"
 
+	"app/languages"
 	"app/models"
 	"app/support/network"
 )
@@ -39,7 +41,7 @@ func sharedRoute(ctx context.Context, name string, params ...any) (string, error
 
 func emailedLink(ctx context.Context, language models.Language, name, token string) (string, error) {
 	if !LinksWork(ctx) {
-		return language.Tag().T("emails.attached_pdf"), nil
+		return lang.Get(languages.In(ctx, language.Tag()), "emails.attached_pdf"), nil
 	}
 	return sharedRoute(ctx, name, "token", token)
 }

@@ -1,8 +1,12 @@
 package emails
 
 import (
+	"context"
 	"regexp"
 
+	"go.laravel.com/lang"
+
+	"app/languages"
 	"app/models"
 )
 
@@ -34,7 +38,7 @@ func Fill(text string, vars map[string]string) string {
 	})
 }
 
-func DefaultTemplate(kind models.EmailKind, language models.Language, accountName string) Template {
-	tag, key := language.Tag(), "emails."+string(kind)
-	return Template{Subject: tag.T(key + ".subject"), Body: tag.T(key+".body", "name", accountName)}
+func DefaultTemplate(ctx context.Context, kind models.EmailKind, language models.Language, accountName string) Template {
+	ctx, key := languages.In(ctx, language.Tag()), "emails."+string(kind)
+	return Template{Subject: lang.Get(ctx, key+".subject"), Body: lang.Get(ctx, key+".body", "name", accountName)}
 }

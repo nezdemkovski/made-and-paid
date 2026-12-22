@@ -1,12 +1,13 @@
 package feeds
 
 import (
+	"context"
 	"encoding/xml"
 	"net/http"
 	"strings"
 	"time"
 
-	"app/lang"
+	"app/languages"
 )
 
 const ContentType = "application/rss+xml; charset=utf-8"
@@ -46,8 +47,8 @@ type rssGUID struct {
 	Value       string `xml:",chardata"`
 }
 
-func RSS(tag lang.Tag, link, description string, items []Item) (string, error) {
-	channel := rssChannel{Title: "Made & Paid", Link: xmlText(link), Description: xmlText(description), Language: string(tag.Language().Tag)}
+func RSS(ctx context.Context, link, description string, items []Item) (string, error) {
+	channel := rssChannel{Title: "Made & Paid", Link: xmlText(link), Description: xmlText(description), Language: string(languages.Of(ctx).Language().Tag)}
 	for _, i := range items {
 		channel.Items = append(channel.Items, rssItem{
 			Title: xmlText(i.Title), Description: xmlText(i.Description), Link: xmlText(i.Link),

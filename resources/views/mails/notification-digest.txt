@@ -1,9 +1,9 @@
-{{.Locale.T "mails.morning"}}
+{{__ "mails.morning"}}
 
-{{.Locale.T "mails.digest.intro" "account" .Account "day" .Day}}
+{{__ "mails.digest.intro" "account" .Account "day" .Day}}
 {{range .Sections}}
 {{.Title}} ({{len .Lines}})
 {{range .Lines}}- {{.}}
 {{end}}{{end}}
-{{.Locale.T "mails.digest.all" "url" (route "todos.index")}}
-{{.Locale.T "mails.digest.settings" "url" (route "notification-settings.show")}}
+{{__ "mails.digest.all" "url" (route "todos.index")}}
+{{__ "mails.digest.settings" "url" (route "notification-settings.show")}}

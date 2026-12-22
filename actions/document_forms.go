@@ -302,7 +302,7 @@ func DiscountLinesOf(ctx context.Context, accountID int64, q DiscountQuery, char
 	if language == "" {
 		language = dc.settings.Language
 	}
-	return documents.DiscountLines(documents.Discount{
+	return documents.DiscountLines(ctx, documents.Discount{
 		Regime: dc.company.Country, IssuedOn: models.Today(ctx), Currency: currency, Language: language,
 		Lines: q.Lines, ChargeVat: chargesVat, Percent: q.Percent,
 	})

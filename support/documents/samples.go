@@ -1,6 +1,7 @@
 package documents
 
 import (
+	"context"
 	"fmt"
 	"html/template"
 
@@ -10,8 +11,8 @@ import (
 	"app/models"
 )
 
-func ThemeSample(design models.ThemeDesign, language models.Language, currency string, today date.Date) InvoicePage {
-	t := TextsFor(language)
+func ThemeSample(ctx context.Context, design models.ThemeDesign, language models.Language, currency string, today date.Date) InvoicePage {
+	t := TextsFor(ctx, language)
 	amount := func(n int64) string { return FormatMoney(numeric.FromInt(n), currency, language) }
 	bank := Field{Label: t.BankAccount, Value: "123456789 / 0100"}
 	dates := []Field{{Label: t.IssuedOn, Value: FormatDate(today, language)}, {Label: t.DueOn, Value: FormatDate(today.AddDays(14), language)}}

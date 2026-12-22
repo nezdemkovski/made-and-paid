@@ -2,10 +2,12 @@ package notifications
 
 import (
 	"cmp"
+	"context"
 	"slices"
 	"strings"
 
-	"app/lang"
+	"go.laravel.com/lang"
+
 	"app/models"
 	"app/support/feeds"
 )
@@ -29,7 +31,7 @@ func GroupOf(t feeds.Todo) (models.NotificationGroup, bool) {
 	return "", false
 }
 
-func Describe(tag lang.Tag, t feeds.Todo) string {
+func Describe(ctx context.Context, t feeds.Todo) string {
 	parts := []string{}
 	add := func(s string) {
 		if s != "" {
@@ -37,10 +39,10 @@ func Describe(tag lang.Tag, t feeds.Todo) string {
 		}
 	}
 	if m := t.Movement; m != nil {
-		add(feeds.Money(tag, m.Amount, m.Currency))
-		add(feeds.Date(tag, m.PaidOn))
+		add(feeds.Money(ctx, m.Amount, m.Currency))
+		add(feeds.Date(ctx, m.PaidOn))
 		if m.PaymentReference != "" {
-			add(tag.T("notifications.paymentReference", "reference", m.PaymentReference))
+			add(lang.Get(ctx, "notifications.paymentReference", "reference", m.PaymentReference))
 		}
 		add(m.Counterparty)
 		return strings.Join(parts, ", ")
@@ -51,17 +53,17 @@ func Describe(tag lang.Tag, t feeds.Todo) string {
 	if t.Kind == models.TodoDealNextStep {
 		add(t.DealName + ": " + t.StepName)
 		if t.DueOn != nil {
-			add(tag.T("notifications.stepDue", "date", feeds.Date(tag, *t.DueOn)))
+			add(lang.Get(ctx, "notifications.stepDue", "date", feeds.Date(ctx, *t.DueOn)))
 		}
 		return strings.Join(parts, ", ")
 	}
 	add(cmp.Or(t.InvoiceNumber, t.ExpenseNumber))
 	add(t.Counterparty)
 	if t.Amount != nil && t.Currency != "" {
-		add(feeds.Money(tag, *t.Amount, t.Currency))
+		add(feeds.Money(ctx, *t.Amount, t.Currency))
 	}
 	if t.DueOn != nil {
-		add(tag.T("notifications.due", "date", feeds.Date(tag, *t.DueOn)))
+		add(lang.Get(ctx, "notifications.due", "date", feeds.Date(ctx, *t.DueOn)))
 	}
 	return strings.Join(parts, ", ")
 }
@@ -72,11 +74,11 @@ type Section struct {
 	Lines []string
 }
 
-func Sections(tag lang.Tag, enabled []models.NotificationGroup, lines map[models.NotificationGroup][]string) []Section {
+func Sections(ctx context.Context, enabled []models.NotificationGroup, lines map[models.NotificationGroup][]string) []Section {
 	out := []Section{}
 	for _, g := range models.NotificationGroups {
 		if len(lines[g]) > 0 && slices.Contains(enabled, g) {
-			out = append(out, Section{Group: g, Title: tag.T("notifications.group." + string(g)), Lines: lines[g]})
+			out = append(out, Section{Group: g, Title: lang.Get(ctx, "notifications.group."+string(g)), Lines: lines[g]})
 		}
 	}
 	return out
