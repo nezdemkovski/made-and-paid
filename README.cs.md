@@ -125,8 +125,7 @@ Pro reverzní proxy nastavte `MP_URL` na vnější adresu včetně portu a `MP_T
 na adresu proxy. `MP_BIND` změňte jen tehdy, když proxy nedosáhne na `127.0.0.1:8000`.
 Aplikace odpovídá jen na adrese z `MP_URL` a jejích subdoménách. Další názvy hostitelů nebo IP adresy
 uveďte oddělené čárkami v `MP_TRUSTED_HOSTS`. Hodnotu `*` použijte jen za proxy s vlastním přihlášením.
-Jinak se podvržená adresa může dostat do odkazů pro obnovu hesla. Odkazy na doklady a pozvánky
-používají adresu, na které máte aplikaci otevřenou. Posílejte je proto z adresy dostupné příjemci.
+Jinak se podvržená adresa může dostat do odkazů pro obnovu hesla.
 Pro odesílání e-mailů nastavte `MP_SMTP_URL` a `MP_MAIL_FROM`.
 Bez systémové pošty sdílejte odkazy na pozvánky ručně. Pro obnovu hesla je systémová pošta nutná.
 Pro faktury a nabídky si firma může nastavit vlastní SMTP server.
