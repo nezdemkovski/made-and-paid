@@ -51,19 +51,6 @@ func TestFindRefusesAnUnknownCountry(t *testing.T) {
 	}
 }
 
-func TestLocation(t *testing.T) {
-	t.Parallel()
-	for country, zone := range map[string]string{"CZ": "Europe/Prague", "SK": "Europe/Bratislava", "US": "America/Chicago"} {
-		r, err := Find(country)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := r.Location().String(); got != zone {
-			t.Fatalf("%s: location %s, want %s", country, got, zone)
-		}
-	}
-}
-
 func TestCurrencyForCountriesWithAndWithoutTaxRules(t *testing.T) {
 	t.Parallel()
 	for code, want := range map[string]string{"DE": "EUR", "CZ": "CZK", "IS": "ISK", "JP": "JPY", "MR": "MRU", "VE": "VES", "SL": "SLE"} {

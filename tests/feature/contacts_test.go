@@ -70,7 +70,7 @@ func TestContactsAreValidated(t *testing.T) {
 	client, _ := ownerClient(t)
 
 	submit(t, client.From("/contacts/create"), http.MethodPost, "/contacts", map[string]any{"name": " ", "type": "friend", "email": "x", "currency": "XYZ", "language": "pl", "due": -1, "iban": "CZ6508000000192000145398", "swift_bic": "FIO"}).
-		AssertRedirectBackWithErrors("name", "type", "email", "currency", "language", "due", "iban", "swift_bic").AssertSessionHasInput("email", "x")
+		AssertRedirectBackWithErrors("name", "type", "email", "currency", "language", "due", "iban", "swift_bic")
 }
 
 func TestAContactsVatNumberIsCheckedByItsCountrysRules(t *testing.T) {

@@ -235,7 +235,7 @@ func EmailTemplateOf(ctx context.Context, accountID int64, kind models.EmailKind
 	if err != nil {
 		return EmailTemplateView{}, err
 	}
-	fallback := emails.DefaultTemplate(kind, language, account.Name)
+	fallback := emails.DefaultTemplate(ctx, kind, language, account.Name)
 	v := EmailTemplateView{Kind: kind, Language: language, Subject: fallback.Subject, Body: fallback.Body, DefaultSubject: fallback.Subject, DefaultBody: fallback.Body}
 	t, err := model.Query[models.EmailTemplate]().WhereEq("account_id", accountID).WhereEq("kind", kind).WhereEq("language", language).First(ctx)
 	if db.IsNotFound(err) {

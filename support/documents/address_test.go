@@ -4,11 +4,14 @@ import (
 	"slices"
 	"testing"
 
+	"app/languages"
+	"app/languages/languagestest"
 	"app/models"
 	"app/support/documents"
 )
 
 func TestPrintedAddressesIncludeBothCountriesOnCrossBorderDocuments(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	for _, tc := range []struct {
 		lang                         models.Language
@@ -21,7 +24,7 @@ func TestPrintedAddressesIncludeBothCountriesOnCrossBorderDocuments(t *testing.T
 		inv := models.Invoice{Language: tc.lang, Currency: "EUR"}
 		inv.Supplier.V = models.PartySnapshot{Country: new("DE"), City: new("Berlin")}
 		inv.Client.V = models.PartySnapshot{Country: &tc.buyer, Street: new("Main Street")}
-		page, err := documents.NewInvoicePage(documents.PageInput{Invoice: inv, LocalCurrency: "EUR"})
+		page, err := documents.NewInvoicePage(ctx, documents.PageInput{Invoice: inv, LocalCurrency: "EUR"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -41,11 +44,12 @@ func TestPrintedAddressesIncludeBothCountriesOnCrossBorderDocuments(t *testing.T
 }
 
 func TestPrintedIdentifiersFollowEachPartysCountry(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	inv := models.Invoice{Language: models.LanguageCzech, Currency: "CZK"}
 	inv.Supplier.V = models.PartySnapshot{Country: new("CZ"), Identities: models.Identities{{Type: "cz-ico", Code: "12345678"}}, VatNo: new("CZ12345678"), VatPayer: true}
 	inv.Client.V = models.PartySnapshot{Country: new("DE"), Identities: models.Identities{{Type: "registration", Code: "HRB 123"}}, VatNo: new("DE123456788")}
-	page, err := documents.NewInvoicePage(documents.PageInput{Invoice: inv, LocalCurrency: "CZK"})
+	page, err := documents.NewInvoicePage(ctx, documents.PageInput{Invoice: inv, LocalCurrency: "CZK"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,11 +59,12 @@ func TestPrintedIdentifiersFollowEachPartysCountry(t *testing.T) {
 }
 
 func TestCzechPrintSeparatesForeignPaymentAndTaxIdentifiers(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	inv := models.Invoice{Language: models.LanguageCzech, Currency: "EUR", PaymentReference: new("00123"), PaymentMethod: models.PaymentMethodBank}
 	inv.Supplier.V.Country = new("DE")
 	inv.Client.V = models.PartySnapshot{Country: new("SK"), VatNo: new("SK1234567890"), Identities: models.Identities{{Type: "sk-dic", Code: "1234567890"}}}
-	page, err := documents.NewInvoicePage(documents.PageInput{Invoice: inv, LocalCurrency: "EUR"})
+	page, err := documents.NewInvoicePage(ctx, documents.PageInput{Invoice: inv, LocalCurrency: "EUR"})
 	if err != nil {
 		t.Fatal(err)
 	}

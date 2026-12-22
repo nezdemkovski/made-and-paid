@@ -2,6 +2,7 @@ package documents_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -12,6 +13,8 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 
+	"app/languages"
+	"app/languages/languagestest"
 	"app/models"
 	"app/support/documents"
 )
@@ -278,6 +281,7 @@ func same(t *testing.T, what string, want json.Number, have numeric.Decimal) {
 }
 
 func TestDocumentCases(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	cases, parties := loadCases(t)
 	if len(cases) == 0 {
 		t.Fatal("no cases")
@@ -287,10 +291,10 @@ func TestDocumentCases(t *testing.T) {
 			calc := calculationOf(l, parties)
 			want, accepted := merged(l.c)
 			if *update {
-				writeCase(t, l, calc, want, accepted)
+				writeCase(ctx, t, l, calc, want, accepted)
 				return
 			}
-			totals, err := documents.Calculate(calc)
+			totals, err := documents.Calculate(ctx, calc)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -316,8 +320,8 @@ func TestDocumentCases(t *testing.T) {
 			for i, p := range want.NetUnitPrices {
 				same(t, fmt.Sprintf("net unit price %d", i+1), p, totals.LineSummaries[i].NetUnitPrice)
 			}
-			assertSameRequest(t, l.c.Key, calc)
-			fromRequest, direct, err := documents.PreparedBothWays(calc)
+			assertSameRequest(ctx, t, l.c.Key, calc)
+			fromRequest, direct, err := documents.PreparedBothWays(ctx, calc)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -328,7 +332,7 @@ func TestDocumentCases(t *testing.T) {
 	}
 }
 
-func assertSameRequest(t *testing.T, key string, calc documents.Calculation) {
+func assertSameRequest(ctx context.Context, t *testing.T, key string, calc documents.Calculation) {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(taxCases, key+".json"))
 	if err != nil {
@@ -340,7 +344,7 @@ func assertSameRequest(t *testing.T, key string, calc documents.Calculation) {
 	if err := json.Unmarshal(data, &stored); err != nil {
 		t.Fatal(err)
 	}
-	req, err := documents.NewRequest(calc)
+	req, err := documents.NewRequest(ctx, calc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -392,9 +396,9 @@ func texts(list []json.Number) []string {
 	return out
 }
 
-func writeCase(t *testing.T, l labelled, calc documents.Calculation, f figures, accepted string) {
+func writeCase(ctx context.Context, t *testing.T, l labelled, calc documents.Calculation, f figures, accepted string) {
 	t.Helper()
-	req, err := documents.NewRequest(calc)
+	req, err := documents.NewRequest(ctx, calc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -441,6 +445,7 @@ func writeCase(t *testing.T, l labelled, calc documents.Calculation, f figures, 
 }
 
 func BenchmarkDocumentCases(b *testing.B) {
+	ctx := languagestest.Context(b, languages.English)
 	cases, parties := loadCases(b)
 	calcs := make([]documents.Calculation, 0, len(cases))
 	for _, l := range cases {
@@ -449,7 +454,7 @@ func BenchmarkDocumentCases(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		for _, c := range calcs {
-			if _, err := documents.Calculate(c); err != nil {
+			if _, err := documents.Calculate(ctx, c); err != nil {
 				b.Fatal(err)
 			}
 		}

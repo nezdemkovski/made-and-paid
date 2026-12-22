@@ -33,7 +33,7 @@ func renderDocumentPage(ctx context.Context, company models.Company, in document
 		country = *c
 	}
 	in.RegistrationNote, in.LocalCurrency = company.RegistrationNote, CountryCurrency(country)
-	page, err := documents.NewInvoicePage(in)
+	page, err := documents.NewInvoicePage(ctx, in)
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +64,7 @@ func InvoicePDF(ctx context.Context, i models.Invoice) ([]byte, string, error) {
 	}
 	number := ValueOr(i.Number, "")
 	if number == "" {
-		number = documents.Slug(documents.TextsFor(i.Language).Draft)
+		number = documents.Slug(documents.TextsFor(ctx, i.Language).Draft)
 	}
 	return documentPDF(ctx, html, i.AccountID, number, look)
 }

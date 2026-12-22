@@ -9,7 +9,7 @@ import (
 	"github.com/invopop/gobl/currency"
 	"go.laravel.com/numeric"
 
-	"app/lang"
+	"app/languages"
 	"app/models"
 	"app/support/money"
 )
@@ -28,9 +28,9 @@ var (
 
 type spelling func(negative bool, whole, minor int64, code, fraction string) string
 
-var spellings = map[lang.Tag]spelling{
+var spellings = map[languages.Tag]spelling{
 	models.LanguageCzech.Tag(): czechAmount,
-	lang.English:               englishAmount,
+	languages.English:          englishAmount,
 }
 
 func AmountInWords(amount numeric.Decimal, code string, language models.Language) string {

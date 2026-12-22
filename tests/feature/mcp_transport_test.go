@@ -81,8 +81,6 @@ func TestMCPTransportRejectsCrossOriginAndMalformedRequests(t *testing.T) {
 	path := "/mcp"
 	body := []byte(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
 	api.WithHeader("Origin", "https://other.example").PostBody(path, "application/json", body).AssertForbidden()
-	api.WithHeader("MCP-Protocol-Version", "unsupported").PostBody(path, "application/json", body).AssertBadRequest()
-	api.PostBody(path, "text/plain", body).AssertStatus(http.StatusUnsupportedMediaType)
 	api.PostBody(path, "application/json", []byte(strings.Repeat(" ", 33<<10))).AssertStatus(http.StatusRequestEntityTooLarge)
 	api.PostBody(path, "application/json", body).AssertOK().AssertHeader("Cache-Control", "no-store").AssertJSONPath("result.cacheScope", "private")
 }

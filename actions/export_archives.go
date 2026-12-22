@@ -9,6 +9,7 @@ import (
 	"path"
 	"strings"
 
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
 
@@ -74,7 +75,7 @@ func expenseAttachments(ids []int64) *model.Builder[models.File] {
 
 func writeExpenseAttachments(ctx context.Context, dst io.Writer, rows []models.Expense, attached []models.File) error {
 	numbers := map[int64]string{}
-	folder := noticeLanguage(ctx).T("exports.expenses.folder")
+	folder := lang.Get(ctx, "exports.expenses.folder")
 	for _, r := range rows {
 		numbers[r.ID] = folder
 		if r.Number != nil && *r.Number != "" {

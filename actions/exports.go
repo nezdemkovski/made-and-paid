@@ -14,11 +14,12 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
-	"app/lang"
+	"app/languages"
 	"app/models"
 	"app/support/apierr"
 	"app/support/documents"
@@ -415,14 +416,13 @@ func lockExportedDocuments(ctx context.Context, e models.Export, out exportFile)
 }
 
 func exportFileName(ctx context.Context, f ExportForm, today date.Date) string {
-	language := noticeLanguage(ctx)
 	if f.InvoiceBundle {
-		return language.T("exports.invoices.bundle")
+		return lang.Get(ctx, "exports.invoices.bundle")
 	}
 	prefix := map[models.ExportKind]string{
 		models.ExportInvoices: "exports.invoices.file", models.ExportExpenses: "exports.expenses.file", models.ExportRecurring: "exports.recurring.file",
 	}[f.Kind]
-	return language.T(prefix) + "-" + today.String() + "." + string(f.Format)
+	return lang.Get(ctx, prefix) + "-" + today.String() + "." + string(f.Format)
 }
 
 func SafeFileName(s string) string {
@@ -484,13 +484,13 @@ func invoicesExport(ctx context.Context, accountID int64, f ExportForm, today da
 		if terr != nil {
 			return exportFile{}, terr
 		}
-		out.data, err = tableFile(ctx, f.Format, noticeLanguage(ctx).T("exports.invoices.sheet"), table)
+		out.data, err = tableFile(ctx, f.Format, lang.Get(ctx, "exports.invoices.sheet"), table)
 	}
 	return out, err
 }
 
 func csvFormat(ctx context.Context) spreadsheet.CSVFormat {
-	if noticeLanguage(ctx).Format().Decimal == "," {
+	if languages.Of(ctx).Format().Decimal == "," {
 		return spreadsheet.DecimalComma
 	}
 	return spreadsheet.DecimalPoint
@@ -517,10 +517,10 @@ func paymentReferenceColumn(ctx context.Context) string {
 	return "paymentReference"
 }
 
-func columnHeader(language lang.Tag, country string, keys ...string) []spreadsheet.Cell {
+func columnHeader(ctx context.Context, country string, keys ...string) []spreadsheet.Cell {
 	cells := make([]spreadsheet.Cell, len(keys))
 	for i, key := range keys {
-		cells[i] = spreadsheet.Text(language.ForCountry("exports.columns."+key, country))
+		cells[i] = spreadsheet.Text(languages.ForCountry(ctx, "exports.columns."+key, country))
 	}
 	return cells
 }
@@ -549,17 +549,16 @@ func invoiceTable(ctx context.Context, rows []models.Invoice) ([][]spreadsheet.C
 	}
 	today := models.Today(ctx)
 	country := sharedCountry(rows, func(r models.Invoice) string { return ValueOr(r.Client.V.Country, "") })
-	out := [][]spreadsheet.Cell{columnHeader(noticeLanguage(ctx), country,
+	out := [][]spreadsheet.Cell{columnHeader(ctx, country,
 		"number", "type", "customer", "registrationNo", "vatNo", "otherIdentities", "issuedOn", "taxDate", "dueOn", "paidOn",
 		paymentReferenceColumn(ctx), "currency", "exchangeRate", "subtotal", "tax", "total", "remaining", "subtotalLocal", "taxLocal", "totalLocal",
 		"status", "tags",
 	)}
-	language := noticeLanguage(ctx)
 	for _, r := range rows {
 		names := tagNames(tags[r.ID])
 		client := r.Client.V
 		dueOn := r.DueOn
-		registration, other := identityCells(language, client)
+		registration, other := identityCells(ctx, client)
 		out = append(out, []spreadsheet.Cell{
 			spreadsheet.OptionalText(r.Number), spreadsheet.Text(string(r.DocumentType)), spreadsheet.Text(client.Name), registration,
 			spreadsheet.OptionalText(client.VatNo), other, dateCell(&r.IssuedOn), dateCell(r.TaxableFulfillmentDue), dateCell(&dueOn), dateCell(r.PaidOn),
@@ -589,10 +588,10 @@ type xmlParty struct {
 	Identities     []xmlIdentity `xml:"identities>identity,omitempty"`
 }
 
-func identityCells(language lang.Tag, p models.PartySnapshot) (registration, other spreadsheet.Cell) {
+func identityCells(ctx context.Context, p models.PartySnapshot) (registration, other spreadsheet.Cell) {
 	labelled := make([]string, 0, len(p.Identities))
 	for _, id := range otherIdentities(p.Identities) {
-		labelled = append(labelled, language.T("identities."+id.Type)+" "+id.Code)
+		labelled = append(labelled, lang.Get(ctx, "identities."+id.Type)+" "+id.Code)
 	}
 	return spreadsheet.OptionalText(orNil(RegistrationCode(p.Identities))), spreadsheet.OptionalText(orNil(strings.Join(labelled, ", ")))
 }
@@ -750,7 +749,7 @@ func expensesExport(ctx context.Context, accountID int64, f ExportForm, today da
 	case models.ExportXml:
 		out.data, err = expensesXML(rows)
 	default:
-		out.data, err = tableFile(ctx, f.Format, noticeLanguage(ctx).T("exports.expenses.sheet"), expenseTable(ctx, rows))
+		out.data, err = tableFile(ctx, f.Format, lang.Get(ctx, "exports.expenses.sheet"), expenseTable(ctx, rows))
 	}
 	if f.LockExported {
 		out.versions = make(map[int64]time.Time, len(rows))
@@ -775,15 +774,14 @@ func expenseTable(ctx context.Context, rows []models.Expense) [][]spreadsheet.Ce
 		}
 		return ValueOr(r.Supplier.V.Country, "")
 	})
-	out := [][]spreadsheet.Cell{columnHeader(noticeLanguage(ctx), country,
+	out := [][]spreadsheet.Cell{columnHeader(ctx, country,
 		"number", "originalNumber", "supplier", "registrationNo", "description", "issuedOn", "taxDate", "dueOn", "paidOn",
 		paymentReferenceColumn(ctx), "currency", "exchangeRate", "subtotal", "tax", "total", "subtotalLocal", "taxLocal", "totalLocal",
 		"otherIdentities",
 	)}
-	language := noticeLanguage(ctx)
 	for _, r := range rows {
 		supplier := supplierOf(r)
-		registration, other := identityCells(language, supplier)
+		registration, other := identityCells(ctx, supplier)
 		out = append(out, []spreadsheet.Cell{
 			spreadsheet.OptionalText(r.Number), spreadsheet.OptionalText(r.OriginalNumber), spreadsheet.Text(supplier.Name), registration, spreadsheet.OptionalText(r.Description),
 			dateCell(&r.IssuedOn), dateCell(r.TaxableFulfillmentDue), dateCell(r.DueOn), dateCell(r.PaidOn), spreadsheet.OptionalText(r.PaymentReference),
@@ -818,8 +816,7 @@ func recurringExport(ctx context.Context, accountID int64, format models.ExportF
 	if err != nil {
 		return exportFile{}, err
 	}
-	language := noticeLanguage(ctx)
-	table := [][]spreadsheet.Cell{columnHeader(language, "", "name", "active", "start", "interval", "nextIssue", "end", "sendEmail", "currency", "total")}
+	table := [][]spreadsheet.Cell{columnHeader(ctx, "", "name", "active", "start", "interval", "nextIssue", "end", "sendEmail", "currency", "total")}
 	for _, g := range rows {
 		unit := recurrenceUnitLabel(ctx, g.PeriodUnit, g.PeriodCount)
 		table = append(table, []spreadsheet.Cell{
@@ -828,15 +825,15 @@ func recurringExport(ctx context.Context, accountID int64, format models.ExportF
 			spreadsheet.Text(yesNo(ctx, g.SendEmail)), spreadsheet.Text(g.Currency), spreadsheet.Number(g.Total.String()),
 		})
 	}
-	data, err := tableFile(ctx, format, language.T("exports.recurring.sheet"), table)
+	data, err := tableFile(ctx, format, lang.Get(ctx, "exports.recurring.sheet"), table)
 	return exportFile{data: data, count: len(rows)}, err
 }
 
 func yesNo(ctx context.Context, v bool) string {
 	if v {
-		return noticeLanguage(ctx).T("exports.yes")
+		return lang.Get(ctx, "exports.yes")
 	}
-	return noticeLanguage(ctx).T("exports.no")
+	return lang.Get(ctx, "exports.no")
 }
 
 func ExportsOf(ctx context.Context, accountID int64, bundles bool) ([]models.ExportView, error) {

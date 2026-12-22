@@ -5,10 +5,12 @@ import (
 	"os"
 	"testing"
 
-	"app/lang"
+	"app/languages"
+	"app/languages/languagestest"
 )
 
 func TestEveryDeclaredIdentityHasALabel(t *testing.T) {
+	english := languagestest.Context(t, languages.English)
 	data, err := os.ReadFile("../../../resources/js/i18n/locales/en/common.json")
 	if err != nil {
 		t.Fatal(err)
@@ -21,8 +23,8 @@ func TestEveryDeclaredIdentityHasALabel(t *testing.T) {
 	}
 	for code, types := range IdentityTypesByCountry() {
 		for _, kind := range types {
-			if !lang.English.Has("identities." + kind.Key) {
-				t.Errorf("%s identity %s has no label in lang/en/identities.json", code, kind.Key)
+			if !languages.Has(english, "identities."+kind.Key) {
+				t.Errorf("%s identity %s has no label in lang/en.json", code, kind.Key)
 			}
 			if common.Identities[kind.Key] == "" {
 				t.Errorf("%s identity %s has no label in the interface's common.json", code, kind.Key)

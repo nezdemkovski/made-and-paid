@@ -10,7 +10,7 @@ import (
 
 	"go.laravel.com/laraveltest"
 
-	"app/lang"
+	"app/languages"
 	"app/tests"
 )
 
@@ -77,7 +77,7 @@ func TestRobotsDirectsCrawlersToOnlyPublicLandingPages(t *testing.T) {
 		t.Fatal(err)
 	}
 	var expected []string
-	for _, l := range lang.Landing() {
+	for _, l := range languages.Landing() {
 		expected = append(expected, searchOrigin+l.Landing)
 	}
 	slices.Sort(expected)

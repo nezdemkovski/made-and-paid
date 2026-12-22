@@ -5,9 +5,13 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"app/languages/languagestest"
+	"app/models"
 )
 
 func TestTheFeedLeavesOutCharactersXMLCannotHold(t *testing.T) {
+	czech := languagestest.Context(t, models.LanguageCzech.Tag())
 	out, err := RSS(czech, "https://example.com", "Události", []Item{{Title: "Faktura\x00\x0b 1", Description: "Zaplaceno\x1f\ufffe", At: time.Now()}})
 	if err != nil {
 		t.Fatal(err)
