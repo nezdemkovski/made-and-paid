@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MemberForm } from "@/features/members/components/member-form";
 import { notify } from "@/lib/notify";
+import { copyText } from "@/lib/copy-text";
 import type { Member } from "@/types/members";
 import type { Section } from "@/types/shared";
 import { Role } from "@/types/shared";
@@ -59,7 +60,7 @@ function InvitationLink({ url, onClose }: { url: string; onClose: () => void }) 
         <Button
           variant="secondary"
           onClick={async () => {
-            await navigator.clipboard.writeText(url);
+            await copyText(url);
             notify(t("members.copied"));
           }}
         >

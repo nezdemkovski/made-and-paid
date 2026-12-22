@@ -15,6 +15,7 @@ import { SettingsForm } from "@/features/settings/components/settings-form";
 import { SettingsArt } from "@/features/settings/components/settings-art";
 import { SettingsDetail, SettingsSplit } from "@/features/settings/components/settings-split";
 import { dateTime } from "@/lib/format";
+import { copyText } from "@/lib/copy-text";
 import { OfflineAccessScope } from "@/types/mcp";
 
 interface Company {
@@ -55,7 +56,7 @@ function CopyValue({ value }: { value: string }) {
   const [failed, setFailed] = useState(false);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(value);
+      await copyText(value);
       setCopied(true);
       setFailed(false);
     } catch {

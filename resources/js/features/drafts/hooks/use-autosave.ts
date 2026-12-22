@@ -2,6 +2,7 @@ import type { FlashData } from "@/types/flash";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router } from "@inertiajs/react";
 
+import { randomUUID } from "@/lib/random-uuid";
 import { useDebounced } from "@/lib/use-debounced";
 
 type Pending = { json: string; key: string };
@@ -82,7 +83,7 @@ export function useAutosave({
     if (disabled || debounced === null || stopped.current || failed) return;
     running.current = running.current.then(async () => {
       if (stopped.current || pending.current || debounced === last.current) return;
-      await send({ json: debounced, key: crypto.randomUUID() });
+      await send({ json: debounced, key: randomUUID() });
     });
   }, [disabled, debounced, failed, send]);
 
