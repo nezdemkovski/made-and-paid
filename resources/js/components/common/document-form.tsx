@@ -47,7 +47,9 @@ export function EditorActions({
       disabled={useContext(SaveBlocked)}
       className={cn(
         inner,
-        sticky ? "sticky bottom-0 z-10 border-t bg-card/95 py-3 backdrop-blur-md md:py-4" : "py-6",
+        sticky
+          ? "editor-actions sticky bottom-0 z-10 border-t bg-card/95 py-3 backdrop-blur-md md:py-4"
+          : "py-6",
       )}
     >
       {children}

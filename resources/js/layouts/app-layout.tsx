@@ -37,7 +37,12 @@ import { useShortcuts } from "@/features/navigation/lib/use-shortcuts";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { SettingsOrigin } from "@/features/settings/lib/settings-exit";
 import { isSettingsPage } from "@/features/settings/lib/settings-layout";
-import { WorkspaceContext, usePageAddress, useWorkspaceScroll } from "@/lib/workspace";
+import {
+  WorkspaceContext,
+  usePageAddress,
+  useRelativePage,
+  useWorkspaceScroll,
+} from "@/lib/workspace";
 import type { WorkspaceLocation } from "@/lib/workspace";
 import { ContentWidth } from "@/layouts/content-width";
 import { cn } from "cn";
@@ -101,7 +106,7 @@ function AccountScope({
 }
 
 function AccountLayout({ children, width, title, parentHref }: LayoutProps) {
-  const page = usePage<PageProps & { workspaceDashboard?: DashboardProps }>();
+  const page = useRelativePage(usePage<PageProps & { workspaceDashboard?: DashboardProps }>());
   const address = usePageAddress(page.url);
   const notifications = page.component === "Todos/Index" || page.component === "Events/Index";
   const overlay = notifications || isSettingsPage(page);

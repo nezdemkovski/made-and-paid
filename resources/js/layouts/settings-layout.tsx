@@ -43,6 +43,8 @@ export default function SettingsLayout({
   const searchInput = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const lastField = useRef<HTMLElement | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{ menu: boolean; search: boolean }>();
+  const menuRequests = useRef(0);
   const showMenu = (focusSearch = false) => {
     if (
       document.activeElement instanceof HTMLElement &&
@@ -50,19 +52,26 @@ export default function SettingsLayout({
     ) {
       lastField.current = document.activeElement;
     }
+    menuRequests.current++;
     setMenu(true);
-    requestAnimationFrame(() => {
-      const current = searchInput.current
-        ?.closest(".settings-directory")
-        ?.querySelector<HTMLAnchorElement>('[aria-current="page"]');
-      if (focusSearch || !current) searchInput.current?.select();
-      else current.focus();
-    });
+    setFocusRequest({ menu: true, search: focusSearch });
   };
   const showContent = () => {
     setMenu(false);
-    requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
+    setFocusRequest({ menu: false, search: false });
   };
+  useLayoutEffect(() => {
+    if (!focusRequest) return;
+    if (!focusRequest.menu) {
+      heading.current?.focus({ preventScroll: true });
+      return;
+    }
+    const current = searchInput.current
+      ?.closest(".settings-directory")
+      ?.querySelector<HTMLAnchorElement>('[aria-current="page"]');
+    if (focusRequest.search || !current) searchInput.current?.select();
+    else current.focus();
+  }, [focusRequest]);
   const exit = useSettingsExit();
   const passwordConfirmed = usePasswordConfirmed();
   const [actions, setActions] = useState<HTMLElement | null>(null);
@@ -115,7 +124,14 @@ export default function SettingsLayout({
       showContent();
       return;
     }
-    const visit = () => router.visit(href, { onSuccess: showContent });
+    const visit = () => {
+      const requested = menuRequests.current;
+      router.visit(href, {
+        onSuccess: () => {
+          if (menuRequests.current === requested) showContent();
+        },
+      });
+    };
     setMenu(false);
     if (canLeave(visit)) visit();
   };

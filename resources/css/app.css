@@ -481,6 +481,9 @@
   body:has(.bottom-dock) .toast-position {
     bottom: calc(max(--spacing(5), env(safe-area-inset-bottom)) + --spacing(17));
   }
+  body:has(.editor-actions) .toast-position {
+    @apply bottom-22 md:bottom-24;
+  }
   body:has(.settings-scroll) .toast-position {
     @apply inset-x-4 bottom-24 mx-auto md:bottom-4;
   }
