@@ -272,13 +272,16 @@ func TestTheHourlyScanRaisesRemindersForEveryAccount(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-03"))
 	e := record(t, client, expenseForm(asseco(t, client).ID, map[string]any{"issued_on": "2026-11-23", "due_on": "2026-12-06"}))
+	other, second := strangerWithAccount(client)
+	theirs := record(t, other, expenseForm(asseco(t, other).ID, map[string]any{"issued_on": "2026-11-23", "due_on": "2026-12-06"}))
 	todosPage(client, "")
 	client.AssertDatabaseCount("todos", 0)
 
 	client.Command("todos:scan").AssertSuccessful()
 	client.AssertDatabaseHas("todos", db.Values{"expense_id": e.ID, "kind": "expense_due", "resolved_at": nil})
+	client.AssertDatabaseHas("todos", db.Values{"account_id": second.ID, "expense_id": theirs.ID, "kind": "expense_due", "resolved_at": nil})
 	client.Command("todos:scan").AssertSuccessful()
-	client.AssertDatabaseCount("todos", 1)
+	client.AssertDatabaseCount("todos", 2)
 }
 
 func TestAnotherAccountsNotificationsStayItsOwn(t *testing.T) {

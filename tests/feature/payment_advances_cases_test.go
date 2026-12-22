@@ -33,6 +33,7 @@ func TestDraftTaxDocumentCannotSettle(t *testing.T) {
 	becomeVatPayer(t, s.web)
 	d := s.create(t, map[string]any{"draft": true, "document_type": "tax_document"})
 	assertAPIError(s.api.PostJSON(s.path("/invoices"), invoiceForm(s.buyer.ID, map[string]any{"tax_document_ids": []int64{d.ID}})), http.StatusBadRequest, "TAX_DOCUMENT_NOT_FOUND")
+	s.guest.AssertDatabaseCount("invoices", 1)
 }
 
 func TestProformaIsClaimedOnce(t *testing.T) {

@@ -62,6 +62,7 @@ func TestDocumentClientAddressPrintsWithoutChangingTheContact(t *testing.T) {
 			AssertJSONPath("client.identities", []any{map[string]any{"type": "sk-ico", "code": "24680133"}})
 		o.web.Get("/" + kind + "/" + itoa(id) + "/html").AssertOK().AssertSee("24680133")
 		api.PatchJSON(item, map[string]any{"client": map[string]any{"country": "INVALID"}}).AssertUnprocessable()
+		api.Get(item).AssertOK().AssertJSONPath("client.country", "SK")
 		api.PatchJSON(item, map[string]any{"contact_id": next.ID}).AssertOK().AssertJSONPath("client.name", "Second").AssertJSONPath("client.street", "Second 99")
 	}
 	api.Get(accountPath(o.account, "/contacts/"+itoa(buyer.ID))).AssertOK().AssertJSONPath("street", "Original 42").AssertJSONPath("city", "Praha")

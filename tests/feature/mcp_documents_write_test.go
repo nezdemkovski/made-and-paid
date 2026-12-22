@@ -3,6 +3,7 @@ package feature_test
 import (
 	"testing"
 
+	"app/database/factories"
 	"app/mcpscope"
 	"app/models"
 )
@@ -126,7 +127,8 @@ func TestMCPCopyByIssueDatePreservesLinesAndOnlySavesOneDraft(t *testing.T) {
 	filters := map[string]any{"issued_from": "2026-01-01", "issued_to": "2026-01-31", "due_from": "2026-02-01", "contact_id": s.buyer.ID, "status": models.InvoiceOpen, "page": 1}
 	mcpCall(t, api, "list_invoices", filters).AssertJSONPath("result.structuredContent.invoices.0.id", source.ID).AssertJSONMissingPath("result.structuredContent.invoices.0.lines")
 	filters["issued_from"] = "2026-01-31"
-	filters["contact_id"] = s.buyer.ID + 1
+	mcpCall(t, api, "list_invoices", filters).AssertJSONPath("result.structuredContent.invoices.0.id", source.ID)
+	filters["contact_id"] = s.guest.Create(factories.Contact.For(&s.account)).ID
 	mcpCall(t, api, "list_invoices", filters).AssertJSONCount("result.structuredContent.invoices", 0)
 	filters["contact_id"] = s.buyer.ID
 	filters["issued_from"] = "2026-02-01"

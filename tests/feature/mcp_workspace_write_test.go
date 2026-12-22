@@ -44,6 +44,7 @@ func TestMCPWorkspaceBillingAndDealLifecycle(t *testing.T) {
 	o.guest.AssertDatabaseHas("deals", db.Values{"id": dealID, "deal_stage_id": stageID})
 	stepID := workspaceResultID(t, mcpConfirmed(t, api, o.web, "add_deal_next_step", map[string]any{"deal_id": dealID, "name": "Send quote", "due_on": "2026-11-06"}))
 	mcpConfirmed(t, api, o.web, "add_deal_next_step", map[string]any{"deal_id": dealID, "name": "Duplicate", "due_on": "2026-11-07"}).AssertJSONPath("result.isError", true)
+	o.guest.AssertDatabaseMissing("deal_next_steps", db.Values{"name": "Duplicate"})
 	mcpCall(t, api, "get_deal", map[string]any{"id": dealID}).AssertJSONPath("result.structuredContent.next_step_id", stepID)
 	mcpConfirmed(t, api, o.web, "complete_deal_next_step", map[string]any{"deal_id": dealID, "step_id": stepID}).AssertJSONPath("result.structuredContent.id", stepID)
 	o.guest.AssertDatabaseHas("deal_next_steps", db.Values{"id": stepID, "deal_id": dealID, "completed_on": "2026-11-05"})

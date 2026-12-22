@@ -69,6 +69,9 @@ func TestTwoFactorIsNotEnabledOrConfirmedTwice(t *testing.T) {
 
 	assertFlashedError(submit(t, as.From("/settings/user/two-factor"), http.MethodPost, "/settings/user/two-factor", password(factoryPassword)), "TWO_FACTOR_ALREADY_ENABLED")
 	assertFlashedError(submit(t, as.From("/settings/user/two-factor"), http.MethodPost, "/settings/user/two-factor/confirm", map[string]any{"code": code(t, client, keys.Secret)}), "TWO_FACTOR_NOT_PENDING")
+	if s := reload(t, client, user); !s.HasTwoFactor() || s.TwoFactorSecret.Value != keys.Secret {
+		t.Fatal("a refused re-enrolment changed the secret")
+	}
 }
 
 func TestDisablingTwoFactorNeedsThePassword(t *testing.T) {
@@ -77,6 +80,9 @@ func TestDisablingTwoFactorNeedsThePassword(t *testing.T) {
 	_, as := enableTwoFactor(t, client, user)
 
 	submit(t, as, http.MethodDelete, "/settings/user/two-factor", password("wrong")).AssertInvalid("password")
+	if !reload(t, client, user).HasTwoFactor() {
+		t.Fatal("a wrong password disabled two-factor")
+	}
 	submit(t, as, http.MethodDelete, "/settings/user/two-factor", password(factoryPassword)).AssertRedirect("/settings/user/two-factor").AssertProp("enabled", false)
 
 	stored := reload(t, client, user)
@@ -113,4 +119,7 @@ func TestRecoveryCodesNeedTwoFactor(t *testing.T) {
 	confirmPassword(t, as)
 
 	assertFlashedError(submit(t, as.From("/settings/user/two-factor"), http.MethodPost, "/settings/user/two-factor/recovery-codes", nil), "TWO_FACTOR_DISABLED")
+	if reload(t, client, user).TwoFactorRecoveryCodes != nil {
+		t.Fatal("stored recovery codes without two-factor")
+	}
 }

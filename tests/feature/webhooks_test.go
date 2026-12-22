@@ -678,7 +678,7 @@ func TestWebhookHistoryExpiresCompletedDeliveriesAfterSixtyDays(t *testing.T) {
 	e := newEventsAPI(t)
 	ctx := e.guest.Context()
 	id := idOfJSON(e.api.PostJSON(e.base+"/webhooks", map[string]any{"url": hookURL, "active": true, "events": []string{"subject_created"}}).AssertCreated())
-	now := e.guest.Now()
+	now := e.guest.Freeze().Now()
 	insert := func(days int, status models.WebhookDeliveryStatus) int64 {
 		t.Helper()
 		n, err := db.Table("webhook_deliveries").InsertGetID(ctx, db.Values{"account_id": e.account.ID, "webhook_id": id, "event": models.WebhookSubjectCreated, "status": status, "created_at": now.Add(-time.Duration(days) * 24 * time.Hour), "payload": "{}"})

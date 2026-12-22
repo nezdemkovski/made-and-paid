@@ -68,12 +68,14 @@ func TestTheLookIsValidated(t *testing.T) {
 
 	submit(t, client, http.MethodPut, "/settings/appearance", appearanceForm(map[string]any{"theme": "neon", "theme_color": "red", "invoice_qr_message": "supplier_name"})).
 		AssertInvalid("theme", "theme_color", "invoice_qr_message")
+	client.Get("/settings/appearance").AssertProp("appearance.theme", "folio").AssertProp("appearance.show_qr", true)
 }
 
 func TestReadersCannotChangeTheLook(t *testing.T) {
 	client, account := ownerClient(t)
 
 	assertErrorPage(submit(t, joined(client, account, models.RoleRead), http.MethodPut, "/settings/appearance", appearanceForm(nil)), http.StatusForbidden)
+	client.Get("/settings/appearance").AssertProp("appearance.theme", "folio").AssertProp("appearance.show_qr", true)
 }
 
 func TestTheLookIsPreviewedOnASampleInvoiceWithoutSavingIt(t *testing.T) {

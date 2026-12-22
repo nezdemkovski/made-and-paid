@@ -40,6 +40,7 @@ func TestInvitationsAreValidated(t *testing.T) {
 
 	submit(t, as, http.MethodPost, "/settings/members", map[string]any{"email": "x", "role": "owner"}).AssertInvalid("email", "role")
 	submit(t, as, http.MethodPost, "/settings/members", map[string]any{"email": owner.Email, "role": "write"}).AssertInvalid("email")
+	client.AssertDatabaseCount("memberships", 1)
 }
 
 func TestTheOwnerChangesAndRemovesMembers(t *testing.T) {
@@ -124,6 +125,7 @@ func TestOnlyTheOwnerManagesMembers(t *testing.T) {
 
 	assertErrorPage(client.ActingAs(&writer).Get("/settings/members"), http.StatusForbidden)
 	assertErrorPage(submit(t, client.ActingAs(&writer), http.MethodPost, "/settings/members", map[string]any{"email": "x@example.cz", "role": "read"}), http.StatusForbidden)
+	client.AssertDatabaseMissing("memberships", db.Values{"email": "x@example.cz"})
 }
 
 func TestTheMembersPageNamesEveryoneAndTheirTwoFactor(t *testing.T) {

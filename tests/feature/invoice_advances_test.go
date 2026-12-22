@@ -201,6 +201,7 @@ func TestASettlementInvoiceDeductsChosenTaxDocumentsOnce(t *testing.T) {
 	form := client.From("/invoices/create")
 	submit(t, form, http.MethodPost, "/invoices", invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "exchange_rate": "25", "tax_document_ids": []int64{doc}})).
 		AssertRedirectBackWithErrors("currency")
+	client.AssertDatabaseCount("invoices", 2)
 	settlement := issued(t, client, invoiceForm(buyer.ID, map[string]any{"issued_on": "2024-10-31", "lines": proformaLines, "tax_document_ids": []int64{doc}})).
 		AssertProp("invoice.advances_total", "6050.00").AssertProp("invoice.payable", "8290.00").
 		AssertProp("invoice.vat_rows_after_advances.0.base", "5781.03").AssertProp("invoice.vat_rows_after_advances.0.vat", "1214.02").Prop[invoiceView]("invoice")
@@ -208,6 +209,7 @@ func TestASettlementInvoiceDeductsChosenTaxDocumentsOnce(t *testing.T) {
 		t.Fatalf("still unsettled: %+v", docs)
 	}
 	submit(t, form, http.MethodPost, "/invoices", invoiceForm(buyer.ID, map[string]any{"tax_document_ids": []int64{doc}})).AssertRedirectBackWithErrors("tax_document_ids")
+	client.AssertDatabaseCount("invoices", 3)
 
 	final := issue(t, client, invoiceForm(buyer.ID, map[string]any{"proforma_id": p.ID, "issued_on": "2024-10-31", "lines": proformaLines}))
 	invoicePage(client, final.ID).AssertProp("invoice.advances_total", "0.00").AssertProp("invoice.payable", "14340.00").
@@ -225,6 +227,7 @@ func TestASettlementInvoiceDeductsChosenTaxDocumentsOnce(t *testing.T) {
 	submit(t, client, http.MethodDelete, "/invoices/"+itoa(replacement.ID), nil).AssertRedirect("/invoices")
 	submit(t, client, http.MethodDelete, "/invoices/"+itoa(doc), nil).AssertRedirect("/invoices")
 	submit(t, form, http.MethodPost, "/invoices", invoiceForm(buyer.ID, map[string]any{"tax_document_ids": []int64{doc}})).AssertRedirectBackWithErrors("tax_document_ids")
+	client.AssertDatabaseCount("invoices", 5)
 }
 
 func TestACorrectionLowersAVatInvoiceWithAReasonAndASummary(t *testing.T) {
@@ -278,6 +281,7 @@ func TestOnlyAVatPayerCorrectsAnIssuedInvoice(t *testing.T) {
 	draft := issue(t, client, invoiceForm(buyer.ID, map[string]any{"draft": true}))
 	correction["corrected_invoice_id"] = draft.ID
 	submit(t, form, http.MethodPost, "/invoices", correction).AssertRedirectBackWithErrors("corrected_invoice_id")
+	client.AssertDatabaseCount("invoices", 2)
 }
 
 func TestAnEnglishFinalInvoiceDeductsTheAdvanceInEnglish(t *testing.T) {

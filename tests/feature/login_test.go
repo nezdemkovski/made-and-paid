@@ -51,6 +51,7 @@ func TestAWrongPasswordDoesNotLogIn(t *testing.T) {
 func TestLoginIsLimitedToTenAttemptsAMinute(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
+	client.Freeze()
 
 	for range 10 {
 		submit(t, client, http.MethodPost, "/login", map[string]any{"email": user.Email, "password": "wrong"}).AssertInvalid("email")

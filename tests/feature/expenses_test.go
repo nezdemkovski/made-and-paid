@@ -326,6 +326,8 @@ func TestExpensesNeedTheExpensesSection(t *testing.T) {
 	writer := client.ActingAs(&user)
 	assertErrorPage(writer.Get("/expenses"), http.StatusForbidden)
 	assertErrorPage(submit(t, writer, http.MethodPost, "/expenses", expenseForm(supplier.ID, nil)), http.StatusForbidden)
+	client.AssertDatabaseCount("expenses", 1)
+	expensePage(client, e.ID).AssertProp("expense.status", "open")
 	invoiceList(writer, "")
 }
 

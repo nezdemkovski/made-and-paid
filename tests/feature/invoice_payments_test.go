@@ -165,7 +165,8 @@ func TestTheTrashKeepsDeletedInvoicesUntilTheyAreRestoredOrDeletedForGood(t *tes
 	assertFlashedError(submit(t, page, http.MethodPost, path+"/paid", nil), "INVOICE_DELETED")
 	assertFlashedError(submit(t, page, http.MethodPost, path+"/lock", nil), "INVOICE_DELETED")
 	client.Get("/trashed-invoices").AssertOK().AssertInertia("TrashedInvoices/Index").AssertProp("invoices.total", 1).AssertProp("invoices.data.0.id", inv.ID)
-	submit(t, client, http.MethodPut, trashed, nil).AssertRedirect(path).AssertFlash("toast.code", "INVOICE_RESTORED").AssertProp("invoice.deleted_at", nil)
+	submit(t, client, http.MethodPut, trashed, nil).AssertRedirect(path).AssertFlash("toast.code", "INVOICE_RESTORED").AssertProp("invoice.deleted_at", nil).
+		AssertProp("invoice.status", "open").AssertProp("invoice.locked_at", nil)
 	submit(t, client, http.MethodDelete, path, nil).AssertRedirect("/invoices")
 	submit(t, client, http.MethodDelete, trashed, nil).AssertRedirect("/trashed-invoices").AssertFlash("toast.code", "INVOICE_DELETED").
 		AssertInertia("TrashedInvoices/Index").AssertProp("invoices.total", 0)
@@ -295,13 +296,10 @@ func TestForeignRefundsDebitTheBankAndAllocateVATOnceAcrossYears(t *testing.T) {
 
 func TestPaymentConversionUsesTheFixingForThePaymentDate(t *testing.T) {
 	const endpoint = "https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/daily.txt?date="
-	for _, tc := range []struct {
-		day, want string
-		requests  int
-	}{
-		{"2027-03-15", "3577.98", 1},
-		{"2024-10-07", "3702.14", 1},
-		{"2024-10-05", "3697.32", 1},
+	for _, tc := range []struct{ day, want string }{
+		{"2027-03-15", "3577.98"},
+		{"2024-10-07", "3702.14"},
+		{"2024-10-05", "3697.32"},
 	} {
 		t.Run(tc.day, func(t *testing.T) {
 			client, _ := ownerClient(t)
@@ -315,7 +313,7 @@ func TestPaymentConversionUsesTheFixingForThePaymentDate(t *testing.T) {
 			onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": tc.day, "amount": "146.07"}).AssertProp("invoice.status", "paid")
 			client.AssertDatabaseHas("invoice_payments", db.Values{"invoice_id": inv.ID, "local_amount": tc.want})
 			client.AssertDatabaseHas("bank_movements", db.Values{"bank_account_id": bank.ID, "amount": "146.07"})
-			fx.AssertSentCount(tc.requests)
+			fx.AssertSentCount(1)
 		})
 	}
 }

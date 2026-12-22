@@ -23,7 +23,11 @@ func fromTheInstance(email *mail.Email) bool {
 }
 
 func TestServiceEmailsGoThroughTheInstanceAlsoWhenTheAccountHasItsOwnSmtp(t *testing.T) {
-	client, _ := ownerClient(t)
+	client := tests.New(t)
+	client.TravelTo(day(t, "2026-12-10"))
+	owner := client.Create(factories.User)
+	memberOf(client, owner, models.RoleOwner, "Moje firma")
+	client = client.ActingAs(&owner)
 	stub := smtptest.Start(t, "tajne-heslo")
 	confirmPassword(t, client)
 	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")

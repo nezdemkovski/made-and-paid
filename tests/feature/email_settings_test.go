@@ -113,6 +113,7 @@ func TestAnEmailTemplateNeedsAKnownKindASubjectAndABody(t *testing.T) {
 	client.Get("/settings/email-templates/invoice/edit?language=pl").AssertOK().AssertProp("template.language", "cs")
 	submit(t, client.From("/settings/email-templates/invoice/edit"), http.MethodPut, "/settings/email-templates/invoice",
 		map[string]any{"language": "cs", "subject": "", "body": ""}).AssertRedirectBackWithErrors("subject", "body")
+	client.AssertDatabaseCount("email_templates", 0)
 }
 
 func TestTheSmtpPresetIsLookedUpByTheAddress(t *testing.T) {
@@ -178,9 +179,10 @@ func TestOnlyTheOwnerSetsUpSmtpAndTheSettingsSectionChangesEmails(t *testing.T) 
 	saveEmailSettings(t, writer, map[string]any{"sender_name": "Kolega"})
 	writer.Get("/settings/smtp/edit").AssertForbidden()
 	submit(t, writer, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertForbidden()
-	submit(t, reader, http.MethodPut, "/settings/emails", emailSettingsForm(nil)).AssertForbidden()
+	submit(t, reader, http.MethodPut, "/settings/emails", emailSettingsForm(map[string]any{"sender_name": "Čtenář"})).AssertForbidden()
 	submit(t, reader, http.MethodPut, "/settings/email-templates/invoice", map[string]any{"language": "cs", "subject": "S", "body": "B"}).AssertForbidden()
 	emailSettingsPage(client).AssertProp("settings.sender_name", "Kolega").AssertProp("settings.own_smtp", false)
+	client.AssertDatabaseCount("email_templates", 0)
 }
 
 func TestAnotherAccountsEmailSettingsStayTheirOwn(t *testing.T) {

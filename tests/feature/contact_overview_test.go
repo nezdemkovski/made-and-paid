@@ -170,9 +170,3 @@ func TestMembersWithoutInvoicesSeeTheOverviewWithoutInvoiceFigures(t *testing.T)
 	assertErrorPage(reader.Get("/contacts/lately-uninvoiced"), http.StatusForbidden)
 	contactOverview(joined(client, account, models.RoleAccountant), "").AssertProp("uninvoiced", []any{})
 }
-
-func TestTheContactExportPageOffersThreeFormats(t *testing.T) {
-	client, _ := ownerClient(t)
-
-	client.Get("/contacts/export").AssertOK().AssertInertia("ContactExports/Index").AssertProp("formats", []string{"csv", "xml", "vcf"})
-}

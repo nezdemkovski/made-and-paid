@@ -112,13 +112,15 @@ func TestAnotherSessionCanBeEnded(t *testing.T) {
 	laptop.Get("/settings/user").AssertOK()
 }
 
-func TestTheCurrentSessionIsEndedByLoggingOut(t *testing.T) {
+func TestTheCurrentSessionCannotBeEndedFromTheList(t *testing.T) {
 	client := tests.New(t, databaseSessions)
 	user := client.Create(factories.User)
 	logIn(t, client, user.Email)
 	devices := devicesOf(client)
 
 	client.From("/settings/user/sessions").Delete("/settings/user/sessions/" + devices[0].ID).AssertRedirectBackWithErrors("session")
+	client.AssertDatabaseHas("sessions", db.Values{"id": devices[0].ID})
+	client.Get("/settings/user").AssertOK()
 }
 
 func TestAnotherUsersSessionIsNotFound(t *testing.T) {

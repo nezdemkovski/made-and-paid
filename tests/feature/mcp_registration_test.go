@@ -114,6 +114,7 @@ func TestMCPDynamicRegistrationRejectsInvalidMetadata(t *testing.T) {
 
 func TestMCPDynamicRegistrationLimitsAttemptsBeforeCreatingClients(t *testing.T) {
 	c := tests.New(t)
+	c.Freeze()
 	for range 10 {
 		c.PostJSON(registrationPath, map[string]string{"client_name": "Missing callback"}).AssertBadRequest()
 	}

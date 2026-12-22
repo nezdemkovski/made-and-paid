@@ -36,6 +36,7 @@ func TestEditCorrectedInvoice(t *testing.T) {
 				r := s.api.PatchJSON(s.on(i.ID, ""), patch)
 				s.api.Get(s.on(j.ID, "")).AssertOK()
 				assertAPIError(r, 400, "INVOICE_HAS_CORRECTION")
+				s.api.Get(s.on(i.ID, "")).AssertOK().AssertJSONPath("currency", "CZK").AssertJSONPath("document_type", "invoice").AssertJSONPath("contact_id", float64(s.buyer.ID))
 				result := s.api.PatchJSON(s.on(j.ID, ""), map[string]any{"private_note": "More details"})
 				if result.Status != 200 {
 					t.Errorf("after %v the correction no longer accepts a note (HTTP %d)", patch, result.Status)
@@ -60,6 +61,7 @@ func TestEditCorrectionAfterOriginalTrash(t *testing.T) {
 			s.api.Delete(s.on(i.ID, "")).AssertNoContent()
 			if step == "create" {
 				assertAPIError(s.api.PostJSON(s.path("/invoices"), invoiceForm(s.buyer.ID, fields)), 400, "CORRECTION_INVOICE_NOT_FOUND")
+				s.guest.AssertDatabaseCount("invoices", 1)
 				return
 			}
 			if step == "purge" {

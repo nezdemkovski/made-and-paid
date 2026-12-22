@@ -189,6 +189,7 @@ func TestADealStartsInTheFirstStageAndIsValuedInTheLocalCurrency(t *testing.T) {
 		AssertInvalid("contact_id")
 	other.Get("/deals/create").AssertOK().AssertProp("contacts", []any{})
 	submit(t, other, http.MethodPost, "/deals", map[string]any{"contact_id": dealContact(client, otherAccount, "Další").ID, "name": "x", "deal_flow_id": flowID}).AssertNotFound()
+	client.AssertDatabaseCount("deals", 2)
 }
 
 func TestADealMovesThroughStagesClosesAndReopens(t *testing.T) {
@@ -322,7 +323,7 @@ func TestEstimatesLinkToADealThatKeepsItsContact(t *testing.T) {
 		t.Fatalf("another account's deal: %v", err)
 	}
 
-	submit(t, client.From("/deals/"+itoa(deal.ID)), http.MethodDelete, "/contacts/"+itoa(buyer.ID), nil)
+	assertFlashedError(submit(t, client.From("/deals/"+itoa(deal.ID)), http.MethodDelete, "/contacts/"+itoa(buyer.ID), nil), "CONTACT_IN_USE")
 	client.AssertDatabaseHas("contacts", db.Values{"id": buyer.ID})
 	submit(t, client, http.MethodDelete, "/deals/"+itoa(deal.ID), nil).AssertInertia("Deals/Board").AssertFlash("toast.code", "DEAL_DELETED")
 	client.AssertDatabaseHas("estimates", db.Values{"id": id, "deal_id": nil})
@@ -379,6 +380,7 @@ func TestDealsBelongToContactsAndDealTypesToSettings(t *testing.T) {
 	reader := joined(client, account, models.RoleRead)
 	reader.Get("/deal-board").AssertOK()
 	submit(t, reader, http.MethodPost, "/settings/deal-flows", map[string]any{"name": "x", "stages": []any{map[string]any{"name": "x"}}}).AssertForbidden()
+	client.AssertDatabaseCount("deal_flows", 1)
 
 	user := client.Create(factories.User)
 	client.Create(factories.Invitation.For(&account).State(factories.Member(user, models.RoleWrite)).State(onlySections(models.SectionInvoices)))

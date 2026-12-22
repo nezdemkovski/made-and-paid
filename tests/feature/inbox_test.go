@@ -327,6 +327,7 @@ func TestTheInboxNeedsTheExpensesSection(t *testing.T) {
 	inboxPage(reader).AssertProp("inboxCount", 1)
 	assertErrorPage(submit(t, reader, http.MethodDelete, "/inbox/files/"+itoa(f.ID), nil), http.StatusForbidden)
 	assertErrorPage(upload(reader, "dalsi.pdf", pdf), http.StatusForbidden)
+	client.AssertDatabaseCount("files", 1)
 
 	user := client.Create(factories.User)
 	client.Create(factories.Invitation.For(&account).State(factories.Member(user, models.RoleWrite)).State(onlySections(models.SectionInvoices)))

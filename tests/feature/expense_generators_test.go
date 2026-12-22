@@ -136,10 +136,12 @@ func TestARecurringExpenseWaitsForAFutureStartAndRefusesThePast(t *testing.T) {
 		AssertRedirectBackWithErrors("start_on")
 	refusedExpenseGenerator(t, client, http.MethodPost, "/expense-generators", expenseGeneratorForm(supplier.ID, map[string]any{"start_on": "2027-01-10", "end_on": "2027-01-09"})).
 		AssertRedirectBackWithErrors("end_on")
-	refusedExpenseGenerator(t, client, http.MethodPost, "/expense-generators", expenseGeneratorForm(supplier.ID+1000, nil)).AssertRedirectBackWithErrors("contact_id")
+	alien := addContact(t, stranger(client), map[string]any{"name": "Cizí"})
+	refusedExpenseGenerator(t, client, http.MethodPost, "/expense-generators", expenseGeneratorForm(alien.ID, nil)).AssertRedirectBackWithErrors("contact_id")
 	refusedExpenseGenerator(t, client, http.MethodPost, "/expense-generators", map[string]any{"name": " ", "period_count": 0, "period_unit": "year"}).
 		AssertRedirectBackWithErrors("name", "contact_id", "start_on", "period_count", "period_unit")
 	client.AssertDatabaseCount("expenses", 0)
+	client.AssertDatabaseCount("expense_generators", 1)
 }
 
 func TestARecurringExpenseIsPausedRescheduledAndNeverCatchesUpWhenResumed(t *testing.T) {
@@ -159,6 +161,7 @@ func TestARecurringExpenseIsPausedRescheduledAndNeverCatchesUpWhenResumed(t *tes
 	client.TravelTo(day(t, "2027-02-15"))
 	refusedExpenseGenerator(t, client, http.MethodPut, path, expenseGeneratorForm(supplier.ID, map[string]any{"start_on": "2026-12-10", "name": "Nájem"})).
 		AssertRedirectBackWithErrors("start_on")
+	expenseGeneratorPage(client, g.ID).AssertProp("generator.name", "Pronájem kanceláře")
 	update(expenseGeneratorForm(supplier.ID, map[string]any{"start_on": "2027-02-20", "name": "Nájem"})).
 		AssertProp("generator.name", "Nájem").AssertProp("generator.occurrences", 0).AssertProp("generator.next_occurrence_on", "2027-02-20")
 	if got := len(createdFrom(t, client, g.ID)); got != 0 {
@@ -167,6 +170,7 @@ func TestARecurringExpenseIsPausedRescheduledAndNeverCatchesUpWhenResumed(t *tes
 
 	refusedExpenseGenerator(t, client, http.MethodPut, path, expenseGeneratorForm(supplier.ID, map[string]any{"start_on": "2026-12-10", "period_count": 2})).
 		AssertRedirectBackWithErrors("start_on")
+	expenseGeneratorPage(client, g.ID).AssertProp("generator.period_count", 1)
 	update(expenseGeneratorForm(supplier.ID, map[string]any{"start_on": "2027-03-01", "period_count": 2})).
 		AssertProp("generator.occurrences", 0).AssertProp("generator.next_occurrence_on", "2027-03-01")
 	update(expenseGeneratorForm(supplier.ID, map[string]any{"start_on": "2027-03-01", "period_count": 2, "end_on": "2027-03-01"})).
@@ -187,6 +191,7 @@ func TestAResumedRecurringExpenseContinuesFromTheConfirmedFutureDate(t *testing.
 	client.Get(path).AssertOK().AssertProp("resumeOn", "2027-03-10")
 	refusedExpenseGenerator(t, client, http.MethodDelete, path+"/pause", map[string]any{"next_occurrence_on": "2027-02-14"}).
 		AssertRedirectBackWithErrors("next_occurrence_on")
+	client.Get(path).AssertOK().AssertProp("generator.active", false)
 	submit(t, client, http.MethodDelete, path+"/pause", map[string]any{"next_occurrence_on": "2027-03-10"}).AssertRedirect(path).
 		AssertFlash("toast.code", "GENERATOR_RESUMED").AssertProp("generator.active", true).
 		AssertProp("generator.next_occurrence_on", "2027-03-10").AssertProp("generator.start_on", "2027-03-10")
@@ -303,6 +308,7 @@ func TestRecurringExpensesNeedTheExpensesSection(t *testing.T) {
 	writer := client.ActingAs(&user)
 	assertErrorPage(writer.Get("/expense-generators"), http.StatusForbidden)
 	assertErrorPage(submit(t, writer, http.MethodDelete, "/recurring-expenses", nil), http.StatusForbidden)
+	client.AssertDatabaseCount("expense_generators", 1)
 }
 
 func TestRecurringExpenseForecastRepeatsTheLocalBase(t *testing.T) {

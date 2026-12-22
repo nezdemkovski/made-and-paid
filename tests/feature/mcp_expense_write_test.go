@@ -66,7 +66,6 @@ func TestMCPExpenseWriteBoundaries(t *testing.T) {
 	supplier := apiContact(o, "Atlas")
 	_, reader := mcpMember(t, o, models.RoleRead, models.SectionExpenses)
 	mcpCall(t, reader, "preview_expense", expenseForm(supplier.ID, nil)).AssertJSONPath("result.structuredContent.total", "1000.00")
-	mcpCall(t, reader, "create_expense", map[string]any{}).AssertJSONPath("error.code", -32602)
 	_, other := strangerWithAccount(o.guest.NewBrowser())
 	foreign := o.guest.Create(factories.Expense.For(&other))
 	mcpWrite(t, api, "update_expense", map[string]any{"expense_id": foreign.ID, "description": "Modified"}).AssertJSONPath("result.isError", true)

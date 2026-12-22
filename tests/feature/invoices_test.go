@@ -127,6 +127,7 @@ func TestAForeignInvoiceRequiresAnEnteredOrFixedExchangeRate(t *testing.T) {
 	buyer := asseco(t, client)
 	form := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Service", "1", "10", "0")}})
 	submit(t, client.From("/invoices/create"), http.MethodPost, "/invoices", form).AssertRedirectBackWithErrors("exchange_rate")
+	client.AssertDatabaseCount("invoices", 0)
 	submit(t, client, http.MethodPost, "/settings/exchange-rates", map[string]any{"currency": "EUR", "rate": "25"}).AssertRedirect("/settings/exchange-rates")
 	issued(t, client, form).AssertProp("invoice.total_local", "250.00")
 	form["exchange_rate"] = "1"
@@ -185,6 +186,7 @@ func TestADraftNeedsNoClientAndIsNumberedWhenIssued(t *testing.T) {
 		AssertProp("invoice.number", nil).AssertProp("invoice.display_status", "draft").Prop[invoiceView]("invoice")
 	submit(t, client.From("/invoices/create"), http.MethodPost, "/invoices", map[string]any{"issued_on": "2026-11-02", "lines": []any{}}).
 		AssertRedirectBackWithErrors("contact_id")
+	client.AssertDatabaseCount("invoices", 1)
 
 	submit(t, client, http.MethodPut, "/invoices/"+itoa(draft.ID), invoiceForm(buyer.ID, map[string]any{"draft": false})).
 		AssertRedirect("/invoices/"+itoa(draft.ID)).AssertFlash("toast.code", "INVOICE_SAVED").
@@ -198,6 +200,7 @@ func TestAChosenNumberMustBeFree(t *testing.T) {
 
 	submit(t, client.From("/invoices/create"), http.MethodPost, "/invoices", invoiceForm(buyer.ID, map[string]any{"number": "FA-7"})).
 		AssertRedirectBackWithErrors("number")
+	client.AssertDatabaseCount("invoices", 1)
 	issued(t, client, invoiceForm(buyer.ID, nil)).AssertProp("invoice.number", "2026-0001")
 }
 
@@ -241,7 +244,8 @@ func TestThePreviewOfAnEditedInvoiceKeepsItsOwnFigures(t *testing.T) {
 	client.Get(edit).AssertOK().AssertInertia("Invoices/Edit").AssertProp("invoice.number", "2026-0001").AssertProp("currencies.0", "CZK")
 	lookUpOnForm(client, edit, "preview", invoiceForm(buyer.ID, map[string]any{"lines": []any{line("Víc", "2", "100", "0")}})).
 		AssertProp("preview.total", "200.00").AssertProp("preview.due_on", "2026-11-16")
-	lookUpOnForm(client, edit, "preview", map[string]any{"issued_on": "2026-11-02", "contact_id": 999999, "lines": []any{}}).
+	alien := addContact(t, stranger(client), map[string]any{"name": "Cizí"})
+	lookUpOnForm(client, edit, "preview", map[string]any{"issued_on": "2026-11-02", "contact_id": alien.ID, "lines": []any{}}).
 		AssertProp("preview.error.code", "CLIENT_NOT_FOUND")
 	invalid := lookUpOnForm(client, edit, "preview", map[string]any{"issued_on": "2. 11. 2026", "lines": []any{}}).AssertProp("preview.error.code", "DOCUMENT_INVALID")
 	if messages := invalid.Prop[[]string]("preview.errors.issued_on"); len(messages) != 1 {
@@ -357,6 +361,8 @@ func TestInvoicesNeedTheInvoicesSection(t *testing.T) {
 	invoicePage(reader, inv.ID)
 	assertErrorPage(submit(t, reader, http.MethodPost, "/invoices", invoiceForm(buyer.ID, nil)), http.StatusForbidden)
 	assertErrorPage(submit(t, reader, http.MethodPost, "/invoices/"+itoa(inv.ID)+"/paid", nil), http.StatusForbidden)
+	client.AssertDatabaseCount("invoices", 1)
+	invoicePage(client, inv.ID).AssertProp("invoice.status", "open")
 	accountant := joined(client, account, models.RoleAccountant)
 	invoiceList(accountant, "")
 }

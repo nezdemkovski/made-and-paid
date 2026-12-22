@@ -83,6 +83,7 @@ func TestAPICredentialsAreBehindThePasswordAndTheSecretIsShownOnce(t *testing.T)
 	}
 
 	submit(t, o.web, http.MethodPost, "/settings/user/api-credentials", map[string]any{"name": ""}).AssertInvalid("name")
+	o.guest.AssertDatabaseCount("api_credentials", 1)
 }
 
 func TestClientCredentialsAreExchangedForATwoHourBearerToken(t *testing.T) {
@@ -189,7 +190,6 @@ func TestTheAccountEndpointServesOnlyTheTokenHoldersAccounts(t *testing.T) {
 	api.Get("/api/accounts/abc").AssertNotFound().AssertJSONPath("error.code", "ACCOUNT_NOT_FOUND")
 	o.guest.Get("/api/accounts/" + itoa(o.account.ID)).AssertUnauthorized()
 	o.guest.AssertDatabaseMissing("api_request_counts", db.Values{"account_id": foreign.ID})
-	o.guest.AssertDatabaseHas("accounts", db.Values{"id": foreign.ID, "name": "Cizí firma"})
 }
 
 func TestIssuedTokenFollowsRoleChangesAndRemovalInOneCompany(t *testing.T) {

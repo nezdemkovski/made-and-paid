@@ -30,7 +30,7 @@ func TestMCPCompaniesKeepPermissionsAndActivitySeparate(t *testing.T) {
 	a.invoke(t, pair.Access, "create_contact", args(a.account.ID, proposal)).AssertOK()
 	a.guest.AssertDatabaseCount("mcp_requests", 1)
 	const path = "/settings/user/connected-apps"
-	page := asInertia(a.web).Get(path).AssertOK()
+	page := asInertia(a.web).Get(path).AssertOK().AssertPropCount("connections", 2)
 
 	for _, c := range page.Prop[[]map[string]any]("connections") {
 		op := c["activity"].([]any)[0].(map[string]any)["operation"]

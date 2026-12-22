@@ -27,6 +27,7 @@ func TestChangingExpenseCurrencyNeedsANewExchangeRate(t *testing.T) {
 	e := apiRecord(t, s.api, s.account, expenseForm(s.buyer.ID, nil))
 	path := s.path("/expenses/" + itoa(e.ID))
 	assertAPIError(s.api.PatchJSON(path, map[string]any{"currency": "EUR"}), http.StatusBadRequest, "DOCUMENT_EXCHANGE_RATE_REQUIRED")
+	s.api.Get(path).AssertOK().AssertJSONPath("currency", "CZK")
 	s.api.PatchJSON(path, map[string]any{"currency": "EUR", "exchange_rate": "25"}).AssertOK().AssertJSONPath("total_local", "25000.00")
 	s.api.PatchJSON(path, map[string]any{"private_note": "note"}).AssertOK().AssertJSONPath("total_local", "25000.00")
 }
@@ -36,6 +37,7 @@ func TestChangingTheNumberSeriesTypeChecksTheDestinationNamespace(t *testing.T) 
 	s.create(t, map[string]any{"number": "DUP-1"})
 	p := s.create(t, map[string]any{"document_type": "proforma", "number": "DUP-1"})
 	assertAPIError(s.api.PatchJSON(s.on(p.ID, ""), map[string]any{"document_type": "invoice", "number": "DUP-1"}), http.StatusConflict, "NUMBER_TAKEN")
+	s.api.Get(s.on(p.ID, "")).AssertOK().AssertJSONPath("document_type", "proforma")
 	s.api.PatchJSON(s.on(p.ID, ""), map[string]any{"document_type": "invoice"}).AssertOK().AssertJSONPath("number", "2026-0001")
 }
 
