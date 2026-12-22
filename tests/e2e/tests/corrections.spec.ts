@@ -71,11 +71,18 @@ test.describe("corrective tax documents", () => {
     await page.getByRole("menuitem", { name: "Corrective document" }).click();
     await expect(page.getByRole("heading", { name: "Corrective tax document" })).toBeVisible();
     await expect(page.getByText("Summary after correction")).toBeVisible();
-    await page.getByRole("button", { name: "Create corrective document" }).click();
+    const create = page.getByRole("button", { name: "Create corrective document" });
+    await create.click();
     const error = page.locator('[data-slot="toast"]').filter({
       hasText: "The reason for the correction is required",
     });
     await expect(error).toBeVisible();
+    await expect(create).toBeInViewport();
+    await expect(async () => {
+      const toast = await error.boundingBox();
+      const button = await create.boundingBox();
+      expect(toast!.y + toast!.height).toBeLessThanOrEqual(button!.y);
+    }).toPass({ timeout: 5_000 });
     await error.locator('[data-slot="toast-close"]').click();
 
     await page.getByLabel("Reason for the correction (required)").fill("Vrácení zboží");
