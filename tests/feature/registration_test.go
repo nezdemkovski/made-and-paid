@@ -162,12 +162,12 @@ func TestTheFirstVisitorCanRegisterExactlyOneOwnerWhenSignupIsClosed(t *testing.
 	second.Get("/register").AssertOK().AssertProp("setup", true)
 	form := signUpForm("first@example.cz")
 	form["first_owner"] = true
-	form["password"] = "short"
+	form["password"] = "nine char"
 	submit(t, client.From("/register"), http.MethodPost, "/register", form).AssertRedirectBackWithErrors("password").AssertInvalidMessage("password", "The password field must be at least 10 characters.").AssertSessionMissingInput("password").AssertGuest()
 	client.AssertDatabaseEmpty("users")
 	client.AssertDatabaseEmpty("accounts")
 	client.AssertDatabaseEmpty("user_events")
-	form["password"] = "correct horse"
+	form["password"] = "ten chars."
 	submit(t, client, http.MethodPost, "/register", form).AssertRedirect("/dashboard").AssertAuthenticated().
 		AssertProp("account.country", "CZ").AssertProp("account.local_currency", "CZK")
 	client.AssertDatabaseHas("memberships", db.Values{"email": "first@example.cz", "role": models.RoleOwner})
