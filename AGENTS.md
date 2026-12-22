@@ -81,3 +81,16 @@ Link to existing instructions instead of repeating them.
 - Follow the [focused local checks](CONTRIBUTING.md#local-checks) during development and on
   follow-ups. Fix failures and report what ran, what you reused and any coverage gaps.
   Browser tests recreate their database. Use a disposable one.
+
+## In an Amp orb
+
+- [.agents/setup](.agents/setup) installs the toolchain, links Chrome, starts the Compose services
+  and seeds the `laravel` database. Run `amp orb services ensure` for the app and its portal URL.
+  Sign in as `demo@made-and-paid.test` with `demo-password-123`.
+- The portal serves built assets because a browser cannot load Vite from a second portal.
+  Reload the page after a frontend change. Live updates are off there; test them with
+  `pnpm run e2e`, which starts its own Reverb.
+- Set `FEATURE_WORKERS=$(nproc)` for
+  [scripts/parallel-feature-tests.sh](scripts/parallel-feature-tests.sh). On two cores the feature
+  suite takes about four minutes that way. The default of six workers was slower there and failed
+  the public invoice rate limit test once.

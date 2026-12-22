@@ -1,0 +1,19 @@
+services:
+  assets:
+    platforms: [linux]
+    command: pnpm exec vp build --watch --bypass-lock
+  web:
+    platforms: [linux]
+    command: >-
+      APP_URL="$PUBLIC_URL" SERVER_PORT="$PORT" TRUSTED_PROXIES=127.0.0.1
+      BROADCAST_CONNECTION=discard pnpm run dev:server
+    health: /up
+    portal:
+      url: /login
+      title: Made & Paid
+      description: Sign in as demo@made-and-paid.test with password demo-password-123.
+  queue:
+    platforms: [linux]
+    command: BROADCAST_CONNECTION=discard pnpm run dev:queue
+    env:
+      APP_URL: ${services.web.publicURL}
