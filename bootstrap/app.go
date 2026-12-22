@@ -66,10 +66,10 @@ func WithServices(build func(*config.Env, *config.Config) (*services.Services, e
 			m.Web.Append(web.MiddlewareFunc(accountaccess.CurrentAccount))
 			m.Web.Append(web.MiddlewareFunc(visitFlash))
 			m.Web.Append(inertia.Middleware{
-				EncryptHistory: true,
-				Share:          share,
-				ErrorPage:      "Error",
+				Share:     share,
+				ErrorPage: "Error",
 			})
+			m.Web.Append(web.MiddlewareFunc(encryptPageHistory))
 			m.Web.Append(web.MiddlewareFunc(rootView))
 			m.Web.Append(broadcastingView(reverbClientOf(cfg)))
 			m.Web.Append(analyticsView(plausible))

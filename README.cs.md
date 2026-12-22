@@ -130,6 +130,9 @@ Pro faktury a nabídky si firma může nastavit vlastní SMTP server.
 Pokud v `MP_URL` uvedete adresu s HTTPS, Compose automaticky zapne MCP. Asistenta připojíte
 v **Nastavení → AI asistenti**. Přes HTTP zůstává MCP vypnuté. Na HTTPS ho vypnete pomocí `MCP_ENABLED=false`.
 
+Nešifrované HTTP používejte jen v důvěryhodné síti. Prohlížeč na něm neumí šifrovat historii stránek,
+takže na sdíleném počítači může tlačítko Zpět i po odhlášení ukázat dříve otevřené stránky. Po práci zavřete kartu.
+
 Před aktualizací spusťte `docker compose down` bez `-v`. Zálohujte společně všechny tři svazky
 (`config` se šifrovacím klíčem, `database` a `storage`).
 Zálohu chraňte před cizím přístupem. Spusťte `docker compose pull` a pak `docker compose up -d`.
