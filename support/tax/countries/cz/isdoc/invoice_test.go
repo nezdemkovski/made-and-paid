@@ -22,6 +22,7 @@ func exportInvoiceXML(t *testing.T, opts Options) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	validate(t, data)
 	return string(data)
 }
 
