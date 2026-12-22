@@ -24,7 +24,7 @@ const signIn = async (page: Page) => {
 };
 
 export default async function globalSetup(config: FullConfig) {
-  const browser = await chromium.launch({ channel: "chrome" });
+  const browser = await chromium.launch();
   const setup = await browser.newContext({ baseURL: webUrl, locale: "cs-CZ" });
   await signIn(await setup.newPage());
   const client = app(setup.request);
@@ -43,10 +43,13 @@ export default async function globalSetup(config: FullConfig) {
     await context.storageState({ path });
     await context.close();
   };
-  await session(authFile);
-  for (let index = 0; index < Math.max(1, config.workers); index++) {
-    await session(workerAuthFile(index));
-    await session(workerApiAuthFile(index));
-  }
+  const workers = Array.from({ length: Math.max(1, config.workers) }, (_, index) => index);
+  await Promise.all([
+    session(authFile),
+    ...workers.flatMap((index) => [
+      session(workerAuthFile(index)),
+      session(workerApiAuthFile(index)),
+    ]),
+  ]);
   await browser.close();
 }

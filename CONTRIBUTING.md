@@ -63,8 +63,9 @@ alone never calls for a full run.
 Go tests validate Czech filing and ISDOC exports against the official schemas in `testdata`
 with `xmllint` (`libxml2-utils` on Debian and Ubuntu, preinstalled on macOS).
 
-**Browser tests recreate their database** (default `laravel_e2e`). Install Google Chrome
-and use a disposable database. Never point the suite at your development or production data.
+**Browser tests recreate their database** (default `laravel_e2e`). Install their browser with
+`pnpm exec playwright install chromium-headless-shell` and use a disposable database. Never
+point the suite at your development or production data.
 For a focused run alongside another suite, choose a separate port and database.
 
 ```sh

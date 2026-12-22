@@ -87,7 +87,7 @@ Link to existing instructions instead of repeating them.
 
 ## In an Amp orb
 
-- [.agents/setup](.agents/setup) installs the toolchain, links Chrome, starts the Compose services
+- [.agents/setup](.agents/setup) installs the toolchain and Chromium, starts the Compose services
   and seeds the `laravel` database. Run `amp orb services ensure` for the app and its portal URL.
   Sign in as `demo@made-and-paid.test` with `demo-password-123`. It opens Javor & Lípa s.r.o., a
   Czech VAT payer with two years of documents, payments, statements, stock, deals and tasks from
@@ -99,3 +99,7 @@ Link to existing instructions instead of repeating them.
   `pnpm run e2e`, which starts its own Reverb.
 - The [full Go test command](CONTRIBUTING.md#optional-full-checks) takes about two minutes on
   four cores.
+- `pnpm run e2e` runs one Playwright worker per core in Chromium's headless shell. The suite
+  takes about four minutes on eight cores and eight minutes on four. First stop the portal's
+  `web`, `queue` and `assets` services with `amp orb service stop <name>`: they compete for the
+  cores, and on four cores they once ran the orb out of memory during the suite.

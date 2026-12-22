@@ -218,7 +218,9 @@ test("the page opens each export under its period", async ({ page }) => {
 });
 
 test("missing filing details can be completed before downloading XML", async ({ page }) => {
-  await app(api).send("PUT", "/settings/vat-filing-profile", { tax_office: "" });
+  const client = app(api);
+  await client.expectOk("PUT", "/settings/vat-filing-profile", { tax_office: "" });
+  await client.props("/settings/vat-filing-profile");
   await page.goto(`/vat-statements?year=${year}`);
   const files = page.getByRole("navigation", { name: /^Files for January/ });
   await files.getByRole("button", { name: "VAT", exact: true }).click();

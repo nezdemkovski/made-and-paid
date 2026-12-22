@@ -61,19 +61,10 @@ allow_memory_overcommit() {
   sudo sysctl -q -p /etc/sysctl.d/90-oxlint-js-plugins.conf
 }
 
-link_chrome() {
-  local chrome
-  chrome="$(find "$HOME/.agent-browser/browsers" -mindepth 2 -maxdepth 2 -path '*/chrome-*/chrome' | sort -V | tail -1)"
-  [[ -n "$chrome" ]] || { echo "Chrome for Testing is missing from the orb image" >&2; return 1; }
-  [[ -e /opt/google/chrome/chrome && ! -L /opt/google/chrome/chrome ]] || {
-    sudo mkdir -p /opt/google/chrome
-    sudo ln -sfn "$chrome" /opt/google/chrome/chrome
-  }
-}
-
 install_node_modules() {
   [[ "$(pnpm --version)" == "$PNPM_VERSION" ]] || sudo npm install --global "pnpm@$PNPM_VERSION"
   CI=true pnpm install --frozen-lockfile
+  pnpm exec playwright install chromium-headless-shell
 }
 
 start_backing_services() {
@@ -133,9 +124,7 @@ step "Go toolchain" install_go &
 go_pid=$!
 step "Helm and yq" install_release_tools &
 tools_pid=$!
-step "Chrome for Playwright" link_chrome &
-chrome_pid=$!
-step "Node dependencies" install_node_modules &
+step "Node dependencies and Playwright browser" install_node_modules &
 node_pid=$!
 step "Postgres, Gotenberg and Mailpit" start_backing_services &
 services_pid=$!
@@ -147,6 +136,6 @@ together "$services_pid"
 step "Development database" prepare_database &
 database_pid=$!
 step "Go build and test cache" warm_go_cache
-together "$tools_pid" "$chrome_pid" "$node_pid" "$database_pid"
+together "$tools_pid" "$node_pid" "$database_pid"
 sync
 echo "[setup] finished in ${SECONDS}s"

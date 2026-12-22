@@ -8,6 +8,7 @@ export default defineConfig({
   outputDir: join(artifactsDir, "test-results"),
   globalSetup: "./global-setup.ts",
   fullyParallel: true,
+  workers: "100%",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [
@@ -18,7 +19,6 @@ export default defineConfig({
     baseURL: webUrl,
     locale: "en-GB",
     timezoneId: "Europe/Prague",
-    channel: "chrome",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -27,7 +27,6 @@ export default defineConfig({
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
-        channel: "chrome",
         storageState: authFile,
       },
     },

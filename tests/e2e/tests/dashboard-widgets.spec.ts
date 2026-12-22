@@ -278,11 +278,10 @@ test("resumes invoices and estimates from the dashboard and respects a custom la
         await page.setViewportSize({ width, height: 900 });
         await expect(widget.getByText("Architektonická studie")).toBeVisible();
 
-        expect
-          .soft(
-            await widget.evaluate((el) => el.scrollHeight - el.clientHeight),
-            `${w} ${h} at ${width}`,
-          )
+        await expect.soft
+          .poll(() => widget.evaluate((el) => el.scrollHeight - el.clientHeight), {
+            message: `${w} ${h} at ${width}`,
+          })
           .toBeLessThanOrEqual(1);
       }
     }
