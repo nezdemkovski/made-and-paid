@@ -1,29 +1,34 @@
 package main
 
-import "app/models"
+import (
+	"github.com/invopop/gobl/currency"
+
+	"app/models"
+)
 
 type sampleCustomer struct {
-	name, street, city, zip, country, email, phone string
-	due                                            int
-	vatNo                                          string
-	language                                       models.Language
-	person                                         bool
+	key, name, street, city, zip, country, email, phone string
+	due                                                 int
+	vatNo                                               string
+	currency                                            currency.Code
+	language                                            models.Language
+	person                                              bool
 }
 
 var sampleCustomers = []sampleCustomer{
 	{name: "Pekárna U Mlýna s.r.o.", street: "Mlýnská 12", city: "Brno", zip: "602 00", country: "CZ", email: "objednavky@pekarna-umlyna.test", phone: "+420 541 210 334", due: 14},
-	{name: "Vinařství Sluneční vrch s.r.o.", street: "Vinařská 4", city: "Mikulov", zip: "692 01", country: "CZ", email: "info@slunecnivrch.test", phone: "+420 519 510 220", due: 14},
-	{name: "Kavárna Modrá hvězda s.r.o.", street: "Vinohradská 88", city: "Praha", zip: "120 00", country: "CZ", email: "kavarna@modrahvezda.test", phone: "+420 222 512 909", due: 7},
-	{name: "Autoservis Novák a syn s.r.o.", street: "Průmyslová 31", city: "Olomouc", zip: "779 00", country: "CZ", email: "servis@novakasyn.test", phone: "+420 585 433 120", due: 14},
+	{key: "vineyard", name: "Vinařství Sluneční vrch s.r.o.", street: "Vinařská 4", city: "Mikulov", zip: "692 01", country: "CZ", email: "info@slunecnivrch.test", phone: "+420 519 510 220", due: 14},
+	{key: "cafe", name: "Kavárna Modrá hvězda s.r.o.", street: "Vinohradská 88", city: "Praha", zip: "120 00", country: "CZ", email: "kavarna@modrahvezda.test", phone: "+420 222 512 909", due: 7},
+	{key: "garage", name: "Autoservis Novák a syn s.r.o.", street: "Průmyslová 31", city: "Olomouc", zip: "779 00", country: "CZ", email: "servis@novakasyn.test", phone: "+420 585 433 120", due: 14},
 	{name: "Zahradnictví Klas s.r.o.", street: "Zahradní 7", city: "Hradec Králové", zip: "500 03", country: "CZ", email: "klas@zahradnictvi-klas.test", phone: "+420 495 211 410", due: 21},
 	{name: "Stavební firma Pilíř a.s.", street: "Nádražní 102", city: "Ostrava", zip: "702 00", country: "CZ", email: "fakturace@pilir.test", phone: "+420 596 110 220", due: 30},
-	{name: "Pivovar Stará lípa s.r.o.", street: "Pivovarská 1", city: "Plzeň", zip: "301 00", country: "CZ", email: "marketing@staralipa.test", phone: "+420 377 450 112", due: 14},
+	{key: "brewery", name: "Pivovar Stará lípa s.r.o.", street: "Pivovarská 1", city: "Plzeň", zip: "301 00", country: "CZ", email: "marketing@staralipa.test", phone: "+420 377 450 112", due: 14},
 	{name: "Fyzioterapie Rovnováha s.r.o.", street: "Údolní 53", city: "Brno", zip: "602 00", country: "CZ", email: "recepce@rovnovaha.test", phone: "+420 543 120 870", due: 14},
-	{name: "Hotel Pod Hradem s.r.o.", street: "Latrán 15", city: "Český Krumlov", zip: "381 01", country: "CZ", email: "rezervace@podhradem.test", phone: "+420 380 711 645", due: 14},
+	{key: "hotel", name: "Hotel Pod Hradem s.r.o.", street: "Latrán 15", city: "Český Krumlov", zip: "381 01", country: "CZ", email: "rezervace@podhradem.test", phone: "+420 380 711 645", due: 14},
 	{name: "Knihkupectví Stránka s.r.o.", street: "Spálená 21", city: "Praha", zip: "110 00", country: "CZ", email: "obchod@stranka.test", phone: "+420 224 930 118", due: 14},
 	{name: "Truhlářství Dub s.r.o.", street: "Lesní 9", city: "Jihlava", zip: "586 01", country: "CZ", email: "dub@truhlarstvi-dub.test", phone: "+420 567 300 441", due: 14},
-	{name: "Cukrárna Sladký kout s.r.o.", street: "Moskevská 40", city: "Liberec", zip: "460 01", country: "CZ", email: "dorty@sladkykout.test", phone: "+420 485 101 733", due: 7},
-	{name: "Advokátní kancelář Veselá & partneři s.r.o.", street: "Na Příkopě 14", city: "Praha", zip: "110 00", country: "CZ", email: "kancelar@vesela-ak.test", phone: "+420 221 610 400", due: 30},
+	{key: "patisserie", name: "Cukrárna Sladký kout s.r.o.", street: "Moskevská 40", city: "Liberec", zip: "460 01", country: "CZ", email: "dorty@sladkykout.test", phone: "+420 485 101 733", due: 7},
+	{key: "lawyers", name: "Advokátní kancelář Veselá & partneři s.r.o.", street: "Na Příkopě 14", city: "Praha", zip: "110 00", country: "CZ", email: "kancelar@vesela-ak.test", phone: "+420 221 610 400", due: 30},
 	{name: "Kolo Sport Vysočina s.r.o.", street: "Karlovo náměstí 17", city: "Třebíč", zip: "674 01", country: "CZ", email: "shop@kolosport.test", phone: "+420 568 840 215", due: 14},
 	{name: "Mlékárna Horní Louka a.s.", street: "Lidická 220", city: "České Budějovice", zip: "370 01", country: "CZ", email: "nakup@hornilouka.test", phone: "+420 387 220 190", due: 30},
 	{name: "Taneční škola Krok s.r.o.", street: "Kvítková 11", city: "Zlín", zip: "760 01", country: "CZ", email: "info@tanecnikrok.test", phone: "+420 577 012 345", due: 14},
@@ -31,21 +36,21 @@ var sampleCustomers = []sampleCustomer{
 	{name: "Veterinární klinika Tlapka s.r.o.", street: "Palackého třída 30", city: "Brno", zip: "612 00", country: "CZ", email: "klinika@tlapka.test", phone: "+420 541 233 902", due: 14},
 	{name: "Divadlo Na Rohu z.ú.", street: "Korunní 6", city: "Praha", zip: "120 00", country: "CZ", email: "produkce@divadlonarohu.test", phone: "+420 222 333 151", due: 21},
 	{name: "Farma Zelený dvůr s.r.o.", street: "Chýnov 48", city: "Tábor", zip: "390 02", country: "CZ", email: "farma@zelenydvur.test", phone: "+420 381 297 660", due: 14},
-	{name: "Optika Jasný pohled s.r.o.", street: "Karlovo náměstí 3", city: "Kolín", zip: "280 02", country: "CZ", email: "optika@jasnypohled.test", phone: "+420 321 720 044", due: 14},
-	{name: "Restaurace U Tří lip s.r.o.", street: "Palackého nám. 2", city: "Kutná Hora", zip: "284 01", country: "CZ", email: "restaurace@utrilip.test", phone: "+420 327 512 300", due: 7},
+	{key: "optician", name: "Optika Jasný pohled s.r.o.", street: "Karlovo náměstí 3", city: "Kolín", zip: "280 02", country: "CZ", email: "optika@jasnypohled.test", phone: "+420 321 720 044", due: 14},
+	{key: "restaurant", name: "Restaurace U Tří lip s.r.o.", street: "Palackého nám. 2", city: "Kutná Hora", zip: "284 01", country: "CZ", email: "restaurace@utrilip.test", phone: "+420 327 512 300", due: 7},
 	{name: "Realitní kancelář Domov s.r.o.", street: "Masarykova 19", city: "Brno", zip: "602 00", country: "CZ", email: "makleri@rkdomov.test", phone: "+420 542 214 600", due: 14},
 	{name: "Keramika Hrnčíř s.r.o.", street: "Hrnčířská 5", city: "Kunštát", zip: "679 72", country: "CZ", email: "dilna@keramika-hrncir.test", phone: "+420 516 461 210", due: 14},
 	{name: "Jazyková škola Babylon s.r.o.", street: "Horní náměstí 8", city: "Olomouc", zip: "779 00", country: "CZ", email: "kurzy@babylon.test", phone: "+420 585 202 717", due: 14},
 	{name: "Lékárna U Zlatého hada s.r.o.", street: "Masarykova třída 25", city: "Opava", zip: "746 01", country: "CZ", email: "lekarna@zlatyhad.test", phone: "+420 553 611 090", due: 21},
 	{name: "Studio jógy Lotos s.r.o.", street: "Bělehradská 70", city: "Praha", zip: "120 00", country: "CZ", email: "namaste@lotos.test", phone: "+420 603 551 207", due: 7},
-	{name: "Pražírna Zrnko s.r.o.", street: "Cejl 44", city: "Brno", zip: "602 00", country: "CZ", email: "prazirna@zrnko.test", phone: "+420 776 112 093", due: 14},
+	{key: "roastery", name: "Pražírna Zrnko s.r.o.", street: "Cejl 44", city: "Brno", zip: "602 00", country: "CZ", email: "prazirna@zrnko.test", phone: "+420 776 112 093", due: 14},
 	{name: "Jana Dvořáková", street: "Kotlářská 14", city: "Brno", zip: "602 00", country: "CZ", email: "jana.dvorakova@posta.test", phone: "+420 732 440 118", due: 7, person: true},
 	{name: "Petr Svoboda", street: "Úvoz 81", city: "Brno", zip: "602 00", country: "CZ", email: "petr.svoboda@posta.test", phone: "+420 608 913 274", due: 7, person: true},
-	{name: "Tlačiareň Dunaj s.r.o.", street: "Mlynské nivy 12", city: "Bratislava", zip: "821 09", country: "SK", email: "objednavky@tlaciaren-dunaj.test", phone: "+421 2 5020 3344", due: 14, vatNo: "SK2020317068", language: models.LanguageSlovak},
-	{name: "Kaviareň Tatry s.r.o.", street: "Námestie sv. Egídia 3", city: "Poprad", zip: "058 01", country: "SK", email: "kaviaren@tatry.test", phone: "+421 52 772 1100", due: 14, vatNo: "SK2120046819", language: models.LanguageSlovak},
-	{name: "Bäckerei Sonnenschein GmbH", street: "Königsbrücker Str. 40", city: "Dresden", zip: "01099", country: "DE", email: "einkauf@sonnenschein.test", phone: "+49 351 8104 220", due: 30, vatNo: "DE811569869", language: models.LanguageGerman},
-	{name: "Brauhaus Elbtal GmbH", street: "Karl-Liebknecht-Str. 9", city: "Leipzig", zip: "04107", country: "DE", email: "marketing@elbtal.test", phone: "+49 341 2259 310", due: 30, vatNo: "DE136695976", language: models.LanguageGerman},
-	{name: "Designbüro Nordlicht GmbH", street: "Torstraße 140", city: "Berlin", zip: "10119", country: "DE", email: "studio@nordlicht.test", phone: "+49 30 4403 1188", due: 21, vatNo: "DE129273398", language: models.LanguageGerman},
+	{name: "Tlačiareň Dunaj s.r.o.", street: "Mlynské nivy 12", city: "Bratislava", zip: "821 09", country: "SK", email: "objednavky@tlaciaren-dunaj.test", phone: "+421 2 5020 3344", due: 14, vatNo: "SK2022222202", currency: currency.EUR, language: models.LanguageSlovak},
+	{name: "Kaviareň Tatry s.r.o.", street: "Námestie sv. Egídia 3", city: "Poprad", zip: "058 01", country: "SK", email: "kaviaren@tatry.test", phone: "+421 52 772 1100", due: 14, vatNo: "SK4044444404", currency: currency.EUR, language: models.LanguageSlovak},
+	{name: "Bäckerei Sonnenschein GmbH", street: "Königsbrücker Str. 40", city: "Dresden", zip: "01099", country: "DE", email: "einkauf@sonnenschein.test", phone: "+49 351 8104 220", due: 30, vatNo: "DE222222220", currency: currency.EUR, language: models.LanguageGerman},
+	{name: "Brauhaus Elbtal GmbH", street: "Karl-Liebknecht-Str. 9", city: "Leipzig", zip: "04107", country: "DE", email: "marketing@elbtal.test", phone: "+49 341 2259 310", due: 30, vatNo: "DE444444443", currency: currency.EUR, language: models.LanguageGerman},
+	{name: "Designbüro Nordlicht GmbH", street: "Torstraße 140", city: "Berlin", zip: "10119", country: "DE", email: "studio@nordlicht.test", phone: "+49 30 4403 1188", due: 21, vatNo: "DE555555551", currency: currency.EUR, language: models.LanguageGerman},
 }
 
 var sampleSuppliers = []struct{ key, name, street, city, zip, email string }{
@@ -100,15 +105,15 @@ var sampleDeals = []sampleDeal{
 }
 
 var sampleRetainers = []struct {
-	name, line, price        string
-	customer, started, ended int
+	name, line, price, customer string
+	started, ended, every       int
 }{
-	{name: "Čtvrtletní kampaň na sociální sítě", line: "Správa sociálních sítí – čtvrtletní balíček", price: "21000", customer: 6, started: 22},
-	{name: "Správa webu Hotel Pod Hradem", line: "Správa a aktualizace webu", price: "4500", customer: 8, started: 20},
-	{name: "Správa webu Vinařství Sluneční vrch", line: "Správa a aktualizace webu", price: "3900", customer: 1, started: 16},
-	{name: "Grafika pro Kavárnu Modrá hvězda", line: "Měsíční grafický servis (10 h)", price: "9900", customer: 2, started: 14, ended: 3},
-	{name: "Správa webu Advokátní kanceláře", line: "Správa a aktualizace webu", price: "5200", customer: 12, started: 8},
-	{name: "Newsletter Pražírny Zrnko", line: "Příprava měsíčního newsletteru", price: "6400", customer: 27, started: 3},
+	{name: "Čtvrtletní kampaň na sociální sítě", line: "Správa sociálních sítí – čtvrtletní balíček", price: "21000", customer: "brewery", started: 22, every: 3},
+	{name: "Správa webu Hotel Pod Hradem", line: "Správa a aktualizace webu", price: "4500", customer: "hotel", started: 20},
+	{name: "Správa webu Vinařství Sluneční vrch", line: "Správa a aktualizace webu", price: "3900", customer: "vineyard", started: 16},
+	{name: "Grafika pro Kavárnu Modrá hvězda", line: "Měsíční grafický servis (10 h)", price: "9900", customer: "cafe", started: 14, ended: 3},
+	{name: "Správa webu Advokátní kanceláře", line: "Správa a aktualizace webu", price: "5200", customer: "lawyers", started: 8},
+	{name: "Newsletter Pražírny Zrnko", line: "Příprava měsíčního newsletteru", price: "6400", customer: "roastery", started: 3},
 }
 
 var sampleCosts = []struct {
