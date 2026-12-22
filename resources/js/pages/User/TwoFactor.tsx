@@ -15,6 +15,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { SecurityPanel } from "@/features/auth/components/security-panel";
 import { notify, notifyWarning } from "@/lib/notify";
 import { useQrSvg } from "@/lib/use-qr-svg";
+import { copyText } from "@/lib/copy-text";
 
 interface Enrolment {
   uri: string;
@@ -160,7 +161,7 @@ function PasswordStep({ enabled = false }: { enabled?: boolean }) {
 
 async function copy(value: string, success: string, failure: string) {
   try {
-    await navigator.clipboard.writeText(value);
+    await copyText(value);
     notify(success);
   } catch {
     notifyWarning(failure);

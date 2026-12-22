@@ -19,6 +19,7 @@ import {
   PopoverDescription,
 } from "@/components/ui/popover";
 import type { FeedLinks } from "@/types/feeds";
+import { copyText } from "@/lib/copy-text";
 
 function Feed({
   icon: Icon,
@@ -38,7 +39,7 @@ function Feed({
   const copy = async () => {
     const url = new URL(href, window.location.href).href;
     try {
-      await navigator.clipboard.writeText(url);
+      await copyText(url);
       setManual("");
       onCopy(href);
     } catch {

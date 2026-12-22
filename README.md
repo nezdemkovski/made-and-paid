@@ -129,6 +129,10 @@ customers get the PDF by email instead of a link.
 With an HTTPS origin in `MP_URL`, Compose enables MCP automatically. Open **Settings → AI assistants**
 to connect an assistant. Plain HTTP leaves MCP off. Set `MCP_ENABLED=false` to disable it on HTTPS.
 
+Use plain HTTP only on a network you trust. Except on localhost, browsers cannot encrypt page history
+over HTTP, so on a shared computer the Back button may show earlier pages after you sign out.
+Close the tab when you finish.
+
 Before updating, run `docker compose down` without `-v`. Back up all three volumes together
 (`config` contains the encryption key, plus `database` and `storage`). Keep the backup private. Run `docker compose pull` then `docker compose up -d`.
 Migrations run automatically. To restore, stop the stack and restore the whole set with

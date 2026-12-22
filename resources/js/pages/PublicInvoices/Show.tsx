@@ -23,6 +23,7 @@ import { invoiceFormatLabel, statusLabel } from "@/lib/labels";
 import { PublicAttachments } from "@/features/files/components/public-attachments";
 import { notify } from "@/lib/notify";
 import { useQrSvg } from "@/lib/use-qr-svg";
+import { copyText } from "@/lib/copy-text";
 import { DocumentFrame } from "@/features/printouts/components/document-frame";
 import type { Attachment } from "@/types/documents";
 import type { InvoiceView } from "@/types/invoices";
@@ -84,7 +85,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
         size="icon-sm"
         aria-label={t("copyValue", { label })}
         onClick={async () => {
-          await navigator.clipboard.writeText(value);
+          await copyText(value);
           notify(t("copied"));
         }}
       >
@@ -114,7 +115,7 @@ export default function Show({
     await navigator.share({ title: t("title"), url: window.location.href });
   };
   const copy = async () => {
-    await navigator.clipboard.writeText(window.location.href);
+    await copyText(window.location.href);
     notify(t("linkCopied"));
   };
 

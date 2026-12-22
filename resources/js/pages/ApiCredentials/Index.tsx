@@ -25,6 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { dateTime } from "@/lib/format";
+import { copyText } from "@/lib/copy-text";
 
 interface Credential {
   id: number;
@@ -231,7 +232,7 @@ function CopyField({ id, label, value }: { id: string; label: string; value: str
         <Button
           type="button"
           variant="outline"
-          onClick={() => void navigator.clipboard.writeText(value).then(() => setCopied(true))}
+          onClick={() => void copyText(value).then(() => setCopied(true))}
         >
           <CopyIcon data-icon="inline-start" />
           {copied ? t("apiCredentials.copied") : t("apiCredentials.copy")}
