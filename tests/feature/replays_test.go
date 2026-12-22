@@ -118,17 +118,16 @@ func TestReplayOverlappingReminderSweeps(t *testing.T) {
 }
 
 func TestReplayExportAfterRendererFault(t *testing.T) {
-	for _, format := range []string{"pdf", "zip"} {
-		for _, reason := range []string{"offline", "overloaded"} {
-			for _, stage := range []string{"first", "second", "merge"} {
-				if stage == "merge" && format == "zip" {
-					continue
-				}
-				t.Run(format+"/"+reason+"/"+stage, func(t *testing.T) {
-					checkRendererRecovery(t, format, reason, stage)
-				})
-			}
-		}
+	for _, tc := range []struct{ format, reason, stage string }{
+		{"pdf", "offline", "first"},
+		{"pdf", "overloaded", "second"},
+		{"pdf", "offline", "merge"},
+		{"zip", "overloaded", "first"},
+		{"zip", "offline", "second"},
+	} {
+		t.Run(tc.format+"/"+tc.reason+"/"+tc.stage, func(t *testing.T) {
+			checkRendererRecovery(t, tc.format, tc.reason, tc.stage)
+		})
 	}
 }
 

@@ -12,8 +12,13 @@ import (
 )
 
 func TestBusinessDayAcrossClockChanges(t *testing.T) {
-	for _, zone := range []struct{ country, name string }{
-		{"CZ", "Europe/Prague"}, {"US", "America/Los_Angeles"}, {"NZ", "Pacific/Auckland"},
+	for _, zone := range []struct {
+		country, name string
+		days, changes []string
+	}{
+		{"CZ", "Europe/Prague", []string{"2026-03-29", "2026-03-30", "2026-10-25", "2026-10-26"}, []string{"2026-03-29T01:00:00Z", "2026-10-25T01:00:00Z"}},
+		{"US", "America/Los_Angeles", []string{"2026-03-08", "2026-03-09", "2026-11-01", "2026-11-02"}, []string{"2026-03-08T10:00:00Z", "2026-11-01T09:00:00Z"}},
+		{"NZ", "Pacific/Auckland", []string{"2026-04-05", "2026-04-06", "2026-09-27", "2026-09-28"}, []string{"2026-04-04T14:00:00Z", "2026-09-26T14:00:00Z"}},
 	} {
 		t.Run(zone.country, func(t *testing.T) {
 			loc, err := time.LoadLocation(zone.name)
@@ -28,14 +33,14 @@ func TestBusinessDayAcrossClockChanges(t *testing.T) {
 			credentials := issueCredential(t, o.web, "Calendar")
 			buyer := apiContact(o, "Buyer")
 			var boundaries []time.Time
-			for _, date := range []string{"2024-02-29", "2024-03-01", "2026-03-29", "2026-03-30", "2026-10-25", "2026-10-26", "2027-01-01"} {
+			for _, date := range append([]string{"2024-02-29", "2024-03-01", "2027-01-01"}, zone.days...) {
 				midnight, err := time.ParseInLocation(time.DateOnly, date, loc)
 				if err != nil {
 					t.Fatal(err)
 				}
 				boundaries = append(boundaries, midnight.UTC())
 			}
-			for _, stamp := range []string{"2026-03-08T10:00:00Z", "2026-03-29T01:00:00Z", "2026-10-25T01:00:00Z", "2026-11-01T09:00:00Z"} {
+			for _, stamp := range zone.changes {
 				boundaries = append(boundaries, moment(t, stamp))
 			}
 			slices.SortFunc(boundaries, time.Time.Compare)
