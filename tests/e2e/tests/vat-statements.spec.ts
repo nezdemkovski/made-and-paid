@@ -10,7 +10,7 @@ import { line as documentLine } from "../fixtures/documents";
 import { createExpense } from "../fixtures/expenses";
 import { createInvoice } from "../fixtures/invoices";
 import { vatYearOf } from "../fixtures/vat";
-import { authFile } from "../scripts/stack";
+import { authFile, webUrl } from "../scripts/stack";
 
 test.describe.configure({ mode: "serial" });
 
@@ -219,8 +219,15 @@ test("the page opens each export under its period", async ({ page }) => {
 
 test("missing filing details can be completed before downloading XML", async ({ page }) => {
   const client = app(api);
-  await client.expectOk("PUT", "/settings/vat-filing-profile", { tax_office: "" });
-  await client.props("/settings/vat-filing-profile");
+  const profile = "/settings/vat-filing-profile";
+  await client.flashAfter(
+    await client.expectOk(
+      "PUT",
+      profile,
+      { tax_office: "" },
+      { headers: { Referer: `${webUrl}${profile}` } },
+    ),
+  );
   await page.goto(`/vat-statements?year=${year}`);
   const files = page.getByRole("navigation", { name: /^Files for January/ });
   await files.getByRole("button", { name: "VAT", exact: true }).click();
