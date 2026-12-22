@@ -81,7 +81,7 @@ const exchange = async (clientId: string, clientSecret: string) => {
 
 test("API credentials are shown once, give a token and can be revoked", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByRole("link", { name: "API credentials" }).click();
+  await page.getByRole("link", { name: "API access" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1, name: "API access" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Password confirmation" })).toBeVisible();
