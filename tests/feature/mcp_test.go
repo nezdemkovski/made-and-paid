@@ -99,7 +99,7 @@ func TestMCPInvoiceReadsStayInsideTheAccountAndRespectDueDates(t *testing.T) {
 	other, _ := strangerWithAccount(s.guest.NewBrowser())
 	foreign := issue(t, other, invoiceForm(asseco(t, other).ID, map[string]any{"due": 1}))
 	mcpCall(t, api, "get_invoice", map[string]any{"id": foreign.ID}).
-		AssertJSONPath("result.isError", true).AssertJSONMissingPath("result.structuredContent").AssertDontSee(foreign.Token)
+		AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "INVOICE_NOT_FOUND").AssertJSONMissingPath("result.structuredContent").AssertDontSee(foreign.Token)
 	list := func(filters map[string]any) *webtest.Response {
 		return mcpCall(t, api, "list_invoices", filters)
 	}
@@ -119,16 +119,17 @@ func TestMCPRejectsUnknownArgumentsAndInvalidFilters(t *testing.T) {
 	o := newAPIOwner(t)
 	api := mcpClient(t, o.web, o.account)
 	for _, tc := range []struct {
-		name string
-		args map[string]any
+		name  string
+		args  map[string]any
+		error string
 	}{
-		{"get_company_context", map[string]any{"account_id": o.account.ID}},
-		{"get_invoice", map[string]any{}},
-		{"list_invoices", map[string]any{"due_from": "2026-02-31"}},
-		{"list_invoices", map[string]any{"page": -1}},
-		{"find_contacts", map[string]any{"query": "   "}},
+		{"get_company_context", map[string]any{"account_id": o.account.ID}, `validating "arguments": validating root: unexpected additional properties ["account_id"]`},
+		{"get_invoice", map[string]any{}, `validating "arguments": validating root: required: missing properties: ["id"]`},
+		{"list_invoices", map[string]any{"due_from": "2026-02-31"}, "INVALID_DUE_FROM. Check due_from."},
+		{"list_invoices", map[string]any{"page": -1}, "INVALID_PAGE. Check page."},
+		{"find_contacts", map[string]any{"query": "   "}, "INVALID_CONTACT_QUERY. Check query."},
 	} {
-		mcpCall(t, api, tc.name, tc.args).AssertJSONPath("result.isError", true).AssertJSONMissingPath("result.structuredContent")
+		mcpCall(t, api, tc.name, tc.args).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", tc.error).AssertJSONMissingPath("result.structuredContent")
 	}
 }
 

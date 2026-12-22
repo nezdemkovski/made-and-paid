@@ -32,14 +32,16 @@ func TestTheOwnerInvitesAMemberWhoSignsUpWithTheToken(t *testing.T) {
 	client.AssertDatabaseHas("memberships", db.Values{"email": "petr@example.cz", "invite_token_hash": nil})
 }
 
-func TestInvitationsAreValidated(t *testing.T) {
+func TestAnInvitationCannotGrantOwnershipOrRepeatAMembersEmail(t *testing.T) {
 	client := tests.New(t)
 	owner := client.Create(factories.User)
 	memberOf(client, owner, models.RoleOwner, "Moje firma")
-	as := client.ActingAs(&owner)
+	as := client.ActingAs(&owner).From("/settings/members")
 
-	submit(t, as, http.MethodPost, "/settings/members", map[string]any{"email": "x", "role": "owner"}).AssertInvalid("email", "role")
-	submit(t, as, http.MethodPost, "/settings/members", map[string]any{"email": owner.Email, "role": "write"}).AssertInvalid("email")
+	submit(t, as, http.MethodPost, "/settings/members", map[string]any{"email": "petr@example.cz", "role": "owner", "sections": []string{"invoices"}}).
+		AssertRedirectBackWithErrors("role").AssertInvalidMessage("role", "The selected role is invalid.").AssertValid("email")
+	submit(t, as, http.MethodPost, "/settings/members", map[string]any{"email": owner.Email, "role": "write", "sections": []string{"invoices"}}).
+		AssertRedirectBackWithErrors("email").AssertInvalidMessage("email", "This email is already in the account.")
 	client.AssertDatabaseCount("memberships", 1)
 }
 
@@ -170,20 +172,6 @@ func TestMemberSectionsNeedInvoicesOrExpensesAndReportsNeedBoth(t *testing.T) {
 	client.AssertDatabaseHas("memberships", db.Values{"id": m.ID, "role": "write", "sections": db.NewJSON([]string{"invoices"})})
 }
 
-func TestTheInvitationLinkShowsTheAccountToAGuest(t *testing.T) {
-	client := tests.New(t)
-	account := client.Create(factories.Account, func(a *models.Account) { a.Name = "Majitel s.r.o." })
-	client.Create(factories.Invitation.For(&account), func(m *models.Membership) { m.Email = "novy@example.cz" })
-
-	client.Get("/invitations/"+factories.InvitationToken).AssertOK().AssertInertia("Invitations/Show").
-		AssertProp("invitation", map[string]any{"email": "novy@example.cz", "account_name": "Majitel s.r.o.", "has_login": false}).
-		AssertProp("token", factories.InvitationToken).AssertProp("minPasswordLength", 10)
-	assertErrorPage(client.Get("/invitations/forged"), http.StatusNotFound)
-
-	submit(t, client, http.MethodPost, "/register", invitedSignUp("novy@example.cz", factories.InvitationToken)).AssertRedirect("/dashboard")
-	assertErrorPage(client.NewBrowser().Get("/invitations/"+factories.InvitationToken), http.StatusNotFound)
-}
-
 func TestSomeoneWithALoginAcceptsTheEmailedInvitationAfterLoggingIn(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
@@ -197,10 +185,12 @@ func TestSomeoneWithALoginAcceptsTheEmailedInvitationAfterLoggingIn(t *testing.T
 	submit(t, client, http.MethodPost, "/login", credentials(user.Email)).AssertRedirect(accept)
 	client.Get(accept).AssertOK().AssertInertia("AcceptedInvitations/Create").
 		AssertProp("invitation.account_name", "Klient účetní").AssertProp("emailMatches", true)
+	assertErrorPage(submit(t, client, http.MethodPost, "/accepted-invitations", map[string]any{"token": "forged"}), http.StatusNotFound)
+	client.AssertDatabaseHas("memberships", db.Values{"id": invitation.ID, "user_id": nil})
 	submit(t, client, http.MethodPost, "/accepted-invitations", map[string]any{"token": factories.InvitationToken}).
-		AssertRedirect("/settings/accounts").AssertFlash("toast.code", "INVITATION_ACCEPTED")
+		AssertRedirect("/settings/accounts").AssertFlash("toast.code", "INVITATION_ACCEPTED").AssertProp("accounts.1.id", account.ID)
 
-	client.AssertDatabaseHas("memberships", db.Values{"id": invitation.ID, "user_id": user.ID})
+	client.AssertDatabaseHas("memberships", db.Values{"id": invitation.ID, "user_id": user.ID, "invite_token_hash": nil})
 	assertErrorPage(client.Get(accept), http.StatusNotFound)
 }
 

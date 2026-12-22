@@ -57,7 +57,10 @@ func TestMCPExpenseWriteInbox(t *testing.T) {
 	o.guest.AssertDatabaseHas("files", db.Values{"id": file.ID, "inbox_note": nil})
 	mcpConfirmed(t, api, o.web, "attach_inbox_file_to_expense", map[string]any{"file_id": file.ID, "expense_id": e.ID}).AssertJSONPath("result.structuredContent.id", file.ID)
 	o.guest.AssertDatabaseHas("files", db.Values{"id": file.ID, "expense_id": e.ID})
-	mcpConfirmed(t, api, o.web, "update_inbox_note", note).AssertJSONPath("result.isError", true)
+	note["note"] = "Too late"
+	mcpConfirmed(t, api, o.web, "update_inbox_note", note).AssertJSONPath("result.isError", true).
+		AssertJSONPath("result.content.0.text", "INBOX_FILE_NOT_FOUND")
+	o.guest.AssertDatabaseHas("files", db.Values{"id": file.ID, "expense_id": e.ID, "inbox_note": nil})
 }
 
 func TestMCPExpenseWriteBoundaries(t *testing.T) {
@@ -68,11 +71,13 @@ func TestMCPExpenseWriteBoundaries(t *testing.T) {
 	mcpCall(t, reader, "preview_expense", expenseForm(supplier.ID, nil)).AssertJSONPath("result.structuredContent.total", "1000.00")
 	_, other := strangerWithAccount(o.guest.NewBrowser())
 	foreign := o.guest.Create(factories.Expense.For(&other))
-	mcpWrite(t, api, "update_expense", map[string]any{"expense_id": foreign.ID, "description": "Modified"}).AssertJSONPath("result.isError", true)
+	mcpWrite(t, api, "update_expense", map[string]any{"expense_id": foreign.ID, "description": "Modified"}).AssertJSONPath("result.isError", true).
+		AssertJSONPath("result.content.0.text", "REQUEST_NOT_FOUND. Stop this operation and dependent steps.")
 	o.guest.AssertDatabaseHas("expenses", db.Values{"id": foreign.ID, "description": foreign.Description})
 	l := line("Stock", "1", "2", "0")
 	l["inventory_item_id"] = o.guest.Create(factories.InventoryItem.For(&other)).ID
-	mcpCall(t, api, "preview_expense", expenseForm(supplier.ID, map[string]any{"lines": []any{l}})).AssertJSONPath("result.isError", true)
+	mcpCall(t, api, "preview_expense", expenseForm(supplier.ID, map[string]any{"lines": []any{l}})).AssertJSONPath("result.isError", true).
+		AssertJSONPath("result.content.0.text", "INVENTORY_ITEM_NOT_FOUND")
 }
 
 func TestMCPExpenseWriteCurrency(t *testing.T) {
@@ -98,7 +103,8 @@ func TestMCPExpenseWriteForeignPaymentRequiresTheDebitAmount(t *testing.T) {
 	mcpCall(t, api, "preview_expense", input).AssertJSONPath("result.structuredContent.total_local", "250.00")
 	e := apiRecord(t, rest, o.account, input)
 	payment := map[string]any{"expense_id": e.ID, "amount": "10", "bank_account_id": bank.ID, "paid_on": "2026-11-03"}
-	mcpConfirmed(t, api, o.web, "record_expense_payment", payment).AssertJSONPath("result.isError", true)
+	mcpConfirmed(t, api, o.web, "record_expense_payment", payment).AssertJSONPath("result.isError", true).
+		AssertJSONPath("result.content.0.text", "PAYMENT_ACCOUNT_AMOUNT_REQUIRED. Check account_amount. Use a new request_id for changed input.")
 	o.guest.AssertDatabaseCount("expense_payments", 0)
 	payment["account_amount"] = "251.50"
 	id := mcpResult(mcpConfirmed(t, api, o.web, "record_expense_payment", payment).AssertJSONMissingPath("result.isError")).ID

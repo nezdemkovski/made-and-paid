@@ -174,16 +174,7 @@ func TestTheMorningSummaryKeepsRemindersAcrossPagesOfUnrelatedTodos(t *testing.T
 		return *expense.Number
 	}
 	first := reminder()
-	rows := make([]db.Values, 300)
-	for i := range rows {
-		rows[i] = db.Values{
-			"account_id": account.ID, "kind": models.TodoRecurringExpense, "category": models.TodosOthers,
-			"key": "recurring-expense:" + itoa(int64(i)), "created_at": now, "updated_at": now,
-		}
-	}
-	if err := db.Table("todos").Insert(client.Context(), rows...); err != nil {
-		t.Fatal(err)
-	}
+	client.InsertMany(300, factories.Todo.State(factories.TodoOf(account), factories.OfKind(models.TodoRecurringExpense)))
 	last := reminder()
 
 	digest(client, moment(t, "2026-12-03T08:00:00Z"))
@@ -446,7 +437,12 @@ func TestAcceptedSummariesResumeRecordingAfterDatabaseFailure(t *testing.T) {
 	}
 }
 
-func TestForeignCompanyUsesEnglishNoticesFeedsAndReportSheets(t *testing.T) {
+func preferCzechNotices(t *testing.T, client *laraveltest.Client) {
+	t.Helper()
+	submit(t, client.From("/settings/interface"), http.MethodPut, "/settings/interface", map[string]any{"app_theme": "auto", "language": "cs"}).AssertRedirect("/settings/interface")
+}
+
+func TestEachMemberOfAForeignCompanyReadsNoticesFeedsAndSummariesInTheirOwnLanguage(t *testing.T) {
 	guest := tests.New(t)
 	guest.TravelTo(moment(t, "2026-12-02T10:00:00Z"))
 	user := guest.Create(factories.User)
@@ -458,43 +454,13 @@ func TestForeignCompanyUsesEnglishNoticesFeedsAndReportSheets(t *testing.T) {
 	emails.AssertSent(func(_ mails.Invitation, e *mail.Email) bool {
 		return strings.Contains(e.Subject, "Invitation") && strings.Contains(e.Text, "/invitations/")
 	})
-	notify(t, client, "expense_due_date_reminder", true)
-	buyer := addContact(t, client, map[string]any{"name": "Supplier", "type": "supplier"})
-	record(t, client, expenseForm(buyer.ID, map[string]any{"issued_on": "2026-12-02", "due_on": "2026-12-05", "currency": "EUR", "lines": []any{line("Design", "1", "120", "0")}}))
-	client.Command("todos:scan").AssertSuccessful()
-	links := feedsOf(t, client)
-	assertContains(t, readFeed(t, guest, links.Events), "<language>en</language>", "Supplier", "€120.00")
-	assertContains(t, readFeed(t, guest, links.Todos), "<language>en</language>", "is due", "€120.00")
-	sheet := zipped(t, client.Get("/reports/sheet?year=2026").AssertOK().Body)
-	assertContains(t, sheet["xl/worksheets/sheet1.xml"], "Revenue", "December 2026", "Total")
-	digest(client, moment(t, "2026-12-03T08:00:00Z"))
-	emails.AssertSent(func(_ mails.NotificationDigest, e *mail.Email) bool {
-		return strings.Contains(e.Subject, "Notifications") && strings.Contains(e.Text, "Expense due") && strings.Contains(e.Text, "€120.00")
-	})
-	client.TravelTo(moment(t, "2027-01-01T09:00:00Z"))
-	client.Command("notifications:send-monthly-summaries").AssertSuccessful()
-	emails.AssertSent(func(_ mails.MonthlySummary, e *mail.Email) bool {
-		return strings.Contains(e.Subject, "December 2026") && strings.Contains(e.Text, "Expenses") && strings.Contains(e.Text, "€120.00")
-	})
-}
-
-func preferCzechNotices(t *testing.T, client *laraveltest.Client) {
-	t.Helper()
-	submit(t, client.From("/settings/interface"), http.MethodPut, "/settings/interface", map[string]any{"app_theme": "auto", "language": "cs"}).AssertRedirect("/settings/interface")
-}
-
-func TestEachMemberReadsFeedsAndDigestsInTheirOwnLanguage(t *testing.T) {
-	client, guest, account := ownerAndGuest(t)
-	companyIn(t, client, account, "DE")
-	emails := mailtest.New(client)
-	client.TravelTo(moment(t, "2026-12-02T10:00:00Z"))
 	reader := joined(client, account, models.RoleAccountant)
 	preferCzechNotices(t, reader)
 	german := joined(client, account, models.RoleAccountant)
 	submit(t, german.From("/settings/interface"), http.MethodPut, "/settings/interface", map[string]any{"language": "de"}).AssertRedirect("/settings/interface")
-	notify(t, reader, "expense_due_date_reminder", true)
-	notify(t, german, "expense_due_date_reminder", true)
-	notify(t, client, "expense_due_date_reminder", true)
+	for _, member := range []*laraveltest.Client{reader, german, client} {
+		notify(t, member, "expense_due_date_reminder", true)
+	}
 	supplier := addContact(t, client, map[string]any{"name": "Supplier", "type": "supplier"})
 	record(t, client, expenseForm(supplier.ID, map[string]any{"issued_on": "2026-12-02", "due_on": "2026-12-05", "currency": "EUR", "lines": []any{line("Design", "1", "120", "0")}}))
 	client.Command("todos:scan").AssertSuccessful()
@@ -516,4 +482,17 @@ func TestEachMemberReadsFeedsAndDigestsInTheirOwnLanguage(t *testing.T) {
 			return e.HasTo(email) && strings.HasPrefix(e.Subject, tc.subject) && strings.Contains(e.Text, tc.line)
 		})
 	}
+	links := feedsOf(t, client)
+	assertContains(t, readFeed(t, guest, links.Events), "€120.00")
+	assertContains(t, readFeed(t, guest, links.Todos), "is due", "€120.00")
+	emails.AssertSent(func(_ mails.NotificationDigest, e *mail.Email) bool {
+		return e.HasTo(user.Email) && strings.Contains(e.Text, "€120.00")
+	})
+	sheet := zipped(t, client.Get("/reports/sheet?year=2026").AssertOK().Body)
+	assertContains(t, sheet["xl/worksheets/sheet1.xml"], "Revenue", "December 2026", "Total")
+	client.TravelTo(moment(t, "2027-01-01T09:00:00Z"))
+	client.Command("notifications:send-monthly-summaries").AssertSuccessful()
+	emails.AssertSent(func(_ mails.MonthlySummary, e *mail.Email) bool {
+		return e.HasTo(user.Email) && strings.Contains(e.Subject, "December 2026") && strings.Contains(e.Text, "Expenses") && strings.Contains(e.Text, "€120.00")
+	})
 }

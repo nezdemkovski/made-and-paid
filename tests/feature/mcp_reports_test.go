@@ -65,17 +65,18 @@ func TestMCPReportsRejectAmbiguousPeriodsAndUnavailableTaxYears(t *testing.T) {
 	o := newAPIOwner(t)
 	api := mcpClient(t, o.web, o.account)
 	for _, tc := range []struct {
-		name string
-		args map[string]any
+		name  string
+		args  map[string]any
+		error string
 	}{
-		{"get_income_tax_estimate", map[string]any{"year": 2024}},
-		{"get_vat_summary", map[string]any{"year": 2026}},
-		{"get_financial_summary", map[string]any{"year": 2026, "month": 1, "quarter": 1, "basis": "paid"}},
-		{"get_tag_breakdown", map[string]any{"year": 2026, "basis": "invalid"}},
-		{"get_report_rankings", map[string]any{"year": 2026, "kind": "invalid"}},
-		{"get_goal_progress", map[string]any{"year": 0}},
+		{"get_income_tax_estimate", map[string]any{"year": 2024}, "TAX_YEAR_UNSUPPORTED"},
+		{"get_vat_summary", map[string]any{"year": 2026}, "VAT_PERIOD_INVALID"},
+		{"get_financial_summary", map[string]any{"year": 2026, "month": 1, "quarter": 1, "basis": "paid"}, "INVALID_REPORT_PERIOD"},
+		{"get_tag_breakdown", map[string]any{"year": 2026, "basis": "invalid"}, "INVALID_REPORT_OPTIONS"},
+		{"get_report_rankings", map[string]any{"year": 2026, "kind": "invalid"}, "INVALID_RANKING_KIND"},
+		{"get_goal_progress", map[string]any{"year": 0}, "YEAR_NOT_FOUND"},
 	} {
-		mcpCall(t, api, tc.name, tc.args).AssertJSONPath("result.isError", true).AssertJSONMissingPath("result.structuredContent")
+		mcpCall(t, api, tc.name, tc.args).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", tc.error).AssertJSONMissingPath("result.structuredContent")
 	}
 }
 

@@ -3,13 +3,13 @@ package feature_test
 import (
 	"encoding/json"
 	"fmt"
-	"maps"
 	"os"
 	"testing"
 
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/models"
 )
 
 type matrixLine struct {
@@ -32,11 +32,90 @@ type matrixInput struct {
 
 type invoiceAmounts map[string]string
 
-type recordedMatrixInvoice struct {
-	Input       matrixInput    `json:"input"`
-	Reference   invoiceAmounts `json:"reference"`
-	MadePaid    invoiceAmounts `json:"made_and_paid"`
-	Differences []string       `json:"observed_differences,omitempty"`
+var (
+	matrixHundred = numeric.FromInt(100)
+	matrixZero    = numeric.FromInt(0)
+)
+
+func matrixRound(d numeric.Decimal, places int) numeric.Decimal {
+	return d.Round(places)
+}
+
+func matrixPercentOf(amount, rate numeric.Decimal) numeric.Decimal {
+	return matrixRound(amount.Mul(rate).Div(matrixHundred, amount.Scale()+rate.Scale()+2), 2)
+}
+
+func matrixIncludedVAT(total, rate numeric.Decimal) numeric.Decimal {
+	return total.Mul(rate).Div(matrixHundred.Add(rate), 2)
+}
+
+func expectedInvoiceAmounts(in matrixInput) invoiceAmounts {
+	gross := models.VatPriceMode(in.VATPriceMode) == models.VatPriceFromTotalWithVat
+	foreign := in.Currency != "CZK"
+	exchangeRate := numeric.MustParse(in.ExchangeRate)
+	want := invoiceAmounts{}
+	var rates []string
+	sums := map[string]numeric.Decimal{}
+	for i, l := range in.Lines {
+		rate := numeric.MustParse(l.VATRate)
+		quantity, price := numeric.MustParse(l.Quantity), numeric.MustParse(l.UnitPrice)
+		amount := matrixRound(quantity.Mul(price), 2)
+		base := amount
+		if gross {
+			netPrice := price.Mul(matrixHundred).Div(matrixHundred.Add(rate), max(price.Scale(), 2)+2)
+			base = matrixRound(quantity.Mul(netPrice), 2)
+		}
+		want[fmt.Sprintf("line.%d.base", i+1)] = base.String()
+		if _, seen := sums[l.VATRate]; !seen {
+			rates = append(rates, l.VATRate)
+			sums[l.VATRate] = matrixZero
+		}
+		sums[l.VATRate] = sums[l.VATRate].Add(amount)
+	}
+	subtotal, vat, nativeSubtotal, nativeVAT := matrixZero, matrixZero, matrixZero, matrixZero
+	for _, r := range rates {
+		rate, base := numeric.MustParse(r), sums[r]
+		tax := matrixPercentOf(base, rate)
+		if gross {
+			tax = matrixIncludedVAT(base, rate)
+			base = base.Sub(tax)
+		}
+		nativeBase, nativeTax := base, tax
+		if foreign {
+			nativeBase = matrixRound(base.Mul(exchangeRate), 2)
+			nativeTax = matrixPercentOf(nativeBase, rate)
+		}
+		key := "vat." + r
+		want[key+".base"], want[key+".tax"] = base.String(), tax.String()
+		want[key+".native_base"], want[key+".native_tax"] = nativeBase.String(), nativeTax.String()
+		subtotal, vat = subtotal.Add(base), vat.Add(tax)
+		nativeSubtotal, nativeVAT = nativeSubtotal.Add(nativeBase), nativeVAT.Add(nativeTax)
+	}
+	payable := subtotal.Add(vat)
+	rounding := matrixZero
+	if in.RoundTotal {
+		rounding = matrixRound(payable, 0).Sub(payable)
+	}
+	nativeRounding := rounding
+	if foreign {
+		nativeRounding = matrixRound(rounding.Mul(exchangeRate), 2)
+	}
+	total := payable.Add(rounding)
+	paid := matrixZero
+	for i, p := range in.Payments {
+		amount := numeric.MustParse(p)
+		want[fmt.Sprintf("payment.%d.amount", i+1)] = amount.String()
+		paid = paid.Add(amount)
+	}
+	remaining := total.Sub(paid)
+	if remaining.Sign() < 0 {
+		remaining = matrixZero
+	}
+	want["subtotal"], want["rounding"], want["total"] = subtotal.String(), rounding.String(), total.String()
+	want["native_subtotal"] = nativeSubtotal.String()
+	want["native_total"] = nativeSubtotal.Add(nativeVAT).Add(nativeRounding).String()
+	want["paid"], want["remaining"] = paid.String(), remaining.String()
+	return want
 }
 
 func (in matrixInput) body() map[string]any {
@@ -71,18 +150,14 @@ func apiInvoiceAmounts(t *testing.T, api invoicesAPI, in matrixInput) invoiceAmo
 		s[fmt.Sprintf("line.%d.base", i+1)] = row.Base.String()
 	}
 	for _, row := range d.VatRows.V {
-		s.addVAT(row.Rate.String(), row.Base.String(), row.Vat.String(), row.BaseLocal.String(), row.VatLocal.String())
+		key := "vat." + row.Rate.String()
+		s[key+".base"], s[key+".tax"] = row.Base.String(), row.Vat.String()
+		s[key+".native_base"], s[key+".native_tax"] = row.BaseLocal.String(), row.VatLocal.String()
 	}
 	for i, payment := range d.Payments {
 		s[fmt.Sprintf("payment.%d.amount", i+1)] = payment.Amount.String()
 	}
 	return s
-}
-
-func (s invoiceAmounts) addVAT(rate, base, tax, nativeBase, nativeVAT string) {
-	key := "vat." + numeric.MustParse(rate).String()
-	s[key+".base"], s[key+".tax"] = base, tax
-	s[key+".native_base"], s[key+".native_tax"] = nativeBase, nativeVAT
 }
 
 func assertInvoiceAmounts(t *testing.T, got, want invoiceAmounts) {
@@ -92,7 +167,7 @@ func assertInvoiceAmounts(t *testing.T, got, want invoiceAmounts) {
 		a, aErr := numeric.Parse(actual)
 		b, bErr := numeric.Parse(expected)
 		if !present || aErr != nil || bErr != nil || a.Cmp(b) != 0 {
-			t.Errorf("%s: Made & Paid %q, reference %q", key, actual, expected)
+			t.Errorf("%s: API %q, expected %q", key, actual, expected)
 		}
 	}
 }
@@ -102,44 +177,20 @@ func TestInvoiceAPIMatrix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var cases []recordedMatrixInvoice
+	var cases []matrixInput
 	if err := json.Unmarshal(raw, &cases); err != nil {
-		t.Fatalf("invalid recorded invoice matrix: %v", err)
+		t.Fatalf("invalid invoice matrix: %v", err)
 	}
 	api := newInvoicesAPI(t)
 	becomeVatPayer(t, api.web)
-	issuedOn := os.Getenv("INVOICE_MATRIX_DATE")
-	target := os.Getenv("INVOICE_MATRIX_OUT")
-	var results []recordedMatrixInvoice
-	for _, c := range cases {
-		t.Run(c.Input.Key, func(t *testing.T) {
-			if issuedOn != "" {
-				c.Input.IssuedOn = issuedOn
+	for _, in := range cases {
+		t.Run(in.Key, func(t *testing.T) {
+			want := expectedInvoiceAmounts(in)
+			got := apiInvoiceAmounts(t, api, in)
+			if len(got) != len(want) {
+				t.Errorf("API returned %d amounts, expected %d", len(got), len(want))
 			}
-			expected := maps.Clone(c.MadePaid)
-			maps.Copy(expected, c.Reference)
-			for _, field := range c.Differences {
-				reference, referenceErr := numeric.Parse(c.Reference[field])
-				recorded, recordedErr := numeric.Parse(c.MadePaid[field])
-				if referenceErr != nil || recordedErr != nil || reference.Cmp(recorded) == 0 {
-					t.Fatalf("invalid recorded difference for %s", field)
-				}
-				expected[field] = c.MadePaid[field]
-			}
-			got := apiInvoiceAmounts(t, api, c.Input)
-			assertInvoiceAmounts(t, got, expected)
-			if target != "" {
-				results = append(results, recordedMatrixInvoice{Input: c.Input, MadePaid: got})
-			}
+			assertInvoiceAmounts(t, got, want)
 		})
-	}
-	if target != "" {
-		raw, err := json.Marshal(results)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(target, raw, 0o600); err != nil {
-			t.Fatal(err)
-		}
 	}
 }

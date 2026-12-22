@@ -70,7 +70,7 @@ func TestPartialUpdateMatrix(t *testing.T) {
 			s.guest.Travel(time.Minute)
 			maps.Copy(tc.form, tc.fields)
 			list := s.base + "/" + tc.resource
-			id := invCreatedID(s.api.PostJSON(list, tc.form).AssertCreated())
+			id := idOfJSON(s.api.PostJSON(list, tc.form).AssertCreated())
 			path := list + "/" + itoa(id)
 			read := func() map[string]any { return s.api.Get(path).AssertOK().JSON[map[string]any]() }
 			before := read()
@@ -106,7 +106,7 @@ func TestPartialUpdateKeepsReverseChargeAfterVATChange(t *testing.T) {
 	supplier := s.contact("Supplier")
 	list := s.base + "/expenses"
 	form := expenseForm(supplier.ID, map[string]any{"transferred_tax_liability": true, "lines": []any{line("Construction", "1", "1000", "21")}})
-	id := invCreatedID(s.api.PostJSON(list, form).AssertCreated().AssertJSONPath("total", "1000.00").AssertJSONPath("transferred_tax_liability", true))
+	id := idOfJSON(s.api.PostJSON(list, form).AssertCreated().AssertJSONPath("total", "1000.00").AssertJSONPath("transferred_tax_liability", true))
 	path := list + "/" + itoa(id)
 	saveCompany(t, s.web, map[string]any{"vat_mode": "non_vat_payer", "vat_no": nil})
 	s.api.PatchJSON(path, map[string]any{"private_note": "Filed"}).AssertOK()
@@ -119,7 +119,7 @@ func TestPartialUpdateCanDetachEstimateFromDeal(t *testing.T) {
 	flow := newDealFlow(t, s.web, "Sales")
 	deal := openDeal(t, s.web, map[string]any{"contact_id": buyer.ID, "name": "Project", "deal_flow_id": flow})
 	list := s.base + "/estimates"
-	id := invCreatedID(s.api.PostJSON(list, estimateForm(buyer.ID, map[string]any{"deal_id": deal.ID})).AssertCreated())
+	id := idOfJSON(s.api.PostJSON(list, estimateForm(buyer.ID, map[string]any{"deal_id": deal.ID})).AssertCreated())
 	path := list + "/" + itoa(id)
 	s.api.PatchJSON(path, map[string]any{"private_note": "Reviewed"}).AssertOK()
 	s.guest.AssertDatabaseHas("estimates", db.Values{"id": id, "deal_id": deal.ID})
@@ -140,7 +140,7 @@ func TestPartialUpdateKeepsRecordedPartyAfterContactRename(t *testing.T) {
 			s := newInvAPISession(t)
 			contact := s.contact("Original")
 			list := s.base + "/" + tc.resource
-			id := invCreatedID(s.api.PostJSON(list, tc.form(contact.ID, nil)).AssertCreated().AssertJSONPath(tc.party+".name", "Original"))
+			id := idOfJSON(s.api.PostJSON(list, tc.form(contact.ID, nil)).AssertCreated().AssertJSONPath(tc.party+".name", "Original"))
 			path := list + "/" + itoa(id)
 			s.api.PatchJSON(s.base+"/contacts/"+itoa(contact.ID), map[string]any{"name": "Renamed"}).AssertOK().AssertJSONPath("name", "Renamed")
 			s.api.Get(path).AssertOK().AssertJSONPath(tc.party+".name", "Original")

@@ -40,7 +40,7 @@ func TestMCPActivityOnlyIncludesAuthorizedSources(t *testing.T) {
 	a.call(pair.Access, "list_events").AssertSee("invoice_created").AssertDontSee("bank_statement_imported").AssertDontSee("contact_created")
 	a.call(pair.Access, "list_tasks").AssertDontSee("unpaired_payment")
 	request := map[string]any{"request_id": rand.Text(), "input": map[string]any{"task_id": task.ID}}
-	a.invoke(t, pair.Access, "resolve_task", request).AssertJSONPath("result.isError", true)
+	a.invoke(t, pair.Access, "resolve_task", request).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "TODO_NOT_FOUND")
 	a.guest.AssertDatabaseEmpty("mcp_requests")
 	a.guest.AssertDatabaseHas("bank_movements", db.Values{"id": task.Movement.ID, "pairing_state": models.PairingUnpaired})
 }

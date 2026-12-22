@@ -215,14 +215,7 @@ func TestTheInboxRefusesLargeFilesAndAFullBox(t *testing.T) {
 	client.From("/inbox").Upload("/inbox/files", nil, webtest.FakeFile("file", "velky.pdf", 4097)).AssertRedirectBackWithErrors("file")
 	client.From("/inbox").Upload("/inbox/files", nil).AssertRedirectBackWithErrors("file")
 
-	for i := range 250 {
-		if err := db.Table("files").Insert(client.Context(), db.Values{
-			"account_id": account.ID, "name": "f" + itoa(int64(i)) + ".pdf", "mime_type": "application/pdf", "size": 1, "path": "x",
-			"inbox_status": models.InboxFileNew, "created_at": client.Now(), "updated_at": client.Now(),
-		}); err != nil {
-			t.Fatal(err)
-		}
-	}
+	client.InsertMany(250, factories.File.For(&account).State(factories.InInbox))
 	inboxPage(client).AssertProp("limits.remaining_files", 0)
 	upload(client, "posledni.pdf", pdf).AssertRedirectBackWithErrors("file")
 	client.AssertDatabaseCount("files", 250)

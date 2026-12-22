@@ -18,7 +18,6 @@ import (
 	"app/jobs"
 	"app/mails"
 	"app/models"
-	"app/support/smtp"
 	"app/support/smtp/smtptest"
 )
 
@@ -359,7 +358,7 @@ func TestAScheduledEmailBeingDeliveredCannotBeSentAgainOrCancelled(t *testing.T)
 	}
 }
 
-func TestOwnSmtpSendsTheEmailAndARejectedLoginTurnsItOff(t *testing.T) {
+func TestOwnSmtpSendsTheEmailUnderTheSenderNameAndARejectedLoginTurnsItOff(t *testing.T) {
 	client, _ := ownerClient(t)
 	stub := smtptest.Start(t, "tajne-heslo")
 	confirmPassword(t, client)
@@ -370,7 +369,7 @@ func TestOwnSmtpSendsTheEmailAndARejectedLoginTurnsItOff(t *testing.T) {
 	emailInvoice(t, client, inv.ID, form, "EMAIL_SENT")
 	got := stub.Messages()
 	if len(got) != 1 || got[0].From != "faktury@seznam.cz" || strings.Join(got[0].To, ",") != "klient@example.com,ucetni@example.com" ||
-		!strings.Contains(got[0].Data, "/public/invoices/"+inv.Token) {
+		!strings.Contains(got[0].Data, "/public/invoices/"+inv.Token) || !strings.Contains(got[0].Data, "\r\nFrom: \"Faktury\" <faktury@seznam.cz>\r\n") {
 		t.Fatalf("the server received %+v", got)
 	}
 
@@ -380,22 +379,6 @@ func TestOwnSmtpSendsTheEmailAndARejectedLoginTurnsItOff(t *testing.T) {
 	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": "failed"})
 	emailSettingsPage(client).AssertProp("settings.own_smtp", false)
 	client.AssertDatabaseHas("events", db.Values{"name": "smtp_disabled", "detail": "127.0.0.1"})
-}
-
-func TestOwnSmtpIsNamedOnTheEmail(t *testing.T) {
-	client, _ := ownerClient(t)
-	stub := smtptest.Start(t, "tajne-heslo")
-	confirmPassword(t, client)
-	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
-	emails := mailtest.New(client)
-	inv := issue(t, client, invoiceForm(emailedCustomer(t, client).ID, nil))
-
-	emailInvoice(t, client, inv.ID, draftForm(emailDraftOf(client, "/invoices/"+itoa(inv.ID))), "EMAIL_SENT")
-	emails.AssertSent(func(_ mails.Document, email *mail.Email) bool {
-		server, ok, err := email.Option[smtp.Server]()
-		return ok && err == nil && server.Host == "127.0.0.1" && server.Port == stub.Port && server.Password == "tajne-heslo" &&
-			email.From.Email == "faktury@seznam.cz" && email.From.Name == "Faktury"
-	})
 }
 
 func TestAnotherAccountCannotEmailOrTouchTheAccountsEmails(t *testing.T) {

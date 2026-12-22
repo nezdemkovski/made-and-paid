@@ -38,8 +38,10 @@ func TestMCPDocumentsDraftPreviewAndIssue(t *testing.T) {
 			if tc.issue == mcpscope.IssueInvoice {
 				s.guest.AssertDatabaseHas("events", map[string]any{"invoice_id": id, "name": models.EventInvoiceCreated})
 			}
-			mcpConfirmed(t, api, s.web, save, target).AssertJSONPath("result.isError", true)
-			mcpWrite(t, api, tc.issue, target).AssertJSONPath("result.isError", true)
+			mcpConfirmed(t, api, s.web, save, map[string]any{key: id, "note": "Late"}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "DRAFT_REQUIRED")
+			mcpWrite(t, api, tc.issue, target).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "DRAFT_REQUIRED")
+			s.guest.AssertDatabaseCount(kind+"s", 1)
+			s.guest.AssertDatabaseHas(kind+"s", map[string]any{"id": id, "draft": false, "note": "Reviewed", "total": "302.50"})
 		})
 	}
 }
@@ -52,7 +54,8 @@ func TestMCPDocumentsTemplatesAndSchedules(t *testing.T) {
 	const save = mcpscope.SaveInvoiceTemplate
 	const schedule = mcpscope.SetRecurringInvoiceSchedule
 	input := map[string]any{"name": "Monthly", "contact_id": s.buyer.ID, "recurring": true, "send_email": true, "lines": []any{line("Consulting", "2", "125", "0")}}
-	mcpConfirmed(t, api, s.web, save, input).AssertJSONPath("result.isError", true)
+	mcpConfirmed(t, api, s.web, save, input).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "START_REQUIRED")
+	s.guest.AssertDatabaseCount("generators", 0)
 	input["start_on"] = "2026-12-05"
 	id := mcpResult(mcpConfirmed(t, api, s.web, save, input)).ID
 	s.guest.AssertDatabaseHas("generators", map[string]any{"id": id, "recurring": true, "active": true, "send_email": true})
@@ -71,7 +74,9 @@ func TestMCPDocumentsTemplatesAndSchedules(t *testing.T) {
 	mcpConfirmed(t, api, s.web, schedule, map[string]any{"generator_id": id, "active": false}).AssertJSONPath("result.structuredContent.id", id)
 	s.guest.AssertDatabaseHas("generators", map[string]any{"id": id, "active": false})
 	mcpWrite(t, api, mcpscope.UpdateContact, update("paused@example.com")).AssertJSONPath("result.structuredContent.id", s.buyer.ID)
-	mcpWrite(t, api, schedule, map[string]any{"generator_id": id, "active": true, "next_occurrence_on": "2025-11-02"}).AssertJSONPath("result.isError", true)
+	mcpWrite(t, api, schedule, map[string]any{"generator_id": id, "active": true, "next_occurrence_on": "2025-11-02"}).AssertJSONPath("result.isError", true).
+		AssertJSONPath("result.content.0.text", "NEXT_OCCURRENCE_IN_PAST. Check next_occurrence_on. Use a new request_id for changed input.")
+	s.guest.AssertDatabaseHas("generators", map[string]any{"id": id, "active": false})
 	mcpConfirmed(t, api, s.web, schedule, map[string]any{"generator_id": id, "active": true, "next_occurrence_on": "2026-12-11"}).AssertJSONPath("result.structuredContent.id", id)
 	s.guest.AssertDatabaseHas("generators", map[string]any{"id": id, "active": true, "next_occurrence_on": "2026-12-11"})
 	copyID := mcpResult(mcpConfirmed(t, api, s.web, save, map[string]any{"from_generator_id": id, "name": "Once"})).ID
@@ -91,16 +96,18 @@ func TestMCPDocumentsSourceAndWritePermissions(t *testing.T) {
 	other, _ := strangerWithAccount(s.guest.NewBrowser())
 	foreign := issue(t, other, invoiceForm(asseco(t, other).ID, map[string]any{"note": "Other company"}))
 	input := map[string]any{"from_invoice_id": foreign.ID}
-	mcpCall(t, api, "preview_invoice", input).AssertJSONPath("result.isError", true)
-	mcpConfirmed(t, api, s.web, mcpscope.SaveInvoiceDraft, input).AssertJSONPath("result.isError", true)
-	mcpConfirmed(t, api, s.web, mcpscope.SaveInvoiceDraft, map[string]any{"invoice_id": foreign.ID, "note": "Wrong company"}).AssertJSONPath("result.isError", true)
+	mcpCall(t, api, "preview_invoice", input).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "INVOICE_NOT_FOUND")
+	mcpConfirmed(t, api, s.web, mcpscope.SaveInvoiceDraft, input).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "REQUEST_NOT_FOUND. Stop this operation and dependent steps.")
+	mcpConfirmed(t, api, s.web, mcpscope.SaveInvoiceDraft, map[string]any{"invoice_id": foreign.ID, "note": "Wrong company"}).AssertJSONPath("result.isError", true).
+		AssertJSONPath("result.content.0.text", "REQUEST_NOT_FOUND. Stop this operation and dependent steps.")
+	s.guest.AssertDatabaseCount("invoices", 1)
 	s.guest.AssertDatabaseHas("invoices", map[string]any{"id": foreign.ID, "note": "Other company", "draft": false})
 	input = map[string]any{"contact_id": s.buyer.ID, "lines": []any{line("Consulting", "2", "125", "0")}}
 	mcpCall(t, reader, "preview_invoice", input).AssertJSONPath("result.structuredContent.total", "250.00")
 	mcpWrite(t, reader, mcpscope.SaveInvoiceDraft, input).AssertJSONPath("error.code", -32602)
 	stock := addStock(t, other, "MCP-X", nil)
 	input["lines"] = []any{map[string]any{"name": "Stock", "quantity": "1", "unit_price": "100", "vat_rate": "0", "inventory_item_id": stock.ID}}
-	mcpConfirmed(t, api, s.web, mcpscope.SaveInvoiceDraft, input).AssertJSONPath("result.isError", true)
+	mcpConfirmed(t, api, s.web, mcpscope.SaveInvoiceDraft, input).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "INVENTORY_ITEM_NOT_FOUND")
 	s.guest.AssertDatabaseCount("invoices", 1)
 }
 

@@ -27,7 +27,7 @@ func TestExpenseBankCodesAreCheckedBeforeSavingOrGenerating(t *testing.T) {
 			s.guest.AssertDatabaseCount("expenses", 0)
 
 			const iban, bic = "CZ6508000000192000145399", "FIOBCZPP"
-			id := invCreatedID(s.api.PostJSON(list, tc.form(supplier.ID, map[string]any{"iban": iban, "swift_bic": bic})).AssertCreated())
+			id := idOfJSON(s.api.PostJSON(list, tc.form(supplier.ID, map[string]any{"iban": iban, "swift_bic": bic})).AssertCreated())
 			path := tc.path + "/" + itoa(id)
 			submit(t, s.web.From(path+"/edit"), http.MethodPut, path, invalid).AssertRedirectBackWithErrors("iban", "swift_bic")
 			invAPIInvalid(s.api.PatchJSON(s.base+path, bad), "iban", "swift_bic")

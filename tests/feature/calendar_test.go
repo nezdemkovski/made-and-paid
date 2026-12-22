@@ -24,7 +24,7 @@ func TestBusinessDayAcrossClockChanges(t *testing.T) {
 			if _, err := model.Query[models.Company]().WhereEq("account_id", o.account.ID).Update(o.guest.Context(), db.Values{"country": zone.country, "time_zone": zone.name}); err != nil {
 				t.Fatal(err)
 			}
-			o.guest.TravelTo(instant(t, "2024-01-01T00:00:00Z"))
+			o.guest.TravelTo(moment(t, "2024-01-01T00:00:00Z"))
 			credentials := issueCredential(t, o.web, "Calendar")
 			buyer := apiContact(o, "Buyer")
 			var boundaries []time.Time
@@ -36,7 +36,7 @@ func TestBusinessDayAcrossClockChanges(t *testing.T) {
 				boundaries = append(boundaries, midnight.UTC())
 			}
 			for _, stamp := range []string{"2026-03-08T10:00:00Z", "2026-03-29T01:00:00Z", "2026-10-25T01:00:00Z", "2026-11-01T09:00:00Z"} {
-				boundaries = append(boundaries, instant(t, stamp))
+				boundaries = append(boundaries, moment(t, stamp))
 			}
 			slices.SortFunc(boundaries, time.Time.Compare)
 			for _, boundary := range boundaries {
@@ -62,7 +62,7 @@ func TestBusinessDayAcrossClockChanges(t *testing.T) {
 									form = expenseForm(buyer.ID, map[string]any{"issued_on": today, "received_on": today})
 								}
 								list := accountPath(o.account, path)
-								id := invCreatedID(api.PostJSON(list, form).AssertCreated())
+								id := idOfJSON(api.PostJSON(list, form).AssertCreated())
 								saved := list + "/" + itoa(id)
 								api.PostJSON(saved+"/payments", map[string]any{}).AssertCreated().AssertJSONPath("paid_on", today)
 								api.Get(saved).AssertOK().AssertJSONPath("paid_on", today).AssertJSONPath("status", "paid")

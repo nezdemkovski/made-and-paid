@@ -43,12 +43,6 @@ func invAPIInvalid(res *webtest.Response, fields ...string) *webtest.Response {
 	return res
 }
 
-func invCreatedID(res *webtest.Response) int64 {
-	return int64(res.JSON[struct {
-		ID int64 `json:"id"`
-	}]().ID)
-}
-
 func TestTheAPICreatesListsAndChangesInventoryItems(t *testing.T) {
 	s := newInvAPISession(t)
 	items := s.base + "/inventory-items"
@@ -57,8 +51,8 @@ func TestTheAPICreatesListsAndChangesInventoryItems(t *testing.T) {
 		AssertStatus(http.StatusCreated).AssertJSONPath("kind", "stock").AssertJSONPath("sku", "SR-1").
 		AssertJSONPath("quantity", "10.000").AssertJSONPath("sale_value", "2000.00").AssertJSONPath("average_cost", "100.00").
 		AssertJSONPath("below_minimum", true).AssertJSONCount("moves", 1)
-	stockID := invCreatedID(stock)
-	price := invCreatedID(s.api.PostJSON(items, map[string]any{"kind": "price_list", "name": "Montáž", "retail_price": "500"}).
+	stockID := idOfJSON(stock)
+	price := idOfJSON(s.api.PostJSON(items, map[string]any{"kind": "price_list", "name": "Montáž", "retail_price": "500"}).
 		AssertStatus(http.StatusCreated).AssertJSONPath("quantity", nil))
 
 	invAPIInvalid(s.api.PostJSON(items, map[string]any{"kind": "stock", "name": ""}), "name", "sku", "quantity", "purchase_price", "retail_price")
@@ -117,14 +111,14 @@ func TestTheAPIPagesAndFiltersInventoryItems(t *testing.T) {
 
 func TestTheAPIMovesStock(t *testing.T) {
 	s := newInvAPISession(t)
-	stockID := invCreatedID(s.api.PostJSON(s.base+"/inventory-items", stockItemForm("SR-1", nil)).AssertStatus(http.StatusCreated))
-	other := invCreatedID(s.api.PostJSON(s.base+"/inventory-items", stockItemForm("SR-2", nil)).AssertStatus(http.StatusCreated))
+	stockID := idOfJSON(s.api.PostJSON(s.base+"/inventory-items", stockItemForm("SR-1", nil)).AssertStatus(http.StatusCreated))
+	other := idOfJSON(s.api.PostJSON(s.base+"/inventory-items", stockItemForm("SR-2", nil)).AssertStatus(http.StatusCreated))
 	moves, item := s.base+"/inventory-moves", s.base+"/inventory-items/"+itoa(stockID)
 
 	out := s.api.PostJSON(item+"/moves", map[string]any{"direction": "out", "moved_on": "2026-12-01", "quantity": "4", "price": "250", "private_note": "Eshop"}).
 		AssertStatus(http.StatusCreated).AssertJSONPath("inventory_item_id", float64(stockID)).
 		AssertJSONPath("quantity", "-4.000").AssertJSONPath("price", "250.00000").AssertJSONPath("currency", "CZK").AssertJSONPath("private_note", "Eshop")
-	outID := invCreatedID(out)
+	outID := idOfJSON(out)
 	s.api.Get(item).AssertOK().AssertJSONPath("quantity", "6.000")
 
 	invAPIInvalid(s.api.PostJSON(item+"/moves", map[string]any{"direction": "sideways", "quantity": "0"}), "direction", "moved_on", "quantity")
@@ -151,14 +145,14 @@ func TestTheAPIMovesStock(t *testing.T) {
 	s.api.Get(item).AssertOK().AssertJSONPath("quantity", "10.000")
 	assertAPIError(s.api.Get(move), http.StatusNotFound, "INVENTORY_MOVE_NOT_FOUND")
 
-	price := invCreatedID(s.api.PostJSON(s.base+"/inventory-items", map[string]any{"kind": "price_list", "name": "Montáž", "retail_price": "500"}).AssertStatus(http.StatusCreated))
+	price := idOfJSON(s.api.PostJSON(s.base+"/inventory-items", map[string]any{"kind": "price_list", "name": "Montáž", "retail_price": "500"}).AssertStatus(http.StatusCreated))
 	assertAPIError(s.api.PostJSON(s.base+"/inventory-items/"+itoa(price)+"/moves", map[string]any{"direction": "in", "moved_on": "2026-12-02", "quantity": "1"}),
 		http.StatusBadRequest, "INVENTORY_NOT_STOCK")
 }
 
 func TestAMoveMadeByAnInvoiceIsNotChangedThroughTheAPI(t *testing.T) {
 	s := newInvAPISession(t)
-	stockID := invCreatedID(s.api.PostJSON(s.base+"/inventory-items", stockItemForm("SR-1", nil)).AssertStatus(http.StatusCreated))
+	stockID := idOfJSON(s.api.PostJSON(s.base+"/inventory-items", stockItemForm("SR-1", nil)).AssertStatus(http.StatusCreated))
 	invoice := s.guest.Create(factories.Invoice.For(&s.account))
 	opening := s.api.Get(s.base + "/inventory-moves").JSON[struct {
 		Data []struct {
@@ -201,7 +195,7 @@ func TestTheAPIServesNoOtherAccountsInventory(t *testing.T) {
 
 func TestTheAPIInventoryNeedsTheInvoicesSection(t *testing.T) {
 	s := newInvAPISession(t)
-	stockID := invCreatedID(s.api.PostJSON(s.base+"/inventory-items", stockItemForm("SR-1", nil)).AssertStatus(http.StatusCreated))
+	stockID := idOfJSON(s.api.PostJSON(s.base+"/inventory-items", stockItemForm("SR-1", nil)).AssertStatus(http.StatusCreated))
 	item := s.base + "/inventory-items/" + itoa(stockID)
 
 	outsider := s.memberAPI(t, models.RoleWrite, models.SectionExpenses)
@@ -221,13 +215,13 @@ func TestTheAPIInventoryNeedsTheInvoicesSection(t *testing.T) {
 func TestTheAPIProtectsMoveDirectionAndUnmovedItems(t *testing.T) {
 	s := newInvAPISession(t)
 	items := s.base + "/inventory-items"
-	id := invCreatedID(s.api.PostJSON(items, stockItemForm("NEW", map[string]any{"quantity": "0"})).AssertCreated())
+	id := idOfJSON(s.api.PostJSON(items, stockItemForm("NEW", map[string]any{"quantity": "0"})).AssertCreated())
 	path := items + "/" + itoa(id)
 	assertAPIError(s.api.Post(path+"/archive", nil), http.StatusForbidden, "INVENTORY_ITEM_NO_MOVES")
 	s.api.Get(path).AssertJSONPath("archived", false)
-	id = invCreatedID(s.api.PostJSON(items, stockItemForm("OLD", nil)).AssertCreated())
+	id = idOfJSON(s.api.PostJSON(items, stockItemForm("OLD", nil)).AssertCreated())
 	path = items + "/" + itoa(id)
-	out := invCreatedID(s.api.PostJSON(path+"/moves", map[string]any{"direction": "out", "moved_on": "2026-12-01", "quantity": "4", "price": "250"}).AssertCreated())
+	out := idOfJSON(s.api.PostJSON(path+"/moves", map[string]any{"direction": "out", "moved_on": "2026-12-01", "quantity": "4", "price": "250"}).AssertCreated())
 	move := s.base + "/inventory-moves/" + itoa(out)
 	assertAPIError(s.api.PatchJSON(move, map[string]any{"direction": "in", "quantity": "5"}), http.StatusUnprocessableEntity, "INVENTORY_MOVE_DIRECTION_FIXED")
 	s.api.Get(move).AssertJSONPath("quantity", "-4.000")
@@ -250,7 +244,7 @@ func TestStockValuationRoundsOnceInTheCompanyCurrency(t *testing.T) {
 				AssertJSONPath("purchase_value", tc.purchaseValue).AssertJSONPath("sale_value", tc.sale).AssertJSONPath("margin_amount", tc.margin)
 			s.api.Get(path).AssertOK().AssertJSONPath("data.0.sale_value", tc.sale)
 			s.web.Get("/inventory-items").AssertOK().AssertProp("items.data.0.sale_value", tc.sale)
-			item := path + "/" + itoa(invCreatedID(created))
+			item := path + "/" + itoa(idOfJSON(created))
 			invAPIInvalid(s.api.PatchJSON(item, map[string]any{"retail_price": "1.123456"}), "retail_price")
 			invAPIInvalid(s.api.PatchJSON(item, map[string]any{"purchase_price": "100000000000"}), "purchase_price")
 			invAPIInvalid(s.api.PostJSON(item+"/moves", map[string]any{"direction": "in", "quantity": "1", "moved_on": "2026-12-01", "price": "0.123456"}), "price")

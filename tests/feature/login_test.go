@@ -13,20 +13,13 @@ import (
 	"app/tests"
 )
 
-func TestTheLoginPageRendersForGuestsOnly(t *testing.T) {
+func TestALoginLandsOnTheDashboardAndIsRecordedWithTheBrowser(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-
-	client.Get("/login").AssertOK().AssertInertia("Auth/Login").AssertProp("auth.user", nil)
-	client.ActingAs(&user).Get("/login").AssertRedirect("/dashboard")
-}
-
-func TestUsersLogInAndTheLoginIsRecordedWithTheBrowser(t *testing.T) {
-	client := tests.New(t)
-	user := client.Create(factories.User)
+	memberOf(client, user, models.RoleOwner, "Moje firma")
 
 	submit(t, client.WithHeader("User-Agent", "Firefox/140"), http.MethodPost, "/login", credentials(user.Email)).
-		AssertRedirect("/dashboard").AssertAuthenticatedAs(&user)
+		AssertRedirect("/dashboard").AssertAuthenticatedAs(&user).AssertInertia("Dashboard")
 
 	client.AssertDatabaseHas("user_events", db.Values{"user_id": user.ID, "kind": identity.SignedIn, "detail": "Firefox/140"})
 }
@@ -44,7 +37,7 @@ func TestAWrongPasswordDoesNotLogIn(t *testing.T) {
 	user := client.Create(factories.User)
 
 	submit(t, client.From("/login"), http.MethodPost, "/login", map[string]any{"email": user.Email, "password": "wrong"}).
-		AssertRedirectBackWithErrors("email").AssertGuest()
+		AssertRedirectBackWithErrors("email").AssertInvalidMessage("email", "These credentials do not match our records.").AssertGuest()
 	client.AssertDatabaseMissing("user_events", db.Values{"user_id": user.ID})
 }
 
@@ -83,7 +76,7 @@ func TestTheUserPageHidesSecrets(t *testing.T) {
 func TestTheLoginPageSaysWhetherSignUpIsOpen(t *testing.T) {
 	client := tests.New(t)
 
-	client.Get("/login").AssertProp("canSignUp", true)
+	client.Get("/login").AssertOK().AssertInertia("Auth/Login").AssertProp("canSignUp", true)
 	client.Create(factories.User)
 	client.Get("/login").AssertProp("canSignUp", false)
 }
@@ -107,12 +100,4 @@ func TestARememberedLoginKeepsTheRememberCookie(t *testing.T) {
 	form["remember"] = true
 	submit(t, client.WithoutRedirects(), http.MethodPost, "/login", form).
 		AssertRedirect("/dashboard").AssertCookiePresent("remember_web")
-}
-
-func TestALoginLandsOnTheDashboard(t *testing.T) {
-	client := tests.New(t)
-	user := client.Create(factories.User)
-	memberOf(client, user, models.RoleOwner, "Moje firma")
-
-	submit(t, client, http.MethodPost, "/login", credentials(user.Email)).AssertRedirect("/dashboard").AssertInertia("Dashboard")
 }

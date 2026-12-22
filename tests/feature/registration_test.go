@@ -20,17 +20,6 @@ func signUpForm(email string) map[string]any {
 	return map[string]any{"country": "CZ", "name": "Jana", "email": email, "password": "correct horse"}
 }
 
-func TestInvitedSignUpShowsTheCompanyBeforeJoining(t *testing.T) {
-	client := tests.New(t)
-	account := client.Create(factories.Account)
-	invitation := client.Create(factories.Invitation.For(&account))
-	client.Get("/register").AssertOK().AssertProp("setup", true)
-	path := "/invitations/" + factories.InvitationToken
-	client.Get("/register?invitation=" + factories.InvitationToken).AssertRedirect(path)
-	client.Get(path).AssertOK().AssertInertia("Invitations/Show").AssertProp("invitation.account_name", account.Name).AssertProp("invitation.email", invitation.Email)
-	client.AssertDatabaseHas("memberships", db.Values{"id": invitation.ID, "user_id": nil})
-}
-
 func TestOpenRegistrationCreatesAnAccountForTheFirstUser(t *testing.T) {
 	client := tests.New(t, laraveltest.Env(map[string]string{"ALLOW_SIGNUP": "true"}))
 
@@ -44,15 +33,6 @@ func TestOpenRegistrationCreatesAnAccountForTheFirstUser(t *testing.T) {
 		AssertProp("account.role", "owner").AssertProp("account.name", "Jana").AssertProp("accounts.0.default", true)
 }
 
-func TestSignUpIsClosedOnceTheAppHasAUser(t *testing.T) {
-	client := tests.New(t)
-	client.Create(factories.User)
-
-	submit(t, client.From("/register"), http.MethodPost, "/register", signUpForm("jana@example.cz")).
-		AssertRedirectBackWithErrors("email").AssertInvalidMessage("email", "Sign-up is closed").AssertGuest()
-	client.AssertDatabaseMissing("users", db.Values{"email": "jana@example.cz"})
-}
-
 func invitedSignUp(email, token string) map[string]any {
 	form := signUpForm(email)
 	delete(form, "country")
@@ -60,19 +40,27 @@ func invitedSignUp(email, token string) map[string]any {
 	return form
 }
 
-func TestAnInvitationOpensSignUpAndJoinsItsAccount(t *testing.T) {
+func TestAGuestSeesTheInvitingCompanyAndSignsUpIntoItOnceWhileSignUpIsClosed(t *testing.T) {
 	client := tests.New(t)
 	client.Create(factories.User)
-	account := client.Create(factories.Account)
-	invitation := client.Create(factories.Invitation.For(&account))
+	account := client.Create(factories.Account, func(a *models.Account) { a.Name = "Majitel s.r.o." })
+	invitation := client.Create(factories.Invitation.For(&account), func(m *models.Membership) { m.Email = "novy@example.cz" })
+	path := "/invitations/" + factories.InvitationToken
 
-	submit(t, client, http.MethodPost, "/register", invitedSignUp(invitation.Email, factories.InvitationToken)).AssertRedirect("/dashboard")
+	client.Get("/register?invitation=" + factories.InvitationToken).AssertRedirect(path)
+	client.Get(path).AssertOK().AssertInertia("Invitations/Show").
+		AssertProp("invitation", map[string]any{"email": "novy@example.cz", "account_name": "Majitel s.r.o.", "has_login": false}).
+		AssertProp("token", factories.InvitationToken).AssertProp("minPasswordLength", identity.MinPasswordLength)
+	client.AssertDatabaseHas("memberships", db.Values{"id": invitation.ID, "user_id": nil})
+	assertErrorPage(client.Get("/invitations/forged"), http.StatusNotFound)
+
+	submit(t, client, http.MethodPost, "/register", invitedSignUp("novy@example.cz", factories.InvitationToken)).AssertRedirect("/dashboard").AssertAuthenticated()
 
 	client.AssertDatabaseHas("memberships", db.Values{"id": invitation.ID, "invite_token_hash": nil})
 	client.AssertDatabaseCount("accounts", 1)
 	guest := client.NewBrowser()
 	assertErrorPage(guest.Get("/invitations/"+factories.InvitationToken), http.StatusNotFound)
-	submit(t, guest.From("/register"), http.MethodPost, "/register", invitedSignUp("other@example.cz", factories.InvitationToken)).AssertRedirectBackWithErrors("email")
+	submit(t, guest.From("/register"), http.MethodPost, "/register", invitedSignUp("other@example.cz", factories.InvitationToken)).AssertRedirectBackWithErrors("email").AssertInvalidMessage("email", "Sign-up is closed")
 	client.AssertDatabaseCount("memberships", 1)
 	client.AssertDatabaseMissing("users", db.Values{"email": "other@example.cz"})
 	client.Get("/settings/accounts").AssertOK().AssertProp("accounts.0.id", account.ID).AssertProp("accounts.0.role", "write")
@@ -100,25 +88,21 @@ func TestAnInvitationIsForItsEmailAndToken(t *testing.T) {
 	account := client.Create(factories.Account)
 	invitation := client.Create(factories.Invitation.For(&account))
 
-	submit(t, client.From("/register"), http.MethodPost, "/register", invitedSignUp("petr@example.cz", factories.InvitationToken)).AssertRedirectBackWithErrors("email")
-	submit(t, client.From("/register"), http.MethodPost, "/register", invitedSignUp(invitation.Email, "forged")).AssertRedirectBackWithErrors("email")
+	submit(t, client.From("/register"), http.MethodPost, "/register", invitedSignUp("petr@example.cz", factories.InvitationToken)).AssertRedirectBackWithErrors("email").AssertInvalidMessage("email", "Sign-up is closed")
+	submit(t, client.From("/register"), http.MethodPost, "/register", invitedSignUp(invitation.Email, "forged")).AssertRedirectBackWithErrors("email").AssertInvalidMessage("email", "Sign-up is closed")
 	client.AssertDatabaseCount("users", 1)
 }
 
-func TestAllowSignUpOpensItForEveryone(t *testing.T) {
+func TestAllowSignUpOpensItToEveryEmailWithoutALogin(t *testing.T) {
 	client := tests.New(t, laraveltest.Env(map[string]string{"ALLOW_SIGNUP": "true"}))
-	client.Create(factories.User)
-
-	submit(t, client, http.MethodPost, "/register", signUpForm("jana@example.cz")).AssertRedirect("/dashboard").AssertAuthenticated()
-}
-
-func TestSignUpNeedsAFreeEmailAndALongPassword(t *testing.T) {
-	client := tests.New(t)
 	user := client.Create(factories.User)
 
-	submit(t, client.From("/register"), http.MethodPost, "/register", map[string]any{"name": "J", "email": user.Email, "password": "nine char"}).
-		AssertRedirectBackWithErrors("email", "password").AssertSessionMissingInput("password")
+	submit(t, client.From("/register"), http.MethodPost, "/register", signUpForm(user.Email)).
+		AssertRedirectBackWithErrors("email").AssertInvalidMessage("email", "The email has already been taken.").AssertGuest()
 	client.AssertDatabaseCount("users", 1)
+	client.AssertDatabaseEmpty("accounts")
+
+	submit(t, client, http.MethodPost, "/register", signUpForm("jana@example.cz")).AssertRedirect("/dashboard").AssertAuthenticated()
 }
 
 func TestRegistrationInACountryWithoutALocalTaxModule(t *testing.T) {

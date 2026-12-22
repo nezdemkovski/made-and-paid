@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"encoding/xml"
-	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -182,12 +182,10 @@ func TestForeignSettlementSeparatesAdvancesAndKeepsTheOriginalLocalTax(t *testin
 			if out.Totals.PayableAmountCurr != tc.eur || out.Totals.PayableAmount != tc.czk {
 				t.Errorf("unexpected payable amounts %+v", out.Totals)
 			}
-			if schema := os.Getenv("TEST_ISDOC_XSD"); schema != "" {
-				cmd := exec.Command("xmllint", "--nonet", "--noout", "--schema", schema, "-")
-				cmd.Stdin = bytes.NewReader(data)
-				if output, err := cmd.CombinedOutput(); err != nil {
-					t.Fatalf("%v: %s", err, output)
-				}
+			cmd := exec.Command("xmllint", "--nonet", "--noout", "--schema", filepath.Join("testdata", "isdoc-invoice-6.0.2.xsd"), "-")
+			cmd.Stdin = bytes.NewReader(data)
+			if output, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("%v: %s", err, output)
 			}
 			if tc.taxed == nil || tc.untaxed == nil {
 				return

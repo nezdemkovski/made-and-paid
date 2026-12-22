@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 
 	"go.laravel.com/laraveltest"
@@ -63,7 +64,7 @@ func TestMissedOccurrencesAreCaughtUpUntilTheEndDate(t *testing.T) {
 	client.TravelTo(day(t, "2027-04-10"))
 	client.Command("invoices:issue-recurring").AssertSuccessful()
 
-	if got := issuedDays(issuedFrom(t, client, monthly.ID)); len(got) != 3 || got[1] != "2027-02-28" || got[2] != "2027-03-31" {
+	if got := issuedDays(issuedFrom(t, client, monthly.ID)); !slices.Equal(got, []string{"2027-01-31", "2027-02-28", "2027-03-31"}) {
 		t.Errorf("monthly issued on %v", got)
 	}
 	if got := issuedDays(issuedFrom(t, client, ending.ID)); len(got) != 2 || got[0] != "2027-01-31" || got[1] != "2027-02-28" {
