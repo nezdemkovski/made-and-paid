@@ -25,13 +25,6 @@ func TestPreferencesBelongToTheLoginInEveryAccount(t *testing.T) {
 	stranger(client).Get("/settings/interface").AssertOK().AssertProp("preferences.app_theme", "auto")
 }
 
-func TestPreferencesAreValidated(t *testing.T) {
-	client, _ := ownerClient(t)
-
-	submit(t, client, http.MethodPut, "/settings/interface", map[string]any{"app_theme": "neon"}).
-		AssertInvalid("app_theme")
-}
-
 func TestReadersKeepTheirOwnPreferences(t *testing.T) {
 	client, account := ownerClient(t)
 

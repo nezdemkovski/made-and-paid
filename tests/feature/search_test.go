@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"go.laravel.com/laraveltest"
-	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
 	"app/database/factories"
@@ -148,14 +147,8 @@ func TestAttachmentFiltersOnlyCountFilesOfTheDocumentCompany(t *testing.T) {
 	estimate := offer(t, client, estimateForm(contact.ID, nil))
 	expense := record(t, client, expenseForm(contact.ID, nil))
 	other := foreignOf(client)
-	for _, file := range []models.File{
-		{AccountID: other.ID, Name: "estimate.pdf", MimeType: "application/pdf", Path: "other/estimate.pdf", EstimateID: &estimate.ID},
-		{AccountID: other.ID, Name: "expense.pdf", MimeType: "application/pdf", Path: "other/expense.pdf", ExpenseID: &expense.ID},
-	} {
-		if err := model.Create(client.Context(), &file); err != nil {
-			t.Fatal(err)
-		}
-	}
+	client.Create(factories.File.For(other), func(f *models.File) { f.EstimateID = &estimate.ID })
+	client.Create(factories.File.For(other), func(f *models.File) { f.ExpenseID = &expense.ID })
 	estimateList(client, "?attachment=with").AssertPropCount("estimates.data", 0)
 	estimateList(client, "?attachment=without").AssertProp("estimates.data.0.id", estimate.ID)
 	expenseList(client, "?attachment=with").AssertPropCount("expenses.data", 0)

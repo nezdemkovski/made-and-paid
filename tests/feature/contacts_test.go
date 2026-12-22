@@ -69,8 +69,30 @@ func TestTheContactFormsRender(t *testing.T) {
 func TestContactsAreValidated(t *testing.T) {
 	client, _ := ownerClient(t)
 
-	submit(t, client.From("/contacts/create"), http.MethodPost, "/contacts", map[string]any{"name": " ", "type": "friend", "email": "x", "currency": "XYZ", "language": "pl", "due": -1, "iban": "CZ6508000000192000145398", "swift_bic": "FIO"}).
-		AssertRedirectBackWithErrors("name", "type", "email", "currency", "language", "due", "iban", "swift_bic")
+	for _, tc := range []struct {
+		field   string
+		value   any
+		message string
+	}{
+		{"name", " ", "The name field is required."},
+		{"type", "friend", "The selected type is invalid."},
+		{"email", "x", "The email field must be a valid email address."},
+		{"currency", "XYZ", "The currency is not a known currency."},
+		{"language", "pl", "The selected language is invalid."},
+		{"due", -1, "The due field must be at least 0."},
+		{"iban", "CZ6508000000192000145398", "The iban is not a valid IBAN."},
+		{"swift_bic", "FIO", "The swift bic is not a valid BIC."},
+	} {
+		form := validContact()
+		form[tc.field] = tc.value
+		submit(t, client.From("/contacts/create"), http.MethodPost, "/contacts", form).AssertRedirect("/contacts/create").AssertInvalidMessage(tc.field, tc.message)
+	}
+	client.AssertDatabaseCount("contacts", 0)
+	submit(t, client, http.MethodPost, "/contacts", validContact()).AssertFlash("toast.code", "CONTACT_CREATED")
+}
+
+func validContact() map[string]any {
+	return map[string]any{"name": "Nová", "type": "customer", "email": "info@nova.cz", "currency": "EUR", "language": "en", "due": 14, "iban": "CZ6508000000192000145399", "swift_bic": "GIBACZPX"}
 }
 
 func TestAContactsVatNumberIsCheckedByItsCountrysRules(t *testing.T) {
@@ -78,8 +100,9 @@ func TestAContactsVatNumberIsCheckedByItsCountrysRules(t *testing.T) {
 
 	for _, vatNo := range []string{"CZ24680134", "CZ", "DE123456789", "XX123456"} {
 		submit(t, client.From("/contacts/create"), http.MethodPost, "/contacts", map[string]any{"name": "Chybná", "vat_no": vatNo}).
-			AssertRedirectBackWithErrors("vat_no")
+			AssertRedirect("/contacts/create").AssertInvalidMessage("vat_no", "The vat no is not a valid VAT number.")
 	}
+	client.AssertDatabaseCount("contacts", 0)
 	for _, c := range []map[string]any{
 		{"name": "Bez předpony", "vat_no": "24680133"},
 		{"name": "Řecko", "country": "GR", "vat_no": "EL094014201"},
@@ -245,6 +268,7 @@ func TestReadersSeeContactsButCannotChangeThem(t *testing.T) {
 
 	reader.Get("/contacts").AssertOK().AssertInertia("Contacts/Index")
 	assertErrorPage(submit(t, reader, http.MethodPost, "/contacts", map[string]any{"name": "Alfa"}), http.StatusForbidden)
+	client.AssertDatabaseCount("contacts", 0)
 }
 
 func partyIdentity(kind, code string) []map[string]any {

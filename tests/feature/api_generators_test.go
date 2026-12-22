@@ -19,10 +19,10 @@ func TestTheAPICreatesListsAndChangesTemplatesAndRecurringInvoices(t *testing.T)
 	buyer, other := s.contact("Asseco"), s.contact("Alza")
 	list := s.base + "/generators"
 
-	template := invCreatedID(s.api.PostJSON(list, generatorForm(buyer.ID, map[string]any{"name": "Šablona webu"})).
+	template := idOfJSON(s.api.PostJSON(list, generatorForm(buyer.ID, map[string]any{"name": "Šablona webu"})).
 		AssertStatus(http.StatusCreated).AssertJSONPath("recurring", false).AssertJSONPath("state", nil).
 		AssertJSONPath("contact_name", "Asseco").AssertJSONPath("total", "500.00").AssertJSONPath("line_summaries.0.amount", "500.00"))
-	recurring := invCreatedID(s.api.PostJSON(list, recurringForm(other.ID, map[string]any{"start_on": "2026-12-05"})).
+	recurring := idOfJSON(s.api.PostJSON(list, recurringForm(other.ID, map[string]any{"start_on": "2026-12-05"})).
 		AssertStatus(http.StatusCreated).AssertJSONPath("state", "active").AssertJSONPath("next_occurrence_on", "2026-12-05"))
 
 	invAPIInvalid(s.api.PostJSON(list, recurringForm(buyer.ID, map[string]any{"name": "", "period_count": 0})), "name", "period_count")
@@ -51,7 +51,7 @@ func TestTheAPICreatesListsAndChangesTemplatesAndRecurringInvoices(t *testing.T)
 	s.api.Delete(path+"/pause").AssertOK().AssertJSONPath("state", "active").AssertJSONPath("next_occurrence_on", "2027-02-05")
 	assertAPIError(s.api.Post(list+"/"+itoa(template)+"/pause", nil), http.StatusBadRequest, "NOT_RECURRING")
 
-	copied := invCreatedID(s.api.Post(path+"/duplicates", nil).AssertStatus(http.StatusCreated).
+	copied := idOfJSON(s.api.Post(path+"/duplicates", nil).AssertStatus(http.StatusCreated).
 		AssertJSONPath("name", "Hosting a doména").AssertJSONPath("start_on", "2027-01-10"))
 	if copied == recurring {
 		t.Fatal("the duplicate is the original")
@@ -78,7 +78,7 @@ func TestRecurringDocumentPatchesKeepOrClearTheEndDate(t *testing.T) {
 	} {
 		path := s.base + tc.path
 		body := tc.form(contact.ID, map[string]any{"start_on": "2026-12-05", "end_on": "2027-03-01"})
-		id := invCreatedID(s.api.PostJSON(path, body).AssertCreated())
+		id := idOfJSON(s.api.PostJSON(path, body).AssertCreated())
 		path += "/" + itoa(id)
 		s.api.PatchJSON(path, map[string]any{"start_on": "2027-01-05"}).AssertOK().AssertJSONPath("end_on", "2027-03-01")
 		s.api.PatchJSON(path, map[string]any{"end_on": nil}).AssertOK().AssertJSONPath("end_on", nil)
@@ -91,12 +91,12 @@ func TestTheAPIManagesRecurringExpenses(t *testing.T) {
 	supplier := s.contact("Pronajímatel")
 	list := s.base + "/expense-generators"
 
-	id := invCreatedID(s.api.PostJSON(list, expenseGeneratorForm(supplier.ID, nil)).AssertStatus(http.StatusCreated).
+	id := idOfJSON(s.api.PostJSON(list, expenseGeneratorForm(supplier.ID, nil)).AssertStatus(http.StatusCreated).
 		AssertJSONPath("occurrences", float64(1)).AssertJSONPath("next_occurrence_on", "2027-01-03").AssertJSONPath("total", "15000.00").
 		AssertJSONPath("contact_name", "Pronajímatel"))
 	s.guest.AssertDatabaseHas("expenses", db.Values{"generator_id": id, "account_id": s.account.ID})
 	other := s.contact("Sklad")
-	future := invCreatedID(s.api.PostJSON(list, expenseGeneratorForm(other.ID, map[string]any{"start_on": "2027-03-01", "active": false})).
+	future := idOfJSON(s.api.PostJSON(list, expenseGeneratorForm(other.ID, map[string]any{"start_on": "2027-03-01", "active": false})).
 		AssertStatus(http.StatusCreated).AssertJSONPath("occurrences", float64(0)))
 
 	invAPIInvalid(s.api.PostJSON(list, map[string]any{"name": " ", "period_count": 0}), "name", "contact_id", "start_on", "period_count")
@@ -124,7 +124,7 @@ func TestTheAPIKeepsAndClearsRecurringExpenseTaxOptions(t *testing.T) {
 	list := s.base + "/expense-generators"
 	bad := map[string]any{"reverse_charge_code": "!", "vat_deduction_percent": 101}
 	invAPIInvalid(s.api.PostJSON(list, expenseGeneratorForm(supplier.ID, bad)), "reverse_charge_code", "vat_deduction_percent")
-	id := invCreatedID(s.api.PostJSON(list, expenseGeneratorForm(supplier.ID, map[string]any{
+	id := idOfJSON(s.api.PostJSON(list, expenseGeneratorForm(supplier.ID, map[string]any{
 		"vat_deduction_percent": 0, "start_on": "2027-01-03",
 	})).AssertCreated().AssertJSONPath("vat_deduction_percent", float64(0)))
 	path := list + "/" + itoa(id)
@@ -166,7 +166,7 @@ func TestTheAPIServesNoOtherAccountsGenerators(t *testing.T) {
 func TestTheAPIGeneratorsFollowTheirSections(t *testing.T) {
 	s := newInvAPISession(t)
 	buyer := s.contact("Asseco")
-	template := invCreatedID(s.api.PostJSON(s.base+"/generators", recurringForm(buyer.ID, nil)).AssertStatus(http.StatusCreated))
+	template := idOfJSON(s.api.PostJSON(s.base+"/generators", recurringForm(buyer.ID, nil)).AssertStatus(http.StatusCreated))
 	path := s.base + "/generators/" + itoa(template)
 
 	expensesOnly := s.memberAPI(t, models.RoleWrite, models.SectionExpenses)
@@ -191,7 +191,7 @@ func TestTheAPIGeneratorsFollowTheirSections(t *testing.T) {
 func TestTemplateSupplyCodeCanBeKeptChangedAndCleared(t *testing.T) {
 	s := newInvAPISession(t)
 	list := s.base + "/generators"
-	id := invCreatedID(s.api.PostJSON(list, generatorForm(s.contact("Buyer").ID, map[string]any{"reverse_charge_code": "0"})).AssertStatus(http.StatusCreated).AssertJSONPath("reverse_charge_code", "0"))
+	id := idOfJSON(s.api.PostJSON(list, generatorForm(s.contact("Buyer").ID, map[string]any{"reverse_charge_code": "0"})).AssertStatus(http.StatusCreated).AssertJSONPath("reverse_charge_code", "0"))
 	path := list + "/" + itoa(id)
 	s.api.PatchJSON(path, map[string]any{"name": "Changed"}).AssertOK().AssertJSONPath("reverse_charge_code", "0")
 	invAPIInvalid(s.api.PatchJSON(path, map[string]any{"reverse_charge_code": "1234"}), "reverse_charge_code")
@@ -204,7 +204,7 @@ func TestTheAPIPausesOnlyAnActiveSchedule(t *testing.T) {
 	list := s.base + "/generators"
 	buyer := s.contact("Buyer")
 	create := func(start string) string {
-		id := invCreatedID(s.api.PostJSON(list, recurringForm(buyer.ID, map[string]any{"start_on": start, "end_on": start})).AssertCreated())
+		id := idOfJSON(s.api.PostJSON(list, recurringForm(buyer.ID, map[string]any{"start_on": start, "end_on": start})).AssertCreated())
 		return list + "/" + itoa(id)
 	}
 	upcoming := create("2026-12-05")

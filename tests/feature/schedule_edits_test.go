@@ -31,7 +31,7 @@ func TestFrequencyChangeDoesNotReplay(t *testing.T) {
 	s := newInvAPISession(t)
 	b := s.contact("X")
 	path := s.base + "/expense-generators"
-	id := invCreatedID(s.api.PostJSON(path, expenseGeneratorForm(b.ID, nil)).AssertCreated())
+	id := idOfJSON(s.api.PostJSON(path, expenseGeneratorForm(b.ID, nil)).AssertCreated())
 	s.guest.AssertDatabaseCount("expenses", 1)
 	path += "/" + itoa(id)
 	s.api.PatchJSON(path, map[string]any{"period_count": 2}).AssertOK().AssertJSONPath("occurrences", float64(1)).AssertJSONPath("next_occurrence_on", "2027-02-03")
@@ -43,7 +43,7 @@ func TestGeneratorResolvesNewCurrency(t *testing.T) {
 	submit(t, s.web, "POST", "/settings/exchange-rates", map[string]any{"currency": "EUR", "rate": "25"}).AssertRedirect("/settings/exchange-rates")
 	for name, f := range map[string]map[string]any{"generators": generatorForm(s.buyer.ID, nil), "expense-generators": expenseGeneratorForm(s.buyer.ID, nil)} {
 		path := s.path("/" + name)
-		id := invCreatedID(s.api.PostJSON(path, f).AssertCreated())
+		id := idOfJSON(s.api.PostJSON(path, f).AssertCreated())
 		path += "/" + itoa(id)
 		s.api.PatchJSON(path, map[string]any{"currency": "EUR"}).AssertOK().AssertJSONPath("exchange_rate", "25.000000")
 		s.api.PatchJSON(path, map[string]any{"currency": "USD", "exchange_rate": "23.45"}).AssertOK().AssertJSONPath("exchange_rate", "23.450000")

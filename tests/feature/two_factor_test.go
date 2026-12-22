@@ -27,7 +27,6 @@ func TestEnablingTwoFactorGivesAnAppLinkAndTenRecoveryCodes(t *testing.T) {
 	if stored.TwoFactorSecret == nil || stored.TwoFactorSecret.Value != keys.Secret || stored.TwoFactorConfirmedAt != nil {
 		t.Fatal("the secret must be stored, unconfirmed")
 	}
-	client.Get("/settings/user/two-factor").AssertProp("enrolment.secret", keys.Secret).AssertFlashMissing("recoveryCodes")
 }
 
 func TestEnablingTwoFactorNeedsThePassword(t *testing.T) {

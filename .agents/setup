@@ -78,9 +78,12 @@ install_node_modules() {
 
 start_backing_services() {
   local socket=/etc/systemd/system/docker.socket.d/orb.conf daemon=/etc/docker/daemon.json
-  if ! docker compose version >/dev/null 2>&1; then
+  local packages=()
+  docker compose version >/dev/null 2>&1 || packages+=(docker-compose-plugin)
+  command -v xmllint >/dev/null || packages+=(libxml2-utils)
+  if ((${#packages[@]})); then
     sudo apt-get update -qq
-    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends docker-compose-plugin
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${packages[@]}"
   fi
   if [[ ! -f $socket ]]; then
     sudo mkdir -p "${socket%/*}"

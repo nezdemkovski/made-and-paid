@@ -39,14 +39,14 @@ func TestMCPSpendSummarizesIssuedExpensesAndRecurringTermsWithoutPrivateNotes(t 
 		AssertJSONPath("result.structuredContent.payments.items.0.paid_on", "2026-11-11").AssertJSONPath("result.structuredContent.payments.items.0.amount", "200.00").
 		AssertDontSee("hidden-spend-note").AssertDontSee("bank_account_number")
 	for _, id := range []int64{draft.ID, other.ID} {
-		mcpCall(t, reader, "get_expense", map[string]any{"id": id}).AssertJSONPath("result.isError", true)
+		mcpCall(t, reader, "get_expense", map[string]any{"id": id}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "EXPENSE_NOT_FOUND")
 	}
-	schedule := invCreatedID(api.PostJSON(accountPath(o.account, "/expense-generators"), expenseGeneratorForm(supplier.ID, nil)).AssertCreated())
+	schedule := idOfJSON(api.PostJSON(accountPath(o.account, "/expense-generators"), expenseGeneratorForm(supplier.ID, nil)).AssertCreated())
 	mcpCall(t, reader, "list_recurring_expenses", map[string]any{}).
 		AssertJSONCount("result.structuredContent.items", 1).AssertJSONPath("result.structuredContent.items.0.id", schedule)
 	mcpCall(t, reader, "get_recurring_expense", map[string]any{"id": schedule}).
 		AssertJSONPath("result.structuredContent.next_occurrence_on", "2026-12-03").AssertJSONPath("result.structuredContent.total", "15000.00").AssertDontSee("iban")
-	mcpCall(t, reader, "get_recurring_expense", map[string]any{"id": otherSchedule.ID}).AssertJSONPath("result.isError", true)
+	mcpCall(t, reader, "get_recurring_expense", map[string]any{"id": otherSchedule.ID}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "EXPENSE_GENERATOR_NOT_FOUND")
 }
 
 func TestMCPSpendInboxOnlyExposesMetadata(t *testing.T) {
@@ -93,8 +93,8 @@ func TestMCPSpendLedgerLimitsDocumentLinksAndFiltersUnpairedImports(t *testing.T
 	other, _ := strangerWithAccount(o.guest.NewBrowser())
 	foreign := newBankAccount(other, "CZK")
 	movement := enterMovement(t, other, foreign.ID, map[string]any{"amount": "15", "paid_on": "2026-12-01"})
-	mcpCall(t, owner, "get_bank_movement", map[string]any{"id": movement.ID}).AssertJSONPath("result.isError", true)
-	mcpCall(t, owner, "get_ledger_account", map[string]any{"id": foreign.ID}).AssertJSONPath("result.isError", true)
+	mcpCall(t, owner, "get_bank_movement", map[string]any{"id": movement.ID}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "MOVEMENT_NOT_FOUND")
+	mcpCall(t, owner, "get_ledger_account", map[string]any{"id": foreign.ID}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "BANK_ACCOUNT_NOT_FOUND")
 	mcpCall(t, owner, "list_bank_movements", map[string]any{"bank_account_id": foreign.ID}).AssertJSONCount("result.structuredContent.items", 0)
 }
 

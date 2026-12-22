@@ -110,15 +110,6 @@ func TestOnlyTheAccountsMembersListenToItsChannel(t *testing.T) {
 	subscribeTo(client.NewBrowser(), account.ID).AssertForbidden()
 }
 
-func TestTheInvoicePageReloadsWhenTheAccountChanges(t *testing.T) {
-	client, account := ownerClient(t)
-	inv := issue(t, client, invoiceForm(asseco(t, client).ID, nil))
-
-	asInertia(client).Get(fmt.Sprintf("/invoices/%d", inv.ID)).AssertOK().
-		AssertSee(fmt.Sprintf(`"liveProps":{"events":{"listeners":[{"channel":{"name":"accounts.%d","type":"private"},"events":["AccountChanged"]}]}`, account.ID)).
-		AssertSee(fmt.Sprintf(`"invoice":{"listeners":[{"channel":{"name":"accounts.%d","type":"private"},"events":["AccountChanged"]}]}`, account.ID))
-}
-
 func TestVatStatementsRefreshAfterSavingTheFilingProfile(t *testing.T) {
 	client, account := ownerClient(t)
 	broadcasts := broadcasttest.New(client)
@@ -164,10 +155,15 @@ func TestAccountViewsSubscribeToTheirOwnChannel(t *testing.T) {
 	client, account := ownerClient(t)
 	contact := asseco(t, client)
 	stock := addStock(t, client, "Monitor", nil)
+	inv := issue(t, client, invoiceForm(contact.ID, nil))
+	listeners := map[string]any{"listeners": []any{map[string]any{
+		"channel": map[string]any{"name": "accounts." + itoa(account.ID), "type": "private"}, "events": []any{"AccountChanged"},
+	}}}
 	for _, tc := range []struct {
 		path  string
 		props []string
 	}{
+		{"/invoices/" + itoa(inv.ID), []string{"events", "invoice"}},
 		{"/contacts", []string{"contacts"}},
 		{"/contacts/" + itoa(contact.ID), []string{"contact", "events", "deals", "invoiceSections", "expenseSections", "overview"}},
 		{"/contacts/" + itoa(contact.ID) + "?invoice_scope=paid&expense_scope=all&events_page=2&estimates=1", []string{"invoices", "expenses", "eventPage", "estimates"}},
@@ -189,7 +185,7 @@ func TestAccountViewsSubscribeToTheirOwnChannel(t *testing.T) {
 		t.Run(tc.path, func(t *testing.T) {
 			page := asInertia(client).Get(tc.path).AssertOK()
 			for _, prop := range tc.props {
-				page.AssertJSONPath("liveProps."+prop+".listeners.0.channel.name", "accounts."+itoa(account.ID))
+				page.AssertJSONPath("liveProps."+prop, listeners)
 			}
 		})
 	}

@@ -155,10 +155,10 @@ func TestHalerAdjustmentPairsPaymentsWithinOneNinetyNine(t *testing.T) {
 	if far := imported(t, client, account.ID, "far.csv", strings.Replace(csv, "192,00", "191,60", 1), mapping); far.Paired != 0 {
 		t.Fatalf("2,00 Kč off was paired: %+v", far)
 	}
-	if on := imported(t, client, account.ID, "on.csv", strings.Replace(csv, "192,00", "192,01", 1), mapping); on.Paired != 1 {
-		t.Fatalf("with the adjustment: %+v", on)
+	if on := imported(t, client, account.ID, "on.csv", strings.Replace(csv, "192,00", "191,61", 1), mapping); on.Paired != 1 {
+		t.Fatalf("1,99 Kč short with the adjustment: %+v", on)
 	}
-	invoicePage(client, inv.ID).AssertProp("invoice.status", "paid").AssertProp("invoice.paid_amount", "192.01")
+	invoicePage(client, inv.ID).AssertProp("invoice.status", "paid").AssertProp("invoice.paid_amount", "191.61")
 	over := issue(t, client, invoiceForm(buyer.ID, map[string]any{"lines": []any{line("Vývoj", "1", "100", "0")}}))
 	if more := imported(t, client, account.ID, "over.csv", "Datum;Částka;VS\n2026-12-02;101,99;"+*over.PaymentReference+"\n", mapping); more.Paired != 1 {
 		t.Fatalf("overpayment: %+v", more)

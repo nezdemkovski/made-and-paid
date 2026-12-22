@@ -96,29 +96,13 @@ func TestExpiredSessionsAreExcludedBeforeGarbageCollection(t *testing.T) {
 	client.Get("/settings/user/sessions").AssertOK().AssertProp("sessions.total", 0).AssertPropCount("sessions.data", 0)
 }
 
-func TestAnotherSessionCanBeEnded(t *testing.T) {
-	laptop := tests.New(t, databaseSessions)
-	user := laptop.Create(factories.User)
-	phone := laptop.NewBrowser()
-	logIn(t, laptop, user.Email)
-	logIn(t, phone, user.Email)
-	devices := devicesOf(laptop)
-	other := devices[slices.IndexFunc(devices, func(d device) bool { return !d.Current })]
-
-	laptop.Delete("/settings/user/sessions/"+other.ID).AssertRedirect("/settings/user/sessions").AssertFlash("toast.code", "SESSION_ENDED")
-
-	laptop.AssertDatabaseMissing("sessions", db.Values{"id": other.ID})
-	phone.Get("/settings/user").AssertRedirect("/login")
-	laptop.Get("/settings/user").AssertOK()
-}
-
 func TestTheCurrentSessionCannotBeEndedFromTheList(t *testing.T) {
 	client := tests.New(t, databaseSessions)
 	user := client.Create(factories.User)
 	logIn(t, client, user.Email)
 	devices := devicesOf(client)
 
-	client.From("/settings/user/sessions").Delete("/settings/user/sessions/" + devices[0].ID).AssertRedirectBackWithErrors("session")
+	client.From("/settings/user/sessions").Delete("/settings/user/sessions/"+devices[0].ID).AssertRedirectBackWithErrors("session").AssertInvalidMessage("session", "Log out to end the current session.")
 	client.AssertDatabaseHas("sessions", db.Values{"id": devices[0].ID})
 	client.Get("/settings/user").AssertOK()
 }
@@ -134,22 +118,6 @@ func TestAnotherUsersSessionIsNotFound(t *testing.T) {
 
 	assertErrorPage(alice.Delete("/settings/user/sessions/"+bobs[0].ID), http.StatusNotFound)
 	bob.Get("/settings/user").AssertOK()
-}
-
-func TestEveryOtherSessionCanBeEnded(t *testing.T) {
-	laptop := tests.New(t, databaseSessions)
-	user := laptop.Create(factories.User)
-	phone, tablet := laptop.NewBrowser(), laptop.NewBrowser()
-	for _, c := range []*laraveltest.Client{laptop, phone, tablet} {
-		logIn(t, c, user.Email)
-	}
-
-	laptop.Delete("/settings/user/sessions").AssertRedirect("/settings/user/sessions")
-
-	laptop.AssertDatabaseCount("sessions", 1)
-	phone.Get("/settings/user").AssertRedirect("/login")
-	tablet.Get("/settings/user").AssertRedirect("/login")
-	laptop.Get("/settings/user").AssertOK()
 }
 
 func TestSessionPagesPinTheCurrentBrowserAndKeepOtherDevicesSeparate(t *testing.T) {
@@ -195,7 +163,7 @@ func TestOnlyTheInitiatingVisitReceivesItsConfirmation(t *testing.T) {
 	visit.Get(path).AssertOK().AssertFlashMissing("toast")
 }
 
-func TestRevokedDevicesCannotSignBackInWithRememberCookies(t *testing.T) {
+func TestEndedSessionsAreDeletedAndTheirDevicesCannotSignBackInWithRememberCookies(t *testing.T) {
 	laptop := tests.New(t, databaseSessions)
 	user := laptop.Create(factories.User)
 	logIn(t, laptop, user.Email)
@@ -206,13 +174,15 @@ func TestRevokedDevicesCannotSignBackInWithRememberCookies(t *testing.T) {
 	id := devicesOf(phone)[0].ID
 	logIn(t, tablet, user.Email)
 
-	laptop.Delete("/settings/user/sessions/" + id).AssertRedirect("/settings/user/sessions")
+	laptop.Delete("/settings/user/sessions/"+id).AssertRedirect("/settings/user/sessions").AssertFlash("toast.code", "SESSION_ENDED")
+	laptop.AssertDatabaseMissing("sessions", db.Values{"id": id})
 	phone.Get("/settings/user").AssertRedirect("/login")
 	tablet.Get("/settings/user").AssertOK()
 	laptop.Get("/settings/user").AssertOK()
 
 	submit(t, phone.WithoutRedirects(), http.MethodPost, "/login", form).AssertCookiePresent("remember_web")
 	laptop.Delete("/settings/user/sessions").AssertRedirect("/settings/user/sessions")
+	laptop.AssertDatabaseCount("sessions", 1)
 	phone.Get("/settings/user").AssertRedirect("/login")
 	tablet.Get("/settings/user").AssertRedirect("/login")
 	laptop.Get("/settings/user").AssertOK()

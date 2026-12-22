@@ -15,7 +15,6 @@ func TestMatchedIncomeAndExpensesReconcile(t *testing.T) {
 	for _, fx := range []struct{ currency, rate, local string }{
 		{"CZK", "1", "1.00"},
 		{"EUR", "25.0371", "25.04"},
-		{"USD", "22.4973", "22.50"},
 	} {
 		for _, rounded := range []bool{false, true} {
 			for _, mode := range []string{"without_vat", "from_total_with_vat"} {

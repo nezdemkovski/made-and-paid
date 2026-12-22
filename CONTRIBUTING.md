@@ -60,6 +60,9 @@ alone never calls for a full run.
 | Go logic or endpoints | Format touched files with `gofmt -w` and run affected packages or feature cases with their dependencies. For report calculations, start with `go test ./support/tax/reports`. |
 | Shared calculations, permissions, migrations or other cross-cutting changes | Trace affected callers and explain why you need broader coverage. Check downstream totals, access boundaries or upgrades as applicable. |
 
+Go tests validate Czech filing and ISDOC exports against the official schemas in `testdata`
+with `xmllint` (`libxml2-utils` on Debian and Ubuntu, preinstalled on macOS).
+
 **Browser tests recreate their database** (default `laravel_e2e`). Install Google Chrome
 and use a disposable database. Never point the suite at your development or production data.
 For a focused run alongside another suite, choose a separate port and database.

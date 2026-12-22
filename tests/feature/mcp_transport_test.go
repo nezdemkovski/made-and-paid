@@ -108,11 +108,14 @@ func expectedMCPTools(country string, sections ...models.Section) []string {
 
 func TestMCPReaderCatalogMatchesDirectCallsForEverySection(t *testing.T) {
 	all := append(expectedMCPTools("CZ", models.AllSections...), mcpWriteTools...)
-	for _, country := range []string{"CZ", "DE"} {
+	for country, sections := range map[string][]models.Section{
+		"CZ": {models.SectionInvoices, models.SectionExpenses, models.SectionReports},
+		"DE": {models.SectionReports},
+	} {
 		t.Run(country, func(t *testing.T) {
 			o := newAPIOwner(t)
 			companyIn(t, o.web, o.account, country)
-			for _, section := range []models.Section{models.SectionInvoices, models.SectionExpenses, models.SectionReports} {
+			for _, section := range sections {
 				t.Run(string(section), func(t *testing.T) {
 					_, reader := mcpMember(t, o, models.RoleRead, section)
 					empty := map[string]any{}

@@ -18,7 +18,7 @@ func TestMCPSalesSeparatesIssuedEstimatesFromDrafts(t *testing.T) {
 	mcpCall(t, api, "get_estimate", map[string]any{"id": issued.ID}).
 		AssertJSONPath("result.structuredContent.expires_on", "2026-12-02").AssertJSONPath("result.structuredContent.total", "8000.00").
 		AssertJSONPath("result.structuredContent.display_status", "open").AssertDontSee(issued.Token).AssertDontSee("estimate-secret")
-	mcpCall(t, api, "get_estimate", map[string]any{"id": draft.ID}).AssertJSONPath("result.isError", true)
+	mcpCall(t, api, "get_estimate", map[string]any{"id": draft.ID}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "ESTIMATE_NOT_FOUND")
 	mcpCall(t, api, "list_document_drafts", map[string]any{}).AssertJSONCount("result.structuredContent.items", 2).
 		AssertJSONFragment(map[string]any{"id": draft.ID, "kind": "estimate"}).AssertJSONFragment(map[string]any{"id": inv.ID, "kind": "invoice"}).
 		AssertDontSee(draft.Token).AssertDontSee(*s.buyer.Email)
@@ -31,8 +31,8 @@ func TestMCPSalesFiltersTemplateSchedulesAndProtectsMail(t *testing.T) {
 	api := mcpClient(t, s.web, s.account)
 	buyer := s.contact("Acme")
 	path := s.base + "/generators"
-	template := invCreatedID(s.api.PostJSON(path, generatorForm(buyer.ID, map[string]any{"name": "Once"})).AssertCreated())
-	recurring := invCreatedID(s.api.PostJSON(path, recurringForm(buyer.ID, map[string]any{"start_on": "2026-12-05", "note": "hidden-note"})).AssertCreated())
+	template := idOfJSON(s.api.PostJSON(path, generatorForm(buyer.ID, map[string]any{"name": "Once"})).AssertCreated())
+	recurring := idOfJSON(s.api.PostJSON(path, recurringForm(buyer.ID, map[string]any{"start_on": "2026-12-05", "note": "hidden-note"})).AssertCreated())
 	for filter, id := range map[bool]int64{true: recurring, false: template} {
 		mcpCall(t, api, "list_invoice_templates", map[string]any{"recurring": filter}).
 			AssertJSONCount("result.structuredContent.items", 1).AssertJSONPath("result.structuredContent.items.0.id", id).AssertDontSee("hidden-note")
@@ -91,8 +91,16 @@ func TestMCPSalesReadsExcludeOtherCompanies(t *testing.T) {
 	quote := offer(t, other, estimateForm(buyer.ID, nil))
 	template := saveGenerator(t, other, generatorForm(buyer.ID, nil))
 	item := addStock(t, other, "FOREIGN", nil)
-	for tool, id := range map[string]int64{"get_estimate": quote.ID, "get_invoice_template": template.ID, "get_inventory_item": item.ID, "get_inventory_move": lastMove(item).ID} {
-		mcpCall(t, api, tool, map[string]any{"id": id}).AssertJSONPath("result.isError", true).AssertJSONMissingPath("result.structuredContent")
+	for tool, tc := range map[string]struct {
+		id    int64
+		error string
+	}{
+		"get_estimate":         {quote.ID, "ESTIMATE_NOT_FOUND"},
+		"get_invoice_template": {template.ID, "TEMPLATE_NOT_FOUND"},
+		"get_inventory_item":   {item.ID, "INVENTORY_ITEM_NOT_FOUND"},
+		"get_inventory_move":   {lastMove(item).ID, "INVENTORY_MOVE_NOT_FOUND"},
+	} {
+		mcpCall(t, api, tool, map[string]any{"id": tc.id}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", tc.error).AssertJSONMissingPath("result.structuredContent")
 	}
 	for _, tool := range []string{"list_estimates", "list_invoice_templates", "list_inventory_items", "list_inventory_moves"} {
 		mcpCall(t, api, tool, map[string]any{}).AssertJSONCount("result.structuredContent.items", 0)

@@ -150,21 +150,24 @@ func TestMCPRolloutLeavesMachineCredentialsAvailable(t *testing.T) {
 			if !enabled {
 				env["MCP_ENABLED"] = "false"
 			}
-			c := tests.New(t, laraveltest.Env(env))
-			routes := map[string]bool{}
-			for _, r := range appRoutes(t, c) {
-				routes[r.Name] = true
+			c := tests.New(t, laraveltest.Env(env)).WithoutRedirects()
+			user := c.Create(factories.User)
+			memberOf(c, user, models.RoleOwner, "Moje firma")
+			if res := c.PostJSON("/api/oauth/token", map[string]any{}); res.Status == http.StatusNotFound {
+				t.Fatal("the REST token endpoint is missing")
 			}
-			if !routes["api.oauth-token.store"] {
-				t.Fatal("missing REST token endpoint")
-			}
-			for _, name := range []string{
-				"oauth.metadata", "oauth.resource", "oauth.consent.show", "oauth.consent.store",
-				"connected-apps.index", "connected-apps.destroy", "api.mcp.dispatch", "api.mcp.register", "api.mcp.token", "api.mcp.revoke",
-				"mcp-approvals.show", "mcp-approvals.update",
+			for _, res := range []*webtest.Response{
+				c.Get("/.well-known/oauth-authorization-server"),
+				c.Get("/.well-known/oauth-protected-resource/mcp"),
+				c.PostJSON("/mcp/register", map[string]any{}),
+				c.PostJSON("/mcp/token", map[string]any{}),
+				c.PostJSON("/mcp/revoke", map[string]any{}),
+				c.PostJSON("/mcp", map[string]any{}),
+				c.ActingAs(&user).Get("/oauth/authorize"),
+				c.ActingAs(&user).Get("/settings/user/connected-apps"),
 			} {
-				if routes[name] != enabled {
-					t.Errorf("%s enabled = %t, want %t", name, routes[name], enabled)
+				if got := res.Status == http.StatusNotFound; got == enabled {
+					t.Errorf("%s answered %d with MCP enabled %t", res.Request.URL.Path, res.Status, enabled)
 				}
 			}
 		})

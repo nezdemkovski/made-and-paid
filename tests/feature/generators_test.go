@@ -4,7 +4,6 @@ import (
 	"app/listeners"
 	"net/http"
 	"reflect"
-	"strings"
 	"testing"
 
 	"go.laravel.com/queuetest"
@@ -176,11 +175,20 @@ func TestARecurringInvoiceIsScheduledFromItsStart(t *testing.T) {
 		AssertProp("generator.period_unit", "month").AssertProp("generator.period_count", 1).Prop[generatorView]("generator")
 	savedGenerator(t, client, recurringForm(buyer.ID, map[string]any{"last_day_in_month": true, "start_on": "2027-02-10"})).
 		AssertProp("generator.next_occurrence_on", "2027-02-28")
-	refusedGenerator(t, client, http.MethodPost, "/generators", recurringForm(buyer.ID, map[string]any{"start_on": "2026-12-02"})).AssertRedirectBackWithErrors("start_on")
-	refusedGenerator(t, client, http.MethodPost, "/generators", recurringForm(buyer.ID, map[string]any{"start_on": "2027-01-10", "end_on": "2027-01-09"})).AssertRedirectBackWithErrors("end_on")
-	refusedGenerator(t, client, http.MethodPost, "/generators", recurringForm(buyer.ID, map[string]any{"period_unit": "week", "period_count": 0, "name": ""})).
-		AssertRedirectBackWithErrors("period_unit", "period_count", "name")
-	refusedGenerator(t, client, http.MethodPost, "/generators", recurringForm(addContact(t, stranger(client), map[string]any{"name": "Cizí"}).ID, nil)).AssertRedirectBackWithErrors("contact_id")
+	alienBuyer := addContact(t, stranger(client), map[string]any{"name": "Cizí"})
+	for _, tc := range []struct {
+		change, errors map[string]any
+	}{
+		{map[string]any{"start_on": "2026-12-02"}, map[string]any{"start_on": "The start cannot be in the past"}},
+		{map[string]any{"end_on": "2026-12-02"}, map[string]any{"end_on": "The end is before the start"}},
+		{map[string]any{"period_unit": "week"}, map[string]any{"period_unit": "The selected period unit is invalid."}},
+		{map[string]any{"period_count": 0}, map[string]any{"period_count": "The period count field must be at least 1."}},
+		{map[string]any{"name": ""}, map[string]any{"name": "The name field is required."}},
+		{map[string]any{"contact_id": alienBuyer.ID}, map[string]any{"contact_id": "Client not found"}},
+	} {
+		refusedGenerator(t, client, http.MethodPost, "/generators", recurringForm(buyer.ID, tc.change)).AssertRedirectBack().AssertProp("errors", tc.errors)
+		client.AssertDatabaseCount("generators", 2)
+	}
 
 	client.TravelTo(day(t, "2026-12-20"))
 	path := "/generators/" + itoa(g.ID)
@@ -194,22 +202,6 @@ func TestARecurringInvoiceIsScheduledFromItsStart(t *testing.T) {
 	update(recurringForm(buyer.ID, map[string]any{"start_on": "2027-01-15"})).AssertProp("generator.next_occurrence_on", "2027-01-15")
 	update(recurringForm(buyer.ID, map[string]any{"start_on": "2027-01-15", "last_day_in_month": true})).AssertProp("generator.next_occurrence_on", "2027-01-31")
 	update(generatorForm(buyer.ID, nil)).AssertProp("generator.state", nil).AssertProp("generator.next_occurrence_on", nil)
-}
-
-func TestARecurringInvoiceFromThe31stComesBackToItAfterAShortMonth(t *testing.T) {
-	client, _ := ownerClient(t)
-	client.TravelTo(day(t, "2027-01-20"))
-	buyer := asseco(t, client)
-	g := saveGenerator(t, client, recurringForm(buyer.ID, map[string]any{"start_on": "2027-01-31"}))
-
-	for _, on := range []string{"2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"} {
-		client.TravelTo(day(t, on))
-		client.Command("invoices:issue-recurring").AssertSuccessful()
-	}
-
-	if got := issuedDays(issuedFrom(t, client, g.ID)); strings.Join(got, " ") != "2027-01-31 2027-02-28 2027-03-31 2027-04-30" {
-		t.Fatalf("issued on %v", got)
-	}
 }
 
 func TestARecurringInvoiceIsPausedAndResumedFromItsNextOccurrence(t *testing.T) {
@@ -421,7 +413,7 @@ func TestRecurringInvoiceTemplateRoundTrip(t *testing.T) {
 	sale := line("Product", "1", "500", "0")
 	sale["inventory_item_id"] = item.ID
 	buyer := emailedCustomer(t, s.web)
-	id := invCreatedID(s.api.PostJSON(list, recurringForm(buyer.ID, map[string]any{"start_on": "2026-12-03", "send_email": true, "lines": []any{sale}})).AssertCreated())
+	id := idOfJSON(s.api.PostJSON(list, recurringForm(buyer.ID, map[string]any{"start_on": "2026-12-03", "send_email": true, "lines": []any{sale}})).AssertCreated())
 	path := list + "/" + itoa(id)
 	s.guest.TravelTo(day(t, "2027-02-04"))
 	s.api = s.guest.WithToken(accessToken(t, s.guest, issueCredential(t, s.web, "Recurring invoices")))

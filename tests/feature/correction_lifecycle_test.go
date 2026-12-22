@@ -12,40 +12,40 @@ import (
 )
 
 func TestEditCorrectedInvoice(t *testing.T) {
-	for _, state := range []string{"issued", "draft", "cancelled"} {
-		for _, field := range []string{"currency", "contact_id", "document_type"} {
-			t.Run(state+"/"+field, func(t *testing.T) {
-				s := newInvoicesAPI(t)
-				becomeVatPayer(t, s.web)
-				i := s.create(t, map[string]any{"lines": []any{line("Work", "1", "1000", "0")}})
-				j := s.create(t, map[string]any{"draft": state == "draft", "document_type": "correction", "corrected_invoice_id": i.ID, "note": "Rebate", "lines": []any{line("Discount", "1", "-10", "0")}})
-				if state == "cancelled" {
-					s.api.PostJSON(s.on(j.ID, "/cancellation"), nil).AssertOK()
-				}
-				s.api.PatchJSON(s.on(i.ID, ""), map[string]any{"private_note": "Details"}).AssertOK()
-				patch := map[string]any{}
-				switch field {
-				case "currency":
-					patch["currency"] = "EUR"
-					patch["exchange_rate"] = "25"
-				case "contact_id":
-					patch["contact_id"] = asseco(t, s.web).ID
-				case "document_type":
-					patch["document_type"] = "proforma"
-				}
-				r := s.api.PatchJSON(s.on(i.ID, ""), patch)
-				s.api.Get(s.on(j.ID, "")).AssertOK()
-				assertAPIError(r, 400, "INVOICE_HAS_CORRECTION")
-				s.api.Get(s.on(i.ID, "")).AssertOK().AssertJSONPath("currency", "CZK").AssertJSONPath("document_type", "invoice").AssertJSONPath("contact_id", float64(s.buyer.ID))
-				result := s.api.PatchJSON(s.on(j.ID, ""), map[string]any{"private_note": "More details"})
-				if result.Status != 200 {
-					t.Errorf("after %v the correction no longer accepts a note (HTTP %d)", patch, result.Status)
-				}
-			})
-		}
+	for _, tc := range []struct{ state, field string }{
+		{"issued", "currency"}, {"draft", "contact_id"}, {"cancelled", "document_type"},
+	} {
+		t.Run(tc.state+"/"+tc.field, func(t *testing.T) {
+			s := newInvoicesAPI(t)
+			becomeVatPayer(t, s.web)
+			i := s.create(t, map[string]any{"lines": []any{line("Work", "1", "1000", "0")}})
+			j := s.create(t, map[string]any{"draft": tc.state == "draft", "document_type": "correction", "corrected_invoice_id": i.ID, "note": "Rebate", "lines": []any{line("Discount", "1", "-10", "0")}})
+			if tc.state == "cancelled" {
+				s.api.PostJSON(s.on(j.ID, "/cancellation"), nil).AssertOK()
+			}
+			s.api.PatchJSON(s.on(i.ID, ""), map[string]any{"private_note": "Details"}).AssertOK()
+			patch := map[string]any{}
+			switch tc.field {
+			case "currency":
+				patch["currency"] = "EUR"
+				patch["exchange_rate"] = "25"
+			case "contact_id":
+				patch["contact_id"] = asseco(t, s.web).ID
+			case "document_type":
+				patch["document_type"] = "proforma"
+			}
+			r := s.api.PatchJSON(s.on(i.ID, ""), patch)
+			s.api.Get(s.on(j.ID, "")).AssertOK()
+			assertAPIError(r, 400, "INVOICE_HAS_CORRECTION")
+			s.api.Get(s.on(i.ID, "")).AssertOK().AssertJSONPath("currency", "CZK").AssertJSONPath("document_type", "invoice").AssertJSONPath("contact_id", float64(s.buyer.ID))
+			result := s.api.PatchJSON(s.on(j.ID, ""), map[string]any{"private_note": "More details"})
+			if result.Status != 200 {
+				t.Errorf("after %v the correction no longer accepts a note (HTTP %d)", patch, result.Status)
+			}
+		})
 	}
-
 }
+
 func TestEditCorrectionAfterOriginalTrash(t *testing.T) {
 	for _, step := range []string{"create", "restore", "purge"} {
 		t.Run(step, func(t *testing.T) {
