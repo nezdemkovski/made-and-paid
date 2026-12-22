@@ -86,7 +86,11 @@ Link to existing instructions instead of repeating them.
 
 - [.agents/setup](.agents/setup) installs the toolchain, links Chrome, starts the Compose services
   and seeds the `laravel` database. Run `amp orb services ensure` for the app and its portal URL.
-  Sign in as `demo@made-and-paid.test` with `demo-password-123`.
+  Sign in as `demo@made-and-paid.test` with `demo-password-123`. It opens Javor & Lípa s.r.o., a
+  Czech VAT payer with two years of documents, payments, statements, stock, deals and tasks from
+  the [sample seeder](tests/e2e/server/sample.go). The account switcher also holds Demo s.r.o.,
+  the only data browser tests seed. Dates follow the seeding day; to move them to today, run
+  `BROADCAST_CONNECTION=discard go run ./tests/e2e/server migrate:fresh --seeder sample`.
 - The portal serves built assets because a browser cannot load Vite from a second portal.
   Reload the page after a frontend change. Live updates are off there; test them with
   `pnpm run e2e`, which starts its own Reverb.

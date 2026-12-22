@@ -107,27 +107,24 @@ func pairableAccount(ctx context.Context, accountID, bankAccountID int64) (model
 	return a, nil
 }
 
-func readStatement(upload *web.Upload) (string, error) {
+func readStatement(upload *web.Upload) ([]byte, error) {
 	file, err := upload.Open()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer file.Close()
-	content, err := io.ReadAll(file)
-	if err != nil {
-		return "", err
-	}
-	return statements.Decode(content), nil
+	return io.ReadAll(file)
 }
 
 func PreviewStatement(ctx context.Context, accountID, bankAccountID int64, upload *web.Upload) (StatementPreview, error) {
 	if _, err := pairableAccount(ctx, accountID, bankAccountID); err != nil {
 		return StatementPreview{}, err
 	}
-	text, err := readStatement(upload)
+	content, err := readStatement(upload)
 	if err != nil {
 		return StatementPreview{}, err
 	}
+	text := statements.Decode(content)
 	if statements.IsGPC(text) {
 		lines := statements.ParseGPC(text)
 		return StatementPreview{
@@ -160,14 +157,19 @@ func missingColumns(columns statements.CsvColumns) map[string][]string {
 }
 
 func ImportStatement(ctx context.Context, accountID, bankAccountID int64, upload *web.Upload, columns statements.CsvColumns) (StatementResult, error) {
+	content, err := readStatement(upload)
+	if err != nil {
+		return StatementResult{}, err
+	}
+	return ImportStatementData(ctx, accountID, bankAccountID, fileName(upload), content, columns)
+}
+
+func ImportStatementData(ctx context.Context, accountID, bankAccountID int64, name string, content []byte, columns statements.CsvColumns) (StatementResult, error) {
 	account, err := pairableAccount(ctx, accountID, bankAccountID)
 	if err != nil {
 		return StatementResult{}, err
 	}
-	text, err := readStatement(upload)
-	if err != nil {
-		return StatementResult{}, err
-	}
+	text := statements.Decode(content)
 	result := StatementResult{Format: models.StatementGpc}
 	var lines []statements.StatementLine
 	if statements.IsGPC(text) {
@@ -195,7 +197,7 @@ func ImportStatement(ctx context.Context, accountID, bankAccountID int64, upload
 			return err
 		}
 		now := date.Now(ctx)
-		statement := models.BankStatement{AccountID: accountID, BankAccountID: account.ID, Format: result.Format, FileName: fileName(upload)}
+		statement := models.BankStatement{AccountID: accountID, BankAccountID: account.ID, Format: result.Format, FileName: name}
 		if err := model.Create(ctx, &statement); err != nil {
 			return err
 		}

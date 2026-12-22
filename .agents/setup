@@ -109,11 +109,15 @@ warm_go_cache() {
   go run "$(node -p 'require("./package.json").scripts["dev:server"].split(" ")[2]')" -v >/dev/null
 }
 
+build_dev_server() {
+  go build -o "$downloads/dev-server" ./tests/e2e/server
+}
+
 prepare_database() {
   [[ -f .env ]] || cp -- .env.example .env
-  grep -q '^APP_KEY=.' .env || go run . key:generate
-  go run . migrate
-  BROADCAST_CONNECTION=discard go run ./tests/e2e/server db:seed
+  grep -q '^APP_KEY=.' .env || "$downloads/dev-server" key:generate
+  "$downloads/dev-server" migrate
+  BROADCAST_CONNECTION=discard "$downloads/dev-server" db:seed sample
 }
 
 step "Memory overcommit for vp check" allow_memory_overcommit
@@ -130,8 +134,11 @@ services_pid=$!
 
 together "$go_pid"
 step "Go modules" download_go_modules
+step "Development server" build_dev_server
+together "$services_pid"
+step "Development database" prepare_database &
+database_pid=$!
 step "Go build and test cache" warm_go_cache
-together "$tools_pid" "$chrome_pid" "$node_pid" "$services_pid"
-step "Development database" prepare_database
+together "$tools_pid" "$chrome_pid" "$node_pid" "$database_pid"
 sync
 echo "[setup] finished in ${SECONDS}s"

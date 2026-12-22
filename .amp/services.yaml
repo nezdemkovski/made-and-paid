@@ -11,7 +11,7 @@ services:
     portal:
       url: /login
       title: Made & Paid
-      description: Sign in as demo@made-and-paid.test with password demo-password-123.
+      description: Sign in as demo@made-and-paid.test with password demo-password-123 to open Javor & Lípa s.r.o., a Czech VAT payer with two years of sample data.
   queue:
     platforms: [linux]
     command: BROADCAST_CONNECTION=discard pnpm run dev:queue

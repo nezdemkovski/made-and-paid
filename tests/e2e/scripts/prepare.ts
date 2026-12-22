@@ -47,8 +47,8 @@ if (!process.env.E2E_SKIP_BUILD) {
   }
 }
 
-console.log(`e2e: migrate:fresh --seed on ${E2E.database}`);
-execFileSync(binary, ["migrate:fresh", "--seed", "--force"], {
+console.log(`e2e: migrate:fresh --seeder demo on ${E2E.database}`);
+execFileSync(binary, ["migrate:fresh", "--seeder", "demo", "--force"], {
   cwd: stackDir,
   stdio: "inherit",
   env: { ...process.env, ...appEnv() },

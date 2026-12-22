@@ -23,6 +23,6 @@ func main() {
 		s.Eet = &eettest.Fake{}
 		return s, nil
 	})
-	opts.Seeders = []laravel.Seeder{{Name: "demo", Run: demo}}
+	opts.Seeders = []laravel.Seeder{{Name: "sample", Run: sample}, {Name: "demo", Run: demo}}
 	laravel.Run(opts)
 }
