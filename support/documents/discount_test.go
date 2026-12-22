@@ -8,6 +8,8 @@ import (
 
 	"go.laravel.com/numeric"
 
+	"app/languages"
+	"app/languages/languagestest"
 	"app/models"
 	"app/support/documents"
 )
@@ -17,6 +19,7 @@ func discountLine(quantity, price, rate string) models.DocumentLine {
 }
 
 func TestADiscountIsALinePerVatRateOfTheEnteredPrices(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	tests := []struct {
 		name      string
@@ -46,7 +49,7 @@ func TestADiscountIsALinePerVatRateOfTheEnteredPrices(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			got, err := documents.DiscountLines(documents.Discount{
+			got, err := documents.DiscountLines(ctx, documents.Discount{
 				Currency: "CZK", Language: tc.language, Lines: tc.lines, ChargeVat: tc.chargeVat, Percent: numeric.MustParse(tc.percent),
 			})
 			if err != nil {
@@ -64,9 +67,10 @@ func TestADiscountIsALinePerVatRateOfTheEnteredPrices(t *testing.T) {
 }
 
 func TestADiscountIsAboveZeroAndAtMostAHundredPercent(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	for _, percent := range []string{"0", "-5", "100.01"} {
-		_, err := documents.DiscountLines(documents.Discount{
+		_, err := documents.DiscountLines(ctx, documents.Discount{
 			Currency: "CZK", Lines: []models.DocumentLine{discountLine("1", "100", "21")}, ChargeVat: true, Percent: numeric.MustParse(percent),
 		})
 		if !errors.Is(err, documents.ErrDiscountPercent) {

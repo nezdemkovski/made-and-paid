@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"app/database/factories"
-	"app/lang"
+	"app/languages"
 	"app/models"
 	"app/tests"
 )
@@ -18,7 +18,7 @@ func TestSearchEnginesCanIndexTheLandingPagesButNotAccountScreens(t *testing.T) 
 	memberOf(guest, user, models.RoleOwner, "Test")
 	client := guest.ActingAs(&user)
 	paths := []string{"/robots.txt", "/sitemap.xml"}
-	for _, l := range lang.Landing() {
+	for _, l := range languages.Landing() {
 		paths = append(paths, l.Landing)
 	}
 	for _, path := range paths {

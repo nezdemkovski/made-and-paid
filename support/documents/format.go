@@ -5,14 +5,14 @@ import (
 
 	"go.laravel.com/numeric"
 
-	"app/lang"
+	"app/languages"
 	"app/models"
 	"app/support/money"
 )
 
 const nbsp = " "
 
-type numberStyle lang.Format
+type numberStyle languages.Format
 
 func styleOf(l models.Language) numberStyle { return numberStyle(l.Tag().Format()) }
 

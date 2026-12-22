@@ -48,8 +48,11 @@ Link to existing instructions instead of repeating them.
 - Write original copy for small business owners in every supported language together. Use
   English as the fallback. Preserve explicit translations. Check all supported languages of
   changed documents and emails. Distinguish saved, scheduled, sent and delivered.
-- Add a language as data only: an entry in [lang/languages.json](lang/languages.json) and its
-  catalogs in `lang/<tag>` and `resources/js/i18n/locales/<tag>`. Never branch on a language in
+- Add a language as data only: an entry in [languages/languages.json](languages/languages.json)
+  and its catalogs in `lang/<tag>.json` and `resources/js/i18n/locales/<tag>`. Server text uses
+  the framework's `lang.Get` with short namespaced keys, not English text, because identical
+  English words translate differently by context. Pass the reader's language in the context
+  with `languages.In`. Never branch on a language in
   code. A regional variant holds only the words that differ from its parent. Label a party's
   identifiers by that party's country (the document language's country when it has none).
 - Add control variants to shared components. Use semantic colour pairs, type and spacing tokens.

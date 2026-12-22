@@ -127,7 +127,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 	lines := documents.CleanLines(f.Lines, true)
 	calc := expenseCalculation(company.Country, f.IssuedOn, currency, exchangeRate, supplier, lines, mode, ttl)
 	calc.RoundTotal = f.RoundTotal
-	totals, err := documents.Calculate(calc)
+	totals, err := documents.Calculate(ctx, calc)
 	if err != nil {
 		return BuiltExpense{}, err
 	}

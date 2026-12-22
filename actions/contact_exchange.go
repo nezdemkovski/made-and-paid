@@ -3,6 +3,7 @@ package actions
 import (
 	"context"
 	"encoding/xml"
+	"go.laravel.com/lang"
 	"io"
 	"regexp"
 	"slices"
@@ -275,7 +276,7 @@ func ContactExportOf(ctx context.Context, accountID int64, format ContactExportF
 		return ContactExport{}, err
 	}
 	data, err := write(ctx, accountID)
-	return ContactExport{FileName: noticeLanguage(ctx).T("exports.contacts.file") + "." + string(format), ContentType: contentType, Data: data}, err
+	return ContactExport{FileName: lang.Get(ctx, "exports.contacts.file") + "." + string(format), ContentType: contentType, Data: data}, err
 }
 
 func ContactsCSV(ctx context.Context, accountID int64) ([]byte, error) {

@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"go.laravel.com/lang"
 	"regexp"
 	"slices"
 
@@ -479,12 +480,11 @@ func LedgerCsv(ctx context.Context, accountID, id int64, from, to *date.Date) (s
 	if err != nil {
 		return "", "", err
 	}
-	language := noticeLanguage(ctx)
-	rows := [][]spreadsheet.Cell{columnHeader(language, "",
+	rows := [][]spreadsheet.Cell{columnHeader(ctx, "",
 		"paymentDate", "amount", "currency", "source", paymentReferenceColumn(ctx), "counterparty", "counterpartyAccount", "note",
 	)}
 	for _, m := range slices.Backward(list) {
-		source := language.T("exports.bank.transaction")
+		source := lang.Get(ctx, "exports.bank.transaction")
 		if m.Document != nil {
 			source = m.Document.Number
 		}
@@ -498,7 +498,7 @@ func LedgerCsv(ctx context.Context, accountID, id int64, from, to *date.Date) (s
 			spreadsheet.OptionalText(m.Note),
 		})
 	}
-	name := account.Name + "-" + dayOr(from, language.T("exports.bank.start")) + "-" + dayOr(to, language.T("exports.bank.today")) + ".csv"
+	name := account.Name + "-" + dayOr(from, lang.Get(ctx, "exports.bank.start")) + "-" + dayOr(to, lang.Get(ctx, "exports.bank.today")) + ".csv"
 	return fileNameJunk.ReplaceAllString(norm.NFD.String(name), "-"), string(spreadsheet.CSV(rows, csvFormat(ctx))), nil
 }
 

@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"app/languages"
+	"app/languages/languagestest"
 	"app/models"
 )
 
@@ -61,8 +63,9 @@ func TestPlaceholdersAreFilledAndUnknownOnesKept(t *testing.T) {
 }
 
 func TestDefaultTemplatesAreInTheDocumentsLanguageWithTheAccountsName(t *testing.T) {
-	cz := DefaultTemplate(models.EmailThankYou, models.LanguageCzech, "Moje firma")
-	en := DefaultTemplate(models.EmailThankYou, models.LanguageEnglish, "Moje firma")
+	ctx := languagestest.Context(t, languages.English)
+	cz := DefaultTemplate(ctx, models.EmailThankYou, models.LanguageCzech, "Moje firma")
+	en := DefaultTemplate(ctx, models.EmailThankYou, models.LanguageEnglish, "Moje firma")
 	if cz.Subject != "[Zaplacena] Faktura č. #no#" || en.Subject != "[Paid] Invoice No. #no#" {
 		t.Errorf("subjects %q, %q", cz.Subject, en.Subject)
 	}
@@ -71,7 +74,7 @@ func TestDefaultTemplatesAreInTheDocumentsLanguageWithTheAccountsName(t *testing
 	}
 	for _, l := range models.Languages {
 		for _, k := range models.EmailKinds {
-			if d := DefaultTemplate(k, l, "X"); strings.HasPrefix(d.Subject, "emails.") || !strings.HasSuffix(d.Body, "\nX") {
+			if d := DefaultTemplate(ctx, k, l, "X"); strings.HasPrefix(d.Subject, "emails.") || !strings.HasSuffix(d.Body, "\nX") {
 				t.Errorf("%s %s has no default", l, k)
 			}
 		}
@@ -111,8 +114,9 @@ func TestOnlyHalfHoursAreSendingTimes(t *testing.T) {
 
 func TestMissingAndUnknownLanguagesUseTheEnglishMessage(t *testing.T) {
 	t.Parallel()
+	ctx := languagestest.Context(t, languages.English)
 	for _, language := range []models.Language{"", "fr"} {
-		if DefaultTemplate(models.EmailInvoice, language, "Company") != DefaultTemplate(models.EmailInvoice, models.LanguageEnglish, "Company") {
+		if DefaultTemplate(ctx, models.EmailInvoice, language, "Company") != DefaultTemplate(ctx, models.EmailInvoice, models.LanguageEnglish, "Company") {
 			t.Errorf("unexpected invoice message for %q", language)
 		}
 	}

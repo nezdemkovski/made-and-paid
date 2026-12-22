@@ -25,6 +25,7 @@ import (
 	"app/handlers/dashboardprops"
 	"app/identity"
 	"app/jobs"
+	"app/lang"
 	"app/listeners"
 	"app/mcpoauth"
 	"app/models"
@@ -86,7 +87,8 @@ func WithServices(build func(*config.Env, *config.Config) (*services.Services, e
 
 		Errors: web.Errors{Respond: apierr.RenderAPI},
 
-		Views: resources.Views,
+		Views:        resources.Views,
+		Translations: lang.Files,
 
 		Drivers:    []db.Driver{postgres.Driver},
 		Migrations: migrations.All,

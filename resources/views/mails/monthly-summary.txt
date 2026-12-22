@@ -1,11 +1,11 @@
-{{.Locale.T "mails.greeting"}}
+{{__ "mails.greeting"}}
 
-{{.Locale.T "mails.monthlySummary.intro" "period" .Period}}
+{{__ "mails.monthlySummary.intro" "period" .Period}}
 {{range .Accounts}}
 {{.Name}}
-- {{$.Locale.T "mails.monthlySummary.income"}}: {{.Income}}
-- {{$.Locale.T "mails.monthlySummary.expenses"}}: {{.Expenses}}
-- {{$.Locale.T "mails.monthlySummary.result"}}: {{.Result}}
+- {{__ "mails.monthlySummary.income"}}: {{.Income}}
+- {{__ "mails.monthlySummary.expenses"}}: {{.Expenses}}
+- {{__ "mails.monthlySummary.result"}}: {{.Result}}
 {{end}}
-{{.Locale.T "mails.monthlySummary.reports" "url" (route "reports.index")}}
-{{.Locale.T "mails.monthlySummary.settings" "url" (print (route "user.show") "#user-personal")}}
+{{__ "mails.monthlySummary.reports" "url" (route "reports.index")}}
+{{__ "mails.monthlySummary.settings" "url" (print (route "user.show") "#user-personal")}}

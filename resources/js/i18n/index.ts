@@ -3,7 +3,7 @@ import { initReactI18next } from "react-i18next";
 
 import { notifyError } from "@/lib/notify";
 
-import registry from "../../../lang/languages.json";
+import registry from "../../../languages/languages.json";
 import { catalogOf } from "./catalogs";
 import type { CommunicationTag, InterfaceTag, LandingTag, Tag } from "./languages.gen";
 

@@ -6,15 +6,16 @@ import (
 
 	"go.laravel.com/mail"
 
+	"app/languages"
 	"app/mails"
 	"app/models"
 	"app/support/notifications"
 	"app/tests"
 )
 
-func renderedText(t *testing.T, mailable mail.Mailable) (string, string) {
+func renderedText(t *testing.T, language languages.Tag, mailable mail.Mailable) (string, string) {
 	t.Helper()
-	email, err := mail.Render(tests.New(t).Context(), mailable)
+	email, err := mail.Render(languages.In(tests.New(t).Context(), language), mailable)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -22,7 +23,7 @@ func renderedText(t *testing.T, mailable mail.Mailable) (string, string) {
 }
 
 func TestTheDigestMailListsItsSections(t *testing.T) {
-	subject, text := renderedText(t, mails.NotificationDigest{Locale: "cs", Account: "Moje firma", Day: "02. 12. 2026", Sections: []notifications.Section{
+	subject, text := renderedText(t, "cs", mails.NotificationDigest{Account: "Moje firma", Day: "02. 12. 2026", Sections: []notifications.Section{
 		{Group: models.NotifyExpenseDueDateReminder, Title: "Splatnost nákladu", Lines: []string{"N1", "N2"}},
 		{Group: models.NotifyInvoiceOverdue, Title: "Faktura zůstává po poslední upomínce neuhrazená", Lines: []string{"2026-0001"}},
 	}})
@@ -34,7 +35,7 @@ func TestTheDigestMailListsItsSections(t *testing.T) {
 }
 
 func TestTheMonthlySummaryMailSeparatesTheAccounts(t *testing.T) {
-	subject, text := renderedText(t, mails.MonthlySummary{Locale: "cs", Period: "leden 2026", Accounts: []mails.AccountMonth{
+	subject, text := renderedText(t, "cs", mails.MonthlySummary{Period: "leden 2026", Accounts: []mails.AccountMonth{
 		{Name: "Moje firma", Income: "1 000,00 Kč", Expenses: "250,00 Kč", Result: "750,00 Kč"},
 		{Name: "Druhá", Income: "0,00 Kč", Expenses: "0,00 Kč", Result: "0,00 Kč"},
 	}})
@@ -47,17 +48,18 @@ func TestTheMonthlySummaryMailSeparatesTheAccounts(t *testing.T) {
 
 func TestGermanReadersGetGermanNoticeMails(t *testing.T) {
 	for _, tc := range []struct {
+		language      languages.Tag
 		message       mail.Mailable
 		subject, body string
 	}{
-		{mails.Invitation{Locale: "de", Account: "Studio", URL: "https://billing.example/invitations/sample"}, "Einladung zu Studio", "Guten Tag,\n\nSie wurden zu Studio eingeladen."},
-		{mails.NotificationDigest{Locale: "de", Account: "Studio", Day: "02.12.2026"}, "Benachrichtigungen – Studio", "für Studio vom 02.12.2026."},
-		{mails.MonthlySummary{Locale: "de", Period: "Januar 2026", Accounts: []mails.AccountMonth{{Name: "Studio", Income: "1.000,00 €"}}}, "Monatsübersicht für Januar 2026", "- In Rechnung gestellt: 1.000,00 €"},
-		{mails.OwnershipOffer{Locale: "de", Account: "Studio", From: "Sam"}, "Inhaberschaft übernehmen: Studio", "Sam möchte Ihnen die Inhaberschaft von Studio übertragen."},
-		{mails.OwnershipRequest{Locale: "de", Account: "Studio", NewOwner: "Sam"}, "Inhaberwechsel bestätigen: Studio", "Neuer Inhaber soll Sam werden."},
-		{mails.EetCertificateWarning{Locale: "de", Account: "Studio"}, "EET-Zertifikat konnte nicht erneuert werden – Studio", "das EET-Zertifikat für Studio ist bis"},
+		{"de", mails.Invitation{Account: "Studio", URL: "https://billing.example/invitations/sample"}, "Einladung zu Studio", "Guten Tag,\n\nSie wurden zu Studio eingeladen."},
+		{"de", mails.NotificationDigest{Account: "Studio", Day: "02.12.2026"}, "Benachrichtigungen – Studio", "für Studio vom 02.12.2026."},
+		{"de", mails.MonthlySummary{Period: "Januar 2026", Accounts: []mails.AccountMonth{{Name: "Studio", Income: "1.000,00 €"}}}, "Monatsübersicht für Januar 2026", "- In Rechnung gestellt: 1.000,00 €"},
+		{"de", mails.OwnershipOffer{Account: "Studio", From: "Sam"}, "Inhaberschaft übernehmen: Studio", "Sam möchte Ihnen die Inhaberschaft von Studio übertragen."},
+		{"de", mails.OwnershipRequest{Account: "Studio", NewOwner: "Sam"}, "Inhaberwechsel bestätigen: Studio", "Neuer Inhaber soll Sam werden."},
+		{"de", mails.EetCertificateWarning{Account: "Studio"}, "EET-Zertifikat konnte nicht erneuert werden – Studio", "das EET-Zertifikat für Studio ist bis"},
 	} {
-		subject, body := renderedText(t, tc.message)
+		subject, body := renderedText(t, tc.language, tc.message)
 		if subject != tc.subject || !strings.Contains(body, tc.body) {
 			t.Errorf("%T: %q, %q", tc.message, subject, body)
 		}
@@ -66,17 +68,18 @@ func TestGermanReadersGetGermanNoticeMails(t *testing.T) {
 
 func TestNoticeMailDefaultsToEnglish(t *testing.T) {
 	for _, tc := range []struct {
+		language      languages.Tag
 		message       mail.Mailable
 		subject, body string
 	}{
-		{mails.Invitation{Account: "Studio", URL: "https://billing.example/invitations/sample"}, "Invitation to Studio", "You’ve been invited to join Studio."},
-		{mails.NotificationDigest{Account: "Studio"}, "Notifications – Studio", "Good morning,"},
-		{mails.MonthlySummary{Period: "January"}, "Monthly summary for January", "Here’s your summary for January."},
-		{mails.OwnershipOffer{Account: "Studio", From: "Sam", Locale: "fr"}, "Accept ownership of Studio", "Sam invited you to take ownership of Studio."},
-		{mails.OwnershipRequest{Account: "Studio", NewOwner: "Sam"}, "Confirm ownership transfer for Studio", "You requested a transfer of Studio to Sam."},
-		{mails.EetCertificateWarning{Account: "Studio"}, "EET certificate renewal failed – Studio", "The EET certificate for Studio expires"},
+		{"", mails.Invitation{Account: "Studio", URL: "https://billing.example/invitations/sample"}, "Invitation to Studio", "You’ve been invited to join Studio."},
+		{"", mails.NotificationDigest{Account: "Studio"}, "Notifications – Studio", "Good morning,"},
+		{"", mails.MonthlySummary{Period: "January"}, "Monthly summary for January", "Here’s your summary for January."},
+		{"fr", mails.OwnershipOffer{Account: "Studio", From: "Sam"}, "Accept ownership of Studio", "Sam invited you to take ownership of Studio."},
+		{"", mails.OwnershipRequest{Account: "Studio", NewOwner: "Sam"}, "Confirm ownership transfer for Studio", "You requested a transfer of Studio to Sam."},
+		{"", mails.EetCertificateWarning{Account: "Studio"}, "EET certificate renewal failed – Studio", "The EET certificate for Studio expires"},
 	} {
-		subject, body := renderedText(t, tc.message)
+		subject, body := renderedText(t, tc.language, tc.message)
 		if subject != tc.subject || !strings.Contains(body, tc.body) {
 			t.Errorf("%T: %q, %q", tc.message, subject, body)
 		}

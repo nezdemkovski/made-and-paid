@@ -10,14 +10,19 @@ const catalogs = import.meta.glob<Messages>("../../../i18n/locales/*/printouts.j
   import: "document",
 });
 
-const identityCatalogs = import.meta.glob<Messages>("../../../../../lang/*/identities.json", {
+const serverCatalogs = import.meta.glob<Messages>("../../../../../lang/*.json", {
   eager: true,
   import: "default",
 });
 
 const catalogOf = (tag: string) => catalogs[`../../../i18n/locales/${tag}/printouts.json`] ?? {};
-const identityCatalogOf = (tag: string) =>
-  identityCatalogs[`../../../../../lang/${tag}/identities.json`] ?? {};
+const identityCatalogOf = (tag: string): Messages =>
+  Object.fromEntries(
+    Object.entries(serverCatalogs[`../../../../../lang/${tag}.json`] ?? {}).flatMap(
+      ([key, message]) =>
+        key.startsWith("identities.") ? [[key.slice("identities.".length), message]] : [],
+    ),
+  );
 
 const fill = (message: string, values: Record<string, string> = {}) =>
   message.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, name: string) => values[name] ?? match);

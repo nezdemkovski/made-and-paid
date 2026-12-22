@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 
 	"app/identity"
-	"app/lang"
+	"app/languages"
 	"app/models"
 )
 
@@ -75,7 +75,7 @@ type PreferencesForm struct {
 func (f *PreferencesForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.InterfaceLanguage, rule.Required, rule.In(models.InterfaceLanguages...)),
-		rule.Field(&f.Language, rule.Required, rule.In(lang.As[models.Language](lang.Communication())...)),
+		rule.Field(&f.Language, rule.Required, rule.In(languages.As[models.Language](languages.Communication())...)),
 		rule.Field(&f.AppTheme, rule.Required, rule.In(models.AppThemes...)),
 	)
 }
@@ -88,22 +88,15 @@ func UpdatePreferences(ctx context.Context, userID int64, form PreferencesForm) 
 	return model.Update(ctx, &p, db.Values{"app_theme": form.AppTheme, "language": form.Language, "interface_language": form.InterfaceLanguage})
 }
 
-type noticeLanguageKey struct{}
-
 func WithNoticeLanguage(ctx context.Context, language models.Language) context.Context {
-	return context.WithValue(ctx, noticeLanguageKey{}, language)
+	return languages.In(ctx, readerLanguage(language))
 }
 
-func noticeLanguage(ctx context.Context) lang.Tag {
-	language, _ := ctx.Value(noticeLanguageKey{}).(models.Language)
-	return readerLanguage(language)
-}
-
-func readerLanguage(language models.Language) lang.Tag {
-	if slices.Contains(lang.Communication(), language.Tag()) {
+func readerLanguage(language models.Language) languages.Tag {
+	if slices.Contains(languages.Communication(), language.Tag()) {
 		return language.Tag()
 	}
-	return lang.English
+	return languages.English
 }
 
 func withPersonalLanguage(ctx context.Context) (context.Context, error) {

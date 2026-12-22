@@ -2,6 +2,7 @@ package mails
 
 import (
 	"context"
+
 	"go.laravel.com/mail"
 
 	"app/models"

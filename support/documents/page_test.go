@@ -9,13 +9,16 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/numeric"
 
+	"app/languages"
+	"app/languages/languagestest"
 	"app/models"
 	"app/support/documents"
 )
 
 func printedPage(t *testing.T, input documents.PageInput) documents.InvoicePage {
 	t.Helper()
-	page, err := documents.NewInvoicePage(input)
+	ctx := languagestest.Context(t, languages.English)
+	page, err := documents.NewInvoicePage(ctx, input)
 	if err != nil {
 		t.Fatal(err)
 	}

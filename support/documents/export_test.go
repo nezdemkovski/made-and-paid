@@ -1,6 +1,7 @@
 package documents
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 
@@ -18,8 +19,8 @@ type Request struct {
 	Validate     bool            `json:"validate"`
 }
 
-func NewRequest(c Calculation) (Request, error) {
-	inv, err := toGobl(c)
+func NewRequest(ctx context.Context, c Calculation) (Request, error) {
+	inv, err := toGobl(ctx, c)
 	if err != nil {
 		return Request{}, err
 	}
@@ -44,8 +45,8 @@ func NewRequest(c Calculation) (Request, error) {
 	return req, nil
 }
 
-func PreparedBothWays(c Calculation) (fromRequest, direct []byte, err error) {
-	req, err := NewRequest(c)
+func PreparedBothWays(ctx context.Context, c Calculation) (fromRequest, direct []byte, err error) {
+	req, err := NewRequest(ctx, c)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -57,7 +58,7 @@ func PreparedBothWays(c Calculation) (fromRequest, direct []byte, err error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	built, err := toGobl(c)
+	built, err := toGobl(ctx, c)
 	if err != nil {
 		return nil, nil, err
 	}

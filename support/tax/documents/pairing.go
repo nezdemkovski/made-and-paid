@@ -1,8 +1,9 @@
 package documents
 
 import (
-	"app/support/tax/decimal"
 	"github.com/invopop/gobl/num"
+
+	"app/support/tax/decimal"
 )
 
 type PaymentMatch struct {

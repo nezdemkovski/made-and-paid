@@ -1,6 +1,7 @@
 package documents
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -64,7 +65,7 @@ func orOne(d numeric.Decimal) numeric.Decimal {
 
 var ErrDocumentInvalid = apierr.New(http.StatusUnprocessableEntity, "DOCUMENT_INVALID", "The document is invalid")
 
-func Calculate(c Calculation) (Totals, error) {
+func Calculate(ctx context.Context, c Calculation) (Totals, error) {
 	if len(c.Lines) == 0 {
 		local := c.Currency
 		if country := c.country(); country != "" {
@@ -72,7 +73,7 @@ func Calculate(c Calculation) (Totals, error) {
 		}
 		return scaledTotals(Totals{VatRows: []models.VatRow{}, LineSummaries: []models.LineSummary{}}, c.Currency, local)
 	}
-	inv, err := pricingInvoice(c)
+	inv, err := pricingInvoice(ctx, c)
 	if err != nil {
 		return Totals{}, err
 	}

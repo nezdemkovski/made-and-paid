@@ -1,6 +1,7 @@
 package documents
 
 import (
+	"context"
 	"encoding/base64"
 	"fmt"
 	"html/template"
@@ -134,9 +135,9 @@ type PageEstimate struct {
 	Quote     bool
 }
 
-func NewInvoicePage(in PageInput) (InvoicePage, error) {
+func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 	inv, look := in.Invoice, in.Appearance
-	t := issuerTexts(inv)
+	t := issuerTexts(ctx, inv)
 	lang := inv.Language
 	inCurrency := func(d numeric.Decimal) string { return FormatMoney(d, inv.Currency, lang) }
 	inLocal := func(d numeric.Decimal) string { return FormatMoney(d, in.LocalCurrency, lang) }

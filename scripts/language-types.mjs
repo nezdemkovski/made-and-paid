@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-export const registryFile = fileURLToPath(new URL("../lang/languages.json", import.meta.url));
+export const registryFile = fileURLToPath(new URL("../languages/languages.json", import.meta.url));
 const typesFile = fileURLToPath(new URL("../resources/js/i18n/languages.gen.ts", import.meta.url));
 
 const render = () => {
@@ -38,7 +38,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!process.argv.includes("--check")) writeLanguageTypes();
   else if (current() !== render()) {
     console.error(
-      "resources/js/i18n/languages.gen.ts is out of date with lang/languages.json: run node scripts/language-types.mjs",
+      "resources/js/i18n/languages.gen.ts is out of date with languages/languages.json: run node scripts/language-types.mjs",
     );
     process.exit(1);
   }

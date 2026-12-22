@@ -46,7 +46,7 @@ func ExpenseIsdoc(ctx context.Context, e models.Expense) ([]byte, string, error)
 			BankAccountNumber: e.BankAccountNumber, IBAN: e.IBAN, SwiftBIC: e.SwiftBIC, Paid: e.PaidAmount,
 		},
 	}
-	file, err := documents.Export(calc, format.Key)
+	file, err := documents.Export(ctx, calc, format.Key)
 	if err != nil {
 		return nil, "", err
 	}

@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go.laravel.com/lang"
 
 	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/db"
 	"go.laravel.com/numeric"
 	"go.laravel.com/view"
 
+	"app/languages"
 	"app/models"
 	"app/support/documents"
 )
@@ -23,8 +25,8 @@ func AppearancePreviewHTML(ctx context.Context, accountID int64, f AppearanceFor
 	}
 	rate := documentDefaultsFrom(dc.company, dc.settings).VatRate.Percent()
 	draft := true
-	tag := dc.settings.Language.Tag()
-	first, second := tag.T("documents.sampleLines.first"), tag.T("documents.sampleLines.second")
+	sample := languages.In(ctx, dc.settings.Language.Tag())
+	first, second := lang.Get(sample, "documents.sampleLines.first"), lang.Get(sample, "documents.sampleLines.second")
 	form := InvoiceForm{Draft: &draft, Currency: dc.local, IssuedOn: models.Today(ctx), Lines: []models.DocumentLine{
 		{Name: first, Quantity: numeric.FromInt(10), UnitName: "h", UnitPrice: numeric.FromInt(550), VatRate: rate},
 		{Name: second, Quantity: numeric.FromInt(2), UnitName: "h", UnitPrice: numeric.FromInt(550), VatRate: rate},
@@ -88,7 +90,7 @@ func ThemeOptions(ctx context.Context, accountID int64) ([]ThemeOption, error) {
 	today := models.Today(ctx)
 	options := make([]ThemeOption, 0, len(models.ThemeDesigns))
 	for _, design := range models.ThemeDesigns {
-		page := documents.ThemeSample(design, dc.settings.Language, dc.local, today)
+		page := documents.ThemeSample(ctx, design, dc.settings.Language, dc.local, today)
 		html, err := view.Render(ctx, page.View(), page)
 		if err != nil {
 			return nil, err

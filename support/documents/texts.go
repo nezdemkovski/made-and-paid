@@ -1,15 +1,19 @@
 package documents
 
 import (
-	"go.laravel.com/date"
+	"context"
 
-	"app/lang"
+	"go.laravel.com/date"
+	"go.laravel.com/lang"
+
+	"app/languages"
 	"app/models"
 	"app/support/tax/country"
 )
 
 type Texts struct {
-	tag               lang.Tag
+	ctx               context.Context
+	tag               languages.Tag
 	referencePhrase   string
 	Draft             string
 	Invoice           string
@@ -58,17 +62,19 @@ type Texts struct {
 	SupplierTitles    map[models.SupplierTitle]string
 }
 
-func TextsFor(l models.Language) Texts {
-	return textsFor(l.Tag(), true)
+func TextsFor(ctx context.Context, l models.Language) Texts {
+	return textsFor(ctx, l.Tag(), true)
 }
 
-func textsFor(tag lang.Tag, variableSymbol bool) Texts {
+func textsFor(ctx context.Context, tag languages.Tag, variableSymbol bool) Texts {
+	ctx = languages.In(ctx, tag)
 	reference, phrase := "paymentReference", "paymentReferencePhrase"
 	if variableSymbol {
 		reference, phrase = "variableSymbol", "variableSymbolPhrase"
 	}
-	m := func(key string) string { return tag.T("documents." + key) }
+	m := func(key string) string { return lang.Get(ctx, "documents."+key) }
 	t := Texts{
+		ctx:               ctx,
 		tag:               tag,
 		referencePhrase:   phrase,
 		Draft:             m("draft"),
@@ -129,7 +135,7 @@ func textsFor(tag lang.Tag, variableSymbol bool) Texts {
 }
 
 func (t Texts) message(key string, args ...any) string {
-	return t.tag.T("documents."+key, args...)
+	return lang.Get(t.ctx, "documents."+key, args...)
 }
 
 func (t Texts) identityFields(p models.PartySnapshot) (registered, other []Field) {
@@ -142,7 +148,7 @@ func (t Texts) identityFields(p models.PartySnapshot) (registered, other []Field
 		if code == "" {
 			continue
 		}
-		field := Field{Label: t.tag.T("identities." + kind.Key), Value: code}
+		field := Field{Label: lang.Get(t.ctx, "identities."+kind.Key), Value: code}
 		if kind.Role == country.IdentityRegistration {
 			registered = append(registered, field)
 		} else {
@@ -162,7 +168,7 @@ func (t Texts) partyLabel(key, country string) string {
 	if country == "" {
 		country = t.tag.Language().Country
 	}
-	return t.tag.ForCountry("documents."+key, country)
+	return languages.ForCountry(t.ctx, "documents."+key, country)
 }
 
 func (t Texts) PaymentMethodLabel(method models.PaymentMethod, custom *string) string {
@@ -183,8 +189,8 @@ func formatDatePtr(d *date.Date, l models.Language) string {
 	return FormatDate(*d, l)
 }
 
-func issuerTexts(i models.Invoice) Texts {
-	return textsFor(i.Language.Tag(), Registry().Profile(value(i.Supplier.V.Country)).Capabilities.AutomaticPaymentReference)
+func issuerTexts(ctx context.Context, i models.Invoice) Texts {
+	return textsFor(ctx, i.Language.Tag(), Registry().Profile(value(i.Supplier.V.Country)).Capabilities.AutomaticPaymentReference)
 }
 
 func (t Texts) reference(symbol *string) string {
@@ -194,7 +200,7 @@ func (t Texts) reference(symbol *string) string {
 	return " " + t.message(t.referencePhrase, "reference", *symbol)
 }
 
-func TaxDocumentLine(proforma models.Invoice, paidOn date.Date, paymentReference *string) string {
-	t := issuerTexts(proforma)
+func TaxDocumentLine(ctx context.Context, proforma models.Invoice, paidOn date.Date, paymentReference *string) string {
+	t := issuerTexts(ctx, proforma)
 	return t.message("taxDocumentLine", "date", FormatDate(paidOn, proforma.Language), "reference", t.reference(paymentReference), "number", value(proforma.Number))
 }

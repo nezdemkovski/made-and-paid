@@ -1,5 +1,5 @@
-{{.Locale.T "mails.greeting"}}
+{{__ "mails.greeting"}}
 
-{{.Locale.T "mails.invitation.body" "account" .Account}}
+{{__ "mails.invitation.body" "account" .Account}}
 
 {{.URL}}

@@ -1,4 +1,4 @@
-package lang
+package languages
 
 import (
 	"encoding/json"
@@ -26,6 +26,57 @@ var plurals = regexp.MustCompile(`_(zero|one|two|few|many|other)$`)
 var contexts = regexp.MustCompile(`_[A-Z]{2}$`)
 
 var variants = regexp.MustCompile(`_([A-Z]{2}|[a-z]+)$`)
+
+var (
+	serverPlaceholder    = regexp.MustCompile(`:(\w+)`)
+	interfacePlaceholder = regexp.MustCompile(`\{\{\s*(\w+)\s*\}\}`)
+)
+
+func readFlat(t *testing.T, dir string) map[Tag]map[string]map[string]string {
+	t.Helper()
+	tree := map[Tag]map[string]map[string]string{}
+	names, _ := filepath.Glob(filepath.Join(dir, "*.json"))
+	for _, name := range names {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var messages map[string]any
+		if err := json.Unmarshal(data, &messages); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		tag := Tag(strings.TrimSuffix(filepath.Base(name), ".json"))
+		tree[tag] = map[string]map[string]string{}
+		for key, value := range messages {
+			ns, _, _ := strings.Cut(key, ".")
+			if tree[tag][ns] == nil {
+				tree[tag][ns] = map[string]string{}
+			}
+			switch v := value.(type) {
+			case string:
+				tree[tag][ns][key] = v
+			case map[string]any:
+				for form, text := range v {
+					tree[tag][ns][key+"_"+form], _ = text.(string)
+				}
+			default:
+				t.Errorf("%s: %s is neither text nor plural forms", name, key)
+			}
+		}
+	}
+	return tree
+}
+
+func flatten(into map[string]string, prefix string, messages map[string]any) {
+	for key, value := range messages {
+		switch v := value.(type) {
+		case string:
+			into[prefix+"."+key] = v
+		case map[string]any:
+			flatten(into, prefix+"."+key, v)
+		}
+	}
+}
 
 func readTree(t *testing.T, dir string) map[Tag]map[string]map[string]string {
 	t.Helper()
@@ -60,7 +111,7 @@ func readTree(t *testing.T, dir string) map[Tag]map[string]map[string]string {
 	return tree
 }
 
-func placeholders(message string) []string {
+func placeholders(placeholder *regexp.Regexp, message string) []string {
 	var names []string
 	for _, match := range placeholder.FindAllStringSubmatch(message, -1) {
 		names = append(names, match[1])
@@ -72,8 +123,7 @@ func placeholders(message string) []string {
 	return slices.Compact(names)
 }
 
-func checkTree(t *testing.T, dir string, required func(l Language, ns, key string) bool) {
-	tree := readTree(t, dir)
+func checkTree(t *testing.T, dir string, tree map[Tag]map[string]map[string]string, placeholder *regexp.Regexp, required func(l Language, ns, key string) bool) {
 	english := tree[English]
 	if len(english) == 0 {
 		t.Fatalf("%s has no English catalogs", dir)
@@ -105,8 +155,8 @@ func checkTree(t *testing.T, dir string, required func(l Language, ns, key strin
 					t.Errorf("%s/%s/%s.json has %q, which English does not", dir, tag, ns, key)
 					continue
 				}
-				if !slices.Equal(placeholders(message), placeholders(source)) {
-					t.Errorf("%s/%s/%s.json %q uses %v; English uses %v", dir, tag, ns, key, placeholders(message), placeholders(source))
+				if !slices.Equal(placeholders(placeholder, message), placeholders(placeholder, source)) {
+					t.Errorf("%s/%s/%s.json %q uses %v; English uses %v", dir, tag, ns, key, placeholders(placeholder, message), placeholders(placeholder, source))
 				}
 			}
 		}
@@ -148,10 +198,10 @@ func checkTree(t *testing.T, dir string, required func(l Language, ns, key strin
 }
 
 func TestServerCatalogsMatchEnglish(t *testing.T) {
-	checkTree(t, ".", func(l Language, ns, _ string) bool {
+	checkTree(t, "../lang", readFlat(t, "../lang"), serverPlaceholder, func(l Language, ns, _ string) bool {
 		needs, ok := namespaces[ns]
 		if !ok {
-			t.Errorf("lang/%s.json is not assigned a purpose in namespaces", ns)
+			t.Errorf("lang has %s keys, which have no purpose in namespaces", ns)
 			return false
 		}
 		return needs(l)
@@ -159,7 +209,8 @@ func TestServerCatalogsMatchEnglish(t *testing.T) {
 }
 
 func TestInterfaceCatalogsMatchEnglish(t *testing.T) {
-	checkTree(t, "../resources/js/i18n/locales", func(l Language, ns, key string) bool {
+	dir := "../resources/js/i18n/locales"
+	checkTree(t, dir, readTree(t, dir), interfacePlaceholder, func(l Language, ns, key string) bool {
 		if l.Interface || hasChild(l.Tag) {
 			return true
 		}

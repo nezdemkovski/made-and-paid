@@ -8,26 +8,24 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 
-	"app/lang"
+	"app/languages"
+	"app/languages/languagestest"
 	"app/models"
-)
-
-var (
-	czech  = models.LanguageCzech.Tag()
-	german = models.LanguageGerman.Tag()
 )
 
 func plain(s string) string { return strings.ReplaceAll(s, " ", " ") }
 
 func TestEveryEventHasALabel(t *testing.T) {
+	english := languagestest.Context(t, languages.English)
 	for _, name := range models.EventNames {
-		if !lang.English.Has("feeds.event." + string(name)) {
+		if !languages.Has(english, "feeds.event."+string(name)) {
 			t.Errorf("no label for %s", name)
 		}
 	}
 }
 
 func TestAReceivedPaymentShowsItsAmountInBrackets(t *testing.T) {
+	czech := languagestest.Context(t, models.LanguageCzech.Tag())
 	amount := "5000"
 	if got := plain(EventText(czech, models.EventInvoicePaymentAdded, &amount, "CZK")); got != "Přijata platba (5 000,00 Kč)" {
 		t.Errorf("payment: %q", got)
@@ -48,6 +46,7 @@ func TestAReceivedPaymentShowsItsAmountInBrackets(t *testing.T) {
 }
 
 func TestTodosReadAsOnTheNotificationsPage(t *testing.T) {
+	czech := languagestest.Context(t, models.LanguageCzech.Tag())
 	due := date.Of(time.Date(2026, time.December, 3, 0, 0, 0, 0, time.UTC))
 	if got := TodoText(czech, Todo{Kind: models.TodoExpenseDue, ExpenseNumber: "N2026-0001", DueOn: &due}); got != "Splatnost nákladu N2026-0001 je 03. 12. 2026" {
 		t.Errorf("expense due: %q", got)
@@ -67,6 +66,7 @@ func TestTodosReadAsOnTheNotificationsPage(t *testing.T) {
 }
 
 func TestGermanReadersGetGermanLabelsAmountsAndDates(t *testing.T) {
+	german := languagestest.Context(t, models.LanguageGerman.Tag())
 	amount := "5000"
 	if got := plain(EventText(german, models.EventInvoicePaymentAdded, &amount, "EUR")); got != "Zahlung eingegangen (5.000,00 €)" {
 		t.Errorf("payment: %q", got)
@@ -91,6 +91,7 @@ func TestGermanReadersGetGermanLabelsAmountsAndDates(t *testing.T) {
 }
 
 func TestTheFeedEscapesItsText(t *testing.T) {
+	czech := languagestest.Context(t, models.LanguageCzech.Tag())
 	at := time.Date(2026, time.December, 3, 8, 30, 0, 0, time.UTC)
 	xml, err := RSS(czech, "https://app.test/", "Poslední události", []Item{{Title: "A & B", Description: "<b>", Link: "https://app.test/x?a=1&b=2", GUID: "g", At: at}})
 	if err != nil {
@@ -109,11 +110,12 @@ func TestTheFeedEscapesItsText(t *testing.T) {
 
 func TestNotificationsAndFeedDefaultToEnglish(t *testing.T) {
 	t.Parallel()
-	for _, tag := range []lang.Tag{"", "fr"} {
-		if EventText(tag, models.EventInvoicePaid, nil, "") != "Paid" || Money(tag, numeric.FromInt(1), "EUR") != "€1.00" {
+	for _, tag := range []languages.Tag{"", "fr"} {
+		ctx := languagestest.Context(t, tag)
+		if EventText(ctx, models.EventInvoicePaid, nil, "") != "Paid" || Money(ctx, numeric.FromInt(1), "EUR") != "€1.00" {
 			t.Errorf("unexpected labels for %q", tag)
 		}
-		rss, err := RSS(tag, "https://example.com", "Events", nil)
+		rss, err := RSS(ctx, "https://example.com", "Events", nil)
 		if err != nil || !strings.Contains(rss, "<language>en</language>") {
 			t.Errorf("language %q: %v %s", tag, err, rss)
 		}
