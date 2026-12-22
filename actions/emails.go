@@ -273,7 +273,7 @@ func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[s
 			return models.EmailMessage{}, nil
 		}
 	} else {
-		err = model.Create(ctx, &m)
+		err = db.Transaction(ctx, func(ctx context.Context) error { return model.Create(ctx, &m) })
 	}
 	if err != nil {
 		return models.EmailMessage{}, err

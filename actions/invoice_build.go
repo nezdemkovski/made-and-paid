@@ -183,7 +183,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 	}, corr.invoice)
 	calc.Validate = !draft
 	calc.Advances = advances
-	totals, err := documents.Calculate(calc)
+	totals, err := documents.Calculate(ctx, calc)
 	if err != nil {
 		return BuiltInvoice{}, err
 	}

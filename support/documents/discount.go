@@ -1,6 +1,7 @@
 package documents
 
 import (
+	"context"
 	"fmt"
 
 	"go.laravel.com/date"
@@ -27,7 +28,7 @@ type Discount struct {
 	Percent   numeric.Decimal
 }
 
-func DiscountLines(d Discount) ([]models.DocumentLine, error) {
+func DiscountLines(ctx context.Context, d Discount) ([]models.DocumentLine, error) {
 	if d.Percent.Sign() <= 0 || d.Percent.Cmp(hundred) > 0 {
 		return nil, ErrDiscountPercent
 	}
@@ -43,7 +44,7 @@ func DiscountLines(d Discount) ([]models.DocumentLine, error) {
 		Regime: d.Regime, IssuedOn: d.IssuedOn, Currency: d.Currency, Lines: d.Lines,
 		ChargeVat: d.ChargeVat, VatPriceMode: models.VatPriceWithoutVat,
 	}
-	inv, err := pricingInvoice(c)
+	inv, err := pricingInvoice(ctx, c)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +56,7 @@ func DiscountLines(d Discount) ([]models.DocumentLine, error) {
 	if err != nil {
 		return nil, refused(err)
 	}
-	texts, style := TextsFor(d.Language), styleOf(d.Language)
+	texts, style := TextsFor(ctx, d.Language), styleOf(d.Language)
 	for _, a := range amounts {
 		rate := money.FromPercentage(a.Percent)
 		name := fmt.Sprintf("%s %s %%", texts.Discount, style.number(d.Percent, 0, 6))

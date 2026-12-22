@@ -2,6 +2,7 @@ package documents
 
 import (
 	"cmp"
+	"context"
 	"regexp"
 	"strings"
 	"time"
@@ -234,8 +235,8 @@ func (c Calculation) country() string {
 	return regime
 }
 
-func pricingInvoice(c Calculation) (*bill.Invoice, error) {
-	inv, err := toGobl(c)
+func pricingInvoice(ctx context.Context, c Calculation) (*bill.Invoice, error) {
+	inv, err := toGobl(ctx, c)
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +247,7 @@ func pricingInvoice(c Calculation) (*bill.Invoice, error) {
 	return inv, nil
 }
 
-func toGobl(c Calculation) (*bill.Invoice, error) {
+func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 	regime := c.country()
 	inv := &bill.Invoice{
 		Regime:    tax.WithRegime(l10n.TaxCountryCode(regime)),
@@ -310,7 +311,7 @@ func toGobl(c Calculation) (*bill.Invoice, error) {
 		if order := value(d.OrderNumber); order != "" {
 			inv.Ordering = &bill.Ordering{Code: cbc.Code(order)}
 		}
-		payment, err := toGoblPayment(*d, TextsFor(c.Language))
+		payment, err := toGoblPayment(*d, TextsFor(ctx, c.Language))
 		if err != nil {
 			return nil, err
 		}
@@ -325,7 +326,7 @@ func toGobl(c Calculation) (*bill.Invoice, error) {
 		if d.Total.IsZero() {
 			continue
 		}
-		r, err := advance(TextsFor(c.Language).Deposit, d.Total, "")
+		r, err := advance(TextsFor(ctx, c.Language).Deposit, d.Total, "")
 		if err != nil {
 			return nil, err
 		}

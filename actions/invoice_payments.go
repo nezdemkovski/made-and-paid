@@ -287,7 +287,7 @@ func recordPaymentAmong(ctx context.Context, i models.Invoice, related []models.
 }
 
 func issueTaxDocument(ctx context.Context, company models.Company, p models.Invoice, payment models.InvoicePayment) (int64, error) {
-	f, err := taxDocumentForm(p, payment.Amount, payment.PaidOn, payment.PaymentReference)
+	f, err := taxDocumentForm(ctx, p, payment.Amount, payment.PaidOn, payment.PaymentReference)
 	if err != nil {
 		return 0, err
 	}
@@ -360,12 +360,12 @@ func finalInvoiceForm(p models.Invoice, paidOn date.Date) InvoiceForm {
 	return f
 }
 
-func taxDocumentForm(p models.Invoice, amount numeric.Decimal, paidOn date.Date, paymentReference *string) (InvoiceForm, error) {
+func taxDocumentForm(ctx context.Context, p models.Invoice, amount numeric.Decimal, paidOn date.Date, paymentReference *string) (InvoiceForm, error) {
 	parts, err := documents.SplitPayment(p.Currency, amount, p.VatRows.V)
 	if err != nil {
 		return InvoiceForm{}, err
 	}
-	name := documents.TaxDocumentLine(p, paidOn, paymentReference)
+	name := documents.TaxDocumentLine(ctx, p, paidOn, paymentReference)
 	lines := make([]models.DocumentLine, 0, len(parts))
 	for _, part := range parts {
 		lines = append(lines, models.DocumentLine{Name: name, Quantity: numeric.FromInt(1), UnitPrice: part.Amount, VatRate: part.Rate})

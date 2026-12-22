@@ -41,9 +41,7 @@ func TestConnectedAppsRevokesOneCompanyAndLeavesOthersAndAPICredentialsIntact(t 
 
 	a.account = memberOf(a.guest, a.user, models.RoleRead, "Client")
 	second := a.grant(t, "company:read")
-	if len(asInertia(a.web).Get(path).Prop[[]map[string]any]("connections")) != 2 {
-		t.Fatal("missing connection from a different company")
-	}
+	asInertia(a.web).Get(path).AssertPropCount("connections", 2)
 	submit(t, a.web, http.MethodDelete, target, nil).AssertRedirect(path).AssertFlash("toast.code", "MCP_APP_DISCONNECTED")
 	a.guest.AssertDatabaseHas("user_events", db.Values{"user_id": a.user.ID, "kind": actions.MCPAppDisconnected, "detail": mcpoauth.ClientID})
 	a.guest.AssertDatabaseMissing("mcp_sessions", db.Values{"grant_id": page.Prop[string]("connections.0.grant_id")})
@@ -113,9 +111,7 @@ func TestConnectedAppCanOnlyLoseScopesAcrossRefresh(t *testing.T) {
 	}
 	page := asInertia(a.web).Get(path).AssertOK()
 	target := path + "/" + page.Prop[string]("connections.0.id")
-	if len(page.Prop[[]any]("connections.0.activity")) != 10 {
-		t.Fatal("expected ten recent calls")
-	}
+	page.AssertPropCount("connections.0.activity", 10)
 	page.AssertProp("connections.0.activity.0.operation", "get_company_context").AssertProp("connections.0.activity.0.success", true)
 	other, _ := strangerWithAccount(a.guest.NewBrowser())
 	body := map[string]any{"scopes": []string{"company:read", "offline_access"}}

@@ -117,13 +117,6 @@ func TestEveryPrivateAPIRouteAnswersGuestsWith401(t *testing.T) {
 	}
 }
 
-func TestJSONClientsGet401(t *testing.T) {
-	client := tests.New(t)
-
-	client.GetJSON("/contacts").AssertUnauthorized()
-	client.PostJSON("/contacts", nil).AssertUnauthorized()
-}
-
 func guestVisit(client *laraveltest.Client, method, path string) *webtest.Response {
 	switch method {
 	case http.MethodPost:

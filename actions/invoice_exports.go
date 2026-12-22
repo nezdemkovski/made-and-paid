@@ -57,7 +57,7 @@ func InvoiceExport(ctx context.Context, i models.Invoice, key country.FormatKey)
 			Number: proforma.Number, PaymentReference: proforma.PaymentReference, Total: i.Total,
 		}}
 	}
-	file, err := documents.Export(calc, key)
+	file, err := documents.Export(ctx, calc, key)
 	if err != nil {
 		return ExportedDocument{}, err
 	}

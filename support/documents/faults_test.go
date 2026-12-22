@@ -8,6 +8,8 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 
+	"app/languages"
+	"app/languages/languagestest"
 	"app/models"
 	"app/support/apierr"
 )
@@ -31,6 +33,7 @@ func TestGOBLFaultsLandOnTheirFormFields(t *testing.T) {
 }
 
 func TestARefusedEInvoiceNamesKnownFaultsAndKeepsTheRest(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	issued, err := date.Parse("2026-11-20")
 	if err != nil {
@@ -41,7 +44,7 @@ func TestARefusedEInvoiceNamesKnownFaultsAndKeepsTheRest(t *testing.T) {
 		Supplier: models.PartySnapshot{Name: "Seller", Country: new("CZ")}, Client: &models.PartySnapshot{Name: "Buyer", Country: new("CZ")},
 		Lines: []models.DocumentLine{{Name: "Service", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(30)}},
 	}
-	_, err = Export(c, "peppol-ubl")
+	_, err = Export(ctx, c, "peppol-ubl")
 	var refusal *apierr.Error
 	if !errors.As(err, &refusal) || refusal.Code != ErrDocumentInvalid.Code {
 		t.Fatalf("refusal %v", err)

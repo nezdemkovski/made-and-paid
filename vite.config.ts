@@ -25,7 +25,7 @@ const languageTypes = () => ({
       try {
         writeLanguageTypes();
       } catch (error) {
-        server.config.logger.error(`lang/languages.json: ${String(error)}`);
+        server.config.logger.error(`languages/languages.json: ${String(error)}`);
       }
     });
   },

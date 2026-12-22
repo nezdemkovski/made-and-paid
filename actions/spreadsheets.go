@@ -6,10 +6,11 @@ import (
 	"regexp"
 	"strconv"
 
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/lang"
+	"app/languages"
 	"app/models"
 	"app/support/spreadsheet"
 	"app/support/tax/country"
@@ -20,13 +21,13 @@ var (
 	monthKey   = regexp.MustCompile(`^(\d{4})-(\d{2})$`)
 )
 
-func reportRowLabel(language lang.Tag, key string) string {
+func reportRowLabel(ctx context.Context, key string) string {
 	if m := quarterKey.FindStringSubmatch(key); m != nil {
-		return language.T("calendar.quarter", "quarter", m[2], "year", m[1])
+		return lang.Get(ctx, "calendar.quarter", "quarter", m[2], "year", m[1])
 	}
 	if m := monthKey.FindStringSubmatch(key); m != nil {
 		month, _ := strconv.Atoi(m[2])
-		return language.T("calendar.monthYear", "month", language.T("calendar.month."+strconv.Itoa(month)), "year", m[1])
+		return lang.Get(ctx, "calendar.monthYear", "month", lang.Get(ctx, "calendar.month."+strconv.Itoa(month)), "year", m[1])
 	}
 	return key
 }
@@ -39,23 +40,22 @@ func optionalNumber(d *numeric.Decimal) spreadsheet.Cell {
 }
 
 func YearReportSheet(ctx context.Context, accountID int64, f ReportFilters, requested string) ([]byte, string, error) {
-	language, ok := lang.Match(requested, lang.Communication())
-	if !ok {
-		ctx, err := withPersonalLanguage(ctx)
-		if err != nil {
-			return nil, "", err
-		}
-		language = noticeLanguage(ctx)
+	if language, ok := languages.Match(requested, languages.Communication()); ok {
+		ctx = languages.In(ctx, language)
+	} else if personal, err := withPersonalLanguage(ctx); err != nil {
+		return nil, "", err
+	} else {
+		ctx = personal
 	}
 	report, err := YearReportOf(ctx, accountID, f)
 	if err != nil {
 		return nil, "", err
 	}
 	f = report.Filters()
-	yoy := language.T("exports.statistics.yoy")
+	yoy := lang.Get(ctx, "exports.statistics.yoy")
 	rows := [][]spreadsheet.Cell{spreadsheet.Texts(
-		language.T("exports.statistics.period"), language.T("exports.statistics.income"), yoy,
-		language.T("exports.statistics.expenses"), yoy, language.T("exports.statistics.result"), yoy,
+		lang.Get(ctx, "exports.statistics.period"), lang.Get(ctx, "exports.statistics.income"), yoy,
+		lang.Get(ctx, "exports.statistics.expenses"), yoy, lang.Get(ctx, "exports.statistics.result"), yoy,
 	)}
 	row := func(label string, r ReportRow) []spreadsheet.Cell {
 		return []spreadsheet.Cell{
@@ -65,17 +65,17 @@ func YearReportSheet(ctx context.Context, accountID int64, f ReportFilters, requ
 		}
 	}
 	for _, r := range report.Rows {
-		rows = append(rows, row(reportRowLabel(language, r.Key), r))
+		rows = append(rows, row(reportRowLabel(ctx, r.Key), r))
 	}
-	rows = append(rows, row(language.T("exports.columns.total"), report.Totals))
+	rows = append(rows, row(lang.Get(ctx, "exports.columns.total"), report.Totals))
 	data, err := spreadsheet.XLSX(spreadsheet.Sheet{
-		Name: language.T("exports.statistics.sheet", "year", f.Year), Rows: rows, BoldLastRow: true, Widths: []float64{22, 16, 16, 16, 16, 16, 16},
+		Name: lang.Get(ctx, "exports.statistics.sheet", "year", f.Year), Rows: rows, BoldLastRow: true, Widths: []float64{22, 16, 16, 16, 16, 16, 16},
 	})
 	suffix := ""
 	if f.Basis != models.ReportIssued {
 		suffix = "-" + string(f.Basis)
 	}
-	return data, fmt.Sprintf("%s-%d-%s%s.xlsx", language.T("exports.statistics.file"), f.Year, f.Period, suffix), err
+	return data, fmt.Sprintf("%s-%d-%s%s.xlsx", lang.Get(ctx, "exports.statistics.file"), f.Year, f.Period, suffix), err
 }
 
 func filingAmount(v *int64) spreadsheet.Cell {
@@ -118,7 +118,6 @@ func ExpenseGeneratorsSheet(ctx context.Context, accountID int64) ([]byte, strin
 	if err != nil {
 		return nil, "", err
 	}
-	language := noticeLanguage(ctx)
 	list, err := model.Query[models.ExpenseGenerator]().WhereEq("account_id", accountID).OrderByDesc("active").OrderByDesc("id").Get(ctx)
 	if err != nil {
 		return nil, "", err
@@ -127,13 +126,13 @@ func ExpenseGeneratorsSheet(ctx context.Context, accountID int64) ([]byte, strin
 	if err != nil {
 		return nil, "", err
 	}
-	rows := [][]spreadsheet.Cell{columnHeader(language, "",
+	rows := [][]spreadsheet.Cell{columnHeader(ctx, "",
 		"name", "supplier", "active", "createAs", "start", "interval", "unit", "nextCreation", "end", "currency", "excludingTax", "total",
 	)}
 	for _, g := range views {
-		as := language.T("exports.expenseGenerators.expense")
+		as := lang.Get(ctx, "exports.expenseGenerators.expense")
 		if g.Draft {
-			as = language.T("exports.expenseGenerators.draft")
+			as = lang.Get(ctx, "exports.expenseGenerators.draft")
 		}
 		unit := recurrenceUnitLabel(ctx, g.PeriodUnit, g.PeriodCount)
 		startOn := g.StartOn
@@ -143,10 +142,10 @@ func ExpenseGeneratorsSheet(ctx context.Context, accountID int64) ([]byte, strin
 			spreadsheet.Text(g.Currency), spreadsheet.Number(g.Subtotal.String()), spreadsheet.Number(g.Total.String()),
 		})
 	}
-	data, err := spreadsheet.XLSX(spreadsheet.Sheet{Name: language.T("exports.expenseGenerators.sheet"), Rows: rows})
-	return data, language.T("exports.expenseGenerators.file"), err
+	data, err := spreadsheet.XLSX(spreadsheet.Sheet{Name: lang.Get(ctx, "exports.expenseGenerators.sheet"), Rows: rows})
+	return data, lang.Get(ctx, "exports.expenseGenerators.file"), err
 }
 
 func recurrenceUnitLabel(ctx context.Context, unit models.RecurrenceUnit, count int) string {
-	return noticeLanguage(ctx).T("exports.recurrence."+string(unit), "count", count)
+	return lang.Choice(ctx, count, "exports.recurrence."+string(unit), "exports.recurrence."+string(unit))
 }

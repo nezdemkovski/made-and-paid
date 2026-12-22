@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/home"
-	"app/lang"
+	"app/languages"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -21,7 +21,7 @@ func Show(r *web.Request) *web.Response {
 
 `)
 	var names []string
-	for _, l := range lang.Landing() {
+	for _, l := range languages.Landing() {
 		names = append(names, l.Name)
 	}
 	fmt.Fprintf(&index, "## %s\n\n", strings.Join(names, " / "))

@@ -2,14 +2,16 @@ package documents
 
 import (
 	"errors"
-	"github.com/invopop/gobl/org"
 	"testing"
 
 	"github.com/invopop/gobl/cbc"
+	"github.com/invopop/gobl/org"
 	"github.com/invopop/gobl/pay"
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 
+	"app/languages"
+	"app/languages/languagestest"
 	"app/models"
 	"app/support/apierr"
 	"app/support/tax/country"
@@ -61,10 +63,11 @@ func TestTransferInstructions(t *testing.T) {
 }
 
 func TestDocumentCountriesAndOrder(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	country, city, order, prefix := "at", "Wien", "PO-39", "sk"
 	clientCity := "Praha"
-	inv, err := toGobl(Calculation{
+	inv, err := toGobl(ctx, Calculation{
 		Regime: "CZ", Currency: "CZK",
 		Supplier: models.PartySnapshot{Name: "Supplier", Country: &country, City: &city},
 		Client:   &models.PartySnapshot{Name: "Customer", City: &clientCity, VatNo: &prefix},
@@ -103,6 +106,7 @@ func TestMixedRatePaymentSplit(t *testing.T) {
 }
 
 func TestInvalidPartyFields(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	issued, err := date.Parse("2026-02-01")
 	if err != nil {
@@ -119,7 +123,7 @@ func TestInvalidPartyFields(t *testing.T) {
 		if both {
 			calc.Client.VatNo = &bad
 		}
-		_, err := Calculate(calc)
+		_, err := Calculate(ctx, calc)
 		var problem *apierr.Error
 		if !errors.As(err, &problem) || problem.Code != "DOCUMENT_INVALID" {
 			t.Fatalf("expected document validation error, got %v", err)
@@ -145,8 +149,9 @@ func TestLineCleanupPreservesFreeAndUnlabelledItems(t *testing.T) {
 }
 
 func TestExportedNoteAndAdvanceKinds(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
-	inv, err := toGobl(Calculation{Regime: "CZ", Currency: "CZK", Details: &Details{Note: new("  Delivery by Friday  "), Deposits: numeric.FromInt(100), Paid: numeric.FromInt(25)}})
+	inv, err := toGobl(ctx, Calculation{Regime: "CZ", Currency: "CZK", Details: &Details{Note: new("  Delivery by Friday  "), Deposits: numeric.FromInt(100), Paid: numeric.FromInt(25)}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,9 +182,10 @@ func TestRejectedDocumentWithoutFieldFaults(t *testing.T) {
 }
 
 func TestDomesticAdvanceKeepsInvoiceVATWithoutConversion(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	c := Calculation{Regime: "CZ", Currency: "CZK", ChargeVat: true, Lines: []models.DocumentLine{{Name: "Service", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(200), VatRate: numeric.FromInt(21)}}}
-	inv, err := toGobl(c)
+	inv, err := toGobl(ctx, c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,6 +211,7 @@ func TestDomesticAdvanceKeepsInvoiceVATWithoutConversion(t *testing.T) {
 }
 
 func TestCompaniesCanPriceDocumentsInTheirOwnCurrencyAndUSD(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	issued, _ := date.Parse("2026-11-02")
 	for _, code := range models.CompanyCountries {
@@ -216,7 +223,7 @@ func TestCompaniesCanPriceDocumentsInTheirOwnCurrencyAndUSD(t *testing.T) {
 				rate = numeric.FromInt(2)
 				expected = numeric.FromInt(238)
 			}
-			result, err := Calculate(Calculation{
+			result, err := Calculate(ctx, Calculation{
 				IssuedOn: issued, Currency: currency, ExchangeRate: rate,
 				Supplier: models.PartySnapshot{Name: "Seller", Country: &code, Identities: registrationOf(code, "12345679")},
 				Client:   &models.PartySnapshot{Name: "Customer", Country: &code},
@@ -236,8 +243,9 @@ func registrationOf(code, number string) models.Identities {
 }
 
 func TestOnlyTheIssuersRegistrationIsTypedAsACzechICO(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
-	inv, err := toGobl(Calculation{
+	inv, err := toGobl(ctx, Calculation{
 		Regime: "CZ", Currency: "CZK",
 		Supplier: models.PartySnapshot{Name: "Seller", Country: new("CZ"), Identities: registrationOf("CZ", "12345679")},
 		Client: &models.PartySnapshot{Name: "Kunde", Country: new("DE"), Identities: models.Identities{

@@ -128,7 +128,7 @@ func BuildEstimate(ctx context.Context, accountID int64, f EstimateForm, existin
 		return BuiltEstimate{}, err
 	}
 	lines := documents.CleanLines(f.Lines, true)
-	totals, err := documents.Calculate(estimateCalculation(issuedOn, currency, exchangeRate, supplier, client, lines, vatPriceMode, roundTotal))
+	totals, err := documents.Calculate(ctx, estimateCalculation(issuedOn, currency, exchangeRate, supplier, client, lines, vatPriceMode, roundTotal))
 	if err != nil {
 		return BuiltEstimate{}, err
 	}

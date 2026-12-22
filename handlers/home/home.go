@@ -12,7 +12,7 @@ import (
 
 	"app/actions"
 	"app/identity"
-	"app/lang"
+	"app/languages"
 	"app/resources"
 	"app/services"
 )
@@ -39,19 +39,19 @@ type content struct {
 }
 
 type Link struct {
-	Tag  lang.Tag
+	Tag  languages.Tag
 	Name string
 	Path string
 }
 
 type Page struct {
-	Name       string              `json:"-"`
-	Path       string              `json:"-"`
-	Language   lang.Tag            `json:"language"`
-	Interface  lang.Tag            `json:"-"`
-	Alternates map[lang.Tag]string `json:"alternates"`
-	Content    content             `json:"-"`
-	Links      []Link              `json:"-"`
+	Name       string                   `json:"-"`
+	Path       string                   `json:"-"`
+	Language   languages.Tag            `json:"language"`
+	Interface  languages.Tag            `json:"-"`
+	Alternates map[languages.Tag]string `json:"alternates"`
+	Content    content                  `json:"-"`
+	Links      []Link                   `json:"-"`
 	locale     string
 	alternate  string
 }
@@ -61,26 +61,26 @@ var catalog = pages()
 func Pages() []Page { return catalog }
 
 func pages() []Page {
-	languages := lang.Landing()
-	links := make([]Link, 0, len(languages))
-	alternates := make(map[lang.Tag]string, len(languages))
-	for _, l := range languages {
+	landing := languages.Landing()
+	links := make([]Link, 0, len(landing))
+	alternates := make(map[languages.Tag]string, len(landing))
+	for _, l := range landing {
 		links = append(links, Link{Tag: l.Tag, Name: l.Name, Path: l.Landing})
 		alternates[l.Tag] = l.Landing
 	}
-	out := make([]Page, 0, len(languages))
-	for _, l := range languages {
+	out := make([]Page, 0, len(landing))
+	for _, l := range landing {
 		name := "home"
 		if l.Landing != "/" {
 			name += "." + string(l.Tag)
 		}
-		shown, ok := lang.Match(string(l.Tag), lang.Interface())
+		shown, ok := languages.Match(string(l.Tag), languages.Interface())
 		if !ok {
-			shown = lang.English
+			shown = languages.English
 		}
 		page := Page{Name: name, Path: l.Landing, Language: l.Tag, Interface: shown, Alternates: alternates, Links: links, locale: ogLocale(l)}
-		for _, other := range languages {
-			if other.Tag != l.Tag && (page.alternate == "" || other.Tag == lang.English) {
+		for _, other := range landing {
+			if other.Tag != l.Tag && (page.alternate == "" || other.Tag == languages.English) {
 				page.alternate = ogLocale(other)
 			}
 		}
@@ -96,7 +96,7 @@ func pages() []Page {
 	return out
 }
 
-func ogLocale(l lang.Language) string { return strings.ReplaceAll(l.Intl, "-", "_") }
+func ogLocale(l languages.Language) string { return strings.ReplaceAll(l.Intl, "-", "_") }
 
 func (p Page) Show(r *web.Request) *web.Response {
 	options := identity.Options{CanSignUp: actions.CanSignUp}
@@ -122,12 +122,12 @@ func (p Page) Show(r *web.Request) *web.Response {
 		TwitterCard: "summary_large_image",
 		Images:      []head.Image{{URL: base + "/social/" + string(p.Language) + ".png", Alt: "Made & Paid — " + p.Content.SocialTagline, Width: 1200, Height: 630}},
 	}
-	inLanguage := make([]lang.Tag, 0, len(p.Links))
+	inLanguage := make([]languages.Tag, 0, len(p.Links))
 	for _, link := range p.Links {
 		meta.Links = append(meta.Links, head.Link{Rel: "alternate", Href: base + link.Path, Hreflang: string(link.Tag)})
 		inLanguage = append(inLanguage, link.Tag)
 	}
-	if fallback, ok := p.Alternates[lang.English]; ok {
+	if fallback, ok := p.Alternates[languages.English]; ok {
 		meta.Links = append(meta.Links, head.Link{Rel: "alternate", Href: base + fallback, Hreflang: "x-default"})
 	}
 

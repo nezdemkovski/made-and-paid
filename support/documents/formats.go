@@ -1,18 +1,19 @@
 package documents
 
 import (
+	"context"
 	"fmt"
 
 	"app/support/tax/country"
 	taxdocs "app/support/tax/documents"
 )
 
-func Export(c Calculation, key country.FormatKey) (country.File, error) {
+func Export(ctx context.Context, c Calculation, key country.FormatKey) (country.File, error) {
 	format, ok := Registry().Format(key)
 	if !ok {
 		return country.File{}, fmt.Errorf("documents: no format %s", key)
 	}
-	built, err := toGobl(c)
+	built, err := toGobl(ctx, c)
 	if err != nil {
 		return country.File{}, err
 	}

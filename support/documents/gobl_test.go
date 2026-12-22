@@ -1,6 +1,7 @@
 package documents_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"testing"
@@ -8,11 +9,14 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 
+	"app/languages"
+	"app/languages/languagestest"
 	"app/models"
 	"app/support/documents"
 )
 
 func TestACorrectionIsACreditOrDebitNoteNamingTheCorrectedInvoice(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	issued, _ := date.Parse("2024-10-07")
 	number, reason := "2024-0001", " Sleva po reklamaci "
@@ -27,7 +31,7 @@ func TestACorrectionIsACreditOrDebitNoteNamingTheCorrectedInvoice(t *testing.T) 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			req, err := documents.NewRequest(documents.Calculation{
+			req, err := documents.NewRequest(ctx, documents.Calculation{
 				IssuedOn: issued, Currency: "CZK", Supplier: payer, Type: models.DocumentTypeCorrection, ChargeVat: true,
 				VatPriceMode: models.VatPriceWithoutVat,
 				Lines:        []models.DocumentLine{{Name: "Oprava", Quantity: numeric.FromInt(1), UnitPrice: numeric.MustParse(tt.price), VatRate: numeric.FromInt(21)}},
@@ -50,7 +54,7 @@ func TestACorrectionIsACreditOrDebitNoteNamingTheCorrectedInvoice(t *testing.T) 
 			if inv.Type != tt.want || len(inv.Preceding) != 1 || inv.Preceding[0].Code != number || inv.Preceding[0].IssueDate != "2024-10-07" || inv.Preceding[0].Reason != "Sleva po reklamaci" {
 				t.Fatalf("got %+v", inv)
 			}
-			if _, err := documents.Calculate(documents.Calculation{
+			if _, err := documents.Calculate(ctx, documents.Calculation{
 				IssuedOn: issued, Currency: "CZK", Supplier: payer, Type: models.DocumentTypeCorrection, ChargeVat: true, VatPriceMode: models.VatPriceWithoutVat,
 				Lines:    []models.DocumentLine{{Name: "Oprava", Quantity: numeric.FromInt(1), UnitPrice: numeric.MustParse(tt.price), VatRate: numeric.FromInt(21)}},
 				Corrects: &documents.Corrected{Number: &number, IssuedOn: issued, Reason: &reason}, Validate: true,
@@ -62,6 +66,7 @@ func TestACorrectionIsACreditOrDebitNoteNamingTheCorrectedInvoice(t *testing.T) 
 }
 
 func TestTheAdvanceRowsAreWrittenInTheDocumentsLanguage(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	issued, _ := date.Parse("2026-11-02")
 	tests := []struct {
@@ -81,21 +86,21 @@ func TestTheAdvanceRowsAreWrittenInTheDocumentsLanguage(t *testing.T) {
 				Lines:    []models.DocumentLine{{Name: "Záloha na projekt", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(5000), VatRate: numeric.FromInt(21)}},
 				Advances: []models.InvoiceAdvance{{Total: numeric.FromInt(1000)}},
 			}
-			if got := advanceDescriptions(t, calc); len(got) != 1 || got[0] != tt.deposit {
+			if got := advanceDescriptions(ctx, t, calc); len(got) != 1 || got[0] != tt.deposit {
 				t.Errorf("the deduction is described %v, want %q", got, tt.deposit)
 			}
 			calc.Advances = nil
 			calc.Details = &documents.Details{Deposits: numeric.FromInt(1000), Paid: numeric.FromInt(200)}
-			if got := advanceDescriptions(t, calc); len(got) != 2 || got[0] != tt.deposits || got[1] != tt.paid {
+			if got := advanceDescriptions(ctx, t, calc); len(got) != 2 || got[0] != tt.deposits || got[1] != tt.paid {
 				t.Errorf("the export's advances are described %v, want %q and %q", got, tt.deposits, tt.paid)
 			}
 		})
 	}
 }
 
-func advanceDescriptions(t *testing.T, calc documents.Calculation) []string {
+func advanceDescriptions(ctx context.Context, t *testing.T, calc documents.Calculation) []string {
 	t.Helper()
-	req, err := documents.NewRequest(calc)
+	req, err := documents.NewRequest(ctx, calc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,6 +122,7 @@ func advanceDescriptions(t *testing.T, calc documents.Calculation) []string {
 }
 
 func TestAZeroRateAbroadIsAnExportOrAnIntraCommunitySupply(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	issued, _ := date.Parse("2026-11-02")
 	tests := []struct {
@@ -139,7 +145,7 @@ func TestAZeroRateAbroadIsAnExportOrAnIntraCommunitySupply(t *testing.T) {
 					{Name: "Služba", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(100), VatRate: numeric.FromInt(21)},
 				},
 			}
-			req, err := documents.NewRequest(calc)
+			req, err := documents.NewRequest(ctx, calc)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -157,7 +163,7 @@ func TestAZeroRateAbroadIsAnExportOrAnIntraCommunitySupply(t *testing.T) {
 			if got := inv.Lines[0].Taxes[0]; got.Key != tt.want || (tt.want == "") != (got.Percent == "0%") || inv.Lines[1].Taxes[0].Percent != "21%" {
 				t.Fatalf("taxes %+v", inv.Lines)
 			}
-			totals, err := documents.Calculate(calc)
+			totals, err := documents.Calculate(ctx, calc)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -169,6 +175,7 @@ func TestAZeroRateAbroadIsAnExportOrAnIntraCommunitySupply(t *testing.T) {
 }
 
 func TestLocalVATConvertsTheDifferenceAtTheFinalInvoiceRate(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	issued, _ := date.Parse("2026-11-02")
 	calc := documents.Calculation{
@@ -179,7 +186,7 @@ func TestLocalVATConvertsTheDifferenceAtTheFinalInvoiceRate(t *testing.T) {
 			BaseLocal: numeric.FromInt(9600), VatLocal: numeric.FromInt(2016),
 		}}}},
 	}
-	totals, err := documents.Calculate(calc)
+	totals, err := documents.Calculate(ctx, calc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +200,7 @@ func TestLocalVATConvertsTheDifferenceAtTheFinalInvoiceRate(t *testing.T) {
 
 	calc.Currency, calc.ExchangeRate = "CZK", numeric.Decimal{}
 	calc.Advances[0].VatRows[0].BaseLocal, calc.Advances[0].VatRows[0].VatLocal = numeric.FromInt(400), numeric.FromInt(84)
-	if totals, err = documents.Calculate(calc); err != nil {
+	if totals, err = documents.Calculate(ctx, calc); err != nil {
 		t.Fatal(err)
 	}
 	if r := totals.VatRowsAfterAdvances[0]; fmt.Sprint(r.Base, r.Vat, r.BaseLocal, r.VatLocal) != "600.00 126.00 600.00 126.00" {
@@ -202,6 +209,7 @@ func TestLocalVATConvertsTheDifferenceAtTheFinalInvoiceRate(t *testing.T) {
 }
 
 func TestForeignRefundUsesTheRatesOfTheAdvancesThatExceededThePrice(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	issued, _ := date.Parse("2026-12-13")
 	for _, tt := range []struct {
@@ -230,7 +238,7 @@ func TestForeignRefundUsesTheRatesOfTheAdvancesThatExceededThePrice(t *testing.T
 					}}},
 				},
 			}
-			totals, err := documents.Calculate(calc)
+			totals, err := documents.Calculate(ctx, calc)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -243,6 +251,7 @@ func TestForeignRefundUsesTheRatesOfTheAdvancesThatExceededThePrice(t *testing.T
 }
 
 func TestPrintedPaymentReferencesFollowTheIssuer(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	issued, _ := date.Parse("2026-12-01")
 	for _, tc := range []struct{ country, label, reference string }{
@@ -251,17 +260,17 @@ func TestPrintedPaymentReferencesFollowTheIssuer(t *testing.T) {
 	} {
 		inv := models.Invoice{Language: models.LanguageEnglish, Number: new("P1"), PaymentReference: new("00123"), Currency: "EUR", PaymentMethod: models.PaymentMethodBank}
 		inv.Supplier.V.Country = &tc.country
-		page, err := documents.NewInvoicePage(documents.PageInput{Invoice: inv, LocalCurrency: "EUR"})
+		page, err := documents.NewInvoicePage(ctx, documents.PageInput{Invoice: inv, LocalCurrency: "EUR"})
 		if err != nil {
 			t.Fatal(err)
 		}
 		if page.Labels.PaymentReference != tc.label || page.Payment[0].Label != tc.label || page.Payment[0].Value != "00123" {
 			t.Errorf("%s: %+v", tc.country, page.Payment)
 		}
-		if got := documents.TaxDocumentLine(inv, issued, inv.PaymentReference); got != "Tax document for the payment received on 01/12/2026 "+tc.reference+" for proforma invoice No. P1." {
+		if got := documents.TaxDocumentLine(ctx, inv, issued, inv.PaymentReference); got != "Tax document for the payment received on 01/12/2026 "+tc.reference+" for proforma invoice No. P1." {
 			t.Errorf("%s: %q", tc.country, got)
 		}
-		if got := documents.TaxDocumentLine(inv, issued, nil); got != "Tax document for the payment received on 01/12/2026 for proforma invoice No. P1." {
+		if got := documents.TaxDocumentLine(ctx, inv, issued, nil); got != "Tax document for the payment received on 01/12/2026 for proforma invoice No. P1." {
 			t.Errorf("%s: %q", tc.country, got)
 		}
 	}

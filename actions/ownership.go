@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 
 	"app/identity"
+	"app/languages"
 	"app/mails"
 	"app/models"
 	"app/support/apierr"
@@ -116,8 +117,8 @@ func RequestTransfer(ctx context.Context, accountID int64, from models.User, ema
 	if err != nil {
 		return req, err
 	}
-	ownerErr := notifyByMail(ctx, from.Email, mails.OwnershipRequest{Locale: ownerLanguage, Account: account.Name, NewOwner: email, URL: req.OwnerURL})
-	newErr := notifyByMail(ctx, email, mails.OwnershipOffer{Locale: newLanguage, From: from.Name, Account: account.Name, URL: req.NewURL})
+	ownerErr := notifyByMail(languages.In(ctx, ownerLanguage), from.Email, mails.OwnershipRequest{Account: account.Name, NewOwner: email, URL: req.OwnerURL})
+	newErr := notifyByMail(languages.In(ctx, newLanguage), email, mails.OwnershipOffer{From: from.Name, Account: account.Name, URL: req.NewURL})
 	req.Emailed = ownerErr == nil && newErr == nil
 	return req, errors.Join(ownerErr, newErr)
 }
