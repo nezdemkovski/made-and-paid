@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
@@ -8,7 +9,7 @@ export default defineConfig({
   outputDir: join(artifactsDir, "test-results"),
   globalSetup: "./global-setup.ts",
   fullyParallel: true,
-  workers: "100%",
+  workers: Math.min(availableParallelism(), 12),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [

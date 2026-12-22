@@ -99,7 +99,8 @@ Link to existing instructions instead of repeating them.
   `pnpm run e2e`, which starts its own Reverb.
 - The [full Go test command](CONTRIBUTING.md#optional-full-checks) takes about two minutes on
   four cores.
-- `pnpm run e2e` runs one Playwright worker per core in Chromium's headless shell. The suite
-  takes about four minutes on eight cores and eight minutes on four. First stop the portal's
-  `web`, `queue` and `assets` services with `amp orb service stop <name>`: they compete for the
-  cores, and on four cores they once ran the orb out of memory during the suite.
+- `pnpm run e2e` runs one Playwright worker per core, at most 12, in Chromium's headless shell.
+  The suite takes about four minutes on eight cores and eight minutes on four. On 18 cores, 18
+  workers were slower and flakier than 12; pass `--workers=N` to try another count. First stop
+  the portal's `web`, `queue` and `assets` services with `amp orb service stop <name>`: they
+  compete for the cores, and on four cores they once ran the orb out of memory during the suite.
