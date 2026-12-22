@@ -117,7 +117,22 @@ export default defineConfig({
           "react/exhaustive-deps": "warn",
           "react/jsx-key": "error",
           "react/only-export-components": ["warn", { allowConstantExport: true }],
+          "eslint/no-restricted-properties": [
+            "error",
+            {
+              property: "clipboard",
+              message: "Browsers block it over plain HTTP. Use copyText from @/lib/copy-text.",
+            },
+            {
+              property: "randomUUID",
+              message: "Browsers block it over plain HTTP. Use randomUUID from @/lib/random-uuid.",
+            },
+          ],
         },
+      },
+      {
+        files: ["resources/js/lib/copy-text.ts"],
+        rules: { "eslint/no-restricted-properties": "off" },
       },
       {
         files: ["resources/js/**/*.ts"],

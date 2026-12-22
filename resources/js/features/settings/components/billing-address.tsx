@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { countryName } from "@/lib/format";
 import { notify, notifyWarning } from "@/lib/notify";
+import { copyText } from "@/lib/copy-text";
 import type { PartySnapshot } from "@/types/documents";
 import { VatMode } from "@/types/documents";
 import type { CompanyProfile } from "@/types/settings";
@@ -84,7 +85,7 @@ export function BillingWorkspace({
       ...contacts.map(([key]) => company[key]),
     ];
     try {
-      await navigator.clipboard.writeText(lines.filter(Boolean).join("\n"));
+      await copyText(lines.filter(Boolean).join("\n"));
       notify(t("billing.copied"));
     } catch {
       notifyWarning(t("billing.copyManually"));

@@ -15,6 +15,7 @@ import { defaultEvents } from "@/features/integrations/lib/events";
 import { SettingsForm } from "@/features/settings/components/settings-form";
 import { SettingsDetail } from "@/features/settings/components/settings-split";
 import { notify, notifyWarning } from "@/lib/notify";
+import { copyText } from "@/lib/copy-text";
 import type { Webhook, WebhookEventsOfGroup } from "@/types/webhooks";
 
 type WebhookValues = Pick<Webhook, "url" | "active" | "auth_header" | "events">;
@@ -157,7 +158,7 @@ function Signature({ secret }: { secret: string }) {
   const [revealed, setRevealed] = useState(false);
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(secret);
+      await copyText(secret);
       notify(t("webhooks.copied"));
     } catch {
       setRevealed(true);

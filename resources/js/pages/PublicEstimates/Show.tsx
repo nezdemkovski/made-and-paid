@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import { date, money, number } from "@/lib/format";
 import { PublicAttachments } from "@/features/files/components/public-attachments";
 import { notify } from "@/lib/notify";
+import { copyText } from "@/lib/copy-text";
 import { DocumentFrame } from "@/features/printouts/components/document-frame";
 import type { Attachment } from "@/types/documents";
 import type { EstimateView } from "@/types/estimates";
@@ -23,7 +24,7 @@ export default function Show({ estimate: e, attachments }: Props) {
   const signedIn = !!usePage().props.auth?.user;
   const path = `/public/estimates/${e.token}`;
   const copy = async () => {
-    await navigator.clipboard.writeText(window.location.href);
+    await copyText(window.location.href);
     notify(t("web.copied"));
   };
   return (

@@ -132,6 +132,10 @@ Bei einer HTTPS-Adresse in `MP_URL` aktiviert Compose MCP automatisch. Verbinden
 unter **Einstellungen → KI-Assistenten**. Bei HTTP bleibt MCP deaktiviert. Mit `MCP_ENABLED=false`
 schalten Sie MCP auch bei HTTPS aus.
 
+Nutzen Sie unverschlüsseltes HTTP nur in einem vertrauenswürdigen Netzwerk. Außer auf localhost
+kann der Browser den Seitenverlauf über HTTP nicht verschlüsseln. An einem gemeinsam genutzten Computer kann die
+Zurück-Schaltfläche daher auch nach dem Abmelden zuvor geöffnete Seiten zeigen. Schließen Sie den Tab, wenn Sie fertig sind.
+
 Führen Sie vor einem Update `docker compose down` ohne `-v` aus. Sichern Sie alle drei Volumes
 zusammen (`config` mit dem Schlüssel, `database` und `storage`).
 Schützen Sie die Sicherung vor fremdem Zugriff. Führen Sie `docker compose pull` und danach
