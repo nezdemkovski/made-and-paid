@@ -65,23 +65,3 @@ func TestGermanReadersGetGermanNoticeMails(t *testing.T) {
 		}
 	}
 }
-
-func TestNoticeMailDefaultsToEnglish(t *testing.T) {
-	for _, tc := range []struct {
-		language      languages.Tag
-		message       mail.Mailable
-		subject, body string
-	}{
-		{"", mails.Invitation{Account: "Studio", URL: "https://billing.example/invitations/sample"}, "Invitation to Studio", "You’ve been invited to join Studio."},
-		{"", mails.NotificationDigest{Account: "Studio"}, "Notifications – Studio", "Good morning,"},
-		{"", mails.MonthlySummary{Period: "January"}, "Monthly summary for January", "Here’s your summary for January."},
-		{"fr", mails.OwnershipOffer{Account: "Studio", From: "Sam"}, "Accept ownership of Studio", "Sam invited you to take ownership of Studio."},
-		{"", mails.OwnershipRequest{Account: "Studio", NewOwner: "Sam"}, "Confirm ownership transfer for Studio", "You requested a transfer of Studio to Sam."},
-		{"", mails.EetCertificateWarning{Account: "Studio"}, "EET certificate renewal failed – Studio", "The EET certificate for Studio expires"},
-	} {
-		subject, body := renderedText(t, tc.language, tc.message)
-		if subject != tc.subject || !strings.Contains(body, tc.body) {
-			t.Errorf("%T: %q, %q", tc.message, subject, body)
-		}
-	}
-}

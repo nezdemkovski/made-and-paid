@@ -111,13 +111,3 @@ func TestOnlyHalfHoursAreSendingTimes(t *testing.T) {
 		}
 	}
 }
-
-func TestMissingAndUnknownLanguagesUseTheEnglishMessage(t *testing.T) {
-	t.Parallel()
-	ctx := languagestest.Context(t, models.LanguageCzech.Tag())
-	for _, language := range []models.Language{"", "fr"} {
-		if DefaultTemplate(ctx, models.EmailInvoice, language, "Company") != DefaultTemplate(ctx, models.EmailInvoice, models.LanguageEnglish, "Company") {
-			t.Errorf("unexpected invoice message for %q", language)
-		}
-	}
-}

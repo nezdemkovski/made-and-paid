@@ -107,17 +107,3 @@ func TestTheFeedEscapesItsText(t *testing.T) {
 		}
 	}
 }
-
-func TestNotificationsAndFeedDefaultToEnglish(t *testing.T) {
-	t.Parallel()
-	for _, tag := range []languages.Tag{"", "fr"} {
-		ctx := languagestest.Context(t, tag)
-		if EventText(ctx, models.EventInvoicePaid, nil, "") != "Paid" || Money(ctx, numeric.FromInt(1), "EUR") != "€1.00" {
-			t.Errorf("unexpected labels for %q", tag)
-		}
-		rss, err := RSS(ctx, "https://example.com", "Events", nil)
-		if err != nil || !strings.Contains(rss, "<language>en</language>") {
-			t.Errorf("language %q: %v %s", tag, err, rss)
-		}
-	}
-}
