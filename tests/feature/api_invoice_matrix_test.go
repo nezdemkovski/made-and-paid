@@ -62,8 +62,7 @@ func expectedInvoiceAmounts(in matrixInput) invoiceAmounts {
 		amount := matrixRound(quantity.Mul(price), 2)
 		base := amount
 		if gross {
-			netPrice := price.Mul(matrixHundred).Div(matrixHundred.Add(rate), max(price.Scale(), 2)+2)
-			base = matrixRound(quantity.Mul(netPrice), 2)
+			base = amount.Mul(matrixHundred).Div(matrixHundred.Add(rate), 2)
 		}
 		want[fmt.Sprintf("line.%d.base", i+1)] = base.String()
 		if _, seen := sums[l.VATRate]; !seen {
