@@ -64,10 +64,7 @@ for (const [path, title, create] of [
 
 test.describe("touch input", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 720 } });
-  test("identifies a line error, corrects the line and saves settings", async ({
-    page,
-    request,
-  }) => {
+  test("identifies a line error and corrects the line", async ({ page, request }) => {
     const contact = await createContact(request);
     const doc = await createInvoice(request, { contact_id: contact.id });
     await page.goto(`/invoices/${doc.id}/edit`);
@@ -89,6 +86,9 @@ test.describe("touch input", () => {
     await unit.fill("ks");
     await save.tap();
     await expect(page).toHaveURL(`/invoices/${doc.id}`);
+  });
+
+  test("saves document settings", async ({ page }) => {
     const account = await createAccount("Touch");
     await page.context().addCookies((await account.request.storageState()).cookies);
     await account.request.dispose();

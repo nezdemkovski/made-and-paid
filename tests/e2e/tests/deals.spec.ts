@@ -235,12 +235,14 @@ test.describe("deals", () => {
     await history.getByRole("button", { name: "New note" }).click();
     await history.getByLabel("Note text").fill("Klient chce slevu");
     await history.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Klient chce slevu")).toBeVisible();
+    await expect(history.getByLabel("Note text")).toHaveCount(0);
+    await expect(history.getByText("Klient chce slevu")).toBeVisible();
 
     await history.getByRole("button", { name: "Edit note" }).click();
     await history.getByLabel("Note text").fill("Klient chce slevu 5 %");
     await history.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Klient chce slevu 5 %")).toBeVisible();
+    await expect(history.getByLabel("Note text")).toHaveCount(0);
+    await expect(history.getByText("Klient chce slevu 5 %")).toBeVisible();
 
     await page.getByRole("button", { name: "Delete note" }).click();
     await expect(page.getByText("Delete this note?")).toBeVisible();

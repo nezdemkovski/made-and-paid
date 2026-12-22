@@ -41,6 +41,7 @@ export const pdfUrl = E2E.pdfUrl;
 export const appEnv = (): Record<string, string> => ({
   APP_ENV: "local",
   APP_DEBUG: "true",
+  BCRYPT_ROUNDS: "4",
   APP_KEY: "base64:ZTJlLWtleS1ub3QtZm9yLXByb2R1Y3Rpb24tdXNlLTA=",
   APP_URL: webUrl,
   APP_BASE_PATH: stackDir,

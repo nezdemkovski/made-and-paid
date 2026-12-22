@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
@@ -8,6 +9,7 @@ export default defineConfig({
   outputDir: join(artifactsDir, "test-results"),
   globalSetup: "./global-setup.ts",
   fullyParallel: true,
+  workers: Math.min(availableParallelism(), 12),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [
@@ -18,7 +20,6 @@ export default defineConfig({
     baseURL: webUrl,
     locale: "en-GB",
     timezoneId: "Europe/Prague",
-    channel: "chrome",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -27,7 +28,6 @@ export default defineConfig({
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
-        channel: "chrome",
         storageState: authFile,
       },
     },
