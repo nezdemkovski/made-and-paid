@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"slices"
 	"testing"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -341,6 +342,7 @@ func TestAnotherAccountsDealsAreNotFound(t *testing.T) {
 	flowID := newDealFlow(t, client, "Typ 1")
 	deal := openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": "Nový web", "deal_flow_id": flowID})
 	submit(t, client, http.MethodPost, "/deals/"+itoa(deal.ID)+"/next-steps", map[string]any{"name": "Zavolat", "due_on": "2026-11-05"})
+	client.Travel(time.Minute)
 	noted := submit(t, client, http.MethodPost, "/deals/"+itoa(deal.ID)+"/notes", map[string]any{"text": "Original note"}).Prop[dealView]("deal")
 	other := stranger(client)
 	path := "/deals/" + itoa(deal.ID)
