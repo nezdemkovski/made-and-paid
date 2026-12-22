@@ -1,6 +1,7 @@
 package mails
 
 import (
+	"context"
 	"strings"
 
 	"go.laravel.com/mail"
@@ -16,7 +17,7 @@ type NotificationDigest struct {
 	Sections []notifications.Section
 }
 
-func (m NotificationDigest) Build() mail.Message {
+func (m NotificationDigest) Build(_ context.Context) mail.Message {
 	return mail.Message{Subject: m.Locale.T("mails.digest.subject", "account", m.Account), TextView: "mails.notification-digest", Data: m}
 }
 
@@ -33,7 +34,7 @@ type MonthlySummary struct {
 	Accounts []AccountMonth
 }
 
-func (m MonthlySummary) Build() mail.Message {
+func (m MonthlySummary) Build(_ context.Context) mail.Message {
 	return mail.Message{Subject: m.Locale.T("mails.monthlySummary.subject", "period", m.Period), TextView: "mails.monthly-summary", Data: m}
 }
 
@@ -43,7 +44,7 @@ type Invitation struct {
 	URL     string
 }
 
-func (m Invitation) Build() mail.Message {
+func (m Invitation) Build(_ context.Context) mail.Message {
 	return mail.Message{Subject: strings.TrimSpace(m.Locale.T("mails.invitation.subject", "account", m.Account)), TextView: "mails.invitation", Data: m}
 }
 
@@ -54,7 +55,7 @@ type OwnershipRequest struct {
 	URL      string
 }
 
-func (m OwnershipRequest) Build() mail.Message {
+func (m OwnershipRequest) Build(_ context.Context) mail.Message {
 	return mail.Message{Subject: m.Locale.T("mails.ownershipRequest.subject", "account", m.Account), TextView: "mails.ownership-request", Data: m}
 }
 
@@ -65,7 +66,7 @@ type OwnershipOffer struct {
 	URL     string
 }
 
-func (m OwnershipOffer) Build() mail.Message {
+func (m OwnershipOffer) Build(_ context.Context) mail.Message {
 	return mail.Message{Subject: m.Locale.T("mails.ownershipOffer.subject", "account", m.Account), TextView: "mails.ownership-offer", Data: m}
 }
 
@@ -76,6 +77,6 @@ type EetCertificateWarning struct {
 	Reason    string
 }
 
-func (m EetCertificateWarning) Build() mail.Message {
+func (m EetCertificateWarning) Build(_ context.Context) mail.Message {
 	return mail.Message{Subject: m.Locale.T("mails.eetCertificate.subject", "account", m.Account), TextView: "mails.eet-certificate-warning", Data: m}
 }
