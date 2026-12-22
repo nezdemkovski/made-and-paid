@@ -1,7 +1,7 @@
 package bootstrap
 
 import (
-	"net/netip"
+	"net"
 	"strings"
 
 	"go.laravel.com/inertia"
@@ -14,13 +14,6 @@ func encryptPageHistory(r *web.Request, next web.Next) *web.Response {
 }
 
 func browserCanEncrypt(r *web.Request) bool {
-	if r.IsSecure() {
-		return true
-	}
-	host := strings.ToLower(r.Hostname())
-	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
-		return true
-	}
-	ip, err := netip.ParseAddr(host)
-	return err == nil && ip.IsLoopback()
+	host := r.Hostname()
+	return r.IsSecure() || host == "localhost" || strings.HasSuffix(host, ".localhost") || net.ParseIP(host).IsLoopback()
 }
