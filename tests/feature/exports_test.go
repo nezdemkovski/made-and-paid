@@ -460,6 +460,7 @@ func TestExportsBelongToTheReportsSection(t *testing.T) {
 	assertErrorPage(writer.Get("/exports/"+itoa(e.ID)), http.StatusForbidden)
 	assertErrorPage(writer.Get("/files/"+itoa(fileID)), http.StatusForbidden)
 	assertErrorPage(submit(t, writer, http.MethodPost, "/exports", map[string]any{"kind": "invoices", "format": "csv", "ids": idsOf(invoices)}), http.StatusForbidden)
+	client.AssertDatabaseCount("exports", 1)
 
 	accountant := joined(client, account, models.RoleAccountant)
 	locked := exported(t, accountant, map[string]any{"kind": "invoices", "format": "xml", "ids": idsOf(invoices), "lock_exported": true})
@@ -468,6 +469,7 @@ func TestExportsBelongToTheReportsSection(t *testing.T) {
 	}
 	reader := joined(client, account, models.RoleRead)
 	assertErrorPage(submit(t, reader, http.MethodPost, "/exports", map[string]any{"kind": "invoices", "format": "csv", "ids": idsOf(invoices)}), http.StatusForbidden)
+	client.AssertDatabaseCount("exports", 2)
 	downloaded(reader, e)
 }
 

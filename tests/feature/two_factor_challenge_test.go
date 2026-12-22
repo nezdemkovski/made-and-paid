@@ -72,6 +72,7 @@ func TestTheChallengeHasItsOwnAttemptLimit(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 	keys, _ := enableTwoFactor(t, client, user)
+	client.Freeze()
 
 	submit(t, client, http.MethodPost, "/login", credentials(user.Email)).AssertRedirect("/two-factor-challenge")
 	for range 10 {

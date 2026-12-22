@@ -79,10 +79,15 @@ and checks, releases and the [Docker build](Dockerfile), which runs `pnpm run bu
 CI skips Playwright. Run `pnpm run e2e` on demand on a development machine with Chrome and
 a disposable database before a release or when a change affects many browser workflows.
 
+The script runs the feature tests in six processes; `FEATURE_WORKERS` overrides the count.
+On Linux, Docker's userland proxy relays every query to Postgres. Turning it off with
+`"userland-proxy": false` in `/etc/docker/daemon.json`, as CI and Amp orbs do, made the feature
+tests 20 to 35 percent faster.
+
 ```sh
 gofmt -l .
 go vet ./...
-go test ./...
+go test -count=1 -exec "$PWD/scripts/parallel-feature-tests.sh" ./...
 pnpm run types:check
 pnpm run check
 pnpm run build

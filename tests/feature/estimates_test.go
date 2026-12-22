@@ -247,7 +247,7 @@ func TestTheEstimatePreviewCalculatesWithoutStoringOrNumbering(t *testing.T) {
 	if messages := invalid.Prop[[]string]("preview.errors.issued_on"); len(messages) != 1 {
 		t.Fatalf("issued_on errors: %v", messages)
 	}
-	lookUpOnForm(client, "/estimates/create", "preview", estimateForm(999999, nil)).AssertProp("preview.error.code", "CLIENT_NOT_FOUND")
+	lookUpOnForm(client, "/estimates/create", "preview", estimateForm(addContact(t, stranger(client), map[string]any{"name": "Cizí"}).ID, nil)).AssertProp("preview.error.code", "CLIENT_NOT_FOUND")
 	lookUpOnForm(client, "/estimates/create", "nextNumber", map[string]any{"issued_on": "2026-12-03"}).
 		AssertProp("nextNumber.number", "NB2026-0001")
 
@@ -354,6 +354,8 @@ func TestEstimatesNeedTheInvoicesSection(t *testing.T) {
 	writer := client.ActingAs(&user)
 	assertErrorPage(writer.Get("/estimates"), http.StatusForbidden)
 	assertErrorPage(submit(t, writer, http.MethodPost, "/estimates", estimateForm(buyer.ID, nil)), http.StatusForbidden)
+	client.AssertDatabaseCount("estimates", 1)
+	estimatePage(client, e.ID).AssertProp("estimate.status", "open")
 }
 
 func TestAnIssuedEstimateIsPublicByItsTokenAndTheClientsVisitIsRecorded(t *testing.T) {

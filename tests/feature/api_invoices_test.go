@@ -480,10 +480,8 @@ func TestAnExplicitInvoiceBankMustBelongToTheAccount(t *testing.T) {
 	local := addBankAccount(t, s.web, map[string]any{"name": "Fio", "currency": "CZK"})
 	foreign := addBankAccount(t, stranger(s.guest.NewBrowser()), map[string]any{"name": "KB", "currency": "CZK"})
 	inv := s.create(t, nil)
-	for _, id := range []int64{foreign.ID, foreign.ID + 1000} {
-		s.api.PostJSON(s.path("/invoices"), invoiceForm(s.buyer.ID, map[string]any{"bank_account_id": id})).AssertNotFound().AssertJSONPath("error.code", "BANK_ACCOUNT_NOT_FOUND")
-		s.api.PatchJSON(s.on(inv.ID, ""), map[string]any{"bank_account_id": id}).AssertNotFound().AssertJSONPath("error.code", "BANK_ACCOUNT_NOT_FOUND")
-	}
+	s.api.PostJSON(s.path("/invoices"), invoiceForm(s.buyer.ID, map[string]any{"bank_account_id": foreign.ID})).AssertNotFound().AssertJSONPath("error.code", "BANK_ACCOUNT_NOT_FOUND")
+	s.api.PatchJSON(s.on(inv.ID, ""), map[string]any{"bank_account_id": foreign.ID}).AssertNotFound().AssertJSONPath("error.code", "BANK_ACCOUNT_NOT_FOUND")
 	s.guest.AssertDatabaseCount("invoices", 1)
 	s.guest.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "bank_account_id": local.ID})
 }

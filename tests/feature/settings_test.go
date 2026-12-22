@@ -48,10 +48,11 @@ func companyIn(t *testing.T, client *laraveltest.Client, account models.Account,
 }
 
 func TestBillingDetailsNeedAConfirmedPassword(t *testing.T) {
-	client, _ := ownerClient(t)
+	client, account := ownerClient(t)
 
 	submit(t, client.From("/settings/company"), http.MethodPut, "/settings/company", companyForm(nil)).
 		AssertRedirect("/settings/user/confirm-password").AssertInertia("Auth/ConfirmPassword")
+	client.AssertDatabaseHas("companies", db.Values{"account_id": account.ID, "vat_mode": models.VatModeNonPayer})
 	submit(t, client, http.MethodPost, "/settings/user/confirm-password", password(factoryPassword)).AssertRedirect("/settings/company")
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(nil)).AssertRedirect("/settings/company")
 }
@@ -59,11 +60,12 @@ func TestBillingDetailsNeedAConfirmedPassword(t *testing.T) {
 func TestALoginDoesNotConfirmThePassword(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
-	memberOf(client, user, models.RoleOwner, "Moje firma")
+	account := memberOf(client, user, models.RoleOwner, "Moje firma")
 
 	logIn(t, client, user.Email)
 	client.Get("/settings/company").AssertProp("auth.password_confirmed", false)
 	client.PutJSON("/settings/company", companyForm(nil)).AssertStatus(http.StatusLocked).AssertJSONPath("code", "PASSWORD_CONFIRMATION_REQUIRED")
+	client.AssertDatabaseHas("companies", db.Values{"account_id": account.ID, "vat_mode": models.VatModeNonPayer})
 	confirmPassword(t, client)
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(nil)).AssertRedirect("/settings/company")
 }
@@ -166,6 +168,7 @@ func TestDocumentDefaultsAreValidated(t *testing.T) {
 	submit(t, client, http.MethodPut, "/settings/documents", documentsForm(map[string]any{"currency": "XYZ", "payment_method": "barter", "due": 400})).
 		AssertInvalid("currency", "payment_method", "due")
 	submit(t, client, http.MethodPut, "/settings/documents", documentsForm(map[string]any{"default_vat_rate": 15})).AssertInvalid("default_vat_rate")
+	client.AssertDatabaseEmpty("document_settings")
 }
 
 func TestReadersSeeSettingsButCannotChangeThem(t *testing.T) {
@@ -174,6 +177,7 @@ func TestReadersSeeSettingsButCannotChangeThem(t *testing.T) {
 
 	reader.Get("/settings/documents").AssertOK().AssertInertia("Settings/Documents")
 	assertErrorPage(submit(t, reader, http.MethodPut, "/settings/documents", documentsForm(nil)), http.StatusForbidden)
+	client.AssertDatabaseHas("document_settings", db.Values{"account_id": account.ID, "due": 14, "language": "cs"})
 }
 
 func TestSettingsIndex(t *testing.T) {

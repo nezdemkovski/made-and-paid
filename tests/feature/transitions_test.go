@@ -52,6 +52,8 @@ func TestTheAPIRefusesWhatAnInvoicesActionsDoNotAllow(t *testing.T) {
 	assertAPIError(s.api.PostJSON(s.on(draft.ID, "/uncollectible"), nil), http.StatusBadRequest, "INVOICE_STATE_UNCHANGED")
 	assertAPIError(s.api.PostJSON(s.on(draft.ID, "/sent"), nil), http.StatusBadRequest, "INVOICE_STATE_UNCHANGED")
 	assertAPIError(s.api.PostJSON(s.on(draft.ID, "/paid"), nil), http.StatusBadRequest, "INVOICE_STATE_UNCHANGED")
+	s.guest.AssertDatabaseHas("invoices", db.Values{"id": draft.ID, "status": "open"})
+	s.guest.AssertDatabaseCount("invoice_payments", 0)
 }
 
 func TestAPaidExpenseIsNotPaidAgain(t *testing.T) {

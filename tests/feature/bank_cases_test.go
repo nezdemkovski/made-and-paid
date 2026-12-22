@@ -1,10 +1,6 @@
 package feature_test
 
-import (
-	"testing"
-
-	"app/support/statements"
-)
+import "testing"
 
 func TestDebitCannotPayInvoice(t *testing.T) {
 	for _, amt := range []string{"−1 000,00 Kč", "(1000.00)"} {
@@ -66,12 +62,7 @@ func TestSplitColumnsPreserveSigns(t *testing.T) {
 	c, _ := ownerClient(t)
 	a := newBankAccount(c, "CZK")
 	csv := "Date;Debit Amount;Credit Amount\n2026-12-01;70;\n2026-12-02;;100"
-	h, _, _ := statements.ParseCSV(csv)
-	s := statements.SuggestColumns(h)
 	mapping := columns("date_column", "0", "debit_column", "1", "credit_column", "2")
-	if s.Amount != nil {
-		mapping.Set("amount_column", itoa(int64(*s.Amount)))
-	}
 	r := imported(t, c, a.ID, "a.csv", csv, mapping)
 	if balance := ledgerOf(c, a.ID).Account.Balance; r.Imported != 2 || balance != "30.00" {
 		t.Fatalf("imported %d, balance %s", r.Imported, balance)

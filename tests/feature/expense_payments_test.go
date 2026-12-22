@@ -133,6 +133,7 @@ func TestAnInvoiceIsPaidOnlyToAccountsInItsCurrencyOrItsOwnBankAccount(t *testin
 		AssertProp("invoice.status", "paid").AssertProp("invoice.payments.0.amount", "100.00")
 	client.AssertDatabaseHas("bank_movements", db.Values{"bank_account_id": fio, "amount": "2503.50"})
 	client.AssertDatabaseHas("invoice_payments", db.Values{"invoice_id": inEur.ID, "amount": "100.00", "account_amount": "2503.50"})
+	client.AssertDatabaseMissing("invoice_payments", db.Values{"invoice_id": inCzk.ID})
 }
 
 func TestAForeignCurrencyExpenseIsPaidFromItsCashRegisterOrTheBankAccountInItsCurrency(t *testing.T) {
@@ -153,6 +154,7 @@ func TestAForeignCurrencyExpenseIsPaidFromItsCashRegisterOrTheBankAccountInItsCu
 	onExpense(t, client, http.MethodPost, e.ID, "/payments", map[string]any{"paid_on": "2026-11-05", "amount": "40", "bank_account_id": fio, "account_amount": "1001"}, "PAYMENT_RECORDED").
 		AssertProp("expense.status", "paid")
 	client.AssertDatabaseHas("bank_movements", db.Values{"bank_account_id": fio, "amount": "-1001.00"})
+	client.AssertDatabaseCount("expense_payments", 1)
 }
 
 func TestExpensePaymentCanDebitANonDefaultDomesticBank(t *testing.T) {

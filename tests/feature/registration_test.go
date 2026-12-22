@@ -118,6 +118,7 @@ func TestSignUpNeedsAFreeEmailAndALongPassword(t *testing.T) {
 
 	submit(t, client.From("/register"), http.MethodPost, "/register", map[string]any{"name": "J", "email": user.Email, "password": "nine char"}).
 		AssertRedirectBackWithErrors("email", "password").AssertSessionMissingInput("password")
+	client.AssertDatabaseCount("users", 1)
 }
 
 func TestRegistrationInACountryWithoutALocalTaxModule(t *testing.T) {

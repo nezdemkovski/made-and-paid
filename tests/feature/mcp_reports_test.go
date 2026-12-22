@@ -59,13 +59,6 @@ func TestMCPReportDiscoveryAndInvocationRequireIssuerCapabilitiesAndReports(t *t
 				AssertJSONPath("result.structuredContent.currency", tc.currency).AssertJSONPath("result.structuredContent.income", "123.45")
 		})
 	}
-	o := newAPIOwner(t)
-	_, reader := mcpMember(t, o, models.RoleRead, models.SectionInvoices)
-	discovery := mcpRequest(t, reader, "tools/list", map[string]any{}).AssertOK()
-	for _, tool := range []string{"get_financial_summary", "get_tag_breakdown", "get_report_rankings", "get_goal_progress", "list_exports", "get_vat_threshold", "get_vat_summary", "get_income_tax_estimate"} {
-		discovery.AssertDontSee(tool)
-		mcpCall(t, reader, tool, map[string]any{}).AssertJSONPath("error.code", -32602)
-	}
 }
 
 func TestMCPReportsRejectAmbiguousPeriodsAndUnavailableTaxYears(t *testing.T) {

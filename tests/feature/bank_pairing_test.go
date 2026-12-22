@@ -254,10 +254,10 @@ func TestStatementsAreReadBeforeTheImport(t *testing.T) {
 		t.Fatalf("csv import: %+v", got)
 	}
 	client.From(ledger).Upload(ledger+"/statements", nil).AssertRedirectBackWithErrors("file")
-	client.AssertDatabaseCount("bank_statements", 1)
 
 	cash := cashRegister(t, client)
 	assertFlashedError(importStatement(client, cash.ID, "a.gpc", gpc(gpcLine{amount: 1, vs: "1"}), nil), "NOT_A_BANK_ACCOUNT")
+	client.AssertDatabaseCount("bank_statements", 1)
 }
 
 func TestAnUnpairedPaymentIsPairedByHandOrDismissed(t *testing.T) {

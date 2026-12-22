@@ -58,8 +58,8 @@ func TestConcurrentFirstReadsOfSettingsCreateOneRow(t *testing.T) {
 				}
 				return q
 			}
-			if _, err := rows().Delete(ctx); err != nil {
-				t.Fatal(err)
+			if n, err := rows().Count(ctx); err != nil || n != 0 {
+				t.Fatalf("%s starts with %d rows (%v)", r.table, n, err)
 			}
 
 			var wg sync.WaitGroup

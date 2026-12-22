@@ -272,7 +272,11 @@ func TestTheMorningSummaryListsTodaysNextStepsOfOpenDeals(t *testing.T) {
 }
 
 func TestTheMonthlySummaryReportsLastMonthOfEveryAccountTheUserSeesReportsOf(t *testing.T) {
-	client, account := ownerClient(t)
+	client := tests.New(t)
+	client.TravelTo(moment(t, "2026-12-01T09:00:00Z"))
+	user := client.Create(factories.User)
+	account := memberOf(client, user, models.RoleOwner, "Moje firma")
+	client = client.ActingAs(&user)
 	preferCzechNotices(t, client)
 	emails := mailtest.New(client)
 	owner := userOf(t, client)
@@ -343,7 +347,11 @@ func TestMonthlySummaryWaitsForEveryIncludedCompanyToCloseTheMonth(t *testing.T)
 }
 
 func TestTheMonthlySummaryCanBeTurnedOff(t *testing.T) {
-	client, _ := ownerClient(t)
+	client := tests.New(t)
+	client.TravelTo(moment(t, "2026-12-01T09:00:00Z"))
+	user := client.Create(factories.User)
+	memberOf(client, user, models.RoleOwner, "Moje firma")
+	client = client.ActingAs(&user)
 	emails := mailtest.New(client)
 	submit(t, client, http.MethodPut, "/settings/user/profile", map[string]any{"name": "Jana", "monthly_summary": false}).
 		AssertRedirect("/settings/user")
@@ -357,6 +365,7 @@ func TestTheMonthlySummaryCanBeTurnedOff(t *testing.T) {
 
 func TestTheMonthlySummarySweepLeavesAUserWhoJoinedThisMonthUntouched(t *testing.T) {
 	client := tests.New(t)
+	client.TravelTo(moment(t, "2027-01-15T09:00:00Z"))
 	emails := mailtest.New(client)
 	user := client.Create(factories.User)
 	memberOf(client, user, models.RoleOwner, "Moje firma")
@@ -438,10 +447,13 @@ func TestAcceptedSummariesResumeRecordingAfterDatabaseFailure(t *testing.T) {
 }
 
 func TestForeignCompanyUsesEnglishNoticesFeedsAndReportSheets(t *testing.T) {
-	client, guest, account := ownerAndGuest(t)
+	guest := tests.New(t)
+	guest.TravelTo(moment(t, "2026-12-02T10:00:00Z"))
+	user := guest.Create(factories.User)
+	account := memberOf(guest, user, models.RoleOwner, "Moje firma")
+	client := guest.ActingAs(&user)
 	companyIn(t, client, account, "DE")
 	emails := mailtest.New(client)
-	client.TravelTo(moment(t, "2026-12-02T10:00:00Z"))
 	submit(t, client, http.MethodPost, "/settings/members", map[string]any{"email": "alex@example.com", "role": "write"}).AssertFlash("invitation.emailed", true)
 	emails.AssertSent(func(_ mails.Invitation, e *mail.Email) bool {
 		return strings.Contains(e.Subject, "Invitation") && strings.Contains(e.Text, "/invitations/")

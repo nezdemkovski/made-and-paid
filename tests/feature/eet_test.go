@@ -117,7 +117,7 @@ func TestEetSetupIsTheOwnersBehindTheConfirmedPassword(t *testing.T) {
 
 	accountant := joined(client, account, models.RoleAccountant)
 	assertErrorPage(accountant.Get("/settings/eet"), http.StatusForbidden)
-	saveEet(accountant, nil)
+	assertErrorPage(saveEet(accountant, nil), http.StatusForbidden)
 	client.AssertDatabaseMissing("eet_settings", db.Values{"account_id": account.ID})
 
 	client.Get("/settings/eet").AssertOK().AssertInertia("EetSettings/Show").
@@ -158,6 +158,7 @@ func TestARefusedVerificationKeepsEetOff(t *testing.T) {
 
 	saveEet(s.client, map[string]string{"cash_register": "Kasa*1", "unit_number": "0"}).AssertRedirectBackWithErrors("cash_register", "unit_number")
 	s.client.From("/settings/eet/edit").Upload("/settings/eet", eetFields(nil)).AssertRedirectBackWithErrors("certificate_file")
+	s.client.AssertDatabaseMissing("eet_settings", db.Values{"account_id": s.account.ID})
 }
 
 func TestAnEicOtherThanTheCertificatesOnlyWarns(t *testing.T) {

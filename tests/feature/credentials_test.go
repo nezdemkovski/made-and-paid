@@ -41,6 +41,7 @@ func TestChangingCredentialsNeedsTheCurrentPassword(t *testing.T) {
 	submit(t, as, http.MethodPut, "/settings/user/credentials", map[string]any{"current_password": "wrong", "password": "brand new pass"}).AssertInvalid("current_password")
 	submit(t, as, http.MethodPut, "/settings/user/credentials", map[string]any{"current_password": factoryPassword}).AssertInvalid("email")
 	submit(t, as, http.MethodPut, "/settings/user/credentials", map[string]any{"current_password": factoryPassword, "password": "nine char"}).AssertInvalid("password")
+	client.AssertDatabaseHas("users", db.Values{"id": user.ID, "email": user.Email, "password": user.Password})
 }
 
 func TestANewPasswordLogsInAndEndsOtherSessions(t *testing.T) {

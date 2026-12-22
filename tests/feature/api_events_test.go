@@ -125,8 +125,6 @@ func TestTheAPIListsResolvesAndReopensTodos(t *testing.T) {
 	e.api.PostJSON(e.base+"/resolved-todos", map[string]any{"category": "everything"}).
 		AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED").
 		AssertJSONPathWhere[[]any]("errors.category", func(m []any) bool { return len(m) == 1 })
-	e.api.PostJSON(e.base+"/todos/999999/resolution", nil).AssertNotFound().AssertJSONPath("error.code", "TODO_NOT_FOUND")
-	e.api.DeleteJSON(e.base+"/todos/999999/resolution").AssertNotFound().AssertJSONPath("error.code", "TODO_NOT_FOUND")
 }
 
 func TestTheAPIManagesWebhooks(t *testing.T) {
@@ -193,7 +191,8 @@ func TestTheAPIRetriesAWebhookDeliveryOnceItIsNoLongerBeingSent(t *testing.T) {
 	e.api.PostJSON(retry, nil).AssertCreated().AssertJSONPath("id", float64(delivery.ID)).
 		AssertJSONPath("status", "pending").AssertJSONPath("attempts", float64(0))
 	queued.AssertPushed(func(job queuetest.Job[listeners.DeliverWebhook]) bool { return job.Job.DeliveryID == delivery.ID })
-	e.api.PostJSON(e.base+"/webhooks/"+itoa(id)+"/deliveries/999999/retry", nil).
+	other := idOfJSON(e.api.PostJSON(e.base+"/webhooks", map[string]any{"url": hookURL, "active": true, "events": []string{"invoice_paid"}}).AssertCreated())
+	e.api.PostJSON(e.base+"/webhooks/"+itoa(other)+"/deliveries/"+itoa(delivery.ID)+"/retry", nil).
 		AssertNotFound().AssertJSONPath("error.code", "WEBHOOK_DELIVERY_NOT_FOUND")
 }
 
@@ -232,6 +231,7 @@ func TestTheAPIKeepsEventsTodosAndWebhooksWithinTheirAccount(t *testing.T) {
 	e.api.Get(e.base+"/todos").AssertOK().AssertJSONCount("data", 0)
 	e.api.Get(e.base+"/webhooks").AssertOK().AssertJSONCount("data", 0)
 	e.api.PostJSON(e.base+"/todos/"+itoa(todos[0].ID)+"/resolution", nil).AssertNotFound().AssertJSONPath("error.code", "TODO_NOT_FOUND")
+	e.api.DeleteJSON(e.base+"/todos/"+itoa(todos[0].ID)+"/resolution").AssertNotFound().AssertJSONPath("error.code", "TODO_NOT_FOUND")
 	e.api.PostJSON(e.base+"/resolved-todos", map[string]any{}).AssertNoContent()
 	hook := e.base + "/webhooks/" + itoa(foreignHook.ID)
 	e.api.Get(hook).AssertNotFound().AssertJSONPath("error.code", "WEBHOOK_NOT_FOUND")

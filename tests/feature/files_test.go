@@ -168,6 +168,7 @@ func TestADocumentTakesAtMostFiveFilesOfAllowedTypes(t *testing.T) {
 	}
 	submit(t, client.From("/invoices/create"), http.MethodPost, "/invoices", invoiceForm(asseco(t, client).ID, map[string]any{"attachment_ids": ids})).
 		AssertRedirectBackWithErrors("attachment_ids")
+	client.AssertDatabaseCount("invoices", 1)
 }
 
 func TestALockedInvoicesAttachmentsAreReadOnly(t *testing.T) {
@@ -276,6 +277,7 @@ func TestAFileClaimedByAnInvoiceSurvivesASecondClaimAndCleanup(t *testing.T) {
 	form := invoiceForm(buyer.ID, map[string]any{"attachment_ids": []int64{f.ID}})
 	inv := issue(t, client, form)
 	submit(t, client.From("/invoices/create"), http.MethodPost, "/invoices", form).AssertRedirectBackWithErrors("attachment_ids")
+	client.AssertDatabaseCount("invoices", 1)
 	client.TravelTo(file.CreatedAt.Add(48 * time.Hour))
 	client.Attempt(jobs.PurgeOrphanFiles{}).AssertSucceeded()
 	client.AssertDatabaseHas("files", db.Values{"id": f.ID, "invoice_id": inv.ID})
@@ -363,6 +365,7 @@ func TestAnotherAccountsFilesStayOutOfReach(t *testing.T) {
 	buyer := addContact(t, other, map[string]any{"name": "Cizí odběratel"})
 	submit(t, other.From("/invoices/create"), http.MethodPost, "/invoices", invoiceForm(buyer.ID, map[string]any{"attachment_ids": []int64{loose.ID}})).
 		AssertRedirectBackWithErrors("attachment_ids")
+	client.AssertDatabaseCount("invoices", 1)
 
 	client.AssertDatabaseHas("files", db.Values{"id": f.ID, "invoice_id": inv.ID})
 	client.AssertDatabaseHas("files", db.Values{"id": loose.ID, "invoice_id": nil})

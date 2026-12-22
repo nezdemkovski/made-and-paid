@@ -79,6 +79,7 @@ func TestAnInactiveAccountCannotBeTheDefault(t *testing.T) {
 
 	submit(t, client.From("/settings/bank-accounts"), http.MethodPut, "/settings/bank-accounts/"+itoa(spare.ID), map[string]any{"name": "KB", "currency": "CZK", "is_default": true}).
 		AssertRedirectBackWithErrors("is_default").AssertInvalidMessage("is_default", "An inactive account cannot be the default")
+	client.AssertDatabaseHas("bank_accounts", db.Values{"id": spare.ID, "is_default": false})
 }
 
 func TestTheDefaultBankAccountCannotBeDeleted(t *testing.T) {
@@ -88,6 +89,7 @@ func TestTheDefaultBankAccountCannotBeDeleted(t *testing.T) {
 
 	assertFlashedError(client.From("/settings/bank-accounts").Delete("/settings/bank-accounts/"+itoa(first.ID)), "BANK_ACCOUNT_DEFAULT").
 		AssertRedirect("/settings/bank-accounts").AssertInertia("BankAccounts/Index")
+	client.AssertDatabaseHas("bank_accounts", db.Values{"id": first.ID, "is_default": true})
 	client.Delete("/settings/bank-accounts/"+itoa(second.ID)).AssertRedirect("/settings/bank-accounts").AssertFlash("toast.code", "BANK_ACCOUNT_DELETED")
 	client.AssertDatabaseMissing("bank_accounts", db.Values{"id": second.ID})
 }
@@ -195,7 +197,7 @@ func TestFixedExchangeRates(t *testing.T) {
 
 	list := client.Get("/settings/exchange-rates").AssertOK()
 	available := list.Prop[[]string]("available")
-	if len(list.Prop[[]exchangeRate]("rates")) != 1 || containsString(available, "EUR") || containsString(available, "CZK") || !containsString(available, "USD") {
+	if len(list.Prop[[]exchangeRate]("rates")) != 1 || slices.Contains(available, "EUR") || slices.Contains(available, "CZK") || !slices.Contains(available, "USD") {
 		t.Fatalf("available %v", available)
 	}
 	client.Delete("/settings/exchange-rates/"+itoa(rate.ID)).AssertRedirect("/settings/exchange-rates").AssertPropCount("rates", 0)
@@ -222,15 +224,7 @@ func TestReadersCannotChangeBankAccounts(t *testing.T) {
 
 	reader.Get("/settings/bank-accounts").AssertOK().AssertInertia("BankAccounts/Index")
 	assertErrorPage(submit(t, reader, http.MethodPost, "/settings/bank-accounts", map[string]any{"name": "Fio", "currency": "CZK"}), http.StatusForbidden)
-}
-
-func containsString(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
+	client.AssertDatabaseMissing("bank_accounts", db.Values{"account_id": account.ID, "name": "Fio"})
 }
 
 func TestDomesticBankSuggestionsWarnWithoutBlockingAnInvalidChecksum(t *testing.T) {

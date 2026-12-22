@@ -135,11 +135,13 @@ func TestAUserCreatesAnotherAccountTheyOwn(t *testing.T) {
 	submit(t, client.ActingAs(&user), http.MethodPost, "/settings/accounts", map[string]any{"country": "CZ", "name": ""}).AssertInvalid("name")
 	submit(t, client.ActingAs(&user), http.MethodPost, "/settings/accounts", map[string]any{"name": "X", "country": "XX", "vat_mode": "nope"}).AssertInvalid("country", "vat_mode")
 	submit(t, client.ActingAs(&user), http.MethodPost, "/settings/accounts", map[string]any{"country": "CZ", "name": "X", "vat_mode": "vat_payer", "vat_no": "CZ12345678"}).AssertInvalid("vat_no")
+	client.AssertDatabaseCount("accounts", 2)
 }
 
 func TestNewAccountsUseTheirOwnCountryAndCapabilities(t *testing.T) {
 	client, _ := ownerClient(t)
 	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Omitted country"}).AssertInvalid("country")
+	client.AssertDatabaseMissing("accounts", db.Values{"name": "Omitted country"})
 	page := client.Get("/settings/accounts").AssertOK().AssertPropMissing("defaultCountry")
 	page.AssertProp("vatModes.0", "non_vat_payer").AssertProp("vatModes.1", "vat_payer").AssertPropCount("vatModes", 2).
 		AssertProp("countryVatModes.CZ.1", "identified_person").AssertPropMissing("countryVatModes.DE")

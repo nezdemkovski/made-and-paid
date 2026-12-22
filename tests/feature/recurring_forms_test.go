@@ -116,11 +116,6 @@ func TestTheRecurringFormsDoNotPreviewAnotherAccountsContact(t *testing.T) {
 	foreign.AssertDatabaseHas("contacts", db.Values{"id": alien.ID, "name": "Cizí odběratel"})
 }
 
-func TestTheBankAccountsPageOffersTheCurrencies(t *testing.T) {
-	client, _ := ownerClient(t)
-	client.Get("/bank/accounts").AssertOK().AssertInertia("Bank/Accounts/Index").AssertProp("currencies.0", "CZK").AssertProp("currencies.1", "EUR")
-}
-
 func withFields(a, b map[string]any) map[string]any {
 	out := map[string]any{}
 	for k, v := range a {

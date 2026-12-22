@@ -382,6 +382,7 @@ func TestTheVatFilingProfileGuessesTheTaxpayerFromTheCompanyName(t *testing.T) {
 	reader := joined(client, account, models.RoleRead)
 	profilePage(reader).AssertProp("profile.tax_office", "451")
 	submit(t, reader, http.MethodPut, "/settings/vat-filing-profile", map[string]any{"tax_office": "1"}).AssertForbidden()
+	profilePage(client).AssertProp("profile.tax_office", "451")
 }
 
 func TestAllVatXmlDownloadsRequireAFilingProfile(t *testing.T) {

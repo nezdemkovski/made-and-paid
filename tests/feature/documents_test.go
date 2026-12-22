@@ -67,5 +67,6 @@ func TestCorrectionKeepsPartyAndCurrency(t *testing.T) {
 			assertAPIError(s.api.PostJSON(path, invalid), http.StatusBadRequest, "INVOICE_STATE_UNCHANGED").AssertJSONCount("errors."+field, 1)
 		})
 	}
+	s.guest.AssertDatabaseCount("invoices", 2)
 	s.api.Get(s.on(correction.ID, "")).AssertOK().AssertJSONPath("currency", "CZK").AssertJSONPath("contact_id", float64(s.buyer.ID))
 }

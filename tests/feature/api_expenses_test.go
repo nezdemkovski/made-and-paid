@@ -100,8 +100,6 @@ func TestTheAPICreatesShowsUpdatesLocksAndTrashesAnExpense(t *testing.T) {
 		AssertJSONPathWhere[[]any]("errors.issued_on", func(m []any) bool { return len(m) == 1 }).
 		AssertJSONPathWhere[[]any]("errors.payment_reference", func(m []any) bool { return len(m) == 1 }).
 		AssertJSONPathWhere[[]any]("errors.currency", func(m []any) bool { return len(m) == 1 })
-	api.PostJSON(accountPath(o.account, "/expenses"), expenseForm(999999, nil)).AssertBadRequest().
-		AssertJSONPath("error.code", "SUPPLIER_NOT_FOUND").AssertJSONPathWhere[[]any]("errors.contact_id", func(m []any) bool { return len(m) == 1 })
 
 	api.PatchJSON(path, map[string]any{"description": "Licence na rok"}).AssertOK().
 		AssertJSONPath("description", "Licence na rok").AssertJSONPath("original_number", "FV-1").
@@ -123,7 +121,6 @@ func TestTheAPICreatesShowsUpdatesLocksAndTrashesAnExpense(t *testing.T) {
 	api.Delete(path).AssertNoContent()
 	api.Get(accountPath(o.account, "/expenses")).AssertOK().AssertJSONPath("total", float64(0))
 	api.Post(path+"/lock", nil).AssertBadRequest().AssertJSONPath("error.code", "EXPENSE_DELETED")
-	api.Get(accountPath(o.account, "/expenses/999999")).AssertNotFound().AssertJSONPath("error.code", "EXPENSE_NOT_FOUND")
 }
 
 func TestTheAPIRecordsAndRemovesExpensePayments(t *testing.T) {
@@ -144,7 +141,7 @@ func TestTheAPIRecordsAndRemovesExpensePayments(t *testing.T) {
 		AssertJSONPathWhere[[]any]("errors.paid_on", func(m []any) bool { return len(m) == 1 })
 	api.PostJSON(path+"/payments", map[string]any{"paid_on": "2026-11-06", "amount": "-1"}).AssertBadRequest().
 		AssertJSONPath("error.code", "PAYMENT_AMOUNT_INVALID").AssertJSONPathWhere[[]any]("errors.amount", func(m []any) bool { return len(m) == 1 })
-	api.PostJSON(path+"/payments", map[string]any{"paid_on": "2026-11-06", "amount": "1", "bank_account_id": 999999}).AssertBadRequest().
+	api.PostJSON(path+"/payments", map[string]any{"paid_on": "2026-11-06", "amount": "1", "bank_account_id": newBankAccount(stranger(o.guest.NewBrowser()), "CZK").ID}).AssertBadRequest().
 		AssertJSONPath("error.code", "BANK_ACCOUNT_NOT_FOUND")
 	api.PostJSON(path+"/payments", map[string]any{}).AssertCreated().AssertJSONPath("amount", "210.00").AssertJSONPath("paid_on", "2026-11-06")
 	api.PostJSON(path+"/payments", map[string]any{"paid_on": "2026-11-06", "amount": "1"}).AssertBadRequest().

@@ -9,13 +9,6 @@ import (
 	"app/tests"
 )
 
-func TestPreferencesStartWithTheAutomaticTheme(t *testing.T) {
-	client, _ := ownerClient(t)
-
-	client.Get("/settings/interface").AssertOK().AssertInertia("Preferences/Show").
-		AssertProp("preferences.app_theme", "auto")
-}
-
 func TestPreferencesBelongToTheLoginInEveryAccount(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
@@ -46,7 +39,7 @@ func TestReadersKeepTheirOwnPreferences(t *testing.T) {
 	submit(t, reader.From("/settings/interface"), http.MethodPut, "/settings/interface", map[string]any{"app_theme": "light"}).
 		AssertRedirect("/settings/interface")
 	reader.Get("/settings/interface").AssertProp("preferences.app_theme", "light")
-	client.Get("/settings/interface").AssertProp("preferences.app_theme", "auto")
+	client.Get("/settings/interface").AssertInertia("Preferences/Show").AssertProp("preferences.app_theme", "auto")
 }
 
 func TestCommunicationLanguageBelongsToTheUser(t *testing.T) {

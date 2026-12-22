@@ -35,6 +35,11 @@ jobs:
       - name: Validate Railway configuration
         working-directory: .railway
         run: go vet ./...
+      - name: Turn off Docker's userland proxy
+        run: |
+          { sudo cat /etc/docker/daemon.json 2>/dev/null || echo '{}'; } | jq '."userland-proxy" = false' | sudo tee /etc/docker/daemon.json.new >/dev/null
+          sudo mv /etc/docker/daemon.json.new /etc/docker/daemon.json
+          sudo systemctl restart docker
       - name: Start Postgres
         run: docker compose -f compose.dev.yaml up -d --wait postgres
       - run: go vet ./...

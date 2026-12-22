@@ -6,6 +6,10 @@ import (
 	"testing"
 
 	"go.laravel.com/mailtest"
+
+	"app/database/factories"
+	"app/models"
+	"app/tests"
 )
 
 func TestTheRecurringInvoicesAreIssuedForTheGivenDayOnDemand(t *testing.T) {
@@ -81,10 +85,13 @@ func TestTheMorningSummaryGoesOutForTheGivenDayBeforeTheMorning(t *testing.T) {
 }
 
 func TestTheMonthlySummaryGoesOutForTheMonthBeforeTheGivenDayOnDemand(t *testing.T) {
-	client, _ := ownerClient(t)
+	client := tests.New(t)
+	client.TravelTo(day(t, "2026-12-03"))
+	user := client.Create(factories.User)
+	memberOf(client, user, models.RoleOwner, "Moje firma")
+	client = client.ActingAs(&user)
 	preferCzechNotices(t, client)
 	emails := mailtest.New(client)
-	client.TravelTo(day(t, "2026-12-03"))
 	issue(t, client, invoiceForm(asseco(t, client).ID, map[string]any{"issued_on": "2026-12-03"}))
 
 	client.Command("notifications:send-monthly-summaries").AssertSuccessful().AssertErrorOutputContains("Sent 0 summaries.")

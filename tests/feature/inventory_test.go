@@ -80,7 +80,7 @@ func movedStock(t *testing.T, client *laraveltest.Client, id int64, fields map[s
 
 func stockInvoice(t *testing.T, client *laraveltest.Client, form map[string]any) models.Invoice {
 	t.Helper()
-	submit(t, client, http.MethodPost, "/invoices", form)
+	submit(t, client, http.MethodPost, "/invoices", form).AssertRedirectContains("/invoices/")
 	inv, err := model.Query[models.Invoice]().OrderByDesc("id").First(client.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -135,6 +135,8 @@ func TestAStockItemNeedsItsSkuQuantityAndPricesAndKeepsTheSkuUnique(t *testing.T
 	submit(t, client, http.MethodPatch, path, map[string]any{"sku": "SR-1", "name": "Přejmenovaný"}).
 		AssertInertia("Inventory/Show").AssertProp("item.name", "Přejmenovaný").AssertFlash("toast.code", "INVENTORY_ITEM_SAVED")
 	submit(t, client.From(path+"/edit"), http.MethodPatch, path, map[string]any{"sku": nil}).AssertInvalid("sku")
+	client.AssertDatabaseCount("inventory_items", 2)
+	client.AssertDatabaseHas("inventory_items", db.Values{"id": item.ID, "sku": "SR-1"})
 	addStock(t, stranger(client), "SR-1", nil)
 }
 
@@ -201,10 +203,14 @@ func TestStockIssuedWithoutAnyReceiptHasNoCost(t *testing.T) {
 	}
 	moveStock(t, client, item.ID, map[string]any{"direction": "in", "moved_on": "2026-01-01", "quantity": true}).AssertInvalid("quantity")
 	moveStock(t, client, item.ID, map[string]any{"direction": "in", "moved_on": "2026-01-01", "quantity": "0"}).AssertInvalid("quantity")
+	if got := stockOf(client, item.ID); len(got.Moves) != len(after.Moves) || str(got.Quantity) != "-1.500" {
+		t.Fatalf("a refused receipt was kept: %+v", got)
+	}
 }
 
 func TestStockCannotDropBelowZeroUnlessTheItemAllowsIt(t *testing.T) {
 	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-11-05"))
 	item := addStock(t, client, "SR-1", map[string]any{"quantity": "3"})
 
 	assertFlashedError(moveStock(t, client, item.ID, map[string]any{"direction": "out", "moved_on": "2026-01-01", "quantity": "5"}), "INVENTORY_BELOW_ZERO")
@@ -359,6 +365,7 @@ func TestSuggestionsFollowTheDocumentKindAndCurrency(t *testing.T) {
 
 func TestAnInvoiceLinePickedFromStockIssuesItAndFollowsTheInvoice(t *testing.T) {
 	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-11-05"))
 	item := addStock(t, client, "SR-1", map[string]any{"quantity": "13", "retail_price": "250"})
 	buyer := asseco(t, client)
 	picked := func(quantity string) map[string]any {
@@ -416,6 +423,7 @@ func TestOnlyIssuedInvoicesInTheAccountsOwnStockMoveIt(t *testing.T) {
 	other["inventory_item_id"] = foreign.ID
 	stockInvoice(t, client, invoiceForm(buyer.ID, map[string]any{"lines": []any{other}}))
 
+	client.AssertDatabaseCount("invoices", 3)
 	client.AssertDatabaseCount("inventory_moves", 2)
 	client.AssertDatabaseHas("inventory_moves", db.Values{"inventory_item_id": foreign.ID, "invoice_id": nil})
 }
@@ -549,6 +557,7 @@ func TestTheInventoryBelongsToTheInvoicesSection(t *testing.T) {
 	reader := joined(client, account, models.RoleRead)
 	reader.Get("/inventory-items/" + itoa(item.ID)).AssertOK()
 	submit(t, reader, http.MethodPost, "/inventory-items", stockItemForm("SR-2", nil)).AssertForbidden()
+	client.AssertDatabaseMissing("inventory_items", db.Values{"sku": "SR-2"})
 
 	user := client.Create(factories.User)
 	client.Create(factories.Invitation.For(&account).State(factories.Member(user, models.RoleWrite)).State(onlySections(models.SectionExpenses)))
@@ -644,4 +653,5 @@ func TestStockImportAndForeignMovementsPreserveUnitPrices(t *testing.T) {
 	assertContains(t, string(client.Get("/inventory-export").AssertOK().Body), "100.125,120.5")
 	res := importCsv(client, "/inventory-imports/create", "/inventory-imports", "comma", "sku,native_retail_price\nPREC,2.123456\n")
 	assertFlashedError(res, "IMPORT_INVALID")
+	client.AssertDatabaseHas("inventory_items", db.Values{"sku": "PREC", "retail_price": "120.5"})
 }

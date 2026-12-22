@@ -295,6 +295,7 @@ func TestAnEstimateIsEmailedAndMarkedSent(t *testing.T) {
 	onEstimate(t, client, http.MethodPost, e.ID, "/rejection", "ESTIMATE_REJECTED")
 	assertFlashedError(submit(t, client.From(path), http.MethodPost, path+"/emails", draftForm(draft)), "DRAFT_CANNOT_BE_SENT")
 	emails.AssertSentTimes[mails.Document](1)
+	client.AssertDatabaseCount("email_messages", 1)
 }
 
 func TestAnEmailOutsideTheSendingWindowWaitsUntilSentByHand(t *testing.T) {

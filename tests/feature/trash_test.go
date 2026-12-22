@@ -62,7 +62,7 @@ func TestTheInvoiceTrashComesFortyAPage(t *testing.T) {
 
 	page := client.Get("/trashed-invoices?sort=old").AssertOK()
 
-	page.AssertProp("invoices.total", 41).AssertProp("invoices.last_page", 2)
+	page.AssertProp("invoices.total", 41).AssertProp("invoices.last_page", 2).AssertPropCount("invoices.data", 40)
 	if next := page.Prop[string]("invoices.next_page_url"); !strings.Contains(next, "page=2") || !strings.Contains(next, "sort=old") {
 		t.Fatalf("next page %q", next)
 	}

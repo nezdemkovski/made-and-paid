@@ -180,7 +180,7 @@ func TestARecurringInvoiceIsScheduledFromItsStart(t *testing.T) {
 	refusedGenerator(t, client, http.MethodPost, "/generators", recurringForm(buyer.ID, map[string]any{"start_on": "2027-01-10", "end_on": "2027-01-09"})).AssertRedirectBackWithErrors("end_on")
 	refusedGenerator(t, client, http.MethodPost, "/generators", recurringForm(buyer.ID, map[string]any{"period_unit": "week", "period_count": 0, "name": ""})).
 		AssertRedirectBackWithErrors("period_unit", "period_count", "name")
-	refusedGenerator(t, client, http.MethodPost, "/generators", recurringForm(buyer.ID+1000, nil)).AssertRedirectBackWithErrors("contact_id")
+	refusedGenerator(t, client, http.MethodPost, "/generators", recurringForm(addContact(t, stranger(client), map[string]any{"name": "Cizí"}).ID, nil)).AssertRedirectBackWithErrors("contact_id")
 
 	client.TravelTo(day(t, "2026-12-20"))
 	path := "/generators/" + itoa(g.ID)
@@ -339,6 +339,8 @@ func TestGeneratorsNeedTheInvoicesSection(t *testing.T) {
 	writer := client.ActingAs(&user)
 	assertErrorPage(writer.Get("/generators"), http.StatusForbidden)
 	assertErrorPage(submit(t, writer, http.MethodPost, "/generators", recurringForm(buyer.ID, nil)), http.StatusForbidden)
+	client.AssertDatabaseCount("generators", 1)
+	generatorPage(client, g.ID).AssertProp("generator.state", "active")
 }
 
 func TestAResumedRecurringInvoiceContinuesFromTheConfirmedFutureDate(t *testing.T) {

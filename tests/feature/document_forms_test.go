@@ -38,7 +38,9 @@ func TestDocumentFormsKnowTheAccountsVatStatusRatesAndLineDefaults(t *testing.T)
 		AssertProp("values.lines.0.vat_rate", "21")
 
 	becomeVatPayer(t, client)
-	db.Table("document_settings").WhereEq("account_id", account.ID).Update(client.Context(), db.Values{"unit_name": "hod"})
+	if _, err := db.Table("document_settings").WhereEq("account_id", account.ID).Update(client.Context(), db.Values{"unit_name": "hod"}); err != nil {
+		t.Fatal(err)
+	}
 	client.Get("/invoices/create").AssertProp("documentDefaults.vat_payer", true).AssertProp("documentDefaults.vat_mode", "vat_payer").
 		AssertProp("documentDefaults.can_reverse_charge", true).AssertProp("documentDefaults.vat_rate", 21).
 		AssertProp("documentDefaults.unit_name", "hod").AssertProp("values.lines.0.unit_name", "hod").AssertProp("values.lines.0.vat_rate", "21")
@@ -167,6 +169,8 @@ func TestTheFormsPreviewIgnoresTheDraftFlagItCarries(t *testing.T) {
 		lookUpOnForm(client, "/expenses/create", "preview", expenseForm(buyer.ID, map[string]any{"draft": draft})).AssertProp("preview.total", "1000.00")
 	}
 	client.AssertDatabaseCount("invoices", 0)
+	client.AssertDatabaseCount("estimates", 0)
+	client.AssertDatabaseCount("expenses", 0)
 }
 
 func TestClearingTheContactInADraftInvoicePreviewSkipsTheStoredContact(t *testing.T) {
@@ -336,13 +340,11 @@ func TestRecurringExpenseFormsStartFromTheStoredValues(t *testing.T) {
 	supplier := asseco(t, client)
 	g := saveExpenseGenerator(t, client, expenseGeneratorForm(supplier.ID, map[string]any{"tags": []string{"nájem"}, "iban": "CZ6508000000192000145399"}))
 
-	for _, page := range []string{"/expense-generators/" + itoa(g.ID) + "/edit"} {
-		client.Get(page).AssertOK().
-			AssertProp("values.name", "Pronájem kanceláře").AssertProp("values.contact_id", supplier.ID).
-			AssertProp("values.start_on", "2026-12-03").AssertProp("values.iban", "CZ6508000000192000145399").
-			AssertProp("values.tags", []string{"nájem"}).AssertProp("values.active", true).
-			AssertProp("values.lines.0.name", "Nájem #m#/#y#")
-	}
+	client.Get("/expense-generators/"+itoa(g.ID)+"/edit").AssertOK().
+		AssertProp("values.name", "Pronájem kanceláře").AssertProp("values.contact_id", supplier.ID).
+		AssertProp("values.start_on", "2026-12-03").AssertProp("values.iban", "CZ6508000000192000145399").
+		AssertProp("values.tags", []string{"nájem"}).AssertProp("values.active", true).
+		AssertProp("values.lines.0.name", "Nájem #m#/#y#")
 	client.Get("/expense-generators/create?duplicate_of="+itoa(g.ID)).AssertOK().
 		AssertProp("values.name", "Pronájem kanceláře").AssertProp("values.tags", []string{"nájem"}).AssertProp("values.active", true)
 	client.Get("/expense-generators/create").AssertOK().
