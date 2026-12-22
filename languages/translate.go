@@ -7,7 +7,7 @@ import (
 )
 
 func In(ctx context.Context, tag Tag) context.Context {
-	return lang.WithLocale(ctx, string(tag))
+	return lang.WithLocale(ctx, string(tag.Language().Tag))
 }
 
 func Of(ctx context.Context) Tag {

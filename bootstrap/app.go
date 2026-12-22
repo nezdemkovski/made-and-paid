@@ -20,12 +20,12 @@ import (
 	"app/commands"
 	"app/database/migrations"
 	"app/database/schema"
-
 	"app/events"
 	"app/handlers/dashboardprops"
 	"app/identity"
 	"app/jobs"
 	"app/lang"
+	"app/languages"
 	"app/listeners"
 	"app/mcpoauth"
 	"app/models"
@@ -50,6 +50,7 @@ func WithServices(build func(*config.Env, *config.Config) (*services.Services, e
 			trustedProxies = env.List("TRUSTED_PROXIES")
 			trustedHosts = env.List("TRUSTED_HOSTS")
 			plausible = plausibleClientOf(env, cfg.App.URL)
+			cfg.App.Locale, cfg.App.FallbackLocale = string(languages.English), string(languages.English)
 			if disk, ok := cfg.Filesystems.Disks["s3"].(config.S3Disk); ok {
 				disk.ConnectTimeout = 5 * time.Second
 				disk.Timeout = time.Minute

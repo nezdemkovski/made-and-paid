@@ -1,9 +1,8 @@
 package notifications
 
 import (
-	"context"
-
 	"cmp"
+	"context"
 	"slices"
 	"strings"
 

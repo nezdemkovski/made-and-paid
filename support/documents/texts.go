@@ -13,7 +13,6 @@ import (
 
 type Texts struct {
 	ctx               context.Context
-	tag               languages.Tag
 	referencePhrase   string
 	Draft             string
 	Invoice           string
@@ -75,7 +74,6 @@ func textsFor(ctx context.Context, tag languages.Tag, variableSymbol bool) Texts
 	m := func(key string) string { return lang.Get(ctx, "documents."+key) }
 	t := Texts{
 		ctx:               ctx,
-		tag:               tag,
 		referencePhrase:   phrase,
 		Draft:             m("draft"),
 		Invoice:           m("invoice"),
@@ -141,7 +139,7 @@ func (t Texts) message(key string, args ...any) string {
 func (t Texts) identityFields(p models.PartySnapshot) (registered, other []Field) {
 	issued := value(p.Country)
 	if issued == "" {
-		issued = t.tag.Language().Country
+		issued = languages.Of(t.ctx).Language().Country
 	}
 	for _, kind := range country.IdentityTypes(issued) {
 		code := p.Identities.Code(kind.Key)
@@ -166,7 +164,7 @@ func customerIDs(t Texts, c models.PartySnapshot) []Field {
 
 func (t Texts) partyLabel(key, country string) string {
 	if country == "" {
-		country = t.tag.Language().Country
+		country = languages.Of(t.ctx).Language().Country
 	}
 	return languages.ForCountry(t.ctx, "documents."+key, country)
 }

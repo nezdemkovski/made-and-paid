@@ -2,10 +2,10 @@ package actions
 
 import (
 	"context"
-	"go.laravel.com/lang"
 	"net/url"
 
 	"go.laravel.com/config"
+	"go.laravel.com/lang"
 	"go.laravel.com/urls"
 
 	"app/languages"

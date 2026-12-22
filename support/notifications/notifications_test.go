@@ -68,3 +68,15 @@ func TestTheDigestListsItsSectionsInGroupOrder(t *testing.T) {
 		t.Errorf("%+v", sections)
 	}
 }
+
+func TestEveryNotificationGroupHasATitle(t *testing.T) {
+	lines := map[models.NotificationGroup][]string{}
+	for _, g := range models.NotificationGroups {
+		lines[g] = []string{"line"}
+	}
+	for _, s := range Sections(languagestest.Context(t, languages.English), models.NotificationGroups, lines) {
+		if strings.HasPrefix(s.Title, "notifications.") {
+			t.Errorf("group %s has no title", s.Group)
+		}
+	}
+}

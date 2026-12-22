@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/invopop/gobl/currency"
-
 	"go.laravel.com/model"
 
 	"app/languages"

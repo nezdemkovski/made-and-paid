@@ -1,6 +1,7 @@
 package documents_test
 
 import (
+	"strings"
 	"testing"
 
 	"go.laravel.com/date"
@@ -65,11 +66,26 @@ func TestThePdfFileName(t *testing.T) {
 }
 
 func TestDocumentsDefaultToEnglish(t *testing.T) {
-	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
+	ctx := languagestest.Context(t, models.LanguageCzech.Tag())
 	for _, lang := range []models.Language{"", "fr"} {
 		if documents.TextsFor(ctx, lang).Invoice != "Invoice" || documents.FormatMoney(numeric.FromInt(1), "EUR", lang) != "€1.00" {
 			t.Errorf("unexpected document locale %q", lang)
+		}
+	}
+}
+
+func TestEveryPaymentMethodAndSupplierTitleHasALabel(t *testing.T) {
+	t.Parallel()
+	texts := documents.TextsFor(languagestest.Context(t, languages.English), models.LanguageEnglish)
+	for _, method := range models.PaymentMethods {
+		if label := texts.Methods[method]; method != models.PaymentMethodCustom && (label == "" || strings.HasPrefix(label, "documents.")) {
+			t.Errorf("payment method %s has no label", method)
+		}
+	}
+	for _, title := range models.SupplierTitles {
+		if label := texts.SupplierTitles[title]; strings.HasPrefix(label, "documents.") {
+			t.Errorf("supplier title %s has no label", title)
 		}
 	}
 }
