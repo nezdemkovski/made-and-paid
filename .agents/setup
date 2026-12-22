@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+HELM_VERSION=v4.3.3
+HELM_SHA256=6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656
+YQ_VERSION=v4.55.1
+YQ_SHA256=9712220c831772cd6f82598900dafb30542ba525d0345d8b0b7eda5fe7bd12ee
+GO_VERSION="go$(awk '$1 == "go" { print $2; exit }' go.mod)"
+PNPM_VERSION="$(node -p 'require("./package.json").packageManager.split("@")[1].split("+")[0]')"
+
+downloads="$(mktemp -d)"
+trap 'rm -rf "$downloads"' EXIT
+
+step() {
+  local name=$1 started=$SECONDS status=0
+  shift
+  bash -euo pipefail -c "$(declare -f); $(declare -p downloads GO_VERSION PNPM_VERSION HELM_VERSION HELM_SHA256 YQ_VERSION YQ_SHA256); $*" || status=$?
+  echo "[setup] $name: $((SECONDS - started))s (exit $status)"
+  return "$status"
+}
+
+together() {
+  local pid status=0
+  for pid in "$@"; do wait "$pid" || status=1; done
+  return "$status"
+}
+
+fetch() {
+  curl -fsSL --compressed --retry 3 -o "$2" "$1"
+}
+
+install_go() {
+  [[ "$(/usr/local/go/bin/go env GOVERSION 2>/dev/null)" == "$GO_VERSION" ]] || {
+    local archive="$GO_VERSION.linux-amd64.tar.gz"
+    fetch "https://dl.google.com/go/$archive" "$downloads/$archive"
+    echo "$(curl -fsSL "https://dl.google.com/go/$archive.sha256")  $downloads/$archive" | sha256sum -c --quiet
+    sudo rm -rf /usr/local/go
+    sudo tar -C /usr/local -xzf "$downloads/$archive"
+  }
+  sudo ln -sf /usr/local/go/bin/go /usr/local/go/bin/gofmt /usr/local/bin/
+}
+
+install_release_tools() {
+  [[ "$(helm version --template '{{.Version}}' 2>/dev/null)" == "$HELM_VERSION" ]] || {
+    fetch "https://get.helm.sh/helm-$HELM_VERSION-linux-amd64.tar.gz" "$downloads/helm.tar.gz"
+    echo "$HELM_SHA256  $downloads/helm.tar.gz" | sha256sum -c --quiet
+    sudo tar -C /usr/local/bin -xzf "$downloads/helm.tar.gz" --strip-components=1 linux-amd64/helm
+  }
+  [[ "$(yq --version 2>/dev/null)" == *" $YQ_VERSION" ]] || {
+    fetch "https://github.com/mikefarah/yq/releases/download/$YQ_VERSION/yq_linux_amd64.tar.gz" "$downloads/yq.tar.gz"
+    echo "$YQ_SHA256  $downloads/yq.tar.gz" | sha256sum -c --quiet
+    tar -C "$downloads" -xzf "$downloads/yq.tar.gz" ./yq_linux_amd64
+    sudo install -m 0755 "$downloads/yq_linux_amd64" /usr/local/bin/yq
+  }
+}
+
+allow_memory_overcommit() {
+  echo 'vm.overcommit_memory = 1' | sudo tee /etc/sysctl.d/90-oxlint-js-plugins.conf >/dev/null
+  sudo sysctl -q -p /etc/sysctl.d/90-oxlint-js-plugins.conf
+}
+
+link_chrome() {
+  local chrome
+  chrome="$(find "$HOME/.agent-browser/browsers" -mindepth 2 -maxdepth 2 -path '*/chrome-*/chrome' | sort -V | tail -1)"
+  [[ -n "$chrome" ]] || { echo "Chrome for Testing is missing from the orb image" >&2; return 1; }
+  [[ -e /opt/google/chrome/chrome && ! -L /opt/google/chrome/chrome ]] || {
+    sudo mkdir -p /opt/google/chrome
+    sudo ln -sfn "$chrome" /opt/google/chrome/chrome
+  }
+}
+
+install_node_modules() {
+  [[ "$(pnpm --version)" == "$PNPM_VERSION" ]] || sudo npm install --global "pnpm@$PNPM_VERSION"
+  CI=true pnpm install --frozen-lockfile
+}
+
+start_backing_services() {
+  local socket=/etc/systemd/system/docker.socket.d/orb.conf
+  if ! docker compose version >/dev/null 2>&1; then
+    sudo apt-get update -qq
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends docker-compose-plugin
+  fi
+  if [[ ! -f $socket ]]; then
+    sudo mkdir -p "${socket%/*}"
+    printf '[Socket]\nSocketGroup=%s\n' "$(id -gn)" | sudo tee "$socket" >/dev/null
+    sudo systemctl daemon-reload
+    sudo systemctl stop docker.service docker.socket
+  fi
+  sudo systemctl enable --now docker.socket docker.service
+  docker compose -f compose.dev.yaml up -d --wait --quiet-pull
+  docker compose -f compose.dev.yaml exec -T postgres psql -qU made_and_paid -d laravel \
+    -c 'ALTER SYSTEM SET fsync = off' \
+    -c 'ALTER SYSTEM SET synchronous_commit = off' \
+    -c 'ALTER SYSTEM SET full_page_writes = off' \
+    -c 'SELECT pg_reload_conf()' >/dev/null
+}
+
+download_go_modules() {
+  go mod download
+  (cd .railway && go mod download)
+}
+
+warm_go_cache() {
+  go test -run '^$' ./... >/dev/null
+  go vet ./...
+  (cd .railway && go vet ./...)
+  go run "$(node -p 'require("./package.json").scripts["dev:server"].split(" ")[2]')" -v >/dev/null
+}
+
+prepare_database() {
+  [[ -f .env ]] || cp -- .env.example .env
+  grep -q '^APP_KEY=.' .env || go run . key:generate
+  go run . migrate
+  BROADCAST_CONNECTION=discard go run ./tests/e2e/server db:seed
+}
+
+step "Memory overcommit for vp check" allow_memory_overcommit
+step "Go toolchain" install_go &
+go_pid=$!
+step "Helm and yq" install_release_tools &
+tools_pid=$!
+step "Chrome for Playwright" link_chrome &
+chrome_pid=$!
+step "Node dependencies" install_node_modules &
+node_pid=$!
+step "Postgres, Gotenberg and Mailpit" start_backing_services &
+services_pid=$!
+
+together "$go_pid"
+step "Go modules" download_go_modules
+step "Go build and test cache" warm_go_cache
+together "$tools_pid" "$chrome_pid" "$node_pid" "$services_pid"
+step "Development database" prepare_database
+sync
+echo "[setup] finished in ${SECONDS}s"
