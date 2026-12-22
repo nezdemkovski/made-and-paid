@@ -40,13 +40,12 @@ func TestAnotherOwnAccountOpensItsCashRegisterInTheCountrysCurrency(t *testing.T
 
 func TestOpeningTheBankCreatesNothing(t *testing.T) {
 	client, account := ownerClient(t)
-	if _, err := db.Table("bank_accounts").WhereEq("account_id", account.ID).Delete(client.Context()); err != nil {
-		t.Fatal(err)
-	}
+	submit(t, client, http.MethodDelete, "/bank/cash-registers/"+itoa(cashRegister(t, client).ID), nil).
+		AssertRedirect("/bank").AssertFlash("toast.code", "CASH_REGISTER_DELETED")
 
 	bankOverview(client).AssertProp("ledgerAccounts", []any{})
 	client.Get("/bank/accounts").AssertOK()
-	submit(t, client, http.MethodPost, "/bank/cash-registers", map[string]any{"name": "Příruční", "currency": "CZK"})
+	addCashRegister(t, client, map[string]any{"name": "Příruční", "currency": "CZK"})
 
 	client.AssertDatabaseCount("bank_accounts", 1)
 	client.AssertDatabaseHas("bank_accounts", db.Values{"account_id": account.ID, "name": "Příruční"})

@@ -162,7 +162,12 @@ func TestADealStartsInTheFirstStageAndIsValuedInTheLocalCurrency(t *testing.T) {
 		AssertProp("contacts.0.name", "Asseco").
 		AssertProp("values.contact_id", buyer.ID).AssertProp("values.deal_flow_id", flowID).AssertProp("values.currency", "CZK").
 		AssertProp("values.start_date", "2026-11-05").AssertProp("flows.0.id", flowID)
-	submit(t, client.From("/deals/create"), http.MethodPost, "/deals", map[string]any{"deal_flow_id": flowID}).AssertInvalid("contact_id", "name")
+	for field, message := range map[string]string{"contact_id": "The contact id field is required.", "name": "The name field is required."} {
+		form := map[string]any{"contact_id": buyer.ID, "name": "Nový web", "deal_flow_id": flowID}
+		delete(form, field)
+		submit(t, client.From("/deals/create"), http.MethodPost, "/deals", form).AssertRedirect("/deals/create").AssertInvalidMessage(field, message)
+	}
+	client.AssertDatabaseCount("deals", 0)
 
 	czk := openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": "Nový web", "deal_flow_id": flowID, "amount": "50000", "exchange_rate": "3", "note": "Volal pan Novák"})
 	if czk.StageName != "Oslovení" || czk.Status != "open" || str(czk.AmountLocal) != "50000.00" || czk.Rate != "1.000000" || str(czk.OwnerName) == "<nil>" {
@@ -313,12 +318,13 @@ func TestEstimatesLinkToADealThatKeepsItsContact(t *testing.T) {
 		AssertProp("values.deal_id", deal.ID).AssertProp("values.contact_id", buyer.ID).AssertProp("values.currency", "EUR")
 	client.Get("/estimates/create").AssertOK().AssertProp("values.deal_id", nil)
 	estimateList(client, "?deal_id="+itoa(deal.ID)).AssertProp("estimates.total", 1)
-	estimateList(client, "?deal_id="+itoa(deal.ID+1000)).AssertProp("estimates.total", 0)
+	outsider, otherAccount := strangerWithAccount(client.NewBrowser())
+	foreignDeal := openDeal(t, outsider, map[string]any{"contact_id": dealContact(outsider, otherAccount, "Cizí").ID, "name": "Cizí", "deal_flow_id": newDealFlow(t, outsider, "Cizí")})
+	estimateList(client, "?deal_id="+itoa(foreignDeal.ID)).AssertProp("estimates.total", 0)
 	assertErrorPage(stranger(client).Get("/estimates/create?deal_id="+itoa(deal.ID)), http.StatusNotFound)
 
 	draft := true
 	foreign := actions.EstimateForm{IssuedOn: form.IssuedOn, Draft: &draft, DealID: validation.Sometimes[*int64]{Value: &deal.ID, Present: true}}
-	_, otherAccount := strangerWithAccount(client)
 	if _, err := actions.StoreEstimate(client.Context(), otherAccount.ID, foreign); err != actions.ErrDealNotFound {
 		t.Fatalf("another account's deal: %v", err)
 	}

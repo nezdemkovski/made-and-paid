@@ -153,9 +153,9 @@ func TestMCPDelegatedAttachmentsRequireTheMatchingDocumentScope(t *testing.T) {
 	invoices := a.grant(t, "files:read invoices:read")
 	expenses := a.grant(t, "files:read expenses:read")
 	a.invoke(t, invoices.Access, "get_document_attachment", invoice).AssertJSONCount("result.structuredContent.attachments", 0)
-	a.invoke(t, invoices.Access, "get_document_attachment", expense).AssertJSONPath("result.isError", true).AssertJSONMissingPath("result.structuredContent")
+	a.invoke(t, invoices.Access, "get_document_attachment", expense).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "FILE_NOT_FOUND").AssertJSONMissingPath("result.structuredContent")
 	a.invoke(t, expenses.Access, "get_document_attachment", expense).AssertJSONCount("result.structuredContent.attachments", 0)
-	a.invoke(t, expenses.Access, "get_document_attachment", invoice).AssertJSONPath("result.isError", true).AssertJSONMissingPath("result.structuredContent")
+	a.invoke(t, expenses.Access, "get_document_attachment", invoice).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "FILE_NOT_FOUND").AssertJSONMissingPath("result.structuredContent")
 	a.call(expenses.Access, "get_document_pdf").AssertJSONPath("error.code", -32602)
 }
 

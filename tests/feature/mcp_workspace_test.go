@@ -27,8 +27,11 @@ func TestMCPReadsBillingDetailsAndThePendingDealStepWithoutNotes(t *testing.T) {
 	mcpCall(t, api, "get_deal", map[string]any{"id": deal.ID}).AssertJSONPath("result.structuredContent.next_step", "Send quote").AssertJSONPath("result.structuredContent.due_on", "2026-12-04").AssertJSONMissingPath("result.structuredContent.history")
 	outsider, other := strangerWithAccount(o.guest.NewBrowser())
 	otherAPI := mcpClient(t, outsider, other)
-	for name, id := range map[string]int64{"get_contact": c.ID, "get_deal": deal.ID} {
-		mcpCall(t, otherAPI, name, map[string]any{"id": id}).AssertJSONPath("result.isError", true).AssertJSONMissingPath("result.structuredContent")
+	for name, tc := range map[string]struct {
+		id    int64
+		error string
+	}{"get_contact": {c.ID, "CONTACT_NOT_FOUND"}, "get_deal": {deal.ID, "DEAL_NOT_FOUND"}} {
+		mcpCall(t, otherAPI, name, map[string]any{"id": tc.id}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", tc.error).AssertJSONMissingPath("result.structuredContent")
 	}
 }
 
@@ -61,9 +64,6 @@ func TestMCPSettingsExposeSelectorsWithoutCreatingDefaults(t *testing.T) {
 	mcpCall(t, api, "list_payment_accounts", empty).AssertJSONPath("result.structuredContent.items.0.id", bank.ID).AssertDontSee("2000145399").AssertDontSee("iban")
 	mcpCall(t, api, "list_tags", empty).AssertJSONPath("result.structuredContent.items.0.id", tag.ID)
 	mcpCall(t, api, "list_exchange_rates", empty).AssertJSONPath("result.structuredContent.items.0.rate", "24.355000").AssertJSONPath("result.structuredContent.items.0.local_currency", "CZK")
-	if _, err := db.Table("number_series").WhereEq("account_id", o.account.ID).Delete(o.guest.Context()); err != nil {
-		t.Fatal(err)
-	}
 	mcpCall(t, api, "list_number_series", empty).AssertJSONCount("result.structuredContent.items", 0)
 	o.guest.AssertDatabaseMissing("number_series", db.Values{"account_id": o.account.ID})
 }

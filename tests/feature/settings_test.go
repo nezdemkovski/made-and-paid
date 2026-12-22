@@ -98,11 +98,16 @@ func TestTheCompanyCountryIsFixedAtCreation(t *testing.T) {
 	client, account := ownerClient(t)
 	confirmPassword(t, client)
 
-	submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"country": "XX", "vat_mode": "everything"})).
-		AssertInvalid("country", "vat_mode")
-	submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"country": "de", "vat_no": "DE123456788"})).
-		AssertInvalid("country")
-	client.AssertDatabaseHas("companies", db.Values{"account_id": account.ID, "country": "CZ", "vat_mode": models.VatModeNonPayer})
+	for _, tc := range []struct {
+		change, errors map[string]any
+	}{
+		{map[string]any{"country": "XX"}, map[string]any{"country": "The selected country is invalid."}},
+		{map[string]any{"vat_mode": "everything"}, map[string]any{"vat_mode": "The selected vat mode is invalid."}},
+		{map[string]any{"country": "de", "vat_no": "DE123456788"}, map[string]any{"country": "Create a separate company to use another country."}},
+	} {
+		submit(t, client.From("/settings/company"), http.MethodPut, "/settings/company", companyForm(tc.change)).AssertRedirectBack().AssertProp("errors", tc.errors)
+		client.AssertDatabaseHas("companies", db.Values{"account_id": account.ID, "country": "CZ", "vat_mode": models.VatModeNonPayer})
+	}
 	client.Get("/settings/company").AssertProp("company.name", account.Name).AssertProp("company.local_currency", "CZK").
 		AssertProp("account.country", "CZ")
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"country": "cz"})).
@@ -165,10 +170,17 @@ func TestDocumentDefaultsAreChanged(t *testing.T) {
 func TestDocumentDefaultsAreValidated(t *testing.T) {
 	client, _ := ownerClient(t)
 
-	submit(t, client, http.MethodPut, "/settings/documents", documentsForm(map[string]any{"currency": "XYZ", "payment_method": "barter", "due": 400})).
-		AssertInvalid("currency", "payment_method", "due")
-	submit(t, client, http.MethodPut, "/settings/documents", documentsForm(map[string]any{"default_vat_rate": 15})).AssertInvalid("default_vat_rate")
-	client.AssertDatabaseEmpty("document_settings")
+	for _, tc := range []struct {
+		change, errors map[string]any
+	}{
+		{map[string]any{"currency": "XYZ"}, map[string]any{"currency": "The currency is not a known currency."}},
+		{map[string]any{"payment_method": "barter"}, map[string]any{"payment_method": "The selected payment method is invalid."}},
+		{map[string]any{"due": 400}, map[string]any{"due": "The due field must not be greater than 365."}},
+		{map[string]any{"default_vat_rate": 15}, map[string]any{"default_vat_rate": "The country has no such VAT rate."}},
+	} {
+		submit(t, client.From("/settings/documents"), http.MethodPut, "/settings/documents", documentsForm(tc.change)).AssertRedirectBack().AssertProp("errors", tc.errors)
+		client.AssertDatabaseMissing("document_settings", db.Values{"footer_note": "Děkujeme"})
+	}
 }
 
 func TestReadersSeeSettingsButCannotChangeThem(t *testing.T) {

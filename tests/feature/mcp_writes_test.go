@@ -64,7 +64,9 @@ func TestMCPAdvancePaymentAndTaxDocument(t *testing.T) {
 	tax := mcpResult(mcpConfirmed(t, api, s.web, mcpscope.IssuePaymentTaxDocument, args).AssertJSONMissingPath("result.isError"))
 	s.guest.AssertDatabaseHas("invoices", db.Values{"id": tax.ID, "total": "1210.00", "vat_total": "210.00"})
 	mcpCall(t, api, "get_invoice", map[string]any{"id": p.ID}).AssertJSONPath("result.structuredContent.payments.items.0.id", id).AssertJSONPath("result.structuredContent.payments.items.0.tax_document_id", tax.ID)
-	mcpWrite(t, api, mcpscope.IssuePaymentTaxDocument, args).AssertJSONPath("result.isError", true)
+	mcpWrite(t, api, mcpscope.IssuePaymentTaxDocument, args).AssertJSONPath("result.isError", true).
+		AssertJSONPath("result.content.0.text", "INVOICE_STATE_UNCHANGED")
+	s.guest.AssertDatabaseCount("invoices", 2)
 	auto := s.create(t, map[string]any{"document_type": models.DocumentTypeProforma, "proforma_followup": models.FollowupTaxDocument, "lines": []any{line("Service", "1", "5000", "21")}})
 	input["invoice_id"] = auto.ID
 	payment := workspaceResultID(t, mcpWrite(t, api, mcpscope.RecordInvoicePayment, input))

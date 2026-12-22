@@ -95,12 +95,25 @@ func TestTheAPIValidatesContactsWithThePagesRules(t *testing.T) {
 	api := apiAs(t, o, &o.user)
 	alfa := apiContact(o, "Alfa")
 
-	api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{"email": "not-an-email", "due": 400, "currency": "XXX"}).
-		AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED").
-		AssertJSONPathWhere[[]any]("errors.name", func(m []any) bool { return len(m) == 1 }).
-		AssertJSONPathWhere[[]any]("errors.email", func(m []any) bool { return len(m) == 1 }).
-		AssertJSONPathWhere[[]any]("errors.due", func(m []any) bool { return len(m) == 1 }).
-		AssertJSONPathWhere[[]any]("errors.currency", func(m []any) bool { return len(m) == 1 })
+	for _, tc := range []struct {
+		field   string
+		value   any
+		message string
+	}{
+		{"name", nil, "The name field is required."},
+		{"email", "not-an-email", "The email field must be a valid email address."},
+		{"due", 400, "The due field must not be greater than 365."},
+		{"currency", "XXX", "The currency is not a known currency."},
+	} {
+		form := map[string]any{"name": "Nový", "email": "info@novy.cz", "due": 30, "currency": "EUR"}
+		form[tc.field] = tc.value
+		if tc.value == nil {
+			delete(form, tc.field)
+		}
+		api.PostJSON(accountPath(o.account, "/contacts"), form).
+			AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED").
+			AssertJSONPath("errors", map[string]any{tc.field: []any{tc.message}})
+	}
 	api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{"name": "Kopie", "email_copy": "a@x.cz,b@x.cz,c@x.cz,d@x.cz"}).
 		AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "EMAIL_COPY_TOO_MANY").
 		AssertJSONPathWhere[[]any]("errors.email_copy", func(m []any) bool { return len(m) == 1 })
@@ -109,10 +122,20 @@ func TestTheAPIValidatesContactsWithThePagesRules(t *testing.T) {
 	api.PatchJSON(accountPath(o.account, "/contacts/"+itoa(alfa.ID)), map[string]any{"name": ""}).
 		AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED").
 		AssertJSONPathWhere[[]any]("errors.name", func(m []any) bool { return len(m) == 1 })
-	api.PatchJSON(accountPath(o.account, "/contacts/"+itoa(alfa.ID)), map[string]any{"due": "třicet", "archived": nil}).
-		AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED").
-		AssertJSONPathWhere[[]any]("errors.due", func(m []any) bool { return len(m) == 1 }).
-		AssertJSONPathWhere[[]any]("errors.archived", func(m []any) bool { return len(m) == 1 })
+	for _, tc := range []struct {
+		field   string
+		value   any
+		message string
+	}{
+		{"due", "třicet", "The due field must be an integer."},
+		{"archived", nil, "The archived field is required."},
+	} {
+		form := map[string]any{"name": "Beta", "due": 14, "archived": false}
+		form[tc.field] = tc.value
+		api.PatchJSON(accountPath(o.account, "/contacts/"+itoa(alfa.ID)), form).
+			AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED").
+			AssertJSONPath("errors", map[string]any{tc.field: []any{tc.message}})
+	}
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": alfa.ID, "name": "Alfa"})
 }
 

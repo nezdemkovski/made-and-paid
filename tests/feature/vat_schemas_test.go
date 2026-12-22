@@ -2,7 +2,6 @@ package feature_test
 
 import (
 	"net/http"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -27,20 +26,14 @@ func TestMissingEUSupplyCodeStaysEmptyAndFailsTheFilingSchema(t *testing.T) {
 	sell(t, client, buyer.ID, "2026-12-13", "3303", map[string]any{"transferred_tax_liability": true, "reverse_charge_code": "3"})
 	sh := vatFile(t, client, "/vat-statements/2026/recapitulative-statement?period=12m", "SH-2026-12.xml")
 	assertContains(t, sh, `k_pln_eu="" pln_pocet="1" pln_hodnota="101"`, `k_pln_eu="3" pln_pocet="1" pln_hodnota="3303"`)
-	if dir := os.Getenv("TEST_EPO_SCHEMA_DIR"); dir != "" {
-		cmd := exec.Command("xmllint", "--nonet", "--noout", "--schema", filepath.Join(dir, "dphshv.xsd"), "-")
-		cmd.Stdin = strings.NewReader(sh)
-		if out, err := cmd.CombinedOutput(); err == nil || !strings.Contains(string(out), "k_pln_eu") {
-			t.Fatalf("expected a missing supply code error, got %v: %s", err, out)
-		}
+	cmd := exec.Command("xmllint", "--nonet", "--noout", "--schema", filepath.Join("testdata", "epo", "dphshv.xsd"), "-")
+	cmd.Stdin = strings.NewReader(sh)
+	if out, err := cmd.CombinedOutput(); err == nil || !strings.Contains(string(out), "k_pln_eu") {
+		t.Fatalf("expected a missing supply code error, got %v: %s", err, out)
 	}
 }
 
 func TestVatDownloadsAgainstFilingSchemas(t *testing.T) {
-	if os.Getenv("TEST_EPO_SCHEMA_DIR") == "" {
-		t.Skip("set TEST_EPO_SCHEMA_DIR to the directory containing the three EPO schemas")
-	}
-
 	for _, period := range []filingPeriod{
 		{"2025", "2025-10-10", "09", "02", "3q", "3q", "1q"},
 		{"2026", "2026-12-12", "11", "11", "11m", "4q", "4q"},
@@ -60,11 +53,7 @@ func TestVatDownloadsAgainstFilingSchemas(t *testing.T) {
 
 func checkFilingSchema(t *testing.T, schema, xml string) {
 	t.Helper()
-	dir := os.Getenv("TEST_EPO_SCHEMA_DIR")
-	if dir == "" {
-		return
-	}
-	cmd := exec.Command("xmllint", "--nonet", "--noout", "--schema", filepath.Join(dir, schema), "-")
+	cmd := exec.Command("xmllint", "--nonet", "--noout", "--schema", filepath.Join("testdata", "epo", schema), "-")
 	cmd.Stdin = strings.NewReader(xml)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Errorf("%s: %v\n%s", schema, err, out)

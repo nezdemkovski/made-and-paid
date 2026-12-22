@@ -8,16 +8,17 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/mailtest"
 
+	"app/database/factories"
 	"app/events"
 	"app/models"
 )
 
 func TestCompletedTodoHistoryCanReopenItsOldestReminder(t *testing.T) {
 	client, account := ownerClient(t)
-	ids, err := db.Select[int64](client.Context(), `insert into todos (account_id, kind, category, key, created_at, updated_at, resolved_at)
-		select ?, ?, ?, 'reminder:' || n, now(), now(), now() from generate_series(1, 301) n order by n returning id`, account.ID, models.TodoDealNextStep, models.TodosReminders)
-	if err != nil {
-		t.Fatal(err)
+	client.Freeze()
+	ids := []int64{}
+	for _, todo := range client.CreateMany(301, factories.Todo.State(factories.TodoOf(account), factories.Resolved)) {
+		ids = append(ids, todo.ID)
 	}
 	seen := map[int64]bool{}
 pages:

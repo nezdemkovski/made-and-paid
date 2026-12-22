@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/db"
 
 	"app/actions"
-	"app/models"
+	"app/database/factories"
 )
 
 func TestInboxCapacityAfterRemovingExpenseReceipt(t *testing.T) {
@@ -16,9 +16,7 @@ func TestInboxCapacityAfterRemovingExpenseReceipt(t *testing.T) {
 	receipt := uploaded(t, c, "receipt.pdf", pdf)
 	expense := record(t, c, expenseForm(supplier.ID, map[string]any{"inbox_file_id": receipt.ID}))
 	path := "/expenses/" + itoa(expense.ID)
-	if _, err := db.Exec(c.Context(), "insert into files(account_id,name,mime_type,size,path,inbox_status,created_at,updated_at) select ?, 'invoice.pdf','application/pdf',1,'receipt-' || n,?,now(),now() from generate_series(1,?) n", account.ID, models.InboxFileNew, actions.InboxMaxFiles); err != nil {
-		t.Fatal(err)
-	}
+	c.InsertMany(actions.InboxMaxFiles, factories.File.For(&account).State(factories.InInbox))
 	inboxPage(c).AssertProp("limits.remaining_files", 0).AssertProp("inboxCount", actions.InboxMaxFiles)
 	version := c.Get(path + "/edit").AssertOK().Prop[string]("editVersion")
 	res := submit(t, c.From(path+"/edit"), "PUT", path, expenseForm(supplier.ID, map[string]any{"attachment_ids": []int64{}, "edit_version": version}))

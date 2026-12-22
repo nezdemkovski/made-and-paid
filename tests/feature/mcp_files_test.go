@@ -32,7 +32,7 @@ func TestMCPDocumentFilesOnlyRenderIssuedInvoicesAndEstimates(t *testing.T) {
 	for _, id := range []int64{draft.ID, trashed.ID, foreign.ID} {
 		args := map[string]any{"document_type": "invoice", "document_id": id}
 		for _, tool := range []string{"get_document_pdf", "get_document_attachment"} {
-			mcpCall(t, reader, tool, args).AssertJSONPath("result.isError", true)
+			mcpCall(t, reader, tool, args).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "FILE_NOT_FOUND")
 		}
 	}
 	pdfs.AssertSentCount(2)
@@ -59,9 +59,9 @@ func TestMCPDocumentFilesStayUnderTheirParentAndSection(t *testing.T) {
 		mcpCall(t, reader, "get_document_attachment", args).AssertJSONCount("result.structuredContent.attachments", 1).AssertJSONPath("result.structuredContent.attachments.0.id", ref.ID).AssertJSONMissingPath("result.structuredContent.file").AssertDontSee("files/")
 		args["attachment_id"] = ref.ID
 		mcpCall(t, reader, "get_document_attachment", args).AssertJSONPath("result.structuredContent.file.base64", base64.StdEncoding.EncodeToString(pdf)).AssertDontSee("files/")
-		mcpCall(t, denied, "get_document_attachment", args).AssertJSONPath("result.isError", true).AssertDontSee("attached.pdf")
+		mcpCall(t, denied, "get_document_attachment", args).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "FILE_NOT_FOUND").AssertDontSee("attached.pdf")
 		args["attachment_id"] = loose.ID
-		mcpCall(t, reader, "get_document_attachment", args).AssertJSONPath("result.isError", true).AssertDontSee("loose.pdf")
+		mcpCall(t, reader, "get_document_attachment", args).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "FILE_NOT_FOUND").AssertDontSee("loose.pdf")
 	}
 }
 
@@ -75,7 +75,7 @@ func TestMCPDocumentFilesRejectOversizedDownloads(t *testing.T) {
 	api := mcpClient(t, o.web, o.account)
 	httpclienttest.New(o.guest).Respond(gotenbergConvert, httpclienttest.Text(large)).PreventStrayRequests()
 	args := map[string]any{"document_type": "invoice", "document_id": inv.ID}
-	mcpCall(t, api, "get_document_pdf", args).AssertJSONPath("result.isError", true).AssertSee("FILE_TOO_LARGE")
+	mcpCall(t, api, "get_document_pdf", args).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "FILE_TOO_LARGE")
 	args["attachment_id"] = ref.ID
-	mcpCall(t, api, "get_document_attachment", args).AssertJSONPath("result.isError", true).AssertSee("FILE_TOO_LARGE")
+	mcpCall(t, api, "get_document_attachment", args).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "FILE_TOO_LARGE")
 }

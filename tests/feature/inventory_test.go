@@ -594,10 +594,14 @@ func TestStockMovesSuggestAnEditableLocalUnitPrice(t *testing.T) {
 	client.TravelTo(day(t, "2026-12-15"))
 	item := addStock(t, client, "PRICE-EUR", map[string]any{"quantity": "2"})
 	submit(t, client, http.MethodPost, "/settings/exchange-rates", map[string]any{"currency": "EUR", "rate": "24.51"}).AssertValid()
-	path := "/inventory-items/" + itoa(item.ID) + "/moves/create"
+	create := "/inventory-items/" + itoa(item.ID) + "/moves/create"
 	query := map[string]any{"price_currency": "EUR", "price_date": "2026-12-15", "unit_price": "5"}
-	for _, direction := range []string{"in", "out"} {
+	suggests := func(path string) {
+		t.Helper()
 		lookUpOnForm(client, path, "localPrice", query).AssertProp("localPrice.amount", "122.55").AssertProp("localPrice.currency", "EUR").AssertProp("localPrice.price", "5").AssertProp("localPrice.date", "2026-12-15")
+	}
+	for _, direction := range []string{"in", "out"} {
+		suggests(create)
 		form := map[string]any{"direction": direction, "moved_on": "2026-12-15", "quantity": "1", "currency": "EUR", "price": "5", "native_price": ""}
 		before := stockOf(client, item.ID)
 		moveStock(t, client, item.ID, form).AssertInvalid("native_price")
@@ -610,16 +614,17 @@ func TestStockMovesSuggestAnEditableLocalUnitPrice(t *testing.T) {
 			t.Fatalf("override %+v", saved.Moves[0])
 		}
 		movePath := "/inventory-moves/" + itoa(saved.Moves[0].ID)
-		path = movePath + "/edit"
+		edit := movePath + "/edit"
+		suggests(edit)
 		form["native_price"] = nil
-		submit(t, client.From(path), http.MethodPatch, movePath, form).AssertInvalid("native_price")
+		submit(t, client.From(edit), http.MethodPatch, movePath, form).AssertInvalid("native_price")
 		if current := stockOf(client, item.ID); current.Moves[0].Price != "126.25000" || str(current.Moves[0].CurrencyPrice) != "5.00" {
 			t.Fatalf("cleared local price overwrote %s move: %+v", direction, current.Moves[0])
 		}
 	}
 	query["price_currency"] = "USD"
 	query["price_date"] = "2027-01-01"
-	lookUpOnForm(client, path, "localPrice", query).AssertProp("localPrice.amount", nil)
+	lookUpOnForm(client, create, "localPrice", query).AssertProp("localPrice.amount", nil)
 }
 
 func TestMonthlyMarginWeightsSalesByRevenue(t *testing.T) {

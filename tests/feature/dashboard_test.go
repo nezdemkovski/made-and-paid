@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"maps"
 	"net/http"
 	"slices"
 	"testing"
@@ -66,6 +67,9 @@ func TestTheDashboardShowsItsDefaultPanels(t *testing.T) {
 
 	dashboardPage(stranger(client), "").LoadDeferredProps().AssertProp("unpaid.invoices.unpaid_count", 0).AssertProp("latestInvoices", []any{}).
 		AssertProp("bankBalances", []any{})
+
+	client.TravelTo(time.Date(2026, 12, 31, 23, 30, 0, 0, time.UTC))
+	dashboardPage(client, "").AssertProp("goalYear", 2028)
 }
 
 func TestTheUnpaidChartCountsOpenInvoicesIssuedWithinItsBucketsAndThePanelAlsoCountsProformas(t *testing.T) {
@@ -133,9 +137,6 @@ func TestABankBalanceIsAsOfItsLastChange(t *testing.T) {
 	if asOf[quiet.ID] != "2026-12-01T12:00:00Z" || asOf[busy.ID] != "2026-12-02T12:00:00Z" {
 		t.Fatalf("as of %v", asOf)
 	}
-	dashboardPage(client, "").AssertProp("goalYear", 2027)
-	client.TravelTo(time.Date(2026, 12, 31, 23, 30, 0, 0, time.UTC))
-	dashboardPage(client, "").AssertProp("goalYear", 2028)
 }
 
 func TestDashboardKeepsOnlyTheMembersSelectedPanels(t *testing.T) {
@@ -157,8 +158,14 @@ func TestDashboardKeepsOnlyTheMembersSelectedPanels(t *testing.T) {
 		AssertDeferred("chart_cashflow", "cashflow", "latestInvoices").
 		LoadDeferredProps().AssertPropMissing("unpaid").AssertPropMissing("taxOverview").AssertProp("chart_cashflow.variant", "cashflow").AssertProp("chart_issued_on.variant", "issued_on")
 
-	submit(t, client.From("/dashboard"), http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{map[string]any{"content": "weather", "variant": "rain"}}}).
-		AssertRedirectBackWithErrors("widgets.0.content", "widgets.0.variant")
+	for _, tc := range []struct {
+		widget, errors map[string]any
+	}{
+		{map[string]any{"content": "weather"}, map[string]any{"widgets.0.content": "The selected widgets.0.content is invalid."}},
+		{map[string]any{"content": "chart", "variant": "rain"}, map[string]any{"widgets.0.variant": "The selected widgets.0.variant is invalid."}},
+	} {
+		submit(t, client.From("/dashboard"), http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{tc.widget}}).AssertRedirectBack().AssertProp("errors", tc.errors)
+	}
 
 	foreign := stranger(client)
 	submit(t, foreign, http.MethodDelete, "/dashboard/layout", nil).AssertRedirect("/dashboard")
@@ -255,18 +262,21 @@ func TestCzechTaxOverviewNeedsAnIncomeTaxScheduleForTheYear(t *testing.T) {
 	}
 }
 
-func TestDashboardBelongsToEachMemberEvenWithReadOnlyAccess(t *testing.T) {
+func TestDashboardStartsWithQuickLinksAndBelongsToEachMemberEvenWithReadOnlyAccess(t *testing.T) {
 	client, account := ownerClient(t)
-	ownerLayout := map[string]any{"widgets": []any{map[string]any{"content": "chart", "variant": "paid_on"}}}
-	submit(t, client, http.MethodPut, "/dashboard/layout", ownerLayout).AssertRedirect("/dashboard")
+	dashboardPage(client, "").AssertProp("layout.custom", false).AssertProp("layout.widgets.0.content", "quick_links").AssertProp("layout.widgets.1.content", "unpaid_invoices_and_expenses")
+	links := map[string]any{"content": "quick_links", "cell": map[string]any{"x": 0, "y": 0, "w": 2, "h": 1}}
+	ownerWidgets := []any{links}
+	submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": ownerWidgets}).AssertRedirect("/dashboard").AssertProp("layout.widgets", ownerWidgets)
 	reader := joined(client, account, models.RoleRead)
-	dashboardPage(reader, "").AssertProp("layout.custom", false).AssertProp("defaultWidgets.0.content", "unpaid_invoices_and_expenses")
+	dashboardPage(reader, "").AssertProp("layout.custom", false).AssertProp("layout.widgets.0.content", "unpaid_invoices_and_expenses").AssertProp("defaultWidgets.0.content", "unpaid_invoices_and_expenses")
 	layout := map[string]any{"widgets": []any{map[string]any{"content": "todos"}}}
 	submit(t, reader, http.MethodPut, "/dashboard/layout", layout).AssertRedirect("/dashboard").AssertProp("layout.custom", true)
 	dashboardPage(reader, "").AssertProp("layout.widgets", layout["widgets"])
-	dashboardPage(client, "").AssertProp("layout.widgets", ownerLayout["widgets"])
+	dashboardPage(client, "").AssertProp("layout.widgets", ownerWidgets)
 	submit(t, reader, http.MethodDelete, "/dashboard/layout", nil).AssertRedirect("/dashboard").AssertProp("layout.custom", false)
-	dashboardPage(client, "").AssertProp("layout.widgets", ownerLayout["widgets"])
+	dashboardPage(client, "").AssertProp("layout.widgets", ownerWidgets)
+	submit(t, client, http.MethodDelete, "/dashboard/layout", nil).AssertRedirect("/dashboard").AssertProp("layout.custom", false).AssertProp("layout.widgets.0.content", "quick_links")
 }
 
 func TestDashboardKeepsSeparateLayoutsWhenSwitchingCompanies(t *testing.T) {
@@ -404,34 +414,35 @@ func TestDashboardPreviewsOnlyRequestedMissingPanels(t *testing.T) {
 
 func TestDashboardStoresBoundedGridPositions(t *testing.T) {
 	client, _ := ownerClient(t)
-	cell := map[string]any{"x": 1, "y": 3, "w": 1, "h": 6}
-	body := map[string]any{"widgets": []any{map[string]any{"content": "todos", "cell": cell}}}
-	submit(t, client, http.MethodPut, "/dashboard/layout", body).AssertRedirect("/dashboard")
-	dashboardPage(client, "").AssertProp("layout.widgets.0.cell", cell)
-	for _, h := range []int{2, 4, 5} {
-		cell["h"] = h
-		submit(t, client.From("/dashboard"), http.MethodPut, "/dashboard/layout", body).AssertRedirectBackWithErrors("widgets.0.cell")
+	layout := func(cell map[string]any) map[string]any {
+		return map[string]any{"widgets": []any{map[string]any{"content": "todos", "cell": cell}}}
 	}
-	cell["x"], cell["w"], cell["h"] = 0, 2, 3
-	submit(t, client.From("/dashboard"), http.MethodPut, "/dashboard/layout", body).AssertRedirectBackWithErrors("widgets.0.cell")
-	cell["h"] = 1
-	submit(t, client.From("/dashboard"), http.MethodPut, "/dashboard/layout", body).AssertRedirectBackWithErrors("widgets.0.cell")
-	cell["x"], cell["h"] = 1, 6
-	submit(t, client.From("/dashboard"), http.MethodPut, "/dashboard/layout", body).AssertRedirectBackWithErrors("widgets.0.cell.x")
-	cell["x"], cell["y"], cell["w"], cell["h"] = 3, -1, 4, 50
-	submit(t, client.From("/dashboard"), http.MethodPut, "/dashboard/layout", body).AssertRedirectBackWithErrors("widgets.0.cell.x", "widgets.0.cell.y", "widgets.0.cell.w", "widgets.0.cell.h")
-	dashboardPage(client, "").AssertProp("layout.widgets.0.cell.y", 3)
-}
-
-func TestDashboardStartsWithQuickLinksAndRespectsEachMembership(t *testing.T) {
-	client, account := ownerClient(t)
-	dashboardPage(client, "").AssertProp("layout.custom", false).AssertProp("layout.widgets.0.content", "quick_links").AssertProp("layout.widgets.1.content", "unpaid_invoices_and_expenses")
-	links := map[string]any{"content": "quick_links", "cell": map[string]any{"x": 0, "y": 0, "w": 2, "h": 1}}
-	submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{links}}).AssertRedirect("/dashboard").AssertProp("layout.widgets.0", links)
-	reader := joined(client, account, models.RoleRead)
-	dashboardPage(reader, "").AssertProp("layout.widgets.0.content", "unpaid_invoices_and_expenses").AssertProp("defaultWidgets.0.content", "unpaid_invoices_and_expenses")
-	dashboardPage(client, "").AssertProp("layout.widgets.0", links)
-	submit(t, client, http.MethodDelete, "/dashboard/layout", nil).AssertRedirect("/dashboard").AssertProp("layout.custom", false).AssertProp("layout.widgets.0.content", "quick_links")
+	wide := map[string]any{"x": 0, "y": 3, "w": 2, "h": 6}
+	narrow := map[string]any{"x": 1, "y": 3, "w": 1, "h": 6}
+	for _, cell := range []map[string]any{wide, narrow} {
+		submit(t, client, http.MethodPut, "/dashboard/layout", layout(cell)).AssertRedirect("/dashboard")
+		dashboardPage(client, "").AssertProp("layout.widgets.0.cell", cell)
+	}
+	shape := "The widgets.0.cell field is prohibited."
+	for _, tc := range []struct {
+		base, change, errors map[string]any
+	}{
+		{narrow, map[string]any{"h": 2}, map[string]any{"widgets.0.cell": shape}},
+		{narrow, map[string]any{"h": 4}, map[string]any{"widgets.0.cell": shape}},
+		{narrow, map[string]any{"h": 5}, map[string]any{"widgets.0.cell": shape}},
+		{wide, map[string]any{"h": 3}, map[string]any{"widgets.0.cell": shape}},
+		{wide, map[string]any{"h": 1}, map[string]any{"widgets.0.cell": shape}},
+		{narrow, map[string]any{"w": 2}, map[string]any{"widgets.0.cell.x": "The widgets.0.cell.x field must be between 0 and 0."}},
+		{narrow, map[string]any{"x": 2}, map[string]any{"widgets.0.cell.x": "The widgets.0.cell.x field must be between 0 and 1."}},
+		{narrow, map[string]any{"y": -1}, map[string]any{"widgets.0.cell.y": "The widgets.0.cell.y field must be between 0 and 120."}},
+		{narrow, map[string]any{"w": 4}, map[string]any{"widgets.0.cell": shape, "widgets.0.cell.w": "The widgets.0.cell.w field must be between 1 and 2."}},
+		{narrow, map[string]any{"h": 50}, map[string]any{"widgets.0.cell": shape, "widgets.0.cell.h": "The widgets.0.cell.h field must be between 1 and 6."}},
+	} {
+		cell := maps.Clone(tc.base)
+		maps.Copy(cell, tc.change)
+		submit(t, client.From("/dashboard"), http.MethodPut, "/dashboard/layout", layout(cell)).AssertRedirectBack().AssertProp("errors", tc.errors)
+		dashboardPage(client, "").AssertProp("layout.widgets.0.cell", narrow)
+	}
 }
 
 func TestDashboardStoresOrderedPersonalLinks(t *testing.T) {

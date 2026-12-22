@@ -157,20 +157,6 @@ func TestNewAccountsUseTheirOwnCountryAndCapabilities(t *testing.T) {
 		AssertProp("account.country", "CZ").AssertProp("account.local_currency", "CZK")
 }
 
-func TestAnExistingUserAcceptsAnInvitation(t *testing.T) {
-	client := tests.New(t)
-	user := client.Create(factories.User)
-	memberOf(client, user, models.RoleOwner, "Moje firma")
-	account := client.Create(factories.Account)
-	invitation := client.Create(factories.Invitation.For(&account), func(m *models.Membership) { m.Email = user.Email })
-
-	assertErrorPage(submit(t, client.ActingAs(&user), http.MethodPost, "/accepted-invitations", map[string]any{"token": "forged"}), http.StatusNotFound)
-	submit(t, client.ActingAs(&user), http.MethodPost, "/accepted-invitations", map[string]any{"token": factories.InvitationToken}).
-		AssertRedirect("/settings/accounts").AssertProp("accounts.1.id", account.ID)
-
-	client.AssertDatabaseHas("memberships", db.Values{"id": invitation.ID, "user_id": user.ID, "invite_token_hash": nil})
-}
-
 func TestANewAccountStartsWithItsCompanyDetails(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)

@@ -25,14 +25,14 @@ func TestMCPWorkspaceBillingAndDealLifecycle(t *testing.T) {
 	contact := map[string]any{"country": "cz", "name": "Atlas", "city": "Prague", "identities": ico("1234 5678")}
 	id := workspaceResultID(t, mcpConfirmed(t, api, o.web, "create_contact", contact))
 	o.guest.AssertDatabaseHas("events", db.Values{"contact_id": id, "name": models.EventContactCreated})
-	mcpConfirmed(t, api, o.web, "create_contact", contact).AssertJSONPath("result.isError", true)
-	mcpConfirmed(t, api, o.web, "create_contact", map[string]any{"name": "Private", "bank_account": "123456789/0100"}).AssertJSONPath("result.isError", true)
+	mcpConfirmed(t, api, o.web, "create_contact", contact).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "CONTACT_ALREADY_EXISTS")
+	mcpConfirmed(t, api, o.web, "create_contact", map[string]any{"name": "Private", "bank_account": "123456789/0100"}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", `validating "arguments": validating root: validating /properties/input: unexpected additional properties ["bank_account"]`)
 	o.guest.AssertDatabaseCount("contacts", 1)
 	mcpConfirmed(t, api, o.web, "update_contact", map[string]any{"contact_id": id, "city": "Brno"}).AssertJSONPath("result.structuredContent.id", id)
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": id, "name": "Atlas", "country": "CZ", "city": "Brno", "identities": db.NewJSON(models.Identities{{Type: "cz-ico", Code: "12345678"}})})
 	o.guest.AssertDatabaseHas("events", db.Values{"contact_id": id, "name": models.EventContactUpdated})
 	slovak := workspaceResultID(t, mcpConfirmed(t, api, o.web, "create_contact", map[string]any{"country": "SK", "name": "Studio", "identities": []map[string]any{{"type": "sk-dic", "code": "2020123456"}}}))
-	mcpConfirmed(t, api, o.web, "update_contact", map[string]any{"contact_id": slovak, "country": "CZ"}).AssertJSONPath("result.isError", true)
+	mcpConfirmed(t, api, o.web, "update_contact", map[string]any{"contact_id": slovak, "country": "CZ"}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "Invalid field: identities.0.type. Correct the value. Use a new request_id for changed input.")
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": slovak, "country": "SK", "identities": db.NewJSON(models.Identities{{Type: "sk-dic", Code: "2020123456"}})})
 	mcpConfirmed(t, api, o.web, "update_contact", map[string]any{"contact_id": slovak, "country": "CZ", "identities": []any{}}).AssertJSONPath("result.structuredContent.id", slovak)
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": slovak, "country": "CZ", "identities": db.NewJSON(models.Identities{})})
@@ -43,7 +43,7 @@ func TestMCPWorkspaceBillingAndDealLifecycle(t *testing.T) {
 	mcpConfirmed(t, api, o.web, "move_deal", map[string]any{"deal_id": dealID, "deal_stage_id": stageID}).AssertJSONPath("result.structuredContent.id", dealID)
 	o.guest.AssertDatabaseHas("deals", db.Values{"id": dealID, "deal_stage_id": stageID})
 	stepID := workspaceResultID(t, mcpConfirmed(t, api, o.web, "add_deal_next_step", map[string]any{"deal_id": dealID, "name": "Send quote", "due_on": "2026-11-06"}))
-	mcpConfirmed(t, api, o.web, "add_deal_next_step", map[string]any{"deal_id": dealID, "name": "Duplicate", "due_on": "2026-11-07"}).AssertJSONPath("result.isError", true)
+	mcpConfirmed(t, api, o.web, "add_deal_next_step", map[string]any{"deal_id": dealID, "name": "Duplicate", "due_on": "2026-11-07"}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "DEAL_STEP_ACTIVE")
 	o.guest.AssertDatabaseMissing("deal_next_steps", db.Values{"name": "Duplicate"})
 	mcpCall(t, api, "get_deal", map[string]any{"id": dealID}).AssertJSONPath("result.structuredContent.next_step_id", stepID)
 	mcpConfirmed(t, api, o.web, "complete_deal_next_step", map[string]any{"deal_id": dealID, "step_id": stepID}).AssertJSONPath("result.structuredContent.id", stepID)
@@ -68,13 +68,13 @@ func TestMCPWorkspaceStockChangesRespectPrecisionAndTheIssuerCurrency(t *testing
 			o.guest.AssertDatabaseHas("inventory_moves", db.Values{"id": moveID, "inventory_item_id": id, "quantity": "2", "price": "12.50", "currency": tc.currency})
 			mcpCall(t, api, "get_inventory_item", map[string]any{"id": id}).AssertJSONPath("result.structuredContent.sale_value", "40.50").AssertJSONPath("result.structuredContent.purchase_value", "25.00")
 			input["currency"] = "GBP"
-			mcpConfirmed(t, api, o.web, "record_inventory_move", input).AssertJSONPath("result.isError", true)
+			mcpConfirmed(t, api, o.web, "record_inventory_move", input).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "INVENTORY_NATIVE_PRICE_REQUIRED. Check native_price. Use a new request_id for changed input.")
 			input["currency"] = tc.currency
 			input["quantity"] = "0.0015"
-			mcpConfirmed(t, api, o.web, "record_inventory_move", input).AssertJSONPath("result.isError", true)
+			mcpConfirmed(t, api, o.web, "record_inventory_move", input).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "INVALID_MOVEMENT_QUANTITY")
 			input["quantity"] = "3"
 			input["direction"] = "out"
-			mcpConfirmed(t, api, o.web, "record_inventory_move", input).AssertJSONPath("result.isError", true)
+			mcpConfirmed(t, api, o.web, "record_inventory_move", input).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "INVENTORY_BELOW_ZERO")
 			o.guest.AssertDatabaseCount("inventory_moves", 1)
 		})
 	}
@@ -88,7 +88,7 @@ func TestMCPWorkspaceTasksRequireTheSourceSectionAndPreserveBankPairing(t *testi
 	task := todosOf(o.web, "")[0]
 	input := map[string]any{"task_id": task.ID}
 	_, limited := mcpMember(t, o, models.RoleWrite, models.SectionInvoices)
-	mcpWrite(t, limited, "resolve_task", input).AssertJSONPath("result.isError", true)
+	mcpWrite(t, limited, "resolve_task", input).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "TODO_NOT_FOUND")
 	writer, api := mcpMember(t, o, models.RoleWrite, models.SectionExpenses)
 	o.guest.AssertDatabaseHas("bank_movements", db.Values{"id": task.Movement.ID, "pairing_state": models.PairingUnpaired})
 	mcpConfirmed(t, api, writer, "resolve_task", input).AssertJSONPath("result.structuredContent.id", task.ID)
@@ -113,9 +113,9 @@ func TestMCPWorkspaceRejectsHiddenToolsAndForeignRecords(t *testing.T) {
 	d := openDeal(t, other, map[string]any{"name": "Foreign", "contact_id": c.ID, "deal_flow_id": newDealFlow(t, other, "Sales")})
 	stock := addStock(t, other, "A2", nil)
 	api := mcpClient(t, o.web, o.account)
-	mcpWrite(t, api, "update_contact", map[string]any{"contact_id": c.ID, "name": "Wrong"}).AssertJSONPath("result.isError", true)
-	mcpConfirmed(t, api, o.web, "move_deal", map[string]any{"deal_id": d.ID, "deal_stage_id": d.Flow.Stages[1].ID}).AssertJSONPath("result.isError", true)
-	mcpWrite(t, api, "update_inventory_item", map[string]any{"inventory_item_id": stock.ID, "name": "Wrong"}).AssertJSONPath("result.isError", true)
+	mcpWrite(t, api, "update_contact", map[string]any{"contact_id": c.ID, "name": "Wrong"}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "REQUEST_NOT_FOUND. Stop this operation and dependent steps.")
+	mcpConfirmed(t, api, o.web, "move_deal", map[string]any{"deal_id": d.ID, "deal_stage_id": d.Flow.Stages[1].ID}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "REQUEST_NOT_FOUND. Stop this operation and dependent steps.")
+	mcpWrite(t, api, "update_inventory_item", map[string]any{"inventory_item_id": stock.ID, "name": "Wrong"}).AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "REQUEST_NOT_FOUND. Stop this operation and dependent steps.")
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": c.ID, "name": "Foreign"})
 	o.guest.AssertDatabaseHas("deals", db.Values{"id": d.ID, "deal_stage_id": d.DealStageID})
 	o.guest.AssertDatabaseHas("inventory_items", db.Values{"id": stock.ID, "name": stock.Name})

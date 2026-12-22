@@ -400,8 +400,16 @@ func TestTheReportSettingsKeepTheSecondLimitAboveTheFirst(t *testing.T) {
 		AssertProp("settings", map[string]any{"goal_basis": "paid", "vat_turnover_limit": "1000000.00", "vat_turnover_hard_limit": "1500000.00"})
 	submit(t, client.From("/settings/reports"), http.MethodPut, "/settings/reports", map[string]any{"goal_basis": "paid", "vat_turnover_limit": "2000000", "vat_turnover_hard_limit": "1500000"}).
 		AssertRedirectBackWithErrors("vat_turnover_hard_limit")
-	submit(t, client.From("/settings/reports"), http.MethodPut, "/settings/reports", map[string]any{"goal_basis": "x", "vat_turnover_limit": "-1", "vat_turnover_hard_limit": "1"}).
-		AssertRedirectBackWithErrors("goal_basis", "vat_turnover_limit")
+	for _, tc := range []struct{ field, value, message string }{
+		{"goal_basis", "x", "The selected goal basis is invalid."},
+		{"vat_turnover_limit", "-1", "The vat turnover limit field must be at least 0."},
+	} {
+		form := map[string]any{"goal_basis": "issued", "vat_turnover_limit": "1100000", "vat_turnover_hard_limit": "1600000"}
+		form[tc.field] = tc.value
+		submit(t, client.From("/settings/reports"), http.MethodPut, "/settings/reports", form).
+			AssertRedirectBackWithErrors(tc.field).AssertInvalidMessage(tc.field, tc.message)
+	}
+	client.Get("/settings/reports").AssertProp("settings", map[string]any{"goal_basis": "paid", "vat_turnover_limit": "1000000.00", "vat_turnover_hard_limit": "1500000.00"})
 
 	submit(t, client.From("/reports?year=2026"), http.MethodPut, "/settings/reports", map[string]any{"vat_turnover_limit": "1200000", "vat_turnover_hard_limit": "1600000"}).
 		AssertRedirect("/reports?year=2026").AssertFlash("toast.code", "REPORT_SETTINGS_SAVED")
@@ -412,8 +420,13 @@ func TestTheReportSettingsKeepTheSecondLimitAboveTheFirst(t *testing.T) {
 		AssertFlash("toast.code", "REPORT_SETTINGS_SAVED")
 	client.Get("/settings/reports").AssertProp("settings.vat_turnover_limit", "1500000.00")
 	submit(t, client.From("/reports"), http.MethodPut, "/settings/reports", map[string]any{"vat_turnover_limit": "1200000"}).AssertRedirect("/reports")
-	submit(t, client.From("/reports"), http.MethodPut, "/settings/reports", map[string]any{"goal_basis": nil, "vat_turnover_limit": nil}).
-		AssertRedirectBackWithErrors("goal_basis", "vat_turnover_limit")
+	for field, message := range map[string]string{"goal_basis": "The goal basis field is required.", "vat_turnover_limit": "The vat turnover limit field is required."} {
+		form := map[string]any{"goal_basis": "issued", "vat_turnover_limit": "1300000"}
+		form[field] = nil
+		submit(t, client.From("/reports"), http.MethodPut, "/settings/reports", form).
+			AssertRedirectBackWithErrors(field).AssertInvalidMessage(field, message)
+	}
+	client.Get("/settings/reports").AssertProp("settings", map[string]any{"goal_basis": "paid", "vat_turnover_limit": "1200000.00", "vat_turnover_hard_limit": "1600000.00"})
 	submit(t, client.From("/settings/reports"), http.MethodPut, "/settings/reports", map[string]any{"goal_basis": "issued"}).AssertRedirect("/settings/reports")
 	client.Get("/settings/reports").AssertProp("settings", map[string]any{"goal_basis": "issued", "vat_turnover_limit": "1200000.00", "vat_turnover_hard_limit": "1600000.00"})
 
