@@ -65,7 +65,9 @@ with `xmllint` (`libxml2-utils` on Debian and Ubuntu, preinstalled on macOS).
 
 **Browser tests recreate their database** (default `laravel_e2e`). Install their browser with
 `pnpm exec playwright install chromium-headless-shell` and use a disposable database. Never
-point the suite at your development or production data.
+point the suite at your development or production data. Runs with `--headed`, `--ui` or
+`--debug` need the full browser from `pnpm exec playwright install chromium`.
+The suite runs one worker per core, at most 12; `--workers=N` overrides the count.
 For a focused run alongside another suite, choose a separate port and database.
 
 ```sh
@@ -84,9 +86,8 @@ CI skips Playwright. Run `pnpm run e2e` on demand on a development machine with 
 a disposable database before a release or when a change affects many browser workflows.
 
 The script runs the feature tests in six processes; `FEATURE_WORKERS` overrides the count.
-On Linux, Docker's userland proxy relays every query to Postgres. Turning it off with
-`"userland-proxy": false` in `/etc/docker/daemon.json`, as CI and Amp orbs do, made the feature
-tests 20 to 35 percent faster.
+On Linux, Docker's userland proxy relays every query to Postgres. CI and Amp orbs turn it off
+with `"userland-proxy": false` in `/etc/docker/daemon.json`.
 
 ```sh
 gofmt -l .

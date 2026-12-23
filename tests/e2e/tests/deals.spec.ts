@@ -1,4 +1,5 @@
 import { expect, test } from "../fixtures/test";
+import { createAccount } from "../fixtures/accounts";
 import type { APIRequestContext } from "@playwright/test";
 
 import { app, breadcrumb, unique } from "../fixtures/app";
@@ -25,6 +26,15 @@ const createDeal = async (
 };
 
 test.describe("deal flows", () => {
+  test.use({
+    // oxlint-disable-next-line no-empty-pattern
+    storageState: async ({}, use) => {
+      const { request } = await createAccount("Deal types");
+      await use(await request.storageState());
+      await request.dispose();
+    },
+  });
+
   test("creates a deal type with the default stages", async ({ page, request }) => {
     await createFlow(request);
     const name = unique("Prodej");

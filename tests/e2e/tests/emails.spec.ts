@@ -1,4 +1,5 @@
 import { expect, test } from "../fixtures/test";
+import { createAccount } from "../fixtures/accounts";
 import type { APIRequestContext } from "@playwright/test";
 
 import { app, inDays, unique, uniqueEmail } from "../fixtures/app";
@@ -136,6 +137,15 @@ test.describe("sending invoices by email", () => {
 });
 
 test.describe("email settings", () => {
+  test.use({
+    // oxlint-disable-next-line no-empty-pattern
+    storageState: async ({}, use) => {
+      const { request } = await createAccount("Email texts");
+      await use(await request.storageState());
+      await request.dispose();
+    },
+  });
+
   test("edits an email template and loads the default back", async ({ page }) => {
     await page.goto("/settings/emails");
     await page.getByRole("link", { name: "Thank you" }).click();
