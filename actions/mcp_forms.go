@@ -61,7 +61,7 @@ func MCPFormWithRules[T any](ctx context.Context, payload any, rules func(*T) []
 	if rules != nil {
 		fields = rules(&form)
 	}
-	err = r.ValidateInto(&form, fields...)
+	err = r.WithContext(ctx).ValidateInto(&form, fields...)
 	return form, err
 }
 

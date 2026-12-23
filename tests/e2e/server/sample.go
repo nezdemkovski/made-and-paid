@@ -9,8 +9,13 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
+
+	"github.com/invopop/gobl/currency"
+	"golang.org/x/text/unicode/norm"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/event"
@@ -21,12 +26,15 @@ import (
 	"app/actions"
 	"app/models"
 	"app/support/statements"
+	"app/support/tax/countries/cz/vat"
 )
 
 const (
 	sampleName   = "Javor & Lípa s.r.o."
-	sampleIco    = "27158438"
+	sampleIco    = "99158434"
 	sampleMonths = 24
+
+	sampleTaxOffice = "Finanční úřad pro Jihomoravský kraj"
 )
 
 type sampleBooks struct {
@@ -36,6 +44,7 @@ type sampleBooks struct {
 	today     date.Date
 	rand      *rand.Rand
 	customers []sampleContact
+	named     map[string]sampleContact
 	suppliers map[string]int64
 	bank      int64
 	eurBank   int64
@@ -55,7 +64,7 @@ type sampleSale struct {
 
 type sampleContact struct {
 	id       int64
-	currency string
+	currency currency.Code
 	language models.Language
 	reverse  bool
 }
@@ -70,6 +79,7 @@ type sampleMovement struct {
 	key       string
 	invoice   int64
 	expense   int64
+	refund    int64
 	dismiss   bool
 }
 
@@ -78,11 +88,15 @@ func sample(ctx context.Context) error {
 	if err := laravel.CallSeeder(ctx, "demo"); err != nil {
 		return err
 	}
-	ctx = event.Muted(ctx)
 	user, err := model.Query[models.User]().WhereEq("email", DemoEmail).First(ctx)
 	if err != nil {
 		return err
 	}
+	return sampleFor(ctx, user)
+}
+
+func sampleFor(ctx context.Context, user models.User) error {
+	ctx = event.Muted(ctx)
 	seeded, err := model.Query[models.Account]().WhereEq("name", sampleName).
 		WhereIn("id", db.Table("memberships").Select("account_id").WhereEq("user_id", user.ID)).Exists(ctx)
 	if err != nil || seeded {
@@ -95,26 +109,28 @@ func sample(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := fillSample(ctx, user, account); err != nil {
+	membership, err := model.Query[models.Membership]().WhereEq("account_id", account.ID).WhereEq("user_id", user.ID).First(ctx)
+	if err == nil {
+		err = fillSample(ctx, user, membership)
+	}
+	if err != nil {
 		if _, closeErr := actions.CloseAccount(ctx, account.ID, user.ID); closeErr != nil {
 			return errors.Join(err, closeErr)
 		}
 		return err
 	}
-	_, err = db.Table("memberships").WhereEq("user_id", user.ID).Update(ctx, db.Values{"is_default": db.Raw("account_id = ?", account.ID)})
-	return err
+	return actions.MakeDefaultMembership(ctx, user.ID, membership.ID)
 }
 
-func fillSample(ctx context.Context, user models.User, account models.Account) error {
-	membership, err := model.Query[models.Membership]().WhereEq("account_id", account.ID).WhereEq("user_id", user.ID).First(ctx)
+func fillSample(ctx context.Context, user models.User, membership models.Membership) error {
+	ctx, err := actions.WithAccountLocation(models.WithMembership(auth.WithUser(ctx, &user), membership), membership.AccountID)
 	if err != nil {
 		return err
 	}
-	ctx, err = actions.WithAccountLocation(models.WithMembership(ctx, membership), account.ID)
-	if err != nil {
-		return err
+	b := &sampleBooks{
+		ctx: ctx, account: membership.AccountID, user: user.ID, today: models.Today(ctx), rand: rand.New(rand.NewPCG(2026, 12)),
+		items: map[string]int64{}, named: map[string]sampleContact{},
 	}
-	b := &sampleBooks{ctx: ctx, account: account.ID, user: user.ID, today: models.Today(ctx), rand: rand.New(rand.NewPCG(2026, 12)), items: map[string]int64{}}
 	for _, step := range []func() error{
 		b.contacts, b.ledgers, b.inventory, b.deals, b.invoices, b.recurring, b.expenses, b.settle, b.statements, b.inbox, b.drafts,
 	} {
@@ -122,7 +138,7 @@ func fillSample(ctx context.Context, user models.User, account models.Account) e
 			return err
 		}
 	}
-	return actions.ScanTodos(ctx, account.ID, b.today)
+	return actions.ScanTodos(ctx, b.account, b.today)
 }
 
 func valid[T any](ctx context.Context, form T) (T, error) {
@@ -168,18 +184,22 @@ func (b *sampleBooks) contacts() error {
 		if c.person {
 			form.FullName = new(c.name)
 		}
+		code := cmp.Or(c.currency, currency.CZK)
 		if c.language != "" {
-			form.Language, form.Currency = &c.language, new("EUR")
+			form.Language = &c.language
+		}
+		if code != currency.CZK {
+			form.Currency = new(code.String())
 		}
 		saved, err := b.saveContact(form)
 		if err != nil {
 			return err
 		}
-		currency := "CZK"
-		if c.language != "" {
-			currency = "EUR"
+		contact := sampleContact{id: saved, currency: code, language: cmp.Or(c.language, models.LanguageCzech), reverse: c.vatNo != ""}
+		b.customers = append(b.customers, contact)
+		if c.key != "" {
+			b.named[c.key] = contact
 		}
-		b.customers = append(b.customers, sampleContact{id: saved, currency: currency, language: cmp.Or(c.language, models.LanguageCzech), reverse: c.vatNo != ""})
 	}
 	b.suppliers = map[string]int64{}
 	for i, s := range sampleSuppliers {
@@ -210,8 +230,8 @@ func (b *sampleBooks) ledgers() error {
 		target *int64
 		form   actions.BankAccountForm
 	}{
-		{&b.bank, actions.BankAccountForm{Name: "Fio běžný účet", Number: new("2801234567/2010"), Currency: "CZK", IsDefault: true, InitialBalance: new(dec("184250.00"))}},
-		{&b.eurBank, actions.BankAccountForm{Name: "Fio eurový účet", Number: new("2901234565/2010"), Currency: "EUR", InitialBalance: new(dec("3120.00"))}},
+		{&b.bank, actions.BankAccountForm{Name: "Fio běžný účet", Number: new("2801234578/2010"), Currency: currency.CZK.String(), IsDefault: true, InitialBalance: new(dec("184250.00"))}},
+		{&b.eurBank, actions.BankAccountForm{Name: "Fio eurový účet", Number: new("2901234567/2010"), Currency: currency.EUR.String(), InitialBalance: new(dec("3120.00"))}},
 	} {
 		form, err := valid(b.ctx, l.form)
 		if err != nil {
@@ -382,7 +402,7 @@ func (b *sampleBooks) estimate(customer sampleContact, deal int64, d sampleDeal,
 	lines := []models.DocumentLine{b.itemLine("SVC-DESIGN", strconv.Itoa(8+len(d.name)%12)), b.itemLine("SVC-WEB", "1")}
 	form, err := valid(b.ctx, actions.EstimateForm{
 		Lines: priced(lines, customer.currency), IssuedOn: issued, ExpiresOn: validation.Sometimes[*date.Date]{Value: &expires, Present: true},
-		ContactID: validation.Sometimes[*int64]{Value: &customer.id, Present: true}, Currency: customer.currency, Language: customer.language,
+		ContactID: validation.Sometimes[*int64]{Value: &customer.id, Present: true}, Currency: customer.currency.String(), Language: customer.language,
 		ExchangeRate: b.rate(customer.currency, issued), DealID: validation.Sometimes[*int64]{Value: &deal, Present: true},
 		Note: validation.Sometimes[*string]{Value: new("Cena platí 30 dní od vystavení nabídky."), Present: true},
 	})
@@ -414,16 +434,16 @@ func (b *sampleBooks) estimate(customer sampleContact, deal int64, d sampleDeal,
 	return nil
 }
 
-func (b *sampleBooks) rate(currency string, on date.Date) *numeric.Decimal {
-	if currency == "CZK" {
+func (b *sampleBooks) rate(code currency.Code, on date.Date) *numeric.Decimal {
+	if code == currency.CZK {
 		return nil
 	}
 	return new(dec("24.2").Add(numeric.FromInt(int64((on.Year*12 + int(on.Month)) % 9)).Mul(dec("0.115"))))
 }
 
-func priced(lines []models.DocumentLine, currency string) []models.DocumentLine {
+func priced(lines []models.DocumentLine, code currency.Code) []models.DocumentLine {
 	lines = slices.Clone(lines)
-	if currency != "CZK" {
+	if code != currency.CZK {
 		for i := range lines {
 			lines[i].UnitPrice = lines[i].UnitPrice.Div(numeric.FromInt(25), 2)
 		}
@@ -434,13 +454,13 @@ func priced(lines []models.DocumentLine, currency string) []models.DocumentLine 
 func (b *sampleBooks) invoice(customer sampleContact, issued date.Date, lines []models.DocumentLine, adjust func(*actions.InvoiceForm)) (int64, error) {
 	form := actions.InvoiceForm{
 		Lines: priced(lines, customer.currency), IssuedOn: issued, ContactID: validation.Sometimes[*int64]{Value: &customer.id, Present: true},
-		Currency: customer.currency, Language: customer.language, ExchangeRate: b.rate(customer.currency, issued),
+		Currency: customer.currency.String(), Language: customer.language, ExchangeRate: b.rate(customer.currency, issued),
 	}
-	if customer.currency == "EUR" {
+	if customer.currency == currency.EUR {
 		form.BankAccountID = validation.Sometimes[*int64]{Value: &b.eurBank, Present: true}
 	}
 	if customer.reverse {
-		form.TransferredTaxLiability = new(true)
+		form.TransferredTaxLiability, form.ReverseChargeCode = new(true), new(string(b.supplyCode(lines)))
 		for i := range form.Lines {
 			form.Lines[i].VatRate = numeric.Decimal{}
 		}
@@ -459,6 +479,17 @@ func (b *sampleBooks) invoice(customer sampleContact, issued date.Date, lines []
 	return id, nil
 }
 
+func (b *sampleBooks) supplyCode(lines []models.DocumentLine) vat.SupplyCode {
+	for _, l := range lines {
+		for _, item := range sampleItems {
+			if item.stock != "" && l.InventoryItemID != nil && b.items[item.sku] == *l.InventoryItemID {
+				return vat.SupplyGoods
+			}
+		}
+	}
+	return vat.SupplyServices
+}
+
 func (b *sampleBooks) orderLines() []models.DocumentLine {
 	var lines []models.DocumentLine
 	switch b.rand.IntN(6) {
@@ -473,7 +504,7 @@ func (b *sampleBooks) orderLines() []models.DocumentLine {
 	case 4:
 		lines = append(lines, b.itemLine("TSK-POSTER", strconv.Itoa(b.between(5, 40))), b.itemLine("TSK-CALENDAR", strconv.Itoa(b.between(10, 80))))
 	default:
-		lines = append(lines, b.itemLine("SVC-CONSULT", strconv.Itoa(b.between(1, 6))), line("Workshop pro tým klienta včetně občerstvení", "1", "akce", strconv.Itoa(b.between(9, 18)*500), "12"))
+		lines = append(lines, b.itemLine("SVC-CONSULT", strconv.Itoa(b.between(1, 6))), line("Workshop pro tým klienta včetně občerstvení", "1", "akce", strconv.Itoa(b.between(9, 18)*500), "21"))
 	}
 	if b.chance(20) {
 		lines = append(lines, line("Doprava a instalace", "1", "", strconv.Itoa(b.between(4, 12)*100), "21"))
@@ -493,7 +524,7 @@ func (b *sampleBooks) invoices() error {
 			customer := b.customers[b.rand.IntN(len(b.customers))]
 			lines := b.orderLines()
 			var adjust []func(*actions.InvoiceForm)
-			if customer.currency == "CZK" && b.chance(6) {
+			if customer.currency == currency.CZK && b.chance(6) {
 				lines = []models.DocumentLine{b.itemLine("SVC-WEB", "1"), b.itemLine("SVC-DESIGN", strconv.Itoa(b.between(4, 12)))}
 				adjust = append(adjust, func(f *actions.InvoiceForm) { f.DocumentType = models.DocumentTypeProforma })
 			}
@@ -501,7 +532,7 @@ func (b *sampleBooks) invoices() error {
 				tag := []string{"web", "tisk", "foto", "workshop"}[b.rand.IntN(4)]
 				adjust = append(adjust, func(f *actions.InvoiceForm) { f.Tags = &[]string{tag} })
 			}
-			if customer.currency == "CZK" && b.chance(8) {
+			if customer.currency == currency.CZK && b.chance(8) {
 				adjust = append(adjust, func(f *actions.InvoiceForm) { f.PaymentMethod = models.PaymentMethodCash })
 			}
 			b.sales = append(b.sales, sampleSale{on, lines, func() error {
@@ -518,15 +549,12 @@ func (b *sampleBooks) invoices() error {
 }
 
 func (b *sampleBooks) recurring() error {
-	for i, r := range sampleRetainers {
-		customer := b.customers[r.customer]
+	for _, r := range sampleRetainers {
+		customer := b.named[r.customer]
 		form := actions.GeneratorForm{
 			Name: r.name, Lines: []models.DocumentLine{line(r.line, "1", "měsíc", r.price, "21")}, ContactID: &customer.id,
-			Recurring: new(true), StartOn: new(b.today.AddDays(1)), PeriodUnit: models.RecurrenceMonth, PeriodCount: new(1), Due: new(14),
-			SendEmail: new(false), Currency: "CZK",
-		}
-		if i == 0 {
-			form.PeriodCount = new(3)
+			Recurring: new(true), StartOn: new(b.today.AddDays(1)), PeriodUnit: models.RecurrenceMonth, PeriodCount: new(cmp.Or(r.every, 1)), Due: new(14),
+			SendEmail: new(false), Currency: currency.CZK.String(),
 		}
 		form, err := valid(b.ctx, form)
 		if err != nil {
@@ -545,7 +573,7 @@ func (b *sampleBooks) recurring() error {
 		}
 	}
 	template, err := valid(b.ctx, actions.GeneratorForm{
-		Name: "Šablona: tisk letáků A5", Lines: []models.DocumentLine{b.itemLine("TSK-FLYER", "500")}, Currency: "CZK", Due: new(14),
+		Name: "Šablona: tisk letáků A5", Lines: []models.DocumentLine{b.itemLine("TSK-FLYER", "500")}, Currency: currency.CZK.String(), Due: new(14),
 	})
 	if err != nil {
 		return err
@@ -579,7 +607,7 @@ func (b *sampleBooks) expenses() error {
 		form := actions.ExpenseGeneratorForm{
 			Name: r.name, ContactID: b.suppliers[r.supplier], StartOn: b.today.AddDays(1),
 			Lines: []models.DocumentLine{line(r.line, "1", "měsíc", r.price, r.vat)}, Draft: new(false), PeriodUnit: models.RecurrenceMonth,
-			PeriodCount: new(1), Due: new(10), Currency: "CZK", Description: validation.Sometimes[*string]{Value: new(r.line), Present: true},
+			PeriodCount: new(1), Due: new(10), Currency: currency.CZK.String(), Description: validation.Sometimes[*string]{Value: new(r.line), Present: true},
 			Tags: []string{"provoz"},
 		}
 		form, err := valid(b.ctx, form)
@@ -610,7 +638,7 @@ func (b *sampleBooks) expenses() error {
 			price := strconv.Itoa(b.between(p.low, p.high))
 			form := actions.ExpenseForm{
 				Lines: []models.DocumentLine{line(p.line, "1", "", price, p.vat)}, IssuedOn: on, ContactID: new(b.suppliers[p.supplier]),
-				DocumentType: models.ExpenseTypeInvoice, TaxableFulfillmentDue: &on, DueOn: new(on.AddDays(14)), Currency: "CZK",
+				DocumentType: models.ExpenseTypeInvoice, TaxableFulfillmentDue: &on, DueOn: new(on.AddDays(14)), Currency: currency.CZK.String(),
 				Description: validation.Sometimes[*string]{Value: new(p.line), Present: true}, Tags: new([]string{p.tag}),
 				OriginalNumber:   validation.Sometimes[*string]{Value: new(fmt.Sprintf("FV%d%04d", on.Year, 311+number*7)), Present: true},
 				PaymentReference: validation.Sometimes[*string]{Value: new(fmt.Sprintf("%d%04d", on.Year, 311+number*7)), Present: true},
@@ -686,11 +714,11 @@ func (b *sampleBooks) settle() error {
 			continue
 		}
 		bank := b.bank
-		if i.Currency == "EUR" {
+		if i.Currency == currency.EUR.String() {
 			bank = b.eurBank
 		}
 		amount := i.Remaining
-		if fate >= 90 && i.Currency == "CZK" && age > 20 {
+		if fate >= 90 && i.Currency == currency.CZK.String() && age > 20 {
 			first := amount.Div(numeric.FromInt(2), 0).Round(-2)
 			b.movements = append(b.movements, sampleMovement{bank: bank, on: paid, amount: first, reference: i.PaymentReference, party: party, note: "Částečná úhrada " + *i.Number, key: "inv-part-" + *i.Number, invoice: i.ID})
 			if fate >= 96 || !paid.AddDays(21).Before(b.today) {
@@ -699,7 +727,7 @@ func (b *sampleBooks) settle() error {
 			amount, paid = amount.Sub(first), paid.AddDays(21)
 		}
 		b.movements = append(b.movements, sampleMovement{bank: bank, on: paid, amount: amount, reference: i.PaymentReference, party: party, note: "Úhrada faktury " + *i.Number, key: "inv-" + *i.Number, invoice: i.ID})
-		if age > 120 && fate >= 7 && fate < 10 && i.Currency == "CZK" && i.DocumentType == models.DocumentTypeInvoice {
+		if age > 120 && fate >= 7 && fate < 10 && i.Currency == currency.CZK.String() && i.DocumentType == models.DocumentTypeInvoice {
 			if err := b.complaint(i, paid.AddDays(14)); err != nil {
 				return fmt.Errorf("complaint about %s: %w", *i.Number, err)
 			}
@@ -746,7 +774,7 @@ func (b *sampleBooks) settle() error {
 			sampleMovement{bank: b.bank, on: on.AddDays(-18), amount: dec("-78000.00"), party: "Zaměstnanci", note: "Výplata mezd a odvody", key: "pay-" + key, dismiss: true},
 		)
 		if on.Month%3 == 0 {
-			b.movements = append(b.movements, sampleMovement{bank: b.bank, on: on.AddDays(-15), amount: dec("-18000.00"), reference: new(sampleIco), party: "Finanční úřad pro Jihomoravský kraj", note: "Záloha na daň z příjmů", key: "tax-" + key, dismiss: ago > 0})
+			b.movements = append(b.movements, sampleMovement{bank: b.bank, on: on.AddDays(-15), amount: dec("-18000.00"), reference: new(sampleIco), party: sampleTaxOffice, note: "Záloha na daň z příjmů", key: "tax-" + key, dismiss: ago > 0})
 		}
 	}
 	if err := b.deposits(); err != nil {
@@ -754,6 +782,30 @@ func (b *sampleBooks) settle() error {
 	}
 	b.movements = append(b.movements, sampleMovement{bank: b.bank, on: b.today.AddDays(-2), amount: dec("4840.00"), reference: new("777"), party: "Neznámý plátce", note: "Platba bez správného VS", key: "unknown-1"})
 	return nil
+}
+
+func (b *sampleBooks) vatPayment(period date.Date) ([]sampleMovement, error) {
+	paid := period.AddMonths(1).AddDays(21)
+	if period.Before(b.monthStart(sampleMonths-1)) || !paid.Before(b.today) {
+		return nil, nil
+	}
+	year, err := actions.VatYearOf(b.ctx, b.account, period.Year)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(year.Periods, func(p actions.VatPeriodSummary) bool { return p.Month != nil && *p.Month == int(period.Month) })
+	if i < 0 {
+		return nil, fmt.Errorf("no VAT period for %s", period)
+	}
+	key, summary := period.Format("2006-01"), year.Periods[i]
+	var out []sampleMovement
+	if summary.OwnTax.Sign() > 0 {
+		out = append(out, sampleMovement{bank: b.bank, on: paid, amount: summary.OwnTax.Neg(), reference: new(sampleIco), party: sampleTaxOffice, note: "DPH za " + key, key: "vat-" + key, dismiss: period.Before(b.monthStart(1))})
+	}
+	if summary.ExcessDeduction.Sign() > 0 {
+		out = append(out, sampleMovement{bank: b.bank, on: paid.AddDays(30), amount: summary.ExcessDeduction, reference: new(sampleIco), party: sampleTaxOffice, note: "Vrácení nadměrného odpočtu DPH za " + key, key: "vat-refund-" + key, dismiss: true})
+	}
+	return out, nil
 }
 
 func (b *sampleBooks) deposits() error {
@@ -802,34 +854,38 @@ func (b *sampleBooks) complaint(i models.Invoice, on date.Date) error {
 	if err != nil {
 		return err
 	}
-	refunded := on.AddDays(5)
-	err = actions.RecordInvoicePayment(b.ctx, b.account, id, actions.InvoicePaymentForm{
-		PaidOn: validation.Sometimes[date.Date]{Value: refunded, Present: true}, Amount: validation.Sometimes[numeric.Decimal]{Value: correction.Remaining, Present: true},
-		MarkAsPaid: new(true), BankAccountID: &b.bank,
-	})
-	if err != nil {
-		return err
-	}
-	b.movements = append(b.movements, sampleMovement{bank: b.bank, on: refunded, amount: correction.Remaining, reference: correction.PaymentReference, party: i.Client.V.Name, note: "Vrácení peněz za reklamaci", key: "refund-" + *correction.Number, dismiss: true})
+	b.movements = append(b.movements, sampleMovement{bank: b.bank, on: on.AddDays(5), amount: correction.Remaining, reference: correction.PaymentReference, party: i.Client.V.Name, note: "Vrácení peněz za reklamaci", key: "refund-" + *correction.Number, refund: id})
 	return nil
 }
 
 func (b *sampleBooks) statements() error {
 	slices.SortStableFunc(b.movements, func(x, y sampleMovement) int { return strings.Compare(x.on.String(), y.on.String()) })
 	for _, bank := range []int64{b.bank, b.eurBank} {
-		months := map[string][]sampleMovement{}
-		var order []string
-		for _, m := range b.movements {
+		months := map[date.Date][]sampleMovement{}
+		var order []date.Date
+		add := func(m sampleMovement) {
 			if m.bank != bank || m.on.After(b.today) {
-				continue
+				return
 			}
-			month := m.on.Format("2006-01")
+			month := date.Date{Year: m.on.Year, Month: m.on.Month, Day: 1}
 			if _, ok := months[month]; !ok {
 				order = append(order, month)
 			}
 			months[month] = append(months[month], m)
 		}
+		for _, m := range b.movements {
+			add(m)
+		}
 		for _, month := range order {
+			if bank == b.bank {
+				taxes, err := b.vatPayment(month.AddMonths(-1))
+				if err != nil {
+					return err
+				}
+				for _, m := range taxes {
+					add(m)
+				}
+			}
 			var csv strings.Builder
 			csv.WriteString("Datum;Částka;VS;Protistrana;Zpráva;ID pohybu\n")
 			for _, m := range months[month] {
@@ -839,8 +895,9 @@ func (b *sampleBooks) statements() error {
 			if err != nil {
 				return err
 			}
-			if _, err := actions.ImportStatementData(b.ctx, b.account, bank, "vypis-"+month+".csv", []byte(csv.String()), statements.SuggestColumns(headers)); err != nil {
-				return fmt.Errorf("statement %s: %w", month, err)
+			name := "vypis-" + month.Format("2006-01") + ".csv"
+			if _, err := actions.ImportStatementData(b.ctx, b.account, bank, name, []byte(csv.String()), statements.SuggestColumns(headers)); err != nil {
+				return fmt.Errorf("statement %s: %w", name, err)
 			}
 			if err := b.pair(bank, months[month]); err != nil {
 				return err
@@ -864,6 +921,11 @@ func (b *sampleBooks) pair(bank int64, movements []sampleMovement) error {
 			err = actions.PairMovement(b.ctx, b.account, row.ID, actions.PairingForm{InvoiceID: &m.invoice})
 		case m.expense != 0:
 			err = actions.PairMovement(b.ctx, b.account, row.ID, actions.PairingForm{ExpenseID: &m.expense})
+		case m.refund != 0:
+			err = actions.RecordInvoicePayment(b.ctx, b.account, m.refund, actions.InvoicePaymentForm{
+				PaidOn: validation.Sometimes[date.Date]{Value: row.PaidOn, Present: true}, Amount: validation.Sometimes[numeric.Decimal]{Value: row.Amount, Present: true},
+				MarkAsPaid: new(true), BankAccountID: &bank, BankMovementID: &row.ID,
+			})
 		case m.dismiss:
 			err = actions.DismissMovement(b.ctx, b.account, row.ID)
 		}
@@ -890,15 +952,16 @@ func (b *sampleBooks) inbox() error {
 }
 
 func (b *sampleBooks) drafts() error {
-	for i, customer := range []sampleContact{b.customers[3], b.customers[11]} {
+	for _, pair := range [][2]string{{"garage", "optician"}, {"patisserie", "restaurant"}} {
+		customer, prospect := b.named[pair[0]], b.named[pair[1]]
 		if _, err := b.invoice(customer, b.today, b.orderLines(), func(f *actions.InvoiceForm) { f.Draft = new(true) }); err != nil {
 			return err
 		}
 		expires := b.today.AddDays(30)
 		form, err := valid(b.ctx, actions.EstimateForm{
-			Lines: []models.DocumentLine{b.itemLine("SVC-WEB", "1")}, IssuedOn: b.today, Draft: new(true), Currency: "CZK",
+			Lines: []models.DocumentLine{b.itemLine("SVC-WEB", "1")}, IssuedOn: b.today, Draft: new(true), Currency: currency.CZK.String(),
 			ExpiresOn: validation.Sometimes[*date.Date]{Value: &expires, Present: true},
-			ContactID: validation.Sometimes[*int64]{Value: &b.customers[20+i].id, Present: true},
+			ContactID: validation.Sometimes[*int64]{Value: &prospect.id, Present: true},
 		})
 		if err != nil {
 			return err
@@ -910,8 +973,25 @@ func (b *sampleBooks) drafts() error {
 	return nil
 }
 
+func pdfText(text string) string {
+	var out strings.Builder
+	for _, r := range norm.NFD.String(text) {
+		switch {
+		case unicode.Is(unicode.Mn, r):
+		case r == '(' || r == ')' || r == '\\':
+			out.WriteRune('\\')
+			out.WriteRune(r)
+		case r > unicode.MaxASCII:
+			out.WriteRune('?')
+		default:
+			out.WriteRune(r)
+		}
+	}
+	return out.String()
+}
+
 func samplePDF(text string) []byte {
-	stream := fmt.Sprintf("BT /F1 18 Tf 72 720 Td (%s) Tj ET", strings.NewReplacer("á", "a", "č", "c", "í", "i", "ů", "u", "ž", "z", "ř", "r").Replace(text))
+	stream := fmt.Sprintf("BT /F1 18 Tf 72 720 Td (%s) Tj ET", pdfText(text))
 	objects := []string{
 		"<< /Type /Catalog /Pages 2 0 R >>",
 		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
