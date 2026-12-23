@@ -3,7 +3,8 @@ import { identityText, registrationIdentity, useIdentityTypes } from "@/lib/iden
 import { SettingsSplit, SettingsDetail } from "@/features/settings/components/settings-split";
 import { SettingsArt } from "@/features/settings/components/settings-art";
 import { useRecordEditor } from "@/features/settings/lib/pending-changes";
-import { Link, router, useForm, usePage } from "@inertiajs/react";
+import { Link, router, useForm } from "@inertiajs/react";
+import { useWorkspacePage } from "@/lib/workspace";
 import { ButtonLink } from "@/components/common/button-link";
 import { useAccess } from "@/features/navigation/lib/shell-props";
 import { TriangleAlertIcon, Building2Icon, ChevronDownIcon, UsersIcon } from "@/components/icons";
@@ -47,7 +48,7 @@ export default function Index({
     form.transform(() => ({}));
     form.delete(url, { preserveScroll: true });
   };
-  const { url } = usePage();
+  const { url } = useWorkspacePage();
   const fromShortcut = new URLSearchParams(url.split("?")[1]).get("add") === "1";
   const editor = useRecordEditor(
     accounts,

@@ -178,6 +178,14 @@ test.describe("exports", () => {
     await expect(page.getByRole("link", { name: "VAT returns and statements" })).toBeVisible();
     await page.getByRole("link", { name: "past exports" }).click();
     await expect(page).toHaveURL(/\/exports#history$/);
+    await page.goBack();
+    await page.goForward();
+    await expect(page).toHaveURL(/\/exports#history$/);
+    await expect(
+      page
+        .getByRole("navigation", { name: "Main navigation" })
+        .getByRole("link", { name: "Exports", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { name: "Export history" })).toBeVisible();
     await expect(page.getByText("Exports are automatically deleted after 90 days.")).toBeVisible();
     const row = page

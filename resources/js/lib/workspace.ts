@@ -15,21 +15,6 @@ function subscribeToHash(onChange: () => void) {
   return () => window.removeEventListener("hashchange", onChange);
 }
 
-export function keepHashThroughInitialVisit() {
-  let hash: string | undefined;
-  const track = () => {
-    hash = window.location.hash;
-  };
-  window.addEventListener("hashchange", track);
-  const stop = router.on("navigate", () => {
-    stop();
-    window.removeEventListener("hashchange", track);
-    if (hash === undefined || hash === window.location.hash) return;
-    const { pathname, search } = window.location;
-    window.history.replaceState(window.history.state, "", pathname + search + hash);
-  });
-}
-
 const ORIGIN = /^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i;
 
 export function useRelativePage<T extends Page>(page: T): T {

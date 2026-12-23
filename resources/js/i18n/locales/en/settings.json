@@ -118,7 +118,7 @@
       "text": "Sign-ins and changes to your profile"
     },
     "api": {
-      "title": "API credentials",
+      "title": "API access",
       "text": "Keys and credentials for connected apps"
     },
     "connectedApps": {

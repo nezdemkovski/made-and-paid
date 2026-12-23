@@ -145,14 +145,14 @@ test("a read member works in the owner's account within its sections", async ({ 
   await page.goto("/settings");
   const directory = page.getByRole("navigation", { name: "Company settings" });
   await expect(directory.getByRole("link", { name: "Bank accounts & matching" })).toBeVisible();
-  await expect(directory.getByRole("link", { name: "API credentials" })).toHaveCount(0);
+  await expect(directory.getByRole("link", { name: "API access" })).toHaveCount(0);
   await expect(
     directory.locator(
       'a[href^="/settings/taxes"],a[href^="/settings/smtp"],a[href^="/settings/eet"],a[href="/settings/members"],a[href="/settings/webhooks"]',
     ),
   ).toHaveCount(0);
 
-  await expect(page.getByRole("link", { name: "API credentials" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "API access" })).toBeVisible();
   const api = page.context().request;
   expect((await api.get("/invoices")).status()).toBe(200);
   expect((await api.get("/expenses")).status()).toBe(403);

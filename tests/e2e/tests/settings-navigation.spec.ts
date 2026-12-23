@@ -236,6 +236,36 @@ test("direct settings links keep the dashboard behind the dialog across reloads"
   }
 });
 
+test("the settings search keeps focus while the chosen page loads", async ({ page }) => {
+  await page.goto("/settings/user");
+  const search = page.getByRole("searchbox", { name: "Search settings" });
+  await expect(search).toBeVisible();
+  const pending = Promise.withResolvers<void>();
+  const resume = Promise.withResolvers<void>();
+  await page.route("**/settings/user/sessions", async (route) => {
+    pending.resolve();
+    await resume.promise;
+    await route.continue();
+  });
+  await page.getByRole("link", { name: "Active sessions" }).click();
+  await pending.promise;
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(search).toBeFocused();
+  const finished = await page.evaluateHandle(() => ({
+    settled: new Promise<void>((done) =>
+      document.addEventListener(
+        "inertia:finish",
+        () => requestAnimationFrame(() => setTimeout(done)),
+        { once: true },
+      ),
+    ),
+  }));
+  resume.resolve();
+  await finished.evaluate(({ settled }) => settled);
+  await expect(page).toHaveURL(/\/settings\/user\/sessions$/);
+  await expect(search).toBeFocused();
+});
+
 test("mobile changes can be undone and the directory closes to the dashboard", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 720 });
   await page.goto("/settings/documents");

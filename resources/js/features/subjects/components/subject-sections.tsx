@@ -1,5 +1,6 @@
 import { ListKind } from "@/types/lists";
-import { Link, usePage } from "@inertiajs/react";
+import { Link } from "@inertiajs/react";
+import { useWorkspacePage } from "@/lib/workspace";
 import { useTranslation } from "react-i18next";
 
 import { inner, SectionTitle } from "@/components/layout/page";
@@ -47,7 +48,7 @@ export function SubjectMoreLink({
   data: Record<string, string>;
   children: React.ReactNode;
 }) {
-  const { url } = usePage();
+  const { url } = useWorkspacePage();
   return (
     <Link href={url} data={data} only={[prop]} preserveState preserveScroll replace>
       {children}

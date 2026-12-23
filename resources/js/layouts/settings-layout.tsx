@@ -3,7 +3,8 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useSettingsHistory } from "@/features/settings/lib/use-settings-history";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { router, usePage } from "@inertiajs/react";
+import { router } from "@inertiajs/react";
+import { useWorkspacePage } from "@/lib/workspace";
 import { MenuIcon, XIcon } from "@/components/icons";
 import { useTranslation } from "react-i18next";
 
@@ -34,7 +35,7 @@ export default function SettingsLayout({
   const {
     url,
     props: { taxYear, returnPath },
-  } = usePage<{ returnPath?: string; taxYear?: { year: number } }>();
+  } = useWorkspacePage<{ returnPath?: string; taxYear?: { year: number } }>();
   const [year, setYear] = useState<number>();
   useLayoutEffect(() => {
     if (taxYear) setYear(taxYear.year);

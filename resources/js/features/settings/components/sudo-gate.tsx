@@ -1,6 +1,7 @@
 import { SettingsGroup } from "@/types/settings";
 import { useState, type ReactNode } from "react";
-import { useForm, usePage } from "@inertiajs/react";
+import { useForm } from "@inertiajs/react";
+import { useWorkspacePage } from "@/lib/workspace";
 import { LockKeyholeOpenIcon } from "@/components/icons";
 import { useTranslation } from "react-i18next";
 
@@ -30,7 +31,7 @@ export function SudoGate({
   if (confirmed && !opened) setOpened(true);
   const visible = confirmed || (keepEditor && opened);
   const controls = useSettingsControls();
-  const { url } = usePage();
+  const { url } = useWorkspacePage();
   return (
     <>
       <SettingsControlsContext value={visible ? controls : null}>
@@ -63,7 +64,7 @@ export function PasswordDecision({ action, onCancel }: { action: string; onCance
   const {
     url,
     props: { auth },
-  } = usePage();
+  } = useWorkspacePage();
   return (
     <section
       aria-labelledby="password-step"
