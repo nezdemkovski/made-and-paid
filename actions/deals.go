@@ -416,7 +416,13 @@ func DealDetailOf(ctx context.Context, accountID, id, actorID int64) (DealDetail
 		if c := b.CreatedAt.Compare(a.CreatedAt); c != 0 {
 			return c
 		}
-		return int(b.ID - a.ID)
+		if a.Type != b.Type {
+			if a.Type == models.DealHistoryNote {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(b.ID, a.ID)
 	})
 	d.Estimates, err = db.Table("estimates").Select("id", "number", "issued_on", "status", "subtotal", "currency").
 		WhereEq("account_id", accountID).WhereEq("deal_id", id).WhereNull("deleted_at").
