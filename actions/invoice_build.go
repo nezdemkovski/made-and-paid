@@ -13,6 +13,7 @@ import (
 	"app/support/apierr"
 	"app/support/documents"
 	"app/support/numbering"
+	"app/support/tax/country"
 )
 
 var (
@@ -27,6 +28,7 @@ type BuiltInvoice struct {
 	Draft        bool
 	DueOn        date.Date
 	Reverse      bool
+	SupplyNote   country.SupplyNote
 	Advances     []models.InvoiceAdvance
 	EstimateID   *int64
 	values       db.Values
@@ -332,7 +334,12 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 	if bank != nil {
 		values["bank_account_id"], values["bank_account_number"], values["iban"], values["swift_bic"] = bank.ID, bank.Number, bank.IBAN, bank.SwiftBIC
 	}
-	return BuiltInvoice{Totals: totals, Correction: corr.invoice, DocumentType: docType, Draft: draft, DueOn: dueOn, Reverse: reverse, Advances: advances, EstimateID: estimateID, values: values}, nil
+	taxPoint := ValueOr(taxable, issuedOn)
+	note := documents.SupplyNoteOf(models.Invoice{
+		IssuedOn: issuedOn, TaxableFulfillmentDue: &taxPoint, Supplier: db.NewJSON(supplier), Client: db.NewJSON(client),
+		TransferredTaxLiability: reverse, ReverseChargeCode: f.ReverseChargeCode,
+	})
+	return BuiltInvoice{Totals: totals, Correction: corr.invoice, DocumentType: docType, Draft: draft, DueOn: dueOn, Reverse: reverse, SupplyNote: note, Advances: advances, EstimateID: estimateID, values: values}, nil
 }
 
 func issuedLook(look models.Appearance, draft bool, existing *models.Invoice) any {

@@ -28,6 +28,14 @@ export const VatIssueCode = {
 } as const;
 export type VatIssueCode = (typeof VatIssueCode)[keyof typeof VatIssueCode];
 
+export const SupplyNote = {
+  None: "",
+  ReverseCharge: "reverse_charge",
+  ExemptEuGoods: "exempt_eu_goods",
+  Triangulation: "triangulation",
+} as const;
+export type SupplyNote = (typeof SupplyNote)[keyof typeof SupplyNote];
+
 export interface VatPeriodIssue {
   code: VatIssueCode;
   omitted: boolean;

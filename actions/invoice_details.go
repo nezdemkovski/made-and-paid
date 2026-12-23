@@ -9,7 +9,9 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/models"
+	"app/support/documents"
 	"app/support/money"
+	"app/support/tax/country"
 	"app/support/tax/decimal"
 )
 
@@ -24,6 +26,7 @@ type InvoiceDetail struct {
 
 	CorrectionSummary *CorrectionSummary `json:"correction_summary"`
 	EetSale           *models.InvoiceEet `json:"eet_sale"`
+	SupplyNote        country.SupplyNote `json:"supply_note"`
 }
 
 type InvoicePaymentView struct {
@@ -92,7 +95,7 @@ func InvoiceDetailFrom(ctx context.Context, i models.Invoice) (InvoiceDetail, er
 	return InvoiceDetail{
 		EetSale:     sale,
 		InvoiceView: view, Payments: payments, Related: related, Actions: i.Actions(today, related),
-		CorrectionSummary: summary, Attachments: attachments, Tags: tags[i.ID],
+		CorrectionSummary: summary, Attachments: attachments, Tags: tags[i.ID], SupplyNote: documents.SupplyNoteOf(i),
 	}, nil
 }
 

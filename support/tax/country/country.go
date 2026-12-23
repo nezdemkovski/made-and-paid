@@ -326,3 +326,29 @@ type BankDirectory interface {
 	Country
 	DomesticBankAccount(number string) (BankAccount, bool)
 }
+
+type SupplyNote string
+
+const (
+	SupplyNoteNone          SupplyNote = ""
+	SupplyNoteReverseCharge SupplyNote = "reverse_charge"
+	SupplyNoteExemptEUGoods SupplyNote = "exempt_eu_goods"
+	SupplyNoteTriangulation SupplyNote = "triangulation"
+)
+
+type SupplyNotes interface {
+	Country
+	IssuedSupplyNote(d VATDocument) SupplyNote
+}
+
+func (r *Registry) IssuedSupplyNote(code string, d VATDocument) SupplyNote {
+	if d.Kind != Issued || !d.ReverseCharge {
+		return SupplyNoteNone
+	}
+	if notes, ok := Capability[SupplyNotes](r, code); ok {
+		if note := notes.IssuedSupplyNote(d); note != SupplyNoteNone {
+			return note
+		}
+	}
+	return SupplyNoteReverseCharge
+}

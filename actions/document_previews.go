@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/models"
+	"app/support/tax/country"
 )
 
 type InvoicePreview struct {
@@ -18,6 +19,7 @@ type InvoicePreview struct {
 	VatRows                 []models.VatRow         `json:"vat_rows"`
 	LineAmounts             []numeric.Decimal       `json:"line_amounts"`
 	TransferredTaxLiability bool                    `json:"transferred_tax_liability"`
+	SupplyNote              country.SupplyNote      `json:"supply_note"`
 	DueOn                   date.Date               `json:"due_on"`
 	Advances                []models.InvoiceAdvance `json:"advances"`
 	AdvancesTotal           numeric.Decimal         `json:"advances_total"`
@@ -56,7 +58,7 @@ func InvoicePreviewOf(ctx context.Context, accountID int64, f InvoiceForm, exist
 	}
 	p := InvoicePreview{
 		Subtotal: b.Subtotal, VatTotal: b.VatTotal, Rounding: b.Rounding, Total: b.Total, VatRows: b.VatRows,
-		LineAmounts: lineAmounts(b.LineSummaries), TransferredTaxLiability: b.Reverse, DueOn: b.DueOn, Advances: b.Advances,
+		LineAmounts: lineAmounts(b.LineSummaries), TransferredTaxLiability: b.Reverse, SupplyNote: b.SupplyNote, DueOn: b.DueOn, Advances: b.Advances,
 		AdvancesTotal: b.AdvancesTotal, Payable: b.Payable,
 	}
 	var ownID int64

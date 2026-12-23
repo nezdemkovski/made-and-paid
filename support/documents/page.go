@@ -275,9 +275,7 @@ func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 	if isProforma {
 		page.ProformaNote = t.ProformaNote
 	}
-	if inv.TransferredTaxLiability {
-		page.ReverseCharge = t.ReverseCharge
-	}
+	page.ReverseCharge = t.supplyNote(SupplyNoteOf(inv))
 	return page, nil
 }
 

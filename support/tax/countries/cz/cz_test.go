@@ -271,3 +271,29 @@ func TestCompanyProfile(t *testing.T) {
 		t.Error("the advertised format cannot be written and read back")
 	}
 }
+
+func TestOnlyEUSalesOfGoodsAndTriangulationLeaveTheReverseChargeNote(t *testing.T) {
+	sale := func(partyCountry, code, date string) country.VATDocument {
+		return country.VATDocument{Kind: country.Issued, Date: date, PartyCountry: partyCountry, ReverseCharge: true, ReverseChargeCode: code}
+	}
+	received := sale("DE", "0", "2026-11-03")
+	received.Kind = country.Received
+	for name, tc := range map[string]struct {
+		doc  country.VATDocument
+		want country.SupplyNote
+	}{
+		"EU goods":                      {sale("DE", "0", "2026-11-03"), country.SupplyNoteExemptEUGoods},
+		"EU transfer of own goods":      {sale("de", "1", "2026-11-03"), country.SupplyNoteExemptEUGoods},
+		"EU triangulation":              {sale("SK", "2", "2026-11-03"), country.SupplyNoteTriangulation},
+		"EU services":                   {sale("DE", "3", "2026-11-03"), country.SupplyNoteReverseCharge},
+		"EU sale without a supply code": {sale("DE", "", "2026-11-03"), country.SupplyNoteReverseCharge},
+		"domestic reverse charge":       {sale("CZ", "0", "2026-11-03"), country.SupplyNoteReverseCharge},
+		"goods to a non-EU country":     {sale("US", "0", "2026-11-03"), country.SupplyNoteReverseCharge},
+		"goods to the UK after it left": {sale("GB", "0", "2026-11-03"), country.SupplyNoteReverseCharge},
+		"received EU goods":             {received, country.SupplyNoteReverseCharge},
+	} {
+		if got := (Czechia{}).IssuedSupplyNote(tc.doc); got != tc.want {
+			t.Errorf("%s: note = %q, want %q", name, got, tc.want)
+		}
+	}
+}

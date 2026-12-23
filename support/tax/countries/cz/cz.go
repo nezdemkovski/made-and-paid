@@ -40,6 +40,7 @@ var (
 	_ country.LocalCurrency  = Czechia{}
 	_ country.ExchangeRates  = Czechia{}
 	_ country.BankDirectory  = Czechia{}
+	_ country.SupplyNotes    = Czechia{}
 )
 
 func Register(r *country.Registry) {
@@ -105,6 +106,17 @@ var legalForm = regexp.MustCompile(`(?i)\b(s\.\s?r\.\s?o\.|spol\.|a\.\s?s\.|v\.\
 func (Czechia) VATFilingProfileDefaults(name string) country.VATProfileDefaults {
 	return country.VATProfileDefaults{
 		LegalPerson: legalForm.MatchString(strings.TrimSpace(name)), ReverseChargeCode: "4",
+	}
+}
+
+func (Czechia) IssuedSupplyNote(d country.VATDocument) country.SupplyNote {
+	switch vat.IssuedEUSupply(d) {
+	case vat.SupplyGoods, vat.SupplyTransfer:
+		return country.SupplyNoteExemptEUGoods
+	case vat.SupplyTriangulation:
+		return country.SupplyNoteTriangulation
+	default:
+		return country.SupplyNoteReverseCharge
 	}
 }
 

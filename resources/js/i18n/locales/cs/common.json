@@ -439,6 +439,9 @@
     "reverseChargeLong": "Přenesená daňová povinnost",
     "reverseChargeIssued": "Daň odvede zákazník.",
     "reverseChargeReceived": "DPH přiznáváte sami. Dodavateli ji neplatíte.",
+    "exemptEuGoods": "Osvobozené dodání zboží do EU",
+    "exemptEuGoodsIssued": "Bez DPH. Zákazník přizná pořízení zboží ve své zemi.",
+    "triangulation": "Třístranný obchod",
     "missingVatNo": "Chybí DIČ odběratele. Pokud částka včetně DPH přesáhne 10 000 Kč, doplňte ho na fakturu kvůli kontrolnímu hlášení.",
     "vatLocal": "DPH v {{currency}}",
     "localHint": "Základ a DPH jsou zaokrouhlené podle měny {{currency}}."

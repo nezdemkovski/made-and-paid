@@ -207,3 +207,51 @@ func TestAnotherAccountsInvoiceHasNoPdfOrHtml(t *testing.T) {
 		assertErrorPage(other.Get("/invoices/"+itoa(inv.ID)+path), http.StatusNotFound)
 	}
 }
+
+func TestAnEUSaleOfGoodsStatesItsExemptionInsteadOfTheReverseChargeNote(t *testing.T) {
+	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-13"))
+	becomeVatPayer(t, client)
+	buyer := addContact(t, client, map[string]any{"name": "D GmbH", "country": "DE", "vat_no": "DE123456788"})
+	reverseCharge := "Faktura je v režimu přenesené daňové povinnosti. Daň odvede zákazník."
+	exempt := "Osvobozeno od daně: dodání zboží do jiného členského státu (čl. 138 směrnice 2006/112/ES)."
+	triangulation := "Třístranný obchod (čl. 141 a 197 směrnice 2006/112/ES). Daň odvede zákazník."
+	for _, sale := range []struct{ code, language, note, want string }{
+		{"0", "cs", "exempt_eu_goods", exempt},
+		{"1", "cs", "exempt_eu_goods", exempt},
+		{"2", "cs", "triangulation", triangulation},
+		{"3", "cs", "reverse_charge", reverseCharge},
+		{"0", "en", "exempt_eu_goods", "Exempt intra-Community supply of goods (Article 138 of Directive 2006/112/EC)."},
+		{"0", "de", "exempt_eu_goods", "Steuerfreie innergemeinschaftliche Lieferung (Art. 138 der Richtlinie 2006/112/EG)."},
+		{"2", "de", "triangulation", "Innergemeinschaftliches Dreiecksgeschäft (Art. 141 und 197 der Richtlinie 2006/112/EG). Steuerschuldnerschaft des Leistungsempfängers."},
+	} {
+		inv := sell(t, client, buyer.ID, "2026-12-13", "1000", map[string]any{
+			"transferred_tax_liability": true, "reverse_charge_code": sale.code, "language": sale.language,
+		})
+		html := htmlOf(client, inv.ID)
+		for _, note := range []string{reverseCharge, exempt, triangulation} {
+			if note != sale.want && strings.Contains(html, note) {
+				t.Errorf("code %s (%s) prints %q", sale.code, sale.language, note)
+			}
+		}
+		if !strings.Contains(html, sale.want) {
+			t.Errorf("code %s (%s) lacks %q", sale.code, sale.language, sale.want)
+		}
+		invoicePage(client, inv.ID).AssertProp("invoice.supply_note", sale.note)
+		lookUpOnForm(client, "/invoices/create", "preview", invoiceForm(buyer.ID, map[string]any{
+			"transferred_tax_liability": true, "reverse_charge_code": sale.code, "lines": []any{line("Zboží", "1", "1000", "0")},
+		})).AssertProp("preview.supply_note", sale.note)
+	}
+}
+
+func TestOnlyACzechIssuerPrintsTheCzechSupplyNotes(t *testing.T) {
+	client, _ := ownerClient(t)
+	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Seller", "country": "DE", "vat_mode": "vat_payer", "vat_no": "DE123456788"}).AssertRedirect("/dashboard")
+	buyer := addContact(t, client, map[string]any{"name": "Kupec s.r.o.", "country": "SK", "vat_no": "SK2022222202"})
+	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"language": "de", "transferred_tax_liability": true, "lines": []any{line("Ware", "1", "1000", "0")}}))
+	html := htmlOf(client, inv.ID)
+	if !strings.Contains(html, "Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge).") || strings.Contains(html, "Steuerfreie") {
+		t.Error("a German issuer keeps the reverse-charge note")
+	}
+	invoicePage(client, inv.ID).AssertProp("invoice.supply_note", "reverse_charge")
+}

@@ -431,6 +431,9 @@
     "reverseChargeLong": "Steuerschuldnerschaft des Leistungsempfängers",
     "reverseChargeIssued": "Der Kunde schuldet die Umsatzsteuer.",
     "reverseChargeReceived": "Sie führen die Umsatzsteuer selbst ab, statt sie an den Lieferanten zu zahlen.",
+    "exemptEuGoods": "Steuerfreie innergemeinschaftliche Lieferung",
+    "exemptEuGoodsIssued": "Ohne Umsatzsteuer. Der Kunde versteuert den Erwerb in seinem Land.",
+    "triangulation": "Dreiecksgeschäft",
     "missingVatNo": "Die DIČ des Kunden fehlt. Bei Rechnungen über 10.000 CZK inkl. USt. tragen Sie sie für die Kontrollmeldung (Kontrolní hlášení) auf der Rechnung ein.",
     "vatLocal": "USt. in {{currency}}",
     "localHint": "Bemessungsgrundlage und USt. werden auf die Genauigkeit von {{currency}} gerundet."

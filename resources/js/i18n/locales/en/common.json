@@ -430,6 +430,9 @@
     "reverseChargeLong": "Reverse charge",
     "reverseChargeIssued": "The customer accounts for the VAT.",
     "reverseChargeReceived": "You account for VAT yourself instead of paying it to the supplier.",
+    "exemptEuGoods": "Exempt supply of goods to the EU",
+    "exemptEuGoodsIssued": "No VAT charged. The customer declares the purchase in their country.",
+    "triangulation": "Triangular trade",
     "missingVatNo": "The customer’s VAT ID is missing. For invoices over CZK 10,000 including VAT, add it to the invoice for the VAT control statement.",
     "vatLocal": "VAT in {{currency}}",
     "localHint": "The tax base and VAT are rounded to the precision of {{currency}}."

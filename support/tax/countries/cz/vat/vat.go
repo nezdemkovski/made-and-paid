@@ -61,6 +61,13 @@ func euSupplyCode(d Document) SupplyCode {
 	}
 }
 
+func IssuedEUSupply(d Document) SupplyCode {
+	if d.Kind != Issued || !d.ReverseCharge || placeOf(d) != EU {
+		return SupplyUnspecified
+	}
+	return euSupplyCode(d)
+}
+
 const (
 	homeCountry = l10n.CZ
 	dateLayout  = "2006-01-02"
