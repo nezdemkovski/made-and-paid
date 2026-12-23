@@ -198,6 +198,25 @@ func TestShowsNetLinesOfGrossPrices(t *testing.T) {
 	}
 }
 
+func TestDerivesTheNetLineFromItsGrossTotal(t *testing.T) {
+	t.Parallel()
+	c := calculate(t, invoice(`, "tax": {"prices_include": "VAT"}`, line("1000", "0.35", "21%")), Options{})
+	if r := c.VATRates[0]; amounts(r.Base, r.Amount) != "289.26 60.74" {
+		t.Fatalf("rates %+v", r)
+	}
+	if l := c.Lines[0]; amounts(l.Sum, l.Total, l.Price) != "289.26 350.00 0.2893" {
+		t.Fatalf("net lines %+v", c.Lines)
+	}
+}
+
+func TestRoundsAHalfGrossLineBaseAwayFromZero(t *testing.T) {
+	t.Parallel()
+	c := calculate(t, invoice(`, "tax": {"prices_include": "VAT"}`, line("1", "0.14", "12%")), Options{})
+	if l := c.Lines[0]; amounts(l.Sum, l.Total) != "0.13 0.14" {
+		t.Fatalf("net lines %+v", c.Lines)
+	}
+}
+
 func TestStatesNoVATInReverseCharge(t *testing.T) {
 	t.Parallel()
 	c := calculate(t, invoice(`, "tax": {"tags": ["reverse-charge"]}`,
