@@ -1,11 +1,15 @@
 package feature_test
 
 import (
+	"errors"
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
 	"go.laravel.com/webtest"
 
+	"app/actions"
 	"app/models"
 )
 
@@ -119,4 +123,27 @@ func TestMCPWorkspaceRejectsHiddenToolsAndForeignRecords(t *testing.T) {
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": c.ID, "name": "Foreign"})
 	o.guest.AssertDatabaseHas("deals", db.Values{"id": d.ID, "deal_stage_id": d.DealStageID})
 	o.guest.AssertDatabaseHas("inventory_items", db.Values{"id": stock.ID, "name": stock.Name})
+}
+
+func TestMCPFormChecksUniqueSkusOnTheCallersContextOutsideAToolTransaction(t *testing.T) {
+	o := newAPIOwner(t)
+	other, _ := strangerWithAccount(o.guest.NewBrowser())
+	addStock(t, other, "B1", nil)
+	addStock(t, o.web, "A1", nil)
+	membership, err := model.Query[models.Membership]().WhereEq("account_id", o.account.ID).WhereEq("user_id", o.user.ID).First(o.guest.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := models.WithMembership(o.guest.Context(), membership)
+	item := map[string]any{"kind": "stock", "name": "Part", "sku": "B1", "quantity": "0", "purchase_price": "12.50", "retail_price": "20"}
+	if _, err := actions.MCPForm[actions.InventoryItemForm](ctx, item); err != nil {
+		t.Fatalf("another company's SKU rejected the form: %v", err)
+	}
+	item["sku"] = "A1"
+	_, err = actions.MCPForm[actions.InventoryItemForm](ctx, item)
+	invalid, ok := errors.AsType[*web.InputError](err)
+	if !ok || len(invalid.Fields) != 1 || invalid.Fields[0].Field != "sku" {
+		t.Fatalf("duplicate SKU returned %v, want a single sku error", err)
+	}
+	o.guest.AssertDatabaseCount("inventory_items", 2)
 }
