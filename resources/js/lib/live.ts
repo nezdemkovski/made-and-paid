@@ -1,12 +1,14 @@
-import type { LiveTransport } from "@inertiajs/core";
+import type { HttpRequestConfig, LiveTransport } from "@inertiajs/core";
 import { createEchoTransport } from "@inertiajs/core/echo";
-import { router } from "@inertiajs/react";
+import { http, router } from "@inertiajs/react";
 import { useEffect } from "react";
 import { useInBackground } from "@/lib/workspace";
+import { VisitMethod } from "@/types/shared";
 import { configureEcho, echo, echoIsConfigured } from "@laravel/echo-react";
 
 const HTTPS = "https";
 const CATCH_UP_MS = 2000;
+const PARTIAL_DATA = "X-Inertia-Partial-Data";
 
 type AccountRevision = { accountId: number; revision: number };
 
@@ -88,4 +90,57 @@ export function useCatchUp(pending: boolean, only: string[]) {
     const id = window.setTimeout(() => router.reload({ only: props.split(",") }), CATCH_UP_MS);
     return () => window.clearTimeout(id);
   }, [pending, props, paused]);
+}
+
+function pageReload(config: HttpRequestConfig) {
+  const only = config.headers?.[PARTIAL_DATA];
+  if (config.method !== VisitMethod.Get || typeof only !== "string") return null;
+  const here = new URL(window.location.href);
+  here.hash = "";
+  return config.url === here.href ? only.split(",") : null;
+}
+
+function signalUntil(stop: AbortController, signal?: AbortSignal) {
+  if (signal?.aborted) stop.abort();
+  signal?.addEventListener("abort", () => stop.abort(), { once: true });
+  return stop.signal;
+}
+
+export function restartReloadsAfterWrites() {
+  const client = http.getClient();
+  const reloads = new Map<AbortController, string[]>();
+  const stopped = new Set<string>();
+  let writes = 0;
+  http.setClient({
+    async request(config) {
+      const only = pageReload(config);
+      if (only) {
+        const stop = new AbortController();
+        reloads.set(stop, only);
+        try {
+          return await client.request({ ...config, signal: signalUntil(stop, config.signal) });
+        } finally {
+          reloads.delete(stop);
+        }
+      }
+      if (!config.headers?.["X-Inertia"] || config.method === VisitMethod.Get) {
+        return client.request(config);
+      }
+      writes++;
+      reloads.forEach((props, stop) => {
+        props.forEach((prop) => stopped.add(prop));
+        stop.abort();
+      });
+      try {
+        return await client.request(config);
+      } finally {
+        writes--;
+        if (writes === 0 && stopped.size > 0) {
+          const props = [...stopped];
+          stopped.clear();
+          router.reload({ only: props, preserveErrors: true });
+        }
+      }
+    },
+  });
 }

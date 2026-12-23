@@ -150,6 +150,57 @@ test("updates clean document defaults and preserves a local edit until reset", a
   }
 });
 
+test("keeps a saved document default when an older live update lands after the save", async ({
+  page,
+}) => {
+  const request = await secondSession(page);
+  try {
+    await duringSubscription(page, "/settings/documents", () => changeDue(request, 7));
+    const due = page.getByLabel("Due date", { exact: true });
+    await expect(due).toHaveValue("7");
+    await page.evaluate(() => {
+      const state = globalThis as unknown as { liveReloads: number };
+      state.liveReloads = 0;
+      for (const [name, step] of [
+        ["inertia:start", 1],
+        ["inertia:finish", -1],
+      ] as const) {
+        document.addEventListener(name, (event) => {
+          const { visit } = (event as CustomEvent<{ visit: { only: string[] } }>).detail;
+          if (visit.only.includes("settings")) state.liveReloads += step;
+        });
+      }
+    });
+    const fetched = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    await page.route(
+      "**/settings/documents",
+      async (route) => {
+        const response = await route.fetch();
+        fetched.resolve();
+        await release.promise;
+        await route.fulfill({ response }).catch(() => {});
+      },
+      { times: 1 },
+    );
+    await changeDue(request, 10);
+    await fetched.promise;
+
+    await due.selectOption("14");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("The document defaults were saved.")).toBeVisible();
+    release.resolve();
+    await page.waitForFunction(
+      () => (globalThis as unknown as { liveReloads: number }).liveReloads === 0,
+    );
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    await expect(due).toHaveValue("14");
+    await expect(page.getByRole("alert").filter({ hasText: "changed" })).toHaveCount(0);
+  } finally {
+    await request.dispose();
+  }
+});
+
 test("refreshes tax advances without replacing a local change", async ({ page }) => {
   const request = await secondSession(page);
   try {
