@@ -209,7 +209,7 @@ func TestDerivesTheNetLineFromItsGrossTotal(t *testing.T) {
 	}
 }
 
-func TestRoundsTheBaseAndLeavesTheVATAsTheRestOfAGrossLine(t *testing.T) {
+func TestRoundsAHalfGrossLineBaseAwayFromZero(t *testing.T) {
 	t.Parallel()
 	c := calculate(t, invoice(`, "tax": {"prices_include": "VAT"}`, line("1", "0.14", "12%")), Options{})
 	if l := c.Lines[0]; amounts(l.Sum, l.Total) != "0.13 0.14" {
