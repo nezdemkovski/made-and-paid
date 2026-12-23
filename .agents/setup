@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ ${AMP_ORB:-} != 1 ]]; then
+  echo "This script prepares an Amp orb and changes system settings. Follow CONTRIBUTING.md elsewhere." >&2
+  exit 1
+fi
+
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 HELM_VERSION=v4.3.3
@@ -67,15 +72,19 @@ install_node_modules() {
   pnpm exec playwright install chromium-headless-shell
 }
 
-start_backing_services() {
-  local socket=/etc/systemd/system/docker.socket.d/orb.conf daemon=/etc/docker/daemon.json
+install_packages() {
   local packages=()
   docker compose version >/dev/null 2>&1 || packages+=(docker-compose-plugin)
+  command -v jq >/dev/null || packages+=(jq)
   command -v xmllint >/dev/null || packages+=(libxml2-utils)
   if ((${#packages[@]})); then
     sudo apt-get update -qq
     sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${packages[@]}"
   fi
+}
+
+start_backing_services() {
+  local socket=/etc/systemd/system/docker.socket.d/orb.conf daemon=/etc/docker/daemon.json
   if [[ ! -f $socket ]]; then
     sudo mkdir -p "${socket%/*}"
     printf '[Socket]\nSocketGroup=%s\n' "$(id -gn)" | sudo tee "$socket" >/dev/null
@@ -83,7 +92,7 @@ start_backing_services() {
     sudo systemctl stop docker.service docker.socket
   fi
   if ! jq -e '."userland-proxy" == false' "$daemon" >/dev/null 2>&1; then
-    { cat "$daemon" 2>/dev/null || echo '{}'; } | jq '."userland-proxy" = false' | sudo tee "$daemon.new" >/dev/null
+    { cat "$daemon" 2>/dev/null || true; } | jq -s '(.[0] // {}) | ."userland-proxy" = false' | sudo tee "$daemon.new" >/dev/null
     sudo mv "$daemon.new" "$daemon"
     sudo systemctl stop docker.service docker.socket
   fi
@@ -105,7 +114,7 @@ warm_go_cache() {
   go test -run '^$' ./... >/dev/null
   go vet ./...
   (cd .railway && go vet ./...)
-  go run "$(node -p 'require("./package.json").scripts["dev:server"].split(" ")[2]')" -v >/dev/null
+  go run "$(node -p 'require("./package.json").scripts["dev:server"].match(/github\.com\/air-verse\/air@\S+/)[0]')" -v >/dev/null
 }
 
 build_dev_server() {
@@ -126,7 +135,7 @@ step "Helm and yq" install_release_tools &
 tools_pid=$!
 step "Node dependencies and Playwright browser" install_node_modules &
 node_pid=$!
-step "Postgres, Gotenberg and Mailpit" start_backing_services &
+{ step "System packages" install_packages && step "Postgres, Gotenberg and Mailpit" start_backing_services; } &
 services_pid=$!
 
 together "$go_pid"
