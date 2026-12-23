@@ -141,6 +141,8 @@
     "typeNote": "Způsob evidence pro tento výpočet: {{type}}. Změnit ho můžete <to>v nastavení</to>.",
     "profitNote": "Příjmy: {{income}}. Zisk před odpočty: {{profit}}.",
     "settingsLinks": "Nastavení <advances>záloh</advances> a <deductions>daňových slev a odpočtů</deductions>",
-    "details": "Podrobnosti"
+    "details": "Podrobnosti",
+    "unavailable": "Sazby pro rok {{year}} zatím nejsou ověřené, proto odhad není k dispozici.",
+    "openYear": "Otevřít rok {{year}}"
   }
 }

@@ -139,6 +139,8 @@
     "typeNote": "Accounting method: {{type}}. Change it <to>in settings</to>.",
     "profitNote": "Income: {{income}}. Profit before deductions: {{profit}}.",
     "settingsLinks": "Set up <advances>advance payments</advances> and <deductions>tax credits and deductions</deductions>",
-    "details": "Details"
+    "details": "Details",
+    "unavailable": "Tax rates for {{year}} are not verified yet, so there is no estimate.",
+    "openYear": "Open {{year}}"
   }
 }

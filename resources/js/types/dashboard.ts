@@ -3,7 +3,7 @@ import type { RecentDraft } from "./drafts";
 import type { BankAccountKind } from "@/types/bank";
 import type { InvoiceListItem } from "@/types/invoices";
 import type { ReportPeriod, Turnover } from "@/types/reports";
-import type { TaxEstimate } from "@/types/taxes";
+import type { TaxEstimate, UnavailableTaxYear } from "@/types/taxes";
 import type { TodoCounts } from "@/types/todos";
 
 export const DashboardPanel = {
@@ -107,7 +107,7 @@ export interface PanelData extends Partial<Record<ChartField, DashboardChartData
   recentDrafts?: RecentDraft[];
   unpaid?: UnpaidOverview;
   vatTurnover?: Turnover;
-  taxOverview?: TaxEstimate;
+  taxOverview?: TaxEstimate | UnavailableTaxYear;
   bankBalances?: BankBalance[];
   latestInvoices?: InvoiceListItem[];
   cashflow?: CashflowForecast;

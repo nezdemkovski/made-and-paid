@@ -3,7 +3,6 @@ package country
 import (
 	"context"
 	"errors"
-	"slices"
 
 	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/cbc"
@@ -207,11 +206,6 @@ type IncomeTax[S, E any] interface {
 	IncomeTaxYears
 	EstimateIncomeTax(in IncomeTaxInput[S]) (IncomeTaxEstimate[E], error)
 	IncomeTaxYear(year int) TaxYear[any]
-}
-
-func (r *Registry) IncomeTaxCovers(code string, year int) bool {
-	it, ok := Capability[IncomeTaxYears](r, code)
-	return ok && slices.Contains(it.IncomeTaxYears(), year)
 }
 
 type FormatKey string

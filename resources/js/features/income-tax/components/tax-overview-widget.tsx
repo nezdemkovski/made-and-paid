@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@inertiajs/react";
 import { Trans, useTranslation } from "react-i18next";
-import { WidgetFrame } from "@/features/dashboard/components/widget-frame";
+import { WidgetEmpty, WidgetFrame } from "@/features/dashboard/components/widget-frame";
 import { WidgetSize } from "@/types/dashboard";
 import {
   CalculatorIcon,
@@ -11,7 +11,13 @@ import {
   ChevronDownIcon,
 } from "@/components/icons";
 import { money } from "@/lib/format";
-import { AccountingType, TaxTab, TaxKind, type TaxEstimate } from "@/types/taxes";
+import {
+  AccountingType,
+  TaxTab,
+  TaxKind,
+  type TaxEstimate,
+  type UnavailableTaxYear,
+} from "@/types/taxes";
 import { taxesHref } from "../lib/links";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -22,7 +28,53 @@ const symbols = {
   [TaxKind.IncomeTax]: StampIcon,
 };
 
+function YearBadge({ year }: { year: number }) {
+  return (
+    <span className="shrink-0 -rotate-3 rounded-md border border-ink bg-gold px-2 py-0.5 font-heading text-body text-ink">
+      {year}
+    </span>
+  );
+}
+
 export function TaxOverviewWidget({
+  data,
+  currency,
+  size,
+}: {
+  data: TaxEstimate | UnavailableTaxYear;
+  currency: string;
+  size: WidgetSize;
+}) {
+  if (!("rows" in data)) return <UnavailableOverview data={data} size={size} />;
+  return <EstimateOverview data={data} currency={currency} size={size} />;
+}
+
+function UnavailableOverview({ data, size }: { data: UnavailableTaxYear; size: WidgetSize }) {
+  const { t } = useTranslation("taxes");
+  const earlier = data.years.filter((y) => y < data.year).at(-1);
+  return (
+    <WidgetFrame
+      title={t("overview.title")}
+      size={size}
+      icon={CalculatorIcon}
+      action={<YearBadge year={data.year} />}
+    >
+      <WidgetEmpty icon={CalculatorIcon}>
+        {t("overview.unavailable", { year: data.year })}
+        {earlier ? (
+          <>
+            {" "}
+            <Link href={taxesHref(earlier)} className="font-semibold">
+              {t("overview.openYear", { year: earlier })}
+            </Link>
+          </>
+        ) : null}
+      </WidgetEmpty>
+    </WidgetFrame>
+  );
+}
+
+function EstimateOverview({
   data,
   currency,
   size,
@@ -41,11 +93,7 @@ export function TaxOverviewWidget({
       title={t("overview.title")}
       size={size}
       icon={CalculatorIcon}
-      action={
-        <span className="shrink-0 -rotate-3 rounded-md border border-ink bg-gold px-2 py-0.5 font-heading text-body text-ink">
-          {data.year}
-        </span>
-      }
+      action={<YearBadge year={data.year} />}
     >
       <div className={cn("flex flex-1 flex-col justify-center", !small && "gap-4 @3xl/slot:gap-6")}>
         <dl

@@ -103,6 +103,8 @@ export interface TaxYear {
   details: unknown;
 }
 
+export type UnavailableTaxYear = Pick<TaxYear, "year" | "years">;
+
 export interface TaxEstimate {
   year: number;
   accounting_type: AccountingType;

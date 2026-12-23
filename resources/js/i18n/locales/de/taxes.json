@@ -139,6 +139,8 @@
     "typeNote": "Art der Aufzeichnungen: {{type}}. Sie können sie <to>in den Einstellungen</to> ändern.",
     "profitNote": "Einnahmen: {{income}}. Gewinn vor Abzügen: {{profit}}.",
     "settingsLinks": "<advances>Vorauszahlungen</advances> und <deductions>Steuerermäßigungen und Abzüge</deductions> einrichten",
-    "details": "Details"
+    "details": "Details",
+    "unavailable": "Die Sätze für {{year}} sind noch nicht geprüft, daher gibt es noch keine Schätzung.",
+    "openYear": "{{year}} öffnen"
   }
 }

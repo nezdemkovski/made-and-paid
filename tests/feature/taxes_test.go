@@ -257,7 +257,10 @@ func TestUnsupportedTaxYearsNeverUseAdjacentRates(t *testing.T) {
 		assertFlashedError(submit(t, client, http.MethodPut, "/settings/taxes/"+y+"/deductions", map[string]any{}), "TAX_YEAR_UNSUPPORTED")
 		client.AssertDatabaseMissing("tax_years", db.Values{"account_id": account.ID, "year": year})
 	}
-	dashboardPage(client, "").LoadDeferredProps().AssertPropMissing("taxOverview")
+	dashboardPage(client, "").LoadDeferredProps().AssertProp("taxOverview", map[string]any{"year": 2028, "years": []any{2025, 2026, 2027}})
+	taxesPage(client, "").AssertProp("taxYear.year", 2028).AssertPropMissing("taxYear.details")
+	taxesPage(client, "?year=2027").AssertProp("taxYear.year", 2027).
+		LoadDeferredProps().AssertProp("estimate.year", 2027).AssertProp("estimate.rows.2.kind", "income_tax")
 }
 
 func TestSpouseCreditMonthsShareOneYear(t *testing.T) {

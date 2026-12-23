@@ -5,14 +5,12 @@ import (
 	"slices"
 
 	"app/models"
-	"app/support/documents"
 )
 
 func dashboardPanelsForCountry(ctx context.Context) []models.DashboardPanel {
 	panels := slices.Clone(models.SharedDashboardPanels)
-	code := currentCountry(ctx)
-	caps := CapabilitiesFor(code)
-	if caps.IncomeTax && documents.Registry().IncomeTaxCovers(code, models.Today(ctx).Year) {
+	caps := CapabilitiesFor(currentCountry(ctx))
+	if caps.IncomeTax {
 		panels = append(panels, models.PanelTaxOverview)
 	}
 	if caps.VATThreshold {
