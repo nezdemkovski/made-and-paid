@@ -2,11 +2,14 @@ package tests
 
 import (
 	"testing"
+	"time"
 
 	"go.laravel.com/laraveltest"
 
 	"app/bootstrap"
 )
+
+var today = time.Date(2026, time.December, 3, 12, 0, 0, 0, time.UTC)
 
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	with = append([]laraveltest.Option{
@@ -29,5 +32,5 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 		laraveltest.RefreshDatabase,
 	}, with...)
 
-	return laraveltest.New(t, bootstrap.Options(), with...)
+	return laraveltest.New(t, bootstrap.Options(), with...).TravelTo(today)
 }
