@@ -130,7 +130,9 @@ test("the control statement lists the large domestic invoice", async () => {
 test("the recapitulative statement lists the EU customer", async () => {
   const quarter = Math.ceil(month / 3);
   const xml = await (
-    await api.get(`/vat-statements/${year}/recapitulative-statement?period=${quarter}q`)
+    await api.get(
+      `/vat-statements/${year}/recapitulative-statement?period=${quarter}q&quarterly_confirmed=true`,
+    )
   ).text();
   expect(xml).toContain("<DPHSHV>");
   expect(xml).toContain(
@@ -196,6 +198,13 @@ test("the page opens each export under its period", async ({ page }) => {
   });
   await quarterFiles
     .nth(quarter - 1)
+    .getByRole("button", { name: "Control statement" })
+    .click();
+  const blocked = page.getByRole("region", { name: /^Control statement – Whole quarter/ });
+  await expect(blocked).toContainText("Choose a month to download this form.");
+  await expect(blocked.getByRole("link")).toHaveCount(0);
+  await quarterFiles
+    .nth(quarter - 1)
     .getByRole("button", { name: "OSS" })
     .click();
   const oss = page.getByRole("region", { name: /^OSS/ });
@@ -207,9 +216,15 @@ test("the page opens each export under its period", async ({ page }) => {
     .nth(quarter - 1)
     .getByRole("button", { name: "Recapitulative statement" })
     .click();
-  await expect(
-    page.getByRole("link", { name: "Download the recapitulative statement" }),
-  ).toBeVisible();
+  const quarterlyDownload = page.getByRole("link", {
+    name: "Download the recapitulative statement",
+  });
+  await expect(quarterlyDownload).toHaveCount(0);
+  await page.getByRole("checkbox", { name: /has chosen quarterly VAT/ }).check();
+  await expect(quarterlyDownload).toHaveAttribute("href", /quarterly_confirmed=true/);
+  const statement = page.waitForEvent("download");
+  await quarterlyDownload.click();
+  expect((await statement).suggestedFilename()).toBe(`SH-${year}-Q${quarter}.xml`);
 
   await page.getByRole("textbox", { name: "Year" }).fill(String(year - 1));
   await page.getByRole("textbox", { name: "Year" }).press("Enter");
@@ -265,4 +280,147 @@ test("a non-payer gets the exports too", async ({ page, context }) => {
   await expect(
     page.getByText("No documents to include in the recapitulative statement for this period."),
   ).toBeVisible();
+});
+
+test("records paid traveller refunds once and restores the original VAT totals", async ({
+  page,
+}) => {
+  await page.goto(`/vat-statements?year=${year}`);
+  const monthName = new Date(year, month - 1, 1).toLocaleString("en-GB", { month: "long" });
+  await page
+    .getByRole("navigation", { name: new RegExp(`^Files for ${monthName} ${year}$`, "i") })
+    .getByRole("button", { name: "VAT", exact: true })
+    .click();
+  const area = page.getByRole("region", { name: new RegExp(`^VAT – ${monthName} ${year}$`, "i") });
+  for (const [amount, expected] of [
+    ["420,50", /CZK\s3,779\.00/],
+    ["0", /CZK\s4,200\.00/],
+  ] as const) {
+    await area.getByText("Record traveller refunds").click();
+    await area.getByLabel("Refunds claimed this month (CZK)").fill(amount);
+    await area.getByRole("button", { name: "Save refunds" }).click();
+    await expect(area.locator('[data-row="62"]')).toContainText(expected);
+  }
+});
+
+test("applies the signed annual deduction adjustment only to the selected final return", async ({
+  page,
+}) => {
+  const previous = year - 1;
+  await page.goto(`/vat-statements?year=${previous}`);
+  await page
+    .getByRole("navigation", { name: `Files for December ${previous}`, exact: true })
+    .getByRole("button", { name: "VAT", exact: true })
+    .click();
+  const area = page.getByRole("region", { name: `VAT – December ${previous}`, exact: true });
+  await area.locator("summary").filter({ hasText: "Year-end VAT settlement" }).click();
+  await area.getByLabel("Annual coefficient").fill("70");
+  await area.getByLabel("Earlier line 46").fill("210");
+  await area.getByLabel("Earlier deductions").fill("126");
+  await area.getByLabel("Fixed asset adjustment").fill("-3");
+  await area.getByRole("button", { name: "Save settlement" }).click();
+  await expect(area.getByText(/Only deduction adjustments remain/)).toBeVisible();
+  await expect(area.locator('[data-row="53"]')).toContainText(/CZK\s18\.00/);
+  await expect(area.locator('[data-row="65"]')).toContainText(/CZK\s18\.00/);
+  await area.locator("summary").filter({ hasText: "Year-end VAT settlement" }).click();
+  await area.getByRole("button", { name: "Remove settlement" }).click();
+  await expect(area.locator('[data-row="53"]')).toHaveCount(0);
+  await expect(area.getByText(/Only deduction adjustments remain/)).toHaveCount(0);
+  await expect(area.locator('[data-row="65"]')).toContainText(/CZK\s0\.00/);
+});
+
+test("warns about zero section C amounts and negative half crowns only in affected periods", async ({
+  page,
+}) => {
+  const buyer = await createContact(api, {
+    name: "Returns",
+    country: "CZ",
+    vat_no: "CZ12345679",
+    identities: [],
+  });
+  const previous = year - 2;
+  for (const [monthCode, amount] of [
+    ["01", "0.40"],
+    ["02", "-20.50"],
+  ] as const) {
+    await createInvoice(api, {
+      contact_id: buyer.id,
+      issued_on: `${previous}-${monthCode}-03`,
+      lines: [line(amount, "21")],
+    });
+  }
+  await page.goto(`/vat-statements?year=${previous}`);
+  for (const name of ["January", "February", "March"]) {
+    const files = page.getByRole("navigation", {
+      name: new RegExp(`^Files for ${name} ${previous}$`, "i"),
+    });
+    await files.getByRole("button", { name: "VAT", exact: true }).click();
+    const area = page.getByRole("region", { name: new RegExp(`^VAT – ${name} ${previous}$`, "i") });
+    await expect(area.getByText(/all amounts in section C are zero/)).toHaveCount(
+      name === "January" ? 1 : 0,
+    );
+    await expect(area.getByText(/exactly half a crown/)).toHaveCount(name === "February" ? 1 : 0);
+  }
+});
+
+test("keeps other output VAT and signed asset adjustments on the selected return", async ({
+  page,
+}) => {
+  await page.goto("/vat-statements?year=2026");
+  await page
+    .getByRole("navigation", { name: "Files for April 2026", exact: true })
+    .getByRole("button", { name: "VAT", exact: true })
+    .click();
+  const area = page.getByRole("region", { name: "VAT – April 2026", exact: true });
+  const open = area.locator("summary").filter({ hasText: "Additional VAT entries" });
+  await open.click();
+  await area.getByLabel("§ 108 · Other output VAT").fill("200");
+  await area.getByLabel("60 · Asset adjustment").fill("-15");
+  await area.getByRole("button", { name: "Save entries" }).click();
+  await expect(area.locator('[data-row="64"]')).toContainText(/CZK\s215\.00/);
+  await open.click();
+  await expect(area.getByLabel("60 · Asset adjustment")).toHaveValue("-15");
+  await area.getByRole("button", { name: "Remove entries" }).click();
+  await expect(area.locator('[data-row="64"]')).toContainText(/CZK\s0\.00/);
+});
+
+test("shows the supply count and zero value of offset EU services only in the statement", async ({
+  page,
+}) => {
+  const buyer = await createContact(api, {
+    name: "EU credit",
+    country: "DE",
+    vat_no: "DE123456788",
+    identities: [],
+  });
+  const previous = year - 3;
+  await createInvoice(api, {
+    contact_id: buyer.id,
+    issued_on: `${previous}-02-03`,
+    transferred_tax_liability: true,
+    reverse_charge_code: "0",
+    lines: [line("-200", "0")],
+  });
+  for (const amount of ["1000", "-1000"]) {
+    await createInvoice(api, {
+      contact_id: buyer.id,
+      issued_on: `${previous}-03-03`,
+      transferred_tax_liability: true,
+      reverse_charge_code: "3",
+      lines: [line(amount, "21")],
+    });
+  }
+  await page.goto(`/vat-statements?year=${previous}`);
+  const files = page.getByRole("navigation", { name: `Files for March ${previous}`, exact: true });
+  await files.getByRole("button", { name: "Recapitulative statement", exact: true }).click();
+  const review = page.getByText(/Row 1 · Code 3 · Supplies 2 · CZK\s0\.00/);
+  await expect(review).toBeVisible();
+  await expect(page.getByText(/Buyer notification date missing/)).toHaveCount(0);
+  await files.getByRole("button", { name: "VAT", exact: true }).click();
+  await expect(review).toHaveCount(0);
+  await page
+    .getByRole("navigation", { name: `Files for February ${previous}`, exact: true })
+    .getByRole("button", { name: "Recapitulative statement", exact: true })
+    .click();
+  await expect(page.getByText(/Buyer notification date missing/)).toBeVisible();
 });

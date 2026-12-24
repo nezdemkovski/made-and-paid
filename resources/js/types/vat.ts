@@ -18,6 +18,8 @@ export const VatDocumentKind = {
 export type VatDocumentKind = (typeof VatDocumentKind)[keyof typeof VatDocumentKind];
 
 export const VatIssueCode = {
+  EuCreditReview: "eu_credit_review",
+  MixedTreatments: "mixed_zero_treatments",
   MissingSupplierVatId: "missing_supplier_vat_id",
   UnknownRate: "unknown_rate",
   RateBeforeChange: "rate_before_change",
@@ -35,7 +37,30 @@ export interface VatPeriodIssue {
   documents: { id: number; kind: VatDocumentKind; number: string }[];
 }
 
+type VatRestriction = keyof typeof import("@/i18n/locales/en/vat.json").restrictions;
+
 export interface VatPeriodSummary {
+  can_supplement: boolean;
+  supplement: {
+    import_standard_base: string;
+    import_standard_tax: string;
+    import_reduced_base: string;
+    import_reduced_tax: string;
+    vehicle_base: string;
+    vehicle_tax: string;
+    additional_tax: string;
+    customs_base: string;
+    customs_claim: string;
+    standard_base: string;
+    standard_claim: string;
+    reduced_base: string;
+    reduced_claim: string;
+    correction: string;
+    asset_change: string;
+  } | null;
+  review_adjustment_only: boolean;
+  review_empty_return: boolean;
+  review_negative_tie: boolean;
   year: number;
   month: number | null;
   quarter: number | null;
@@ -45,13 +70,28 @@ export interface VatPeriodSummary {
   documents: number;
   excluded_count: number;
   issues: VatPeriodIssue[];
+  settlement: {
+    coefficient: string;
+    previous_base: string;
+    previous_claim: string;
+    adjustment: string;
+  } | null;
+  settlement_change: string;
+  can_settle: boolean;
+  traveller_refunds: string;
+  refund_line: string;
+  can_record_refunds: boolean;
   output_vat: string;
   deduction: string;
   result: string;
   eu_services: string;
   own_tax: string;
   excess_deduction: string;
+  recap_reviews:
+    | { missing_notification: boolean; row: number; code: string; count: number; value: string }[]
+    | null;
   has_recapitulative: boolean;
+  restrictions: Partial<Record<VatFileKind, VatRestriction>>;
 }
 
 export interface VatYear {

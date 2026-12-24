@@ -6,16 +6,19 @@ import { ButtonAnchor, ButtonLink } from "@/components/common/button-link";
 import { inner, PageHeader, Panel } from "@/components/layout/page";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { VATSupplement } from "@/features/vat-filings/components/vat-supplement";
+import { VATSettlement } from "@/features/vat-filings/components/vat-settlement";
+import { TravellerRefunds } from "@/features/vat-filings/components/traveller-refunds";
 import { FilingProfileForm } from "@/features/vat-filings/components/filing-profile-form";
 import { YearPager } from "@/features/reports/components/report-toolbar";
 import { Section } from "@/types/shared";
 import { useAccess, useLocalCurrency } from "@/features/navigation/lib/shell-props";
 import { money, monthName } from "@/lib/format";
-import { VatDocumentKind } from "@/types/vat";
+import { VatDocumentKind, VatFileKind } from "@/types/vat";
 import type {
   TaxpayerType,
-  VatFileKind,
   VatFilingProfile,
   VatPeriodIssue,
   VatPeriodSummary,
@@ -37,12 +40,12 @@ const Report = {
 } as const;
 type Report = (typeof Report)[keyof typeof Report];
 
-const FILE_OF: Record<Exclude<Report, "oss">, VatFileKind | "overview"> = {
-  [Report.VatReturn]: "vat-return",
-  [Report.ControlStatement]: "control-statement",
-  [Report.Recapitulative]: "recapitulative-statement",
+const FILE_OF = {
+  [Report.VatReturn]: VatFileKind.VatReturn,
+  [Report.ControlStatement]: VatFileKind.ControlStatement,
+  [Report.Recapitulative]: VatFileKind.RecapitulativeStatement,
   [Report.Overview]: "overview",
-};
+} as const;
 
 const visitYear = (year: number) => router.get("/vat-statements", { year }, { replace: true });
 
@@ -178,7 +181,13 @@ function PeriodRow({ year, period: p, requirement }: PeriodProps) {
           aria-label={`${t(`files.${open}`)} – ${label} ${year}`}
           className="border-t bg-surface py-3 md:p-3"
         >
-          <ReportArea report={open} year={year} period={p} requirement={requirement} />
+          <ReportArea
+            key={`${year}-${p.code}-${open}`}
+            report={open}
+            year={year}
+            period={p}
+            requirement={requirement}
+          />
         </div>
       )}
     </div>
@@ -215,6 +224,9 @@ function FilingIssue({ issue }: { issue: VatPeriodIssue }) {
 
 function ReportArea({ report, year, period: p, requirement }: PeriodProps & { report: Report }) {
   const { t } = useTranslation("vat");
+  const [confirmed, setConfirmed] = useState(false);
+  const currency = useLocalCurrency();
+  const quarterly = !!p.quarter && report !== Report.Overview;
   if (report === Report.Oss)
     return (
       <Alert>
@@ -222,25 +234,101 @@ function ReportArea({ report, year, period: p, requirement }: PeriodProps & { re
         <AlertDescription>{t("ossCoverage")}</AlertDescription>
       </Alert>
     );
-  if (report === Report.Recapitulative && !p.has_recapitulative)
+  if (
+    report === Report.Recapitulative &&
+    !p.has_recapitulative &&
+    p.restrictions[FILE_OF[report]] !== "mixedTreatments"
+  )
     return <p className="px-2 text-center">{t("noRecapitulative")}</p>;
+  const returnRestriction = p.restrictions[FILE_OF[Report.VatReturn]];
+  const mixedConflict =
+    returnRestriction === "mixedCoefficients" || returnRestriction === "mixedTreatments";
+  const restriction =
+    report === Report.Overview
+      ? mixedConflict
+        ? returnRestriction
+        : undefined
+      : p.restrictions[FILE_OF[report]];
   return (
     <>
       <div className="px-2 text-center">
-        {requirement && report !== Report.Overview ? (
+        {restriction ? (
+          <p>{t(`restrictions.${restriction}`)}</p>
+        ) : requirement && report !== Report.Overview ? (
           requirement
         ) : (
-          <ButtonAnchor
-            variant="secondary"
-            className="w-full md:w-auto"
-            href={fileUrl(year, FILE_OF[report], p.code)}
-            download
-          >
-            {t(`download.${report}`)}
-          </ButtonAnchor>
+          <>
+            {quarterly && (
+              <label className="mx-auto mb-3 flex max-w-lg items-center gap-2 text-left text-sm">
+                <Checkbox checked={confirmed} onCheckedChange={setConfirmed} />
+                {t("quarterConfirmation", { quarter: p.quarter, year })}
+              </label>
+            )}
+            {(!quarterly || confirmed) && (
+              <ButtonAnchor
+                variant="secondary"
+                className="w-full md:w-auto"
+                href={
+                  fileUrl(year, FILE_OF[report], p.code) +
+                  (quarterly ? "&quarterly_confirmed=true" : "")
+                }
+                download
+              >
+                {t(`download.${report}`)}
+              </ButtonAnchor>
+            )}{" "}
+          </>
         )}
       </div>
-      {report === Report.VatReturn && <ReturnSummary period={p} />}
+      {report === Report.Recapitulative && !restriction && !!p.recap_reviews?.length && (
+        <Alert>
+          <AlertTitle>{t("reviewRecap")}</AlertTitle>
+          <AlertDescription>
+            <ul>
+              {p.recap_reviews.map((r) => (
+                <li key={r.row}>
+                  {t("reviewRecapRow", {
+                    row: r.row,
+                    code: r.code,
+                    supplies: r.count,
+                    amount: money(r.value, currency),
+                  })}
+                  {r.missing_notification && <> {t("missingNotification")}</>}
+                </li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      )}
+      {report === Report.VatReturn && !mixedConflict && (
+        <>
+          {p.review_adjustment_only && (
+            <Alert>
+              <AlertDescription>{t("reviewAdjustmentOnly")}</AlertDescription>
+            </Alert>
+          )}
+          {p.review_empty_return && (
+            <Alert>
+              <AlertDescription>{t("reviewEmptyReturn")}</AlertDescription>
+            </Alert>
+          )}
+          {p.review_negative_tie && (
+            <Alert>
+              <AlertDescription>{t("reviewNegativeTie")}</AlertDescription>
+            </Alert>
+          )}
+          <ReturnSummary period={p} />
+          <VATSupplement
+            key={JSON.stringify(["supplement", p.year, p.code, p.supplement])}
+            period={p}
+          />
+          <VATSettlement
+            key={JSON.stringify(["settlement", p.year, p.code, p.settlement])}
+            period={p}
+          />
+          <TravellerRefunds key={`${p.year}-${p.code}-${p.traveller_refunds}`} period={p} />
+        </>
+      )}
     </>
   );
 }
@@ -249,6 +337,10 @@ function ReturnSummary({ period: p }: { period: VatPeriodSummary }) {
   const localCurrency = useLocalCurrency();
   const { t } = useTranslation("vat");
   const rows = [
+    ...(p.settlement
+      ? [{ line: 53, label: t("settlement.label"), amount: p.settlement_change }]
+      : []),
+    { line: 61, label: t("refunds.label"), amount: p.refund_line },
     { line: 62, label: t("summary.outputVat"), amount: p.output_vat },
     { line: 63, label: t("summary.deduction"), amount: p.deduction },
     { line: 64, label: t("summary.ownTax"), amount: p.own_tax },

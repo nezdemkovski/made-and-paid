@@ -30,7 +30,9 @@ for (const period of ["10m", "4q"]) {
       outputVat: money(r.outputVat),
       deduction: money(r.deduction),
     });
-    expect(await file(`/vat-statements/2024/vat-return?period=${period}`)).toContain(
+    expect(
+      await file(`/vat-statements/2024/vat-return?period=${period}&quarterly_confirmed=true`),
+    ).toContain(
       `dan_zocelk="${r.outputVat}" odp_zocelk="${r.deduction}" dano_no="${r.excessDeduction}"`,
     );
   });
