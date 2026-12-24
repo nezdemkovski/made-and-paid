@@ -59,6 +59,7 @@ func (Czechia) Profile() country.Profile {
 			VATThreshold:              true,
 			AutomaticPaymentReference: true,
 			PaymentQRCode:             true,
+			CrossBorderGoods:          true,
 			VATReportingFields:        true,
 			RegistrationGuidance:      true,
 			CompanyRegistry:           true,

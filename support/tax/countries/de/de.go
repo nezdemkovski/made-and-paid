@@ -33,8 +33,22 @@ func (Germany) Code() string { return code.String() }
 
 func (Germany) Profile() country.Profile {
 	return country.Profile{
-		Capabilities: country.Capabilities{SmallBusinessExemption: true},
+		Capabilities: country.Capabilities{CrossBorderGoods: true, SmallBusinessExemption: true},
 		Defaults:     country.Defaults{DocumentLanguage: string(models.LanguageGerman)},
+	}
+}
+
+func (Germany) IssuedSupplyNote(d country.VATDocument) country.SupplyNote {
+	if d.ReverseCharge {
+		return country.SupplyNoteReverseCharge
+	}
+	switch d.ZeroTreatment {
+	case country.VATIntraCommunity:
+		return country.SupplyNoteExemptEUGoods
+	case country.VATExport:
+		return country.SupplyNoteExemptExportGoods
+	default:
+		return country.SupplyNoteNone
 	}
 }
 

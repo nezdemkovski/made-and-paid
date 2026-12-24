@@ -231,10 +231,11 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		VATDomesticRC: domesticRC, ReverseChargeCode: f.ReverseChargeCode,
 	}
 	calc := invoiceCalculation(source, corr.invoice)
-	if !draft && company.Country == l10n.CZ.String() {
+	if (!draft || f.validateAsIssued) && capabilities.CrossBorderGoods {
 		candidate := calc.CrossBorderTreatment()
 		for _, line := range lines {
-			if line.OutsideVAT || line.VatTreatment != "" && (!supplier.VatPayer || reverse || !line.VatRate.IsZero() || line.VatTreatment != models.VatExemptWithoutDeduction && line.VatTreatment != candidate) {
+			domesticExemption := capabilities.VATReportingFields && line.VatTreatment == models.VatExemptWithoutDeduction
+			if line.OutsideVAT || line.VatTreatment != "" && (!supplier.VatPayer || reverse || !line.VatRate.IsZero() || !domesticExemption && line.VatTreatment != candidate) {
 				return BuiltInvoice{}, errInvoiceRefused.On("lines")
 			}
 		}

@@ -200,6 +200,12 @@ func zeroRatedKey(c Calculation, regime string) cbc.Key {
 	if value(c.Client.VatNo) == "" {
 		return cbc.KeyEmpty
 	}
+	if regime == l10n.DE.String() {
+		id, err := registries.ParseVatNo(country.String(), value(c.Client.VatNo))
+		if err != nil || id.Country == l10n.TaxCountryCode(regime) || !eu.HasMemberOn(on, id.Country.Code()) {
+			return cbc.KeyEmpty
+		}
+	}
 	return tax.KeyIntraCommunity
 }
 
@@ -311,11 +317,13 @@ func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 		inv.Customer = toGoblParty(*c.Client, partyOptions{country: country})
 	}
 	zeroKey := zeroRatedKey(c, regime)
+	module, registered := Registry().Get(regime)
+	explicitGoods := registered && module.Profile().Capabilities.CrossBorderGoods
 	for _, l := range c.Lines {
 		key := zeroKey
 		if regime == "CZ" && l.VatTreatment == models.VatExemptWithoutDeduction {
 			key = tax.KeyExempt
-		} else if regime == "CZ" && cbc.Key(l.VatTreatment) != key {
+		} else if explicitGoods && cbc.Key(l.VatTreatment) != key {
 			key = cbc.KeyEmpty
 		}
 		line, err := toGoblLine(l, c, key)

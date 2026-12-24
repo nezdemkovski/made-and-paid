@@ -51,6 +51,7 @@ export const CountryFeature = {
   AutomaticPaymentReference: "automaticPaymentReference",
   DomesticBankLookup: "domesticBankLookup",
   PaymentQRCode: "paymentQRCode",
+  CrossBorderGoods: "crossBorderGoods",
   VatReportingFields: "vatReportingFields",
   RegistrationGuidance: "registrationGuidance",
   CompanyRegistry: "companyRegistry",

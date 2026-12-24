@@ -43,6 +43,7 @@
   "documents.dueOn": "Fälligkeitsdatum",
   "documents.estimate": "Angebot",
   "documents.exemptEUGoods": "Steuerfreie innergemeinschaftliche Lieferung (Art. 138 der Richtlinie 2006/112/EG).",
+  "documents.exemptExportGoods": "Steuerfreie Ausfuhrlieferung (§ 4 Nr. 1 Buchst. a UStG).",
   "documents.iban": "IBAN",
   "documents.invoice": "Rechnung",
   "documents.issuedOn": "Rechnungsdatum",

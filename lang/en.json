@@ -43,6 +43,7 @@
   "documents.dueOn": "Due date",
   "documents.estimate": "Estimate",
   "documents.exemptEUGoods": "Exempt intra-Community supply of goods (Article 138 of Directive 2006/112/EC).",
+  "documents.exemptExportGoods": "VAT-exempt export of goods (§ 4 no. 1(a) UStG).",
   "documents.iban": "IBAN",
   "documents.invoice": "Invoice",
   "documents.issuedOn": "Issue date",

@@ -12,6 +12,9 @@ func SupplyNoteOf(inv models.Invoice) country.SupplyNote {
 	}
 	var treatment country.VATTreatment
 	for _, line := range inv.Lines.V {
+		if line.VatTreatment == models.VatExport {
+			treatment = line.VatTreatment
+		}
 		if line.VatTreatment == models.VatIntraCommunity {
 			treatment = line.VatTreatment
 			break
@@ -25,9 +28,10 @@ func SupplyNoteOf(inv models.Invoice) country.SupplyNote {
 }
 
 var supplyNoteKeys = map[country.SupplyNote]string{
-	country.SupplyNoteReverseCharge: "reverseCharge",
-	country.SupplyNoteExemptEUGoods: "exemptEUGoods",
-	country.SupplyNoteTriangulation: "triangulation",
+	country.SupplyNoteReverseCharge:     "reverseCharge",
+	country.SupplyNoteExemptExportGoods: "exemptExportGoods",
+	country.SupplyNoteExemptEUGoods:     "exemptEUGoods",
+	country.SupplyNoteTriangulation:     "triangulation",
 }
 
 func (t Texts) supplyNote(note country.SupplyNote) string {

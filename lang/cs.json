@@ -43,6 +43,7 @@
   "documents.dueOn": "Datum splatnosti",
   "documents.estimate": "Nabídka",
   "documents.exemptEUGoods": "Osvobozeno od daně: dodání zboží do jiného členského státu (čl. 138 směrnice 2006/112/ES).",
+  "documents.exemptExportGoods": "Vývoz zboží osvobozený od DPH (§ 4 č. 1 písm. a UStG).",
   "documents.iban": "IBAN",
   "documents.invoice": "Faktura",
   "documents.issuedOn": "Datum vystavení",

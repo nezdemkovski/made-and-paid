@@ -405,10 +405,11 @@ type VATSupplement struct {
 type SupplyNote string
 
 const (
-	SupplyNoteNone          SupplyNote = ""
-	SupplyNoteReverseCharge SupplyNote = "reverse_charge"
-	SupplyNoteExemptEUGoods SupplyNote = "exempt_eu_goods"
-	SupplyNoteTriangulation SupplyNote = "triangulation"
+	SupplyNoteNone              SupplyNote = ""
+	SupplyNoteReverseCharge     SupplyNote = "reverse_charge"
+	SupplyNoteExemptExportGoods SupplyNote = "exempt_export_goods"
+	SupplyNoteExemptEUGoods     SupplyNote = "exempt_eu_goods"
+	SupplyNoteTriangulation     SupplyNote = "triangulation"
 )
 
 type SupplyNotes interface {
@@ -417,7 +418,7 @@ type SupplyNotes interface {
 }
 
 func (r *Registry) IssuedSupplyNote(code string, d VATDocument) SupplyNote {
-	if d.Kind != Issued || !d.ReverseCharge && d.ZeroTreatment != VATIntraCommunity {
+	if d.Kind != Issued || !d.ReverseCharge && d.ZeroTreatment != VATIntraCommunity && d.ZeroTreatment != VATExport {
 		return SupplyNoteNone
 	}
 	if notes, ok := Capability[SupplyNotes](r, code); ok {

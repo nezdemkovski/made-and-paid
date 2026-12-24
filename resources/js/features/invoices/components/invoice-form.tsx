@@ -57,7 +57,11 @@ import type {
   InvoicePreview,
   InvoiceValues,
 } from "@/types/invoices";
-import { advanceLabel, invoicePreviewQuery, useFollowupIssuesDocument } from "@/features/invoices/lib/invoice-values";
+import {
+  advanceLabel,
+  invoicePreviewQuery,
+  useFollowupIssuesDocument,
+} from "@/features/invoices/lib/invoice-values";
 import { DocumentType, VATTurnoverClass } from "@/types/invoices";
 import { NumberSeriesType, PaymentMethod, VatTreatment } from "@/types/documents";
 import { SelectChoice } from "@/lib/select-choice";
@@ -849,7 +853,7 @@ export function InvoiceForm<T extends InvoiceValues>({
             v.currency === localCurrency &&
             (!!v.vat_domestic_rc || contact?.country === "CZ")
           }
-          vatTreatment={supports(CountryFeature.VatReportingFields) && !reverseCharge}
+          vatTreatment={supports(CountryFeature.CrossBorderGoods) && !reverseCharge}
           defaults={{ unit_name: defaults.unit_name, vat_rate: String(defaults.vat_rate) }}
           vatRates={options.vatRates}
           amounts={totals.line_amounts}
