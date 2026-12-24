@@ -27,11 +27,12 @@ func Decode(content []byte) string {
 	if utf8.Valid(content) {
 		return strings.TrimPrefix(string(content), "\ufeff")
 	}
-	text, err := charmap.Windows1250.NewDecoder().Bytes(content)
-	if err != nil {
-		return string(content)
+	var text strings.Builder
+	text.Grow(len(content))
+	for _, b := range content {
+		text.WriteRune(charmap.Windows1250.DecodeByte(b))
 	}
-	return string(text)
+	return text.String()
 }
 
 func PaymentReference(raw string) string {

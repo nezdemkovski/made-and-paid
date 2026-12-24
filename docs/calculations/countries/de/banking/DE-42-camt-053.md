@@ -18,7 +18,7 @@ See [Bundesbank technical specifications](https://www.bundesbank.de/resource/blo
 
 ## Current implementation
 
-[Parser](../../../../../support/statements/electronic.go) · [Pairing and import](../../../../../actions/bank_pairing.go) · [Preview](../../../../../resources/js/features/bank/components/statement-import.tsx) · [Format](../../../../../models/bank_movement.go) · [Browser format](../../../../../resources/js/types/bank.ts)
+[Remittance and batch identity](../../../../../support/statements/camt.go) · [Parser](../../../../../support/statements/electronic.go) · [Pairing and import](../../../../../actions/bank_pairing.go) · [Preview](../../../../../resources/js/features/bank/components/statement-import.tsx) · [Format](../../../../../models/bank_movement.go) · [Browser format](../../../../../resources/js/types/bank.ts)
 
 ## Formula and rounding
 
@@ -26,13 +26,17 @@ Read a single statement in a camt.053.001 namespace. Require booked entries in a
 
 ## Expected calculation and worked example
 
-A EUR 100 credit, two credits of 35 and 65, a reversed debit of 100 and a fee of 2.50 yield five bookings. A repeated upload adds none.
+Two EUR 100 batches on the same day without a bank identifier cover INV-1 and INV-2, then INV-1 and INV-4. Both are imported as separate movements. Repeating the first file adds none. Reusing the same servicer ID with a changed recipient or remittance causes a conflict.
+
+A EUR 100 credit refers to INV-1 and INV-2 through `RfrdDocInf/Nb`. Even if `EndToEndId` names the only open EUR 100 invoice INV-3, it stays unpaid.
 
 ## Edge cases
 
-Keep ambiguous structured references in the movement note so separate bookings remain distinguishable on replay. Multiple structured references or multiple unstructured messages without a structured reference leave the movement for manual pairing, even when an end-to-end ID exists. Repeated servicer IDs within one file or conflicts with earlier bookings fail preview and import under [BANK-06](../../../shared/banking/BANK-06-statement-import-counts.md).
+Mixed structured and unstructured remittance goes to manual reconciliation even when one creditor reference is present. Both messages remain available in the movement note.
 
-Single transactions prefer a structured creditor reference, then one remittance line, then an end-to-end ID. Reversals and multi-transaction batches omit the pairing key. Reconcile grouped payments, fees and refunds manually. Never mix overlapping file formats for the same period.
+Only one structured block with one creditor reference and no other structured fields supplies a pairing key. Referred documents, additional structured information and unrecognized structured blocks require manual review. Preserve the document numbers and other remittance details in the movement note. Only when structured data is absent can one unstructured message supply a key. Only when both are absent can an end-to-end ID supply it. Repeated servicer IDs within one file or conflicts with earlier bookings fail preview and import under [BANK-06](../../../shared/banking/BANK-06-statement-import-counts.md).
+
+Reversals and multi-transaction batches omit the pairing key. A batch note records the available counterparty name and IBAN, transaction amount, transaction and end-to-end identifiers and remittance details for each transaction in order. The note participates in both fingerprinting and stored movement comparison. Identical observations without a bank identifier remain indistinguishable across files. Reconcile grouped payments, fees and refunds manually. Never mix overlapping file formats for the same period.
 
 Connected feeds require a separate provider decision. Compare a regulated account information provider with direct EBICS onboarding. Review consent, revocation, available accounts, booking identifiers, backfill, outage recovery and bank coverage before connecting. See the [Bundesbank PSD2 glossary](https://www.bundesbank.de/en/tasks/payment-systems/psd2/psd2-glossary-775962). This workflow imports files only.
 

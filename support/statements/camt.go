@@ -1,0 +1,95 @@
+package statements
+
+import (
+	"encoding/xml"
+	"fmt"
+	"strings"
+
+	"app/support/tax/country"
+)
+
+type camtStructured struct {
+	CreditorRefs []string `xml:"CdtrRefInf>Ref"`
+	Other        []struct {
+		XMLName xml.Name
+		Number  string `xml:"Nb"`
+		Content string `xml:",innerxml"`
+	} `xml:",any"`
+}
+
+func (d camtDetails) reference() string {
+	if len(d.Structured) > 0 {
+		if len(d.Messages) == 0 && len(d.Structured) == 1 && len(d.Structured[0].CreditorRefs) == 1 && len(d.Structured[0].Other) == 0 {
+			return d.Structured[0].CreditorRefs[0]
+		}
+		return ""
+	}
+	if len(d.Messages) == 1 {
+		return d.Messages[0]
+	}
+	if len(d.Messages) == 0 && d.EndToEnd != "NOTPROVIDED" {
+		return d.EndToEnd
+	}
+	return ""
+}
+
+func (d camtDetails) party(direction camtDirection) (string, string) {
+	party, iban := d.Debtor, d.From
+	if direction == camtDebit {
+		party, iban = d.Creditor, d.To
+	}
+	return party.Name + party.PartyName, iban
+}
+
+func (d camtDetails) remittance() []string {
+	var parts []string
+	for _, block := range d.Structured {
+		parts = append(parts, block.CreditorRefs...)
+		for _, other := range block.Other {
+			value := other.Content
+			if other.Number != "" {
+				value = other.Number
+			}
+			parts = append(parts, other.XMLName.Local+" "+value)
+		}
+	}
+	return parts
+}
+
+func (e camtEntry) applyDetails(line *StatementLine) {
+	if len(e.Details) == 1 {
+		d := e.Details[0]
+		name, iban := d.party(e.Direction)
+		line.Counterparty = optional(name)
+		line.CounterpartyAccount = optional(iban)
+		if len(d.Messages) > 0 {
+			line.Note = optional(strings.Join(d.Messages, " "))
+		}
+		ref := d.reference()
+		if len(d.Structured) > 0 && ref == "" {
+			line.Note = optional(strings.TrimSpace(strValue(line.Note) + "\n" + strings.Join(d.remittance(), "\n")))
+		}
+		if !e.Reversal && len([]rune(FullReference(ref))) <= country.PaymentReferenceMaxLength {
+			line.PaymentReference = optional(strings.TrimSpace(ref))
+		}
+		return
+	}
+	var note strings.Builder
+	note.WriteString(e.Note)
+	for i, d := range e.Details {
+		name, iban := d.party(e.Direction)
+		fmt.Fprintf(&note, "\n%d.", i+1)
+		for _, field := range [][2]string{{"Nm", name}, {"IBAN", iban}, {"TxAmt", d.Amount}, {"TxId", d.Transaction}, {"EndToEndId", d.EndToEnd}} {
+			if field[1] != "" {
+				fmt.Fprintf(&note, " %s=%q", field[0], field[1])
+			}
+		}
+		for _, message := range d.Messages {
+			fmt.Fprintf(&note, " Ustrd=%q", message)
+		}
+		for _, structured := range d.remittance() {
+			fmt.Fprintf(&note, " Strd=%q", structured)
+		}
+	}
+	line.Note = optional(strings.TrimSpace(note.String()))
+}

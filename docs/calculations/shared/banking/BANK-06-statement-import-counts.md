@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[ImportStatementData](../../../../actions/bank_pairing.go), [autoPair](../../../../actions/bank_pairing.go)
+[CAMT detail handling](../../../../support/statements/camt.go) · [ImportStatementData](../../../../actions/bank_pairing.go), [autoPair](../../../../actions/bank_pairing.go)
 
 ## Formula and rounding
 
@@ -32,7 +32,7 @@ Of 10 parsed rows, 8 inserted with pairing enabled for every row and 3 paired yi
 
 For CAMT.053, MT940 and mapped CSV transaction IDs, reject any bank ID repeated in the same file. On replay the booking date, signed amount, reference, counterparty name and account, and note must match the stored movement. Electronic preview checks the same account as import. CSV checks run after column mapping. Import checks again while holding the account lock before creating the statement. A collision stops the entire file. See [DE-40](../../countries/de/banking/DE-40-payment-reference.md) for historical CSV overlaps.
 
-Check that an overprecise value aborts the import without leaving partial rows.
+For a grouped CAMT entry, compare the ordered transaction details in the movement note. Two same-day EUR 100 batches covering different invoices produce two movements. Uploading the first again yields one duplicate. Changing its remittance under an existing servicer ID aborts the file before any movements are written.
 
 ## Tests
 

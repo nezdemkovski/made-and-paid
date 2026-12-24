@@ -149,3 +149,28 @@ func TestElectronicStatementRejectsConflictingIdentifiersBeforeImport(t *testing
 	c.AssertDatabaseCount("bank_movements", 2)
 	c.AssertDatabaseCount("bank_statements", 1)
 }
+
+func TestCAMTBatchIdentityAndReferredInvoicesStayDistinctAcrossUploads(t *testing.T) {
+	c, a := ownerClient(t)
+	companyIn(t, c, a, "DE")
+	bank := newBankAccount(c, "EUR")
+	buyer := addContact(t, c, map[string]any{"country": "DE", "name": "Studio"})
+	invoice := issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "payment_reference": "INV-3", "lines": []any{line("Design", "1", "100", "0")}}))
+	const prefix = `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="EUR">100.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2026-12-01</Dt></BookgDt>`
+	const suffix = `</NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`
+	const batch = `<NtryDtls><TxDtls><RmtInf><Ustrd>INV-1</Ustrd></RmtInf></TxDtls><TxDtls><RmtInf><Ustrd>INV-2</Ustrd></RmtInf></TxDtls>`
+	const tagged = `<AcctSvcrRef>A</AcctSvcrRef>` + batch
+	const structured = `<NtryDtls><TxDtls><Refs><EndToEndId>INV-3</EndToEndId></Refs><RmtInf><Strd><RfrdDocInf><Nb>INV-1</Nb></RfrdDocInf><RfrdDocInf><Nb>INV-2</Nb></RfrdDocInf></Strd></RmtInf></TxDtls>`
+	for _, body := range []string{structured, batch, strings.Replace(batch, "INV-1", "INV-4", 1), tagged} {
+		if got := imported(t, c, bank.ID, "statement.xml", prefix+body+suffix, nil); got.Imported != 1 || got.Unpaired != 1 || got.Paired != 0 {
+			t.Fatalf("%s: %+v", body, got)
+		}
+	}
+	c.Get("/invoices/"+itoa(invoice.ID)).AssertOK().AssertProp("invoice.paid_amount", "0.00")
+	assertFlashedError(importStatement(c, bank.ID, "changed.xml", prefix+strings.Replace(tagged, "INV-1", "INV-5", 1)+suffix, nil).AssertInvalid("file"), "STATEMENT_ID_CONFLICT")
+	c.AssertDatabaseCount("bank_statements", 4)
+	if got := imported(t, c, bank.ID, "again.xml", prefix+batch+suffix, nil); got.Duplicates != 1 || got.Imported != 0 {
+		t.Fatal(got)
+	}
+	c.AssertDatabaseCount("bank_movements", 4)
+}

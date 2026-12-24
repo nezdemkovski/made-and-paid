@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"app/support/money"
-	"app/support/tax/country"
 	exact "app/support/tax/decimal"
 	"go.laravel.com/numeric"
 )
@@ -55,13 +54,15 @@ func strValue(s *string) string {
 }
 
 type camtDetails struct {
-	CreditorRefs []string  `xml:"RmtInf>Strd>CdtrRefInf>Ref"`
-	Messages     []string  `xml:"RmtInf>Ustrd"`
-	EndToEnd     string    `xml:"Refs>EndToEndId"`
-	Debtor       camtParty `xml:"RltdPties>Dbtr"`
-	Creditor     camtParty `xml:"RltdPties>Cdtr"`
-	From         string    `xml:"RltdPties>DbtrAcct>Id>IBAN"`
-	To           string    `xml:"RltdPties>CdtrAcct>Id>IBAN"`
+	Structured  []camtStructured `xml:"RmtInf>Strd"`
+	Transaction string           `xml:"Refs>TxId"`
+	Amount      string           `xml:"AmtDtls>TxAmt>Amt"`
+	Messages    []string         `xml:"RmtInf>Ustrd"`
+	EndToEnd    string           `xml:"Refs>EndToEndId"`
+	Debtor      camtParty        `xml:"RltdPties>Dbtr"`
+	Creditor    camtParty        `xml:"RltdPties>Cdtr"`
+	From        string           `xml:"RltdPties>DbtrAcct>Id>IBAN"`
+	To          string           `xml:"RltdPties>CdtrAcct>Id>IBAN"`
 }
 type camtParty struct {
 	Name      string `xml:"Nm"`
@@ -141,33 +142,7 @@ func ParseCAMT(text string, account Destination) ([]StatementLine, error) {
 			return nil, errInvalid
 		}
 		line := StatementLine{PaidOn: on, Amount: amount, Note: optional(entry.Note)}
-		if len(entry.Details) == 1 {
-			d := entry.Details[0]
-			party, iban := d.Debtor, d.From
-			if entry.Direction == camtDebit {
-				party, iban = d.Creditor, d.To
-			}
-			line.Counterparty = optional(party.Name + party.PartyName)
-			line.CounterpartyAccount = optional(iban)
-			if len(d.Messages) > 0 {
-				line.Note = optional(strings.Join(d.Messages, " "))
-			}
-			if len(d.CreditorRefs) > 1 {
-				line.Note = optional(strings.TrimSpace(strValue(line.Note) + "\n" + strings.Join(d.CreditorRefs, "\n")))
-			}
-			var ref string
-			switch {
-			case len(d.CreditorRefs) == 1:
-				ref = d.CreditorRefs[0]
-			case len(d.CreditorRefs) == 0 && len(d.Messages) == 1:
-				ref = d.Messages[0]
-			case len(d.CreditorRefs) == 0 && len(d.Messages) == 0 && d.EndToEnd != "NOTPROVIDED":
-				ref = d.EndToEnd
-			}
-			if !entry.Reversal && len([]rune(FullReference(ref))) <= country.PaymentReferenceMaxLength {
-				line.PaymentReference = optional(strings.TrimSpace(ref))
-			}
-		}
+		entry.applyDetails(&line)
 		out.add("camt", entry.Reference, line)
 	}
 	return out.lines, nil

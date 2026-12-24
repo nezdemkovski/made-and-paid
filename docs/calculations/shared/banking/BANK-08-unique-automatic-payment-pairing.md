@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[matchTarget](../../../../actions/bank_pairing.go), [autoPair](../../../../actions/bank_pairing.go)
+[CAMT detail handling](../../../../support/statements/camt.go) · [matchTarget](../../../../actions/bank_pairing.go), [autoPair](../../../../actions/bank_pairing.go)
 
 ## Formula and rounding
 
@@ -32,7 +32,9 @@ For a Czech issuer, an incoming EUR 100 movement with reference 00042 matches th
 
 ## Edge cases
 
-An ambiguous CAMT remittance has no automatic matching key. See [DE-42](../../countries/de/banking/DE-42-camt-053.md).
+Mixed structured and unstructured remittance goes to manual reconciliation even when one creditor reference is present. Both messages remain available in the movement note.
+
+Multiple referred documents, unsupported structured remittance and multi-transaction CAMT entries have no automatic matching key. In particular, two invoice numbers in structured data prevent an end-to-end ID from closing a third invoice. See [DE-42](../../countries/de/banking/DE-42-camt-053.md).
 
 Add a second eligible invoice with the same amount and reference and verify no automatic match.
 
