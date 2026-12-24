@@ -149,14 +149,7 @@ func ComputeReturn(docs []Document, o Options) Return {
 		add(LineAssetChange, decimal.NewMoney(num.MakeAmount(s.AssetChange, 0)))
 	}
 	if settlement := o.Settlement; settlement != nil && !o.IdentifiedPerson {
-		coefficient := settlement.Coefficient
-		if coefficient >= 95 {
-			coefficient = 100
-		}
-		_, mixed, claimed := r.rounded().deductions()
-		annual := decimal.ProportionAt(decimal.Share{Amount: num.MakeAmount(mixed+settlement.PreviousBase, 0), Part: decimal.Int(coefficient), Total: decimal.Int(100)}, 0)
-		r[LineSettlementCoefficient] = decimal.NewMoney(decimal.Int(coefficient))
-		r[LineSettlementChange] = decimal.NewMoney(num.MakeAmount(annual.Value()-settlement.PreviousClaim-claimed+settlement.Adjustment, 0))
+		r.applyAnnualSettlement(*settlement)
 	}
 	return r
 }

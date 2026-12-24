@@ -32,18 +32,18 @@ func (l roundedLines) sum(keys ...Line) decimal.Money {
 	return decimal.NewMoney(total)
 }
 
-func (l roundedLines) deductions() (int64, int64, int64) {
+func (l roundedLines) deductions() (decimal.Money, decimal.Money, decimal.Money) {
 	full := l.sum(LineCustomsClaim, LineCorrection, LineOdpTuz23Nar, LineOdpTuz5Nar, LineOdZdp23, LineOdZdp5)
 	mixed := l.sum(LineOdpTuz23, LineOdpTuz5, LineOdkrZdp23, LineOdkrZdp5)
 	allowed := decimal.ProportionAt(decimal.Share{Amount: mixed.Amount, Part: l[LineCoefficient], Total: decimal.Int(100)}, 0)
-	return full.Value(), mixed.Value(), allowed.Value()
+	return full, mixed, decimal.NewMoney(allowed)
 }
 
 func (l roundedLines) summary() country.VATSummary {
 	output := l.sum(LineImportStandardTax, LineImportReducedTax, LineVehicleTax, LineAdditionalTax, LineDan23, LineDan5, LineDanPzb23, LineDanPzb5, LineDanPsl23E, LineDanPsl5E, LineDanRpren23, LineDanRpren5, LineDanPsl23Z, LineDanPsl5Z).Minus(l.sum(LineDanVrac))
 	full, _, allowed := l.deductions()
 	change := l.sum(LineSettlementChange)
-	deduction := decimal.NewMoney(num.MakeAmount(full+allowed, 0)).Plus(change).Plus(l.sum(LineAssetChange))
+	deduction := full.Plus(allowed).Plus(change).Plus(l.sum(LineAssetChange))
 	result := output.Minus(deduction)
 	return country.VATSummary{
 		SettlementChange: change, TravellerRefunds: l.sum(LineDanVrac),
@@ -100,7 +100,7 @@ func RoundReturn(r Return) RoundedReturn {
 	}
 	full, mixed, allowed := rounded.deductions()
 	return RoundedReturn{
-		HasSectionCData: hasData, Lines: lines, OdpSumNar: full, OdpSumKr: mixed, OdpUpravKf: allowed, DanZocelk: s.OutputVAT.Value(), OdpZocelk: s.Deduction.Value(),
+		HasSectionCData: hasData, Lines: lines, OdpSumNar: full.Value(), OdpSumKr: mixed.Value(), OdpUpravKf: allowed.Value(), DanZocelk: s.OutputVAT.Value(), OdpZocelk: s.Deduction.Value(),
 		DanoDa: s.OwnTax.Value(), DanoNo: s.ExcessDeduction.Value(),
 	}
 }
