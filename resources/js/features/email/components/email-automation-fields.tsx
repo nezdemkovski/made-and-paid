@@ -17,6 +17,7 @@ import type {
 
 export type EmailSettingsValues = Pick<
   EmailSettings,
+  | "ozg_re_address"
   | "sender_name"
   | "reply_to"
   | "invoice_pdf_attachments"

@@ -47,8 +47,10 @@ var (
 )
 
 type EmailForm struct {
-	PDFBasis   models.PDFBasis `json:"pdf_basis,omitempty"`
-	PDFConsent bool            `json:"pdf_consent,omitempty"`
+	ozgRe         bool
+	ozgReDocument *ExportedDocument
+	PDFBasis      models.PDFBasis `json:"pdf_basis,omitempty"`
+	PDFConsent    bool            `json:"pdf_consent,omitempty"`
 
 	deferDelivery    bool
 	AttachmentFormat country.FormatKey `json:"attachment_format,omitempty"`
@@ -71,6 +73,8 @@ func (f *EmailForm) Rules() validation.Rules {
 }
 
 type EmailDraft struct {
+	OZGReRoute           bool              `json:"ozg_re_route,omitempty"`
+	OZGReConfigured      bool              `json:"ozg_re_configured,omitempty"`
 	FederalRecipient     bool              `json:"federal_recipient,omitempty"`
 	ConsentAddress       string            `json:"consent_address,omitempty"`
 	LinkAttachmentFormat country.FormatKey `json:"link_attachment_format,omitempty"`
@@ -109,7 +113,9 @@ func InvoiceEmailDraftOf(ctx context.Context, accountID, id int64, kind models.E
 	if kind == "" || !slices.Contains(models.InvoiceEmailKinds, kind) {
 		kind = models.DocumentEmailKind(i.DocumentType)
 	}
-	return emailDraft(ctx, accountID, kind, i.Language, i.ContactID, i.Client.V.Email)
+	draft, err := emailDraft(ctx, accountID, kind, i.Language, i.ContactID, i.Client.V.Email)
+	draft.OZGReRoute = draft.FederalRecipient && ozgReRoute(i)
+	return draft, err
 }
 
 func EstimateEmailDraftOf(ctx context.Context, accountID, id int64) (EmailDraft, error) {
@@ -151,6 +157,7 @@ func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, lan
 		consentAddress = ValueOr(c.Email, "")
 	}
 	return EmailDraft{
+		OZGReConfigured:  c.FederalRecipient && ValidOZGReAddress(ctx, ValueOr(s.OZGReAddress, "")),
 		FederalRecipient: c.FederalRecipient && kind != models.EmailProforma && kind != models.EmailEstimate,
 		ConsentAddress:   consentAddress,
 		AttachmentFormat: format, LinkAttachmentFormat: linkFormat,
@@ -180,6 +187,14 @@ func sendInvoiceEmail(ctx context.Context, i models.Invoice, f EmailForm, source
 	}
 	if i.Status == models.InvoiceCancelled {
 		return models.EmailMessage{}, errInvoiceRefused
+	}
+	if f.ozgRe {
+		file, err := ozgReFile(ctx, i, f.To)
+		if err != nil {
+			return models.EmailMessage{}, err
+		}
+		f.ozgReDocument = &file
+		return storeEmail(ctx, i.AccountID, emailRefs{invoiceID: &i.ID, contactID: i.ContactID}, nil, f, source)
 	}
 	if f.AttachmentFormat != "" && f.AttachmentFormat != mailPDF {
 		if !emailFormatSupported(CapabilitiesFor(ValueOr(i.Supplier.V.Country, "")), f.AttachmentFormat) || i.DocumentType == models.DocumentTypeProforma {
@@ -226,7 +241,7 @@ func SendEstimateEmail(ctx context.Context, accountID, id int64, f EmailForm) (m
 }
 
 func ScheduledEmailsOf(ctx context.Context, accountID int64) ([]ScheduledEmail, error) {
-	return db.Table("email_messages").
+	list, err := db.Table("email_messages").
 		LeftJoin("invoices", "invoices.id", "=", "email_messages.invoice_id").
 		LeftJoin("estimates", "estimates.id", "=", "email_messages.estimate_id").
 		Select("email_messages.*").
@@ -234,6 +249,12 @@ func ScheduledEmailsOf(ctx context.Context, accountID int64) ([]ScheduledEmail, 
 		WhereEq("email_messages.account_id", accountID).WhereEq("email_messages.status", models.EmailScheduled).
 		OrderBy("email_messages.scheduled_for").OrderBy("email_messages.id").
 		Get[ScheduledEmail](ctx)
+	for n := range list {
+		if list[n].OZGRe {
+			list[n].To = ozgReChannel
+		}
+	}
+	return list, err
 }
 
 func SendScheduledEmailNow(ctx context.Context, accountID, id int64) error {
@@ -294,12 +315,18 @@ func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[s
 	if err := assertCanSend(ctx, s); err != nil {
 		return models.EmailMessage{}, err
 	}
+	if f.ozgRe && !ozgReTransport(ctx, s) {
+		return models.EmailMessage{}, errSmtpNotConfigured
+	}
+	if !f.ozgRe && ozgReRecipients(ctx, to, cc) {
+		return models.EmailMessage{}, errOZGReUnavailable
+	}
 	delivery := f.deliveryMessage(ctx)
 	now := date.Now(ctx)
 	window := emails.Window{Enabled: s.ScheduledEmailsEnabled, Since: s.SendEmailsSince, Until: s.SendEmailsUntil}
 	sendAt := emails.NextSendTime(window, now, models.AccountLocation(ctx))
 	m := models.EmailMessage{
-		AccountID: accountID, RecipientContactID: refs.contactID, InvoiceID: refs.invoiceID, EstimateID: refs.estimateID, Kind: f.Kind, Status: models.EmailScheduled,
+		OZGRe: f.ozgRe, AccountID: accountID, RecipientContactID: refs.contactID, InvoiceID: refs.invoiceID, EstimateID: refs.estimateID, Kind: f.Kind, Status: models.EmailScheduled,
 		To: strings.Join(to, ", "), Subject: emails.Fill(f.Subject, vars), Body: emails.Fill(f.Body, vars),
 		PDFConsent: delivery.PDFConsent, PDFBasis: delivery.PDFBasis, AttachmentFormat: delivery.AttachmentFormat, AttachPdf: delivery.AttachPdf, Automatic: source.automatic, CreatedAt: now, UpdatedAt: now,
 	}
@@ -328,7 +355,25 @@ func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[s
 			return models.EmailMessage{}, nil
 		}
 	} else {
-		err = db.Transaction(ctx, func(ctx context.Context) error { return model.Create(ctx, &m) })
+		err = db.Transaction(ctx, func(ctx context.Context) error {
+			if err := model.Create(ctx, &m); err != nil {
+				if m.OZGRe && db.IsUniqueViolation(err) {
+					return errOZGReDuplicate
+				}
+				return err
+			}
+			if m.OZGRe {
+				i, err := findForUpdate[models.Invoice](ctx, accountID, *m.InvoiceID)
+				if err != nil {
+					return err
+				}
+				if m.SenderMembershipID == nil || i.Draft || i.DeletedAt != nil || i.Status == models.InvoiceCancelled || m.To != ValueOr(s.OZGReAddress, "") {
+					return errOZGReUnavailable
+				}
+				return archiveInvoiceEmail(ctx, m, i, *f.ozgReDocument)
+			}
+			return nil
+		})
 	}
 	if err != nil {
 		return models.EmailMessage{}, err
@@ -456,7 +501,7 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 				return err
 			}
 		}
-		return invoiceEvent(ctx, i, m.Kind.Event(), &m.To)
+		return invoiceEvent(ctx, i, m.Kind.Event(), deliveryDetail(m))
 	})
 }
 
@@ -465,6 +510,13 @@ func sendEmail(ctx context.Context, m models.EmailMessage, s models.EmailSetting
 	if err != nil {
 		return err
 	}
+	if m.OZGRe {
+		file, err := ozgReAttachment(ctx, m, s, doc)
+		if err != nil {
+			return err
+		}
+		return mailer.To(mail.Addr(m.To)).Send(ctx, mails.Document{Sender: sender, Kind: m.Kind, Subject: ozgReChannel, Text: ozgReChannel, Files: []mail.Attachment{file}})
+	}
 	to, err := emails.ParseAddresses(m.To, emails.MaxCopies)
 	if err != nil {
 		return err
@@ -472,6 +524,9 @@ func sendEmail(ctx context.Context, m models.EmailMessage, s models.EmailSetting
 	cc, err := emails.ParseAddresses(ValueOr(m.Cc, ""), emails.MaxCopies)
 	if err != nil {
 		return err
+	}
+	if ozgReRecipients(ctx, to, cc) {
+		return errOZGReUnavailable
 	}
 	if doc.invoice != nil {
 		if err := checkInvoiceDelivery(ctx, *doc.invoice, m); err != nil {
@@ -648,7 +703,7 @@ func failEmail(ctx context.Context, m models.EmailMessage, s models.EmailSetting
 		if err != nil {
 			return err
 		}
-		return invoiceEvent(ctx, i, models.EventInvoiceEmailFailed, &m.To)
+		return invoiceEvent(ctx, i, models.EventInvoiceEmailFailed, deliveryDetail(m))
 	})
 }
 

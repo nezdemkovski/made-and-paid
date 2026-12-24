@@ -16,6 +16,10 @@ func Store(r *web.Request) *web.Response {
 	if err := actions.SendScheduledEmailNow(r, models.CurrentAccountID(r), email.ID); err != nil {
 		return web.Fail(err)
 	}
-	toast.FlashWith(r, "EMAIL_SENT", map[string]any{"kind": email.Kind, "to": email.To})
+	if email.OZGRe {
+		toast.Flash(r, "OZG_RE_SENT")
+	} else {
+		toast.FlashWith(r, "EMAIL_SENT", map[string]any{"kind": email.Kind, "to": email.To})
+	}
 	return web.RedirectRoute("scheduled-emails.index")
 }

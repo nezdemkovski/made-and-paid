@@ -6,6 +6,9 @@ import { useTranslation } from "react-i18next";
 
 import { DocumentDialogShell } from "@/components/common/document-dialog-shell";
 import { FormRow } from "@/components/common/form-row";
+import { InvoiceAttachmentErrors } from "@/features/invoices/components/e-invoice-refusal";
+import { useAccess } from "@/features/navigation/lib/shell-props";
+import { ButtonLink } from "@/components/common/button-link";
 import { EmailFields } from "@/features/email/components/email-fields";
 import { lookupError, lookupValue, problemMessage, reloadLookup } from "@/lib/lookups";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -19,6 +22,7 @@ import { EmailKind } from "@/types/emails";
 import type { Lookup } from "@/types/shared";
 
 export interface EmailedDocument {
+  order_number?: string | null;
   number: string | null;
   client_name: string;
   total: string;
@@ -95,6 +99,10 @@ function EmailForm({
   const { t: tc } = useTranslation();
   const form = useForm<EmailDraft>(draft);
   const marking = useForm({});
+  const { owner } = useAccess();
+  const federal = draft.federal_recipient;
+  const routed = federal && draft.kind === EmailKind.Invoice && draft.ozg_re_route;
+  const portal = routed && draft.ozg_re_configured;
   const data = form.data;
   const linkRequired = !data.links_work && `${data.subject}\n${data.body}`.includes("#link#");
   const v =
@@ -111,8 +119,9 @@ function EmailForm({
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        form.transform(() => ({ ...v, cc: v.cc || null }));
-        form.post(`${path}/emails`, {
+        if (federal && !portal) return;
+        form.transform(() => (portal ? {} : { ...v, cc: v.cc || null }));
+        form.post(portal ? `${path}/ozg-re` : `${path}/emails`, {
           preserveScroll: true,
           onSuccess: (page) => closeUnlessRefused(page.flash),
         });
@@ -138,8 +147,39 @@ function EmailForm({
           </FormRow>
         )}
         <FieldSeparator />
-        <EmailFields v={v} set={set} errors={form.errors} linkMissing={linkMissing} />
-        {note}
+        {federal ? (
+          <>
+            {portal ? (
+              <>
+                <FormRow label="Leitweg-ID">
+                  <span className="wrap-anywhere">{d.order_number}</span>
+                </FormRow>
+                <FormRow label={t("send.invoiceAttachment")}>
+                  <span>XRechnung (XML)</span>
+                </FormRow>
+                <p className="text-sm">{t("send.ozgConfirm")}</p>
+              </>
+            ) : (
+              <Alert>
+                <AlertDescription>
+                  {routed ? t("send.ozgSetup") : t("send.portal")}
+                </AlertDescription>
+              </Alert>
+            )}
+            {form.errors.attachment_format && (
+              <Alert variant="destructive">
+                <AlertDescription>
+                  <InvoiceAttachmentErrors codes={form.errors.attachment_format} />
+                </AlertDescription>
+              </Alert>
+            )}
+          </>
+        ) : (
+          <>
+            <EmailFields v={v} set={set} errors={form.errors} linkMissing={linkMissing} />
+            {note}
+          </>
+        )}
       </FieldGroup>
       <DialogFooter className="mt-2">
         <Button type="button" variant="ghost" onClick={onClose}>
@@ -149,7 +189,7 @@ function EmailForm({
           <Button
             type="button"
             variant="outline"
-            disabled={marking.processing}
+            disabled={marking.processing || form.processing}
             onClick={() =>
               marking.post(`${path}/sent`, {
                 preserveScroll: true,
@@ -160,10 +200,19 @@ function EmailForm({
             {t("send.markOnly")}
           </Button>
         )}
-        <Button type="submit" variant="secondary" disabled={form.processing || v.federal_recipient}>
-          {form.processing && <Spinner data-icon="inline-start" />}
-          {t(`send.submit.${v.kind}`)}
-        </Button>
+        {routed && !portal && owner && (
+          <ButtonLink href="/settings/emails/edit">{t("settings.title")}</ButtonLink>
+        )}
+        {(!federal || portal) && (
+          <Button
+            type="submit"
+            variant="secondary"
+            disabled={form.processing || marking.processing}
+          >
+            {form.processing && <Spinner data-icon="inline-start" />}
+            {portal ? t("send.ozgSend") : t(`send.submit.${v.kind}`)}
+          </Button>
+        )}
       </DialogFooter>
     </form>
   );

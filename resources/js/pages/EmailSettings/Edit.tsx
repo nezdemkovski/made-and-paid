@@ -1,3 +1,4 @@
+import { useAccess } from "@/features/navigation/lib/shell-props";
 import { FormMethod } from "@/types/shared";
 import { MailIcon, PaperclipIcon, CalendarClockIcon } from "@/components/icons";
 import { SettingsSection, SettingsForm } from "@/features/settings/components/settings-form";
@@ -66,7 +67,12 @@ function Editor({
   sendingTimes,
 }: Props) {
   const { t } = useTranslation("email");
-  const form = useForm<EmailSettingsValues>(FormMethod.Put, "/settings/emails", valuesOf(settings));
+  const access = useAccess();
+  const canConfigurePortal = access.owner && settings.ozg_re_enabled;
+  const form = useForm<EmailSettingsValues>(FormMethod.Put, "/settings/emails", {
+    ...valuesOf(settings),
+    ...(canConfigurePortal ? { ozg_re_address: settings.ozg_re_address ?? null } : {}),
+  });
   const v = form.data;
   const set = (patch: Partial<EmailSettingsValues>) => form.setData((p) => ({ ...p, ...patch }));
   const { errors, error, optional } = bindFields(form);
@@ -106,6 +112,18 @@ function Editor({
           />
           {error("reply_to")}
         </FormRow>
+        {canConfigurePortal && (
+          <FormRow label={t("settings.ozg")} htmlFor="ozgRe" hint={t("settings.ozgHint")}>
+            <Input
+              {...optional("ozg_re_address")}
+              id="ozgRe"
+              type="email"
+              autoComplete="off"
+              className="max-w-sm"
+            />
+            {error("ozg_re_address")}
+          </FormRow>
+        )}
         <SendingWindowFields v={v} set={set} errors={errors} sendingTimes={sendingTimes} />
       </SettingsSection>
       <SettingsSection title={t("settings.attachments")} icon={PaperclipIcon}>

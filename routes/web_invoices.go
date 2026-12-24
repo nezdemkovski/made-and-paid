@@ -82,6 +82,7 @@ func invoiceRoutes(route *routing.Router) {
 		route.Post("/invoices/{invoice}/paid", paidinvoices.Store).Name("paid-invoices.store")
 		route.Delete("/invoices/{invoice}/paid", paidinvoices.Destroy).Name("paid-invoices.destroy")
 		route.Post("/invoices/{invoice}/sent", sentinvoices.Store).Name("sent-invoices.store")
+		route.Post("/invoices/{invoice}/ozg-re", invoiceemails.StoreOZGRe).Name("invoice-ozg-re.store")
 		route.Post("/invoices/{invoice}/emails", invoiceemails.Store).Name("invoice-emails.store")
 		route.Post("/invoices/{invoice}/cancellation", cancelledinvoices.Store).Name("cancelled-invoices.store")
 		route.Delete("/invoices/{invoice}/cancellation", cancelledinvoices.Destroy).Name("cancelled-invoices.destroy")

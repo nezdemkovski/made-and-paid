@@ -6,7 +6,7 @@ See [independent validation](../german-invoice-validation.md) and [operating pro
 
 ## Scope on 24 December 2026
 
-The issuer's permanent country selects the German module. The 31 rules below cover invoicing, payments that generate documents, import and export. Twelve rules are verified for the stated cases and nineteen describe application choices. External facts still require evidence. This review does not cover German tax returns, submission to a public authority or certification of the generated files.
+The issuer's permanent country selects the German module. The 32 rules below cover invoicing, payments that generate documents, import and export. Twelve rules are verified for the stated cases and twenty describe application choices. External facts still require evidence. This review does not cover German tax returns, confirmation by a public authority or certification of the generated files.
 
 ## Choosing an invoice format
 
@@ -56,3 +56,4 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-29](countries/de/einvoicing/DE-29-invoice-retention-window.md) | Invoice retention window | Product |
 | [DE-30](countries/de/einvoicing/DE-30-ordinary-pdf-delivery.md) | Ordinary PDF delivery | Verified |
 | [DE-31](countries/de/einvoicing/DE-31-federal-invoice-routing.md) | Federal invoice routing | Verified |
+| [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission | Product |

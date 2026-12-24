@@ -87,11 +87,7 @@ export function EmailFields({
           </Alert>
         </FormRow>
       )}
-      {v.federal_recipient ? (
-        <Alert>
-          <AlertDescription>{t("send.portal")}</AlertDescription>
-        </Alert>
-      ) : chooseFormat ? (
+      {chooseFormat ? (
         <InvoiceAttachmentSelect
           required={pdfInstead}
           value={selected}
@@ -117,7 +113,7 @@ export function EmailFields({
           />
         </FormRow>
       )}
-      {chooseFormat && !v.federal_recipient && selected === ExportFormat.Pdf && (
+      {chooseFormat && selected === ExportFormat.Pdf && (
         <>
           <FormRow label={t("send.pdfBasis")} htmlFor="pdf-basis">
             <NativeSelect

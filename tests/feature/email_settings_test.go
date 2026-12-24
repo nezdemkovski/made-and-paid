@@ -202,3 +202,37 @@ func TestAnotherAccountsEmailSettingsStayTheirOwn(t *testing.T) {
 	emailSettingsPage(other).AssertProp("settings.sender_name", "Cizí")
 	other.Get(edit).AssertOK().AssertProp("template.subject", "Cizí #no#")
 }
+
+func TestOnlyGermanOwnerCanChangePortalMailboxAndSettingsEditsPreserveIt(t *testing.T) {
+	client, account := ownerClient(t, laraveltest.Env(map[string]string{"OZG_RE_EMAIL_DOMAIN": "ozg.example"}))
+	companyIn(t, client, account, "DE")
+	const address = "seller@ozg.example"
+	const field = "ozg_re_address"
+	const path = "/settings/emails"
+	saveEmailSettings(t, client, map[string]any{field: address}).AssertProp("settings.ozg_re_address", address).AssertProp("settings.ozg_re_enabled", true)
+	writer := joined(client, account, models.RoleWrite)
+	emailSettingsPage(writer).AssertPropMissing("settings.ozg_re_address").AssertProp("settings.ozg_re_enabled", false)
+	submit(t, writer, http.MethodPut, path, emailSettingsForm(map[string]any{field: nil})).AssertForbidden()
+	saveEmailSettings(t, writer, map[string]any{"sender_name": "Berlin"})
+	emailSettingsPage(stranger(client)).AssertPropMissing("settings.ozg_re_address")
+	for _, bad := range []string{"seller@ozg.example.evil.example", "seller@sub.ozg.example", "seller@ozg.example,second@ozg.example", "seller@ozg.example\r\nBcc: other@ozg.example", "Name <seller@ozg.example>", "seller@ozg.example;second@evil.example"} {
+		submit(t, client.From(path+"/edit"), http.MethodPut, path, emailSettingsForm(map[string]any{field: bad})).AssertRedirectBackWithErrors(field).AssertFlash("error.code", "OZG_RE_ADDRESS_INVALID")
+		client.AssertDatabaseHas("email_settings", db.Values{"account_id": account.ID, field: address, "sender_name": "Berlin"})
+	}
+	saveEmailSettings(t, client, map[string]any{field: nil}).AssertPropMissing("settings.ozg_re_address")
+	client.AssertDatabaseHas("email_settings", db.Values{"account_id": account.ID, field: nil})
+}
+
+func TestPortalMailboxRequiresGermanCompanyAndConfiguredDomain(t *testing.T) {
+	for _, tc := range []struct{ country, domain, code string }{
+		{"CZ", "ozg.example", "COUNTRY_UNSUPPORTED"}, {"US", "ozg.example", "COUNTRY_UNSUPPORTED"}, {"DE", "", "OZG_RE_ADDRESS_INVALID"}, {"DE", "*.example", "OZG_RE_ADDRESS_INVALID"},
+	} {
+		t.Run(tc.country+tc.domain, func(t *testing.T) {
+			client, account := ownerClient(t, laraveltest.Env(map[string]string{"OZG_RE_EMAIL_DOMAIN": tc.domain}))
+			companyIn(t, client, account, tc.country)
+			emailSettingsPage(client).AssertProp("settings.ozg_re_enabled", false)
+			submit(t, client.From("/settings/emails/edit"), http.MethodPut, "/settings/emails", emailSettingsForm(map[string]any{"ozg_re_address": "seller@ozg.example"})).AssertRedirectBackWithErrors("ozg_re_address").AssertFlash("error.code", tc.code)
+			client.AssertDatabaseHas("email_settings", db.Values{"account_id": account.ID, "ozg_re_address": nil})
+		})
+	}
+}

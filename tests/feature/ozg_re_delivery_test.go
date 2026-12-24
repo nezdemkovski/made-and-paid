@@ -1,0 +1,151 @@
+package feature_test
+
+import (
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/mailtest"
+)
+
+func federalSeller(t *testing.T, settings map[string]any) (*laraveltest.Client, contact) {
+	t.Helper()
+	client, account := ownerClient(t, laraveltest.FakeDisk(), laraveltest.Env(map[string]string{"OZG_RE_EMAIL_DOMAIN": "ozg.example", "MAIL_MAILER": "resend", "RESEND_API_KEY": "test"}))
+	buyer := germanCompany(t, client, account)
+	if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"federal_recipient": true, "email_copy": "copy@example.org"}); err != nil {
+		t.Fatal(err)
+	}
+	saveEmailSettings(t, client, settings)
+	return client, buyer
+}
+
+func federalBill(t *testing.T, client *laraveltest.Client, buyer contact, reference string) invoiceView {
+	t.Helper()
+	return issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "payment_method": "bank", "order_number": reference, "lines": []any{line("Design", "1", "180", "0")}}))
+}
+
+func TestOZGReSendsOnlyOneArchivedXMLToTheConfiguredPortal(t *testing.T) {
+	client, buyer := federalSeller(t, map[string]any{"ozg_re_address": "seller@ozg.example"})
+	emails := mailtest.New(client)
+	inv := federalBill(t, client, buyer, "991-12345-73")
+	path := "/invoices/" + itoa(inv.ID)
+	attach(client, path+"/attachments", "terms.txt", []byte("Private terms")).AssertRedirect(path)
+	onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", map[string]any{"to": "elsewhere@example.org", "cc": "copy@example.org", "attachment_format": "pdf", "body": "#link#"}).AssertFlash("toast.code", "OZG_RE_SENT")
+	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", nil), "OZG_RE_DUPLICATE")
+	sent := sentDocuments(emails)
+	if len(sent) != 1 || len(sent[0].To) != 1 || !sent[0].HasTo("seller@ozg.example") || len(sent[0].CC)+len(sent[0].BCC) != 0 || len(sent[0].Attachments) != 1 || strings.Contains(sent[0].Text, inv.Token) {
+		t.Fatal("expected exactly one portal submission without copies, extra files or public link")
+	}
+	file := sent[0].Attachments[0]
+	data, err := file.Read(client.Context())
+	if err != nil || !strings.HasSuffix(file.Name(), ".xml") || !strings.Contains(string(data), "<cbc:BuyerReference>991-12345-73</cbc:BuyerReference>") {
+		t.Fatalf("invalid federal XML: %s %v", file.Name(), err)
+	}
+	client.AssertDatabaseCount("email_messages", 1)
+	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "ozg_re": true, "status": "sent", "attachment_format": "xrechnung"})
+	client.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "prepared", "payload": data})
+	client.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+	assertErrorPage(submit(t, stranger(client), http.MethodPost, path+"/ozg-re", nil), http.StatusNotFound)
+}
+
+func TestOZGReRejectsAnUnconfiguredSenderAndSeparateReceivingSystems(t *testing.T) {
+	client, buyer := federalSeller(t, nil)
+	emails := mailtest.New(client)
+	inv := federalBill(t, client, buyer, "991-12345-73")
+	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", nil), "OZG_RE_UNAVAILABLE")
+	saveEmailSettings(t, client, map[string]any{"ozg_re_address": "seller@ozg.example"})
+	other := federalBill(t, client, buyer, "993-12345-18")
+	assertFlashedError(onInvoice(t, client, http.MethodPost, other.ID, "/ozg-re", nil), "OZG_RE_UNAVAILABLE")
+	if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"federal_recipient": false}); err != nil {
+		t.Fatal(err)
+	}
+	invoicePage(client, inv.ID)
+	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", nil), "OZG_RE_UNAVAILABLE")
+	client.AssertDatabaseCount("email_messages", 0)
+	client.AssertDatabaseMissing("document_archive", db.Values{"kind": "prepared"})
+	emails.AssertNothingSent()
+}
+
+func TestOZGReScheduledSubmissionCannotBeRedirectedAfterApproval(t *testing.T) {
+	client, buyer := federalSeller(t, map[string]any{"ozg_re_address": "seller@ozg.example", "scheduled_emails_enabled": true, "send_emails_since": "08:00", "send_emails_until": "18:00"})
+	client.TravelTo(time.Date(2026, 12, 3, 22, 10, 0, 0, time.UTC))
+	emails := mailtest.New(client)
+	inv := federalBill(t, client, buyer, "992-AZ-85")
+	onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", nil).AssertFlash("toast.code", "OZG_RE_SCHEDULED")
+	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", nil), "OZG_RE_DUPLICATE")
+	saveEmailSettings(t, client, map[string]any{"ozg_re_address": "other@ozg.example"})
+	scheduled := client.Get("/scheduled-emails").AssertOK().Prop[[]emailView]("emails")
+	if len(scheduled) != 1 {
+		t.Fatalf("expected one queued submission, got %d", len(scheduled))
+	}
+	assertFlashedError(submit(t, client, http.MethodPost, "/scheduled-emails/"+itoa(scheduled[0].ID)+"/delivery", nil), "EMAIL_FAILED")
+	emails.AssertNothingSent()
+	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": "failed"})
+	client.AssertDatabaseMissing("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+}
+
+func TestOZGReVerifiesTheApprovedXMLBeforeTheWorkerSends(t *testing.T) {
+	client, buyer := federalSeller(t, map[string]any{"ozg_re_address": "seller@ozg.example", "scheduled_emails_enabled": true, "send_emails_since": "08:00", "send_emails_until": "18:00"})
+	client.TravelTo(time.Date(2026, 12, 3, 22, 10, 0, 0, time.UTC))
+	emails := mailtest.New(client)
+	inv := federalBill(t, client, buyer, "992-AZ-85")
+	onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", nil).AssertFlash("toast.code", "OZG_RE_SCHEDULED")
+	if _, err := db.Table("invoices").WhereEq("id", inv.ID).Update(client.Context(), db.Values{"order_number": "991-12345-73"}); err != nil {
+		t.Fatal(err)
+	}
+	scheduled := client.Get("/scheduled-emails").AssertOK().Prop[[]emailView]("emails")
+	assertFlashedError(submit(t, client, http.MethodPost, "/scheduled-emails/"+itoa(scheduled[0].ID)+"/delivery", nil), "EMAIL_FAILED")
+	emails.AssertNothingSent()
+	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": "failed"})
+	client.AssertDatabaseMissing("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+}
+
+func TestOZGReDoesNotTreatALogEntryAsSubmission(t *testing.T) {
+	client, account := ownerClient(t, laraveltest.Env(map[string]string{"OZG_RE_EMAIL_DOMAIN": "ozg.example", "MAIL_MAILER": "log"}))
+	buyer := germanCompany(t, client, account)
+	if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"federal_recipient": true}); err != nil {
+		t.Fatal(err)
+	}
+	saveEmailSettings(t, client, map[string]any{"ozg_re_address": "seller@ozg.example"})
+	emails := mailtest.New(client)
+	inv := federalBill(t, client, buyer, "991-12345-73")
+	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", nil), "SMTP_NOT_CONFIGURED")
+	client.AssertDatabaseCount("email_messages", 0)
+	emails.AssertNothingSent()
+}
+
+func TestOZGReCannotBeCopiedOnRegularCustomerMail(t *testing.T) {
+	client, buyer := federalSeller(t, map[string]any{"ozg_re_address": "seller@ozg.example"})
+	if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"federal_recipient": false}); err != nil {
+		t.Fatal(err)
+	}
+	emails := mailtest.New(client)
+	inv := federalBill(t, client, buyer, "991-12345-73")
+	form := draftForm(emailDraftOf(client, "/invoices/"+itoa(inv.ID)))
+	form["cc"] = "accounts%billing@ozg.example"
+	form["attachment_format"] = "xrechnung"
+	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/emails", form), "OZG_RE_UNAVAILABLE")
+	client.AssertDatabaseCount("email_messages", 0)
+	emails.AssertNothingSent()
+}
+
+func TestOZGReQueueHidesTheMailboxAndDeliversOnceWhenTheWindowOpens(t *testing.T) {
+	client, buyer := federalSeller(t, map[string]any{"ozg_re_address": "seller@ozg.example", "scheduled_emails_enabled": true, "send_emails_since": "08:00", "send_emails_until": "18:00"})
+	client.TravelTo(time.Date(2026, 12, 3, 22, 10, 0, 0, time.UTC))
+	emails := mailtest.New(client)
+	inv := federalBill(t, client, buyer, "992-AZ-85")
+	onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", nil).AssertFlash("toast.code", "OZG_RE_SCHEDULED")
+	client.Get("/scheduled-emails").AssertOK().AssertProp("emails.0.to", "OZG-RE")
+	emails.AssertNothingSent()
+	now := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
+	deliverScheduled(client, now).AssertSucceeded()
+	deliverScheduled(client, now.Add(time.Hour)).AssertSucceeded()
+	sent := sentDocuments(emails)
+	if len(sent) != 1 || !sent[0].HasTo("seller@ozg.example") {
+		t.Fatal("expected exactly one message to the saved portal mailbox")
+	}
+	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": "sent", "attempts": 1})
+}
