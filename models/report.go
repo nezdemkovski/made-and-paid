@@ -62,11 +62,12 @@ var RankingKinds = []RankingKind{RankingCustomers, RankingDebtors, RankingSuppli
 type VatThresholdList string
 
 const (
+	ThresholdUnreviewed    VatThresholdList = "unreviewed"
 	ThresholdTotalInvoices VatThresholdList = "total_invoices"
 	ThresholdCurrentPeriod VatThresholdList = "current_period"
 )
 
-var VatThresholdLists = []VatThresholdList{ThresholdTotalInvoices, ThresholdCurrentPeriod}
+var VatThresholdLists = []VatThresholdList{ThresholdTotalInvoices, ThresholdCurrentPeriod, ThresholdUnreviewed}
 
 type ReportSettings struct {
 	model.Model
