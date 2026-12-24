@@ -18,6 +18,8 @@ Compare the BMF forms for [2025](https://www.bundesfinanzministerium.de/Content/
 
 ## Current implementation
 
+[Domestic input review](DE-53-domestic-input-review.md) · [Supplier check](../../../../../support/tax/countries/de/accounting/input_vat.go)
+
 [Annual selection and tags](../../../../../actions/german_accounting_eur.go) · [Year-specific worksheet](../../../../../support/tax/countries/de/accounting/eur.go)
 
 The payment query reads category tags together with the recorded VAT and cash amounts. An edit that changes the category and VAT together cannot mix versions within one export.
@@ -46,8 +48,12 @@ A small business collects EUR 80 and pays EUR 17.01 for paper tagged EUR-229. Fi
 
 ## Edge cases
 
+For a payer with nonzero charged tax, a foreign or missing supplier country stops the download for review under [DE-53](DE-53-domestic-input-review.md).
+
 Check every field before transfer, including zero VAT classifications, changes of status and input tax eligibility. Add adjustments for assets, depreciation, withdrawals, restricted expenses, VAT authority payments or refunds and missing transactions separately. The worksheet covers selected fields only. It does not transmit data to ELSTER or estimate personal income tax.
 
 ## Tests
+
+[Accounting boundaries](../../../../../support/tax/countries/de/accounting/exports_test.go)
 
 [Changing form lines and conflicting categories](../../../../../support/tax/countries/de/accounting/accounting_test.go) · [Annual worksheet and payments ZIP](../../../../../tests/feature/german_accounting_test.go)

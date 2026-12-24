@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/invopop/gobl/num"
+	"go.laravel.com/date"
 
 	"app/support/tax/decimal"
 )
@@ -84,7 +85,11 @@ type Statement struct {
 	Review       bool
 }
 
-func (s *Statement) Add(c Cash, expense bool) {
+func ReviewPaymentDate(day date.Date) bool {
+	return day.Month == 1 && day.Day <= 10 || day.Month == 12 && day.Day >= 22
+}
+
+func (s *Statement) Add(c Cash, expense bool) (num.Amount, num.Amount) {
 	if s.totals == nil {
 		s.totals = make(map[Field]num.Amount)
 	}
@@ -101,6 +106,7 @@ func (s *Statement) Add(c Cash, expense bool) {
 	}
 	s.totals[c.Field] = decimal.Add(s.totals[c.Field], net)
 	s.totals[tax] = decimal.Add(s.totals[tax], vat)
+	return net, vat
 }
 
 func (s *Statement) Worksheet(year int) string {

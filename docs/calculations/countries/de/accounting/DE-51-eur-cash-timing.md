@@ -30,8 +30,12 @@ A EUR 0.06 invoice includes EUR 0.01 VAT. Two EUR 0.03 receipts on consecutive s
 
 ## Edge cases
 
+The payment ledger and worksheet use the same split.
+
 Rows dated 22–31 December and 1–10 January are flagged. Review both adjacent years, due dates, recurrence and economic attribution manually. The worksheet leaves payment dates unchanged. Resolve long-term prepayments and any adjustments outside the worksheet. Unsupported currencies, advance settlements, mixed zero and taxable sales and special deductions require separate review. An empty period gives no conclusion about filing obligations.
 
 ## Tests
+
+[Accounting boundaries](../../../../../support/tax/countries/de/accounting/exports_test.go)
 
 [Partial receipts across years](../../../../../support/tax/countries/de/accounting/accounting_test.go) · [Paid, unpaid and next-year payments](../../../../../tests/feature/german_accounting_test.go)

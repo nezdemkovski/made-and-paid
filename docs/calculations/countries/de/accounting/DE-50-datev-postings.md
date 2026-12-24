@@ -18,6 +18,8 @@ This is an interchange format. See the [DATEV header](https://developer.datev.de
 
 ## Current implementation
 
+[Domestic input review](DE-53-domestic-input-review.md) · [Supplier check](../../../../../support/tax/countries/de/accounting/input_vat.go) · [GOBL posting bands](../../../../../support/tax/countries/de/accounting/postings.go)
+
 [Invoice appearance](../../../../../actions/appearance.go) · [Company numbering](../../../../../database/migrations/2026_12_24_000030_datev_accounts.go) · [Issuer and document selection, evidence and ZIP](../../../../../actions/german_accounting.go) · [Posting rules and EXTF writer](../../../../../support/tax/countries/de/accounting/datev.go) · [Download](../../../../../handlers/accountingreports/accountingreports.go)
 
 The export takes a repeatable-read snapshot of the monthly documents, correction references, company numbering, registration note, appearance and receipt metadata before requesting PDFs. The database transaction ends before rendering. If attachment content becomes unavailable, retry the export after checking the source. A new receipt added during rendering belongs to the next export.
@@ -39,8 +41,12 @@ A credit reducing two gross bands by EUR 119 and EUR 107 credits customer 10015 
 
 ## Edge cases
 
+For a payer with nonzero charged tax, a foreign or missing supplier country stops the download for review under [DE-53](DE-53-domestic-input-review.md).
+
 Personal account numbers use 10000 or 70000 plus a company-specific ordinal (1–29999). The migration numbers existing contacts by ascending ID per German company. Each new contact receives the next number under a transaction lock. Deleting a contact leaves its number reserved. Verify any contacts merged since the original posting. Verify against the client's ledger before import. All expenses use a general expense proposal. Reclassify specific costs. Foreign currencies, unsupported taxes, advance settlements, partial deductions, invalid references, missing personal accounts and unreconciled amounts stop export. Source files are limited to 128 MiB per batch. A missing expense attachment leaves an empty file list. Reconcile all manifest amounts, names and evidence including separately retained original electronic invoices. PDF renders reflect current application output. The draft file creates no DATEV connection, import acknowledgement or evidence of submission.
 
 ## Tests
+
+[Accounting boundaries](../../../../../support/tax/countries/de/accounting/exports_test.go)
 
 [Both charts, signs, tax keys and malformed references](../../../../../support/tax/countries/de/accounting/accounting_test.go) · [Actual ZIP and cash comparison](../../../../../tests/feature/german_accounting_test.go)

@@ -11,7 +11,6 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
-	"go.laravel.com/numeric"
 
 	"app/models"
 	"app/services"
@@ -40,17 +39,6 @@ func checkGermanPeriod(ctx context.Context, id int64, year int) error {
 		return errGermanPeriod
 	}
 	return nil
-}
-
-func postingSplits(rows []models.VatRow, total, vat numeric.Decimal) []accounting.Split {
-	if len(rows) == 0 && vat.IsZero() {
-		return []accounting.Split{{Rate: "0", Gross: money.MustAmount(total)}}
-	}
-	var result []accounting.Split
-	for _, r := range rows {
-		result = append(result, accounting.Split{Rate: money.Plain(r.Rate), Gross: money.MustAmount(r.Total), VAT: money.MustAmount(r.Vat)})
-	}
-	return result
 }
 
 type germanEvidence struct {
@@ -94,7 +82,7 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 		if i.DocumentType == models.DocumentTypeProforma {
 			continue
 		}
-		d := accounting.Document{ID: i.ID, Contact: snapshot.accounts[ValueOr(i.ContactID, 0)], Number: ValueOr(i.Number, ""), Date: i.IssuedOn.String(), Party: i.Client.V.Name, Small: i.Supplier.V.SmallBusiness, Total: money.MustAmount(i.Total), Splits: postingSplits(i.VatRows.V, i.Total, i.VatTotal)}
+		d := accounting.Document{ID: i.ID, Contact: snapshot.accounts[ValueOr(i.ContactID, 0)], Number: ValueOr(i.Number, ""), Date: i.IssuedOn.String(), Party: i.Client.V.Name, Small: i.Supplier.V.SmallBusiness, Total: money.MustAmount(i.Total), Splits: accounting.PostingSplits(i.VatRows.V, i.Total, i.VatTotal)}
 		review := errGermanReview.With("kind", vatreport.Invoice).With("id", i.ID)
 		if i.DocumentType == models.DocumentTypeCorrection {
 			if i.CorrectedInvoiceID == nil {
@@ -127,9 +115,14 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 		record(d, path, []string{path + ".pdf"})
 	}
 	for _, e := range snapshot.expenses {
-		d := accounting.Document{ID: e.ID, Contact: snapshot.accounts[ValueOr(e.ContactID, 0)], Number: ValueOr(e.OriginalNumber, ValueOr(e.Number, "")), Date: e.IssuedOn.String(), Expense: true, InputVAT: e.VatPayer, Total: money.MustAmount(e.Total), Splits: postingSplits(e.VatRows.V, e.Total, e.VatTotal)}
+		d := accounting.Document{ID: e.ID, Contact: snapshot.accounts[ValueOr(e.ContactID, 0)], Number: ValueOr(e.OriginalNumber, ValueOr(e.Number, "")), Date: e.IssuedOn.String(), Expense: true, InputVAT: e.VatPayer, Total: money.MustAmount(e.Total), Splits: accounting.PostingSplits(e.VatRows.V, e.Total, e.VatTotal)}
+		supplierCountry := ""
 		if e.Supplier != nil {
+			supplierCountry = ValueOr(e.Supplier.V.Country, "")
 			d.Party = e.Supplier.V.Name
+		}
+		if d.InputVAT && !accounting.DomesticInputVAT(supplierCountry, money.MustAmount(e.VatTotal)) {
+			return nil, errGermanReview.With("kind", vatreport.Expense).With("id", e.ID)
 		}
 		if e.Currency != "EUR" || !e.TaxDeductible || e.IncomeTaxCost != nil || e.TransferredTaxLiability || ValueOr(e.VATDeductionPercent, 100) != 100 || e.VATCoefficient != nil || !batch.Add(d) {
 			return nil, errGermanReview.With("kind", vatreport.Expense).With("id", e.ID)
