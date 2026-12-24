@@ -38,6 +38,8 @@ Line 62 = rounded output lines 1–13 minus rounded line 61 plus the separately 
 
 ## Expected calculation and worked example
 
+The [year-end settlement test](../../../../../tests/feature/vat_settlement_test.go) keeps a November expense at its provisional 60% coefficient. On input VAT of 210, November deducts 126. With a 75% annual coefficient the final entitlement is 158 after rounding up. The December monthly return adds only 32. The alternative quarterly view does not apply the monthly settlement.
+
 Output of 2,100 and a documented refund of 420 with no deductions give 1,680 on lines 62 and 64. A claim of 420.50 rounds to 421 and reduces payable VAT to 1,679. With two monthly claims of 420.49, quarterly line 61 is 841 and line 62 is 1,259 for the same quarterly output.
 
 A final period without new invoices can still owe VAT. Prior deductions of 126, annual entitlement of zero and an asset difference of −3 give −129 on lines 53 and 63 and 129 payable on line 64.

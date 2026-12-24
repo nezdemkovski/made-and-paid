@@ -82,7 +82,7 @@ func TestRecapitulativeNumbersCustomersByCountryThenVATIDAfterNettingCorrections
 
 func TestStandaloneCreditPreservesDeclaredAffectedSuppliesAndSignedValue(t *testing.T) {
 	t.Parallel()
-	credit := Document{Kind: Issued, Number: "C", Date: "2026-11-18", PartyCountry: "DE", PartyVatNo: "DE123456788", ReverseCharge: true, ReverseChargeCode: "0", Rows: []Row{row(0, "-200.00", "0")}, SupplyCount: 3}
+	credit := Document{Kind: Issued, Number: "C", Date: "2026-11-18", PartyCountry: "DE", PartyVatNo: "DE123456788", ReverseCharge: true, ReverseChargeCode: "0", Rows: []Row{row(0, "-200.50", "0")}, SupplyCount: 3}
 	xml := string(mustEPO(t, EPOOptions{Form: FormRecapitulative, Documents: []Document{credit}, Period: Period{Year: 2026, Month: 11}, Taxpayer: testTaxpayer, FiledOn: "2026-12-20"}))
 	if !strings.Contains(xml, `k_pln_eu="0" pln_pocet="3" pln_hodnota="-200"`) || strings.Contains(xml, "k_storno=") {
 		t.Fatal(xml)

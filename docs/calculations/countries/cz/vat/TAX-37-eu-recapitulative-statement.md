@@ -28,6 +28,8 @@ The [historical model 2 example on page 3](https://financnisprava.gov.cz/assets/
 
 [Financial Administration guidance on the UK transition and Northern Ireland](https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/Info-dopady-BREXITu-na-DPH-od-20210101.pdf) keeps the UK within EU VAT treatment through 31 December 2020. From 2021 an XI registration can identify a Northern Irish movement of goods. It does not extend EU treatment to services.
 
+The signed rounding example below tests the ceiling convention independently of the unresolved supply count and zero-group questions.
+
 ## Current implementation
 
 [Group and round](../../../../../support/tax/countries/cz/vat/recapitulative.go#L30) · [Věta R](../../../../../support/tax/countries/cz/vat/epo_forms.go#L140) · [Filing restrictions](../../../../../support/tax/countries/cz/vat/eligibility.go#L23)
@@ -40,7 +42,7 @@ The [invoice form](../../../../../resources/js/features/invoices/components/invo
 
 For an Article 90 adjustment, record the date on which the buyer was notified in `vat_adjustment_notified_on`. Creation and edits reject dates outside the selectable filing years (1990–2100). This field applies to a correction of an intra-Community goods supply (code 0). The statement, including the check for earlier goods supplies in the year, uses that date. The VAT return and control statement retain their own dates. If the date is absent the statement provisionally uses the tax point, falling back to the issue date. Check this period against evidence of notification. The override does not apply to a correction of a previously misreported row, own transfers, triangular supplies or services.
 
-Group qualifying EU reverse-charge transactions and classified intra-Community goods by country, VAT ID and code. Use only the zero-rate base for ordinary classified goods. Sum declared positive supply counts, defaulting to one per document when omitted. Reject a group above six digits. Round each signed base sum upward to whole CZK. A retained zero group explicitly reports zero value. A standalone credit of −200 declared against three supplies emits count 3, amount −200 and no cancellation marker.
+Group qualifying EU reverse-charge transactions and classified intra-Community goods by country, VAT ID and code. Use only the zero-rate base for ordinary classified goods. Sum declared positive supply counts, defaulting to one per document when omitted. Reject a group above six digits. Round each signed base sum upward to whole CZK. A retained zero group explicitly reports zero value. A standalone credit of −200.50 declared against three supplies emits count 3, amount −200 and no cancellation marker.
 
 For a GB partner from 2021 the filing classifier requires both an XI registration and a goods classification (intra-Community supply or reverse-charge codes 0, 1 or 2) for the EU route. A British service remains foreign. Confirm the movement of goods before entering the classification.
 
