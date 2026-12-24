@@ -8,7 +8,7 @@ import (
 
 func TestUnlistedCurrencyRequiresAValidDailyTable(t *testing.T) {
 	t.Parallel()
-	day, err := date.Parse("2026-12-15")
+	day, err := date.Parse("2026-12-14")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,5 +33,26 @@ func TestUnlistedCurrencyRequiresAValidDailyTable(t *testing.T) {
 				t.Fatalf("table %+v, valid %t", table, ok)
 			}
 		})
+	}
+}
+
+func TestDailyFixingExpiresOnTheNextCzechWorkingDay(t *testing.T) {
+	for _, tc := range []struct {
+		header, request string
+		ok              bool
+	}{
+		{"04 Dec 2026", "2026-12-06", true}, {"04 Dec 2026", "2026-12-07", false},
+		{"02 Apr 2026", "2026-04-06", true}, {"02 Apr 2026", "2026-04-07", false},
+		{"23 Dec 2026", "2026-12-27", true}, {"23 Dec 2026", "2026-12-28", false},
+		{"31 Dec 2026", "2027-01-03", true}, {"31 Dec 2026", "2027-01-04", false},
+	} {
+		d, err := date.Parse(tc.request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		table, ok := readRate(tc.header+" #233\nCountry|Currency|Amount|Code|Rate\nIndonesia|rupiah|1000|IDR|1.227\n", "IDR", d)
+		if ok != tc.ok || ok && table.Rate.String() != "0.001227" {
+			t.Errorf("%s on %s: %+v valid=%t", tc.header, tc.request, table, ok)
+		}
 	}
 }

@@ -161,6 +161,8 @@
     "matchLink": "Párování plateb, výpisy a pokladny"
   },
   "exchangeRates": {
+    "validFrom": "Platnost od",
+    "validUntil": "Platnost do",
     "title": "Fixní kurzy",
     "add": "Přidání nového fixního kurzu",
     "currency": "Měna",

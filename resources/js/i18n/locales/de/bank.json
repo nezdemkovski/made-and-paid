@@ -157,6 +157,8 @@
     "matchLink": "Zahlungszuordnung, Kontoauszüge und Kassen"
   },
   "exchangeRates": {
+    "validFrom": "Gültig ab",
+    "validUntil": "Gültig bis einschließlich",
     "title": "Feste Wechselkurse",
     "add": "Neuen festen Wechselkurs hinzufügen",
     "currency": "Währung",

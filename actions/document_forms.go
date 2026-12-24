@@ -220,6 +220,11 @@ func ExchangeRateFor(ctx context.Context, accountID int64, currency string, day 
 	return exchangeRateIn(ctx, accountID, local, currency, day)
 }
 
+func fixedRateOn(ctx context.Context, accountID int64, currency string, day date.Date) (models.ExchangeRate, error) {
+	return model.Query[models.ExchangeRate]().WhereEq("account_id", accountID).WhereEq("currency", currency).
+		WhereRaw("valid_from is null or ? between valid_from and valid_until", day).First(ctx)
+}
+
 func exchangeRateIn(ctx context.Context, accountID int64, local, currency string, day *date.Date) (ExchangeRateLookup, error) {
 	if !KnownCurrency(currency) {
 		return ExchangeRateLookup{}, errRateCurrency
@@ -230,7 +235,7 @@ func exchangeRateIn(ctx context.Context, accountID int64, local, currency string
 		out.Rate = &one
 		return out, nil
 	}
-	fixed, err := model.Query[models.ExchangeRate]().WhereEq("account_id", accountID).WhereEq("currency", currency).First(ctx)
+	fixed, err := fixedRateOn(ctx, accountID, currency, ValueOr(day, models.Today(ctx)))
 	if db.IsNotFound(err) {
 		if day == nil || day.IsZero() || day.After(models.Today(ctx)) || !CurrentCapabilities(ctx).DailyExchangeRates {
 			return out, nil
@@ -268,6 +273,10 @@ func initialDocumentRate(ctx context.Context, accountID int64, local, currency s
 }
 
 func documentRate(ctx context.Context, accountID int64, currency, local string, entered *numeric.Decimal) (numeric.Decimal, error) {
+	return documentRateOn(ctx, accountID, currency, local, entered, models.Today(ctx))
+}
+
+func documentRateOn(ctx context.Context, accountID int64, currency, local string, entered *numeric.Decimal, day date.Date) (numeric.Decimal, error) {
 	if currency == local {
 		return numeric.FromInt(1), nil
 	}
@@ -275,9 +284,9 @@ func documentRate(ctx context.Context, accountID int64, currency, local string, 
 		return *entered, nil
 	}
 	if entered == nil {
-		rate, err := initialDocumentRate(ctx, accountID, local, currency)
-		if err != nil || rate.Sign() > 0 {
-			return rate, err
+		fixed, err := fixedRateOn(ctx, accountID, currency, day)
+		if !db.IsNotFound(err) {
+			return fixed.Rate, err
 		}
 	}
 	return numeric.Decimal{}, apierr.BadRequest("DOCUMENT_EXCHANGE_RATE_REQUIRED", "Enter an exchange rate for this currency.").On("exchange_rate")

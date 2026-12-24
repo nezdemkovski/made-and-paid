@@ -255,3 +255,38 @@ func TestDomesticBankSuggestionsComeOnlyFromTheIssuersCountry(t *testing.T) {
 		})
 	}
 }
+
+func TestFixedExchangeRateOnlyAppliesDuringItsInclusivePeriod(t *testing.T) {
+	s := newInvoicesAPI(t)
+	path := "/settings/exchange-rates"
+	created := submit(t, s.web, http.MethodPost, path, map[string]any{"currency": "EUR", "rate": "24.285", "valid_from": "2026-01-12", "valid_until": "2026-01-31"}).AssertRedirect(path)
+	rate := created.Prop[exchangeRate]("rates.0")
+	for _, on := range []string{"2026-01-12", "2026-01-31"} {
+		s.create(t, map[string]any{"issued_on": "2026-01-31", "taxable_fulfillment_due": on, "currency": "EUR", "lines": []any{line("Parts", "1", "100", "0")}})
+	}
+	s.guest.AssertDatabaseHas("invoices", db.Values{"exchange_rate": "24.285", "total_local": "2428.50"})
+	for _, on := range []string{"2026-01-02", "2026-02-01"} {
+		body := invoiceForm(s.buyer.ID, map[string]any{"issued_on": "2026-01-31", "taxable_fulfillment_due": on, "currency": "EUR", "lines": []any{line("Parts", "1", "100", "0")}})
+		assertAPIError(s.api.PostJSON(s.path("/invoices"), body), http.StatusBadRequest, "DOCUMENT_EXCHANGE_RATE_REQUIRED")
+	}
+	s.guest.AssertDatabaseCount("invoices", 2)
+	submit(t, s.web, http.MethodPut, path+"/"+itoa(rate.ID), map[string]any{"rate": "30", "valid_from": "2026-01-12", "valid_until": "2026-01-11"}).AssertInvalid("valid_until")
+	s.guest.AssertDatabaseHas("exchange_rates", db.Values{"id": rate.ID, "rate": "24.285", "valid_from": "2026-01-12", "valid_until": "2026-01-31"})
+}
+
+func TestSuccessiveExchangeRatesKeepTheirOwnTaxDatesAndRejectOverlap(t *testing.T) {
+	s := newInvoicesAPI(t)
+	path := "/settings/exchange-rates"
+	jan := map[string]any{"currency": "EUR", "rate": "24.285", "valid_from": "2026-01-12", "valid_until": "2026-01-31"}
+	feb := map[string]any{"currency": "EUR", "rate": "25", "valid_from": "2026-02-01", "valid_until": "2026-02-28"}
+	submit(t, s.web, http.MethodPost, path, jan).AssertRedirect(path)
+	page := submit(t, s.web, http.MethodPost, path, feb).AssertRedirect(path).AssertPropCount("rates", 2)
+	rate := page.Prop[exchangeRate]("rates.1")
+	feb["valid_from"] = "2026-01-31"
+	submit(t, s.web.From(path), http.MethodPost, path, feb).AssertInvalidMessage("currency", "A fixed rate for this currency already exists")
+	submit(t, s.web.From(path), http.MethodPut, path+"/"+itoa(rate.ID), feb).AssertInvalidMessage("valid_until", "Choose a period that does not overlap another fixed rate.")
+	s.guest.AssertDatabaseCount("exchange_rates", 2)
+	for on, want := range map[string]string{"2026-01-31": "24.285000", "2026-02-01": "25.000000"} {
+		lookUpOnForm(s.web, "/invoices/create", "exchangeRate", map[string]any{"rate_currency": "EUR", "rate_date": on}).AssertProp("exchangeRate.rate", want)
+	}
+}

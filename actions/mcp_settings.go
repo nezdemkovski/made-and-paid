@@ -3,6 +3,7 @@ package actions
 import (
 	"context"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 
 	"app/models"
@@ -37,13 +38,15 @@ func MCPTags(ctx context.Context, accountID int64, input MCPPageQuery) (MCPPage[
 }
 
 type MCPExchangeRate struct {
-	Currency      string `json:"currency"`
-	LocalCurrency string `json:"local_currency"`
-	Rate          string `json:"rate"`
+	ValidFrom     *date.Date `json:"valid_from,omitempty"`
+	ValidUntil    *date.Date `json:"valid_until,omitempty"`
+	Currency      string     `json:"currency"`
+	LocalCurrency string     `json:"local_currency"`
+	Rate          string     `json:"rate"`
 }
 
 func MCPExchangeRates(ctx context.Context, accountID int64, input MCPPageQuery) (MCPPage[MCPExchangeRate], error) {
-	q := db.Table("exchange_rates").WhereEq("account_id", accountID).Select("currency").
+	q := db.Table("exchange_rates").WhereEq("account_id", accountID).Select("currency", "valid_from", "valid_until").
 		SelectRaw("rate::text as rate, ?::text as local_currency", CountryCurrency(currentCountry(ctx))).OrderBy("currency").OrderBy("id")
 	return mcpRows[MCPExchangeRate](ctx, q, input.Page)
 }

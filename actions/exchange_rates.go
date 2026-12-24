@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
@@ -18,8 +19,10 @@ import (
 var errExchangeRateExists = apierr.Conflict("EXCHANGE_RATE_EXISTS", "A fixed rate for this currency already exists").On("currency")
 
 type ExchangeRateForm struct {
-	Currency string          `json:"currency" transform:"uppercase"`
-	Rate     numeric.Decimal `json:"rate"`
+	ValidFrom  *date.Date      `json:"valid_from"`
+	ValidUntil *date.Date      `json:"valid_until"`
+	Currency   string          `json:"currency" transform:"uppercase"`
+	Rate       numeric.Decimal `json:"rate"`
 }
 
 func (f *ExchangeRateForm) Rules() validation.Rules {
@@ -30,7 +33,9 @@ func (f *ExchangeRateForm) Rules() validation.Rules {
 }
 
 type ExchangeRateChange struct {
-	Rate numeric.Decimal `json:"rate"`
+	ValidFrom  validation.Sometimes[*date.Date] `json:"valid_from"`
+	ValidUntil validation.Sometimes[*date.Date] `json:"valid_until"`
+	Rate       numeric.Decimal                  `json:"rate"`
 }
 
 func (f *ExchangeRateChange) Rules() validation.Rules {
@@ -52,7 +57,7 @@ type ExchangeRates struct {
 }
 
 func ExchangeRatesOf(ctx context.Context, accountID int64) (ExchangeRates, error) {
-	rates, err := model.Query[models.ExchangeRate]().Scope(models.InAccount[models.ExchangeRate](accountID)).OrderBy("currency").Get(ctx)
+	rates, err := model.Query[models.ExchangeRate]().Scope(models.InAccount[models.ExchangeRate](accountID)).OrderBy("currency").OrderBy("valid_from").Get(ctx)
 	if err != nil {
 		return ExchangeRates{}, err
 	}
@@ -62,11 +67,18 @@ func ExchangeRatesOf(ctx context.Context, accountID int64) (ExchangeRates, error
 	}
 	available := []string{}
 	for _, c := range models.Currencies {
-		if c != local && !slices.ContainsFunc(rates, func(x models.ExchangeRate) bool { return x.Currency == c }) {
+		if c != local && !slices.ContainsFunc(rates, func(x models.ExchangeRate) bool { return x.Currency == c && x.ValidFrom == nil }) {
 			available = append(available, c)
 		}
 	}
 	return ExchangeRates{Rates: rates, Available: available}, nil
+}
+
+func validateRatePeriod(from, until *date.Date) error {
+	if (from == nil) != (until == nil) || (from != nil && (from.IsZero() || until.IsZero() || until.Before(*from))) {
+		return apierr.BadRequest("EXCHANGE_RATE_PERIOD_INVALID", "Enter both dates with the end on or after the start, or leave both blank").On("valid_until")
+	}
+	return nil
 }
 
 func StoreExchangeRate(ctx context.Context, accountID int64, f ExchangeRateForm) (int64, error) {
@@ -77,22 +89,52 @@ func StoreExchangeRate(ctx context.Context, accountID int64, f ExchangeRateForm)
 	if f.Currency == local {
 		return 0, &web.InputError{Fields: validation.Errors{{Field: "currency", Messages: []string{"The local currency cannot have a fixed rate."}}}}
 	}
-	rate := models.ExchangeRate{AccountID: accountID, Currency: f.Currency, Rate: f.Rate}
-	if err := model.Create(ctx, &rate); err != nil {
-		if db.IsUniqueViolation(err) {
-			return 0, errExchangeRateExists
-		}
+	if err := validateRatePeriod(f.ValidFrom, f.ValidUntil); err != nil {
 		return 0, err
 	}
-	return rate.ID, nil
+	rate := models.ExchangeRate{AccountID: accountID, Currency: f.Currency, Rate: f.Rate, ValidFrom: f.ValidFrom, ValidUntil: f.ValidUntil}
+	err = db.Transaction(ctx, func(ctx context.Context) error {
+		if err := checkRateWindow(ctx, rate, rate.ValidFrom, rate.ValidUntil); err != nil {
+			return err
+		}
+		return model.Create(ctx, &rate)
+	})
+	return rate.ID, err
+}
+
+func checkRateWindow(ctx context.Context, rate models.ExchangeRate, from, until *date.Date) error {
+	if _, err := model.Query[models.Account]().LockForUpdate().Find(ctx, rate.AccountID); err != nil {
+		return err
+	}
+	q := model.Query[models.ExchangeRate]().WhereEq("account_id", rate.AccountID).WhereEq("currency", rate.Currency).WhereNe("id", rate.ID)
+	if from != nil {
+		q = q.WhereRaw("(valid_from is null or (valid_from <= ? and valid_until >= ?))", *until, *from)
+	}
+	found, err := q.Exists(ctx)
+	if err != nil || !found {
+		return err
+	}
+	if rate.ID == 0 {
+		return errExchangeRateExists
+	}
+	return apierr.Conflict("EXCHANGE_RATE_EXISTS", "Choose a period that does not overlap another fixed rate.").On("valid_until")
 }
 
 func ChangeExchangeRate(ctx context.Context, accountID, id int64, f ExchangeRateChange) error {
-	rate, err := Find[models.ExchangeRate](ctx, accountID, id)
-	if err != nil {
-		return err
-	}
-	return model.Update(ctx, &rate, db.Values{"rate": f.Rate})
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		rate, err := findForUpdate[models.ExchangeRate](ctx, accountID, id)
+		if err != nil {
+			return err
+		}
+		from, until := orStored(f.ValidFrom, rate.ValidFrom), orStored(f.ValidUntil, rate.ValidUntil)
+		if err := validateRatePeriod(from, until); err != nil {
+			return err
+		}
+		if err := checkRateWindow(ctx, rate, from, until); err != nil {
+			return err
+		}
+		return model.Update(ctx, &rate, db.Values{"rate": f.Rate, "valid_from": from, "valid_until": until})
+	})
 }
 
 func DeleteExchangeRate(ctx context.Context, accountID, id int64) error {

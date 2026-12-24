@@ -148,9 +148,6 @@ func localPaymentAmount(ctx context.Context, accountID int64, local string, in p
 		return nil, err
 	}
 	day := in.PaidOn
-	if today := models.Today(ctx); day.After(today) {
-		day = today
-	}
 	lookup, err := exchangeRateIn(ctx, accountID, local, in.Currency, &day)
 	if errors.Is(err, errExchangeRateUnavailable) {
 		return nil, errExchangeRateUnavailable.On("local_amount")

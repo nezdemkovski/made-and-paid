@@ -3,6 +3,7 @@ package models
 import (
 	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 )
@@ -50,6 +51,8 @@ func (BankAccount) TableName() string { return "bank_accounts" }
 
 type ExchangeRate struct {
 	model.Model
+	ValidFrom  *date.Date `json:"valid_from"`
+	ValidUntil *date.Date `json:"valid_until"`
 
 	ID        int64           `json:"id"`
 	AccountID int64           `json:"-"`

@@ -5,6 +5,7 @@ import { useForm, router } from "@inertiajs/react";
 import { ArrowLeftRightIcon, Trash2Icon } from "@/components/icons";
 import { useTranslation } from "react-i18next";
 
+import { DateInput } from "@/components/common/date-input";
 import { useConfirm } from "@/components/common/confirm";
 import { PageHeader } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
@@ -17,12 +18,14 @@ import { SettingsForm } from "@/features/settings/components/settings-form";
 import { SettingsDetail, SettingsSplit } from "@/features/settings/components/settings-split";
 import { useRecordEditor } from "@/features/settings/lib/pending-changes";
 import { decimalString } from "@/lib/amount";
-import { decimalInput, number } from "@/lib/format";
+import { date, decimalInput, number } from "@/lib/format";
 
 interface ExchangeRate {
   id: number;
   currency: string;
   rate: string;
+  valid_from: string | null;
+  valid_until: string | null;
 }
 
 interface Props {
@@ -55,7 +58,9 @@ export default function Index({ rates, available }: Props) {
         }}
         items={rates.map((item) => ({
           id: item.id,
-          title: item.currency,
+          title: item.valid_from
+            ? `${item.currency} · ${date(item.valid_from)} – ${date(item.valid_until)}`
+            : item.currency,
           detail: quote(item),
           icon: <ArrowLeftRightIcon className="size-4 shrink-0" />,
           onSelect: () => editor.pick(item.id),
@@ -131,6 +136,8 @@ function RateEditor({
   const form = useForm({
     currency: rate?.currency ?? available[0] ?? "",
     rate: rate ? decimalInput(rate.rate) : "",
+    valid_from: rate?.valid_from ?? "",
+    valid_until: rate?.valid_until ?? "",
   });
   const { data, errors } = form;
   return (
@@ -143,6 +150,8 @@ function RateEditor({
         form.transform((values) => ({
           ...(!rate && { currency: values.currency }),
           rate: decimalString(values.rate, ""),
+          valid_from: values.valid_from || null,
+          valid_until: values.valid_until || null,
         }));
         if (rate)
           form.put(`/settings/exchange-rates/${rate.id}`, {
@@ -195,6 +204,28 @@ function RateEditor({
             <span className="font-semibold">{localCurrency}</span>
           </div>
           {errors.rate && <FieldError>{errors.rate}</FieldError>}
+        </Field>
+      </div>
+      <div className="grid gap-4 @sm/detail:grid-cols-2">
+        <Field data-invalid={!!errors.valid_from}>
+          <FieldLabel htmlFor="valid-from">{t("exchangeRates.validFrom")}</FieldLabel>
+          <DateInput
+            validate
+            id="valid-from"
+            value={data.valid_from}
+            onChange={(e) => form.setData("valid_from", e.target.value)}
+          />
+          {errors.valid_from && <FieldError>{errors.valid_from}</FieldError>}
+        </Field>
+        <Field data-invalid={!!errors.valid_until}>
+          <FieldLabel htmlFor="valid-until">{t("exchangeRates.validUntil")}</FieldLabel>
+          <DateInput
+            validate
+            id="valid-until"
+            value={data.valid_until}
+            onChange={(e) => form.setData("valid_until", e.target.value)}
+          />
+          {errors.valid_until && <FieldError>{errors.valid_until}</FieldError>}
         </Field>
       </div>
     </SettingsForm>

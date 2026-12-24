@@ -56,6 +56,11 @@ func readRate(body, currency string, requested date.Date) (Table, bool) {
 	if published.After(requested) || published.DaysUntil(requested) > 7 {
 		return Table{}, false
 	}
+	for offset := 1; offset <= published.DaysUntil(requested); offset++ {
+		if fixingDay(publishedAt.AddDate(0, 0, offset)) {
+			return Table{}, false
+		}
+	}
 	if len(lines) < 3 || strings.TrimSpace(lines[1]) != "Country|Currency|Amount|Code|Rate" {
 		return Table{}, false
 	}
@@ -81,4 +86,29 @@ func readRate(body, currency string, requested date.Date) (Table, bool) {
 		}
 	}
 	return table, hasQuotes
+}
+
+func fixingDay(day time.Time) bool {
+	if day.Weekday() == time.Saturday || day.Weekday() == time.Sunday {
+		return false
+	}
+	switch day.Format("01-02") {
+	case "01-01", "05-01", "05-08", "07-05", "07-06", "09-28", "10-28", "11-17", "12-24", "12-25", "12-26":
+		return false
+	}
+	easter := easterSunday(day.Year())
+	return !day.Equal(easter.AddDate(0, 0, 1)) && (day.Year() < 2016 || !day.Equal(easter.AddDate(0, 0, -2)))
+}
+
+func easterSunday(year int) time.Time {
+	a, b, c := year%19, year/100, year%100
+	d, e := b/4, b%4
+	f := (b + 8) / 25
+	g := (b - f + 1) / 3
+	h := (19*a + b - d - g + 15) % 30
+	i, k := c/4, c%4
+	l := (32 + 2*e + 2*i - h - k) % 7
+	m := (a + 11*h + 22*l) / 451
+	n := h + l - 7*m + 114
+	return time.Date(year, time.Month(n/31), n%31+1, 0, 0, 0, 0, time.UTC)
 }

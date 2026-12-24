@@ -117,7 +117,7 @@ func BuildEstimate(ctx context.Context, accountID int64, f EstimateForm, existin
 	if rate == nil && existing != nil && existing.Currency == currency {
 		rate = &existing.ExchangeRate
 	}
-	exchangeRate, err := documentRate(ctx, accountID, currency, local, rate)
+	exchangeRate, err := documentRateOn(ctx, accountID, currency, local, rate, issuedOn)
 	if err != nil {
 		return BuiltEstimate{}, err
 	}

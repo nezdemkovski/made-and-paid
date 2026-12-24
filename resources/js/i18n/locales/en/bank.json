@@ -157,6 +157,8 @@
     "matchLink": "Payment matching, statements and cash registers"
   },
   "exchangeRates": {
+    "validFrom": "Valid from",
+    "validUntil": "Valid through",
     "title": "Fixed exchange rates",
     "add": "Add a new fixed exchange rate",
     "currency": "Currency",
