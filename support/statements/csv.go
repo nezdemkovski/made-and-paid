@@ -193,6 +193,10 @@ func (row csvRow) value(column *int) string {
 }
 
 func CsvLines(rows [][]string, columns CsvColumns) ([]StatementLine, error) {
+	return CSVWithReferences(rows, columns, PaymentReference)
+}
+
+func CSVWithReferences(rows [][]string, columns CsvColumns, normalize func(string) string) ([]StatementLine, error) {
 	seen := map[[sha256.Size]byte]int{}
 	var lines []StatementLine
 	for i, fields := range rows {
@@ -208,7 +212,7 @@ func CsvLines(rows [][]string, columns CsvColumns) ([]StatementLine, error) {
 		if amount.IsZero() {
 			continue
 		}
-		reference := PaymentReference(row.value(columns.PaymentReference))
+		reference := normalize(row.value(columns.PaymentReference))
 
 		line := StatementLine{
 			PaidOn:              paidOn,
@@ -260,7 +264,7 @@ func (row csvRow) fingerprint(columns CsvColumns, column *int, line StatementLin
 	}
 	fields[*columns.Date] = line.PaidOn.String() + strings.TrimPrefix(rawDate, prefix)
 	if reference := columns.PaymentReference; reference != nil && *reference >= 0 && *reference < len(fields) {
-		fields[*reference] = PaymentReference(row.value(reference))
+		fields[*reference] = valueOfReference(line)
 	}
 	if columns.Amount == nil {
 		other := columns.Credit
@@ -273,5 +277,5 @@ func (row csvRow) fingerprint(columns CsvColumns, column *int, line StatementLin
 			}
 		}
 	}
-	return sha256.Sum256(fmt.Appendf(nil, "%s|%s|%s|%q", line.PaidOn, amount, PaymentReference(row.value(columns.PaymentReference)), fields))
+	return sha256.Sum256(fmt.Appendf(nil, "%s|%s|%s|%q", line.PaidOn, amount, valueOfReference(line), fields))
 }

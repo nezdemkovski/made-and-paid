@@ -87,7 +87,7 @@ func (Czechia) DomesticBankAccount(number string) (country.BankAccount, bool) {
 	if d == nil {
 		return country.BankAccount{}, false
 	}
-	return country.BankAccount(*d), true
+	return country.BankAccount{Number: d.Number, IBAN: d.IBAN, BIC: d.BIC, Valid: d.Valid}, true
 }
 
 func (Czechia) LocalTotals(inv *bill.Invoice, to currency.Code) (country.LocalTotals, error) {

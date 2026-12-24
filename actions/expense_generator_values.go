@@ -41,6 +41,7 @@ type ExpenseGeneratorValues struct {
 	VatPriceMode            models.VatPriceMode        `json:"vat_price_mode"`
 	TransferredTaxLiability bool                       `json:"transferred_tax_liability"`
 	ReverseChargeCode       *string                    `json:"reverse_charge_code"`
+	EUPurchase              models.EUPurchase          `json:"eu_purchase,omitzero"`
 	VATDeductionPercent     *int                       `json:"vat_deduction_percent"`
 	Lines                   []models.DocumentLine      `json:"lines"`
 	Active                  bool                       `json:"active"`
@@ -95,6 +96,7 @@ func ExpenseGeneratorPrefillOf(ctx context.Context, accountID int64, q ExpenseGe
 	p.BankAccountNumber, p.IBAN, p.SwiftBIC, p.Currency, p.ExchangeRate = e.BankAccountNumber, e.IBAN, e.SwiftBIC, e.Currency, e.ExchangeRate
 	p.RoundTotal = e.RoundTotal
 	p.VatPriceMode, p.TransferredTaxLiability, p.Lines = e.VatPriceMode, e.TransferredTaxLiability, e.Lines.V
+	p.EUPurchase = e.EUPurchase
 	p.ReverseChargeCode, p.VATDeductionPercent = e.ReverseChargeCode, e.VATDeductionPercent
 	p.Tags, err = expenseTagNames(ctx, e.ID)
 	return p, err
@@ -109,7 +111,7 @@ func ExpenseGeneratorValuesOf(g models.ExpenseGenerator) ExpenseGeneratorValues 
 		CustomPaymentMethod: g.CustomPaymentMethod, BankAccountNumber: g.BankAccountNumber, IBAN: g.IBAN, SwiftBIC: g.SwiftBIC,
 		Currency: g.Currency, ExchangeRate: g.ExchangeRate, RoundTotal: g.RoundTotal, VatPriceMode: g.VatPriceMode,
 		TransferredTaxLiability: g.TransferredTaxLiability, Lines: g.Lines.V, Active: g.Active, Tags: g.Tags.V,
-		ReverseChargeCode: g.ReverseChargeCode, VATDeductionPercent: g.VATDeductionPercent,
+		ReverseChargeCode: g.ReverseChargeCode, VATDeductionPercent: g.VATDeductionPercent, EUPurchase: g.EUPurchase,
 	}
 	if v.Tags == nil {
 		v.Tags = []string{}

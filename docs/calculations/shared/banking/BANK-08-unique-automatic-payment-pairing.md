@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -22,11 +22,11 @@ Not applicable. This entry describes an internal product rule.
 
 ## Formula and rounding
 
-With automatic pairing enabled for the relevant direction, match incoming funds to invoices and outgoing funds to expenses. Exclude drafts and deleted documents. Require exactly one eligible open document in the company and account currency with a positive balance, matching normalized reference and eligible amount. Empty references and ambiguous matches disable automatic pairing.
+With automatic pairing enabled for the relevant direction, match incoming funds to invoices and outgoing funds to expenses. Exclude drafts and deleted documents. Require exactly one eligible open document in the company and account currency with a positive balance, matching [normalized reference](../../countries/de/banking/DE-40-payment-reference.md) and eligible amount. Empty references and ambiguous matches disable automatic pairing.
 
 ## Expected calculation and worked example
 
-An incoming EUR 100 movement with reference 00042 matches the only eligible open EUR invoice with reference 42 and 100 remaining.
+For a Czech issuer, an incoming EUR 100 movement with reference 00042 matches the only eligible open EUR invoice with reference 42 and 100 remaining.
 
 ## Edge cases
 

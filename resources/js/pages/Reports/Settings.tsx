@@ -44,6 +44,24 @@ export default function Settings({ settings, bases }: Props) {
             </NativeSelect>
             {errors.goal_basis && <FieldError className="w-full">{errors.goal_basis}</FieldError>}
           </FormRow>
+          {data.business_start_year !== undefined && (
+            <FormRow label={t("accounting.startYear")} htmlFor="business_start_year">
+              <Input
+                id="business_start_year"
+                type="number"
+                min={1800}
+                max={2100}
+                value={data.business_start_year ?? ""}
+                onChange={(e) =>
+                  form.setData(
+                    "business_start_year",
+                    e.target.value ? e.target.valueAsNumber : null,
+                  )
+                }
+              />
+              {errors.business_start_year && <FieldError>{errors.business_start_year}</FieldError>}
+            </FormRow>
+          )}
           {showLimits && (
             <>
               <FormRow

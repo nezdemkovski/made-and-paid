@@ -87,7 +87,8 @@
     "recurringExpenses": "Export pravidelných nákladů",
     "inventory": "Export celého skladu",
     "stocktake": "Skladová inventura",
-    "past": "Hledáte <history>minulé exporty</history>?"
+    "past": "Hledáte <history>minulé exporty</history>?",
+    "accounting": "Německé účetnictví"
   },
   "documents_one": "{{count}} doklad",
   "documents_few": "{{count}} doklady",

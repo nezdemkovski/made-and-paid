@@ -9,6 +9,8 @@ import (
 
 func TestGermanAdvanceUsesTheReceiptMonthUnlessAFixedRateApplies(t *testing.T) {
 	s := newInvoicesAPI(t)
+	s.guest.TravelTo(day(t, "2026-12-24"))
+	s.api = apiAs(t, s.apiOwner, &s.user)
 	companyIn(t, s.web, s.account, "DE")
 	saveCompany(t, s.web, map[string]any{"country": "DE", "vat_no": "DE123456788"})
 	newBankAccount(s.web, "USD")
@@ -26,7 +28,7 @@ func TestGermanAdvanceUsesTheReceiptMonthUnlessAFixedRateApplies(t *testing.T) {
 		if tc.fixed != "" {
 			submit(t, s.web, http.MethodPost, "/settings/exchange-rates", map[string]any{"currency": "USD", "rate": tc.fixed}).AssertRedirect("/settings/exchange-rates")
 		}
-		paid := s.api.PostJSON(s.on(p.ID, "/payments"), map[string]any{"paid_on": "2026-11-03", "amount": "119"}).AssertCreated().JSON[detailView]()
+		paid := s.api.PostJSON(s.on(p.ID, "/payments"), map[string]any{"paid_on": "2026-11-03", "amount": "119", "local_amount": "108.13"}).AssertCreated().JSON[detailView]()
 		if len(paid.Payments) != 1 || paid.Payments[0].TaxDocumentID == nil {
 			t.Fatal("missing tax document")
 		}

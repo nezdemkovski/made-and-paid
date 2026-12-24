@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -22,7 +22,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Formula and rounding
 
-Duplicates = parsed rows − inserted rows. Deduplicate by bank account and external ID. Excess currency precision aborts the import. Count paired and unpaired states separately for new movements. If automatic pairing is disabled for that direction, the movement is imported with neither state and increments neither counter.
+Duplicates = parsed rows − inserted rows. Deduplicate by bank account and external ID. [CAMT.053](../../countries/de/banking/DE-42-camt-053.md) and [MT940](../../countries/de/banking/DE-43-mt940.md) have separate identifiers. Excess currency precision aborts the import. Count paired and unpaired states separately for new movements. If automatic pairing is disabled for that direction, the movement is imported with neither state and increments neither counter.
 
 ## Expected calculation and worked example
 

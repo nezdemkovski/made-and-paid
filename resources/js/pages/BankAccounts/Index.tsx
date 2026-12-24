@@ -181,6 +181,13 @@ function BankAccountEditor({
               htmlFor="ba-iban"
             >
               <Input {...text("iban")} id="ba-iban" />
+              <BankSuggestion
+                iban
+                number={form.data.iban}
+                apply={(values, name) =>
+                  form.setData((prev) => ({ ...prev, ...values, name: prev.name || name || "" }))
+                }
+              />
               {error("iban")}
             </FormRow>
             <FormRow label={t("settings.form.swiftBic")} htmlFor="ba-swift">

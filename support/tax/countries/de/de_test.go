@@ -20,7 +20,7 @@ func TestGermanyOffersXRechnungZUGFeRDAndATaxNumber(t *testing.T) {
 	r := tax.NewRegistry()
 	p := r.Profile("DE")
 	want := country.Capabilities{
-		Fiscalization: country.FiscalizationNone, MonthlyExchangeRates: true, CrossBorderGoods: true, SmallBusinessExemption: true, BuyerReference: true,
+		Fiscalization: country.FiscalizationNone, IBANBankLookup: true, AccountingReports: true, VATDeduction: true, MonthlyExchangeRates: true, CrossBorderGoods: true, SmallBusinessExemption: true, BuyerReference: true,
 		InvoiceFormats: []country.FormatKey{xinvoice.FormatXRechnung, xinvoice.FormatZUGFeRD, peppol.Format.Key}, ReadableFormat: xinvoice.FormatXRechnung,
 	}
 	if !reflect.DeepEqual(p.Capabilities, want) || p.Defaults.DocumentLanguage != string(models.LanguageGerman) || p.IdentifiedPerson {
@@ -45,5 +45,19 @@ func TestGermanyOffersXRechnungZUGFeRDAndATaxNumber(t *testing.T) {
 	}
 	if _, ok := country.TaxScopedType("CZ"); ok {
 		t.Error("Czechia gained a tax-scoped identity")
+	}
+}
+
+func TestGermanBankLookupUsesIBANCheckDigitsAndActiveSortCodes(t *testing.T) {
+	r := tax.NewRegistry()
+	number := "DE89 3704 0044 0532 0130 00"
+	bank, ok := r.DomesticBankAccount("DE", number)
+	if !ok || bank.Number != number || bank.Name != "Commerzbank" || bank.BIC != "COBADEFFXXX" || bank.IBAN != "DE89370400440532013000" || !bank.Valid {
+		t.Fatalf("%+v", bank)
+	}
+	for _, invalid := range []string{"DE88370400440532013000", "DE36000000000000000000", "37040044"} {
+		if _, ok := r.DomesticBankAccount("DE", invalid); ok {
+			t.Errorf("suggested bank for %s", invalid)
+		}
 	}
 }

@@ -1,0 +1,37 @@
+# DE-35 · Recapitulative statement
+
+[Register](../../../README.md) · [Germany](../../../de.md)
+
+**Verification status** Partial
+
+**Last verified** 24 December 2026 for 2026 ordinary EU goods and services
+
+**Code reviewed** 24 December 2026
+
+## Purpose
+
+Prepare a ZM breakdown by VAT ID and transaction kind.
+
+## Legal basis
+
+[UStG § 18a](https://www.gesetze-im-internet.de/ustg_1980/__18a.html), [§ 18b](https://www.gesetze-im-internet.de/ustg_1980/__18b.html) and [ELSTER ZM instructions](https://download.elster.de/bop/importsheet/Benutzeranleitung_ZM_Import.pdf) describe timing, grouping and entry.
+
+## Current implementation
+
+[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Identifier checks](../../../../../support/tax/countries/de/cross_border.go)
+
+## Formula and rounding
+
+Check both VAT IDs. For goods use the invoice date no earlier than delivery and no later than the end of the following month. For qualifying EU services use supply date. Group by recipient VAT ID and L for goods or S for services. Sum signed EUR bases before dropping fractional euros towards zero. For mixed EUR invoices split the zero-rate bands by source line once. Exclude exports and inbound purchases.
+
+## Expected calculation and worked example
+
+Two EUR 101.55 deliveries to one Austrian VAT ID give one L row for EUR 203. A EUR 120 service to the same buyer gives a separate S row. A EUR 12 third-country export appears only in UStVA box 43.
+
+## Edge cases
+
+Determine ZM frequency independently of UStVA. Review fractional-euro treatment, earlier-period amendments, triangulation, transfers, consignment stock and foreign-currency invoices with mixed exemptions. Verify ID validity, transport and recipient liability externally. Review unidentified rows before entry.
+
+## Tests
+
+[PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)

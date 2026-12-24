@@ -28,8 +28,10 @@ const (
 type StatementFormat string
 
 const (
-	StatementCsv StatementFormat = "csv"
-	StatementGpc StatementFormat = "gpc"
+	StatementCsv   StatementFormat = "csv"
+	StatementGpc   StatementFormat = "gpc"
+	StatementCAMT  StatementFormat = "camt.053"
+	StatementMT940 StatementFormat = "mt940"
 )
 
 type PaymentDocumentType string

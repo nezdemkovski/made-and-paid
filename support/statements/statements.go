@@ -62,3 +62,14 @@ func decimal(sign, integer, fraction string) (numeric.Decimal, bool) {
 	}
 	return d, err == nil
 }
+
+func FullReference(raw string) string {
+	return strings.ToUpper(strings.Join(strings.Fields(raw), ""))
+}
+
+func valueOfReference(line StatementLine) string {
+	if line.PaymentReference == nil {
+		return ""
+	}
+	return *line.PaymentReference
+}

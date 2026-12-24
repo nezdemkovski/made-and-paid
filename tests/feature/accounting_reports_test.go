@@ -1,0 +1,41 @@
+package feature_test
+
+import (
+	"net/http"
+	"testing"
+
+	"app/database/factories"
+	"app/models"
+	"go.laravel.com/db"
+)
+
+func TestAccountingReportUsesTheDeclaredStartYearAcrossDashboardAndAnnualReport(t *testing.T) {
+	c, a := ownerClient(t)
+	c.TravelTo(day(t, "2026-12-24"))
+	for _, path := range []string{"/reports/accounting", "/reports/accounting/vat", "/reports/accounting/eur?year=2026", "/reports/accounting/datev?year=2026&month=1"} {
+		c.GetJSON(path).AssertStatus(422)
+	}
+	buyer := germanCompany(t, c, a)
+	user := c.Create(factories.User)
+	c.Create(factories.Invitation.For(&a).State(factories.Member(user, models.RoleRead)).State(onlySections(models.SectionReports)))
+	limited := c.ActingAs(&user)
+	for _, path := range []string{"/reports/accounting", "/reports/accounting/vat", "/reports/accounting/eur?year=2026", "/reports/accounting/datev?year=2026&month=1"} {
+		limited.Get(path).AssertForbidden()
+	}
+	i := issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "25001", "0")}}))
+	onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2026-11-06", "amount": "25001"})
+	dashboardPage(c, "").AssertProp("annualTurnover.status", "normal").AssertProp("annualTurnover.start_known", false)
+	submit(t, c.From("/settings/reports"), http.MethodPut, "/settings/reports", map[string]any{"business_start_year": 2026}).AssertRedirect("/settings/reports")
+	dashboardPage(c, "").AssertProp("annualTurnover.status", "exceeded").AssertProp("annualTurnover.crossing_id", i.ID)
+	reportPage(c, "?year=2026").AssertProp("annualTurnover.current", "25001.00")
+	c.Get("/reports/accounting").AssertOK().AssertInertia("Reports/Accounting").AssertProp("annualTurnover.limit", "25000.00")
+	c.GetJSON("/reports/accounting/vat").AssertStatus(422)
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
+		t.Fatal(err)
+	}
+	c.Get("/reports/accounting").AssertOK().AssertInertia("Reports/Accounting").AssertProp("period.month", 12)
+	c.GetJSON("/reports/accounting/vat?year=2026&month=10&months=3&cash=true").AssertOK().AssertJSONPath("period.cash", true).AssertJSONPath("period.months", 3)
+	c.TravelTo(day(t, "2027-01-03"))
+	c.Get("/reports/accounting").AssertOK().AssertInertia("Reports/Accounting").AssertProp("period.month", 12).AssertProp("period.year", 2026)
+	c.GetJSON("/reports/accounting/vat?year=2026&month=11&months=3&cash=true").AssertStatus(400).AssertJSONPath("code", "GERMAN_ACCOUNTING_PERIOD")
+}

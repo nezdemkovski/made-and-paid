@@ -1,0 +1,100 @@
+package feature_test
+
+import (
+	"net/http"
+	"testing"
+
+	"go.laravel.com/db"
+
+	"app/actions"
+	"app/models"
+	"app/support/tax/countries/de/vatreport"
+)
+
+func TestGermanReceiptsCrossLimitOnceAndExcludeAssetSales(t *testing.T) {
+	c, a := ownerClient(t)
+	c.TravelTo(day(t, "2026-12-24"))
+	buyer := germanCompany(t, c, a)
+	for _, x := range []struct {
+		amount, status, current string
+		asset                   bool
+	}{
+		{"90000", "warning", "90000.00", false}, {"20000", "warning", "90000.00", true}, {"10001", "exceeded", "100001.00", false},
+	} {
+		fields := map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", x.amount, "0")}}
+		if x.asset {
+			fields["vat_turnover_class"] = "domestic_excluded"
+		}
+		i := issue(t, c, invoiceForm(buyer.ID, fields))
+		onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2026-11-06", "amount": x.amount})
+		r, err := actions.GermanTurnover(c.Context(), a.ID, 2026, false)
+		if err != nil || string(r.Status) != x.status || r.Current != x.current || r.Status == vatreport.Exceeded && r.CrossingID != i.ID {
+			t.Fatalf("%+v %v", r, err)
+		}
+	}
+	c.TravelTo(day(t, "2026-11-05"))
+	dashboardPage(c, "").AssertProp("annualTurnover.current", "0.00").AssertProp("annualTurnover.status", "normal")
+	c.TravelTo(day(t, "2026-11-06"))
+	dashboardPage(c, "").AssertProp("annualTurnover.current", "100001.00").AssertProp("annualTurnover.status", "exceeded")
+}
+
+func TestGermanVATUsesCashOrSupplyForSalesAndReceiptForPartialInput(t *testing.T) {
+	c, a := ownerClient(t)
+	buyer := germanCompany(t, c, a)
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
+		t.Fatal(err)
+	}
+	i := issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "100", "19")}}))
+	onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2026-12-01", "amount": "59.50"})
+	record(t, c, expenseForm(buyer.ID, map[string]any{"currency": "EUR", "received_on": "2026-12-02", "vat_deduction_percent": 50, "lines": []any{line("Equipment", "1", "100", "19")}}))
+	for _, x := range []struct {
+		month   int
+		cash    bool
+		balance string
+	}{{11, false, "19.00"}, {11, true, "0.00"}, {12, true, "0.00"}, {12, false, "-9.50"}} {
+		r, err := actions.GermanVAT(c.Context(), a.ID, 2026, x.month, 1, x.cash, false)
+		if err != nil || r.Balance != x.balance || x.month == 12 && x.cash && len(r.Sources) != 2 {
+			t.Fatalf("%+v: %+v %v", x, r, err)
+		}
+	}
+}
+
+func TestGermanZMSeparatesGoodsAndServicesForOneVATID(t *testing.T) {
+	c, a := ownerClient(t)
+	germanCompany(t, c, a)
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
+		t.Fatal(err)
+	}
+	buyer := addContact(t, c, map[string]any{"country": "AT", "name": "Kunde", "vat_no": "ATU12345675", "city": "Wien", "street": "Ring 2", "zip": "1010"})
+	good := line("Lamp", "1", "101.55", "0")
+	good["vat_treatment"] = models.VatIntraCommunity
+	export := line("Spare", "1", "12", "0")
+	export["vat_treatment"] = models.VatExport
+	issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{good, export}}))
+	issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{good}}))
+	issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "transferred_tax_liability": true, "lines": []any{line("Consulting", "1", "120", "0")}}))
+	r, err := actions.GermanVAT(c.Context(), a.ID, 2026, 10, 3, true, false)
+	if err != nil || len(r.ZM) != 2 || r.ZM[0].VATID != "ATU12345675" || r.ZM[0].Kind != "L" || r.ZM[0].Base != "203" || r.ZM[1].Kind != "S" || r.ZM[1].Base != "120" || len(r.Sources) != 4 || r.Sources[1].Position != 2 || r.Sources[1].Box != vatreport.Export {
+		t.Fatalf("%+v %v", r, err)
+	}
+}
+
+func TestGermanEUAcquisitionsAndServicesAccountForOutputAndPartialInput(t *testing.T) {
+	c, a := ownerClient(t)
+	germanCompany(t, c, a)
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
+		t.Fatal(err)
+	}
+	supplier := addContact(t, c, map[string]any{"country": "AT", "name": "Lieferant", "vat_no": "ATU12345675", "city": "Wien", "street": "Ring 2", "zip": "1010"})
+	for _, kind := range []models.EUPurchase{models.EUGoods, models.EUService} {
+		form := expenseForm(supplier.ID, map[string]any{"currency": "EUR", "transferred_tax_liability": true, "eu_purchase": kind, "vat_deduction_percent": 50, "lines": []any{line("Purchase", "1", "100", "19")}})
+		record(t, c, form)
+		form["transferred_tax_liability"] = false
+		assertFlashedError(submit(t, c.From("/expenses/create"), http.MethodPost, "/expenses", form).AssertInvalid("eu_purchase"), "EU_PURCHASE_INVALID")
+	}
+	c.AssertDatabaseCount("expenses", 2)
+	r, err := actions.GermanVAT(c.Context(), a.ID, 2026, 11, 1, false, false)
+	if err != nil || len(r.Lines) != 4 || r.Lines[1].Box != "46" || r.Lines[1].TaxBox != "47" || r.Lines[1].Tax != "19.00" || r.Balance != "19.00" || len(r.ZM) != 0 || len(r.Issues) != 0 {
+		t.Fatalf("%+v %v", r, err)
+	}
+}

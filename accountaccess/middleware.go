@@ -92,10 +92,11 @@ func (OwnerOnly) Handle(r *web.Request, next web.Next) *web.Response {
 type Requires func(actions.CountryCapabilities) bool
 
 var (
-	EET          Requires = func(c actions.CountryCapabilities) bool { return c.Fiscalization == actions.FiscalizationEET }
-	VATFilings   Requires = func(c actions.CountryCapabilities) bool { return c.VATFilings }
-	IncomeTax    Requires = func(c actions.CountryCapabilities) bool { return c.IncomeTax }
-	VATThreshold Requires = func(c actions.CountryCapabilities) bool { return c.VATThreshold }
+	EET               Requires = func(c actions.CountryCapabilities) bool { return c.Fiscalization == actions.FiscalizationEET }
+	AccountingReports Requires = func(c actions.CountryCapabilities) bool { return c.AccountingReports }
+	VATFilings        Requires = func(c actions.CountryCapabilities) bool { return c.VATFilings }
+	IncomeTax         Requires = func(c actions.CountryCapabilities) bool { return c.IncomeTax }
+	VATThreshold      Requires = func(c actions.CountryCapabilities) bool { return c.VATThreshold }
 )
 
 func (requires Requires) Handle(r *web.Request, next web.Next) *web.Response {

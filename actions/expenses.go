@@ -5,7 +5,9 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"time"
 
+	"github.com/invopop/gobl/cal"
 	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -18,6 +20,7 @@ import (
 	"app/support/documents"
 	"app/support/money"
 	"app/support/tax/countries/cz/vat"
+	"app/support/tax/countries/de"
 	"app/support/tax/decimal"
 	"app/support/tax/reports"
 )
@@ -61,6 +64,7 @@ type ExpenseForm struct {
 	VatPriceMode            models.VatPriceMode              `json:"vat_price_mode,omitempty"`
 	TransferredTaxLiability *bool                            `json:"transferred_tax_liability,omitempty"`
 	ReverseChargeCode       *string                          `json:"reverse_charge_code,omitempty"`
+	EUPurchase              models.EUPurchase                `json:"eu_purchase,omitzero"`
 	VATSpecialService       bool                             `json:"vat_special_service,omitempty"`
 	VATCarLimit             bool                             `json:"vat_car_limit,omitempty"`
 	VATCarUsedOn            *date.Date                       `json:"vat_car_used_on,omitempty"`
@@ -110,7 +114,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		if f.ReverseChargeCode != nil {
 			return BuiltExpense{}, ErrCountryUnsupported.On("reverse_charge_code")
 		}
-		if f.VATDeductionPercent != nil {
+		if f.VATDeductionPercent != nil && (!CapabilitiesFor(company.Country).VATDeduction || !company.VatPayer()) {
 			return BuiltExpense{}, ErrCountryUnsupported.On("vat_deduction_percent")
 		}
 	}
@@ -165,6 +169,15 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		}
 	}
 	lines := documents.CleanLines(f.Lines, true)
+	if f.EUPurchase != models.EUUnclassified {
+		if !CapabilitiesFor(company.Country).AccountingReports {
+			return BuiltExpense{}, ErrCountryUnsupported.On("eu_purchase")
+		}
+		day := cal.DateOf(ValueOr(f.TaxableFulfillmentDue, f.IssuedOn).In(time.UTC))
+		if !company.VatPayer() || !ttl || supplier == nil || (f.EUPurchase != models.EUGoods && f.EUPurchase != models.EUService) || !de.ReverseChargeIDsRequired(day, ValueOr(supplier.Country, "")) {
+			return BuiltExpense{}, apierr.BadRequest("EU_PURCHASE_INVALID", "Select a reverse-charge purchase from another EU country.").On("eu_purchase")
+		}
+	}
 	if f.VATSpecialService && (!ttl || supplier == nil || !vat.SpecialServiceAllowed(ValueOr(supplier.Country, ""), ValueOr(f.ReverseChargeCode, ""), ValueOr(f.TaxableFulfillmentDue, f.IssuedOn).String())) {
 		return BuiltExpense{}, apierr.BadRequest("VAT_SERVICE_INVALID", "Choose a foreign reverse-charge service.").On("vat_special_service")
 	}
@@ -240,6 +253,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		"vat_coefficient":           f.VATCoefficient,
 		"vat_car_limit":             f.VATCarLimit,
 		"vat_car_used_on":           f.VATCarUsedOn,
+		"eu_purchase":               f.EUPurchase,
 		"vat_special_service":       f.VATSpecialService,
 		"lines":                     storedLines(lines),
 		"line_summaries":            db.NewJSON(totals.LineSummaries),

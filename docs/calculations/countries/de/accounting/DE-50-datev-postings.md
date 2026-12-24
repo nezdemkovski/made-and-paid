@@ -1,0 +1,44 @@
+# DE-50 · DATEV monthly postings
+
+[Register](../../../README.md) · [Germany](../../../de.md)
+
+**Verification status** Partial
+
+**Last verified** 24 December 2026 for the EXTF structure and local reconciliation
+
+**Code reviewed** 24 December 2026
+
+## Purpose
+
+Prepare a reviewable calendar-month batch for the accountant. The ZIP contains an EXTF file, invoice PDF renders, available expense attachments and a JSON reconciliation manifest.
+
+## Legal basis
+
+This is an interchange format. See the [DATEV header](https://developer.datev.de/de/file-format/details/datev-format/format-description/header), [batch fields](https://developer.datev.de/de/file-formats/details/datev-format/format-description/booking-batch), [sample data](https://developer.datev.de/de/file-format/details/datev-format/format-description/sample-data), [SKR03](https://www.datev.de/web/de/shop/produkt-details/kontenrahmen-datev-skr-03-11174) and [input tax keys](https://www.datev.de/dnlexom/v2/content/files/st11592191627_de.pdf#page=47). Confirm chart, period, VAT treatment and personal accounts with the accountant before import. Independent import in DATEV and approval of the mappings remain open.
+
+## Current implementation
+
+[Issuer and document selection, evidence and ZIP](../../../../../actions/german_accounting.go) · [Posting rules and EXTF writer](../../../../../support/tax/countries/de/accounting/datev.go) · [Download](../../../../../handlers/accountingreports/accountingreports.go)
+
+## Formula and rounding
+
+Select issued invoices and expenses by issue date for a German account in 2025 or 2026. Skip drafts, cancelled or deleted invoices, deleted expenses and pro formas. The calendar year starts on 1 January. Format version 700, category 21, batch version 13 uses four-digit nominal accounts, Windows-1252, semicolons and CRLF. Each VAT band gives one absolute gross amount in EUR and a debit or credit on the personal account. Negative amounts reverse that side. Corrections include the original number. Use the existing GOBL gross and VAT bands. Confirm VAT to the cent by rounding gross × rate ÷ (100 + rate) half away from zero. Require signed band totals to equal the document total exactly.
+
+| Posting | SKR03 | SKR04 | BU |
+|---|---|---|---|
+| 19% sale | 8400 | 4400 | Automatic |
+| 7% sale | 8300 | 4300 | Automatic |
+| Declared small business sale | 8195 | 4185 | Blank |
+| General business cost | 4900 | 6300 | 0009 for fully deductible 19%, 0008 for 7%, blank without input tax |
+
+## Expected calculation and worked example
+
+A credit reducing two gross bands by EUR 119 and EUR 107 credits customer 10015 twice for contact 15. SKR04 offsets 4400 and 4300. Its contribution to sales is −226.00. An expense for the same contact uses supplier 70015.
+
+## Edge cases
+
+Personal account numbers use 10000 or 70000 plus the contact ID (1–29999). Verify against the client's ledger before import. All expenses use a general expense proposal. Reclassify specific costs. Foreign currencies, unsupported taxes, advance settlements, partial deductions, invalid references, missing personal accounts and unreconciled amounts stop export. Source files are limited to 128 MiB per batch. A missing expense attachment leaves an empty file list. Reconcile all manifest amounts, names and evidence including separately retained original electronic invoices. PDF renders reflect current application output. The draft file creates no DATEV connection, import acknowledgement or evidence of submission.
+
+## Tests
+
+[Both charts, signs, tax keys and malformed references](../../../../../support/tax/countries/de/accounting/accounting_test.go) · [Actual ZIP and cash comparison](../../../../../tests/feature/german_accounting_test.go)

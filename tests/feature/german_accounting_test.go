@@ -1,0 +1,57 @@
+package feature_test
+
+import (
+	"net/http"
+	"strings"
+	"testing"
+
+	"go.laravel.com/httpclienttest"
+)
+
+func TestGermanAccountingSeparatesMonthlyPostingsFromAnnualCash(t *testing.T) {
+	c, a := ownerClient(t)
+	c.TravelTo(day(t, "2026-12-31"))
+	buyer := germanCompany(t, c, a)
+	c.GetJSON("/reports/accounting/datev?year=2026&month=11&chart=SKR03&advisor=1000&client=1").AssertStatus(422).AssertJSONPath("code", "GERMAN_DATEV_SETTINGS")
+	c.GetJSON("/reports/accounting/eur?year=2024").AssertStatus(422).AssertJSONPath("code", "GERMAN_ACCOUNTING_PERIOD")
+	c.GetJSON("/reports/accounting/eur?year=2025").AssertStatus(422).AssertJSONPath("code", "GERMAN_ACCOUNTING_EMPTY")
+	form := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Beratung", "1", "180", "0")}})
+	inv := issue(t, c, form)
+	issue(t, c, form)
+	onInvoice(t, c, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-12-31", "amount": "80"})
+	onInvoice(t, c, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2027-01-03", "amount": "100"})
+	expense := record(t, c, expenseForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Papier", "1", "17.01", "0")}, "tags": []string{"EUR-229"}}))
+	onExpense(t, c, http.MethodPost, expense.ID, "/payments", map[string]any{"paid_on": "2026-11-07", "amount": "17.01"}, "PAYMENT_RECORDED")
+	files := zipped(t, c.Get("/reports/accounting/eur?year=2026").AssertOK().Body)
+	for _, want := range []string{"12;111;Kleinunternehmer;80,00", "52;229;Arbeitsmittel;17,01", "Vorläufiger Überschuss;62,99"} {
+		if !strings.Contains(files["Anlage-EUER.csv"], want) {
+			t.Fatalf("missing %s: %v", want, files)
+		}
+	}
+	if !strings.Contains(files["Zahlungen.csv"], "§ 11 EStG") || strings.Contains(files["Zahlungen.csv"], "2027") {
+		t.Fatal(files)
+	}
+	httpclienttest.New(c).Respond(gotenbergConvert, httpclienttest.Text("%PDF-1.7 fake")).PreventStrayRequests()
+	files = zipped(t, c.Get("/reports/accounting/datev?year=2026&month=11&chart=SKR03&advisor=1234&client=1").AssertOK().Body)
+	if strings.Count(files["EXTF_Buchungsstapel.csv"], ";8195;") != 2 || !strings.Contains(files["reconciliation.json"], `"sales_eur": "360,00"`) || files["invoices/"+itoa(inv.ID)+".pdf"] != "%PDF-1.7 fake" {
+		t.Fatal(files)
+	}
+}
+
+func TestGermanReceiptsExcludeOnlyDeclaredRefunds(t *testing.T) {
+	c, a := ownerClient(t)
+	c.TravelTo(day(t, "2026-12-10"))
+	buyer := germanCompany(t, c, a)
+	for _, x := range []struct {
+		amount   string
+		excluded bool
+	}{{"300", false}, {"-30", false}, {"-50", true}} {
+		fields := map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", x.amount, "0")}}
+		if x.excluded {
+			fields["vat_turnover_class"] = "domestic_excluded"
+		}
+		inv := issue(t, c, invoiceForm(buyer.ID, fields))
+		onInvoice(t, c, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-11-06", "amount": x.amount}).AssertFlash("toast.code", "PAYMENT_RECORDED")
+	}
+	dashboardPage(c, "").AssertProp("annualTurnover.current", "270.00")
+}

@@ -91,7 +91,7 @@ R rounds to the result currency’s precision and R₀ rounds to a whole unit. S
 | [DOC-56](shared/payments/DOC-56-historical-advance-quantity-split.md) | Historical advance quantity split | Product |
 | [DOC-57](shared/payments/DOC-57-combined-settlement-line-summary.md) | Combined settlement line summary | Product |
 
-## German invoice rules
+## German invoice, accounting and banking rules
 
 See [Germany](de.md) for scope, transition dates and evidence requirements.
 
@@ -122,3 +122,18 @@ See [Germany](de.md) for scope, transition dates and evidence requirements.
 | [DE-23](countries/de/vat/DE-23-export-goods-treatment.md) | Export goods treatment | Verified |
 | [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Verified |
 | [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Verified |
+| [DE-30](countries/de/vat/DE-30-small-business-turnover-thresholds.md) | Small business turnover thresholds | Verified |
+| [DE-31](countries/de/vat/DE-31-qualifying-receipts.md) | Qualifying receipts | Partial |
+| [DE-32](countries/de/vat/DE-32-vat-recognition-dates.md) | VAT recognition dates | Partial |
+| [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return | Partial |
+| [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT and EU purchases | Partial |
+| [DE-35](countries/de/vat/DE-35-recapitulative-statement.md) | Recapitulative statement | Partial |
+| [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
+| [DE-40](countries/de/banking/DE-40-payment-reference.md) | International payment references | Product |
+| [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
+| [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 booked entries | Product |
+| [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balance reconciliation | Product |
+| [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |
+| [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings | Partial |
+| [DE-51](countries/de/accounting/DE-51-eur-cash-timing.md) | EÜR cash timing | Partial |
+| [DE-52](countries/de/accounting/DE-52-eur-fields.md) | EÜR field assignment | Partial |

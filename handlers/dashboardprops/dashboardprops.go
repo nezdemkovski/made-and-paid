@@ -96,6 +96,11 @@ func propsOf(ctx context.Context, query url.Values, panelData func(inertia.Func)
 		}
 		register(p.name, layout.Has(panel), load)
 	}
+	if member, ok := models.CurrentMembership(ctx); ok && member.CanView(models.SectionReports) && capabilities.AccountingReports {
+		props["annualTurnover"] = inertia.Lazy(func(ctx context.Context) (any, error) {
+			return actions.AnnualTurnover(ctx, accountID, models.Today(ctx).Year)
+		}).Live(events.AccountChanged{AccountID: accountID})
+	}
 	if capabilities.Fiscalization == actions.FiscalizationEET {
 		props["eetCertificate"] = func(ctx context.Context) (*actions.EetCertificateWarning, error) {
 			return actions.EetCertificateWarningOf(ctx, accountID)

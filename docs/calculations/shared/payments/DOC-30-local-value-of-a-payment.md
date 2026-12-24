@@ -34,7 +34,7 @@ EUR 40 at 25 gives CZK 1,000. A missing future fixing produces no payment or ban
 
 ## Edge cases
 
-Check currency availability, a weekend publication and provider errors. For an unlisted currency the document rate remains a fallback.
+Check currency availability, a weekend publication and provider errors. For an unlisted currency the Czech document rate remains a fallback. [German payments](../../countries/de/banking/DE-44-ecb-payment-rate.md) require a published ECB quote or a supplied value.
 
 ## Tests
 

@@ -27,6 +27,16 @@ func Index(r *web.Request) *web.Response {
 			year, err := report(ctx)
 			return year.Filters(), err
 		},
+		"annualTurnover": inertia.Lazy(func(ctx context.Context) (any, error) {
+			if !actions.CurrentCapabilities(ctx).AccountingReports {
+				return nil, nil
+			}
+			year, err := report(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return actions.AnnualTurnover(ctx, accountID, year.Year)
+		}).Live(events.AccountChanged{AccountID: accountID}),
 		"periods": models.ReportPeriods, "bases": models.ReportBases, "vats": models.ReportVats,
 	})
 }

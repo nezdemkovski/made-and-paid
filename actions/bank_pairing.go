@@ -116,8 +116,39 @@ func readStatement(upload *web.Upload) ([]byte, error) {
 	return io.ReadAll(file)
 }
 
+func statementReference(ctx context.Context) (func(string) string, string) {
+	if paymentReferenceOf(ctx).Pattern != "" {
+		return statements.PaymentReference, "ltrim(payment_reference, '0')"
+	}
+	return statements.FullReference, `upper(regexp_replace(payment_reference,'[[:space:]]','','g'))`
+}
+
+func statementEntries(account models.BankAccount, text string) (models.StatementFormat, []statements.StatementLine, error) {
+	destination := statements.Destination{Currency: account.Currency, IBAN: ValueOr(account.IBAN, "")}
+	var format models.StatementFormat
+	var lines []statements.StatementLine
+	var err error
+	switch {
+	case statements.IsGPC(text):
+		return models.StatementGpc, statements.ParseGPC(text), nil
+	case strings.HasPrefix(strings.TrimSpace(text), "<"):
+		format = models.StatementCAMT
+		lines, err = statements.ParseCAMT(text, destination)
+	case statements.IsMT940(text):
+		format = models.StatementMT940
+		lines, err = statements.ParseMT940(text, destination)
+	default:
+		return models.StatementCsv, nil, nil
+	}
+	if err != nil {
+		return format, nil, apierr.BadRequest("STATEMENT_INVALID_BANK_FILE", "Check the statement format, account, currency and booked entries.").On("file")
+	}
+	return format, lines, nil
+}
+
 func PreviewStatement(ctx context.Context, accountID, bankAccountID int64, upload *web.Upload) (StatementPreview, error) {
-	if _, err := pairableAccount(ctx, accountID, bankAccountID); err != nil {
+	account, err := pairableAccount(ctx, accountID, bankAccountID)
+	if err != nil {
 		return StatementPreview{}, err
 	}
 	content, err := readStatement(upload)
@@ -125,10 +156,13 @@ func PreviewStatement(ctx context.Context, accountID, bankAccountID int64, uploa
 		return StatementPreview{}, err
 	}
 	text := statements.Decode(content)
-	if statements.IsGPC(text) {
-		lines := statements.ParseGPC(text)
+	format, lines, err := statementEntries(account, text)
+	if err != nil {
+		return StatementPreview{}, err
+	}
+	if format != models.StatementCsv {
 		return StatementPreview{
-			Format: models.StatementGpc, Headers: []string{}, Rows: [][]string{},
+			Format: format, Headers: []string{}, Rows: [][]string{},
 			Lines: append([]statements.StatementLine{}, lines[:min(len(lines), statementPreviewRows)]...), LineCount: len(lines),
 		}, nil
 	}
@@ -170,11 +204,12 @@ func ImportStatementData(ctx context.Context, accountID, bankAccountID int64, na
 		return StatementResult{}, err
 	}
 	text := statements.Decode(content)
-	result := StatementResult{Format: models.StatementGpc}
-	var lines []statements.StatementLine
-	if statements.IsGPC(text) {
-		lines = statements.ParseGPC(text)
-	} else {
+	format, lines, err := statementEntries(account, text)
+	if err != nil {
+		return StatementResult{}, err
+	}
+	result := StatementResult{Format: format}
+	if format == models.StatementCsv {
 		if missing := missingColumns(columns); len(missing) > 0 {
 			return StatementResult{}, errStatementMapping.With("errors", missing)
 		}
@@ -182,8 +217,8 @@ func ImportStatementData(ctx context.Context, accountID, bankAccountID int64, na
 		if err != nil {
 			return StatementResult{}, errStatementCSV
 		}
-		result.Format = models.StatementCsv
-		lines, err = statements.CsvLines(rows, columns)
+		normalize, _ := statementReference(ctx)
+		lines, err = statements.CSVWithReferences(rows, columns, normalize)
 		if err != nil {
 			return StatementResult{}, apierr.BadRequest("STATEMENT_INVALID_AMOUNT", err.Error()).On("file")
 		}
@@ -277,7 +312,8 @@ func autoPair(ctx context.Context, accountID int64, m models.BankMovement, accou
 }
 
 func matchTarget(ctx context.Context, accountID int64, m models.BankMovement, account models.BankAccount) (*pairTarget, error) {
-	reference := statements.PaymentReference(ValueOr(m.PaymentReference, ""))
+	normalize, column := statementReference(ctx)
+	reference := normalize(ValueOr(m.PaymentReference, ""))
 	if reference == "" {
 		return nil, nil
 	}
@@ -285,7 +321,7 @@ func matchTarget(ctx context.Context, accountID int64, m models.BankMovement, ac
 	args := []any{accountID, account.Currency}
 	args = append(args, open.args...)
 	rows, err := db.Select[pairTarget](ctx, "select id, remaining from "+open.table+
-		" where account_id = ? and currency = ? and "+open.where+" and ltrim(payment_reference, '0') = ? order by id for update", append(args, reference)...)
+		" where account_id = ? and currency = ? and "+open.where+" and "+column+" = ? order by id for update", append(args, reference)...)
 	if err != nil {
 		return nil, err
 	}
@@ -427,8 +463,9 @@ func PairingCandidates(ctx context.Context, accountID, id int64, q string) ([]Pa
 	if err != nil {
 		return nil, err
 	}
-	reference := statements.PaymentReference(ValueOr(m.PaymentReference, ""))
-	sameVs := `(? <> '' and coalesce(ltrim(payment_reference, '0'), '') = ?)`
+	normalize, column := statementReference(ctx)
+	reference := normalize(ValueOr(m.PaymentReference, ""))
+	sameVs := `(? <> '' and coalesce(` + column + `, '') = ?)`
 	diff := `abs(remaining - abs(?::numeric))`
 
 	open := openSideOf(m)

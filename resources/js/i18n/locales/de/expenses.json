@@ -1,4 +1,8 @@
 {
+  "euPurchase": "EU-Einkauf",
+  "unclassified": "Manuell prüfen",
+  "euGoods": "Innergemeinschaftlicher Erwerb",
+  "euService": "EU-Dienstleistung (§ 13b Abs. 1)",
   "title": "Ausgaben",
   "new": "Neue Ausgabe",
   "edit": "Ausgabe {{number}} bearbeiten",

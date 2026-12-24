@@ -251,6 +251,12 @@ func TestDomesticBankSuggestionsComeOnlyFromTheIssuersCountry(t *testing.T) {
 			companyIn(t, client, account, country)
 			for _, path := range []string{"/contacts/create", "/settings/bank-accounts"} {
 				lookUpOnForm(client, path, "bankDetails", map[string]any{"domestic_account": "2000145399/0800"}).AssertProp("bankDetails", nil)
+				got := lookUpOnForm(client, path, "bankDetails", map[string]any{"domestic_account": "DE89 3704 0044 0532 0130 00"})
+				if country == "DE" {
+					got.AssertProp("bankDetails.name", "Commerzbank").AssertProp("bankDetails.swift_bic", "COBADEFFXXX")
+				} else {
+					got.AssertProp("bankDetails", nil)
+				}
 			}
 		})
 	}

@@ -37,9 +37,10 @@ func ExpensePaymentQuoteOf(ctx context.Context, e models.Expense, q ExpensePayme
 	if err != nil || local == e.Currency {
 		return quote, err
 	}
-	quote.Local, err = localPaymentAmount(ctx, e.AccountID, local, paymentInput{
+	converted, err := localPaymentAmount(ctx, e.AccountID, local, paymentInput{
 		Currency: e.Currency, Rate: e.ExchangeRate, PaidOn: *q.Date, Amount: *q.Amount,
 	})
+	quote.Local = converted.Local
 	return quote, err
 }
 
@@ -176,6 +177,7 @@ func addExpensePayment(ctx context.Context, e models.Expense, f ExpensePaymentFo
 	}
 	payment, err := bookPayment(ctx, expensePaymentKind, accountID, id, e.ContactID, f.BankMovementID, db.Values{
 		"paid_on": paidOn, "amount": amounts.Document, "payment_reference": reference, "bank_account_id": f.BankAccountID, "account_amount": amounts.Bank, "local_amount": amounts.Local,
+		"rate_provider": amounts.RateProvider, "rate_published_on": amounts.RatePublishedOn, "units_per_euro": amounts.UnitsPerEuro,
 	})
 	if err != nil {
 		return 0, err

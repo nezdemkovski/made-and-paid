@@ -383,7 +383,7 @@ func TestAStatementImportedDuringAnExchangeRateOutageWritesNothingAndCanBeImport
 }
 
 func TestCountriesWithoutDailyFixingsConvertPaymentsAtTheDocumentRate(t *testing.T) {
-	for _, tc := range []struct{ country, currency, rate, want string }{{"DE", "USD", "0.92", "92.00"}, {"US", "EUR", "1.085", "108.50"}} {
+	for _, tc := range []struct{ country, currency, rate, want string }{{"FR", "USD", "0.92", "92.00"}, {"US", "EUR", "1.085", "108.50"}} {
 		t.Run(tc.country, func(t *testing.T) {
 			client, company := ownerClient(t)
 			companyIn(t, client, company, tc.country)

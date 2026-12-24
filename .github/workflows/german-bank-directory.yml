@@ -1,0 +1,18 @@
+name: German bank directory
+
+on:
+  schedule:
+    - cron: "15 9 * 3,6,9,12 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: python3 scripts/update-german-banks.py
+      - run: git diff --exit-code -- support/tax/countries/de/banks.tsv

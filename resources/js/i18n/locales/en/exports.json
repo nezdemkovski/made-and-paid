@@ -85,7 +85,8 @@
     "recurringExpenses": "Export recurring expenses",
     "inventory": "Export all stock",
     "stocktake": "Stocktake",
-    "past": "Looking for <history>past exports</history>?"
+    "past": "Looking for <history>past exports</history>?",
+    "accounting": "German accounting"
   },
   "documents_one": "{{count}} document",
   "documents_other": "{{count}} documents"

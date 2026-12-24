@@ -276,6 +276,7 @@ func recordPaymentAmong(ctx context.Context, i models.Invoice, related []models.
 	payment, err := bookPayment(ctx, invoicePaymentKind, accountID, id, i.ContactID, f.BankMovementID, db.Values{
 		"unspecified_advance": f.UnspecifiedAdvance,
 		"paid_on":             paidOn, "amount": amounts.Document, "payment_reference": reference, "bank_account_id": bank, "account_amount": amounts.Bank, "local_amount": amounts.Local,
+		"rate_provider": amounts.RateProvider, "rate_published_on": amounts.RatePublishedOn, "units_per_euro": amounts.UnitsPerEuro,
 	})
 	if err != nil {
 		return err

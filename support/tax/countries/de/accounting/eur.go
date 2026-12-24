@@ -1,0 +1,121 @@
+package accounting
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/invopop/gobl/num"
+
+	"app/support/tax/decimal"
+)
+
+type Field string
+
+const (
+	Small       Field = "111"
+	Taxable     Field = "112"
+	Exempt      Field = "103"
+	OutputVAT   Field = "140"
+	Phone       Field = "280"
+	Advice      Field = "194"
+	IT          Field = "228"
+	Supplies    Field = "229"
+	Advertising Field = "224"
+	InputVAT    Field = "185"
+	Other       Field = "183"
+)
+
+type category struct {
+	field Field
+	line  int
+	label string
+}
+
+var categories = []category{
+	{Small, 12, "Kleinunternehmer"},
+	{Taxable, 15, "Steuerpflichtige Erlöse"},
+	{Exempt, 16, "Steuerfreie und nicht steuerbare Erlöse"},
+	{OutputVAT, 17, "Vereinnahmte Umsatzsteuer"},
+	{Phone, 43, "Telekommunikation"},
+	{Advice, 46, "Rechtsberatung und Buchführung"},
+	{IT, 50, "Laufende EDV-Kosten"},
+	{Supplies, 51, "Arbeitsmittel"},
+	{Advertising, 54, "Werbung"},
+	{InputVAT, 57, "Abziehbare Vorsteuer"},
+	{Other, 60, "Übrige unbeschränkt abziehbare Ausgaben"},
+}
+
+func ExpenseField(tags []string) (Field, bool) {
+	var result Field
+	for _, tag := range tags {
+		code, ok := strings.CutPrefix(strings.ToUpper(tag), "EUR-")
+		if !ok {
+			continue
+		}
+		if result != "" {
+			return "", false
+		}
+		switch Field(code) {
+		case Phone, Advice, IT, Supplies, Advertising, Other:
+			result = Field(code)
+		default:
+			return "", false
+		}
+	}
+	return result, true
+}
+
+type Cash struct {
+	Field                    Field
+	Gross, VAT, Before, Paid num.Amount
+}
+
+func (c Cash) Split() (num.Amount, num.Amount) {
+	share := func(value num.Amount) num.Amount {
+		return decimal.Proportion(decimal.Share{Amount: c.VAT, Part: value, Total: c.Gross})
+	}
+	vat := decimal.Sub(share(decimal.Add(c.Before, c.Paid)), share(c.Before))
+	return decimal.Sub(c.Paid, vat), vat
+}
+
+type Statement struct {
+	totals       map[Field]num.Amount
+	Income, Cost num.Amount
+	Review       bool
+}
+
+func (s *Statement) Add(c Cash, expense bool) {
+	if s.totals == nil {
+		s.totals = make(map[Field]num.Amount)
+	}
+	net, vat := c.Split()
+	tax := OutputVAT
+	if expense {
+		tax = InputVAT
+		if c.Field == "" {
+			s.Review = true
+		}
+		s.Cost = decimal.Add(s.Cost, c.Paid)
+	} else {
+		s.Income = decimal.Add(s.Income, c.Paid)
+	}
+	s.totals[c.Field] = decimal.Add(s.totals[c.Field], net)
+	s.totals[tax] = decimal.Add(s.totals[tax], vat)
+}
+
+func (s *Statement) Worksheet(year int) string {
+	var out strings.Builder
+	out.WriteString("Jahr;Zeile;Kennzahl;Anlage EÜR - Arbeitsblatt;EUR\r\n")
+	for _, cat := range categories {
+		line := cat.line
+		if year == 2026 && line >= 43 {
+			line++
+		}
+		fmt.Fprintf(&out, "%d;%d;%s;%s;%s\r\n", year, line, cat.field, cat.label, GermanMoney(s.totals[cat.field]))
+	}
+	if s.Review {
+		fmt.Fprintf(&out, "%d;;;Ausgaben ohne Zuordnung - prüfen;%s\r\n", year, GermanMoney(s.totals[""]))
+	}
+	fmt.Fprintf(&out, "%d;;;Einnahmen;%s\r\n%d;;;Ausgaben;%s\r\n%d;;;Vorläufiger Überschuss;%s\r\n", year, GermanMoney(s.Income), year, GermanMoney(s.Cost), year, GermanMoney(decimal.Sub(s.Income, s.Cost)))
+	return out.String()
+}

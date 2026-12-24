@@ -33,7 +33,7 @@ func (Germany) Code() string { return code.String() }
 
 func (Germany) Profile() country.Profile {
 	return country.Profile{
-		Capabilities: country.Capabilities{MonthlyExchangeRates: true, CrossBorderGoods: true, SmallBusinessExemption: true},
+		Capabilities: country.Capabilities{IBANBankLookup: true, AccountingReports: true, VATDeduction: true, MonthlyExchangeRates: true, CrossBorderGoods: true, SmallBusinessExemption: true},
 		Defaults:     country.Defaults{DocumentLanguage: string(models.LanguageGerman)},
 	}
 }

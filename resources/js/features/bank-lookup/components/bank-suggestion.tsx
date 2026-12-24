@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useLookupResult } from "@/lib/lookups";
 
 interface Details {
+  name?: string;
   number: string;
   iban: string;
   swift_bic: string;
@@ -13,13 +14,17 @@ interface Details {
 
 export function BankSuggestion({
   number,
+  iban = false,
   apply,
 }: {
   number: string | null;
-  apply: (values: { iban: string; swift_bic: string }) => void;
+  iban?: boolean;
+  apply: (values: { iban: string; swift_bic: string }, name?: string) => void;
 }) {
   const { t } = useTranslation("common");
-  const account = useAccess().supports(CountryFeature.DomesticBankLookup)
+  const account = useAccess().supports(
+    iban ? CountryFeature.IBANBankLookup : CountryFeature.DomesticBankLookup,
+  )
     ? (number?.trim() ?? "")
     : "";
   const details = useLookupResult<Details | null>(
@@ -38,8 +43,9 @@ export function BankSuggestion({
       <Button
         type="button"
         variant="link"
-        onClick={() => apply({ iban: details.iban, swift_bic: details.swift_bic })}
+        onClick={() => apply({ iban: details.iban, swift_bic: details.swift_bic }, details.name)}
       >
+        {details.name && `${details.name} · ${details.swift_bic} · `}
         {details.swift_bic ? t("bankSuggestion.fill") : t("bankSuggestion.iban")}
       </Button>
     </div>
