@@ -85,13 +85,14 @@ func TestANewFormatReachesItsCountryWithoutOtherChanges(t *testing.T) {
 	r := NewRegistry()
 	r.RegisterFormat(Format{Key: "shared", Suffix: "-shared.xml", Archive: "shared.zip"})
 	r.Register(described{plain{"XN"}, Format{
-		Key: "novel", Suffix: ".nvl", ContentType: "application/novel+xml", Archive: "novel.zip",
-		Read: func([]byte) (*ReceivedInvoice, bool) { return &ReceivedInvoice{}, true },
+		Key: "novel", Suffix: ".nvl", ContentType: "application/novel+xml", Archive: "novel.zip", BuyerReference: true,
+		Read:  func([]byte) (*ReceivedInvoice, bool) { return &ReceivedInvoice{}, true },
+		Write: func(*bill.Invoice, FormatOptions) (File, error) { return File{}, nil },
 	}})
 	r.Register(plain{"XB"})
 
 	caps := r.Profile("xn").Capabilities
-	if fmt.Sprint(caps.InvoiceFormats) != "[novel shared]" || caps.ReadableFormat != "novel" || caps.ExpenseFormat != "" {
+	if fmt.Sprint(caps.InvoiceFormats) != "[novel shared]" || caps.ReadableFormat != "novel" || caps.ExpenseFormat != "" || !caps.BuyerReference {
 		t.Errorf("capabilities %+v", caps)
 	}
 	if got := r.Archives("XN"); fmt.Sprint(got) != "[novel.zip shared.zip]" {
@@ -103,7 +104,7 @@ func TestANewFormatReachesItsCountryWithoutOtherChanges(t *testing.T) {
 	}
 
 	other := r.Profile("XB").Capabilities
-	if fmt.Sprint(other.InvoiceFormats) != "[shared]" || other.ReadableFormat != "" {
+	if fmt.Sprint(other.InvoiceFormats) != "[shared]" || other.ReadableFormat != "" || other.BuyerReference {
 		t.Errorf("another country got %+v", other)
 	}
 	if got := r.Archives("XB"); fmt.Sprint(got) != "[shared.zip]" {

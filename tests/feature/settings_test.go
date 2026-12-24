@@ -40,8 +40,12 @@ func TestANewCompanyStartsCzechAndNotAVatPayer(t *testing.T) {
 
 func companyIn(t *testing.T, client *laraveltest.Client, account models.Account, country string) {
 	t.Helper()
+	ids := models.Identities{}
+	if country == "DE" {
+		ids = models.Identities{{Type: "de-tax-number", Code: "21/815/08150"}}
+	}
 	if _, err := db.Table("companies").WhereEq("account_id", account.ID).Update(client.Context(), db.Values{
-		"country": country, "time_zone": models.CompanyDefaults[country].TimeZone, "vat_mode": models.VatModeNonPayer, "vat_no": nil, "identities": db.NewJSON(models.Identities{}),
+		"country": country, "time_zone": models.CompanyDefaults[country].TimeZone, "vat_mode": models.VatModeNonPayer, "vat_no": nil, "identities": db.NewJSON(ids),
 	}); err != nil {
 		t.Fatal(err)
 	}

@@ -1,5 +1,9 @@
 {
   "*": [{ "key": "registration", "role": "registration" }, { "key": "local-tax-number" }],
-  "CZ": [{ "key": "cz-ico", "role": "registration", "numeric": true, "gobl": "ICO" }],
+  "CZ": [{ "key": "cz-ico", "role": "registration", "numeric": true, "gobl": { "type": "ICO" } }],
+  "DE": [
+    { "key": "registration", "role": "registration" },
+    { "key": "de-tax-number", "gobl": { "key": "de-tax-number", "scope": "tax" } }
+  ],
   "SK": [{ "key": "sk-ico", "role": "registration" }, { "key": "sk-dic" }]
 }

@@ -4,7 +4,9 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 
+	"github.com/invopop/gobl/cal"
 	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -16,6 +18,7 @@ import (
 	"app/support/documents"
 	"app/support/numbering"
 	"app/support/tax/countries/cz/vat"
+	"app/support/tax/countries/de"
 	"app/support/tax/country"
 	"app/support/tax/reports"
 )
@@ -149,7 +152,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 	}
 	rate := f.ExchangeRate
 	if rate == nil && existing != nil && existing.Currency == currency &&
-		(company.Country != l10n.CZ.String() || ValueOr(taxable, issuedOn) == ValueOr(existing.TaxableFulfillmentDue, existing.IssuedOn)) {
+		((company.Country != l10n.CZ.String() && company.Country != l10n.DE.String()) || ValueOr(taxable, issuedOn) == ValueOr(existing.TaxableFulfillmentDue, existing.IssuedOn)) {
 		rate = &existing.ExchangeRate
 	}
 	exchangeRate, err := documentRateOn(ctx, accountID, currency, local, rate, ValueOr(taxable, issuedOn))
@@ -231,10 +234,20 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		VATDomesticRC: domesticRC, ReverseChargeCode: f.ReverseChargeCode,
 	}
 	calc := invoiceCalculation(source, corr.invoice)
-	if !draft && company.Country == l10n.CZ.String() {
+	if (!draft || f.validateAsIssued) && capabilities.CrossBorderGoods {
+		german := company.Country == l10n.DE.String()
+		if german && reverse {
+			day := cal.DateOf(ValueOr(taxable, issuedOn).In(time.UTC))
+			buyer := ValueOr(client.Country, "")
+			if de.ReverseChargeIDsRequired(day, buyer) && !de.EUIdentifiers(day, ValueOr(supplier.VatNo, ""), buyer, ValueOr(client.VatNo, "")) {
+				return BuiltInvoice{}, errInvoiceRefused.On("transferred_tax_liability")
+			}
+		}
 		candidate := calc.CrossBorderTreatment()
 		for _, line := range lines {
-			if line.OutsideVAT || line.VatTreatment != "" && (!supplier.VatPayer || reverse || !line.VatRate.IsZero() || line.VatTreatment != models.VatExemptWithoutDeduction && line.VatTreatment != candidate) {
+			domesticExemption := capabilities.VATReportingFields && line.VatTreatment == models.VatExemptWithoutDeduction
+			declaredExport := german && line.VatTreatment == models.VatExport
+			if line.OutsideVAT || line.VatTreatment != "" && (!supplier.VatPayer || reverse || !line.VatRate.IsZero() || !domesticExemption && !declaredExport && line.VatTreatment != candidate) {
 				return BuiltInvoice{}, errInvoiceRefused.On("lines")
 			}
 		}
@@ -256,7 +269,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 			return BuiltInvoice{}, errInvoiceRefused.On("vat_adjustment_notified_on")
 		}
 	}
-	calc.Validate = !draft
+	calc.Validate = !draft || f.validateAsIssued
 	calc.Advances = advances
 	totals, err := documents.Calculate(ctx, calc)
 	if err != nil {

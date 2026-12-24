@@ -18,3 +18,15 @@ export const isPositive = (amount: string) => {
   const value = canonicalAmount(amount);
   return value !== "" && !value.startsWith("-") && value !== "0";
 };
+
+export const coversAmount = (amount: string, remaining: string) => {
+  const paid = canonicalAmount(amount);
+  const due = canonicalAmount(remaining);
+  if (!paid || !due || paid.startsWith("-") !== due.startsWith("-")) return false;
+  const [pw, pf = ""] = paid.split(".");
+  const [dw, df = ""] = due.split(".");
+  const scale = Math.max(pf.length, df.length);
+  const x = pw + pf.padEnd(scale, "0");
+  const y = dw + df.padEnd(scale, "0");
+  return x.length !== y.length ? x.length > y.length : x >= y;
+};

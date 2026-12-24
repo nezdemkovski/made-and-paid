@@ -24,6 +24,7 @@ import (
 	"app/support/money"
 	"app/support/registries"
 	"app/support/tax/countries/cz/vat"
+	"app/support/tax/countries/de"
 	"app/support/tax/country"
 	taxdocs "app/support/tax/documents"
 )
@@ -110,6 +111,12 @@ func toGoblParty(p models.PartySnapshot, o partyOptions) *org.Party {
 	if email := value(p.Email); email != "" {
 		party.Emails = []*org.Email{{Address: email}}
 	}
+	if person := trim(value(p.FullName)); person != "" {
+		party.People = []*org.Person{{Name: &org.Name{Given: person}}}
+	}
+	if phone := trim(value(p.Phone)); phone != "" {
+		party.Telephones = []*org.Telephone{{Number: phone}}
+	}
 	return party
 }
 
@@ -184,6 +191,9 @@ func zeroRatedKey(c Calculation, regime string) cbc.Key {
 		day = *c.TaxPointDate
 	}
 	eu, on := l10n.Union(l10n.EU), calDate(day)
+	if regime == l10n.DE.String() && country == l10n.GB && de.NorthernIrelandGoods(on, value(c.Supplier.VatNo), value(c.Client.VatNo)) {
+		return tax.KeyIntraCommunity
+	}
 	member := eu.HasMemberOn(on, country)
 	if regime == "CZ" {
 		member = vat.IntraCommunityGoodsBuyer(country.String(), value(c.Client.VatNo), day.String())
@@ -192,6 +202,9 @@ func zeroRatedKey(c Calculation, regime string) cbc.Key {
 		return tax.KeyExport
 	}
 	if value(c.Client.VatNo) == "" {
+		return cbc.KeyEmpty
+	}
+	if regime == l10n.DE.String() && !de.EUIdentifiers(on, value(c.Supplier.VatNo), country.String(), value(c.Client.VatNo)) {
 		return cbc.KeyEmpty
 	}
 	return tax.KeyIntraCommunity
@@ -251,6 +264,13 @@ func pricingInvoice(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 	return inv, nil
 }
 
+func smallBusinessMeta(ctx context.Context, c Calculation) cbc.Meta {
+	if !c.Supplier.SmallBusiness {
+		return nil
+	}
+	return cbc.Meta{country.MetaSmallBusiness: TextsFor(ctx, c.Language).partyLabel("smallBusinessExemption", c.country())}
+}
+
 func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 	regime := c.country()
 	inv := &bill.Invoice{
@@ -262,6 +282,7 @@ func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 
 		Tax:      &bill.Tax{Rounding: tax.RoundingRuleCurrency},
 		Supplier: toGoblParty(c.Supplier, partyOptions{country: regime}),
+		Meta:     smallBusinessMeta(ctx, c),
 		Lines:    make([]*bill.Line, 0, len(c.Lines)),
 	}
 	switch c.Type {
@@ -297,11 +318,15 @@ func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 		inv.Customer = toGoblParty(*c.Client, partyOptions{country: country})
 	}
 	zeroKey := zeroRatedKey(c, regime)
+	module, registered := Registry().Get(regime)
+	explicitGoods := registered && module.Profile().Capabilities.CrossBorderGoods
 	for _, l := range c.Lines {
 		key := zeroKey
-		if regime == "CZ" && l.VatTreatment == models.VatExemptWithoutDeduction {
+		if regime == l10n.DE.String() && l.VatTreatment == models.VatExport {
+			key = tax.KeyExport
+		} else if regime == "CZ" && l.VatTreatment == models.VatExemptWithoutDeduction {
 			key = tax.KeyExempt
-		} else if regime == "CZ" && cbc.Key(l.VatTreatment) != key {
+		} else if explicitGoods && cbc.Key(l.VatTreatment) != key {
 			key = cbc.KeyEmpty
 		}
 		line, err := toGoblLine(l, c, key)
@@ -360,10 +385,10 @@ func goblIdentities(p models.PartySnapshot, issued string) []*org.Identity {
 		if code == "" {
 			continue
 		}
-		id := &org.Identity{Type: kind.Gobl, Code: cbc.Code(code)}
+		id := &org.Identity{Type: kind.Gobl.Type, Key: kind.Gobl.Key, Scope: kind.Gobl.Scope, Code: cbc.Code(code)}
 		if kind.Role == country.IdentityRegistration {
 			id.Scope = org.IdentityScopeLegal
-		} else if kind.Gobl == "" {
+		} else if kind.Gobl.IsZero() {
 			continue
 		}
 		out = append(out, id)

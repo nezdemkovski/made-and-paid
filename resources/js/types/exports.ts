@@ -22,6 +22,7 @@ export const ExportFormat = {
   Xlsx: "xlsx",
   Csv: "csv",
   IsdocZip: "isdoc.zip",
+  XRechnungZip: "xrechnung.zip",
   UblZip: "ubl.zip",
   Xml: "xml",
 } as const;
@@ -73,6 +74,7 @@ export interface ExportOptions {
   year: number;
   years: number[];
   contact_id: number | null;
+  e_invoices: ExportFormat[];
 }
 
 export const ExportStatus = {

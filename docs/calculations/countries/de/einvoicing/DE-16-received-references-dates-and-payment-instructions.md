@@ -1,0 +1,37 @@
+# DE-16 · Received references dates and payment instructions
+
+[Register](../../../README.md) · [Germany](../../../de.md)
+
+**Verification status** Product
+
+**Last verified** Not applicable
+
+**Code reviewed** 24 December 2026
+
+## Purpose
+
+Choose a single set of payment details for an expense.
+
+## Legal basis
+
+Product mapping of fields associated with [UStG § 14](https://www.gesetze-im-internet.de/ustg_1980/__14.html). The first instalment need not be the final due date.
+
+## Current implementation
+
+[read.go](../../../../../support/tax/countries/de/xinvoice/read.go) · [expense_prefills.go](../../../../../actions/expense_prefills.go)
+
+## Formula and rounding
+
+Join the invoice series and code with a hyphen, trim outer hyphens and discard blank text. Prefill the issue date and use it as the initial tax point. A supplied operation date overrides that tax point. Use the first due date and the first credit transfer entry for IBAN, BIC and account number. Copy the payment reference separately.
+
+## Expected calculation and worked example
+
+Series 2026 and code 0001 give 2026-0001. An issue date of 1 December and first due date of 15 December 2026 remain separate.
+
+## Edge cases
+
+Missing fields leave the corresponding form defaults. The reader does not sort instalments or aggregate transfers. No payment is executed.
+
+## Tests
+
+[xinvoice_test.go](../../../../../support/tax/countries/de/xinvoice/xinvoice_test.go) · [einvoices_test.go](../../../../../tests/feature/einvoices_test.go)

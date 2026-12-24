@@ -55,16 +55,19 @@ function DropdownMenuGroup({ ...props }: MenuPrimitive.Group.Props) {
 function DropdownMenuLabel({
   className,
   inset,
+  variant = "default",
   ...props
 }: MenuPrimitive.GroupLabel.Props & {
   inset?: boolean
+  variant?: "default" | "note"
 }) {
   return (
     <MenuPrimitive.GroupLabel
       data-slot="dropdown-menu-label"
       data-inset={inset}
+      data-variant={variant}
       className={cn(
-        "px-2.5 py-2 text-xs font-bold text-muted-foreground data-inset:pl-8",
+        "px-2.5 py-2 text-xs font-bold text-muted-foreground data-inset:pl-8 data-[variant=note]:text-sm data-[variant=note]:font-normal data-[variant=note]:text-balance",
         className
       )}
       {...props}

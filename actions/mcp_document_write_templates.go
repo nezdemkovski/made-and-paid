@@ -56,6 +56,7 @@ type MCPTemplatePreview struct {
 	SendEmail         bool                  `json:"send_email"`
 	NextOccurrenceOn  string                `json:"next_occurrence_on,omitempty"`
 	Fiscalization     bool                  `json:"fiscalization"`
+	TaxNumberDue      bool                  `json:"tax_number_due,omitempty"`
 }
 
 func (in MCPInvoiceTemplateInput) form(ctx context.Context, accountID int64, existing *models.Generator) (GeneratorForm, error) {
@@ -142,6 +143,9 @@ func MCPPreviewInvoiceTemplate(ctx context.Context, accountID int64, in MCPInvoi
 			p.ChangesAutomation = p.Recurring && !reflect.DeepEqual(before, f)
 		}
 		p.Active = p.Recurring && (existing == nil || existing.Active)
+		if p.TaxNumberDue, err = recurringTaxNumberDue(ctx, accountID, p.Active, v["document_type"].(models.DocumentType)); err != nil {
+			return p, err
+		}
 		if next, ok := v["next_occurrence_on"].(date.Date); ok {
 			p.NextOccurrenceOn = next.String()
 		} else if p.Recurring && existing != nil && existing.NextOccurrenceOn != nil {
@@ -207,5 +211,14 @@ func MCPPreviewInvoiceSchedule(ctx context.Context, accountID int64, in MCPInvoi
 		}
 		p.NextOccurrenceOn = next.String()
 	}
-	return p, nil
+	p.TaxNumberDue, err = recurringTaxNumberDue(ctx, accountID, in.Active, g.DocumentType)
+	return p, err
+}
+
+func recurringTaxNumberDue(ctx context.Context, accountID int64, active bool, kind models.DocumentType) (bool, error) {
+	if !active || kind == models.DocumentTypeProforma {
+		return false, nil
+	}
+	company, err := CompanyOf(ctx, accountID)
+	return err == nil && companyTaxNumberDue(company), err
 }

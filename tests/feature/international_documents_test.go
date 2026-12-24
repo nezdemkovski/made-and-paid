@@ -50,14 +50,25 @@ func TestGermanCompanyInvoicesReconcileWithTheirConvertedTaxRows(t *testing.T) {
 }
 
 func TestForeignCompaniesCannotSaveCzechDocumentFields(t *testing.T) {
+	for _, country := range []string{"DE", "PT"} {
+		t.Run(country, func(t *testing.T) {
+			foreignCompanyCannotSaveCzechDocumentFields(t, country)
+		})
+	}
+}
+
+func foreignCompanyCannotSaveCzechDocumentFields(t *testing.T, country string) {
 	client, _ := ownerClient(t)
-	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Seller", "country": "DE"}).AssertRedirect("/dashboard")
-	buyer := addContact(t, client, map[string]any{"country": "DE", "name": "Customer"})
+	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Seller", "country": country}).AssertRedirect("/dashboard")
+	if country == "DE" {
+		saveCompany(t, client, map[string]any{"country": "DE", "vat_mode": "non_vat_payer", "vat_no": nil, "identities": []any{map[string]any{"type": "de-tax-number", "code": "21/815/08150"}}})
+	}
+	buyer := addContact(t, client, map[string]any{"country": country, "name": "Customer"})
 	for field, value := range map[string]any{"fiscalization": true, "reverse_charge_code": "3"} {
 		submit(t, client.From("/invoices/create"), http.MethodPost, "/invoices", invoiceForm(buyer.ID, map[string]any{field: value})).AssertInvalid(field)
 	}
 	client.AssertDatabaseMissing("invoices", db.Values{"contact_id": buyer.ID})
-	supplier := addContact(t, client, map[string]any{"country": "DE", "name": "Supplier", "type": "supplier"})
+	supplier := addContact(t, client, map[string]any{"country": country, "name": "Supplier", "type": "supplier"})
 	for field, value := range map[string]any{"vat_deduction_percent": 60, "reverse_charge_code": "3"} {
 		submit(t, client.From("/expenses/create"), http.MethodPost, "/expenses", expenseForm(supplier.ID, map[string]any{field: value})).AssertInvalid(field)
 	}
@@ -74,7 +85,7 @@ func TestDocumentTotalsUseEachCurrencysMinorUnits(t *testing.T) {
 		{"KW", "KWD", "1", "1.234", "1.234", "1.234"},
 		{"KW", "USD", "0.307", "1", "1.00", "0.307"},
 		{"JP", "JPY", "1", "123", "123", "123"},
-		{"DE", "KWD", "3", "0.307", "0.307", "0.92"},
+		{"PT", "KWD", "3", "0.307", "0.307", "0.92"},
 	} {
 		t.Run(tc.country+"-"+tc.currency, func(t *testing.T) {
 			client, _ := ownerClient(t)

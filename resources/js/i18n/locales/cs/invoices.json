@@ -107,6 +107,8 @@
       "always": "Vždy"
     },
     "orderNumber": "Číslo objednávky",
+    "buyerReference": "Reference odběratele",
+    "buyerReferenceHint": "Číslo objednávky odběratele nebo Leitweg-ID. XRechnung ji vyžaduje.",
     "paymentReference": "Variabilní symbol",
     "transactionAt": "Dřívější čas platby, příkazu nebo vrácení pro EET včetně posunu vůči UTC (nepovinně při vystavení)",
     "turnoverAmount": "Pokud se započítává jen část, zadejte ji bez DPH v Kč",
@@ -195,6 +197,10 @@
       "cancel": "Stornovat",
       "createTemplate": "Vytvořit šablonu",
       "eInvoice": "Stáhnout {{format}}",
+      "eInvoiceIssuedWithout": "Tato faktura byla vystavena bez Steuernummer nebo ID pro DPH, takže z ní nejde udělat e-fakturu.",
+      "eInvoiceAddNumber": "Doplňte Steuernummer nebo ID pro DPH, aby faktury, které vystavíte odteď, už e-fakturou být mohly.",
+      "eInvoiceAddNumberAsk": "Požádejte někoho, kdo může upravovat nastavení firmy, aby doplnil Steuernummer nebo ID pro DPH. Faktury vystavené potom už e-fakturou být můžou.",
+      "eInvoiceFromNowOn": "Faktury, které vystavíte odteď, už e-fakturou být můžou.",
       "createRecurring": "Vytvořit pravidelnou fakturu",
       "undoUncollectible": "Zrušit označení nedobytné faktury",
       "markUncollectible": "Označit jako nedobytnou",
@@ -211,6 +217,11 @@
       "title": "Stornovat fakturu?",
       "description": "Faktura zůstane v seznamu, ale nebude se počítat do výnosů.",
       "confirm": "Stornovat"
+    },
+    "confirmPayToday": {
+      "title_final_invoice_paid": "Označit jako zaplacenou a vystavit fakturu?",
+      "title_tax_document": "Označit jako zaplacenou a vystavit daňový doklad?",
+      "confirm": "Označit jako zaplacenou a vystavit"
     },
     "meta": {
       "issued": "Vystavení",
@@ -369,6 +380,18 @@
         "title": "Vaše adresa",
         "hint": "Ulice, PSČ a město."
       },
+      "SUPPLIER_CONTACT_REQUIRED": {
+        "title": "Vaše kontaktní údaje",
+        "hint": "Vystavil (celé jméno), Email a Telefon."
+      },
+      "SUPPLIER_TAX_NUMBER_REQUIRED": {
+        "title": "Steuernummer nebo ID pro DPH",
+        "hint": "Pro export e-faktury zde vyplňte Steuernummer nebo ID pro DPH."
+      },
+      "SUPPLIER_TAX_NUMBER_INVALID": {
+        "title": "Steuernummer",
+        "hint": "Zapište Steuernummer ve tvaru 21/815/08150."
+      },
       "SUPPLIER_VAT_ID_INVALID": {
         "title": "Vaše DIČ",
         "hint": "Opravte ho v nastavení firmy a pak ho použijte na doklady vystavené od této faktury."
@@ -377,9 +400,17 @@
         "title": "Adresa odběratele",
         "hint": "Ulice, PSČ a město."
       },
+      "CONTACT_EMAIL_REQUIRED": {
+        "title": "E-mail odběratele",
+        "hint": "Na tuto adresu je e-faktura určena."
+      },
       "CONTACT_VAT_ID_INVALID": {
         "title": "DIČ odběratele",
         "hint": "Faktura si ponechává DIČ, se kterým byla vystavena. Opravte ho v kontaktu odběratele."
+      },
+      "DOCUMENT_BUYER_REFERENCE_REQUIRED": {
+        "title": "Reference odběratele",
+        "hint": "Číslo objednávky odběratele, u úřadů jejich Leitweg-ID."
       },
       "DOCUMENT_DUE_DATE_REQUIRED": {
         "title": "Datum splatnosti",

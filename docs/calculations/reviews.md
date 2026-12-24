@@ -881,3 +881,49 @@ The original scan identified 5,556 candidates across Go, SQL, browser code and t
 | DOC-37 | 2026-12-24 | unchanged | [Covering payment](../../support/tax/documents/allocations.go#L157) retains the completion test. |
 | DOC-05 | 2026-12-24 | product | [Combine capped shares before rounding](../../support/tax/decimal/proportion_test.go) |
 | TAX-03 | 2026-12-24 | verified | [Annual ceilings and fractional shares](countries/cz/income-tax/TAX-03-percentage-expense-allowance.md#tests) · [Financial Administration guidance](https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/fyzicke-osoby/podnikatel-osvc) |
+
+## Germany on 24 December 2026
+
+The [German review](de.md) separates statutory checks from format and product decisions. The core GOBL version stays at v0.513.0. The German converter is gobl.de.xinvoice v0.0.13. Local tests check generated fields, validation errors and import round trips. They do not prove acceptance by a specific customer or government portal.
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| DE-01 | 2026-12-24 | verified | [German seller tax identifiers](countries/de/invoices/DE-01-german-seller-tax-identifiers.md) · [Test](../../tests/feature/einvoices_test.go) · [Source](https://www.gesetze-im-internet.de/ustg_1980/__14.html) |
+| DE-02 | 2026-12-24 | product | [Issue warning and export refusal](countries/de/invoices/DE-02-issue-warning-and-export-refusal.md) · [Test](../../tests/feature/einvoices_test.go) |
+| DE-03 | 2026-12-24 | product | [Small business status selection](countries/de/invoices/DE-03-small-business-status-selection.md) · [Test](../../tests/feature/accounts_test.go) |
+| DE-04 | 2026-12-24 | verified | [Small business invoice exemption](countries/de/invoices/DE-04-small-business-invoice-exemption.md) · [Test](../../support/documents/page_test.go) · [Source](https://www.gesetze-im-internet.de/ustg_1980/__19.html) |
+| DE-05 | 2026-12-24 | product | [Low value invoice warnings](countries/de/invoices/DE-05-low-value-invoice-warnings.md) · [Test](../../tests/feature/einvoices_test.go) |
+| DE-06 | 2026-12-24 | verified | [German standard VAT in structured invoices](countries/de/einvoicing/DE-06-german-standard-vat-in-structured-invoices.md) · [Test](../../support/tax/countries/de/xinvoice/xinvoice_test.go) · [Source](https://www.gesetze-im-internet.de/ustg_1980/__12.html) |
+| DE-07 | 2026-12-24 | verified | [XRechnung buyer reference](countries/de/einvoicing/DE-07-xrechnung-buyer-reference.md) · [Test](../../support/tax/countries/de/xinvoice/xinvoice_test.go) · [Source](https://xeinkauf.de/app/uploads/2024/07/XRechnung-v3.0.2.pdf#page=92) |
+| DE-08 | 2026-12-24 | product | [Electronic delivery date and receiver](countries/de/einvoicing/DE-08-electronic-delivery-date-and-receiver.md) · [Test](../../support/tax/countries/de/xinvoice/xinvoice_test.go) |
+| DE-09 | 2026-12-24 | product | [Electronic address and contact completion](countries/de/einvoicing/DE-09-electronic-address-and-contact-completion.md) · [Test](../../tests/feature/einvoices_test.go) |
+| DE-10 | 2026-12-24 | product | [ZUGFeRD PDF release gate](countries/de/einvoicing/DE-10-zugferd-pdf-release-gate.md) · [Test](../../tests/feature/einvoices_test.go) |
+| DE-11 | 2026-12-24 | product | [Public invoice format availability](countries/de/einvoicing/DE-11-public-invoice-format-availability.md) · [Test](../../tests/feature/einvoices_test.go) |
+| DE-12 | 2026-12-24 | product | [XRechnung archive counts](countries/de/einvoicing/DE-12-xrechnung-archive-counts.md) · [Test](../../tests/feature/einvoices_test.go) |
+| DE-13 | 2026-12-24 | product | [Hybrid invoice attachment limits](countries/de/einvoicing/DE-13-hybrid-invoice-attachment-limits.md) · [Test](../../support/tax/countries/de/xinvoice/compressed_test.go) |
+| DE-14 | 2026-12-24 | product | [Received currency and control totals](countries/de/einvoicing/DE-14-received-currency-and-control-totals.md) · [Test](../../support/tax/countries/de/xinvoice/xinvoice_test.go) |
+| DE-15 | 2026-12-24 | product | [Received line quantities and rates](countries/de/einvoicing/DE-15-received-line-quantities-and-rates.md) · [Test](../../support/tax/countries/de/xinvoice/xinvoice_test.go) |
+| DE-16 | 2026-12-24 | product | [Received references dates and payment instructions](countries/de/einvoicing/DE-16-received-references-dates-and-payment-instructions.md) · [Test](../../support/tax/countries/de/xinvoice/xinvoice_test.go) |
+| DE-17 | 2026-12-24 | product | [Received supplier identity](countries/de/einvoicing/DE-17-received-supplier-identity.md) · [Test](../../support/tax/countries/de/xinvoice/xinvoice_test.go) |
+| DE-18 | 2026-12-24 | product | [Payment and issuance warnings](countries/de/invoices/DE-18-payment-and-issuance-warnings.md) · [Test](../../tests/e2e/tests/company-country.spec.ts) |
+| DE-19 | 2026-12-24 | product | [Recurring invoice validation](countries/de/invoices/DE-19-recurring-invoice-validation.md) · [Test](../../tests/feature/einvoices_test.go) |
+| DE-20 | 2026-12-24 | verified | [Domestic VAT rates](countries/de/vat/DE-20-domestic-vat-rates.md) · [Test](../../support/documents/german_vat_test.go) · [Source](https://www.gesetze-im-internet.de/ustg_1980/__12.html) |
+| DE-21 | 2026-12-24 | verified | [VAT cent rounding](countries/de/vat/DE-21-vat-cent-rounding.md) · [Test](../../support/documents/german_vat_test.go) · [Source](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/Umsatzsteuer-Anwendungserlass-31-12-2025.pdf?__blob=publicationFile&v=3#page=577) |
+| DE-22 | 2026-12-24 | partial | [Intra-community goods treatment](countries/de/vat/DE-22-intra-community-goods-treatment.md) · [Test](../../support/documents/german_vat_test.go) · [Source](https://www.gesetze-im-internet.de/ustg_1980/__4.html) |
+| DE-23 | 2026-12-24 | partial | [Export goods treatment](countries/de/vat/DE-23-export-goods-treatment.md) · [Test](../../support/documents/german_vat_test.go) · [Source](https://www.gesetze-im-internet.de/ustg_1980/__4.html) |
+| DE-24 | 2026-12-24 | partial | [Reverse charge precedence](countries/de/vat/DE-24-reverse-charge-precedence.md) · [Test](../../support/documents/german_vat_test.go) · [Source](https://www.gesetze-im-internet.de/ustg_1980/__3a.html) |
+| DOC-12 | 2026-12-24 | verified | [Explicit goods selection with unchanged Czech scope](shared/documents/DOC-12-cross-border-zero-rate-classification.md) · [Test](../../support/documents/gobl_test.go) · [Source](https://www.gesetze-im-internet.de/ustg_1980/__6.html) |
+| WEB-02 | 2026-12-24 | product | [Payment amount equality](shared/browser/WEB-02-payment-amount-equality.md) · [Test](../../tests/e2e/tests/company-country.spec.ts) |
+| DE-25 | 2026-12-24 | partial | [Foreign currency VAT](countries/de/vat/DE-25-foreign-currency-vat.md) · [Two converted bands](../../tests/feature/international_documents_test.go) · [UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) |
+
+## German cross-border and currency review on 24 December 2026
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| DE-08 | 2026-12-24 | product | [Delivery without an assumed destination](countries/de/einvoicing/DE-08-electronic-delivery-date-and-receiver.md) · [Test](../../support/documents/german_export_test.go) · [UStG § 14](https://www.gesetze-im-internet.de/ustg_1980/__14.html) |
+| DE-22 | 2026-12-24 | verified | [EU and Northern Ireland goods](countries/de/vat/DE-22-intra-community-goods-treatment.md) · [Test](../../tests/feature/german_eu_test.go) · [UStG § 6a](https://www.gesetze-im-internet.de/ustg_1980/__6a.html) |
+| DE-23 | 2026-12-24 | verified | [Export independent of billing country](countries/de/vat/DE-23-export-goods-treatment.md) · [Test](../../tests/feature/german_export_test.go) · [UStG § 6](https://www.gesetze-im-internet.de/ustg_1980/__6.html) |
+| DE-24 | 2026-12-24 | verified | [Dual VAT IDs and recipient liability](countries/de/vat/DE-24-reverse-charge-precedence.md) · [Test](../../tests/feature/german_reverse_test.go) · [UStG § 14a](https://www.gesetze-im-internet.de/ustg_1980/__14a.html) |
+| DE-25 | 2026-12-24 | verified | [Monthly BMF conversion and stored rate](countries/de/vat/DE-25-foreign-currency-vat.md) · [Test](../../tests/feature/german_rates_test.go) · [UStG § 16](https://www.gesetze-im-internet.de/ustg_1980/__16.html) |
+| DOC-12 | 2026-12-24 | verified | [Country-specific goods declarations](shared/documents/DOC-12-cross-border-zero-rate-classification.md) · [Test](../../support/documents/german_vat_test.go) · [UStG § 6](https://www.gesetze-im-internet.de/ustg_1980/__6.html) |
+| DE-23 | 2026-12-24 | verified | [Both exemption notices on a mixed invoice](countries/de/vat/DE-23-export-goods-treatment.md) · [Print order](../../support/documents/german_vat_test.go) · [UStG § 14(4)](https://www.gesetze-im-internet.de/ustg_1980/__14.html) |

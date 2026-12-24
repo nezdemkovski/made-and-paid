@@ -15,16 +15,20 @@ type Capabilities struct {
 	VATFilings                bool                  `json:"vatFilings"`
 	IncomeTax                 bool                  `json:"incomeTax"`
 	VATThreshold              bool                  `json:"vatThreshold"`
+	MonthlyExchangeRates      bool                  `json:"monthlyExchangeRates"`
 	DailyExchangeRates        bool                  `json:"dailyExchangeRates"`
 	AutomaticPaymentReference bool                  `json:"automaticPaymentReference"`
 	DomesticBankLookup        bool                  `json:"domesticBankLookup"`
 	PaymentQRCode             bool                  `json:"paymentQRCode"`
+	CrossBorderGoods          bool                  `json:"crossBorderGoods"`
 	VATReportingFields        bool                  `json:"vatReportingFields"`
 	RegistrationGuidance      bool                  `json:"registrationGuidance"`
 	InvoiceFormats            []FormatKey           `json:"invoiceFormats"`
 	ReadableFormat            FormatKey             `json:"readableFormat,omitempty"`
 	ExpenseFormat             FormatKey             `json:"expenseFormat,omitempty"`
 	CompanyRegistry           bool                  `json:"companyRegistry"`
+	SmallBusinessExemption    bool                  `json:"smallBusinessExemption"`
+	BuyerReference            bool                  `json:"buyerReference"`
 	PaymentAdjustment         *PaymentAdjustment    `json:"paymentAdjustment,omitempty"`
 }
 
@@ -69,9 +73,10 @@ func (r *Registry) Profile(code string) Profile {
 		p.Capabilities.InvoiceFormats = append(p.Capabilities.InvoiceFormats, f.Key)
 		if f.Read != nil && p.Capabilities.ReadableFormat == "" {
 			p.Capabilities.ReadableFormat = f.Key
-			if f.Write != nil {
-				p.Capabilities.ExpenseFormat = f.Key
-			}
+		}
+		p.Capabilities.BuyerReference = p.Capabilities.BuyerReference || f.BuyerReference
+		if f.Expenses && f.Read != nil && f.Write != nil && p.Capabilities.ExpenseFormat == "" {
+			p.Capabilities.ExpenseFormat = f.Key
 		}
 	}
 	_, p.Capabilities.DailyExchangeRates = Capability[ExchangeRates](r, code)

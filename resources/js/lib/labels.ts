@@ -1,9 +1,19 @@
 import { CountryCode } from "@/types/countries";
+import { VatMode } from "@/types/documents";
 import { intlLocale, t } from "@/i18n";
 import { countryName, languageName } from "@/lib/format";
 
 export const vatIdLabel = (country: string | null | undefined) =>
   t("identifiers.vatId", { context: country ?? "" });
+
+export const vatModeLabel = (
+  mode: VatMode,
+  country: string | null | undefined,
+  smallBusiness: boolean,
+) =>
+  mode === VatMode.NonVatPayer && smallBusiness
+    ? t("smallBusiness", { context: country ?? "" })
+    : t(`vatMode.${mode}`);
 
 export const invoiceFormatLabel = (format: string) =>
   t(`invoiceFormat.${format}` as "invoiceFormat.isdoc", { defaultValue: format });

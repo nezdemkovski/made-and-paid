@@ -5,18 +5,22 @@
   },
   "invoiceFormat": {
     "isdoc": "ISDOC",
-    "peppol-ubl": "Peppol UBL"
+    "peppol-ubl": "Peppol UBL",
+    "xrechnung": "XRechnung",
+    "zugferd": "ZUGFeRD"
   },
   "identities": {
     "registration": "Registernummer",
     "local-tax-number": "Lokale Steuernummer",
     "cz-ico": "IČO",
     "sk-ico": "IČO",
-    "sk-dic": "Slowakische Steuernummer (DIČ)"
+    "sk-dic": "Slowakische Steuernummer (DIČ)",
+    "de-tax-number": "Steuernummer"
   },
   "identityHints": {
     "local-tax-number": "Geben Sie die lokale Steuernummer ein, wenn sie von der USt-IdNr. abweicht.",
-    "sk-dic": "Geben Sie hier die slowakische Steuernummer (DIČ) ein. Die USt-IdNr. mit dem Präfix SK gehört in das Feld USt-IdNr."
+    "sk-dic": "Geben Sie hier die slowakische Steuernummer (DIČ) ein. Die USt-IdNr. mit dem Präfix SK gehört in das Feld USt-IdNr.",
+    "de-tax-number": "Wird auf Rechnungen gedruckt. Für den Export als XRechnung oder ZUGFeRD benötigen Sie Ihre Steuernummer oder USt-IdNr."
   },
   "autosaveFailed": "Automatisches Speichern fehlgeschlagen. Ihre Änderungen sind noch im Formular.",
   "openLatest": "Neueste Version öffnen",
@@ -161,6 +165,8 @@
     "estimates_other": "{{count}} Angebote"
   },
   "inheritFromSettings": "Standard aus den Einstellungen",
+  "smallBusiness": "Kleinunternehmen",
+  "smallBusiness_DE": "Kleinunternehmer",
   "vatMode": {
     "non_vat_payer": "Nicht umsatzsteuerpflichtig",
     "identified_person": "Identifizierte Person",
@@ -313,6 +319,10 @@
     "DOCUMENT_INVALID": "Der Beleg kann nicht gespeichert werden",
     "CONTACT_VAT_ID_INVALID": "Der Beleg kann nicht gespeichert werden: Die USt-IdNr. des Kunden ist ungültig",
     "SUPPLIER_VAT_ID_INVALID": "Korrigieren Sie Ihre USt-IdNr. in den Unternehmenseinstellungen und speichern Sie den Beleg dann erneut.",
+    "EINVOICE_NONE_CONVERTIBLE": "Keine dieser Rechnungen lässt sich als E-Rechnung in diesem Format erstellen. Laden Sie eine davon einzeln über ihr Menü herunter, um zu sehen, was fehlt.",
+    "EINVOICE_NOT_CONFORMANT": "Die E-Rechnung hat die ZUGFeRD-Prüfung nicht bestanden. Prüfen Sie die Rechnungsdaten und versuchen Sie es erneut.",
+    "SUPPLIER_TAX_NUMBER_INVALID": "Korrigieren Sie Ihre Steuernummer in den Unternehmenseinstellungen, zum Beispiel 21/815/08150, und versuchen Sie es dann erneut.",
+    "SUPPLIER_TAX_NUMBER_REQUIRED": "E-Rechnungen brauchen Ihre Steuernummer oder USt-IdNr. Ergänzen Sie eine davon in den Unternehmenseinstellungen.",
     "DOCUMENT_LINES_INVALID": "Der Beleg kann nicht gespeichert werden: Prüfen Sie die Positionen",
     "EXCHANGE_RATE_INVALID": "Der Beleg kann nicht gespeichert werden: Der Wechselkurs fehlt",
     "BANK_ACCOUNT_INVALID": "Der Beleg kann nicht gespeichert werden: Prüfen Sie das Bankkonto",
@@ -450,6 +460,10 @@
     "reverseChargeLong": "Steuerschuldnerschaft des Leistungsempfängers",
     "reverseChargeIssued": "Der Kunde schuldet die Umsatzsteuer.",
     "reverseChargeReceived": "Sie führen die Umsatzsteuer selbst ab, statt sie an den Lieferanten zu zahlen.",
+    "exemptExportGoods": "Steuerfreie Ausfuhrlieferung",
+    "exemptExportGoodsIssued": "Bewahren Sie den Nachweis über die Ausfuhr aus der EU auf.",
+    "exemptMixedGoods": "Innergemeinschaftliche Lieferungen und Ausfuhren",
+    "exemptMixedGoodsIssued": "Bewahren Sie für die jeweiligen Positionen den Gelangensnachweis oder den Ausfuhrnachweis auf.",
     "exemptEuGoods": "Steuerfreie innergemeinschaftliche Lieferung",
     "exemptEuGoodsIssued": "Ohne Umsatzsteuer. Der Kunde versteuert den Erwerb in seinem Land.",
     "triangulation": "Dreiecksgeschäft",

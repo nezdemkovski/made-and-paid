@@ -184,6 +184,16 @@ export function ExpenseForm({
   const loadedRates = useExchangeRate(form, localCurrency);
 
   const set = (patch: Partial<ExpenseValues>) => form.setData((prev) => ({ ...prev, ...patch }));
+  const changeDate = (patch: Partial<ExpenseValues>) => {
+    const after = { ...v, ...patch };
+    set(
+      supports(CountryFeature.MonthlyExchangeRates) &&
+        v.currency !== localCurrency &&
+        (after.taxable_fulfillment_due || after.issued_on) !== taxPoint
+        ? { ...patch, exchange_rate: "" }
+        : patch,
+    );
+  };
 
   const fieldError = (key: string) =>
     errors[key] && <FieldError className="w-full">{errors[key]}</FieldError>;
@@ -427,7 +437,7 @@ export function ExpenseForm({
                 id="issued"
                 className="w-44"
                 value={v.issued_on}
-                onChange={(e) => set({ issued_on: e.target.value })}
+                onChange={(e) => changeDate({ issued_on: e.target.value })}
               />
               {fieldError("issued_on")}
             </FormRow>
@@ -448,7 +458,7 @@ export function ExpenseForm({
                   id="taxable"
                   className="w-44"
                   value={v.taxable_fulfillment_due ?? ""}
-                  onChange={(e) => set({ taxable_fulfillment_due: e.target.value || null })}
+                  onChange={(e) => changeDate({ taxable_fulfillment_due: e.target.value || null })}
                 />
                 {fieldError("taxable_fulfillment_due")}
               </FormRow>
@@ -475,6 +485,7 @@ export function ExpenseForm({
               />
             </FormRow>
             <CurrencyRateField
+              key={taxPoint}
               values={v}
               set={set}
               errors={errors}

@@ -175,6 +175,7 @@ func Show(r *web.Request) *web.Response {
 			return actions.InvoiceEmailDraftOf(ctx, accountID, invoice.ID, q.EmailKind)
 		})),
 		"proformaFollowups": models.ProformaFollowups,
+		"eInvoiceBlocked":   actions.InvoiceEInvoiceBlocked(invoice),
 		"cashReceipt": inertia.Optional(func(ctx context.Context) (*actions.CashVoucher, error) {
 			filter, err := r.Query[actions.CashVoucherQuery]()
 			if err != nil {

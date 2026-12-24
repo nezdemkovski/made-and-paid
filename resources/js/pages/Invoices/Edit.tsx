@@ -1,8 +1,11 @@
 import { SaveIssue } from "@/components/common/save-issue";
+import { TaxNumberDue } from "@/features/settings/components/tax-number-due";
+import { DocumentType } from "@/types/invoices";
 import { useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 
-import { PageHeader, Panel } from "@/components/layout/page";
+import { inner, PageHeader, Panel } from "@/components/layout/page";
+import { cn } from "cn";
 import { useDocumentSave } from "@/features/drafts/hooks/use-document-save";
 import { InvoiceForm } from "@/features/invoices/components/invoice-form";
 import { toInvoiceInput } from "@/features/invoices/lib/invoice-values";
@@ -35,6 +38,7 @@ export default function Edit({
   return (
     <Panel>
       <SaveIssue errors={form.errors} retry={retry} conflict={conflict} />
+      {invoice.draft && <TaxNumberDue className={cn(inner, "pt-panel")} />}
       <InvoiceForm
         recorded={!!invoice.eet_sale}
         form={form}
@@ -57,6 +61,7 @@ export default function Edit({
           onDraft={invoice.draft ? () => void save(true) : undefined}
           nextSteps={invoice.draft ? props.nextSteps : undefined}
           onSubmitAndContinue={(step: InvoiceNextStep) => void save(false, { next_step: step })}
+          taxNumberWarning={invoice.draft && invoice.document_type !== DocumentType.Proforma}
         />
       </InvoiceForm>
     </Panel>

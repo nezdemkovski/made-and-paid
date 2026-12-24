@@ -3,12 +3,14 @@ package actions
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 
 	"go.laravel.com/db"
 
 	"app/models"
+	"app/services"
 	"app/support/apierr"
 	"app/support/documents"
 	"app/support/tax/country"
@@ -23,20 +25,60 @@ type ExportedDocument struct {
 }
 
 func InvoiceExport(ctx context.Context, i models.Invoice, key country.FormatKey) (ExportedDocument, error) {
+	format, file, err := invoiceDocument(ctx, i, key)
+	if err != nil {
+		return ExportedDocument{}, err
+	}
+	if format.EmbedInPDF {
+		html, err := InvoiceHTML(ctx, i)
+		if err != nil {
+			return ExportedDocument{}, err
+		}
+		if file.Data, err = services.From(ctx).Pdf.ConvertFacturX(ctx, html, file.Data); err != nil {
+			return ExportedDocument{}, err
+		}
+	}
+	return ExportedDocument{Data: file.Data, Name: format.FileName(numberOr(i.Number, i.ID)), ContentType: format.ContentType}, nil
+}
+
+func InvoiceExportFormats(ctx context.Context, i models.Invoice) ([]country.FormatKey, error) {
+	formats := []country.FormatKey{}
+	for _, key := range CapabilitiesFor(ValueOr(i.Supplier.V.Country, "")).InvoiceFormats {
+		ok, err := invoiceExportable(ctx, i, key)
+		if err != nil {
+			return nil, fmt.Errorf("invoice %d format %s: %v", i.ID, key, err)
+		}
+		if ok {
+			formats = append(formats, key)
+		}
+	}
+	return formats, nil
+}
+
+func invoiceExportable(ctx context.Context, i models.Invoice, key country.FormatKey) (bool, error) {
+	_, _, err := invoiceDocument(ctx, i, key)
+	var refusal *apierr.Error
+	if errors.As(err, &refusal) && refusal.Code == documents.ErrDocumentInvalid.Code {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+func invoiceDocument(ctx context.Context, i models.Invoice, key country.FormatKey) (country.Format, country.File, error) {
 	format, ok := documents.Registry().Format(key)
 	if !ok || !CapabilitiesFor(ValueOr(i.Supplier.V.Country, "")).SupportsFormat(key) {
-		return ExportedDocument{}, ErrFormatNotFound
+		return country.Format{}, country.File{}, ErrFormatNotFound
 	}
 	var corrected *models.Invoice
 	if i.CorrectedInvoiceID != nil {
 		original, err := Find[models.Invoice](ctx, i.AccountID, *i.CorrectedInvoiceID)
 		if err != nil {
-			return ExportedDocument{}, err
+			return format, country.File{}, err
 		}
 		corrected = &original
 	}
-	if err := withCurrentAddresses(ctx, &i); err != nil {
-		return ExportedDocument{}, err
+	if err := withCurrentContacts(ctx, &i); err != nil {
+		return format, country.File{}, err
 	}
 	calc := invoiceCalculation(i, corrected)
 	calc.Number = i.Number
@@ -51,25 +93,36 @@ func InvoiceExport(ctx context.Context, i models.Invoice, key country.FormatKey)
 	if i.DocumentType == models.DocumentTypeTaxDocument && i.ProformaID != nil {
 		proforma, err := Find[models.Invoice](ctx, i.AccountID, *i.ProformaID)
 		if err != nil {
-			return ExportedDocument{}, err
+			return format, country.File{}, err
 		}
 		calc.Advances = []models.InvoiceAdvance{{
 			Number: proforma.Number, PaymentReference: proforma.PaymentReference, Total: i.Total,
 		}}
 	}
 	file, err := documents.Export(ctx, calc, key)
-	if err != nil {
-		return ExportedDocument{}, err
-	}
-	return ExportedDocument{Data: file.Data, Name: format.FileName(numberOr(i.Number, i.ID)), ContentType: format.ContentType}, nil
+	return format, file, err
 }
 
-func withCurrentAddresses(ctx context.Context, i *models.Invoice) error {
+type EInvoiceBlock struct {
+	Context string `json:"context,omitempty"`
+}
+
+func InvoiceEInvoiceBlocked(i models.Invoice) *EInvoiceBlock {
+	supplier := i.Supplier.V
+	code := ValueOr(supplier.Country, "")
+	if i.Draft || len(CapabilitiesFor(code).InvoiceFormats) == 0 || !supplierTaxNumberDue(supplier) {
+		return nil
+	}
+	return &EInvoiceBlock{Context: documents.TaxNumberDueContext(code, supplier.VatMode)}
+}
+
+func withCurrentContacts(ctx context.Context, i *models.Invoice) error {
 	company, err := CompanyOf(ctx, i.AccountID)
 	if err != nil {
 		return err
 	}
 	supplier := i.Supplier.V
+	completeContact(&supplier, company.FullName, company.Phone, company.Email)
 	completeAddress(&supplier, company.Street, company.City, company.Zip)
 	i.Supplier = db.NewJSON(supplier)
 	if i.ContactID == nil {
@@ -83,12 +136,24 @@ func withCurrentAddresses(ctx context.Context, i *models.Invoice) error {
 		return err
 	}
 	client := i.Client.V
-	if !strings.EqualFold(ValueOr(client.Country, ""), contact.Country) {
-		return nil
+	completeContact(&client, contact.FullName, contact.Phone, contact.Email)
+	if strings.EqualFold(ValueOr(client.Country, ""), contact.Country) {
+		completeAddress(&client, contact.Street, contact.City, contact.Zip)
 	}
-	completeAddress(&client, contact.Street, contact.City, contact.Zip)
 	i.Client = db.NewJSON(client)
 	return nil
+}
+
+func completeContact(p *models.PartySnapshot, fullName, phone, email *string) {
+	if blank(p.FullName) {
+		p.FullName = fullName
+	}
+	if blank(p.Phone) {
+		p.Phone = phone
+	}
+	if blank(p.Email) {
+		p.Email = email
+	}
 }
 
 func completeAddress(p *models.PartySnapshot, street, city, zip *string) {

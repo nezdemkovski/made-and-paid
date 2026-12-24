@@ -288,3 +288,29 @@ func TestPrintedExemptionFollowsTheClassifiedLineAndTaxPoint(t *testing.T) {
 		t.Fatalf("before transition: %q", got)
 	}
 }
+
+func TestPrintedGermanSmallBusinessStatesTheTaxNumberAndTheExemption(t *testing.T) {
+	t.Parallel()
+	for lang, want := range map[models.Language][]documents.Field{
+		models.LanguageGerman:  {{Value: "Steuerfrei als Kleinunternehmer gemäß § 19 UStG."}, {Label: "Steuernummer", Value: "21/815/08150"}},
+		models.LanguageEnglish: {{Value: "VAT exempt under the small business scheme (§ 19 UStG)."}, {Label: "Tax number (Steuernummer)", Value: "21/815/08150"}},
+		models.LanguageCzech:   {{Value: "Osvobozeno od DPH jako malý podnikatel podle § 19 UStG."}, {Label: "Steuernummer", Value: "21/815/08150"}},
+		models.LanguageSlovak:  {{Value: "Oslobodené od DPH ako malý podnikateľ podľa § 19 UStG."}, {Label: "Steuernummer", Value: "21/815/08150"}},
+	} {
+		inv := models.Invoice{Language: lang}
+		inv.Supplier.V = models.PartySnapshot{Country: new("DE"), Identities: models.Identities{{Type: "de-tax-number", Code: "21/815/08150"}}, VatMode: models.VatModeNonPayer, SmallBusiness: true}
+		if ids := printedPage(t, documents.PageInput{Invoice: inv}).Supplier.IDs; !slices.Equal(ids, want) {
+			t.Errorf("%s: supplier %v", lang, ids)
+		}
+	}
+	elsewhere := models.Invoice{Language: models.LanguageGerman}
+	elsewhere.Supplier.V = models.PartySnapshot{Country: new("AT"), VatMode: models.VatModeNonPayer, SmallBusiness: true}
+	if ids := printedPage(t, documents.PageInput{Invoice: elsewhere}).Supplier.IDs; !slices.Equal(ids, []documents.Field{{Value: "Steuerfrei als Kleinunternehmer."}}) {
+		t.Errorf("a small business outside Germany cites the German statute: %v", ids)
+	}
+	issuedBefore := models.Invoice{Language: models.LanguageGerman}
+	issuedBefore.Supplier.V = models.PartySnapshot{Country: new("DE"), VatMode: models.VatModeNonPayer}
+	if ids := printedPage(t, documents.PageInput{Invoice: issuedBefore}).Supplier.IDs; !slices.Equal(ids, []documents.Field{{Value: "Nicht umsatzsteuerpflichtig"}}) {
+		t.Errorf("an invoice issued without the exemption %v", ids)
+	}
+}

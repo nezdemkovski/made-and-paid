@@ -23,6 +23,7 @@ import { InvoiceRow } from "@/features/invoices/components/invoice-row";
 import { InvoiceTableHeader } from "@/features/invoices/components/invoice-table";
 import { DraftsLink } from "@/features/drafts/components/drafts-link";
 import { useLocalCurrency } from "@/features/navigation/lib/shell-props";
+import { useFollowupIssuesDocument } from "@/features/invoices/lib/invoice-values";
 import { money } from "@/lib/format";
 import { useCatchUp } from "@/lib/live";
 import { EetSaleStatus } from "@/types/eet";
@@ -89,6 +90,10 @@ export default function Index({
   const bulk = useBulkSelection(
     ListKind.Invoices,
     invoices.data.map((i) => i.id),
+  );
+  const issuesDocument = useFollowupIssuesDocument();
+  const paymentIssuesDocument = invoices.data.some(
+    (i) => bulk.selected.has(i.id) && i.unpaid && issuesDocument(i.proforma_followup, true),
   );
 
   const views = (Object.keys(TABS) as TabFilter[]).map((key) => ({
@@ -162,6 +167,7 @@ export default function Index({
             onSelectAll={bulk.selectAll}
             onClear={bulk.clear}
             onAction={bulk.run}
+            taxNumberWarning={paymentIssuesDocument}
           />
         )}
         <ListTable>

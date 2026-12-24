@@ -107,6 +107,8 @@
       "always": "Immer"
     },
     "orderNumber": "Bestellnummer",
+    "buyerReference": "Käuferreferenz",
+    "buyerReferenceHint": "Die Bestellnummer des Kunden oder die Leitweg-ID. Für XRechnung erforderlich.",
     "paymentReference": "Variables Symbol",
     "transactionAt": "Früherer EET-Zeitpunkt der Zahlung, Anweisung oder Erstattung mit UTC-Abweichung (optional bei Ausstellung)",
     "turnoverAmount": "Falls nur ein Teil zählt, Nettobetrag in CZK eingeben",
@@ -195,6 +197,10 @@
       "cancel": "Stornieren",
       "createTemplate": "Vorlage erstellen",
       "eInvoice": "{{format}} herunterladen",
+      "eInvoiceIssuedWithout": "Diese Rechnung wurde ohne Steuernummer oder USt-IdNr. ausgestellt und kann daher keine E-Rechnung werden.",
+      "eInvoiceAddNumber": "Ergänzen Sie Ihre Steuernummer oder USt-IdNr., damit Rechnungen, die Sie ab jetzt ausstellen, E-Rechnungen werden können.",
+      "eInvoiceAddNumberAsk": "Bitten Sie jemanden, der die Unternehmenseinstellungen bearbeiten darf, die Steuernummer oder USt-IdNr. zu ergänzen. Danach ausgestellte Rechnungen können E-Rechnungen werden.",
+      "eInvoiceFromNowOn": "Rechnungen, die Sie ab jetzt ausstellen, können E-Rechnungen werden.",
       "createRecurring": "Wiederkehrende Rechnung erstellen",
       "undoUncollectible": "Status „uneinbringlich“ entfernen",
       "markUncollectible": "Als uneinbringlich markieren",
@@ -211,6 +217,11 @@
       "title": "Diese Rechnung stornieren?",
       "description": "Die Rechnung bleibt in der Liste, zählt aber nicht mehr zum Umsatz.",
       "confirm": "Rechnung stornieren"
+    },
+    "confirmPayToday": {
+      "title_final_invoice_paid": "Als bezahlt markieren und Rechnung ausstellen?",
+      "title_tax_document": "Als bezahlt markieren und Steuerbeleg ausstellen?",
+      "confirm": "Als bezahlt markieren und ausstellen"
     },
     "meta": {
       "issued": "Ausgestellt",
@@ -369,6 +380,18 @@
         "title": "Ihre Adresse",
         "hint": "Straße, Postleitzahl und Ort."
       },
+      "SUPPLIER_CONTACT_REQUIRED": {
+        "title": "Ihre Kontaktdaten",
+        "hint": "Ausgestellt von (vollständiger Name), E-Mail und Telefon."
+      },
+      "SUPPLIER_TAX_NUMBER_REQUIRED": {
+        "title": "Steuernummer oder USt-IdNr.",
+        "hint": "Geben Sie für den E-Rechnungsexport Ihre Steuernummer oder USt-IdNr. an."
+      },
+      "SUPPLIER_TAX_NUMBER_INVALID": {
+        "title": "Steuernummer",
+        "hint": "Geben Sie die Steuernummer im Format 21/815/08150 an."
+      },
       "SUPPLIER_VAT_ID_INVALID": {
         "title": "Ihre USt-IdNr.",
         "hint": "Korrigieren Sie sie in den Firmeneinstellungen und wenden Sie sie dann auf die seit dieser Rechnung ausgestellten Dokumente an."
@@ -377,9 +400,17 @@
         "title": "Adresse des Kunden",
         "hint": "Straße, Postleitzahl und Ort."
       },
+      "CONTACT_EMAIL_REQUIRED": {
+        "title": "E-Mail-Adresse des Kunden",
+        "hint": "An diese Adresse wird die E-Rechnung gerichtet."
+      },
       "CONTACT_VAT_ID_INVALID": {
         "title": "USt-IdNr. des Kunden",
         "hint": "Die Rechnung behält die USt-IdNr., mit der sie ausgestellt wurde. Korrigieren Sie sie im Kontakt des Kunden."
+      },
+      "DOCUMENT_BUYER_REFERENCE_REQUIRED": {
+        "title": "Käuferreferenz",
+        "hint": "Die Bestellnummer des Kunden oder die Leitweg-ID einer Behörde."
       },
       "DOCUMENT_DUE_DATE_REQUIRED": {
         "title": "Fälligkeitsdatum",

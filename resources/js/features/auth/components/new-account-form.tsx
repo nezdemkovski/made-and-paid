@@ -1,7 +1,7 @@
 import { SettingsGroup } from "@/types/settings";
 import { CompanyRegion } from "@/features/auth/components/company-region";
 import type { CountryDefaults } from "@/types/settings";
-import { vatIdLabel } from "@/lib/labels";
+import { vatIdLabel, vatModeLabel } from "@/lib/labels";
 import {
   declaredIdentities,
   retypedIdentities,
@@ -57,6 +57,7 @@ const identitiesFor = (identities: Identity[], types: IdentityType[]) =>
 
 export interface NewAccountOptions {
   countryVatModes: Record<string, VatMode[]>;
+  smallBusinessCountries: string[];
   vatModes: VatMode[];
   countries: string[];
   countryDefaults: Record<string, CountryDefaults>;
@@ -69,13 +70,13 @@ interface Props extends NewAccountOptions {
 export function NewAccountForm({
   vatModes,
   countryVatModes,
+  smallBusinessCountries,
   countries,
   countryDefaults,
   onClose,
 }: Props) {
   const modesFor = (country: string) => countryVatModes[country] ?? vatModes;
   const { t } = useTranslation("auth");
-  const { t: tc } = useTranslation();
   const form = useForm<Values>({
     name: "",
     identities: [],
@@ -89,6 +90,7 @@ export function NewAccountForm({
     vat_no: "",
   });
   const { data, errors } = form;
+  const acceptsVATID = data.vat_mode !== NON_PAYER || smallBusinessCountries.includes(data.country);
   const text = (key: "name" | "street" | "city" | "zip" | "vat_no") => ({
     id: `account-${key}`,
     "aria-invalid": !!errors[key],
@@ -142,7 +144,7 @@ export function NewAccountForm({
           time_zone: v.time_zone,
           local_currency: v.local_currency,
           vat_mode: v.vat_mode,
-          vat_no: v.vat_mode === NON_PAYER ? null : orNull(v.vat_no),
+          vat_no: acceptsVATID ? orNull(v.vat_no) : null,
         }));
         form.post("/settings/accounts");
       }}
@@ -224,11 +226,14 @@ export function NewAccountForm({
               aria-label={t("signup.vatModeAria")}
               value={data.vat_mode}
               onChange={(v) => form.setData("vat_mode", v)}
-              options={modesFor(data.country).map((m) => ({ value: m, label: tc(`vatMode.${m}`) }))}
+              options={modesFor(data.country).map((m) => ({
+                value: m,
+                label: vatModeLabel(m, data.country, smallBusinessCountries.includes(data.country)),
+              }))}
             />
             {error("vat_mode")}
           </FormRow>
-          {data.vat_mode !== NON_PAYER && (
+          {acceptsVATID && (
             <FormRow label={vatIdLabel(data.country)} htmlFor="account-vat_no">
               <Input className="w-52" {...text("vat_no")} />
               {error("vat_no")}

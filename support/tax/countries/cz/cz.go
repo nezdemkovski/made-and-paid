@@ -59,6 +59,7 @@ func (Czechia) Profile() country.Profile {
 			VATThreshold:              true,
 			AutomaticPaymentReference: true,
 			PaymentQRCode:             true,
+			CrossBorderGoods:          true,
 			VATReportingFields:        true,
 			RegistrationGuidance:      true,
 			CompanyRegistry:           true,
@@ -207,7 +208,7 @@ func incomeTaxYear(year int) country.TaxYear[incometax.YearInfo] {
 func (c Czechia) Formats() []country.Format {
 	return []country.Format{{
 		Key: FormatISDOC, Suffix: ".isdoc", ContentType: xmlContentType, Archive: "isdoc.zip",
-		Write: c.writeISDOC, Read: isdoc.Parse,
+		Write: c.writeISDOC, Read: isdoc.Parse, Expenses: true,
 	}}
 }
 

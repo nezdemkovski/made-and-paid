@@ -177,12 +177,17 @@ func TestThePublicInvoiceIsRateLimited(t *testing.T) {
 	token := tokenOf(t, client, issue(t, client, invoiceForm(buyer.ID, nil)).ID)
 	guest.Freeze()
 
+	guest.Freeze()
 	for range 60 {
 		publicInvoice(guest, token)
 	}
 	guest.Get("/public/invoices/" + token).AssertStatus(http.StatusTooManyRequests)
 	guest.Get("/public/invoices/" + token + "/pdf").AssertStatus(http.StatusTooManyRequests)
 	publicInvoice(guest.WithIP("203.0.113.7"), token)
+
+	guest.Travel(time.Second)
+	publicInvoice(guest, token)
+	guest.Get("/public/invoices/" + token).AssertStatus(http.StatusTooManyRequests)
 }
 
 func TestAViewOfAnOlderCopyPreservesTheLastEdit(t *testing.T) {

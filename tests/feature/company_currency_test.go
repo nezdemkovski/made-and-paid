@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/httpclienttest"
 )
 
-func TestPaymentTaxDocumentWithoutADailyRateProvider(t *testing.T) {
+func TestGermanAdvanceUsesTheReceiptMonthUnlessAFixedRateApplies(t *testing.T) {
 	s := newInvoicesAPI(t)
 	companyIn(t, s.web, s.account, "DE")
 	saveCompany(t, s.web, map[string]any{"country": "DE", "vat_no": "DE123456788"})
@@ -16,7 +16,7 @@ func TestPaymentTaxDocumentWithoutADailyRateProvider(t *testing.T) {
 	for _, tc := range []struct {
 		fixed, rate, total string
 	}{
-		{"", "0.900000", "107.10"},
+		{"", "0.9038322487346349", "107.56"},
 		{"0.95", "0.950000", "113.05"},
 	} {
 		p := s.create(t, map[string]any{

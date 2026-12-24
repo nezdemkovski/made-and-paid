@@ -1,12 +1,12 @@
 # Made & Paid calculation register
 
-The source review on 23 December 2026 at `c569ad6` initially identified **433 entries**. The first pass described 183. A second pass added 250, including individual branches of existing formulas, input limits, counters, display logic and background job timing. Several entries can describe one workflow. The coverage review added 55 more. The file-by-file review added three more. The [follow-up source review](reviews.md#follow-up-source-review-on-24-december-2026) separated nine more rules. The [calculation and output trace](reviews.md#calculation-and-output-trace-on-24-december-2026) added 31. The [expression review](reviews.md#expression-review-and-corrections-on-24-december-2026) added 34. The register now contains **566 rules**, including 452 shared and 114 Czech rules.
+The source review on 23 December 2026 at `c569ad6` initially identified **433 entries**. The first pass described 183. A second pass added 250, including individual branches of existing formulas, input limits, counters, display logic and background job timing. Several entries can describe one workflow. The coverage review added 55 more. The file-by-file review added three more. The [follow-up source review](reviews.md#follow-up-source-review-on-24-december-2026) separated nine more rules. The [calculation and output trace](reviews.md#calculation-and-output-trace-on-24-december-2026) added 31. The [expression review](reviews.md#expression-review-and-corrections-on-24-december-2026) added 34. The register now contains **591 rules**, including 452 shared, 114 Czech and 25 German rules.
 
-[All rules by ID](#all-rules) · [Czechia](cz.md) · [Financial SQL](sql.md) · [Scenario audit](combination-audit.md) · [Audit findings](audit.md) · [File-by-file review](recheck.md) · [Review history](reviews.md)
+[All rules by ID](#all-rules) · [Czechia](cz.md) · [Germany](de.md) · [Financial SQL](sql.md) · [Scenario audit](combination-audit.md) · [Audit findings](audit.md) · [File-by-file review](recheck.md) · [Review history](reviews.md)
 
 Each ID has its own page. Start with [tax-inclusive line bases](shared/documents/DOC-14-tax-inclusive-line-bases.md) for a shared formula or [turnover limit progress](countries/cz/vat/REP-22-turnover-limit-progress.md) for a Czech rule.
 
-Across all 566 pages, **115** are verified for their stated scope, **3** are partial, **0** retain a demonstrated mismatch and **448** describe product choices. See the [open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
+Across all 591 pages, **125** are verified for their stated scope, **3** are partial, **0** retain a demonstrated mismatch and **463** describe product choices. See the [German evidence requirements](de.md#cases-requiring-transaction-evidence), [Czech open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
 
 ## Shared calculations
 
@@ -44,11 +44,11 @@ Run `node scripts/calculations.mjs --inventory` from the repository root for a t
 
 | Source group | Files screened | Direct links | No separate rule recorded |
 |---|---:|---:|---:|
-| Go application actions | 153 | 120 | 33 |
-| Go support packages | 154 | 141 | 13 |
-| Other Go including migrations and handlers | 428 | 129 | 299 |
-| Browser JS, TypeScript, templates and CSS | 564 | 219 | 345 |
-| Total | 1,299 | 609 | 690 |
+| Go application actions | 153 | 122 | 31 |
+| Go support packages | 160 | 149 | 11 |
+| Other Go including migrations and handlers | 429 | 131 | 298 |
+| Browser JS, TypeScript, templates and CSS | 566 | 224 | 342 |
+| Total | 1,308 | 626 | 682 |
 
 The screen covered Go files except those under `tests/` or `.railway/` and those ending in `_test.go`. It also covered JS, TS, TSX, HTML, TXT and CSS in `resources/`. SQL embedded in Go was included. Test helpers and factories within those paths are classified separately from production logic. JSON catalogs, static assets, test data, external libraries, deployment and build tools are outside this source count.
 
@@ -58,6 +58,8 @@ We searched for arithmetic, aggregations, date offsets, precision, quantity and 
 
 The issuer's permanent country determines which local rules apply. Keep shared arithmetic in the tables above. Record local inputs, exceptions, effective periods and sources in the country review.
 
+The [German index](de.md) covers 25 rules for German invoicing, including XRechnung, ZUGFeRD, supply classification and VAT.
+
 The [Czech index](cz.md) covers 114 country-specific rules across the application. The original review below covered 58 tax and exchange rules plus three registration turnover rules. These historical figures precede the [follow-up audit](audit.md). For later reviews use the status on each linked page. [Shared formulas applied to Czech transactions](cz-shared.md) are reviewed separately to avoid counting the same rule twice.
 
 | Initial review | Verified | Partial | Mismatch | Product |
@@ -65,7 +67,7 @@ The [Czech index](cz.md) covers 114 country-specific rules across the applicatio
 | [Income tax and insurance](cz-income.md) | 8 | 8 | 2 | 4 |
 | [VAT and registration](cz-vat.md) | 1 | 12 | 5 | 2 |
 | [Currency, formats and EET](cz-formats.md) | 5 | 9 | 1 | 4 |
-| Total | 1,299 | 609 | 690 |
+| Total | 14 | 29 | 8 | 10 |
 
 Start with the [current discrepancies](cz.md#current-discrepancies). Each linked page lists the applicable period and the inputs that determine the result.
 
@@ -657,3 +659,28 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [WEB-89](shared/browser/WEB-89-dashboard-editor-slot-numbering-and-limits.md) | Dashboard editor slot numbering and limits | Product |
 | [WEB-90](shared/browser/WEB-90-dashboard-layout-equivalence.md) | Dashboard layout equivalence | Product |
 | [WEB-91](shared/browser/WEB-91-foreign-price-fallback-in-the-inventory-picker.md) | Foreign price fallback in the inventory picker | Product |
+| [DE-01](countries/de/invoices/DE-01-german-seller-tax-identifiers.md) | German seller tax identifiers | Verified |
+| [DE-02](countries/de/invoices/DE-02-issue-warning-and-export-refusal.md) | Issue warning and export refusal | Product |
+| [DE-03](countries/de/invoices/DE-03-small-business-status-selection.md) | Small business status selection | Product |
+| [DE-04](countries/de/invoices/DE-04-small-business-invoice-exemption.md) | Small business invoice exemption | Verified |
+| [DE-05](countries/de/invoices/DE-05-low-value-invoice-warnings.md) | Low value invoice warnings | Product |
+| [DE-06](countries/de/einvoicing/DE-06-german-standard-vat-in-structured-invoices.md) | German standard VAT in structured invoices | Verified |
+| [DE-07](countries/de/einvoicing/DE-07-xrechnung-buyer-reference.md) | XRechnung buyer reference | Verified |
+| [DE-08](countries/de/einvoicing/DE-08-electronic-delivery-date-and-receiver.md) | Electronic delivery date and receiver | Product |
+| [DE-09](countries/de/einvoicing/DE-09-electronic-address-and-contact-completion.md) | Electronic address and contact completion | Product |
+| [DE-10](countries/de/einvoicing/DE-10-zugferd-pdf-release-gate.md) | ZUGFeRD PDF release gate | Product |
+| [DE-11](countries/de/einvoicing/DE-11-public-invoice-format-availability.md) | Public invoice format availability | Product |
+| [DE-12](countries/de/einvoicing/DE-12-xrechnung-archive-counts.md) | XRechnung archive counts | Product |
+| [DE-13](countries/de/einvoicing/DE-13-hybrid-invoice-attachment-limits.md) | Hybrid invoice attachment limits | Product |
+| [DE-14](countries/de/einvoicing/DE-14-received-currency-and-control-totals.md) | Received currency and control totals | Product |
+| [DE-15](countries/de/einvoicing/DE-15-received-line-quantities-and-rates.md) | Received line quantities and rates | Product |
+| [DE-16](countries/de/einvoicing/DE-16-received-references-dates-and-payment-instructions.md) | Received references dates and payment instructions | Product |
+| [DE-17](countries/de/einvoicing/DE-17-received-supplier-identity.md) | Received supplier identity | Product |
+| [DE-18](countries/de/invoices/DE-18-payment-and-issuance-warnings.md) | Payment and issuance warnings | Product |
+| [DE-19](countries/de/invoices/DE-19-recurring-invoice-validation.md) | Recurring invoice validation | Product |
+| [DE-20](countries/de/vat/DE-20-domestic-vat-rates.md) | Domestic VAT rates | Verified |
+| [DE-21](countries/de/vat/DE-21-vat-cent-rounding.md) | VAT cent rounding | Verified |
+| [DE-22](countries/de/vat/DE-22-intra-community-goods-treatment.md) | Intra-community goods treatment | Verified |
+| [DE-23](countries/de/vat/DE-23-export-goods-treatment.md) | Export goods treatment | Verified |
+| [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Verified |
+| [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Verified |

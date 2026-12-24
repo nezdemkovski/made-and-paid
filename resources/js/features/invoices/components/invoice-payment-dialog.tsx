@@ -1,5 +1,5 @@
 import { InvoiceStatus } from "@/types/invoices";
-import { sameAmount, isPositive } from "@/lib/amount";
+import { coversAmount, sameAmount, isPositive } from "@/lib/amount";
 import { router, useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 
@@ -24,6 +24,8 @@ import { DateInput } from "@/components/common/date-input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { CountryFeature } from "@/types/shared";
 import { useAccess, useToday } from "@/features/navigation/lib/shell-props";
+import { useFollowupIssuesDocument } from "@/features/invoices/lib/invoice-values";
+import { TaxNumberDueIssue } from "@/features/settings/components/tax-number-due";
 import { DocumentType } from "@/types/invoices";
 
 export interface PaymentEmailDefaults {
@@ -83,7 +85,8 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
     send_tax_document_email: null,
   });
   const { data, errors, processing } = form;
-  const markAsPaid = data.mark_as_paid ?? sameAmount(data.amount, inv.remaining);
+  const markAsPaid = data.mark_as_paid ?? coversAmount(data.amount, inv.remaining);
+  const issuesDocument = useFollowupIssuesDocument();
   const canThank = inv.document_type === DocumentType.Invoice && markAsPaid;
   const thanksWithInvoice =
     proforma && data.proforma_followup === ProformaFollowup.FinalInvoicePaid;
@@ -184,6 +187,7 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
                   label: t(`followup.${value}`),
                 }))}
               />
+              {issuesDocument(data.proforma_followup, markAsPaid) && <TaxNumberDueIssue />}
             </FormRow>
           )}
           {canReport && (

@@ -75,6 +75,9 @@ func ResumeGenerator(ctx context.Context, accountID, id int64, f ResumeForm) err
 		if g.EndOn != nil && next.After(*g.EndOn) {
 			return errResumeAfterEnd
 		}
+		if err := validateGeneratorAsIssued(ctx, accountID, g); err != nil {
+			return err
+		}
 		values := db.Values{"active": true, "next_occurrence_on": next}
 		if f.NextOccurrenceOn != nil {
 			values["start_on"] = next
@@ -85,6 +88,15 @@ func ResumeGenerator(ctx context.Context, accountID, id int64, f ResumeForm) err
 		}
 		return generatorWebhook(ctx, accountID, id, models.WebhookRecurringGeneratorCreated)
 	})
+}
+
+func validateGeneratorAsIssued(ctx context.Context, accountID int64, g models.Generator) error {
+	dc, err := documentContextOf(ctx, accountID)
+	if err != nil {
+		return err
+	}
+	_, err = buildGeneratorInvoice(ctx, dc, accountID, generatorFormOf(g).invoiceForm(&g), true)
+	return err
 }
 
 func GeneratorResumeOn(ctx context.Context, g models.Generator) *date.Date {

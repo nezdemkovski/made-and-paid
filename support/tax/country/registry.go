@@ -20,10 +20,11 @@ type Registry struct {
 	shared    []Format
 	payments  []PaymentCodeWriter
 	paid      map[PaymentCodeFormat]bool
+	faults    map[string]Fault
 }
 
 func NewRegistry() *Registry {
-	return &Registry{countries: map[string]Country{}, formats: map[FormatKey]Format{}, archives: map[string]bool{}, paid: map[PaymentCodeFormat]bool{}}
+	return &Registry{countries: map[string]Country{}, formats: map[FormatKey]Format{}, archives: map[string]bool{}, paid: map[PaymentCodeFormat]bool{}, faults: map[string]Fault{}}
 }
 
 func (r *Registry) Register(c Country) {
@@ -41,7 +42,20 @@ func (r *Registry) Register(c Country) {
 			r.claimPaymentCode(w.Format)
 		}
 	}
+	if f, ok := c.(Faults); ok {
+		for rule, fault := range f.Faults() {
+			if _, taken := r.faults[rule]; taken {
+				panic(fmt.Sprintf("country: fault rule %s registered twice", rule))
+			}
+			r.faults[rule] = fault
+		}
+	}
 	r.countries[code] = c
+}
+
+func (r *Registry) Fault(rule string) (Fault, bool) {
+	f, ok := r.faults[rule]
+	return f, ok
 }
 
 func (r *Registry) RegisterPaymentCode(w PaymentCodeWriter) {

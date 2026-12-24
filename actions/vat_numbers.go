@@ -6,8 +6,13 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
+	"app/models"
 	"app/support/registries"
 )
+
+func CompanyAcceptsVATID(country string, mode models.VatMode) bool {
+	return mode != "" && mode != models.VatModeNonPayer || CapabilitiesFor(country).SmallBusinessExemption
+}
 
 func ValidVatNo(country string) rule.Func {
 	return func(_ context.Context, field validation.Field) error {

@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -22,7 +22,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Formula and rounding
 
-Canonical comparison removes leading integer zeros and trailing fractional zeros but retains the sign, including negative zero. Invalid values canonicalize to empty. Invoice and expense payment dialogs initially mark paid when the amount matches the remainder unless explicitly overridden.
+Canonical comparison removes leading integer zeros and trailing fractional zeros but retains the sign, including negative zero. Invalid values canonicalize to empty. Expenses use equality. For invoices, coversAmount rejects empty or opposite-sign inputs. Pad the fractional parts to equal length, then compare the magnitudes by length and lexicographic order. A payment at least as large as the balance defaults to paid. An explicit switch overrides the default.
 
 ## Expected calculation and worked example
 
@@ -30,8 +30,8 @@ Canonical comparison removes leading integer zeros and trailing fractional zeros
 
 ## Edge cases
 
-Compare “-0” with “0” and check an explicit override.
+A payment of −101 against a positive 100 balance cannot settle it. A payment of 101 defaults to paid. The server enforces the direction of the invoice and its outstanding balance.
 
 ## Tests
 
-Related scenarios: [test](../../../../tests/e2e/tests/currency-precision.spec.ts#L8).
+[Partial payment, wrong sign and overpayment](../../../../tests/e2e/tests/company-country.spec.ts) · [test](../../../../tests/e2e/tests/currency-precision.spec.ts#L8).

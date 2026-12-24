@@ -25,6 +25,8 @@ import {
 } from "@/features/documents/components/action-tiles";
 import { DocumentHeader } from "@/features/documents/components/document-header";
 import { HeaderDivider } from "@/features/documents/lib/header-divider";
+import { TaxNumberDue } from "@/features/settings/components/tax-number-due";
+import { useTaxNumberDueIssue } from "@/features/settings/lib/tax-number-due";
 import { PeriodPreset, presetOf } from "@/features/templates/lib/generator-values";
 import { date, money, number } from "@/lib/format";
 import { dueLabel, paymentMethodLabel } from "@/lib/labels";
@@ -59,6 +61,8 @@ export default function Show({ generator: g, resumeOn }: Props) {
   const path = `/generators/${g.id}`;
   const options = { preserveScroll: true };
   const [resuming, setResuming] = useState(false);
+  const numberWarning = useTaxNumberDueIssue();
+  const issueWarning = g.document_type === DocumentType.Proforma ? null : numberWarning;
   const rows: [string, ReactNode][] = [
     [t("detail.client"), g.contact_name ?? "—"],
     ...(g.recurring
@@ -113,7 +117,7 @@ export default function Show({ generator: g, resumeOn }: Props) {
               onClick={() =>
                 confirm({
                   title: t("detail.issueTitle", { name: g.name }),
-                  description: t("detail.issueText"),
+                  description: [t("detail.issueText"), issueWarning].filter(Boolean).join(" "),
                   confirm: t("detail.issue"),
                   onConfirm: () => router.post(`${path}/invoices`),
                 })
@@ -170,6 +174,9 @@ export default function Show({ generator: g, resumeOn }: Props) {
           </div>
         )}
       </DocumentHeader>
+      {g.recurring && g.document_type !== DocumentType.Proforma && (
+        <TaxNumberDue className={cn(inner, "pt-6")} />
+      )}
       {errors.length > 0 && (
         <div className={cn(inner, "pt-6")}>
           <Alert variant="destructive">

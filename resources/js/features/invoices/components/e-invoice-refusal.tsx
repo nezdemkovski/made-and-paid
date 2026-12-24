@@ -5,8 +5,11 @@ import {
   CalendarIcon,
   CircleAlertIcon,
   CoinsIcon,
+  ContactRoundIcon,
   FileTextIcon,
+  HashIcon,
   LandmarkIcon,
+  MailIcon,
   MapPinIcon,
   StampIcon,
   type IconComponent,
@@ -35,9 +38,14 @@ type FixGroup = Exclude<Group, typeof Group.Other>;
 
 const missing = {
   SUPPLIER_ADDRESS_REQUIRED: { icon: MapPinIcon, group: Group.Company },
+  SUPPLIER_CONTACT_REQUIRED: { icon: ContactRoundIcon, group: Group.Company },
+  SUPPLIER_TAX_NUMBER_REQUIRED: { icon: StampIcon, group: Group.Company },
+  SUPPLIER_TAX_NUMBER_INVALID: { icon: StampIcon, group: Group.Company },
   SUPPLIER_VAT_ID_INVALID: { icon: StampIcon, group: Group.Company },
   CONTACT_ADDRESS_REQUIRED: { icon: MapPinIcon, group: Group.Contact },
+  CONTACT_EMAIL_REQUIRED: { icon: MailIcon, group: Group.Contact },
   CONTACT_VAT_ID_INVALID: { icon: StampIcon, group: Group.Contact },
+  DOCUMENT_BUYER_REFERENCE_REQUIRED: { icon: HashIcon, group: Group.Invoice },
   DOCUMENT_DUE_DATE_REQUIRED: { icon: CalendarIcon, group: Group.Invoice },
   BANK_ACCOUNT_INVALID: { icon: LandmarkIcon, group: Group.Invoice },
   DOCUMENT_LINES_INVALID: { icon: FileTextIcon, group: Group.Invoice },
@@ -152,7 +160,9 @@ export function EInvoiceRefusal({
     .map((group) => ({ group, codes: refusal.codes.filter((code) => groupOf(code) === group) }))
     .filter(({ codes }) => codes.length > 0);
   const hint = (code: string) =>
-    isMissing(code) ? t(`eInvoice.missing.${code}.hint`) : t("eInvoice.otherHint");
+    isMissing(code)
+      ? t(`eInvoice.missing.${code}.hint`, { context: refusal.context })
+      : t("eInvoice.otherHint");
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
@@ -199,7 +209,7 @@ export function EInvoiceRefusal({
                         <div className="min-w-0 flex-1">
                           <p className="font-medium">
                             {isMissing(code)
-                              ? t(`eInvoice.missing.${code}.title`)
+                              ? t(`eInvoice.missing.${code}.title`, { context: refusal.context })
                               : t("eInvoice.otherTitle")}
                           </p>
                           <p className="text-sm text-muted-foreground">{hint(code)}</p>

@@ -2,9 +2,9 @@ import { t } from "@/i18n";
 import { problemMessage } from "@/lib/lookups";
 import { dismissToast, notifyError, notifyLoading } from "@/lib/notify";
 
-export type Refusal = { format: string; codes: string[] };
+export type Refusal = { format: string; codes: string[]; context?: string };
 
-type Problem = { code?: string; faults?: string[]; message?: string };
+type Problem = { code?: string; faults?: string[]; message?: string; context?: string };
 
 const inFlight = new Set<string>();
 
@@ -37,7 +37,7 @@ export async function downloadExport(url: string, format: string): Promise<Refus
     }
     const body = (await res.json().catch(() => null)) as Problem | null;
     if (body?.code === "DOCUMENT_INVALID") {
-      return { format, codes: body.faults ?? ["DOCUMENT_INVALID"] };
+      return { format, codes: body.faults ?? ["DOCUMENT_INVALID"], context: body.context };
     }
     notifyError(problemMessage({ code: body?.code ?? "generic", message: body?.message ?? "" }));
   } catch {

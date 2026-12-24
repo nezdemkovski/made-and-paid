@@ -6,7 +6,6 @@ actions/appearance_previews.go	Synthetic preview amounts and example invoice num
 actions/ares.go	Registry lookup and contact refresh by identifier
 actions/bank_codes.go	Delegates IBAN and BIC validation to GOBL, no local arithmetic
 actions/binding.go	Request and record binding only
-actions/capabilities.go	Delegates to or consumes results from TAX-46 TAX-47
 actions/changes.go	Optional field merge helpers only
 actions/currencies.go	Reorders currency options by preference
 actions/edit_versions.go	Version identifier and concurrency guards
@@ -31,7 +30,6 @@ actions/shared_links.go	Link generation and URL availability checks
 actions/tag_reports.go	Delegates to or consumes results from REP-13 REP-14 REP-15
 actions/trashed_lists.go	Paginated deleted record views, retention handled by trash.go
 actions/values.go	Generic fallback and list mapping
-actions/vat_numbers.go	Delegates to or consumes results from SUP-31
 apiauth/middleware.go	API authentication and account selection
 bootstrap/analytics.go	Application configuration or middleware
 bootstrap/broadcasting.go	Application configuration or middleware
@@ -275,7 +273,6 @@ mcpscope/companies.go	Company selection or scope definitions
 mcpscope/scopes.go	Company selection or scope definitions
 mcpserver/companies.go	Tool registration and dispatch to actions
 mcpserver/delivery.go	Tool registration and dispatch to actions
-mcpserver/documents_write.go	Tool registration and dispatch to actions
 mcpserver/expense_write.go	Tool registration and dispatch to actions
 mcpserver/files.go	Tool registration and dispatch to actions
 mcpserver/reports.go	Tool registration and dispatch to actions
@@ -408,7 +405,6 @@ resources/js/features/appearance/components/theme-sample.tsx	No independent nume
 resources/js/features/appearance/lib/covers.ts	No independent numerical rule found in source scan
 resources/js/features/appearance/lib/tabs.ts	No independent numerical rule found in source scan
 resources/js/features/auth/components/company-region.tsx	Time zone options from browser data
-resources/js/features/auth/components/new-account-form.tsx	Registration field grouping only
 resources/js/features/auth/components/security-panel.tsx	No independent numerical rule found in source scan
 resources/js/features/auth/components/vault-cat.tsx	No independent numerical rule found in source scan
 resources/js/features/bank/components/bank-settings.tsx	No independent numerical rule found in source scan
@@ -492,7 +488,6 @@ resources/js/features/printouts/components/print-page.tsx	No independent numeric
 resources/js/features/printouts/lib/doc.ts	Error field path extraction
 resources/js/features/reports/lib/search.ts	Report filter serialization only
 resources/js/features/search/components/quick-search-groups.tsx	Presence, visibility, selection or routing only, no separate arithmetic
-resources/js/features/settings/components/billing-address.tsx	Address field concatenation only
 resources/js/features/settings/components/settings-art.tsx	No independent numerical rule found in source scan
 resources/js/features/settings/components/sudo-gate.tsx	No independent numerical rule found in source scan
 resources/js/features/settings/lib/pending-changes.ts	No independent numerical rule found in source scan
@@ -619,7 +614,6 @@ resources/js/types/numbering.ts	Types and field constants
 resources/js/types/ownership.ts	Types and field constants
 resources/js/types/search.ts	Types and field constants
 resources/js/types/settings.ts	Types and field constants
-resources/js/types/shared.ts	Types and field constants
 resources/js/types/tags.ts	Types and field constants
 resources/js/types/taxes.ts	Types and field constants
 resources/js/types/todos.ts	Types and field constants
@@ -684,7 +678,5 @@ support/emails/templates.go	placeholder substitution and localized template defa
 support/network/public.go	address classification against reserved networks
 support/registries/registries.go	registry service contracts and errors
 support/smtp/smtptest/smtptest.go	test SMTP server
-support/tax/countries/countries.go	country registry wiring only
-support/tax/country/identities.go	country-specific identity label and role mapping
 support/tax/documents/errors.go	wraps input and refusal errors
 support/toast/toast.go	flash message delivery only

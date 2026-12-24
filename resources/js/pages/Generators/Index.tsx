@@ -18,6 +18,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { ListSearch } from "@/features/lists/components/list-search";
+import { TaxNumberDue } from "@/features/settings/components/tax-number-due";
 import { Section } from "@/types/shared";
 import { useAccess, useLocalCurrency } from "@/features/navigation/lib/shell-props";
 import { date, money } from "@/lib/format";
@@ -67,6 +68,7 @@ export default function Index({ generators: data, filters, stats }: Props) {
 
   return (
     <>
+      {recurring && <TaxNumberDue className="mb-gutter" />}
       <PageHeader
         title={filters.recurring === undefined ? t("allTemplates") : undefined}
         actions={

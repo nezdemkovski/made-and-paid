@@ -43,6 +43,7 @@
   "documents.dueOn": "Datum splatnosti",
   "documents.estimate": "Nabídka",
   "documents.exemptEUGoods": "Osvobozeno od daně: dodání zboží do jiného členského státu (čl. 138 směrnice 2006/112/ES).",
+  "documents.exemptExportGoods": "Vývoz zboží osvobozený od DPH (§ 4 č. 1 písm. a UStG).",
   "documents.iban": "IBAN",
   "documents.invoice": "Faktura",
   "documents.issuedOn": "Datum vystavení",
@@ -71,6 +72,8 @@
   "documents.sampleLines.first": "Malování zdí",
   "documents.sampleLines.second": "Štukování",
   "documents.signature": "Razítko a podpis",
+  "documents.smallBusinessExemption": "Osvobozeno od DPH jako malý podnikatel.",
+  "documents.smallBusinessExemption_DE": "Osvobozeno od DPH jako malý podnikatel podle § 19 UStG.",
   "documents.supplier": "Dodavatel",
   "documents.supplierTitles.supplier": "Dodavatel",
   "documents.supplierTitles.thank_you": "Děkujeme",
@@ -172,13 +175,13 @@
   "exports.invoices.sheet": "Faktury",
   "exports.no": "ne",
   "exports.recurrence.day": {
-    "one": "den",
     "few": "dny",
+    "one": "den",
     "other": "dní"
   },
   "exports.recurrence.month": {
-    "one": "měsíc",
     "few": "měsíce",
+    "one": "měsíc",
     "other": "měsíců"
   },
   "exports.recurring.file": "pravidelne-faktury",
@@ -257,6 +260,7 @@
   "feeds.todo.unpairedOutgoing": "Nespárovaná odchozí platba",
   "feeds.todos.title": "Poslední důležité události",
   "identities.cz-ico": "IČO",
+  "identities.de-tax-number": "Steuernummer",
   "identities.local-tax-number": "Místní daňové číslo",
   "identities.registration": "Registrační číslo",
   "identities.sk-dic": "SK DIČ",

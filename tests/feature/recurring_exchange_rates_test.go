@@ -11,8 +11,8 @@ import (
 func TestRecurringDocumentsKeepManualRatesUntilTheCompanySetsAFixedRate(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-03"))
-	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"country": "DE", "name": "Studio"}).AssertRedirect("/dashboard")
-	contact := addContact(t, client, map[string]any{"country": "DE", "name": "Partner", "type": "both"})
+	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"country": "PT", "name": "Studio"}).AssertRedirect("/dashboard")
+	contact := addContact(t, client, map[string]any{"country": "PT", "name": "Partner", "type": "both"})
 	fields := map[string]any{"start_on": "2027-01-03", "currency": "USD", "exchange_rate": "0.9137", "lines": []any{line("Design", "1", "100", "0")}}
 	invoice := saveGenerator(t, client, recurringForm(contact.ID, fields))
 	expense := saveExpenseGenerator(t, client, expenseGeneratorForm(contact.ID, fields))

@@ -9,6 +9,7 @@
   "historyHint": "Exporty se automaticky smažou po 90 dnech.",
   "historyEmpty": "Zatím tu nic není",
   "withoutReceipts": "Vynecháno bez přílohy ({{count}})",
+  "withoutEInvoice": "Vynecháno, nelze převést na e-fakturu ({{count}})",
   "locked": "uzamčeno",
   "kind": {
     "invoices": "Faktury",
@@ -53,6 +54,7 @@
     "csv": "CSV",
     "isdoc.zip": "ISDOC (ZIP)",
     "ubl.zip": "Peppol UBL (ZIP)",
+    "xrechnung.zip": "XRechnung (ZIP)",
     "xml": "XML"
   },
   "dateColumn": {

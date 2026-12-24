@@ -170,9 +170,11 @@ func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 
 	registered, other := t.identityFields(s)
 	supplierIDs := registered
-	if vatPayer || (s.VatMode == models.VatModeIdentifiedPerson && value(s.VatNo) != "") {
+	displayVATID := vatPayer || (s.VatMode == models.VatModeIdentifiedPerson && value(s.VatNo) != "")
+	if displayVATID || s.SmallBusiness {
 		supplierIDs = append(supplierIDs, fields(Field{Label: t.partyLabel("vatNo", value(s.Country)), Value: value(s.VatNo)})...)
-	} else {
+	}
+	if !displayVATID {
 		supplierIDs = append(supplierIDs, Field{Value: t.NotVatPayer})
 	}
 	supplierIDs = append(supplierIDs, other...)

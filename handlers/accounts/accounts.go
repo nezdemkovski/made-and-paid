@@ -35,7 +35,7 @@ func (f *NewAccount) Rules() validation.Rules {
 		rule.Field(&f.Country, rule.Required, rule.In(models.CompanyCountries...)),
 		rule.Field(&f.VatMode, rule.In(actions.CompanyVatModes(f.Country)...)),
 	}
-	if f.VatMode != "" && f.VatMode != models.VatModeNonPayer {
+	if actions.CompanyAcceptsVATID(f.Country, f.VatMode) {
 		fields = append(fields, rule.Field(&f.VatNo, actions.ValidVatNo(f.Country)))
 	}
 	return validation.For(f, fields...)
@@ -44,7 +44,7 @@ func (f *NewAccount) Rules() validation.Rules {
 func Index(*web.Request) *web.Response {
 	return inertia.Render("Accounts/Index", inertia.Props{
 		"vatModes":        models.DefaultVatModes,
-		"countryVatModes": actions.CountryVatModes(),
+		"countryVatModes": actions.CountryVatModes(), "smallBusinessCountries": actions.SmallBusinessCountries(),
 		"countryDefaults": models.CompanyDefaults, "countries": models.CompanyCountries,
 	})
 }

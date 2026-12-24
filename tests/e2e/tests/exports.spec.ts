@@ -106,6 +106,23 @@ test.describe("exports", () => {
     expect(doc).toContain('<cbc:PayableAmount currencyID="CZK">1500.00</cbc:PayableAmount>');
   });
 
+  test("reports invoices that cannot become an e-invoice", async ({ page, request }) => {
+    const { invoices } = await twoInvoices(request);
+    const bare = await createContact(request, { street: null, city: null, zip: null });
+    const skipped = await createInvoice(request, { contact_id: bare.id });
+    const archive = await createExport(request, {
+      kind: "invoices",
+      format: "ubl.zip",
+      ids: [invoices[0]!.id, skipped.id],
+    });
+    await page.goto("/exports");
+    const row = page
+      .getByRole("listitem")
+      .filter({ has: page.locator(`a[href="/exports/${archive.id}"]`) });
+    await expect(row).toContainText("1 document");
+    await expect(row).toContainText("Skipped (can’t become an e-invoice): 1");
+  });
+
   test("requires a status before exporting and locking invoices", async ({ page }) => {
     await page.goto("/exports/create?kind=invoices");
     await page.getByRole("checkbox", { name: "Lock exported documents" }).click();

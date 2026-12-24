@@ -24,8 +24,9 @@ import { InventoryPicker } from "@/features/inventory/components/inventory-picke
 import { discountQuery } from "@/features/invoices/lib/discount";
 import type { DiscountInput } from "@/features/invoices/lib/discount";
 import { lookupError, lookupValue, problemMessage } from "@/lib/lookups";
-import type { Lookup } from "@/types/shared";
+import { CountryFeature, type Lookup } from "@/types/shared";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { useAccess } from "@/features/navigation/lib/shell-props";
 import { VatTreatment, type DocumentLine } from "@/types/documents";
 
 export type LineDefaults = Pick<DocumentLine, "unit_name" | "vat_rate">;
@@ -333,6 +334,7 @@ const LineEditor = memo(function LineEditor({
   blank: () => DocumentLine;
 }) {
   const { t } = useTranslation("invoices");
+  const { supports } = useAccess();
   const errorID = useId();
   const [target, setTarget] = useState(false);
   const update = (patch: Partial<DocumentLine>) =>
@@ -494,9 +496,11 @@ const LineEditor = memo(function LineEditor({
             }
           >
             <NativeSelectOption value="">{t("lines.noExemption")}</NativeSelectOption>
-            <NativeSelectOption value={VatTreatment.ExemptWithoutDeduction}>
-              {t("lines.exemptWithoutDeduction")}
-            </NativeSelectOption>
+            {supports(CountryFeature.VatReportingFields) && (
+              <NativeSelectOption value={VatTreatment.ExemptWithoutDeduction}>
+                {t("lines.exemptWithoutDeduction")}
+              </NativeSelectOption>
+            )}
             <NativeSelectOption value={VatTreatment.IntraCommunity}>
               {t("lines.intraCommunity")}
             </NativeSelectOption>

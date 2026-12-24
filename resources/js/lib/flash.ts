@@ -18,7 +18,7 @@ export const showFlash = ({ toast, error }: FlashData) => {
     rememberProblem(error.code, error.message);
     if (inlineRecipientErrors.has(error.code)) return;
     notifyError(
-      t(`errors.${error.code}`, { defaultValue: error.message }),
+      t(`errors.${error.code}`, { context: error.context, defaultValue: error.message }),
       `${error.code}:${error.message}`,
     );
   }

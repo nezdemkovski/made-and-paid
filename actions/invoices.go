@@ -80,6 +80,8 @@ type InvoiceForm struct {
 	GeneratorID             *int64                                       `json:"generator_id,omitempty"`
 	AttachmentIDs           *[]int64                                     `json:"attachment_ids,omitempty"`
 	Tags                    *[]string                                    `json:"tags,omitempty"`
+
+	validateAsIssued bool
 }
 
 type InvoiceNextStep string

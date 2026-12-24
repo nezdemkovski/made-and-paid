@@ -6,6 +6,8 @@ import (
 	"app/database/factories"
 	"app/mcpscope"
 	"app/models"
+	"go.laravel.com/db"
+	"go.laravel.com/webtest"
 )
 
 func TestMCPDocumentsDraftPreviewAndIssue(t *testing.T) {
@@ -182,4 +184,29 @@ func TestMCPBatchOfTenDraftsNeedsNoApproval(t *testing.T) {
 	}
 	s.guest.AssertDatabaseCount("invoices", 10)
 	s.guest.AssertDatabaseEmpty("email_messages")
+}
+
+func TestMCPShowsAMissingGermanTaxNumberBeforeIssuing(t *testing.T) {
+	s := newInvoicesAPI(t)
+	api := mcpClient(t, s.web, s.account)
+	companyIn(t, s.web, s.account, "DE")
+	effect := func(name mcpscope.Tool, args map[string]any) *webtest.Response {
+		t.Helper()
+		return s.web.Get("/mcp/approvals/" + itoa(mcpResult(mcpWrite(t, api, name, args)).ApprovalID)).AssertOK()
+	}
+	input := map[string]any{"contact_id": s.buyer.ID, "currency": "EUR", "lines": []any{line("Consulting", "1", "100", "0")}}
+	draft := workspaceResultID(t, mcpWrite(t, api, mcpscope.SaveInvoiceDraft, input))
+	mcpCall(t, api, string(mcpscope.PreviewInvoice), map[string]any{"invoice_id": draft}).AssertJSONMissingPath("result.structuredContent.tax_number_due")
+	if _, err := db.Table("companies").WhereEq("account_id", s.account.ID).Update(s.web.Context(), db.Values{"identities": db.NewJSON(models.Identities{})}); err != nil {
+		t.Fatal(err)
+	}
+	mcpCall(t, api, string(mcpscope.PreviewInvoice), map[string]any{"invoice_id": draft}).AssertJSONPath("result.structuredContent.tax_number_due", true)
+	proforma := s.create(t, map[string]any{"document_type": "proforma", "draft": true, "currency": "EUR", "lines": input["lines"]}).ID
+	mcpCall(t, api, string(mcpscope.PreviewInvoice), map[string]any{"invoice_id": proforma}).AssertJSONMissingPath("result.structuredContent.tax_number_due")
+	template := map[string]any{"name": "Monthly", "contact_id": s.buyer.ID, "currency": "EUR", "recurring": true, "start_on": "2026-12-05", "lines": input["lines"]}
+	effect(mcpscope.SaveInvoiceTemplate, template).AssertProp("approval.review.effect.tax_number_due", true)
+	effect(mcpscope.SaveInvoiceTemplate, map[string]any{"name": "Advance", "document_type": "proforma", "contact_id": s.buyer.ID, "currency": "EUR", "recurring": true, "start_on": "2026-12-05", "lines": input["lines"]}).AssertPropMissing("approval.review.effect.tax_number_due")
+	monthly := mcpResult(mcpConfirmed(t, api, s.web, mcpscope.SaveInvoiceTemplate, template)).ID
+	mcpConfirmed(t, api, s.web, mcpscope.SetRecurringInvoiceSchedule, map[string]any{"generator_id": monthly, "active": false}).AssertJSONPath("result.structuredContent.id", monthly)
+	effect(mcpscope.SetRecurringInvoiceSchedule, map[string]any{"generator_id": monthly, "active": true}).AssertProp("approval.review.effect.tax_number_due", true)
 }

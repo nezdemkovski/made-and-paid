@@ -345,9 +345,10 @@ func TestAVatPayersDocumentGOBLRefusesIsInvalid(t *testing.T) {
 	}
 
 	assertFlashedError(submit(t, client.From("/invoices/create"), http.MethodPost, "/invoices", invoiceForm(bad.ID, nil)).
-		AssertRedirect("/invoices/create"), "CONTACT_VAT_ID_INVALID")
+		AssertRedirect("/invoices/create"), "CONTACT_VAT_ID_INVALID").AssertFlashMissing("error.context")
 	client.PostJSON("/invoices", invoiceForm(bad.ID, nil)).AssertUnprocessable().AssertJSONPath("code", "DOCUMENT_INVALID").
-		AssertJSONPath("fault", "CONTACT_VAT_ID_INVALID").AssertJSONPath("errors.client_vat_no.0", "tax identity code for CZ must be 8, 9 or 10 digits")
+		AssertJSONPath("fault", "CONTACT_VAT_ID_INVALID").AssertJSONPath("errors.client_vat_no.0", "tax identity code for CZ must be 8, 9 or 10 digits").
+		AssertJSONMissingPath("context")
 	client.AssertDatabaseCount("invoices", 0)
 	issue(t, client, invoiceForm(bad.ID, map[string]any{"draft": true}))
 }

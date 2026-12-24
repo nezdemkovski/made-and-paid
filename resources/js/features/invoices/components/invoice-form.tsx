@@ -24,6 +24,7 @@ import { supplyNoteText } from "@/features/vat-reporting/lib/supply-note";
 import { SupplyNote } from "@/types/vat";
 import { AttachmentsField } from "@/features/files/components/attachments-field";
 import { LinesEditor } from "@/features/invoices/components/lines-editor";
+import { TaxNumberDueIssue } from "@/features/settings/components/tax-number-due";
 import { TagPicker } from "@/features/tags/components/tag-picker";
 import { Segmented } from "@/components/common/segmented";
 import { SubjectCombobox } from "@/features/subjects/components/subject-combobox";
@@ -56,7 +57,11 @@ import type {
   InvoicePreview,
   InvoiceValues,
 } from "@/types/invoices";
-import { advanceLabel, invoicePreviewQuery } from "@/features/invoices/lib/invoice-values";
+import {
+  advanceLabel,
+  invoicePreviewQuery,
+  useFollowupIssuesDocument,
+} from "@/features/invoices/lib/invoice-values";
 import { DocumentType, VATTurnoverClass } from "@/types/invoices";
 import { NumberSeriesType, PaymentMethod, VatTreatment } from "@/types/documents";
 import { SelectChoice } from "@/lib/select-choice";
@@ -125,9 +130,14 @@ export function InvoiceForm<T extends InvoiceValues>({
   const localCurrency = useLocalCurrency();
   const reference = usePaymentReference();
   const { supports } = useAccess();
+  const issuesDocument = useFollowupIssuesDocument();
+  const buyerReference = supports(CountryFeature.BuyerReference);
   const v = form.data;
   const errors = form.errors as Record<string, string>;
-  const [more, setMore] = useRevealOnError(MORE_FIELDS, errors);
+  const [more, setMore] = useRevealOnError(
+    buyerReference ? MORE_FIELDS.filter((f) => f !== "order_number") : MORE_FIELDS,
+    errors,
+  );
   const [editNumber, setEditNumber] = useState(v.number !== null);
   const [editVs, setEditVs] = useState(v.payment_reference !== null);
   const [customDue, setCustomDue] = useState(v.due_on !== null);
@@ -147,7 +157,8 @@ export function InvoiceForm<T extends InvoiceValues>({
     const beforeDay = v.taxable_fulfillment_due || v.issued_on;
     const afterDay = after.taxable_fulfillment_due || after.issued_on;
     set(
-      supports(CountryFeature.DailyExchangeRates) &&
+      (supports(CountryFeature.DailyExchangeRates) ||
+        supports(CountryFeature.MonthlyExchangeRates)) &&
         v.currency !== localCurrency &&
         beforeDay !== afterDay
         ? { ...patch, exchange_rate: "" }
@@ -205,6 +216,22 @@ export function InvoiceForm<T extends InvoiceValues>({
   const taxDocuments =
     options.unsettledTaxDocuments?.filter((d) => d.contact_id === v.contact_id) ?? [];
 
+  const orderRow = (
+    <FormRow
+      label={buyerReference ? t("form.buyerReference") : t("form.orderNumber")}
+      hint={buyerReference ? t("form.buyerReferenceHint") : undefined}
+      htmlFor="order"
+    >
+      <Input
+        id="order"
+        className="w-44"
+        aria-invalid={!!errors.order_number}
+        value={v.order_number ?? ""}
+        onChange={(e) => set({ order_number: e.target.value || null })}
+      />
+      {fieldError("order_number")}
+    </FormRow>
+  );
   return (
     <DocumentEditor>
       {header}
@@ -301,6 +328,9 @@ export function InvoiceForm<T extends InvoiceValues>({
                     label: t(`followup.${value}`),
                   }))}
                 />
+                {issuesDocument(v.proforma_followup, true) && (
+                  <TaxNumberDueIssue className="max-w-xl" />
+                )}
                 {fieldError("proforma_followup")}
               </FormRow>
             )}
@@ -498,6 +528,7 @@ export function InvoiceForm<T extends InvoiceValues>({
               {fieldError("currency")}
               {fieldError("exchange_rate")}
             </FormRow>
+            {buyerReference && orderRow}
             <MoreOptionsButton open={more} onToggle={() => setMore((m) => !m)}>
               {t("form.moreOptions")}
             </MoreOptionsButton>
@@ -558,16 +589,7 @@ export function InvoiceForm<T extends InvoiceValues>({
                 }))}
               />
             </FormRow>
-            <FormRow label={t("form.orderNumber")} htmlFor="order">
-              <Input
-                id="order"
-                className="w-44"
-                aria-invalid={!!errors.order_number}
-                value={v.order_number ?? ""}
-                onChange={(e) => set({ order_number: e.target.value || null })}
-              />
-              {fieldError("order_number")}
-            </FormRow>
+            {!buyerReference && orderRow}
             {!template && (
               <FormRow label={reference.label} htmlFor="payment_reference">
                 {editVs || !reference.automatic ? (
@@ -832,7 +854,7 @@ export function InvoiceForm<T extends InvoiceValues>({
             v.currency === localCurrency &&
             (!!v.vat_domestic_rc || contact?.country === "CZ")
           }
-          vatTreatment={supports(CountryFeature.VatReportingFields) && !reverseCharge}
+          vatTreatment={supports(CountryFeature.CrossBorderGoods) && !reverseCharge}
           defaults={{ unit_name: defaults.unit_name, vat_rate: String(defaults.vat_rate) }}
           vatRates={options.vatRates}
           amounts={totals.line_amounts}

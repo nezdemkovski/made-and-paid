@@ -60,7 +60,7 @@ func (f *CompanyForm) Rules() validation.Rules {
 		rule.Field(&f.VatMode, rule.Required, rule.In(CompanyVatModes(f.Country)...)),
 		rule.Field(&f.Email, rule.Email),
 	}
-	if f.VatMode != models.VatModeNonPayer {
+	if CompanyAcceptsVATID(f.Country, f.VatMode) {
 		fields = append(fields, rule.Field(&f.VatNo, ValidVatNo(f.Country)))
 	}
 	return validation.For(f, fields...)
@@ -79,7 +79,7 @@ func UpdateCompany(ctx context.Context, accountID int64, form CompanyForm) error
 	}
 
 	vatNo := form.VatNo
-	if form.VatMode == models.VatModeNonPayer {
+	if !CompanyAcceptsVATID(company.Country, form.VatMode) {
 		vatNo = nil
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {

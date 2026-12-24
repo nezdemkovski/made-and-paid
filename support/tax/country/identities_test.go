@@ -37,7 +37,20 @@ func TestACountryWithoutDeclaredIdentitiesGetsARegistrationNumber(t *testing.T) 
 	if kind, ok := RegistrationType("PT"); !ok || kind.Key != "registration" {
 		t.Fatalf("PT registration = %+v, %v", kind, ok)
 	}
-	if kind, _ := RegistrationType("cz"); kind.Key != "cz-ico" || kind.Gobl != "ICO" {
+	if kind, _ := RegistrationType("cz"); kind.Key != "cz-ico" || kind.Gobl.Type != "ICO" {
 		t.Fatalf("CZ registration = %+v", kind)
+	}
+}
+
+func TestAnIdentityMapsToAGoblTypeOrAKeyAndScope(t *testing.T) {
+	var declared []identityDeclaration
+	if err := json.Unmarshal([]byte(`[{"key": "a", "gobl": {"type": "ICO"}}, {"key": "b", "gobl": {"key": "de-tax-number", "scope": "tax"}}, {"key": "c"}]`), &declared); err != nil {
+		t.Fatal(err)
+	}
+	want := []GoblIdentity{{Type: "ICO"}, {Key: "de-tax-number", Scope: "tax"}, {}}
+	for i, d := range declared {
+		if d.Gobl != want[i] {
+			t.Errorf("%s maps to %+v", d.Key, d.Gobl)
+		}
 	}
 }
