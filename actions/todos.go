@@ -117,7 +117,8 @@ func TodoOf(ctx context.Context, accountID, id int64) (TodoView, error) {
 
 func visibleTodos(ctx context.Context, accountID int64) *db.Query {
 	return db.Table("todos as t").LeftJoin("bank_movements as m", "m.id", "=", "t.bank_movement_id").
-		WhereEq("t.account_id", accountID).WhereIn("t.kind", visibleTodoKinds(ctx, accountID))
+		WhereEq("t.account_id", accountID).WhereIn("t.kind", visibleTodoKinds(ctx, accountID)).
+		WhereRaw("(t.category <> ? or m.amount <> 0)", models.TodosUnpairedPayments)
 }
 
 func filteredTodos(ctx context.Context, accountID int64, q TodoQuery) *db.Query {
@@ -187,7 +188,7 @@ func CurrentTodoBadge(ctx context.Context) (*TodoBadge, error) {
 	if !ok {
 		return nil, nil
 	}
-	n, err := model.Query[models.Todo]().WhereEq("account_id", m.AccountID).WhereIn("kind", m.VisibleTodoKinds(CurrentCapabilities(ctx).Fiscalization == FiscalizationEET)).WhereNull("resolved_at").Count(ctx)
+	n, err := visibleTodos(ctx, m.AccountID).WhereNull("t.resolved_at").Count(ctx)
 	return &TodoBadge{All: n}, err
 }
 

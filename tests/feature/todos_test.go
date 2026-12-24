@@ -220,9 +220,10 @@ func TestUnpairedPaymentsAreTodosUntilPairedOrDismissed(t *testing.T) {
 	onLedger(t, client, http.MethodPatch, account.ID, "", map[string]any{"expense_pairing": true}, "LEDGER_ACCOUNT_SAVED")
 	supplier := asseco(t, client)
 	e := record(t, client, expenseForm(supplier.ID, map[string]any{"lines": []any{line("Nájem", "1", "320", "0")}}))
-	imported(t, client, account.ID, "vypis.gpc", gpc(gpcLine{amount: 120, vs: "1", name: "Neznámý dárce"}, gpcLine{amount: -320, vs: "2", name: "Dodavatel Y"}), nil)
+	imported(t, client, account.ID, "vypis.gpc", gpc(gpcLine{amount: 120, vs: "1", name: "Neznámý dárce"}, gpcLine{amount: -320, vs: "2", name: "Dodavatel Y"}, gpcLine{amount: 0, vs: "3", name: "Zero"}), nil)
+	client.AssertDatabaseCount("bank_movements", 2)
 
-	page := todosPage(client, "?category=unpaired_payments").AssertProp("summary.unpaired_payments", 2).
+	page := todosPage(client, "?category=unpaired_payments").AssertProp("todos.all", 2).AssertProp("summary.unpaired_payments", 2).
 		AssertProp("summary.unpaired_incoming", 1).AssertProp("summary.unpaired_outgoing", 1)
 	incoming := page.Prop[[]todoView]("items.data")
 	if len(incoming) != 1 || incoming[0].Kind != "unpaired_payment" || incoming[0].Movement == nil || incoming[0].Movement.Amount != "120.00" {
@@ -322,4 +323,17 @@ func TestExpenseRemindersStartOnlyThreeDaysBeforeTheDueDateAndStayOpenPastIt(t *
 	client.TravelTo(day(t, "2026-12-20"))
 	client.Command("todos:scan").AssertSuccessful()
 	todosPage(client, "").AssertProp("summary.reminders", 2)
+}
+
+func TestLegacyZeroMovementsDoNotInflatePaymentBadges(t *testing.T) {
+	client, _ := ownerClient(t)
+	bank := newBankAccount(client, "CZK")
+	imported(t, client, bank.ID, "old.gpc", gpc(gpcLine{amount: 10, vs: "21", name: "Old"}), nil)
+	todosPage(client, "?category=unpaired_payments").AssertProp("todos.all", 1)
+	if _, err := db.Exec(client.Context(), "update bank_movements set amount=0 where bank_account_id=?", bank.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, direction := range []string{"incoming", "outgoing"} {
+		todosPage(client, "?category=unpaired_payments&direction="+direction).AssertProp("summary.unpaired_payments", 0).AssertProp("summary.unpaired_incoming", 0).AssertProp("summary.unpaired_outgoing", 0).AssertProp("todos.all", 0).AssertProp("items.data", []any{})
+	}
 }
