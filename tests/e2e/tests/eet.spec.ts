@@ -97,3 +97,25 @@ test("shows the EET switch in the invoice form's more options", async ({ browser
   await fiscalize.click();
   await expect(at).toHaveValue("");
 });
+
+test("reports the balance at receipt when the invoice was issued without EET", async ({
+  browser,
+}) => {
+  const contact = await createContact(account.request);
+  const invoice = await createInvoice(account.request, {
+    contact_id: contact.id,
+    price: "1210",
+    fiscalization: false,
+  });
+  const page = await pageFor(browser, account);
+  await page.goto(`/invoices/${invoice.id}?dialog=payment`);
+  const time = page.getByLabel(/Enter the payment or instruction time/);
+  await page.locator("#amount").fill("100");
+  await expect(time).toHaveCount(0);
+  await page.locator("#amount").fill(invoice.total);
+  await time.fill(new Date(Date.now() - 60000).toISOString());
+  await page.getByRole("button", { name: /Paid today|Record payment/ }).click();
+  await expect(page.getByRole("button", { name: "Recorded in EET", exact: true })).toBeVisible({
+    timeout: 20_000,
+  });
+});

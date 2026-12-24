@@ -8,6 +8,7 @@ import { FormRow } from "@/components/common/form-row";
 import { Segmented } from "@/components/common/segmented";
 import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FieldError, FieldGroup } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
   PaymentFields,
@@ -48,6 +49,7 @@ export function InvoicePaymentDialog(props: PaymentProps) {
 }
 
 interface InvoicePaymentValues extends PaymentValues {
+  eet_transaction_at: string;
   unspecified_advance: boolean;
   advance_vat_rate: string;
   supply_date: string;
@@ -71,6 +73,7 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
       inv.payment_reference,
       inv.bank_account_id,
     ),
+    eet_transaction_at: "",
     unspecified_advance: false,
     advance_vat_rate: "",
     supply_date: "",
@@ -86,6 +89,10 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
     proforma && data.proforma_followup === ProformaFollowup.FinalInvoicePaid;
   const thanksWithTaxDocument = proforma && data.proforma_followup === ProformaFollowup.TaxDocument;
 
+  const canReport =
+    inv.eet_payment_available &&
+    (thanksWithTaxDocument ||
+      (inv.document_type === DocumentType.Invoice && sameAmount(data.amount, inv.payable)));
   const canDefer =
     vatFields &&
     proforma &&
@@ -94,6 +101,9 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
   const submit = (paidOn: string) => {
     form.transform((values) => ({
       ...paymentPayload(values, paidOn, accounts),
+      ...(canReport && values.eet_transaction_at.trim()
+        ? { eet_transaction_at: values.eet_transaction_at.trim() }
+        : {}),
       ...(canDefer && values.unspecified_advance ? { unspecified_advance: true } : {}),
       ...(thanksWithTaxDocument && values.advance_vat_rate
         ? { advance_vat_rate: values.advance_vat_rate }
@@ -174,6 +184,18 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
                   label: t(`followup.${value}`),
                 }))}
               />
+            </FormRow>
+          )}
+          {canReport && (
+            <FormRow label={t("payment.eetTime")} htmlFor="eet_transaction_at">
+              <Input
+                id="eet_transaction_at"
+                placeholder="2027-01-15T10:30:00+01:00"
+                value={data.eet_transaction_at}
+                onChange={(e) => form.setData("eet_transaction_at", e.target.value)}
+                aria-invalid={!!errors.eet_transaction_at}
+              />
+              {errors.eet_transaction_at && <FieldError>{errors.eet_transaction_at}</FieldError>}
             </FormRow>
           )}
           {canDefer && (

@@ -24,9 +24,10 @@ type InvoiceDetail struct {
 	Attachments []models.FileRef `json:"attachments"`
 	Tags        []models.TagRef  `json:"tags"`
 
-	CorrectionSummary *CorrectionSummary `json:"correction_summary"`
-	EetSale           *models.InvoiceEet `json:"eet_sale"`
-	SupplyNote        country.SupplyNote `json:"supply_note"`
+	CorrectionSummary   *CorrectionSummary `json:"correction_summary"`
+	EetPaymentAvailable bool               `json:"eet_payment_available"`
+	EetSale             *models.InvoiceEet `json:"eet_sale"`
+	SupplyNote          country.SupplyNote `json:"supply_note"`
 }
 
 type InvoicePaymentView struct {
@@ -93,9 +94,17 @@ func InvoiceDetailFrom(ctx context.Context, i models.Invoice) (InvoiceDetail, er
 	if err != nil {
 		return InvoiceDetail{}, err
 	}
+	var canReport bool
+	if sale == nil && i.Unpaid() && (i.DocumentType == models.DocumentTypeProforma || i.DocumentType == models.DocumentTypeInvoice && i.Payable.Cmp(i.Remaining) == 0) {
+		canReport, err = HasEetSettings(ctx, i.AccountID)
+		if err != nil {
+			return InvoiceDetail{}, err
+		}
+	}
 	return InvoiceDetail{
-		EetSale:     sale,
-		InvoiceView: view, Payments: payments, Related: related, Actions: i.Actions(today, related),
+		EetPaymentAvailable: canReport,
+		EetSale:             sale,
+		InvoiceView:         view, Payments: payments, Related: related, Actions: i.Actions(today, related),
 		CorrectionSummary: summary, Attachments: attachments, Tags: tags[i.ID], SupplyNote: documents.SupplyNoteOf(i),
 	}, nil
 }

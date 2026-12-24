@@ -274,6 +274,7 @@
     "viewed": "Viewed by the client"
   },
   "payment": {
+    "eetTime": "Enter the payment or instruction time with UTC offset to report this payment to EET. Leave blank to skip reporting.",
     "title": "Record payment for invoice {{number}}",
     "client": "Client",
     "invoiceAmount": "Invoice amount",

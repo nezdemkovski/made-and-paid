@@ -342,7 +342,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		after = db.NewJSON(totals.VatRowsAfterAdvances)
 	}
 	fiscalization := pickPtr(f.Fiscalization, existing, func(i models.Invoice) bool { return i.Fiscalization }, false)
-	if capabilities.Fiscalization == FiscalizationEET && f.Fiscalization == nil && existing == nil {
+	if capabilities.Fiscalization == FiscalizationEET && f.Fiscalization == nil && existing == nil && len(advances) == 0 {
 		enabled, err := invoiceFiscalizationDefault(ctx, accountID)
 		if err != nil {
 			return BuiltInvoice{}, err

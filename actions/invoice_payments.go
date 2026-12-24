@@ -35,6 +35,7 @@ var (
 )
 
 type InvoicePaymentForm struct {
+	EetTransactionAt   string                                `json:"eet_transaction_at,omitempty"`
 	UnspecifiedAdvance bool                                  `json:"unspecified_advance,omitempty"`
 	AdvanceVatRate     *numeric.Decimal                      `json:"advance_vat_rate,omitempty"`
 	SupplyDate         *date.Date                            `json:"supply_date,omitempty"`
@@ -106,7 +107,7 @@ func IssuePaymentTaxDocument(ctx context.Context, accountID, invoiceID, paymentI
 		if !company.VatPayer() {
 			return errInvoiceRefused
 		}
-		id, err = issueTaxDocument(ctx, company, i, payment, nil)
+		id, err = issueTaxDocument(ctx, company, i, payment, nil, "")
 		if errors.Is(err, taxdocs.ErrMixedRateSigns) {
 			return errTaxRatesMixed
 		}
@@ -226,6 +227,15 @@ func recordPaymentAmong(ctx context.Context, i models.Invoice, related []models.
 	if f.ProformaFollowup != "" {
 		followup = f.ProformaFollowup
 	}
+	if f.EetTransactionAt != "" {
+		configured, err := HasEetSettings(ctx, accountID)
+		if err != nil {
+			return err
+		}
+		if !configured {
+			return apierr.BadRequest("EET_NOT_CONFIGURED", "Set up EET before reporting a payment.").On("eet_transaction_at")
+		}
+	}
 	if f.UnspecifiedAdvance {
 		company, err := CompanyOf(ctx, accountID)
 		if err != nil {
@@ -312,10 +322,21 @@ func recordPaymentAmong(ctx context.Context, i models.Invoice, related []models.
 			}
 		}
 	}
+	if f.EetTransactionAt != "" && paidEvent.TaxDocumentID == nil {
+		if i.DocumentType != models.DocumentTypeInvoice || value.Cmp(i.Payable) != 0 || i.Remaining.Cmp(i.Payable) != 0 {
+			return apierr.BadRequest("EET_PAYMENT_SCOPE", "Report a single full balance or an advance with its own tax document.").On("eet_transaction_at")
+		}
+		if _, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereEq("id", id).Update(ctx, db.Values{"fiscalization": true}); err != nil {
+			return err
+		}
+		if err := recordEetSale(ctx, accountID, id, f.EetTransactionAt); err != nil {
+			return err
+		}
+	}
 	return laravelevent.Dispatch(ctx, paidEvent)
 }
 
-func issueTaxDocument(ctx context.Context, company models.Company, p models.Invoice, payment models.InvoicePayment, selected *numeric.Decimal) (int64, error) {
+func issueTaxDocument(ctx context.Context, company models.Company, p models.Invoice, payment models.InvoicePayment, selected *numeric.Decimal, transactionAt string) (int64, error) {
 	issuedOn := payment.PaidOn
 	if company.Country == l10n.CZ.String() {
 		issuedOn = models.Today(ctx)
@@ -364,6 +385,8 @@ func issueTaxDocument(ctx context.Context, company models.Company, p models.Invo
 	if rate.Rate == nil {
 		return 0, apierr.BadRequest("TAX_DOCUMENT_EXCHANGE_RATE_REQUIRED", "No exchange rate for the payment date. Set a fixed rate or try again later.")
 	}
+	f.EetTransactionAt = transactionAt
+	f.Fiscalization = new(transactionAt != "")
 	f.IssuedOn = issuedOn
 	f.DueOn = &issuedOn
 	f.ExchangeRate = rate.Rate
@@ -391,7 +414,7 @@ func proformaFollowups(ctx context.Context, accountID int64, payment models.Invo
 		return nil, nil, errSupplyDate
 	}
 	if *p.ProformaFollowup == models.FollowupTaxDocument && company.VatPayer() {
-		id, err := issueTaxDocument(ctx, company, p, payment, options.AdvanceVatRate)
+		id, err := issueTaxDocument(ctx, company, p, payment, options.AdvanceVatRate, options.EetTransactionAt)
 		if err != nil && !errors.Is(err, taxdocs.ErrMixedRateSigns) {
 			return nil, nil, err
 		}

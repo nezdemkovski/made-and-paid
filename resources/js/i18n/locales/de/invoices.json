@@ -274,6 +274,7 @@
     "viewed": "Vom Kunden angesehen"
   },
   "payment": {
+    "eetTime": "Für die EET-Meldung den Zeitpunkt der Zahlung oder des Zahlungsauftrags mit UTC-Versatz eingeben. Leer lassen, um die Zahlung nicht zu melden.",
     "title": "Zahlung zur Rechnung {{number}} erfassen",
     "client": "Kunde",
     "invoiceAmount": "Rechnungsbetrag",

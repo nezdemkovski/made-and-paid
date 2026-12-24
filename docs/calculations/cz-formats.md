@@ -48,3 +48,7 @@ The [specification](https://isdoc.cz/6.0.2/doc/isdoc.html) defines the exchange 
 | [TAX-53](countries/cz/eet/TAX-53-eet-renewal-window.md) | EET renewal window | Verified |
 | [TAX-54](countries/cz/eet/TAX-54-eet-expiry-warning.md) | EET expiry warning | Product |
 | [TAX-55](countries/cz/eet/TAX-55-abandoned-eet-sale-cleanup.md) | Abandoned EET sale cleanup | Product |
+
+## Receipt review · 24 December 2026
+
+For EET 2.0 from 1 January 2027, [Act 180/2026 §§ 6, 16–17](https://www.zakonyprolidi.cz/cs/2026-180#p16) and [GFŘ guidance p. 14](https://eet.gov.cz/assets/cs/cmsmedia/Metodicky_pokyn_EET_2-0_verze_1-0.pdf#page=14) distinguish the advance from the balance. [TAX-49](countries/cz/eet/TAX-49-eet-sale-amount.md) now checks an unreported remote advance, a selected contact advance and a later contact balance at separate instants. The HTTP tests use a fake EET service. [DOC-25](shared/payments/DOC-25-unapplied-proforma-payments.md) also preserves the paid advance through settlement under [VAT Act § 37a](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p37a) for 2026.

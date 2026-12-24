@@ -290,6 +290,7 @@ export interface InvoiceDetail extends InvoiceView {
   attachments: Attachment[];
   tags: TagRef[];
   eet_sale: InvoiceEet | null;
+  eet_payment_available: boolean;
   supply_note: SupplyNote;
 }
 

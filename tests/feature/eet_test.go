@@ -826,6 +826,34 @@ func TestEetFinalInvoiceRecordsOnlyTheBalanceAfterAnAdvance(t *testing.T) {
 	}
 }
 
+func TestEetReceiptTimesDistinguishContactAndRemoteAdvancesFromTheFinalPayment(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	becomeVatPayer(t, s.client)
+	buyer := asseco(t, s.client)
+	lines := []any{line("Work", "1", "1000", "21")}
+	p := proforma(t, s.client, buyer, "tax_document", lines)
+	pay := func(id int64, day, amount, stamp string) {
+		onInvoice(t, s.client, http.MethodPost, id, "/payments", map[string]any{"paid_on": day, "amount": amount, "eet_transaction_at": stamp})
+	}
+	s.client.Get("/invoices/create?settlement=true").AssertOK().AssertProp("values.fiscalization", false)
+	s.client.Get("/invoices/create?proforma_id="+itoa(p.ID)).AssertOK().AssertProp("values.fiscalization", false)
+	pay(p.ID, "2024-10-14", "121", "")
+	s.client.AssertDatabaseCount("eet_sales", 0)
+	pay(p.ID, "2024-10-15", "363", "2024-10-15T12:15:00+02:00")
+	s.client.AssertDatabaseHas("eet_sales", db.Values{"total": "363.00", "sold_at": time.Date(2024, 10, 15, 10, 15, 0, 0, time.UTC)})
+	final := issue(t, s.client, invoiceForm(buyer.ID, map[string]any{"proforma_id": p.ID, "issued_on": "2024-10-31", "lines": lines}))
+	s.client.AssertDatabaseCount("eet_sales", 1)
+	invoicePage(s.client, final.ID).AssertProp("invoice.eet_payment_available", true)
+	path := "/invoices/" + itoa(final.ID)
+	submit(t, s.client.From(path), http.MethodPost, path+"/payments", map[string]any{"paid_on": "2024-11-02", "amount": "725", "eet_transaction_at": "2024-11-02T09:30:00+01:00"}).AssertRedirectBackWithErrors("eet_transaction_at")
+	s.client.AssertDatabaseCount("eet_sales", 1)
+	s.client.AssertDatabaseMissing("invoice_payments", db.Values{"invoice_id": final.ID})
+	pay(final.ID, "2024-11-02", "726", "2024-11-02T09:30:00+01:00")
+	s.client.AssertDatabaseCount("eet_sales", 2)
+	s.client.AssertDatabaseHas("eet_sales", db.Values{"invoice_id": final.ID, "total": "726.00", "sold_at": time.Date(2024, 11, 2, 8, 30, 0, 0, time.UTC)})
+}
+
 func TestEetCancellationPreservesAnEarlierRefundInstant(t *testing.T) {
 	s := eetOwner(t)
 	setUpEet(t, s)

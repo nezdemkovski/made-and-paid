@@ -210,9 +210,11 @@ func InvoicePrefillOf(ctx context.Context, accountID int64, q InvoicePrefillQuer
 		p.DocumentType = models.DocumentTypeProforma
 	}
 	if q.ProformaID != 0 {
+		p.Fiscalization = false
 		p.DocumentType, p.ProformaID, p.ProformaNumber, p.PaymentReference, p.NumberSeriesID = models.DocumentTypeInvoice, &src.ID, src.Number, src.PaymentReference, nil
 	}
 	if q.Settlement {
+		p.Fiscalization = false
 		p.Settlement, p.DocumentType = true, models.DocumentTypeInvoice
 	}
 	if q.CorrectionOf != 0 {

@@ -274,6 +274,7 @@
     "viewed": "Zobrazena klientem"
   },
   "payment": {
+    "eetTime": "Pro odeslání platby do EET zadejte čas platby nebo příkazu s posunem vůči UTC. Prázdné pole platbu neodešle.",
     "title": "Zaznamenat platbu k faktuře {{number}}",
     "client": "Odběratel",
     "invoiceAmount": "Částka na faktuře",
