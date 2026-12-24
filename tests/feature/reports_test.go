@@ -706,3 +706,28 @@ func TestTurnoverIncludesAnnualUninvoicedSuppliesOnlyInTheChosenCompanyAndYear(t
 	submit(t, client.ActingAs(&user), http.MethodPut, path, map[string]any{"year": 2026, "amount": "1", "note": "No permission"}).AssertForbidden()
 	client.AssertDatabaseCount("vat_turnover_adjustments", 0)
 }
+
+func TestEuroCreditRefundReversesOnlyTheOriginalLocalVAT(t *testing.T) {
+	s := newInvoicesAPI(t)
+	becomeVatPayer(t, s.web)
+	bank := newBankAccount(s.web, "EUR")
+	sale := s.create(t, map[string]any{
+		"currency": "EUR", "exchange_rate": "25",
+		"lines": []any{line("Service", "2", "50", "21")},
+	})
+	credit := s.create(t, map[string]any{
+		"currency": "EUR", "exchange_rate": "25",
+		"document_type": "correction", "corrected_invoice_id": sale.ID, "note": "Rebate",
+		"lines": []any{line("Discount", "1", "-20", "21")},
+	})
+	for _, tc := range []struct{ amount, local, remaining, vat, net string }{
+		{"-4", "-100", "-20.20", "-100.00", "0.00"},
+		{"-20.20", "-507.02", "0.00", "-105.00", "-502.02"},
+	} {
+		s.api.PostJSON(s.on(credit.ID, "/payments"), map[string]any{
+			"amount": tc.amount, "paid_on": "2026-11-05", "bank_account_id": bank.ID, "local_amount": tc.local,
+		}).AssertCreated().AssertJSONPath("remaining", tc.remaining)
+		reportPage(s.web, "?year=2026&basis=paid&vat=vat_only").AssertProp("report.totals.income", tc.vat)
+		reportPage(s.web, "?year=2026&basis=paid&vat=without_vat").AssertProp("report.totals.income", tc.net)
+	}
+}

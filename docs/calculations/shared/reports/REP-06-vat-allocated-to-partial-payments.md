@@ -34,6 +34,8 @@ Check two payments on the same day and a prior payment in the previous year.
 
 ## Tests
 
+[Refund in two EUR instalments](../../../../tests/feature/reports_test.go#L710) checks that a change in the exchange rate affects the net result once the entire original CZK VAT has been reversed.
+
 See [earlier payments, refunds and date ordering](../../../../tests/feature/report_amounts_test.go#L90).
 
 Direct coverage in [refunds and VAT reversal](../../../../support/tax/reports/payments_test.go#L35).
