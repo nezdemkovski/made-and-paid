@@ -48,32 +48,53 @@ func germanVAT(ctx context.Context, accountID int64, p vatreport.Period) (vatrep
 	from := date.Date{Year: p.Year - 1, Month: 1, Day: 1}
 	to := from.AddYears(2)
 	docs := vatreport.Documents{Payments: map[int64][]vatreport.Receipt{}}
-	var err error
-	docs.Invoices, err = db.Select[models.Invoice](ctx, `select i.* from invoices i where i.account_id=? and `+liveInvoice+` and i.status<>? and
- (i.issued_on>=? and i.issued_on<? or i.taxable_fulfillment_due>=? and i.taxable_fulfillment_due<? or exists
- (select from invoice_payments p where p.invoice_id=i.id and p.paid_on>=? and p.paid_on<?)) order by i.id`, accountID, models.InvoiceCancelled, from, to, from, to, from, to)
-	if err != nil {
-		return vatreport.Report{}, err
+
+	type payment struct {
+		PaidOn date.Date       `json:"paid_on"`
+		Amount numeric.Decimal `json:"amount"`
 	}
-	payments, err := db.Select[struct {
-		InvoiceID int64
-		PaidOn    date.Date
-		Amount    numeric.Decimal
-	}](ctx, `select p.invoice_id,p.paid_on,p.amount from invoice_payments p join invoices i on i.id=p.invoice_id
- where i.account_id=? and `+liveInvoice+` and i.status<>? and p.paid_on<? and p.tax_document_id is null
- and (i.issued_on>=? or i.taxable_fulfillment_due>=? or exists(select from invoice_payments r where r.invoice_id=i.id and r.paid_on>=?))
- order by p.paid_on,p.id`, accountID, models.InvoiceCancelled, to, from, from, from)
-	if err != nil {
-		return vatreport.Report{}, err
+	type document struct {
+		Invoice  *db.JSON[models.Invoice]
+		Expense  *db.JSON[models.Expense]
+		Payments *db.JSON[[]payment]
 	}
-	for _, r := range payments {
-		docs.Payments[r.InvoiceID] = append(docs.Payments[r.InvoiceID], vatreport.Receipt{InvoiceID: r.InvoiceID, PaidOn: r.PaidOn, Amount: money.MustAmount(r.Amount)})
-	}
-	if p.Payer {
-		docs.Expenses, err = db.Select[models.Expense](ctx, `select e.* from expenses e where e.account_id=? and `+liveExpense+`
- and (e.issued_on>=? and e.issued_on<? or e.taxable_fulfillment_due>=? and e.taxable_fulfillment_due<? or e.received_on>=? and e.received_on<?) order by e.id`, accountID, from, to, from, to, from, to)
+	const query = `
+ with sales as (
+ select i.id, i.number, i.document_type, i.issued_on, i.taxable_fulfillment_due, i.currency,
+ i.supplier, i.client, i.total, i.subtotal_local, i.advances_total, i.advances, i.vat_rows,
+ i.vat_rows_after_advances, i.transferred_tax_liability, i.vat_turnover_class, i.lines, i.line_summaries
+ from invoices i
+ where i.account_id=? and ` + liveInvoice + ` and i.status<>?
+ and (i.issued_on>=? and i.issued_on<? or i.taxable_fulfillment_due>=? and i.taxable_fulfillment_due<?
+ or exists (select from invoice_payments p where p.invoice_id=i.id and p.paid_on>=? and p.paid_on<?))
+ ), purchases as (
+ select e.id, e.number, e.issued_on, e.taxable_fulfillment_due, e.received_on, e.supplier, e.lines,
+ e.vat_total_local, e.subtotal_local, e.vat_deduction_percent, e.vat_rows, e.vat_payer, e.eu_purchase, e.transferred_tax_liability
+ from expenses e
+ where ? and e.account_id=? and ` + liveExpense + `
+ and (e.issued_on>=? and e.issued_on<? or e.taxable_fulfillment_due>=? and e.taxable_fulfillment_due<?
+ or e.received_on>=? and e.received_on<?)
+ )
+ (select row_to_json(i) as invoice, null::json as expense,
+ (select json_agg(json_build_object('paid_on',p.paid_on,'amount',p.amount) order by p.paid_on,p.id)
+ from invoice_payments p where p.invoice_id=i.id and p.paid_on<? and p.tax_document_id is null) as payments
+ from sales i order by i.id)
+ union all
+ (select null::json, row_to_json(e), null::json from purchases e order by e.id)`
+	for row, err := range db.Cursor[document](ctx, query, accountID, models.InvoiceCancelled, from, to, from, to, from, to, p.Payer, accountID, from, to, from, to, from, to, to) {
 		if err != nil {
 			return vatreport.Report{}, err
+		}
+		if row.Expense != nil {
+			docs.Expenses = append(docs.Expenses, row.Expense.V)
+			continue
+		}
+		i := row.Invoice.V
+		docs.Invoices = append(docs.Invoices, i)
+		if row.Payments != nil {
+			for _, r := range row.Payments.V {
+				docs.Payments[i.ID] = append(docs.Payments[i.ID], vatreport.Receipt{InvoiceID: i.ID, PaidOn: r.PaidOn, Amount: money.MustAmount(r.Amount)})
+			}
 		}
 	}
 	return vatreport.Calculate(p, docs), nil

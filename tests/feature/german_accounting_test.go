@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 )
 
@@ -12,6 +13,10 @@ func TestGermanAccountingSeparatesMonthlyPostingsFromAnnualCash(t *testing.T) {
 	c, a := ownerClient(t)
 	c.TravelTo(day(t, "2026-12-31"))
 	buyer := germanCompany(t, c, a)
+	if _, err := db.Exec(c.Context(), `insert into contacts (id,account_id,name,type,country,created_at,updated_at) overriding system value select 40001,account_id,'New customer',type,country,created_at,updated_at from contacts where id=?`, buyer.ID); err != nil {
+		t.Fatal(err)
+	}
+	buyer.ID = 40001
 	c.GetJSON("/reports/accounting/datev?year=2026&month=11&chart=SKR03&advisor=1000&client=1").AssertStatus(422).AssertJSONPath("code", "GERMAN_DATEV_SETTINGS")
 	c.GetJSON("/reports/accounting/eur?year=2024").AssertStatus(422).AssertJSONPath("code", "GERMAN_ACCOUNTING_PERIOD")
 	c.GetJSON("/reports/accounting/eur?year=2025").AssertStatus(422).AssertJSONPath("code", "GERMAN_ACCOUNTING_EMPTY")
@@ -33,7 +38,7 @@ func TestGermanAccountingSeparatesMonthlyPostingsFromAnnualCash(t *testing.T) {
 	}
 	httpclienttest.New(c).Respond(gotenbergConvert, httpclienttest.Text("%PDF-1.7 fake")).PreventStrayRequests()
 	files = zipped(t, c.Get("/reports/accounting/datev?year=2026&month=11&chart=SKR03&advisor=1234&client=1").AssertOK().Body)
-	if strings.Count(files["EXTF_Buchungsstapel.csv"], ";8195;") != 2 || !strings.Contains(files["reconciliation.json"], `"sales_eur": "360,00"`) || files["invoices/"+itoa(inv.ID)+".pdf"] != "%PDF-1.7 fake" {
+	if !strings.Contains(files["EXTF_Buchungsstapel.csv"], ";10002;") || !strings.Contains(files["EXTF_Buchungsstapel.csv"], ";70002;") || strings.Count(files["EXTF_Buchungsstapel.csv"], ";8195;") != 2 || !strings.Contains(files["reconciliation.json"], `"sales_eur": "360,00"`) || files["invoices/"+itoa(inv.ID)+".pdf"] != "%PDF-1.7 fake" {
 		t.Fatal(files)
 	}
 }

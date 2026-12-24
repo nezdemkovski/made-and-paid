@@ -193,10 +193,15 @@ func (row csvRow) value(column *int) string {
 }
 
 func CsvLines(rows [][]string, columns CsvColumns) ([]StatementLine, error) {
-	return CSVWithReferences(rows, columns, PaymentReference)
+	return csvLines(rows, columns, PaymentReference, false)
 }
 
 func CSVWithReferences(rows [][]string, columns CsvColumns, normalize func(string) string) ([]StatementLine, error) {
+	return csvLines(rows, columns, normalize, true)
+}
+
+func csvLines(rows [][]string, columns CsvColumns, normalize func(string) string, full bool) ([]StatementLine, error) {
+	previous := map[[sha256.Size]byte]int{}
 	seen := map[[sha256.Size]byte]int{}
 	var lines []StatementLine
 	for i, fields := range rows {
@@ -227,7 +232,16 @@ func CSVWithReferences(rows [][]string, columns CsvColumns, normalize func(strin
 		} else {
 			key := row.fingerprint(columns, column, line)
 			seen[key]++
-			line.ExternalID = fmt.Sprintf("csv-row:%x:%d", key, seen[key])
+			if full {
+				old := line
+				old.PaymentReference = optional(PaymentReference(row.value(columns.PaymentReference)))
+				oldKey := row.fingerprint(columns, column, old)
+				previous[oldKey]++
+				line.PreviousID = fmt.Sprintf("csv-row:%x:%d", oldKey, previous[oldKey])
+				line.ExternalID = fmt.Sprintf("csv-full:%x:%d", key, seen[key])
+			} else {
+				line.ExternalID = fmt.Sprintf("csv-row:%x:%d", key, seen[key])
+			}
 		}
 		lines = append(lines, line)
 	}

@@ -4,6 +4,11 @@ import { useForm } from "@inertiajs/react";
 import { SearchIcon } from "@/components/icons";
 import { useTranslation } from "react-i18next";
 
+import { Input } from "@/components/ui/input";
+import { FormRow } from "@/components/common/form-row";
+import { FieldError } from "@/components/ui/field";
+import { useLocalCurrency } from "@/features/navigation/lib/shell-props";
+import { decimalString } from "@/lib/amount";
 import { Cat } from "@/components/layout/cats";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,14 +24,17 @@ export function PairingCandidates({ movement: m }: { movement: Movement }) {
   const reference = usePaymentReference();
   const { t } = useTranslation("bank");
   const [q, setQ] = useState("");
-  const pairing = useForm({});
+  const localCurrency = useLocalCurrency(m.currency);
+  const { t: payment } = useTranslation("invoices");
+  const pairing = useForm({ local_amount: "" });
   const candidates = useCandidates<Lookup<PairingCandidate[]>>(q, 200);
   const problem = lookupError(candidates);
   const data = lookupValue(candidates);
   const pair = (c: PairingCandidate) => {
-    pairing.transform(() =>
-      c.type === PaymentDocumentType.Invoice ? { invoice_id: c.id } : { expense_id: c.id },
-    );
+    pairing.transform(({ local_amount }) => ({
+      ...(c.type === PaymentDocumentType.Invoice ? { invoice_id: c.id } : { expense_id: c.id }),
+      ...(local_amount ? { local_amount: decimalString(local_amount, local_amount) } : {}),
+    }));
     pairing.post(`/bank/movements/${m.id}/pairing`, { preserveScroll: true });
   };
   return (
@@ -38,6 +46,22 @@ export function PairingCandidates({ movement: m }: { movement: Movement }) {
         {date(m.paid_on)} · {m.counterparty ?? "—"}
         {m.payment_reference && ` · ${reference.short} ${m.payment_reference}`}
       </p>
+      {m.currency !== localCurrency && (
+        <FormRow
+          htmlFor="pairing-local-amount"
+          label={payment("payment.localAmount", { currency: localCurrency })}
+        >
+          <Input
+            id="pairing-local-amount"
+            inputMode="decimal"
+            placeholder={payment("payment.automaticRate")}
+            value={pairing.data.local_amount}
+            aria-invalid={!!pairing.errors.local_amount}
+            onChange={(e) => pairing.setData("local_amount", e.target.value)}
+          />
+          {pairing.errors.local_amount && <FieldError>{pairing.errors.local_amount}</FieldError>}
+        </FormRow>
+      )}
       <InputGroup>
         <InputGroupAddon>
           <SearchIcon />

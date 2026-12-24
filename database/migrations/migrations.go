@@ -31,4 +31,5 @@ var All = []db.Migration{
 	{Name: "2026_12_24_000027_classify_eu_purchases", Run: classifyEUPurchases},
 	{Name: "2026_12_24_000028_classify_recurring_eu_purchases", Run: classifyRecurringEUPurchases},
 	{Name: "2026_12_24_000029_payment_rate_evidence", Run: paymentRateEvidence},
+	{Name: "2026_12_24_000030_datev_accounts", Run: datevAccounts},
 }

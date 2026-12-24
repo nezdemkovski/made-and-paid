@@ -4,19 +4,27 @@ import { money } from "@/lib/format";
 import { Panel } from "@/components/layout/page";
 import { Gauge } from "./vat-turnover-widget";
 
+const TurnoverStatus = {
+  Normal: "normal",
+  Warning: "warning",
+  Exceeded: "exceeded",
+  Ineligible: "ineligible",
+} as const;
+
 export interface AnnualProgress {
   year: number;
   previous: string;
   current: string;
   limit: string;
   share: string;
-  status: "normal" | "warning" | "exceeded" | "ineligible";
+  status: (typeof TurnoverStatus)[keyof typeof TurnoverStatus];
   crossing_id: number;
   start_known: boolean;
 }
 
 export function AnnualTurnover({ progress: p }: { progress: AnnualProgress }) {
   const { t } = useTranslation("reports");
+  const exceeded = p.status === TurnoverStatus.Exceeded || p.status === TurnoverStatus.Ineligible;
   return (
     <Panel className="mb-5 flex flex-wrap items-center justify-between gap-4 p-5">
       <div className="grid gap-2">
@@ -24,26 +32,31 @@ export function AnnualTurnover({ progress: p }: { progress: AnnualProgress }) {
           {t("accounting.turnover")} · {p.year}
         </h2>
         <p className="font-heading text-2xl tabular-nums">
-          {money(p.current, "EUR")} / {money(p.limit, "EUR")}
+          {money(p.current, "EUR")}
+          {p.start_known && " / " + money(p.limit, "EUR")}
         </p>
         <p className="text-sm">
           {t("accounting.previous")} · {money(p.previous, "EUR")}
         </p>
-        <strong role="status">{t(`accounting.${p.status}`)}</strong>
+        <strong role="status">
+          {!p.start_known && !exceeded ? t("accounting.provisional") : t(`accounting.${p.status}`)}
+        </strong>
         {!p.start_known && (
           <Link className="underline" href="/settings/reports">
             {t("accounting.setYear")}
           </Link>
         )}
-        {p.crossing_id > 0 && (
+        {p.start_known && p.crossing_id > 0 && (
           <Link className="underline" href={`/invoices/${p.crossing_id}`}>
             {t("accounting.crossing")}
           </Link>
         )}
       </div>
-      <div className="w-40 pb-4">
-        <Gauge share={p.share} exceeded={p.status === "exceeded" || p.status === "ineligible"} />
-      </div>
+      {p.start_known && (
+        <div className="w-40 pb-4">
+          <Gauge share={p.share} exceeded={exceeded} />
+        </div>
+      )}
     </Panel>
   );
 }

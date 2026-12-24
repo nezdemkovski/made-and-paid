@@ -3,6 +3,10 @@ package feature_test
 import (
 	"strings"
 	"testing"
+
+	"go.laravel.com/db"
+
+	"app/support/statements"
 )
 
 func TestBankStatementUsesIssuerReferenceAndDistinguishesPrefixes(t *testing.T) {
@@ -80,4 +84,25 @@ func TestBookedBankStatementsPairOnceAndLeaveSplitsAndReversalsForReview(t *test
 			}
 		})
 	}
+}
+
+func TestInternationalCSVRecognizesAnExistingNumericFingerprint(t *testing.T) {
+	c, a := ownerClient(t)
+	companyIn(t, c, a, "DE")
+	bank := newBankAccount(c, "EUR")
+	cols := columns("date_column", "0", "amount_column", "1", "payment_reference_column", "2")
+	csv := "Date;Amount;Reference\n2026-12-01;130.00;INV-0012\n"
+	imported(t, c, bank.ID, "old.csv", csv, cols)
+	old, err := statements.CsvLines([][]string{{"2026-12-01", "130.00", "INV-0012"}}, statements.CsvColumns{Date: new(0), Amount: new(1), PaymentReference: new(2)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Table("bank_movements").WhereEq("bank_account_id", bank.ID).Update(c.Context(), db.Values{"external_id": old[0].ExternalID, "payment_reference": "12"}); err != nil {
+		t.Fatal(err)
+	}
+	result := imported(t, c, bank.ID, "again.csv", csv, cols)
+	if result.Duplicates != 1 || result.Imported != 0 {
+		t.Fatal(result)
+	}
+	c.AssertDatabaseCount("bank_movements", 1)
 }

@@ -942,3 +942,10 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-50 | 2026-12-24 | partial | [DATEV monthly postings](countries/de/accounting/DE-50-datev-postings.md) · [Test](../../tests/feature/german_accounting_test.go) |
 | DE-51 | 2026-12-24 | partial | [EÜR cash timing](countries/de/accounting/DE-51-eur-cash-timing.md) · [Test](../../tests/feature/german_accounting_test.go) |
 | DE-52 | 2026-12-24 | partial | [EÜR field assignment](countries/de/accounting/DE-52-eur-fields.md) · [Test](../../tests/feature/german_accounting_test.go) |
+| ACT-21 | 2026-12-24 | product | [Profile-aware statement references](shared/actions/ACT-21-statement-preview-and-candidate-order.md) · [Evidence](../../tests/feature/bank_international_test.go) |
+| BANK-06 | 2026-12-24 | product | [Reimport across CSV identity versions](shared/banking/BANK-06-statement-import-counts.md) · [Evidence](../../tests/feature/bank_international_test.go) |
+| BANK-08 | 2026-12-24 | product | [Defer foreign matches requiring a payment quote](shared/banking/BANK-08-unique-automatic-payment-pairing.md) · [Evidence](../../tests/feature/german_payment_rates_test.go) |
+| DOC-30 | 2026-12-24 | verified | [Separate payment quotes and stored local amounts](shared/payments/DOC-30-local-value-of-a-payment.md) · [Evidence](../../tests/feature/german_payment_rates_test.go) |
+| SUP-16 | 2026-12-24 | product | [Full references and earlier numeric fingerprints](shared/services/SUP-16-csv-movement-identity.md) · [Evidence](../../tests/feature/bank_international_test.go) |
+| DE-25 | 2026-12-24 | verified | [Monthly quote evidence, large values and exact half cents](countries/de/vat/DE-25-foreign-currency-vat.md) · [Evidence](../../tests/feature/german_rates_test.go) |
+| TAX-39 | 2026-12-24 | verified | [Shared Easter calculation with unchanged Czech publication rules](countries/cz/currency/TAX-39-cnb-rate-per-currency-unit.md) · [Evidence](../../support/tax/calendar/easter.go) |

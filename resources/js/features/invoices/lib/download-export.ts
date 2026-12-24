@@ -1,3 +1,4 @@
+import { saveAttachment } from "@/lib/save-attachment";
 import { t } from "@/i18n";
 import { problemMessage } from "@/lib/lookups";
 import { dismissToast, notifyError, notifyLoading } from "@/lib/notify";
@@ -7,20 +8,6 @@ export type Refusal = { format: string; codes: string[]; context?: string };
 type Problem = { code?: string; faults?: string[]; message?: string; context?: string };
 
 const inFlight = new Set<string>();
-
-const fileName = (res: Response) =>
-  /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "invoice";
-
-async function save(res: Response) {
-  const href = URL.createObjectURL(await res.blob());
-  const link = document.createElement("a");
-  link.href = href;
-  link.download = fileName(res);
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 1000);
-}
 
 export async function downloadExport(url: string, format: string): Promise<Refusal | null> {
   if (inFlight.has(url)) return null;
@@ -32,7 +19,7 @@ export async function downloadExport(url: string, format: string): Promise<Refus
       credentials: "same-origin",
     });
     if (res.ok) {
-      await save(res);
+      await saveAttachment(res, "invoice");
       return null;
     }
     const body = (await res.json().catch(() => null)) as Problem | null;

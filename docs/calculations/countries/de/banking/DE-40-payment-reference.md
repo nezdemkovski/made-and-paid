@@ -30,7 +30,7 @@ RF18 5390 0754 7034 matches rf18539007547034. The invoice reference 185390075470
 
 ## Edge cases
 
-Missing references, multiple eligible matches and unmatched partial amounts require review. Previously imported references stripped to digits cannot be reconstructed. Review historical overlaps before importing old CSVs without bank IDs because their fingerprints can change.
+Missing references, multiple eligible matches and unmatched partial amounts require review. Previously imported references stripped to digits cannot be reconstructed. International CSV rows without bank IDs receive a separate full-reference fingerprint. Reimport also checks the previous numeric fingerprint and occurrence within the same bank account. A historical numeric match counts as a duplicate. Review ambiguous overlaps manually since earlier stored rows can no longer distinguish prefixes.
 
 ## Tests
 

@@ -20,6 +20,8 @@ Trace small business progress to cash received across calendar years.
 
 [Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Exclusion](../../../../../actions/invoice_build.go) · [Invoice editor](../../../../../resources/js/features/invoices/components/invoice-form.tsx)
 
+The VAT and turnover worksheets read live invoices, their qualifying payments and any eligible purchases in one PostgreSQL statement. They see the same statement snapshot, including writes already made in a surrounding transaction. A later payment commit appears on refresh.
+
 ## Formula and rounding
 
 For each live invoice allocate the stored EUR net base to cumulative receipts as a share of the payable amount. Subtract the preceding rounded allocation at each step. Include signed refunds. Use the advance tax document where present and omit its linked proforma payment. Exclude explicitly marked documents and foreign reverse-charge services. Order receipts by day then invoice ID. Count both recorded payments and advance tax documents only through today in the company time zone.

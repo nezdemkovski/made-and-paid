@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
@@ -82,6 +83,17 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 	if err != nil {
 		return nil, err
 	}
+	numbers, err := db.Select[struct {
+		ContactID int64
+		Ordinal   int64
+	}](ctx, `select contact_id,ordinal from datev_accounts where account_id=? and ordinal<=29999`, accountID)
+	if err != nil {
+		return nil, err
+	}
+	accounts := make(map[int64]int64, len(numbers))
+	for _, num := range numbers {
+		accounts[num.ContactID] = num.Ordinal
+	}
 	const maxSources = 128 << 20
 	remaining := int64(maxSources)
 	var out bytes.Buffer
@@ -94,7 +106,7 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 		if i.DocumentType == models.DocumentTypeProforma {
 			continue
 		}
-		d := accounting.Document{ID: i.ID, Contact: ValueOr(i.ContactID, 0), Number: ValueOr(i.Number, ""), Date: i.IssuedOn.String(), Party: i.Client.V.Name, Small: i.Supplier.V.SmallBusiness, Total: money.MustAmount(i.Total), Splits: postingSplits(i.VatRows.V, i.Total, i.VatTotal)}
+		d := accounting.Document{ID: i.ID, Contact: accounts[ValueOr(i.ContactID, 0)], Number: ValueOr(i.Number, ""), Date: i.IssuedOn.String(), Party: i.Client.V.Name, Small: i.Supplier.V.SmallBusiness, Total: money.MustAmount(i.Total), Splits: postingSplits(i.VatRows.V, i.Total, i.VatTotal)}
 		review := errGermanReview.With("kind", "invoice").With("id", i.ID)
 		if i.DocumentType == models.DocumentTypeCorrection {
 			if i.CorrectedInvoiceID == nil {
@@ -127,7 +139,7 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 		record(d, path, []string{path + ".pdf"})
 	}
 	for _, e := range expenses {
-		d := accounting.Document{ID: e.ID, Contact: ValueOr(e.ContactID, 0), Number: ValueOr(e.OriginalNumber, ValueOr(e.Number, "")), Date: e.IssuedOn.String(), Expense: true, InputVAT: e.VatPayer, Total: money.MustAmount(e.Total), Splits: postingSplits(e.VatRows.V, e.Total, e.VatTotal)}
+		d := accounting.Document{ID: e.ID, Contact: accounts[ValueOr(e.ContactID, 0)], Number: ValueOr(e.OriginalNumber, ValueOr(e.Number, "")), Date: e.IssuedOn.String(), Expense: true, InputVAT: e.VatPayer, Total: money.MustAmount(e.Total), Splits: postingSplits(e.VatRows.V, e.Total, e.VatTotal)}
 		if e.Supplier != nil {
 			d.Party = e.Supplier.V.Name
 		}

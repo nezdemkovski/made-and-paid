@@ -18,7 +18,7 @@ Record a reference valuation of a foreign payment for a German company when the 
 
 ## Current implementation
 
-[ECB reader](../../../../../support/tax/ecb/ecb.go) · [Easter calendar](../../../../../support/tax/calendar/easter.go) · [Payment provider](../../../../../support/tax/countries/de/payment_rates.go) · [Contract](../../../../../support/tax/country/country.go) · [Conversion](../../../../../actions/payment_accounts.go) · [Invoice](../../../../../actions/invoice_payments.go) · [Expense](../../../../../actions/expense_payments.go) · [Snapshot](../../../../../actions/payments.go) · [Storage](../../../../../database/migrations/2026_12_24_000029_payment_rate_evidence.go)
+[ECB reader](../../../../../support/tax/ecb/ecb.go) · [Easter calendar](../../../../../support/tax/calendar/easter.go) · [Statement pairing](../../../../../actions/bank_pairing.go) · [Manual pairing form](../../../../../resources/js/features/bank/components/pairing-candidates.tsx) · [Payment provider](../../../../../support/tax/countries/de/payment_rates.go) · [Contract](../../../../../support/tax/country/country.go) · [Conversion](../../../../../actions/payment_accounts.go) · [Invoice](../../../../../actions/invoice_payments.go) · [Expense](../../../../../actions/expense_payments.go) · [Snapshot](../../../../../actions/payments.go) · [Storage](../../../../../database/migrations/2026_12_24_000029_payment_rate_evidence.go)
 
 ## Formula and rounding
 
@@ -32,7 +32,7 @@ A Sunday payment of USD 15.15 uses the preceding Friday's example quote of USD 1
 
 ## Edge cases
 
-Reject future dates, missing working-day quotes, unlisted currencies and provider errors unless an overriding value is available. The issuer can supply the actual EUR amount. No ECB fallback applies to invoices, recurring document issuance or advance tax documents. A payment remains a separate event.
+Reject future dates, missing working-day quotes, unlisted currencies and provider errors unless an overriding value is available. The issuer can supply the actual EUR amount. During statement import, an otherwise eligible German foreign-currency match stays unpaired unless a fixed rate applies. This avoids fetching external data during automatic pairing. Manual pairing can use the ECB quote or a positive EUR amount for either direction. A failed manual conversion leaves the movement available for another attempt. No ECB fallback applies to invoices, recurring document issuance or advance tax documents. A payment remains a separate event.
 
 ## Tests
 

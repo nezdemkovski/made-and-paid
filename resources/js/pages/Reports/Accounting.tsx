@@ -1,3 +1,8 @@
+import { useState, type ReactNode, type SubmitEvent } from "react";
+import { ReportEntryKind } from "@/types/reports";
+import type { Problem } from "@/types/shared";
+import { saveAttachment } from "@/lib/save-attachment";
+import { problemMessage } from "@/lib/lookups";
 import { Link, router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import { ButtonAnchor } from "@/components/common/button-link";
@@ -17,34 +22,96 @@ import {
   AnnualTurnover,
   type AnnualProgress,
 } from "@/features/vat-threshold/components/annual-progress";
-import { money, monthName } from "@/lib/format";
+import { date, money, monthName } from "@/lib/format";
 import { useToday } from "@/features/navigation/lib/shell-props";
 
 type Period = { year: number; month: number; months: number; cash: boolean };
 type Line = { box: string; tax_box?: string; base: string; tax: string };
+const StatementKind = { Goods: "L", Service: "S" } as const;
+const ReviewIssue = {
+  Purchase: "review_purchase",
+  Supply: "review_supply",
+  Period: "review_period",
+  VatId: "review_vat_id",
+  Receipts: "review_receipts",
+} as const;
 type VAT = {
   lines: Line[];
   balance: string;
-  zm: { vat_id: string; kind: string; base: string }[];
+  zm: { vat_id: string; kind: (typeof StatementKind)[keyof typeof StatementKind]; base: string }[];
   sources: (Line & {
     id: number;
     number: string;
     line: number;
     lines?: number[];
     date: string;
-    kind: "invoice" | "expense";
+    kind: ReportEntryKind;
   })[];
-  issues: (
-    | "review_purchase"
-    | "review_supply"
-    | "review_period"
-    | "review_vat_id"
-    | "review_receipts"
-  )[];
+  issues: (typeof ReviewIssue)[keyof typeof ReviewIssue][];
 };
 const path = "/reports/accounting";
 const months = Array.from({ length: 12 }, (_, i) => i + 1);
 const charts = ["SKR03", "SKR04"] as const;
+const sourceHref = (kind: ReportEntryKind, id: number) =>
+  `/${kind === ReportEntryKind.Invoice ? "invoices" : "expenses"}/${id}`;
+
+type ExportError = Problem & { kind?: ReportEntryKind; id?: number };
+
+function ExportForm({ action, children }: { action: string; children?: ReactNode }) {
+  const { t } = useTranslation("reports");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ExportError>();
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const params = new URLSearchParams();
+    new FormData(event.currentTarget).forEach((value, key) => params.set(key, String(value)));
+    setBusy(true);
+    setError(undefined);
+    try {
+      const response = await fetch(action + "?" + params, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(120000),
+      });
+      if (response.ok && response.headers.get("Content-Disposition")?.includes("attachment")) {
+        await saveAttachment(response, "export.zip");
+        return;
+      }
+      const problem: ExportError = await response.json();
+      if (!problem.code) throw new Error();
+      setError(problem);
+    } catch {
+      setError({ code: "generic", message: "" });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form
+      action={action}
+      onSubmit={submit}
+      onChange={() => setError(undefined)}
+      className="flex flex-wrap items-end gap-4"
+    >
+      <Year />
+      {children}
+      <Button type="submit" disabled={busy}>
+        {busy ? t("accounting.preparing") : t("accounting.download")}
+      </Button>
+      {error && (
+        <p role="alert" className="w-full font-semibold text-destructive">
+          {problemMessage(error)}{" "}
+          {error.kind && error.id && (
+            <Link className="underline" href={sourceHref(error.kind, error.id)}>
+              {t("accounting.openDocument")}
+            </Link>
+          )}
+        </p>
+      )}
+    </form>
+  );
+}
+
 function Year() {
   const { t } = useTranslation("reports");
   return (
@@ -69,7 +136,9 @@ function Worksheet({ period: p, vat: v }: { period: Period; vat: VAT }) {
   const query = new URLSearchParams(Object.entries(params).map(([k, val]) => [k, String(val)]));
   return (
     <Panel className="grid gap-5 p-5">
-      <h2 className="text-xl">UStVA · ZM · {p.year}</h2>
+      <h2 className="text-xl">
+        {t("accounting.worksheetTitle")} · {p.year}
+      </h2>
       <div className="flex flex-wrap items-end gap-3">
         <label>
           {t("period.label")}
@@ -77,7 +146,11 @@ function Worksheet({ period: p, vat: v }: { period: Period; vat: VAT }) {
             value={`${p.month}-${p.months}`}
             onChange={(e) => {
               const [month, length] = e.target.value.split("-");
-              router.get(path, { ...params, month, months: length }, { preserveScroll: true });
+              router.get(
+                path,
+                { ...params, month, months: length },
+                { preserveScroll: true, preserveState: true },
+              );
             }}
           >
             {choices.map((m) => (
@@ -99,11 +172,15 @@ function Worksheet({ period: p, vat: v }: { period: Period; vat: VAT }) {
           <NativeSelect
             value={String(p.cash)}
             onChange={(e) =>
-              router.get(path, { ...params, cash: e.target.value }, { preserveScroll: true })
+              router.get(
+                path,
+                { ...params, cash: e.target.value },
+                { preserveScroll: true, preserveState: true },
+              )
             }
           >
-            <NativeSelectOption value="false">Sollversteuerung</NativeSelectOption>
-            <NativeSelectOption value="true">Istversteuerung</NativeSelectOption>
+            <NativeSelectOption value="false">{t("accounting.accrual")}</NativeSelectOption>
+            <NativeSelectOption value="true">{t("accounting.cash")}</NativeSelectOption>
           </NativeSelect>
         </label>
         <ButtonAnchor href={path + "/vat?" + query.toString()}>
@@ -121,7 +198,7 @@ function Worksheet({ period: p, vat: v }: { period: Period; vat: VAT }) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Kennzahl</TableHead>
+            <TableHead>{t("accounting.box")}</TableHead>
             <TableHead>{t("accounting.base")}</TableHead>
             <TableHead>{t("accounting.tax")}</TableHead>
           </TableRow>
@@ -139,12 +216,12 @@ function Worksheet({ period: p, vat: v }: { period: Period; vat: VAT }) {
       <p className="text-xl font-bold">
         {t("accounting.balance")} · {money(v.balance, "EUR")}
       </p>
-      <h3>Zusammenfassende Meldung</h3>
+      <h3>{t("accounting.statement")}</h3>
       {v.zm?.length ? (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>USt-IdNr.</TableHead>
+              <TableHead>{t("accounting.vatId")}</TableHead>
               <TableHead>{t("accounting.kind")}</TableHead>
               <TableHead>{t("accounting.base")}</TableHead>
             </TableRow>
@@ -153,7 +230,11 @@ function Worksheet({ period: p, vat: v }: { period: Period; vat: VAT }) {
             {v.zm.map((row) => (
               <TableRow key={row.vat_id + row.kind}>
                 <TableCell>{row.vat_id}</TableCell>
-                <TableCell>{row.kind}</TableCell>
+                <TableCell>
+                  {row.kind === StatementKind.Goods
+                    ? t("accounting.goods")
+                    : t("accounting.services")}
+                </TableCell>
                 <TableCell>{money(row.base, "EUR")}</TableCell>
               </TableRow>
             ))}
@@ -172,7 +253,7 @@ function Worksheet({ period: p, vat: v }: { period: Period; vat: VAT }) {
               {[
                 t("accounting.document"),
                 t("accounting.date"),
-                "Kennzahl",
+                t("accounting.box"),
                 t("accounting.base"),
                 t("accounting.tax"),
               ].map((label) => (
@@ -184,17 +265,14 @@ function Worksheet({ period: p, vat: v }: { period: Period; vat: VAT }) {
             {v.sources?.map((row, i) => (
               <TableRow key={i}>
                 <TableCell>
-                  <Link
-                    className="underline"
-                    href={`/${row.kind === "invoice" ? "invoices" : "expenses"}/${row.id}`}
-                  >
+                  <Link className="underline" href={sourceHref(row.kind, row.id)}>
                     {row.number || row.id}
                     {row.lines?.length
                       ? " · " + row.lines.join(", ")
                       : row.line > 0 && " · " + row.line}
                   </Link>
                 </TableCell>
-                <TableCell>{row.date}</TableCell>
+                <TableCell>{date(row.date)}</TableCell>
                 <TableCell>
                   {row.tax_box ? row.box + " / " + row.tax_box : row.box || "—"}
                 </TableCell>
@@ -226,10 +304,9 @@ export default function Accounting({
         {annualTurnover && <AnnualTurnover progress={annualTurnover} />}
         {vat && period && <Worksheet period={period} vat={vat} />}
         <Panel className="grid gap-4 p-5">
-          <h2 className="text-xl">DATEV · EXTF</h2>
+          <h2 className="text-xl">{t("accounting.datevTitle")}</h2>
           <p>{t("accounting.file")}</p>
-          <form action={path + "/datev"} className="flex flex-wrap items-end gap-4">
-            <Year />
+          <ExportForm action={path + "/datev"}>
             <label>
               {t("period.label")}
               <NativeSelect name="month" defaultValue={Number(today.slice(5, 7))}>
@@ -249,7 +326,7 @@ export default function Accounting({
               </NativeSelect>
             </label>
             <label>
-              Beraternummer
+              {t("accounting.advisor")}
               <Input
                 name="advisor"
                 inputMode="numeric"
@@ -258,23 +335,19 @@ export default function Accounting({
               />
             </label>
             <label>
-              Mandantennummer
+              {t("accounting.client")}
               <Input name="client" inputMode="numeric" pattern="[1-9][0-9]{0,4}" required />
             </label>
-            <Button type="submit">{t("accounting.download")}</Button>
-          </form>
+          </ExportForm>
         </Panel>
         <Panel className="grid gap-4 p-5">
-          <h2 className="text-xl">Anlage EÜR</h2>
+          <h2 className="text-xl">{t("accounting.eurTitle")}</h2>
           <p>{t("accounting.eur")}</p>
           <details>
             <summary className="cursor-pointer font-semibold">{t("accounting.tags")}</summary>
             <p className="mt-2">{t("accounting.mapping")}</p>
           </details>
-          <form action={path + "/eur"} className="flex flex-wrap items-end gap-4">
-            <Year />
-            <Button type="submit">{t("accounting.download")}</Button>
-          </form>
+          <ExportForm action={path + "/eur"} />
         </Panel>
       </div>
     </>

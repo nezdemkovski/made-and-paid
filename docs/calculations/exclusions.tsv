@@ -517,6 +517,7 @@ resources/js/lib/fields.tsx	No independent numerical rule found in source scan
 resources/js/lib/flash.ts	Flash handling and presence checks
 resources/js/lib/identities.ts	Identifier lookup only
 resources/js/lib/notify.ts	No independent numerical rule found in source scan
+resources/js/lib/save-attachment.ts	Downloads the returned binary attachment without deriving any amount
 resources/js/lib/select-choice.ts	No independent numerical rule found in source scan
 resources/js/lib/source.ts	No independent numerical rule found in source scan
 resources/js/lib/use-media-query.ts	No independent numerical rule found in source scan

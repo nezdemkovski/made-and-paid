@@ -98,3 +98,21 @@ func TestGermanEUAcquisitionsAndServicesAccountForOutputAndPartialInput(t *testi
 		t.Fatalf("%+v %v", r, err)
 	}
 }
+
+func TestGermanCashReportUsesAllSameDayReceiptsOnOldInvoices(t *testing.T) {
+	c, a := ownerClient(t)
+	c.TravelTo(day(t, "2026-12-24"))
+	buyer := germanCompany(t, c, a)
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
+		t.Fatal(err)
+	}
+	i := issue(t, c, invoiceForm(buyer.ID, map[string]any{"issued_on": "2024-12-19", "currency": "EUR", "lines": []any{line("Design", "1", "100", "19")}}))
+	onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2024-12-26", "amount": "59.50"})
+	for _, amount := range []string{"23.80", "35.70"} {
+		onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2026-02-12", "amount": amount})
+	}
+	r, err := actions.GermanVAT(c.Context(), a.ID, 2026, 2, 1, true, false)
+	if err != nil || len(r.Sources) != 2 || r.Sources[0].ID != i.ID || r.Sources[0].Base != "20.00" || r.Sources[1].Base != "30.00" || r.Balance != "9.50" {
+		t.Fatalf("old invoice receipts: %+v %v", r, err)
+	}
+}
