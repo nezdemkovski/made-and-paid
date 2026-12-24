@@ -197,12 +197,9 @@
       "cancel": "Stornovat",
       "createTemplate": "Vytvořit šablonu",
       "eInvoice": "Stáhnout {{format}}",
-      "eInvoiceIssuedWithout": "Tato faktura byla vystavena bez Steuernummer, takže z ní nejde udělat e-fakturu.",
-      "eInvoiceIssuedWithout_vat_id": "Tato faktura byla vystavena bez Steuernummer nebo ID pro DPH, takže z ní nejde udělat e-fakturu.",
-      "eInvoiceAddNumber": "Doplňte Steuernummer, aby faktury, které vystavíte odteď, už e-fakturou být mohly.",
-      "eInvoiceAddNumber_vat_id": "Doplňte Steuernummer nebo ID pro DPH, aby faktury, které vystavíte odteď, už e-fakturou být mohly.",
-      "eInvoiceAddNumberAsk": "Požádejte někoho, kdo může upravovat nastavení firmy, aby doplnil Steuernummer. Faktury vystavené potom už e-fakturou být můžou.",
-      "eInvoiceAddNumberAsk_vat_id": "Požádejte někoho, kdo může upravovat nastavení firmy, aby doplnil Steuernummer nebo ID pro DPH. Faktury vystavené potom už e-fakturou být můžou.",
+      "eInvoiceIssuedWithout": "Tato faktura byla vystavena bez Steuernummer nebo ID pro DPH, takže z ní nejde udělat e-fakturu.",
+      "eInvoiceAddNumber": "Doplňte Steuernummer nebo ID pro DPH, aby faktury, které vystavíte odteď, už e-fakturou být mohly.",
+      "eInvoiceAddNumberAsk": "Požádejte někoho, kdo může upravovat nastavení firmy, aby doplnil Steuernummer nebo ID pro DPH. Faktury vystavené potom už e-fakturou být můžou.",
       "eInvoiceFromNowOn": "Faktury, které vystavíte odteď, už e-fakturou být můžou.",
       "createRecurring": "Vytvořit pravidelnou fakturu",
       "undoUncollectible": "Zrušit označení nedobytné faktury",
@@ -388,10 +385,8 @@
         "hint": "Vystavil (celé jméno), Email a Telefon."
       },
       "SUPPLIER_TAX_NUMBER_REQUIRED": {
-        "title": "Steuernummer",
-        "title_vat_id": "Steuernummer nebo ID pro DPH",
-        "hint": "Německá faktura uvádí vaše Steuernummer.",
-        "hint_vat_id": "Německá faktura uvádí vaše Steuernummer nebo ID pro DPH."
+        "title": "Steuernummer nebo ID pro DPH",
+        "hint": "Pro export e-faktury zde vyplňte Steuernummer nebo ID pro DPH."
       },
       "SUPPLIER_TAX_NUMBER_INVALID": {
         "title": "Steuernummer",

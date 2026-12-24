@@ -120,7 +120,8 @@ test("switches the country features with the active company", async ({ browser }
     await expect(nonPayer).toHaveCount(0);
     await page.locator("#time_zone").selectOption("Europe/London");
     await expect(identified).toHaveCount(0);
-    await expect(page.locator("#account-vat_no")).toHaveCount(0);
+    await expect(page.locator("#account-vat_no")).toBeVisible();
+    await expect(page.locator("#account-vat_no")).toHaveValue("");
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     const client = app(page.context().request);

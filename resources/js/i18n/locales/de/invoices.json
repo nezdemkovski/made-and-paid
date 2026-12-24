@@ -197,12 +197,9 @@
       "cancel": "Stornieren",
       "createTemplate": "Vorlage erstellen",
       "eInvoice": "{{format}} herunterladen",
-      "eInvoiceIssuedWithout": "Diese Rechnung wurde ohne Steuernummer ausgestellt und kann daher keine E-Rechnung werden.",
-      "eInvoiceIssuedWithout_vat_id": "Diese Rechnung wurde ohne Steuernummer oder USt-IdNr. ausgestellt und kann daher keine E-Rechnung werden.",
-      "eInvoiceAddNumber": "Ergänzen Sie Ihre Steuernummer, damit Rechnungen, die Sie ab jetzt ausstellen, E-Rechnungen werden können.",
-      "eInvoiceAddNumber_vat_id": "Ergänzen Sie Ihre Steuernummer oder USt-IdNr., damit Rechnungen, die Sie ab jetzt ausstellen, E-Rechnungen werden können.",
-      "eInvoiceAddNumberAsk": "Bitten Sie jemanden, der die Unternehmenseinstellungen bearbeiten darf, die Steuernummer zu ergänzen. Danach ausgestellte Rechnungen können E-Rechnungen werden.",
-      "eInvoiceAddNumberAsk_vat_id": "Bitten Sie jemanden, der die Unternehmenseinstellungen bearbeiten darf, die Steuernummer oder USt-IdNr. zu ergänzen. Danach ausgestellte Rechnungen können E-Rechnungen werden.",
+      "eInvoiceIssuedWithout": "Diese Rechnung wurde ohne Steuernummer oder USt-IdNr. ausgestellt und kann daher keine E-Rechnung werden.",
+      "eInvoiceAddNumber": "Ergänzen Sie Ihre Steuernummer oder USt-IdNr., damit Rechnungen, die Sie ab jetzt ausstellen, E-Rechnungen werden können.",
+      "eInvoiceAddNumberAsk": "Bitten Sie jemanden, der die Unternehmenseinstellungen bearbeiten darf, die Steuernummer oder USt-IdNr. zu ergänzen. Danach ausgestellte Rechnungen können E-Rechnungen werden.",
       "eInvoiceFromNowOn": "Rechnungen, die Sie ab jetzt ausstellen, können E-Rechnungen werden.",
       "createRecurring": "Wiederkehrende Rechnung erstellen",
       "undoUncollectible": "Status „uneinbringlich“ entfernen",
@@ -388,10 +385,8 @@
         "hint": "Ausgestellt von (vollständiger Name), E-Mail und Telefon."
       },
       "SUPPLIER_TAX_NUMBER_REQUIRED": {
-        "title": "Steuernummer",
-        "title_vat_id": "Steuernummer oder USt-IdNr.",
-        "hint": "Eine deutsche Rechnung muss Ihre Steuernummer enthalten.",
-        "hint_vat_id": "Eine deutsche Rechnung muss Ihre Steuernummer oder USt-IdNr. enthalten."
+        "title": "Steuernummer oder USt-IdNr.",
+        "hint": "Geben Sie für den E-Rechnungsexport Ihre Steuernummer oder USt-IdNr. an."
       },
       "SUPPLIER_TAX_NUMBER_INVALID": {
         "title": "Steuernummer",

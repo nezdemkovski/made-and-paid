@@ -35,7 +35,7 @@ func (f *NewAccount) Rules() validation.Rules {
 		rule.Field(&f.Country, rule.Required, rule.In(models.CompanyCountries...)),
 		rule.Field(&f.VatMode, rule.In(actions.CompanyVatModes(f.Country)...)),
 	}
-	if f.VatMode != "" && f.VatMode != models.VatModeNonPayer {
+	if actions.CompanyAcceptsVATID(f.Country, f.VatMode) {
 		fields = append(fields, rule.Field(&f.VatNo, actions.ValidVatNo(f.Country)))
 	}
 	return validation.For(f, fields...)

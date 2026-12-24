@@ -365,3 +365,23 @@ func TestAGermanSmallBusinessInvoiceRecordsItsExemptionWhenIssued(t *testing.T) 
 		t.Errorf("the supplier snapshot lacks the exemption: %v", err)
 	}
 }
+
+func TestGermanSmallBusinessKeepsItsVatIDWithoutChargingVAT(t *testing.T) {
+	client, _ := ownerClient(t)
+	form := map[string]any{"name": "Firma DE", "country": "DE", "vat_mode": "non_vat_payer", "vat_no": "DE111111125"}
+	submit(t, client, http.MethodPost, "/settings/accounts", form).AssertRedirect("/dashboard").AssertProp("account.tax_number_due", false)
+	client.Get("/settings/company").AssertOK().AssertProp("company.vat_no", "DE111111125")
+	form["vat_no"] = "DE123"
+	confirmPassword(t, client)
+	submit(t, client, http.MethodPut, "/settings/company", companyForm(form)).AssertInvalid("vat_no")
+	client.Get("/settings/company").AssertOK().AssertProp("company.vat_no", "DE111111125")
+	form["vat_no"] = "DE111111125"
+	saveCompany(t, client, form)
+	client.Get("/settings/company").AssertOK().AssertProp("company.vat_no", "DE111111125").AssertProp("company.vat_payer", false)
+	buyer := addContact(t, client, map[string]any{"name": "Kunde AG", "country": "DE"})
+	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Beratung", "1", "1800", "0")}}))
+	html := client.Get("/invoices/" + itoa(inv.ID) + "/html").AssertOK().Body
+	if !strings.Contains(html, "DE111111125") || !strings.Contains(html, "§ 19 UStG") {
+		t.Error("invoice must include both the seller VAT ID and the small-business exemption")
+	}
+}

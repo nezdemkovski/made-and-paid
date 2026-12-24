@@ -19,7 +19,7 @@
   "identityHints": {
     "local-tax-number": "Enter the local tax ID if it differs from the VAT ID.",
     "sk-dic": "Enter the Slovak tax ID here. The VAT ID starting with SK goes in the VAT ID field.",
-    "de-tax-number": "Printed on invoices. A German invoice must show the tax number or the VAT ID."
+    "de-tax-number": "Printed on invoices. Enter your Steuernummer or VAT ID to export XRechnung or ZUGFeRD."
   },
   "autosaveFailed": "Autosave failed. Your changes are still in this form.",
   "openLatest": "Open latest version",
@@ -321,8 +321,7 @@
     "EINVOICE_NONE_CONVERTIBLE": "None of these invoices can become an e-invoice in this format. Download one from its invoice menu to see what is missing.",
     "EINVOICE_NOT_CONFORMANT": "The e-invoice did not pass the ZUGFeRD checks. Check the invoice details, then try again.",
     "SUPPLIER_TAX_NUMBER_INVALID": "Correct your tax number (Steuernummer) in company settings, for example 21/815/08150, then try again.",
-    "SUPPLIER_TAX_NUMBER_REQUIRED": "E-invoices need your tax number (Steuernummer). Add it in company settings.",
-    "SUPPLIER_TAX_NUMBER_REQUIRED_vat_id": "E-invoices need your tax number (Steuernummer) or VAT ID. Add one in company settings.",
+    "SUPPLIER_TAX_NUMBER_REQUIRED": "E-invoices need your tax number (Steuernummer) or VAT ID. Add one in company settings.",
     "DOCUMENT_LINES_INVALID": "The document can't be saved: check its lines",
     "EXCHANGE_RATE_INVALID": "The document can't be saved: the exchange rate is missing",
     "BANK_ACCOUNT_INVALID": "The document can't be saved: check the bank account",

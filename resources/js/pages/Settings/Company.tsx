@@ -193,7 +193,7 @@ function Editor({ company, vatModes }: Omit<Props, "editing">) {
                   label: vatModeLabel(value, company.country, smallBusiness),
                 }))}
               />
-              {data.vat_mode === VatMode.NonVatPayer && company.vat_no && (
+              {!smallBusiness && data.vat_mode === VatMode.NonVatPayer && company.vat_no && (
                 <FieldDescription>
                   {t("billing.removeVat", { context: company.country })}
                 </FieldDescription>
@@ -202,7 +202,7 @@ function Editor({ company, vatModes }: Omit<Props, "editing">) {
             </Field>
             <div className="grid grid-cols-2 gap-4">
               {types.filter(isRegistration).map(identityField)}
-              {data.vat_mode !== VatMode.NonVatPayer && (
+              {(smallBusiness || data.vat_mode !== VatMode.NonVatPayer) && (
                 <Field data-invalid={!!errors.vat_no}>
                   <FieldLabel htmlFor="vat_no">{vatIdLabel(company.country)}</FieldLabel>
                   <Input {...optional("vat_no")} />

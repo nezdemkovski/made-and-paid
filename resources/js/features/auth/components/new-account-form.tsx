@@ -90,6 +90,7 @@ export function NewAccountForm({
     vat_no: "",
   });
   const { data, errors } = form;
+  const acceptsVATID = data.vat_mode !== NON_PAYER || smallBusinessCountries.includes(data.country);
   const text = (key: "name" | "street" | "city" | "zip" | "vat_no") => ({
     id: `account-${key}`,
     "aria-invalid": !!errors[key],
@@ -143,7 +144,7 @@ export function NewAccountForm({
           time_zone: v.time_zone,
           local_currency: v.local_currency,
           vat_mode: v.vat_mode,
-          vat_no: v.vat_mode === NON_PAYER ? null : orNull(v.vat_no),
+          vat_no: acceptsVATID ? orNull(v.vat_no) : null,
         }));
         form.post("/settings/accounts");
       }}
@@ -232,7 +233,7 @@ export function NewAccountForm({
             />
             {error("vat_mode")}
           </FormRow>
-          {data.vat_mode !== NON_PAYER && (
+          {acceptsVATID && (
             <FormRow label={vatIdLabel(data.country)} htmlFor="account-vat_no">
               <Input className="w-52" {...text("vat_no")} />
               {error("vat_no")}

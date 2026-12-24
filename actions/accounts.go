@@ -114,7 +114,7 @@ func CreateOwnAccount(ctx context.Context, user models.User, p AccountProfile) (
 		return models.Account{}, err
 	}
 	vatNo := p.VatNo
-	if p.VatMode == models.VatModeNonPayer {
+	if !CompanyAcceptsVATID(p.Country, p.VatMode) {
 		vatNo = nil
 	}
 	account, err := createAccount(ctx, user.ID, user.Email, p.Name, false, models.Company{

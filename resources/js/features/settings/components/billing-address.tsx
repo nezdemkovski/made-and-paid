@@ -73,7 +73,7 @@ export function BillingWorkspace({
     [company.zip, company.city].filter(Boolean).join(" "),
     company.country && countryName(company.country),
   ].filter(Boolean);
-  const vat = company.vat_mode === VatMode.NonVatPayer ? null : company.vat_no;
+  const vat = !smallBusiness && company.vat_mode === VatMode.NonVatPayer ? null : company.vat_no;
   const ids: (readonly [string, string | null])[] = [
     ...(company.identities ?? []).map(({ type, code }) => [identityLabel(type), code] as const),
     [vatIdLabel(company.country), vat],

@@ -197,12 +197,9 @@
       "cancel": "Cancel",
       "createTemplate": "Create template",
       "eInvoice": "Download {{format}}",
-      "eInvoiceIssuedWithout": "This invoice was issued without a Steuernummer, so it can’t become an e-invoice.",
-      "eInvoiceIssuedWithout_vat_id": "This invoice was issued without a Steuernummer or VAT ID, so it can’t become an e-invoice.",
-      "eInvoiceAddNumber": "Add your Steuernummer so invoices you issue from now on can become e-invoices.",
-      "eInvoiceAddNumber_vat_id": "Add your Steuernummer or VAT ID so invoices you issue from now on can become e-invoices.",
-      "eInvoiceAddNumberAsk": "Ask someone who can edit company settings to add the Steuernummer. Invoices issued after that can become e-invoices.",
-      "eInvoiceAddNumberAsk_vat_id": "Ask someone who can edit company settings to add the Steuernummer or VAT ID. Invoices issued after that can become e-invoices.",
+      "eInvoiceIssuedWithout": "This invoice was issued without a Steuernummer or VAT ID, so it can’t become an e-invoice.",
+      "eInvoiceAddNumber": "Add your Steuernummer or VAT ID so invoices you issue from now on can become e-invoices.",
+      "eInvoiceAddNumberAsk": "Ask someone who can edit company settings to add the Steuernummer or VAT ID. Invoices issued after that can become e-invoices.",
       "eInvoiceFromNowOn": "Invoices you issue from now on can become e-invoices.",
       "createRecurring": "Create recurring invoice",
       "undoUncollectible": "Remove uncollectible status",
@@ -388,10 +385,8 @@
         "hint": "Issued by (full name), Email and Phone."
       },
       "SUPPLIER_TAX_NUMBER_REQUIRED": {
-        "title": "Tax number (Steuernummer)",
-        "title_vat_id": "Tax number or VAT ID",
-        "hint": "A German invoice states your Steuernummer.",
-        "hint_vat_id": "A German invoice states your Steuernummer or VAT ID."
+        "title": "Tax number or VAT ID",
+        "hint": "Enter your Steuernummer or VAT ID to export an e-invoice here."
       },
       "SUPPLIER_TAX_NUMBER_INVALID": {
         "title": "Tax number",
