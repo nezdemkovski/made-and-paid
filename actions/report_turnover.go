@@ -17,6 +17,8 @@ import (
 	"app/support/tax/reports"
 )
 
+const firstTurnoverAdjustmentYear = 2025
+
 type TurnoverAdjustment struct {
 	Amount numeric.Decimal `json:"amount"`
 	Note   string          `json:"note"`
@@ -32,7 +34,7 @@ func (f *TurnoverAdjustmentForm) Rules() validation.Rules {
 	const maxAmount = 99_999_999_999_999
 	f.Note = strings.TrimSpace(f.Note)
 	return validation.For(f,
-		rule.Field(&f.Year, rule.Between(2025, models.MaxYear)),
+		rule.Field(&f.Year, rule.Between(firstTurnoverAdjustmentYear, models.MaxYear)),
 		rule.Field(&f.Amount, rule.Required, rule.Between(-maxAmount, maxAmount), rule.DecimalBetween(0, 2)),
 		rule.Field(&f.Note, rule.When(f.Amount != nil && !f.Amount.IsZero(), rule.Required), rule.Max(500)),
 	)
@@ -88,7 +90,7 @@ func turnoverOf(ctx context.Context, accountID int64, company models.Company, ye
 		})
 	}
 	t := reports.Turnover(opts)
-	return Turnover{Adjustment: adjustment,
+	return Turnover{AdjustmentAvailable: year >= firstTurnoverAdjustmentYear && year <= models.MaxYear, Adjustment: adjustment,
 		Confirmed: fromMoney(t.Confirmed), Provisional: fromMoney(t.Provisional), Unreviewed: fromMoney(t.Unreviewed), UnreviewedCount: t.UnreviewedCount,
 		Amount: fromMoney(t.Amount), Exceeded: t.Exceeded, Share: fromMoney(t.Share), Total: fromMoney(t.Total),
 		ReverseCharge: fromMoney(t.ReverseCharge), Abroad: fromMoney(t.Abroad),
@@ -114,6 +116,7 @@ func VatThresholdInvoicesOf(ctx context.Context, accountID int64, year int, list
 		out.Total = turnover.Unreviewed
 		q = q.WhereNull("i.vat_turnover_class")
 	default:
+		out.AdjustmentAvailable = turnover.AdjustmentAvailable
 		out.Adjustment = turnover.Adjustment
 		q = q.WhereRaw("(i.vat_turnover_class = ? or (i.vat_turnover_class is null and not i.transferred_tax_liability))", reports.TurnoverIncluded)
 	}

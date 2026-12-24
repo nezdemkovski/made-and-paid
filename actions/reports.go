@@ -40,19 +40,20 @@ type ReportRow struct {
 }
 
 type Turnover struct {
-	Adjustment      *TurnoverAdjustment `json:"adjustment,omitempty"`
-	Confirmed       numeric.Decimal     `json:"confirmed"`
-	Provisional     numeric.Decimal     `json:"provisional"`
-	Unreviewed      numeric.Decimal     `json:"unreviewed"`
-	UnreviewedCount int                 `json:"unreviewed_count"`
-	Amount          numeric.Decimal     `json:"amount"`
-	Exceeded        bool                `json:"exceeded"`
-	Share           numeric.Decimal     `json:"share"`
-	Total           numeric.Decimal     `json:"total"`
-	ReverseCharge   numeric.Decimal     `json:"reverse_charge"`
-	Abroad          numeric.Decimal     `json:"abroad"`
-	Limit           numeric.Decimal     `json:"limit"`
-	HardLimit       numeric.Decimal     `json:"hard_limit"`
+	AdjustmentAvailable bool                `json:"adjustment_available"`
+	Adjustment          *TurnoverAdjustment `json:"adjustment,omitempty"`
+	Confirmed           numeric.Decimal     `json:"confirmed"`
+	Provisional         numeric.Decimal     `json:"provisional"`
+	Unreviewed          numeric.Decimal     `json:"unreviewed"`
+	UnreviewedCount     int                 `json:"unreviewed_count"`
+	Amount              numeric.Decimal     `json:"amount"`
+	Exceeded            bool                `json:"exceeded"`
+	Share               numeric.Decimal     `json:"share"`
+	Total               numeric.Decimal     `json:"total"`
+	ReverseCharge       numeric.Decimal     `json:"reverse_charge"`
+	Abroad              numeric.Decimal     `json:"abroad"`
+	Limit               numeric.Decimal     `json:"limit"`
+	HardLimit           numeric.Decimal     `json:"hard_limit"`
 }
 
 type YearReport struct {
@@ -130,11 +131,12 @@ type Ranking struct {
 }
 
 type VatThresholdInvoices struct {
-	Adjustment *TurnoverAdjustment                           `json:"adjustment,omitempty"`
-	Year       int                                           `json:"year"`
-	List       models.VatThresholdList                       `json:"list"`
-	Invoices   *pagination.Paginator[models.InvoiceListItem] `json:"invoices"`
-	Total      numeric.Decimal                               `json:"total"`
+	AdjustmentAvailable bool                                          `json:"adjustment_available"`
+	Adjustment          *TurnoverAdjustment                           `json:"adjustment,omitempty"`
+	Year                int                                           `json:"year"`
+	List                models.VatThresholdList                       `json:"list"`
+	Invoices            *pagination.Paginator[models.InvoiceListItem] `json:"invoices"`
+	Total               numeric.Decimal                               `json:"total"`
 }
 
 type GoalMonth struct {
@@ -340,14 +342,7 @@ func YearReportOf(ctx context.Context, accountID int64, f ReportFilters) (YearRe
 }
 
 func CurrentPeriodNo(ctx context.Context, period models.ReportPeriod) int {
-	month := models.Today(ctx).Month
-	switch period {
-	case models.PeriodMonths:
-		return int(month)
-	case models.PeriodQuarters:
-		return (int(month)-1)/3 + 1
-	}
-	return 1
+	return reports.CurrentPeriodNo(models.Today(ctx).Month, reports.Period(period))
 }
 
 func PeriodReportOf(ctx context.Context, accountID int64, year int, period models.ReportPeriod, no int, opts ReportOptions) (PeriodReport, error) {

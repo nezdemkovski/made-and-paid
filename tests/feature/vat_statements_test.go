@@ -25,6 +25,7 @@ type vatPeriodIssue struct {
 }
 
 type vatPeriodView struct {
+	GroupQuarter      int               `json:"group_quarter"`
 	ReviewEmptyReturn bool              `json:"review_empty_return"`
 	ReviewNegativeTie bool              `json:"review_negative_tie"`
 	ExcludedCount     int               `json:"excluded_count"`
@@ -202,6 +203,11 @@ func TestVatPeriodsIncludeBothBoundaryDaysAndRoundEachQuarterIndependently(t *te
 		}))
 	}
 	periods := vatPeriods(client, "2026")
+	for code, want := range map[string]int{"3m": 1, "1q": 1, "4m": 2, "2q": 2, "12m": 4, "4q": 4} {
+		if got := periods[code].GroupQuarter; got != want {
+			t.Errorf("%s grouped under Q%d, want Q%d", code, got, want)
+		}
+	}
 	for _, code := range []string{"1m", "3m", "4m", "12m", "2q", "4q"} {
 		if p := periods[code]; p.Documents != 1 || p.OutputVat != "0.00" {
 			t.Errorf("%s: %+v", code, p)

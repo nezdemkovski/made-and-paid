@@ -124,7 +124,7 @@ export default function Index({ vatYear: data, profile, taxpayerTypes }: Props) 
             </h2>
             <div className="mb-6">
               {data.periods
-                .filter((p) => (p.quarter ?? Math.ceil((p.month ?? 1) / 3)) === q)
+                .filter((p) => p.group_quarter === q)
                 .map((p) => (
                   <PeriodRow key={p.code} year={year} period={p} requirement={requirement} />
                 ))}

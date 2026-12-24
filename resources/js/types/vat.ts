@@ -48,6 +48,7 @@ export interface VatPeriodIssue {
 type VatRestriction = keyof typeof import("@/i18n/locales/en/vat.json").restrictions;
 
 export interface VatPeriodSummary {
+  group_quarter: number;
   can_supplement: boolean;
   supplement: {
     import_standard_base: string;

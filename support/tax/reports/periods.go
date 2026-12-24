@@ -64,7 +64,7 @@ func keyOf(date string, period Period) string {
 	case Years:
 		return date[:4]
 	case Quarters:
-		return fmt.Sprintf("%s-Q%d", date[:4], (number(date[5:7])+monthsPerQuarter-1)/monthsPerQuarter)
+		return fmt.Sprintf("%s-Q%d", date[:4], CurrentPeriodNo(time.Month(number(date[5:7])), Quarters))
 	}
 	return date[:7]
 }

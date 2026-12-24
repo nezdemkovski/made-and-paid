@@ -186,7 +186,7 @@ export function TurnoverBox({ turnover, year }: { turnover: Turnover; year: numb
                   {money(turnover.provisional, localCurrency)}
                 </td>
               </tr>
-              {year >= 2025 && (
+              {turnover.adjustment_available && (
                 <tr className="border-b">
                   <th className="py-1 text-left align-top font-normal">{t("vat.adjustment")}</th>
                   <td className="py-1 text-right align-top whitespace-nowrap">

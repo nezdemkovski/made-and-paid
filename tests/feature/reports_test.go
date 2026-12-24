@@ -286,7 +286,7 @@ func TestTheTurnoverCountsTowardsTheVatRegistrationLimit(t *testing.T) {
 	sell(t, client, buyer.ID, "2025-05-02", "999", nil)
 
 	turnover := map[string]any{
-		"confirmed": "0.00", "provisional": "2100000.00", "unreviewed": "2800000.00", "unreviewed_count": 3,
+		"adjustment_available": true, "confirmed": "0.00", "provisional": "2100000.00", "unreviewed": "2800000.00", "unreviewed_count": 3,
 		"amount": "2100000.00", "exceeded": true, "share": "100.00", "total": "2800000.00",
 		"reverse_charge": "700000.00", "abroad": "600000.00", "limit": "2000000.00", "hard_limit": "2536500.00",
 	}
@@ -296,11 +296,12 @@ func TestTheTurnoverCountsTowardsTheVatRegistrationLimit(t *testing.T) {
 	dashboardPage(client, "").LoadDeferredProps().AssertProp("vatTurnover", turnover)
 
 	current := client.Get("/reports/vat-threshold?year=2026").AssertOK().AssertInertia("Reports/VatThreshold").
-		AssertProp("threshold.list", "current_period").AssertProp("threshold.total", "2100000.00")
+		AssertProp("threshold.adjustment_available", true).AssertProp("threshold.list", "current_period").AssertProp("threshold.total", "2100000.00")
 	if ids := []int64{current.Prop[int64]("threshold.invoices.data.0.id"), current.Prop[int64]("threshold.invoices.data.1.id")}; ids[0] != abroad.ID || ids[1] != domestic.ID {
 		t.Fatalf("items %v", ids)
 	}
-	all := client.Get("/reports/vat-threshold?year=2026&list=total_invoices").AssertOK().AssertProp("threshold.total", "2800000.00")
+	client.Get("/reports/vat-threshold?year=2024").AssertOK().AssertProp("threshold.adjustment_available", false)
+	all := client.Get("/reports/vat-threshold?year=2026&list=total_invoices").AssertOK().AssertProp("threshold.adjustment_available", false).AssertProp("threshold.total", "2800000.00")
 	if items := all.Prop[[]any]("threshold.invoices.data"); len(items) != 3 {
 		t.Fatalf("items %d", len(items))
 	}

@@ -67,6 +67,7 @@ interface TurnoverAdjustment {
   note: string;
 }
 export interface Turnover {
+  adjustment_available: boolean;
   adjustment?: TurnoverAdjustment;
   confirmed: string;
   provisional: string;
@@ -181,6 +182,7 @@ export interface ReportSettings {
 }
 
 export interface VatThresholdInvoices {
+  adjustment_available: boolean;
   adjustment?: TurnoverAdjustment;
   year: number;
   list: VatThresholdList;

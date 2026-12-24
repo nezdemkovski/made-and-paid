@@ -108,6 +108,7 @@ type VatPeriodIssue struct {
 }
 
 type VatPeriodSummary struct {
+	GroupQuarter         int                    `json:"group_quarter"`
 	Supplement           *country.VATSupplement `json:"supplement"`
 	CanSupplement        bool                   `json:"can_supplement"`
 	ReviewAdjustmentOnly bool                   `json:"review_adjustment_only"`
@@ -409,6 +410,7 @@ func VatYearOf(ctx context.Context, accountID int64, year int) (VatYear, error) 
 			opts.RecapDocuments = recapOpts.Documents
 			adjustments.apply(p, &opts.VATFilingsInput)
 			summary := vatSummary(filings, p, opts.VATFilingsInput, p.documents(omitted), visible)
+			summary.GroupQuarter = q
 			summary.CanSupplement = year == 2026 && company.VatPayer() && !opts.IdentifiedPerson && p.From <= today
 			summary.CanSettle = company.VatPayer() && !opts.IdentifiedPerson && p.yearEnd() && p.From <= today
 			summary.CanRecordRefunds = company.VatPayer() && !opts.IdentifiedPerson && p.Month != nil && p.From <= today

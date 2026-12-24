@@ -95,7 +95,7 @@ export default function VatThreshold({ threshold: data }: Props) {
   return (
     <Panel>
       <PageHeader parentHref={reportHref("/reports", { year })} title={title} />
-      {data.list === VatThresholdList.CurrentPeriod && year >= 2025 && (
+      {data.adjustment_available && (
         <Adjustment key={JSON.stringify([year, data.adjustment])} threshold={data} />
       )}
       {data.list === VatThresholdList.Unreviewed && data.invoices.data.length > 0 && (
