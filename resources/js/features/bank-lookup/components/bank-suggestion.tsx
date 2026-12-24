@@ -43,6 +43,7 @@ export function BankSuggestion({
       <Button
         type="button"
         variant="link"
+        className="h-auto min-h-10 max-w-full text-left whitespace-normal wrap-anywhere"
         onClick={() => apply({ iban: details.iban, swift_bic: details.swift_bic }, details.name)}
       >
         {details.name && `${details.name} · ${details.swift_bic} · `}

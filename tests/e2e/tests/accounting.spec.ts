@@ -1,6 +1,8 @@
 import { expect, test } from "../fixtures/test";
 import { createExpense, recordExpensePayment } from "../fixtures/expenses";
-import { createAccount, pageFor } from "../fixtures/accounts";
+import { createBankAccount } from "../fixtures/bank";
+import { line } from "../fixtures/documents";
+import { ACCOUNT_PASSWORD, createAccount, pageFor } from "../fixtures/accounts";
 
 test("German VAT payer can change the reporting basis and download the same worksheet", async ({
   browser,
@@ -18,10 +20,30 @@ test("German VAT payer can change the reporting basis and download the same work
     const advisor = datev.locator('input[name="advisor"]');
     await advisor.fill("1234");
     await datev.locator('input[name="client"]').fill("567");
+    const pending = page.waitForRequest("**/reports/accounting?*");
+    const release = Promise.withResolvers<void>();
+    await page.route("**/reports/accounting?*", async (route) => {
+      await release.promise;
+      await route.continue();
+    });
+    const downloadButton = page.getByRole("button", { name: "Download draft JSON" });
     await page.locator('select:has(option[value="false"])').selectOption("true");
+    await pending;
+    try {
+      await expect(downloadButton).toBeDisabled();
+    } finally {
+      release.resolve();
+    }
     await expect(page).toHaveURL(/cash=true/);
+    await page.route(
+      "**/reports/accounting/vat?*",
+      (route) => route.fulfill({ status: 422, json: { code: "GERMAN_ACCOUNTING_PERIOD" } }),
+      { times: 1 },
+    );
+    await downloadButton.click();
+    await expect(page.getByRole("alert")).toContainText("Select a supported reporting period.");
     const saved = page.waitForEvent("download");
-    await page.locator('a[href^="/reports/accounting/vat?"]').click();
+    await downloadButton.click();
     const download = await saved;
     const stream = await download.createReadStream();
     let body = "";
@@ -43,7 +65,13 @@ test("Empty DATEV and EÜR exports explain the refusal without losing the form",
     await page.goto("/reports/accounting");
     const datev = page.locator('form[action$="/datev"]');
     const advisor = datev.locator('input[name="advisor"]');
+    await advisor.fill("1000");
+    await datev.getByRole("button").click();
+    await expect(advisor).toBeFocused();
+    await expect(advisor).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByText(/The number 1000 is reserved/)).toBeVisible();
     await advisor.fill("1234");
+    await expect(advisor).not.toHaveAttribute("aria-invalid", "true");
     await datev.locator('input[name="client"]').fill("567");
     const pending = page.waitForRequest("**/reports/accounting/datev?*");
     const release = Promise.withResolvers<void>();
@@ -102,12 +130,99 @@ test("German turnover stays provisional until the business start year is set", a
   try {
     await page.goto("/reports/accounting");
     await expect(page.locator("strong[role=status]")).toContainText("Provisional turnover");
+    await expect(page.getByRole("heading", { name: /VAT on purchases/ })).toBeVisible();
+    await expect(page.getByText(/This worksheet does not deduct input VAT/)).toBeVisible();
+    await expect(page.locator('select:has(option[value="false"])')).toHaveCount(0);
     await page.locator('a[href="/settings/reports"]').first().click();
     await page.locator("#business_start_year").fill("2025");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Report settings saved")).toBeVisible();
     await page.goto("/reports/accounting");
     await expect(page.locator("strong[role=status]")).toContainText("within the limit");
+  } finally {
+    await page.context().close();
+    await company.request.dispose();
+  }
+});
+
+test("Mobile VAT source lines scroll within the panel and the bank action wraps", async ({
+  browser,
+}) => {
+  const company = await createAccount("Mobile", {
+    country: "DE",
+    vat_mode: "vat_payer",
+    vat_no: "DE111111125",
+  });
+  const page = await pageFor(browser, company);
+  try {
+    await page.setViewportSize({ width: 320, height: 780 });
+    await createExpense(company.request, {
+      currency: "EUR",
+      issued_on: "2026-01-15",
+      lines: [line("240", "Studio supplies", { vat_rate: "19" })],
+      vat_deduction_percent: 100,
+    });
+    await page.goto("/reports/accounting?year=2026&month=1");
+    await page.getByText("Source lines (1)").click();
+    const scroller = page.locator('details [data-slot="table-container"]');
+    await expect(scroller).toBeVisible();
+    expect
+      .soft(await scroller.evaluate((el) => el.getBoundingClientRect().right))
+      .toBeLessThanOrEqual(320);
+    await scroller.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth;
+    });
+    await expect.soft(scroller.getByText("€45.60")).toBeInViewport();
+    await createBankAccount(
+      company.request,
+      { name: "Business", currency: "EUR", iban: "DE89370400440532013000" },
+      ACCOUNT_PASSWORD,
+    );
+    await page.goto("/settings/bank-accounts");
+    await page.getByRole("button", { name: "Add bank account" }).click();
+    await page.locator("#ba-iban").fill("DE89370400440532013000");
+    const suggestion = page.getByRole("button", { name: /COBADE/ });
+    await expect(suggestion).toBeVisible();
+    expect(await suggestion.evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(
+      320,
+    );
+    await suggestion.click();
+    await expect(page.locator("#ba-swift")).toHaveValue("COBADEFFXXX");
+    await page.evaluate(() => localStorage.setItem("language", "de-DE"));
+    await page.goto("/reports/accounting");
+    const heading = page.getByRole("heading", { name: /Einnahmen und Ausgaben/ });
+    await expect(heading).toBeVisible();
+    const tax = page.getByRole("columnheader", { name: "USt", exact: true }).first();
+    await expect(tax).toBeInViewport();
+    expect(
+      await heading.evaluate(
+        (el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= 320,
+      ),
+    ).toBe(true);
+  } finally {
+    await page.context().close();
+    await company.request.dispose();
+  }
+});
+
+test("German small businesses can classify EU services without claiming input VAT", async ({
+  browser,
+}) => {
+  const company = await createAccount("Studio", { country: "DE" });
+  const page = await pageFor(browser, company);
+  try {
+    await page.goto("/expenses/create");
+    const reverse = page.getByRole("switch", { name: "Reverse charge" });
+    await expect(reverse).not.toBeChecked();
+    await reverse.click();
+    const purchase = page.locator("#eu-purchase");
+    await expect(purchase).toHaveValue("");
+    await purchase.selectOption({ label: "EU B2B service (§ 13b(1))" });
+    await expect(purchase.locator("option:checked")).toHaveText("EU B2B service (§ 13b(1))");
+    await expect(page.locator("#vat-deduction-percent")).toHaveCount(0);
+    await reverse.click();
+    await reverse.click();
+    await expect(purchase).toHaveValue("");
   } finally {
     await page.context().close();
     await company.request.dispose();

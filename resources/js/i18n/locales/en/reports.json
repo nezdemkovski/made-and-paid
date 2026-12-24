@@ -196,8 +196,8 @@
     "year": "Tax year",
     "provisional": "Provisional turnover. Your limit depends on when you started trading.",
     "worksheetTitle": "VAT advance return and EU sales list (UStVA · ZM)",
-    "accrual": "Sollversteuerung · by supply date",
-    "cash": "Istversteuerung · by payment date",
+    "accrual": "Soll · Supply date",
+    "cash": "Ist · Payment date",
     "box": "Box",
     "statement": "EU sales list (ZM)",
     "vatId": "VAT ID",
@@ -207,7 +207,7 @@
     "advisor": "DATEV adviser number",
     "client": "DATEV client number",
     "eurTitle": "Income and expenses (Anlage EÜR)",
-    "preparing": "Preparing ZIP…",
+    "preparing": "Preparing download…",
     "openDocument": "Open document",
     "startYear": "First year in business",
     "turnover": "Small business turnover · § 19",
@@ -235,9 +235,16 @@
     "review_purchase": "Check purchases and deductible input VAT.",
     "review_supply": "Review unclassified supplies before filing.",
     "review_receipts": "Reconcile payments and refunds.",
-    "review_period": "Check the reporting period.",
+    "review_period": "Check the reporting period. Some credit notes may be excluded until the refund is paid.",
     "review_vat_id": "Check the buyer’s VAT ID.",
     "tags": "Expense tags for EÜR",
-    "mapping": "Use one tag per expense. EUR-280 telephone, EUR-194 legal and accounting, EUR-228 IT, EUR-229 office supplies, EUR-224 advertising, EUR-183 other unrestricted costs. Review untagged expenses separately."
+    "mapping": "Use one tag per expense. EUR-280 telephone, EUR-194 legal and accounting, EUR-228 IT, EUR-229 office supplies, EUR-224 advertising, EUR-183 other unrestricted costs. Review untagged expenses separately.",
+    "updating": "Updating report…",
+    "purchasesTitle": "VAT on purchases (UStVA)",
+    "selfAssessment": "Under the small business scheme you may still owe VAT on purchases from other EU countries. Check the amounts you must declare. This worksheet does not deduct input VAT.",
+    "advisorFormat": "Enter a 4–7 digit adviser number without a leading zero. The number 1000 is reserved.",
+    "clientFormat": "Enter a 1–5 digit client number without a leading zero.",
+    "review_status": "This period includes documents from when you charged VAT. Check sales and input VAT separately before filing. The purchase worksheet excludes both.",
+    "review_rate": "Check the German VAT conversion rate for the payment month. Transactions without a published rate are excluded."
   }
 }
