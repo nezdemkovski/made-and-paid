@@ -20,7 +20,7 @@ Set the dates of a final invoice created when a proforma is marked paid.
 
 ## Current implementation
 
-[invoice_payments.go:378](../../../../actions/invoice_payments.go#L378), [invoice_payments.go:439](../../../../actions/invoice_payments.go#L439), [invoice-payment-dialog.tsx:214](../../../../resources/js/features/invoices/components/invoice-payment-dialog.tsx#L214).
+[invoice_payments.go:382](../../../../actions/invoice_payments.go#L382), [invoice_payments.go:443](../../../../actions/invoice_payments.go#L443), [invoice-payment-dialog.tsx:214](../../../../resources/js/features/invoices/components/invoice-payment-dialog.tsx#L214).
 
 ## Formula and rounding
 

@@ -34,6 +34,8 @@ A consultancy invoices CZK 200,000 for the one-off disposal of a long-term compa
 
 ## Edge cases
 
+[Domestic portion validation](TAX-72-domestic-turnover-portion.md) covers the input boundaries.
+
 Include the tax bases of qualifying deemed supplies under [§ 4a(2) and § 36(6)(a)–(b)](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p36) through the annual adjustment. The filer must establish the correct year, valuation and completeness. The adjustment describes an annual balance and cannot determine the day a threshold was crossed. A December supply invoiced in January without a recorded supply date falls in January. Corrections use their own dates. Review their legal period and treatment separately. The calendar-year approach does not reconstruct the pre-2025 rolling period.
 
 ## Tests

@@ -41,6 +41,7 @@ R rounds to the result currency’s precision and R₀ rounds to a whole unit. S
 | ID | Calculation | Status |
 |---|---|---|
 | [DOC-23](shared/payments/DOC-23-payment-split-across-vat-rates.md) | Payment split across VAT rates | Verified |
+| [DOC-55](shared/payments/DOC-55-remaining-advance-by-vat-rate.md) | Remaining advance by VAT rate | Product |
 | [DOC-24](shared/payments/DOC-24-tax-document-for-an-advance-payment.md) | Tax document for an advance payment | Verified |
 | [DOC-25](shared/payments/DOC-25-unapplied-proforma-payments.md) | Unapplied proforma payments | Product |
 | [DOC-26](shared/payments/DOC-26-vat-balance-after-advances.md) | VAT balance after advances | Verified |

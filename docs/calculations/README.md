@@ -1,19 +1,19 @@
 # Made & Paid calculation register
 
-The source review on 23 December 2026 at `c569ad6` initially identified **433 entries**. The first pass described 183. A second pass added 250, including individual branches of existing formulas, input limits, counters, display logic and background job timing. Several entries can describe one workflow. The coverage review added 55 more. The file-by-file review added three more. The register now contains **492 rules**, including 384 shared and 108 Czech rules.
+The source review on 23 December 2026 at `c569ad6` initially identified **433 entries**. The first pass described 183. A second pass added 250, including individual branches of existing formulas, input limits, counters, display logic and background job timing. Several entries can describe one workflow. The coverage review added 55 more. The file-by-file review added three more. The [follow-up source review](reviews.md#follow-up-source-review-on-24-december-2026) separated nine more rules. The register now contains **501 rules**, including 391 shared and 110 Czech rules.
 
 [All rules by ID](#all-rules) · [Czechia](cz.md) · [Financial SQL](sql.md) · [Scenario audit](combination-audit.md) · [Audit findings](audit.md) · [File-by-file review](recheck.md) · [Review history](reviews.md)
 
 Each ID has its own page. Start with [tax-inclusive line bases](shared/documents/DOC-14-tax-inclusive-line-bases.md) for a shared formula or [turnover limit progress](countries/cz/vat/REP-22-turnover-limit-progress.md) for a Czech rule.
 
-Across all 492 pages, **110** are verified for their stated scope, **3** are partial, **0** retain a demonstrated mismatch and **379** describe product choices. See the [open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
+Across all 501 pages, **110** are verified for their stated scope, **3** are partial, **0** retain a demonstrated mismatch and **388** describe product choices. See the [open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
 
 ## Shared calculations
 
 | Register | Rules | What it covers |
 |---|---:|---|
-| [Documents and payments](documents.md) | 54 | Precision, rates, lines, discounts, VAT, corrections, advances, payments, printing and exchange |
-| [Reports and inventory](reports.md) | 60 | Periods, income, expenses, plans, forecasts, contacts, deals and stock valuation |
+| [Documents and payments](documents.md) | 55 | Precision, rates, lines, discounts, VAT, corrections, advances, payments, printing and exchange |
+| [Reports and inventory](reports.md) | 63 | Periods, income, expenses, plans, forecasts, contacts, deals and stock valuation |
 | [Banking and schedules](operations.md) | 36 | Imports, balances, numbering, recurring dates, reminders, counters and chart calculations |
 
 ## Additional rules found by following the code
@@ -22,7 +22,7 @@ Across all 492 pages, **110** are verified for their stated scope, **3** are par
 |---|---:|---|
 | [Application actions](actions.md) | 72 | Billing changes, contact merges, list filters, cash vouchers, scheduled mail, XLSX exports and imports |
 | [Shared services and country adapters](support.md) | 59 | Precision, rounding, bank parsing, tax schedules, filing fields, ISDOC and reporting branches |
-| [Models, storage and request handling](backend.md) | 45 | Model and request rules, service timeouts and background jobs |
+| [Models, storage and request handling](backend.md) | 48 | Model and request rules, service timeouts and background jobs |
 | [Browser and templates](frontend.md) | 91 | Decimal parsing, rates, input bounds, date selection, chart scales, totals displayed and document layout |
 
 ## Finding a calculation in code
@@ -40,15 +40,15 @@ The [24 December refactor](reviews.md#financial-calculation-refactor--24-decembe
 
 ## Source coverage
 
-Run `node scripts/calculations.mjs --inventory` from the repository root for a tab-separated list of paths and rule IDs or [exclusion reasons](exclusions.tsv). To inspect a result, find its ID in the tables above or in the country register. The table includes the follow-up review.
+Run `node scripts/calculations.mjs --inventory` from the repository root for a tab-separated list of paths and rule IDs or [exclusion reasons](exclusions.tsv). To inspect a result, find its ID in the tables above or in the country register. The table includes the follow-up review. The register check also requires each rule in a topic index and each country rule in the full list for its country.
 
 | Source group | Files screened | Direct links | No separate rule recorded |
 |---|---:|---:|---:|
 | Go application actions | 153 | 109 | 44 |
-| Go support packages | 139 | 125 | 14 |
-| Other Go including migrations and handlers | 427 | 111 | 316 |
+| Go support packages | 145 | 131 | 14 |
+| Other Go including migrations and handlers | 427 | 116 | 311 |
 | Browser JS, TypeScript, templates and CSS | 565 | 214 | 351 |
-| Total | 1,284 | 559 | 725 |
+| Total | 1,290 | 570 | 720 |
 
 The screen covered Go files except those under `tests/` or `.railway/` and those ending in `_test.go`. It also covered JS, TS, TSX, HTML, TXT and CSS in `resources/`. SQL embedded in Go was included. Test helpers and factories within those paths are classified separately from production logic. JSON catalogs, static assets, test data, external libraries, deployment and build tools are outside this source count.
 
@@ -58,7 +58,7 @@ We searched for arithmetic, aggregations, date offsets, precision, quantity and 
 
 The issuer's permanent country determines which local rules apply. Keep shared arithmetic in the tables above. Record local inputs, exceptions, effective periods and sources in the country review.
 
-The [Czech index](cz.md) covers 108 country-specific rules across the application. The original review below covered 58 tax and exchange rules plus three registration turnover rules. These historical figures precede the [follow-up audit](audit.md). For later reviews use the status on each linked page. [Shared formulas applied to Czech transactions](cz-shared.md) are reviewed separately to avoid counting the same rule twice.
+The [Czech index](cz.md) covers 110 country-specific rules across the application. The original review below covered 58 tax and exchange rules plus three registration turnover rules. These historical figures precede the [follow-up audit](audit.md). For later reviews use the status on each linked page. [Shared formulas applied to Czech transactions](cz-shared.md) are reviewed separately to avoid counting the same rule twice.
 
 | Initial review | Verified | Partial | Mismatch | Product |
 |---|---:|---:|---:|---:|
@@ -245,6 +245,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DOC-52](shared/payments/DOC-52-rechecking-an-untaxed-advance.md) | Rechecking an untaxed advance | Product |
 | [DOC-53](shared/payments/DOC-53-tax-document-settlement-count.md) | Tax document settlement count | Product |
 | [DOC-54](shared/documents/DOC-54-vat-selection-in-expense-isdoc-exports.md) | VAT selection in expense ISDOC exports | Verified |
+| [DOC-55](shared/payments/DOC-55-remaining-advance-by-vat-rate.md) | Remaining advance by VAT rate | Product |
 | [MOD-01](shared/models/MOD-01-inventory-price-precision.md) | Inventory price precision | Product |
 | [MOD-02](shared/models/MOD-02-inventory-movement-scale-and-direction.md) | Inventory movement scale and direction | Product |
 | [MOD-03](shared/models/MOD-03-exchange-rate-storage.md) | Exchange rate storage | Product |
@@ -293,6 +294,9 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [OPS-21](countries/cz/currency/OPS-21-exchange-feed-timeout.md) | Exchange feed timeout | Product |
 | [OPS-22](countries/cz/eet/OPS-22-certificate-request-timeout.md) | Certificate request timeout | Product |
 | [OPS-23](countries/cz/eet/OPS-23-sale-delivery-job-timeout.md) | Sale delivery job timeout | Product |
+| [OPS-24](shared/operations/OPS-24-branding-image-size-limit.md) | Branding image size limit | Product |
+| [OPS-25](shared/operations/OPS-25-authenticator-time-window.md) | Authenticator time window | Product |
+| [OPS-26](shared/operations/OPS-26-recovery-code-inventory.md) | Recovery code inventory | Product |
 | [REP-01](shared/reports/REP-01-report-date-and-vat-basis.md) | Report date and VAT basis | Product |
 | [REP-02](shared/reports/REP-02-invoiced-income.md) | Invoiced income | Product |
 | [REP-03](shared/reports/REP-03-reportable-expenses.md) | Reportable expenses | Verified |
@@ -356,6 +360,9 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [REP-61](shared/inventory/REP-61-monthly-stock-movement-grouping.md) | Monthly stock movement grouping | Product |
 | [REP-62](shared/reports/REP-62-monthly-goal-storage-and-precision.md) | Monthly goal storage and precision | Product |
 | [REP-63](shared/reports/REP-63-mcp-report-period-validation.md) | MCP report period validation | Product |
+| [REP-64](shared/reports/REP-64-unpaid-invoice-net-amount.md) | Unpaid invoice net amount | Product |
+| [REP-65](shared/reports/REP-65-dashboard-period-keys.md) | Dashboard period keys | Product |
+| [REP-66](shared/reports/REP-66-cash-flow-forecast-intervals.md) | Cash flow forecast intervals | Product |
 | [SUP-01](shared/services/SUP-01-currency-inheritance-in-arithmetic.md) | Currency inheritance in arithmetic | Product |
 | [SUP-02](shared/services/SUP-02-precision-at-equal-limits.md) | Precision at equal limits | Product |
 | [SUP-03](shared/services/SUP-03-pricing-regime-fallback.md) | Pricing regime fallback | Product |
@@ -485,6 +492,8 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [TAX-68](countries/cz/vat/TAX-68-epo-date-formatting.md) | EPO date formatting | Verified |
 | [TAX-69](countries/cz/vat/TAX-69-epo-address-fields.md) | EPO address fields | Verified |
 | [TAX-70](countries/cz/vat/TAX-70-eu-invoice-notes.md) | EU invoice notes | Verified |
+| [TAX-71](countries/cz/income-tax/TAX-71-expense-cost-ceiling.md) | Expense cost ceiling | Product |
+| [TAX-72](countries/cz/vat/TAX-72-domestic-turnover-portion.md) | Domestic turnover portion | Product |
 | [UI-01](shared/display/UI-01-money-precision.md) | Money precision | Product |
 | [UI-02](shared/display/UI-02-goal-percentage-input.md) | Goal percentage input | Product |
 | [UI-03](shared/display/UI-03-category-sector-angles.md) | Category sector angles | Product |

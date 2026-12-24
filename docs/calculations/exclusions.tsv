@@ -126,9 +126,7 @@ handlers/api/webhookretries/webhookretries.go	Request validation, dispatch or ou
 handlers/apicredentials/apicredentials.go	Request validation, dispatch or output of existing values
 handlers/apiresponse/apiresponse.go	Request validation, dispatch or output of existing values
 handlers/appearance/appearance.go	Request validation, dispatch or output of existing values
-handlers/appearancelogo/appearancelogo.go	Request validation, dispatch or output of existing values
 handlers/appearancepreviews/appearancepreviews.go	Request validation, dispatch or output of existing values
-handlers/appearancesignature/appearancesignature.go	Request validation, dispatch or output of existing values
 handlers/archivedinventoryitems/archivedinventoryitems.go	Request validation, dispatch or output of existing values
 handlers/assistantaccess/assistantaccess.go	Request validation, dispatch or output of existing values
 handlers/bankaccounts/bankaccounts.go	Request validation, dispatch or output of existing values
@@ -266,7 +264,6 @@ handlers/webhookretries/webhookretries.go	Request validation, dispatch or output
 handlers/webhooks/webhooks.go	Request validation, dispatch or output of existing values
 identity/credentials.go	Identity management and authentication internals
 identity/events.go	Identity management and authentication internals
-identity/internal/recovery/recovery.go	Identity management and authentication internals
 identity/internal/useragent/useragent.go	Identity management and authentication internals
 identity/issuer.go	Identity management and authentication internals
 identity/login.go	Identity management and authentication internals
@@ -275,8 +272,6 @@ identity/profile.go	Identity management and authentication internals
 identity/reset.go	Identity management and authentication internals
 identity/signup.go	Identity management and authentication internals
 identity/tables.go	Identity management and authentication internals
-identity/totp/totp.go	Identity management and authentication internals
-identity/twofactor.go	Identity management and authentication internals
 jobs/cleanup/upload.go	Dispatches or delegates queued work
 jobs/drafts.go	Dispatches or delegates queued work
 jobs/files.go	Dispatches or delegates queued work

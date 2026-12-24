@@ -108,3 +108,15 @@ The [annual schedule](../../support/tax/countries/cz/incometax/constants.go#L64)
 | [TAX-68](countries/cz/vat/TAX-68-epo-date-formatting.md) | EPO date formatting | Verified |
 | [TAX-69](countries/cz/vat/TAX-69-epo-address-fields.md) | EPO address fields | Verified |
 | [TAX-70](countries/cz/vat/TAX-70-eu-invoice-notes.md) | EU invoice notes | Verified |
+| [TAX-71](countries/cz/income-tax/TAX-71-expense-cost-ceiling.md) | Expense cost ceiling | Product |
+| [TAX-72](countries/cz/vat/TAX-72-domestic-turnover-portion.md) | Domestic turnover portion | Product |
+
+## Registration and statement periods
+
+| ID | Calculation | Status |
+|---|---|---|
+| [CZ-01](countries/cz/vat/CZ-01-turnover-gauge-angle.md) | Turnover gauge angle | Product |
+| [CZ-02](countries/cz/vat/CZ-02-vat-statement-quarter-grouping.md) | VAT statement quarter grouping | Product |
+| [REP-20](countries/cz/vat/REP-20-annual-vat-turnover-source.md) | Annual VAT turnover source | Verified |
+| [REP-21](countries/cz/vat/REP-21-turnover-after-reverse-charge.md) | Turnover after reverse charge | Verified |
+| [REP-22](countries/cz/vat/REP-22-turnover-limit-progress.md) | Turnover limit progress | Verified |

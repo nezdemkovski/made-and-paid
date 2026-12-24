@@ -724,3 +724,30 @@ The decimal formatter already omits the sign of zero. Discount calculation uses 
 | TAX-70 | 2026-12-24 | verified | [Supply disclosures](countries/cz/vat/TAX-70-eu-invoice-notes.md) follow [VAT Act § 29](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p29). |
 | WEB-53 | 2026-12-24 | unchanged | Cancelling stale requests leaves the catch-up interval unchanged. [Concurrent saves](../../tests/e2e/tests/live-accounts.spec.ts) |
 | TAX-40 | 2026-12-24 | verified | [Converted gross and ISDOC line allocation](countries/cz/currency/TAX-40-invoice-conversion-into-local-currency.md) · [VAT Act § 37](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p37) |
+
+## Follow-up source review on 24 December 2026
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| DOC-55 | 2026-12-24 | product | [Remaining advance by VAT rate](shared/payments/DOC-55-remaining-advance-by-vat-rate.md) |
+| REP-65 | 2026-12-24 | product | [Dashboard period keys](shared/reports/REP-65-dashboard-period-keys.md) |
+| REP-64 | 2026-12-24 | product | [Unpaid invoice net amount](shared/reports/REP-64-unpaid-invoice-net-amount.md) |
+| TAX-71 | 2026-12-24 | product | [Expense cost ceiling](countries/cz/income-tax/TAX-71-expense-cost-ceiling.md) |
+| TAX-72 | 2026-12-24 | product | [Domestic turnover portion](countries/cz/vat/TAX-72-domestic-turnover-portion.md) |
+| OPS-24 | 2026-12-24 | product | [Branding image size limit](shared/operations/OPS-24-branding-image-size-limit.md) |
+| OPS-25 | 2026-12-24 | product | [Authenticator time window](shared/operations/OPS-25-authenticator-time-window.md) |
+| OPS-26 | 2026-12-24 | product | [Recovery code inventory](shared/operations/OPS-26-recovery-code-inventory.md) |
+| REP-23 | 2026-12-24 | product | [Round each unpaid net share in the reporting currency](shared/reports/REP-64-unpaid-invoice-net-amount.md) |
+| REP-66 | 2026-12-24 | product | [Cash flow forecast intervals](shared/reports/REP-66-cash-flow-forecast-intervals.md) |
+| DOC-23 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](shared/payments/DOC-23-payment-split-across-vat-rates.md) |
+| DOC-28 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](shared/payments/DOC-28-payment-defaults-and-direction.md) |
+| DOC-50 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](shared/payments/DOC-50-tax-document-eligibility-per-proforma-payment.md) |
+| DOC-49 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](shared/payments/DOC-49-automatic-final-invoice-date.md) |
+| DOC-24 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](shared/payments/DOC-24-tax-document-for-an-advance-payment.md) |
+| REP-24 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](shared/reports/REP-24-unpaid-and-overdue-cards.md) |
+| REP-27 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](shared/reports/REP-27-scheduled-cash-flow-dates.md) |
+| REP-25 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](shared/reports/REP-25-account-balance-and-freshness.md) |
+| REP-03 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](shared/reports/REP-03-reportable-expenses.md) |
+| REP-26 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](shared/reports/REP-26-thirty-day-cash-flow-forecast.md) |
+| REP-07 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](shared/reports/REP-07-linked-payment-tax-source.md) |
+| REP-20 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](countries/cz/vat/REP-20-annual-vat-turnover-source.md) |

@@ -22,7 +22,7 @@ The filer determines whether the goods or service, VAT rate and place of supply 
 
 ## Current implementation
 
-[paymentVAT](../../../../actions/report_payments.go#L15), [NetPayments](../../../../support/reportquery/payments.go#L24), [pro forma follow-up](../../../../actions/invoice_payments.go#L378), [SplitLocalPayment](../../../../support/tax/reports/payments.go#L22), [linked tax document](../../../../support/reportquery/payments.go#L37) · [report_ledger.go](../../../../actions/report_ledger.go)
+[paymentVAT](../../../../actions/report_payments.go#L15), [NetPayments](../../../../support/reportquery/payments.go#L24), [pro forma follow-up](../../../../actions/invoice_payments.go#L382), [SplitLocalPayment](../../../../support/tax/reports/payments.go#L22), [linked tax document](../../../../support/reportquery/payments.go#L37) · [report_ledger.go](../../../../actions/report_ledger.go)
 
 [Classification](../../../../actions/invoice_payments.go#L229) · [Storage](../../../../database/migrations/2026_12_24_000015_mark_unspecified_advances.go) · [Original payment amounts](../../../../support/reportquery/payments.go#L42) · [Payment dialog](../../../../resources/js/features/invoices/components/invoice-payment-dialog.tsx)
 

@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[UnpaidOverviewOf](../../../../actions/dashboard.go#L353), [owedSums](../../../../support/tax/reports/unpaid.go#L28)
+[UnpaidOverviewOf](../../../../actions/dashboard.go#L328), [owedSums](../../../../support/tax/reports/unpaid.go#L28)
 
 ## Formula and rounding
 

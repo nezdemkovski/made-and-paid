@@ -20,7 +20,7 @@ Allocate a payment without losing minor units.
 
 ## Current implementation
 
-[invoice_payments.go:323](../../../../actions/invoice_payments.go#L323), [invoice_payments.go:445](../../../../actions/invoice_payments.go#L445), [split.go:20](../../../../support/documents/split.go#L20).
+[invoice_payments.go:346](../../../../actions/invoice_payments.go#L346), [invoice_payments.go:449](../../../../actions/invoice_payments.go#L449), [split.go:20](../../../../support/documents/split.go#L20).
 
 ## Formula and rounding
 
@@ -31,6 +31,8 @@ When recording a proforma payment that immediately creates a tax document, advan
 The proforma has gross amounts of 12,100 at 21% and 2,240 at 12%. A payment of 1,120 earmarked at 12% gives base 1,000 and VAT 120 with no 21% allocation.
 
 ## Edge cases
+
+[Remaining gross per rate](DOC-55-remaining-advance-by-vat-rate.md) covers the input boundaries.
 
 Subtract the gross already allocated to that rate on active tax documents for this pro forma. After allocating 1,120 of 2,240 at 12%, another 1,120 fits and 1,120.01 is rejected before the transaction commits. A later manual tax document also uses the remaining amounts. After two payments of 1,120 the next 12,100 goes entirely to 21%, yielding 10,000 base and 2,100 VAT. For a supply that is not sufficiently identified, recording unspecified_advance with no follow-up keeps the payment out of this split and blocks subsequent issuance against that unclassified receipt.
 

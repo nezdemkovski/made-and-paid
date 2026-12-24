@@ -72,3 +72,6 @@ These values govern request handling and background work. They do not determine 
 | [OPS-21](countries/cz/currency/OPS-21-exchange-feed-timeout.md) | Exchange feed timeout | Product |
 | [OPS-22](countries/cz/eet/OPS-22-certificate-request-timeout.md) | Certificate request timeout | Product |
 | [OPS-23](countries/cz/eet/OPS-23-sale-delivery-job-timeout.md) | Sale delivery job timeout | Product |
+| [OPS-24](shared/operations/OPS-24-branding-image-size-limit.md) | Branding image size limit | Product |
+| [OPS-25](shared/operations/OPS-25-authenticator-time-window.md) | Authenticator time window | Product |
+| [OPS-26](shared/operations/OPS-26-recovery-code-inventory.md) | Recovery code inventory | Product |

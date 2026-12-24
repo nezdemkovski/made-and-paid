@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[BankBalancesOf](../../../../actions/dashboard.go#L411)
+[BankBalancesOf](../../../../actions/dashboard.go#L386)
 
 ## Formula and rounding
 

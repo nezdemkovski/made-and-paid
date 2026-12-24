@@ -20,7 +20,7 @@ Determine which individual advances can generate tax documents.
 
 ## Current implementation
 
-[Manual issuance](../../../../actions/invoice_payments.go#L86), [payment actions](../../../../actions/invoice_details.go#L119), [MCP preview](../../../../actions/mcp_delivery.go#L108), [automatic follow-up](../../../../actions/invoice_payments.go#L378), [receipt detail](../../../../resources/js/pages/Invoices/Show.tsx), [invoices.go:244](../../../../actions/invoices.go#L244)
+[Manual issuance](../../../../actions/invoice_payments.go#L84), [payment actions](../../../../actions/invoice_details.go#L119), [MCP preview](../../../../actions/mcp_delivery.go#L108), [automatic follow-up](../../../../actions/invoice_payments.go#L382), [receipt detail](../../../../resources/js/pages/Invoices/Show.tsx), [invoices.go:244](../../../../actions/invoices.go#L244)
 
 ## Formula and rounding
 

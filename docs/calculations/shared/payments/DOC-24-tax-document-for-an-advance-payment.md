@@ -20,7 +20,7 @@ For a sufficiently identified supply, [VAT Act § 20a(2–3)](https://www.zakony
 
 ## Current implementation
 
-[invoice_payments.go:86](../../../../actions/invoice_payments.go#L86), [invoice_payments.go:318](../../../../actions/invoice_payments.go#L318), [invoice_payments.go:445](../../../../actions/invoice_payments.go#L445).
+[invoice_payments.go:84](../../../../actions/invoice_payments.go#L84), [invoice_payments.go:336](../../../../actions/invoice_payments.go#L336), [invoice_payments.go:449](../../../../actions/invoice_payments.go#L449).
 
 ## Formula and rounding
 

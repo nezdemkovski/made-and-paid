@@ -20,7 +20,7 @@ Choose the expense amounts included in operating reports.
 
 ## Current implementation
 
-[Expense filter](../../../../actions/report_ledger.go#L88) · [Cost validation](../../../../actions/expenses.go#L188) · [Issued amounts](../../../../support/reportquery/amounts.go#L37) · [Payment allocations](../../../../support/reportquery/payments.go#L20) · [Estimate](../../../../actions/taxes.go#L371) · [2026_12_24_000002_record_income_tax_cost.go](../../../../database/migrations/2026_12_24_000002_record_income_tax_cost.go)
+[Expense filter](../../../../actions/report_ledger.go#L88) · [Cost validation](../../../../actions/expenses.go#L193) · [Issued amounts](../../../../support/reportquery/amounts.go#L37) · [Payment allocations](../../../../support/reportquery/payments.go#L20) · [Estimate](../../../../actions/taxes.go#L371) · [2026_12_24_000002_record_income_tax_cost.go](../../../../database/migrations/2026_12_24_000002_record_income_tax_cost.go)
 
 ## Formula and rounding
 
@@ -33,6 +33,8 @@ For payments in date and ID order, round declared cost × cumulative document-cu
 A CZK 1,000 bill includes 600.01 of documented business costs. Equal payments in December and January allocate 300.01 and 300.00 respectively. The issued basis takes the full 600.01 in December. Cash flow retains both 500 payments.
 
 ## Edge cases
+
+[Explicit expense cost ceiling](../../countries/cz/income-tax/TAX-71-expense-cost-ceiling.md) covers the input boundaries.
 
 The estimate excludes purchases marked for the passenger-car VAT limit under [§ 25(1)(a)](https://www.zakonyprolidi.cz/cs/1992-586#p25). Enter zero for other capital purchases. Classification, proof, depreciation and any non-proportional attribution of payments require separate review.
 
