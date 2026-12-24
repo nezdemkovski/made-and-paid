@@ -81,6 +81,7 @@
     "cc": "Cc",
     "ccHint": "Enter up to three addresses, separated by commas or semicolons.",
     "body": "Message",
+    "attachmentPreferenceHint": "For automatic sends, enable invoice attachments in email settings and allow them for this contact. A message with an unavailable link always includes a file.",
     "invoiceAttachment": "Invoice attachment",
     "noAttachment": "No attachment",
     "attachPdf": "Attach PDF",

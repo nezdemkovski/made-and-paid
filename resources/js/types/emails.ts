@@ -1,6 +1,11 @@
+import type { ExportFormat } from "@/types/exports";
 import type { DocumentLanguage } from "@/types/documents";
 
 export const ElectronicEmailFormats = ["xrechnung", "zugferd"] as const;
+
+export type InvoiceAttachmentFormat =
+  | typeof ExportFormat.Pdf
+  | (typeof ElectronicEmailFormats)[number];
 
 export const EmailPlaceholder = {
   No: "no",
@@ -112,7 +117,7 @@ export interface SmtpPreset {
 }
 
 export interface EmailMessage {
-  attachment_format?: string;
+  attachment_format?: InvoiceAttachmentFormat;
   id: number;
   invoice_id: number | null;
   estimate_id: number | null;
@@ -136,7 +141,8 @@ export interface ScheduledEmail extends EmailMessage {
 }
 
 export interface EmailDraft {
-  attachment_format?: string;
+  link_attachment_format?: InvoiceAttachmentFormat;
+  attachment_format?: InvoiceAttachmentFormat;
   kind: EmailKind;
   to: string;
   cc: string;

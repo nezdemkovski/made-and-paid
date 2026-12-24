@@ -81,6 +81,7 @@
     "cc": "Cc",
     "ccHint": "Bis zu drei Adressen, getrennt durch Komma oder Semikolon.",
     "body": "Nachricht",
+    "attachmentPreferenceHint": "Aktivieren Sie für den automatischen Versand Rechnungsanhänge in den Versandeinstellungen und erlauben Sie sie für diesen Kontakt. Bei einem nicht erreichbaren Link wird die Rechnung immer angehängt.",
     "invoiceAttachment": "Rechnungsanhang",
     "noAttachment": "Kein Anhang",
     "attachPdf": "PDF anhängen",

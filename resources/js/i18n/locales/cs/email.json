@@ -81,6 +81,7 @@
     "cc": "Kopie na email",
     "ccHint": "Zadejte až tři adresy oddělené čárkou nebo středníkem.",
     "body": "Text zprávy",
+    "attachmentPreferenceHint": "Pro automatické odesílání povolte přílohy faktur v nastavení emailů i u tohoto kontaktu. Pokud odkaz není dostupný, fakturu přiložíme vždy.",
     "invoiceAttachment": "Formát přílohy faktury",
     "noAttachment": "Bez přílohy",
     "attachPdf": "Přiložit PDF",

@@ -71,6 +71,7 @@ func TestGermanEmailRejectsMissingReferenceBeforeQueueingAndNeverFallsBackToPDF(
 func TestGermanEmailRetriesThePreparedRecurringAttachmentWithoutRebuildingIt(t *testing.T) {
 	client, _ := germanSeller(t)
 	client.TravelTo(retriesStart)
+	saveEmailSettings(t, client, map[string]any{"invoice_pdf_attachments": "attach"})
 	stub := smtptest.Start(t, "tajne-heslo")
 	confirmPassword(t, client)
 	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
@@ -132,4 +133,44 @@ func TestScheduledEmailStopsWhenTheOriginalSenderLosesWriteAccess(t *testing.T) 
 	deliverScheduled(client, time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)).AssertSucceeded()
 	emails.AssertNothingSent()
 	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": "cancelled", "attempts": 0})
+}
+
+func TestGermanEmailHonoursDisabledAutomaticAttachments(t *testing.T) {
+	client, buyer := germanSeller(t)
+	if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"invoice_email_format": "pdf"}); err != nil {
+		t.Fatal(err)
+	}
+	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "180", "0")}}))
+	if d := emailDraftOf(client, "/invoices/"+itoa(inv.ID)); !d.LinksWork || d.AttachPdf {
+		t.Fatalf("expected link without attachment: %+v", d)
+	}
+	saveEmailSettings(t, client, map[string]any{"invoice_pdf_attachments": "attach"})
+	if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"pdf_attachments": false}); err != nil {
+		t.Fatal(err)
+	}
+	if d := emailDraftOf(client, "/invoices/"+itoa(inv.ID)); d.AttachPdf {
+		t.Fatal("the contact declined attachments")
+	}
+}
+
+func TestGermanEmailRecordsInvalidRecurringAttachment(t *testing.T) {
+	client, _ := germanSeller(t)
+	client.TravelTo(retriesStart)
+	emails := mailtest.New(client)
+	saveEmailSettings(t, client, map[string]any{"invoice_pdf_attachments": "attach"})
+	buyer := addContact(t, client, map[string]any{"name": "Kunde", "country": "DE", "street": "Ring 2", "city": "Berlin", "zip": "10119", "email": "kunde@example.org", "invoice_email_format": "xrechnung"})
+	queued := queuetest.New(client)
+	g := saveGenerator(t, client, recurringForm(buyer.ID, map[string]any{"start_on": "2026-12-04", "currency": "EUR", "send_email": true, "lines": []any{line("Design", "1", "180", "0")}}))
+	start := retriesStart.Add(24 * time.Hour)
+	client.TravelTo(start)
+	client.Command("invoices:issue-recurring").AssertSuccessful()
+	inv := issuedFrom(t, client, g.ID)[0]
+	client.Get("/invoices/"+itoa(inv.ID)).ReloadOnly("emailDraft").AssertProp("emailDraft.attachment_format", "xrechnung")
+	job := queued.Pushed[listeners.EmailRecurringInvoice]()[0].Job
+	client.Attempt(job).AssertSucceeded()
+	client.Attempt(job, queuetest.Number(2)).AssertSucceeded()
+	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": "failed", "attachment_format": "xrechnung"})
+	client.AssertDatabaseCount("email_messages", 1)
+	client.AssertDatabaseHas("events", db.Values{"invoice_id": inv.ID, "name": models.EventInvoiceEmailFailed})
+	emails.AssertNothingSent()
 }

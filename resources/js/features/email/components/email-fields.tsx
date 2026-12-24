@@ -1,3 +1,4 @@
+import { InvoiceAttachmentErrors } from "@/features/invoices/components/e-invoice-refusal";
 import { useTranslation } from "react-i18next";
 
 import { FormRow } from "@/components/common/form-row";
@@ -83,11 +84,13 @@ export function EmailFields({
       {chooseFormat ? (
         <InvoiceAttachmentSelect
           required={pdfInstead}
-          value={v.attachment_format || (v.attach_pdf || pdfInstead ? ExportFormat.Pdf : "")}
+          value={v.attachment_format || (v.attach_pdf || pdfInstead ? ExportFormat.Pdf : null)}
           onChange={(format) =>
             set({ attachment_format: format || undefined, attach_pdf: !!format })
           }
-          error={errors.attachment_format}
+          error={
+            errors.attachment_format && <InvoiceAttachmentErrors codes={errors.attachment_format} />
+          }
         />
       ) : (
         <FormRow label={t("send.attachPdf")} htmlFor="attachPdf">
@@ -95,7 +98,7 @@ export function EmailFields({
             id="attachPdf"
             checked={pdfInstead || v.attach_pdf}
             disabled={pdfInstead}
-            onCheckedChange={(c) => set({ attach_pdf: !!c })}
+            onCheckedChange={(c) => set({ attach_pdf: !!c, attachment_format: undefined })}
           />
         </FormRow>
       )}

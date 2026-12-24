@@ -56,6 +56,22 @@ type Missing = keyof typeof missing;
 
 const isMissing = (code: string): code is Missing => code in missing;
 
+export function InvoiceAttachmentErrors({ codes }: { codes: string }) {
+  const { t } = useTranslation("invoices");
+  return (
+    <>
+      {codes
+        .split(",")
+        .map((code) =>
+          isMissing(code)
+            ? t(`eInvoice.missing.${code}.title`) + ". " + t(`eInvoice.missing.${code}.hint`)
+            : t("eInvoice.otherHint"),
+        )
+        .join(" ")}
+    </>
+  );
+}
+
 const VatFault = {
   Supplier: "SUPPLIER_VAT_ID_INVALID",
   Contact: "CONTACT_VAT_ID_INVALID",

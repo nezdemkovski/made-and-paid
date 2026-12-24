@@ -16,6 +16,8 @@ Send the invoice in the recipient's selected format, keep an explicit one-off ov
 
 [UStG § 14](https://www.gesetze-im-internet.de/ustg_1980/__14.html) and the [BMF e-invoicing FAQ](https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html) distinguish structured invoices from other invoices. This selection is a delivery setting. The issuer determines the required format, recipient consent, applicable transition period and any public-sector transmission channel.
 
+For covered domestic B2B sales, check [UStG § 27(38)](https://www.gesetze-im-internet.de/ustg_1980/__27.html) against the supply and transmission dates. The general transition runs through 31 December 2026. In 2027 the ordinary PDF transition requires prior-year total turnover of at most EUR 800,000. A separate EDI provision has its own conditions. Obtain recipient consent where required. Check [small-value invoices](../invoices/DE-05-low-value-invoice-warnings.md), [small businesses](https://www.gesetze-im-internet.de/ustdv_1980/__34a.html) and [federal procurement](DE-07-xrechnung-buyer-reference.md) separately. A contact preference cannot establish consent or eligibility. The application does not automatically classify these transactions or enforce the turnover limit.
+
 ## Current implementation
 
 [Contact defaults](../../../../../actions/contact_forms.go) · [Partial contact updates](../../../../../actions/contact_changes.go) · [Contact editor](../../../../../resources/js/features/subjects/components/subject-form.tsx) · [Format picker](../../../../../resources/js/features/email/components/invoice-attachment-select.tsx) · [Email form](../../../../../resources/js/features/email/components/email-fields.tsx)
@@ -24,7 +26,7 @@ Send the invoice in the recipient's selected format, keep an explicit one-off ov
 
 ## Formula and rounding
 
-The company determines which structured formats are available. An invoice contact can request `pdf`, `xrechnung` or `zugferd` via `invoice_email_format`. Clearing the setting restores the ordinary PDF attachment rules. A format preference explicitly requests an attachment for invoice, final-invoice and tax-document emails. Reminders, thanks, estimates and proformas keep their existing defaults.
+The company determines which structured formats are available. An invoice contact can request `pdf`, `xrechnung` or `zugferd` via `invoice_email_format`. Clearing the setting restores the ordinary PDF attachment rules. A format preference requests an attachment for invoice, final-invoice and tax-document emails. Company attachment mode Off or an explicit contact opt-out suppresses that default. If a link placeholder cannot resolve to a public page, the required attachment retains the chosen format. Reminders, thanks, estimates and proformas keep their existing defaults.
 
 A manual `attachment_format` takes precedence for one email. The API can suppress an inherited preference with `attach_pdf: false` and no explicit format. An unavailable public link still requires an attachment when the template contains the link placeholder. MCP sends record the requested format in the approval preview. The queue stores the resolved format. Rendering uses the existing export path without changing amounts or rounding.
 
@@ -34,7 +36,7 @@ A recipient requests XRechnung. A sender selects PDF once. The recipient gets a 
 
 ## Edge cases
 
-Reject unavailable formats and missing buyer references before queueing. Resolve queued messages within their company. For manual emails carrying a sender membership, recheck that membership and its invoice write permission before sending. Recheck the invoice at delivery. A conversion failure cannot substitute a plain PDF. A prepared file alone is not evidence that the mail server accepted it. The sent entry records mail server acceptance, not delivery to the recipient's inbox. Other user-uploaded attachments follow the existing storage lookup.
+Manual sends reject unavailable formats and missing buyer references before queueing. The [send dialog handler](../../../../../handlers/invoiceemails/invoiceemails.go) groups multiple missing fields under the attachment selector. Automatic sends validate at delivery and record a permanent document refusal as a failed message and invoice event without retrying SMTP. Resolve queued messages within their company. For manual emails carrying a sender membership, recheck that membership and its invoice write permission before sending. Recheck the invoice at delivery. A conversion failure cannot substitute a plain PDF. A prepared file alone is not evidence that the mail server accepted it. The sent entry records mail server acceptance, not delivery to the recipient's inbox. Other user-uploaded attachments follow the existing storage lookup.
 
 ## Tests
 

@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"strings"
 
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -56,6 +57,12 @@ func (f MessageForm) over(d EmailDraft) EmailForm {
 	}
 	if f.AttachPdf != nil {
 		e.AttachPdf = *f.AttachPdf
+	}
+	if e.AttachmentFormat == "" && !d.LinksWork && (strings.Contains(e.Subject, "#link#") || strings.Contains(e.Body, "#link#")) {
+		e.AttachmentFormat = d.LinkAttachmentFormat
+		if e.AttachmentFormat == "" && !ValueOr(f.AttachPdf, true) {
+			e.AttachmentFormat = d.AttachmentFormat
+		}
 	}
 	return e
 }

@@ -41,6 +41,7 @@ var (
 	errSmtpNotConfigured   = apierr.BadRequest("SMTP_NOT_CONFIGURED", "Set up an SMTP server")
 	errEmailFailed         = apierr.BadRequest("EMAIL_FAILED", "The email could not be sent")
 	errEmailInProgress     = apierr.Conflict("EMAIL_IN_PROGRESS", "This email is already being sent")
+	errAttachmentRefused   = errors.New("automatic invoice attachment refused")
 	errEmailCancelled      = apierr.Conflict("EMAIL_CANCELLED", "The email is no longer due")
 	errEmailRetryScheduled = apierr.Conflict("EMAIL_RETRY_SCHEDULED", "Delivery failed. We will try again automatically.")
 )
@@ -67,14 +68,15 @@ func (f *EmailForm) Rules() validation.Rules {
 }
 
 type EmailDraft struct {
-	AttachmentFormat country.FormatKey `json:"attachment_format,omitempty"`
-	Kind             models.EmailKind  `json:"kind"`
-	To               string            `json:"to"`
-	Cc               string            `json:"cc"`
-	Subject          string            `json:"subject"`
-	Body             string            `json:"body"`
-	AttachPdf        bool              `json:"attach_pdf"`
-	LinksWork        bool              `json:"links_work"`
+	LinkAttachmentFormat country.FormatKey `json:"link_attachment_format,omitempty"`
+	AttachmentFormat     country.FormatKey `json:"attachment_format,omitempty"`
+	Kind                 models.EmailKind  `json:"kind"`
+	To                   string            `json:"to"`
+	Cc                   string            `json:"cc"`
+	Subject              string            `json:"subject"`
+	Body                 string            `json:"body"`
+	AttachPdf            bool              `json:"attach_pdf"`
+	LinksWork            bool              `json:"links_work"`
 }
 
 type ScheduledEmail struct {
@@ -129,15 +131,21 @@ func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, lan
 			return EmailDraft{}, err
 		}
 	}
-	var format country.FormatKey
+	body := ValueOr(c.EmailBody(kind), t.Body)
+	links := LinksWork(ctx)
+	var format, linkFormat country.FormatKey
 	if kind.DeliversDocument() && kind != models.EmailProforma && c.InvoiceEmailFormat != nil {
-		format = *c.InvoiceEmailFormat
+		if s.InvoicePdfAttachments != models.PdfAttachmentsDisabled && ValueOr(c.PdfAttachments, true) {
+			format = *c.InvoiceEmailFormat
+		} else if !links {
+			linkFormat = *c.InvoiceEmailFormat
+		}
 	}
 	return EmailDraft{
-		AttachmentFormat: format,
-		Kind:             kind, To: ValueOr(c.Email, ValueOr(snapshotEmail, "")), Cc: ValueOr(c.EmailCopy, ""),
-		Subject: t.Subject, Body: ValueOr(c.EmailBody(kind), t.Body), AttachPdf: format != "" || s.AttachesPdf(kind, c),
-		LinksWork: LinksWork(ctx),
+		AttachmentFormat: format, LinkAttachmentFormat: linkFormat,
+		Kind: kind, To: ValueOr(c.Email, ValueOr(snapshotEmail, "")), Cc: ValueOr(c.EmailCopy, ""),
+		Subject: t.Subject, Body: body, AttachPdf: format != "" || s.AttachesPdf(kind, c),
+		LinksWork: links,
 	}, nil
 }
 
@@ -166,8 +174,10 @@ func sendInvoiceEmail(ctx context.Context, i models.Invoice, f EmailForm, source
 		if !emailFormatSupported(CapabilitiesFor(ValueOr(i.Supplier.V.Country, "")), f.AttachmentFormat) || i.DocumentType == models.DocumentTypeProforma {
 			return models.EmailMessage{}, ErrCountryUnsupported.On("attachment_format")
 		}
-		if _, _, err := invoiceDocument(ctx, i, f.AttachmentFormat); err != nil {
-			return models.EmailMessage{}, err
+		if !source.automatic {
+			if _, _, err := invoiceDocument(ctx, i, f.AttachmentFormat); err != nil {
+				return models.EmailMessage{}, err
+			}
 		}
 	}
 	vars, err := invoiceVariables(ctx, i, f.AttachmentFormat)
@@ -352,7 +362,7 @@ func DeliverEmail(ctx context.Context, accountID, id int64) error {
 			return err
 		}
 		err = deliverEmail(ctx, m)
-		if errors.Is(err, errEmailRetryScheduled) || errors.Is(err, errEmailCancelled) {
+		if errors.Is(err, errEmailRetryScheduled) || errors.Is(err, errEmailCancelled) || errors.Is(err, errAttachmentRefused) {
 			return nil
 		}
 		return err
@@ -385,6 +395,12 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 		if err := sendEmail(ctx, m, s, doc); err != nil {
 			if errors.Is(err, smtp.ErrDeliveryUnknown) {
 				return errors.Join(errEmailInProgress, err)
+			}
+			if refusal, ok := errors.AsType[*apierr.Error](err); m.Automatic && ok && refusal.Code == documents.ErrDocumentInvalid.Code {
+				if failure := failEmail(ctx, m, s, err); failure != nil {
+					return failure
+				}
+				return errors.Join(errEmailFailed.With("reason", err.Error()), errAttachmentRefused)
 			}
 			if _, again := emails.Retries(m.Attempts); m.Automatic && again {
 				return retryEmail(ctx, m, s, err)
