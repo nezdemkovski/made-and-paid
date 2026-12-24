@@ -20,6 +20,8 @@ import (
 	"app/support/tax/decimal"
 )
 
+const maxEmbeddedXML = 16 << 20
+
 var embeddedNames = []string{"factur-x.xml", "zugferd-invoice.xml", "xrechnung.xml"}
 
 func Read(raw []byte) (*country.ReceivedInvoice, bool) {
@@ -82,8 +84,11 @@ func embedded(pdf []byte) ([]byte, bool) {
 	}
 	for _, a := range attachments {
 		if slices.Contains(embeddedNames, strings.ToLower(a.FileName)) {
-			xml, err := io.ReadAll(io.LimitReader(a.Reader, int64(len(pdf))))
-			return xml, err == nil
+			xml, err := io.ReadAll(io.LimitReader(a.Reader, maxEmbeddedXML+1))
+			if err != nil || len(xml) > maxEmbeddedXML {
+				return nil, false
+			}
+			return xml, true
 		}
 	}
 	return nil, false
