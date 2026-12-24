@@ -3,7 +3,6 @@ package actions
 import (
 	"context"
 	"errors"
-	"slices"
 	"strconv"
 
 	"github.com/invopop/gobl/l10n"
@@ -19,8 +18,6 @@ import (
 	"app/models"
 	"app/support/apierr"
 	"app/support/documents"
-	"app/support/money"
-	"app/support/tax/decimal"
 	taxdocs "app/support/tax/documents"
 )
 
@@ -346,25 +343,9 @@ func issueTaxDocument(ctx context.Context, company models.Company, p models.Invo
 		if err != nil {
 			return 0, err
 		}
-		rows := slices.Clone(p.VatRows.V)
-		for index, original := range rows {
-			remaining := decimal.FromNumeric(original.Base).Plus(decimal.FromNumeric(original.Vat))
-			for _, doc := range previous {
-				for _, row := range doc.VatRows.V {
-					if row.Rate.Equal(original.Rate) {
-						remaining = remaining.Minus(decimal.FromNumeric(row.Base)).Minus(decimal.FromNumeric(row.Vat))
-					}
-				}
-			}
-			rows[index].Base = money.FromAmount(remaining.Amount)
-			rows[index].Vat = numeric.Decimal{}
-		}
-		if selected != nil {
-			index := slices.IndexFunc(rows, func(row models.VatRow) bool { return row.Rate.Equal(*selected) })
-			if index < 0 || rows[index].Base.Cmp(payment.Amount) < 0 {
-				return 0, errAdvanceRate
-			}
-			rows = rows[index : index+1]
+		rows, ok := documents.RemainingAdvanceBands(p.VatRows.V, previous, selected, payment.Amount)
+		if !ok {
+			return 0, errAdvanceRate
 		}
 		p.VatRows.V = rows
 	}
