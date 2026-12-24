@@ -11,10 +11,10 @@ import { taxesHref } from "@/features/income-tax/lib/links";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { TaxTab } from "@/types/taxes";
 import { useLocalCurrency } from "@/features/navigation/lib/shell-props";
-import type { TaxEstimate, TaxYear } from "@/types/taxes";
+import type { TaxEstimate, TaxYear, UnavailableTaxYear } from "@/types/taxes";
 
 interface Props {
-  taxYear: TaxYear | Pick<TaxYear, "year" | "years">;
+  taxYear: TaxYear | UnavailableTaxYear;
   estimate?: TaxEstimate;
   tab: TaxTab;
 }

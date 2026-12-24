@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 24 December 2026 against `c569ad6` · [Refactor review](../../../reviews.md#financial-calculation-refactor--24-december-2026)
+**Code reviewed** 24 December 2026 after the dashboard availability change · [Refactor review](../../../reviews.md#financial-calculation-refactor--24-december-2026)
 
 ## Purpose
 
@@ -16,13 +16,15 @@ Separate results to date from the full tax year.
 
 **Scope** 2025–27
 
-[ITA § 16b](https://www.zakonyprolidi.cz/cs/1992-586#p16b) defines the calendar tax year. The dashboard snapshot is a product choice.
+[ITA § 16b](https://www.zakonyprolidi.cz/cs/1992-586#p16b) defines the calendar tax year. The dashboard snapshot and access to earlier verified schedules are product choices.
 
 [TaxEstimateOf](../../../../../actions/taxes.go#L314) counts June as six months even on 1 June. Annual amounts include later entries. Other years are rejected.
 
 See [annual inputs, statute abbreviations and sources](../../../cz-income.md#period-and-source-conventions).
 
 ## Current implementation
+
+[Panel visibility](../../../../../actions/dashboard_panels.go) follows issuer capability. [Dashboard data](../../../../../actions/dashboard.go) separates an unavailable year from an estimate. [Widget](../../../../../resources/js/features/income-tax/components/tax-overview-widget.tsx) and [year selector](../../../../../resources/js/pages/Taxes/Index.tsx) keep verified years accessible.
 
 [TaxEstimateOf](../../../../../actions/taxes.go#L314), [year selection](../../../../../support/tax/countries/cz/incometax/constants.go#L64)
 
@@ -36,8 +38,8 @@ On 15 June 2026, entries of 400 on 1 June and 600 on 30 June give 400 to date ov
 
 ## Edge cases
 
-Check that an unsupported year fails without borrowing another schedule.
+In 2028 the Czech panel remains visible with links to the verified years 2025–27. No 2028 estimate is generated. A company without an income tax module has no panel.
 
 ## Tests
 
-Related scenarios: [test](../../../../../tests/feature/taxes_test.go#L116).
+[Unsupported year](../../../../../tests/feature/taxes_test.go) · [Panel](../../../../../tests/feature/dashboard_test.go) · [Schedule selection](../../../../../tests/e2e/tests/taxes.spec.ts)

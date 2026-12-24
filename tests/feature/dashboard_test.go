@@ -249,17 +249,17 @@ func TestTheTaxOverviewIsUnavailableWithoutIncomeTaxRules(t *testing.T) {
 	assertFlashedError(submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{map[string]any{"content": "tax_overview"}}}), "COUNTRY_UNSUPPORTED")
 }
 
-func TestCzechTaxOverviewNeedsAnIncomeTaxScheduleForTheYear(t *testing.T) {
+func TestCzechTaxOverviewStaysAvailableInAYearWithoutVerifiedRates(t *testing.T) {
 	client, _ := ownerClient(t)
-	client.TravelTo(day(t, "2028-02-01"))
-	panels := dashboardPage(client, "").Prop[[]string]("panelOptions")
-	if slices.Contains(panels, "tax_overview") || !slices.Contains(panels, "vat_turnover") {
-		t.Fatalf("panels for a year without an income tax schedule: %v", panels)
+	client.TravelTo(day(t, "2028-02-29"))
+	page := dashboardPage(client, "")
+	for _, key := range []string{"panelOptions", "access.panels"} {
+		if panels := page.Prop[[]string](key); !slices.Contains(panels, "tax_overview") || !slices.Contains(panels, "vat_turnover") {
+			t.Fatalf("%s for a year without verified rates: %v", key, panels)
+		}
 	}
-	client.TravelTo(day(t, "2027-02-01"))
-	if panels := dashboardPage(client, "").Prop[[]string]("panelOptions"); !slices.Contains(panels, "tax_overview") {
-		t.Fatalf("panels for a scheduled year: %v", panels)
-	}
+	widgets := []any{map[string]any{"content": "tax_overview"}}
+	submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": widgets}).AssertRedirect("/dashboard").AssertProp("layout.widgets.0.content", "tax_overview")
 }
 
 func TestDashboardStartsWithQuickLinksAndBelongsToEachMemberEvenWithReadOnlyAccess(t *testing.T) {

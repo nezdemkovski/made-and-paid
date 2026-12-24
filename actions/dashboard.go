@@ -537,13 +537,22 @@ func CashflowForecastOf(ctx context.Context, accountID int64) (CashflowForecast,
 	return out, nil
 }
 
-func TaxOverviewOf(ctx context.Context, accountID int64) (*TaxEstimate, error) {
-	e, err := TaxEstimateOf(ctx, accountID, models.Today(ctx).Year)
-	if errors.Is(err, ErrCountryUnsupported) || errors.Is(err, errTaxYearUnsupported) {
+type UnavailableTaxYear struct {
+	Year  int   `json:"year"`
+	Years []int `json:"years"`
+}
+
+func TaxOverviewOf(ctx context.Context, accountID int64) (any, error) {
+	it, err := incomeTaxOf(ctx, accountID)
+	if errors.Is(err, ErrCountryUnsupported) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return &e, nil
+	year := models.Today(ctx).Year
+	if years := it.IncomeTaxYears(); !slices.Contains(years, year) {
+		return UnavailableTaxYear{Year: year, Years: years}, nil
+	}
+	return TaxEstimateOf(ctx, accountID, year)
 }

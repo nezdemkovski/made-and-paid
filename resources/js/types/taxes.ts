@@ -128,6 +128,8 @@ export interface TaxYear {
   details: unknown;
 }
 
+export type UnavailableTaxYear = Pick<TaxYear, "year" | "years">;
+
 export interface TaxEstimate {
   mixed_rates?: boolean;
   year: number;
