@@ -19,7 +19,11 @@ func StoreOZGRe(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	m, err := actions.SendOZGRe(r, models.CurrentAccountID(r), invoice.ID)
+	form, err := r.Bind[actions.OZGReSubmission]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	m, err := actions.SendOZGRe(r, models.CurrentAccountID(r), invoice.ID, form)
 	if err != nil {
 		if refusal, ok := errors.AsType[*apierr.Error](err); ok && !r.ExpectsJSON() && refusal.Code == documents.ErrDocumentInvalid.Code {
 			codes, _ := refusal.Extra["faults"].([]string)

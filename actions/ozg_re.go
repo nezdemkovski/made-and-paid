@@ -3,6 +3,8 @@ package actions
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 
 	"github.com/invopop/gobl/l10n"
@@ -17,13 +19,26 @@ import (
 )
 
 var (
+	errOZGReStale       = apierr.Conflict("OZG_RE_STALE", "Reopen the invoice to review the current submission")
+	errOZGReMarked      = apierr.Conflict("OZG_RE_MARKED_SENT", "This invoice is marked as sent")
 	errOZGReUnavailable = apierr.BadRequest("OZG_RE_UNAVAILABLE", "Check the OZG-RE address, federal recipient and invoice before submitting")
 	errOZGReDuplicate   = apierr.Conflict("OZG_RE_DUPLICATE", "This invoice is already scheduled or sent")
 )
 
 const ozgReChannel = "OZG-RE"
 
-func SendOZGRe(ctx context.Context, accountID, id int64) (models.EmailMessage, error) {
+type OZGReSubmission struct {
+	Confirmation string `json:"ozg_re_confirmation"`
+}
+
+func ozgReConfirmation(file ExportedDocument, address string) string {
+	h := sha256.New()
+	h.Write([]byte(address + "\x00" + file.Name + "\x00"))
+	h.Write(file.Data)
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+func SendOZGRe(ctx context.Context, accountID, id int64, submission OZGReSubmission) (models.EmailMessage, error) {
 	i, err := Find[models.Invoice](ctx, accountID, id)
 	if err != nil {
 		return models.EmailMessage{}, err
@@ -32,22 +47,15 @@ func SendOZGRe(ctx context.Context, accountID, id int64) (models.EmailMessage, e
 	if err != nil {
 		return models.EmailMessage{}, err
 	}
-	f := EmailForm{Kind: models.EmailInvoice, AttachmentFormat: xinvoice.FormatXRechnung, To: ValueOr(s.OZGReAddress, ""), Subject: ozgReChannel, Body: ozgReChannel, ozgRe: true}
+	if !ValidOZGReAddress(ctx, ValueOr(s.OZGReAddress, "")) {
+		return models.EmailMessage{}, errOZGReUnavailable
+	}
+	f := EmailForm{Kind: models.EmailInvoice, AttachmentFormat: xinvoice.FormatXRechnung, To: ValueOr(s.OZGReAddress, ""), Subject: ozgReChannel, Body: ozgReChannel, ozgRe: &submission}
 	return sendInvoiceEmail(ctx, i, f, emailSource{})
 }
 
 func ozgReTransport(ctx context.Context, s models.EmailSettings) bool {
-	if s.OwnSmtp() {
-		return true
-	}
-	switch config.From(ctx).Mail.Mailer {
-	case smtp.Mailer:
-		return services.HasSystemMail(ctx)
-	case "ses", "resend":
-		return true
-	default:
-		return false
-	}
+	return s.OwnSmtp() || config.From(ctx).Mail.Mailer == smtp.Mailer && services.HasSystemMail(ctx)
 }
 
 func ozgReRecipients(ctx context.Context, to, cc []string) bool {
@@ -72,19 +80,12 @@ func ozgReRoute(i models.Invoice) bool {
 
 func ozgReFile(ctx context.Context, i models.Invoice, address string) (ExportedDocument, error) {
 	if i.SentAt != nil || i.Status == models.InvoiceSent {
-		return ExportedDocument{}, errOZGReDuplicate
+		return ExportedDocument{}, errOZGReMarked
 	}
 	if !ValidOZGReAddress(ctx, address) || ValueOr(i.Supplier.V.Country, "") != l10n.DE.String() || i.ContactID == nil || !ozgReRoute(i) {
 		return ExportedDocument{}, errOZGReUnavailable
 	}
-	c, err := Find[models.Contact](ctx, i.AccountID, *i.ContactID)
-	if err != nil {
-		return ExportedDocument{}, err
-	}
-	if !c.FederalRecipient {
-		return ExportedDocument{}, errOZGReUnavailable
-	}
-	format, file, err := invoiceDocument(ctx, i, xinvoice.FormatXRechnung)
+	format, file, err := invoiceDocumentForDelivery(ctx, i, xinvoice.FormatXRechnung, true)
 	if err != nil {
 		return ExportedDocument{}, err
 	}

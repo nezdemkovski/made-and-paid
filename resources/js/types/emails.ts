@@ -152,6 +152,9 @@ export interface ScheduledEmail extends EmailMessage {
 
 export interface EmailDraft {
   ozg_re_route?: boolean;
+  ozg_re_enabled?: boolean;
+  ozg_re_reference?: string;
+  ozg_re_confirmation?: string;
   ozg_re_configured?: boolean;
   federal_recipient?: boolean;
   pdf_consent?: boolean;

@@ -82,6 +82,11 @@ function Editor({
     <SettingsForm
       form={form}
       onSave={(done) => {
+        form.transform(({ ozg_re_address, ...fields }) =>
+          canConfigurePortal && ozg_re_address !== (settings.ozg_re_address ?? null)
+            ? { ...fields, ozg_re_address }
+            : fields,
+        );
         form.submit({ preserveScroll: true, onSuccess: done });
       }}
     >

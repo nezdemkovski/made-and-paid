@@ -47,10 +47,9 @@ var (
 )
 
 type EmailForm struct {
-	ozgRe         bool
-	ozgReDocument *ExportedDocument
-	PDFBasis      models.PDFBasis `json:"pdf_basis,omitempty"`
-	PDFConsent    bool            `json:"pdf_consent,omitempty"`
+	ozgRe      *OZGReSubmission
+	PDFBasis   models.PDFBasis `json:"pdf_basis,omitempty"`
+	PDFConsent bool            `json:"pdf_consent,omitempty"`
 
 	deferDelivery    bool
 	AttachmentFormat country.FormatKey `json:"attachment_format,omitempty"`
@@ -73,6 +72,9 @@ func (f *EmailForm) Rules() validation.Rules {
 }
 
 type EmailDraft struct {
+	OZGReEnabled         bool              `json:"ozg_re_enabled,omitempty"`
+	OZGReReference       string            `json:"ozg_re_reference,omitempty"`
+	OZGReConfirmation    string            `json:"ozg_re_confirmation,omitempty"`
 	OZGReRoute           bool              `json:"ozg_re_route,omitempty"`
 	OZGReConfigured      bool              `json:"ozg_re_configured,omitempty"`
 	FederalRecipient     bool              `json:"federal_recipient,omitempty"`
@@ -114,8 +116,25 @@ func InvoiceEmailDraftOf(ctx context.Context, accountID, id int64, kind models.E
 		kind = models.DocumentEmailKind(i.DocumentType)
 	}
 	draft, err := emailDraft(ctx, accountID, kind, i.Language, i.ContactID, i.Client.V.Email)
+	if err != nil {
+		return EmailDraft{}, err
+	}
 	draft.OZGReRoute = draft.FederalRecipient && ozgReRoute(i)
-	return draft, err
+	if draft.OZGReRoute && draft.OZGReConfigured && kind == models.EmailInvoice {
+		draft.OZGReReference = ValueOr(i.OrderNumber, "")
+		settings, err := EmailSettingsOf(ctx, accountID)
+		if err != nil {
+			return EmailDraft{}, err
+		}
+		address := ValueOr(settings.OZGReAddress, "")
+		file, err := ozgReFile(ctx, i, address)
+		if err == nil {
+			draft.OZGReConfirmation = ozgReConfirmation(file, address)
+		} else if _, ok := errors.AsType[*apierr.Error](err); !ok {
+			return EmailDraft{}, err
+		}
+	}
+	return draft, nil
 }
 
 func EstimateEmailDraftOf(ctx context.Context, accountID, id int64) (EmailDraft, error) {
@@ -157,6 +176,7 @@ func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, lan
 		consentAddress = ValueOr(c.Email, "")
 	}
 	return EmailDraft{
+		OZGReEnabled:     c.FederalRecipient && ozgDomainConfigured(ctx),
 		OZGReConfigured:  c.FederalRecipient && ValidOZGReAddress(ctx, ValueOr(s.OZGReAddress, "")),
 		FederalRecipient: c.FederalRecipient && kind != models.EmailProforma && kind != models.EmailEstimate,
 		ConsentAddress:   consentAddress,
@@ -188,12 +208,7 @@ func sendInvoiceEmail(ctx context.Context, i models.Invoice, f EmailForm, source
 	if i.Status == models.InvoiceCancelled {
 		return models.EmailMessage{}, errInvoiceRefused
 	}
-	if f.ozgRe {
-		file, err := ozgReFile(ctx, i, f.To)
-		if err != nil {
-			return models.EmailMessage{}, err
-		}
-		f.ozgReDocument = &file
+	if f.ozgRe != nil {
 		return storeEmail(ctx, i.AccountID, emailRefs{invoiceID: &i.ID, contactID: i.ContactID}, nil, f, source)
 	}
 	if f.AttachmentFormat != "" && f.AttachmentFormat != mailPDF {
@@ -315,10 +330,10 @@ func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[s
 	if err := assertCanSend(ctx, s); err != nil {
 		return models.EmailMessage{}, err
 	}
-	if f.ozgRe && !ozgReTransport(ctx, s) {
+	if f.ozgRe != nil && !ozgReTransport(ctx, s) {
 		return models.EmailMessage{}, errSmtpNotConfigured
 	}
-	if !f.ozgRe && ozgReRecipients(ctx, to, cc) {
+	if f.ozgRe == nil && ozgReRecipients(ctx, to, cc) {
 		return models.EmailMessage{}, errOZGReUnavailable
 	}
 	delivery := f.deliveryMessage(ctx)
@@ -326,7 +341,7 @@ func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[s
 	window := emails.Window{Enabled: s.ScheduledEmailsEnabled, Since: s.SendEmailsSince, Until: s.SendEmailsUntil}
 	sendAt := emails.NextSendTime(window, now, models.AccountLocation(ctx))
 	m := models.EmailMessage{
-		OZGRe: f.ozgRe, AccountID: accountID, RecipientContactID: refs.contactID, InvoiceID: refs.invoiceID, EstimateID: refs.estimateID, Kind: f.Kind, Status: models.EmailScheduled,
+		OZGRe: f.ozgRe != nil, AccountID: accountID, RecipientContactID: refs.contactID, InvoiceID: refs.invoiceID, EstimateID: refs.estimateID, Kind: f.Kind, Status: models.EmailScheduled,
 		To: strings.Join(to, ", "), Subject: emails.Fill(f.Subject, vars), Body: emails.Fill(f.Body, vars),
 		PDFConsent: delivery.PDFConsent, PDFBasis: delivery.PDFBasis, AttachmentFormat: delivery.AttachmentFormat, AttachPdf: delivery.AttachPdf, Automatic: source.automatic, CreatedAt: now, UpdatedAt: now,
 	}
@@ -370,7 +385,14 @@ func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[s
 				if m.SenderMembershipID == nil || i.Draft || i.DeletedAt != nil || i.Status == models.InvoiceCancelled || m.To != ValueOr(s.OZGReAddress, "") {
 					return errOZGReUnavailable
 				}
-				return archiveInvoiceEmail(ctx, m, i, *f.ozgReDocument)
+				file, err := ozgReFile(ctx, i, m.To)
+				if err != nil {
+					return err
+				}
+				if ozgReConfirmation(file, m.To) != f.ozgRe.Confirmation {
+					return errOZGReStale
+				}
+				return archiveInvoiceEmail(ctx, m, i, file)
 			}
 			return nil
 		})

@@ -22,7 +22,6 @@ import { EmailKind } from "@/types/emails";
 import type { Lookup } from "@/types/shared";
 
 export interface EmailedDocument {
-  order_number?: string | null;
   number: string | null;
   client_name: string;
   total: string;
@@ -41,12 +40,19 @@ interface DialogProps {
 const REMINDERS: EmailKind[] = [EmailKind.DueDateReminder, EmailKind.Reminder];
 const MARKABLE: EmailKind[] = [EmailKind.Invoice, EmailKind.Proforma, EmailKind.Estimate];
 
+interface LoadedDialogProps extends DialogProps {
+  onNormalEmail: () => void;
+  onPortalPending: (pending: boolean) => void;
+}
+
 export function DocumentEmailDialog({ kind, ...props }: DialogProps & { kind?: EmailKind }) {
   const [current, setCurrent] = useState(kind);
+  const [portalPending, setPortalPending] = useState(false);
   return (
-    <DocumentDialogShell onClose={props.onClose}>
+    <DocumentDialogShell onClose={props.onClose} dismissible={!portalPending}>
       <EmailLoader
         key={current ?? ""}
+        onPortalPending={setPortalPending}
         kind={current}
         onNormalEmail={() => setCurrent(undefined)}
         {...props}
@@ -55,10 +61,7 @@ export function DocumentEmailDialog({ kind, ...props }: DialogProps & { kind?: E
   );
 }
 
-function EmailLoader({
-  kind,
-  ...props
-}: DialogProps & { kind?: EmailKind; onNormalEmail: () => void }) {
+function EmailLoader({ kind, ...props }: LoadedDialogProps & { kind?: EmailKind }) {
   const [loaded, setLoaded] = useState<Lookup<EmailDraft>>();
   useEffect(() => {
     reloadLookup("emailDraft", { email_kind: kind ?? "" }, ({ emailDraft }) => {
@@ -93,8 +96,9 @@ function EmailForm({
   note,
   draft,
   onNormalEmail,
+  onPortalPending,
   onClose,
-}: DialogProps & { draft: EmailDraft; onNormalEmail: () => void }) {
+}: LoadedDialogProps & { draft: EmailDraft }) {
   const { t } = useTranslation("email");
   const { t: tc } = useTranslation();
   const form = useForm<EmailDraft>(draft);
@@ -119,9 +123,13 @@ function EmailForm({
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (federal && !portal) return;
-        form.transform(() => (portal ? {} : { ...v, cc: v.cc || null }));
+        if (form.processing || marking.processing || (federal && !portal)) return;
+        form.transform(() =>
+          portal ? { ozg_re_confirmation: draft.ozg_re_confirmation } : { ...v, cc: v.cc || null },
+        );
         form.post(portal ? `${path}/ozg-re` : `${path}/emails`, {
+          onStart: () => portal && onPortalPending(true),
+          onFinish: () => portal && onPortalPending(false),
           preserveScroll: true,
           onSuccess: (page) => closeUnlessRefused(page.flash),
         });
@@ -152,7 +160,7 @@ function EmailForm({
             {portal ? (
               <>
                 <FormRow label="Leitweg-ID">
-                  <span className="wrap-anywhere">{d.order_number}</span>
+                  <span className="wrap-anywhere">{draft.ozg_re_reference}</span>
                 </FormRow>
                 <FormRow label={t("send.invoiceAttachment")}>
                   <span>XRechnung (XML)</span>
@@ -182,7 +190,12 @@ function EmailForm({
         )}
       </FieldGroup>
       <DialogFooter className="mt-2">
-        <Button type="button" variant="ghost" onClick={onClose}>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={portal && form.processing}
+          onClick={onClose}
+        >
           {tc("actions.cancel")}
         </Button>
         {canMarkAsSent && MARKABLE.includes(v.kind) && (
@@ -200,7 +213,7 @@ function EmailForm({
             {t("send.markOnly")}
           </Button>
         )}
-        {routed && !portal && owner && (
+        {routed && !portal && owner && draft.ozg_re_enabled && (
           <ButtonLink href="/settings/emails/edit">{t("settings.title")}</ButtonLink>
         )}
         {(!federal || portal) && (

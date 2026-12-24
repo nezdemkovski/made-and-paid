@@ -21,9 +21,9 @@ Send one XRechnung to the German federal portal from an issued invoice after the
 [Settings](../../../../../actions/email_settings.go) · [Portal checks](../../../../../actions/ozg_re.go) · [Delivery](../../../../../actions/emails.go) · [Archive](../../../../../actions/document_archive.go) · [Submission index](../../../../../database/migrations/2026_12_24_000028_ozg_re_messages.go) · [Company address](../../../../../database/migrations/2026_12_24_000029_ozg_re_address.go) · [Confirmation](../../../../../resources/js/features/email/components/document-email-dialog.tsx)
 
 1. Register the seller in OZG-RE. Copy the account-specific submission mailbox from the external invoice email option. Check that the buyer uses OZG-RE and confirm its Leitweg-ID.
-2. Apply migrations 000028 and 000029 with scheduled work paused. Deploy matching web and worker builds. Set `OZG_RE_EMAIL_DOMAIN` on both to the exact domain after the @ in the verified submission address. Leave it empty to disable setup and sending. This domain is reserved for portal delivery across the installation. Keep test and production environments separate. Use a monitored sender and a working mail transport.
+2. Apply migrations 000028 and 000029 with scheduled work paused. Deploy matching web and worker builds. Set `OZG_RE_EMAIL_DOMAIN` on both to the exact domain after the @ in the verified submission address. Leave it empty to disable setup and sending. This domain is reserved for portal delivery across the installation. Keep test and production environments separate. Use a monitored sender and company or system SMTP. Other mail transports are disabled for portal submission because a lost acknowledgement can lead to duplicate delivery.
 3. The German company owner saves the complete address under Sending preferences. Protect the mailbox and archived recipient data. Domain validation cannot establish ownership. Mark the contact as a federal contract and enter the Leitweg-ID in the invoice order field.
-4. Choose Send to OZG-RE. The usual sending window applies. Each invoice requires an explicit submission. The app archives the XML before delivery. Review the portal processing log and retain the response with the invoice. Enable portal notifications for failures or all changes.
+4. Choose Send to OZG-RE. The usual sending window applies. Each invoice requires an explicit submission. The confirmation covers a fingerprint of the destination, filename and XML. The server regenerates the file under an invoice lock, verifies the fingerprint and archives the exact XML in the same transaction as the message. Review the portal processing log and retain the response with the invoice. Enable portal notifications for failures or all changes.
 
 ## Formula and rounding
 
@@ -35,7 +35,7 @@ A scheduled invoice with a 992 route keeps its archived XML. A changed destinati
 
 ## Edge cases
 
-Only one scheduled or sent portal message can exist per company and invoice. Check transport evidence before retrying an ambiguous attempt. A sent event records mail transport acceptance. The app cannot determine portal validation, pickup, rejection or payment from that event. If the portal rejects a submission, check its report and agree the correction or resubmission process with the buyer. Keep the original and the response. No automated portal status import or resubmission is provided.
+Only one scheduled or sent portal message can exist per company and invoice. An invoice already marked as sent is blocked separately. Check the portal history before uploading it manually. A manual mark does not establish a submission. Check transport evidence before retrying an ambiguous attempt. A sent event records mail transport acceptance. If SMTP disconnects after the data transfer without an acknowledgement, the pending receipt blocks another attempt. The app cannot determine portal validation, pickup, rejection or payment from that event. If the portal rejects a submission, check its report and agree the correction or resubmission process with the buyer. Keep the original and the response. No automated portal status import or resubmission is provided.
 
 ## Tests
 

@@ -271,6 +271,8 @@
     "DE_PDF_STRUCTURED": "Přechodné období pro toto plnění skončilo. Zvolte XRechnung nebo ZUGFeRD.",
     "OZG_RE_ADDRESS_INVALID": "Použijte adresu pro zasílání faktur z účtu OZG-RE.",
     "OZG_RE_UNAVAILABLE": "Odeslání do OZG-RE není dostupné. Zkontrolujte nastavení a Leitweg-ID.",
+    "OZG_RE_STALE": "Faktura nebo adresa OZG-RE se změnila. Otevřete dialog znovu a před odesláním zkontrolujte údaje.",
+    "OZG_RE_MARKED_SENT": "Faktura je už označená jako odeslaná. Před ručním nahráním ověřte její stav v OZG-RE.",
     "OZG_RE_DUPLICATE": "Tato faktura už byla odeslána do OZG-RE nebo čeká na odeslání.",
     "DE_FEDERAL_PORTAL": "Exportujte XRechnung a odešlete ji přes spolkový portál.",
     "EMAIL_FAILED": "Email se nepodařilo odeslat",

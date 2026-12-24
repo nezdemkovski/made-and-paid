@@ -263,6 +263,8 @@
     "DE_PDF_STRUCTURED": "Die Übergangsfrist für diese Leistung ist abgelaufen. Wählen Sie XRechnung oder ZUGFeRD.",
     "OZG_RE_ADDRESS_INVALID": "Verwenden Sie die Versandadresse aus Ihrem OZG-RE-Konto.",
     "OZG_RE_UNAVAILABLE": "Versand an die OZG-RE nicht möglich. Prüfen Sie Einstellungen und Leitweg-ID.",
+    "OZG_RE_STALE": "Die Rechnung oder die OZG-RE-Adresse hat sich geändert. Öffnen Sie den Dialog erneut und prüfen Sie die Angaben vor dem Versand.",
+    "OZG_RE_MARKED_SENT": "Die Rechnung ist bereits als versendet markiert. Prüfen Sie vor dem manuellen Hochladen den Status in der OZG-RE.",
     "OZG_RE_DUPLICATE": "Diese Rechnung wurde bereits an die OZG-RE gesendet oder dafür eingeplant.",
     "DE_FEDERAL_PORTAL": "Exportieren Sie die XRechnung und reichen Sie sie über das Bundesportal ein.",
     "EMAIL_FAILED": "Die E-Mail konnte nicht versendet werden",

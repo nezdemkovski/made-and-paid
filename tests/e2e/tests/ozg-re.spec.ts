@@ -3,6 +3,7 @@ import { ACCOUNT_PASSWORD, createAccount, pageFor } from "../fixtures/accounts";
 import { unique } from "../fixtures/app";
 import { createBankAccount } from "../fixtures/bank";
 import { createContact } from "../fixtures/contacts";
+import { emailSettingsOf, updateEmailSettings } from "../fixtures/emails";
 import { createInvoice } from "../fixtures/invoices";
 import { settledMails } from "../fixtures/mail";
 
@@ -73,5 +74,30 @@ test("the owner configures OZG-RE and sends one XRechnung without copying the cu
   } finally {
     await page.context().close();
     await request.dispose();
+  }
+});
+
+test("saving the sender in a stale tab preserves the new OZG-RE address", async ({ browser }) => {
+  const company = await createAccount("Berlin", { country: "DE" });
+  const page = await pageFor(browser, company);
+  try {
+    await updateEmailSettings(company.request, { ozg_re_address: "previous@ozg.example" });
+    await page.goto("/dashboard");
+    await page.evaluate(() => localStorage.setItem("language", "en"));
+    await page.goto("/settings/emails/edit");
+    const address = page.getByLabel("OZG-RE email address");
+    await expect(address).toHaveValue("previous@ozg.example");
+    await page.getByLabel("Sender", { exact: true }).fill("Atelier Spree");
+    await updateEmailSettings(company.request, { ozg_re_address: "current@ozg.example" });
+    await expect(address).toHaveValue("previous@ozg.example");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Email settings saved")).toBeVisible();
+    expect(await emailSettingsOf(company.request)).toMatchObject({
+      sender_name: "Atelier Spree",
+      ozg_re_address: "current@ozg.example",
+    });
+  } finally {
+    await page.context().close();
+    await company.request.dispose();
   }
 });
