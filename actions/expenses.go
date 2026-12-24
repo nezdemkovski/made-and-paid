@@ -19,6 +19,7 @@ import (
 	"app/support/money"
 	"app/support/tax/countries/cz/vat"
 	"app/support/tax/decimal"
+	"app/support/tax/reports"
 )
 
 var (
@@ -190,17 +191,11 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		return BuiltExpense{}, err
 	}
 	if f.IncomeTaxCost != nil {
-		ceiling := totals.TotalLocal
-		if ttl {
-			ceiling = ceiling.Add(totals.VatTotalLocal)
-		}
-		if company.VatPayer() {
-			recovered := decimal.Proportion(decimal.Share{Amount: decimal.FromNumeric(totals.VatTotalLocal).Amount, Part: decimal.Int(ValueOr(f.VATDeductionPercent, 100)), Total: decimal.Int(100)})
-			if f.VATCoefficient != nil {
-				recovered = decimal.Proportion(decimal.Share{Amount: recovered, Part: decimal.Int(*f.VATCoefficient), Total: decimal.Int(100)})
-			}
-			ceiling = ceiling.Sub(decimal.NewMoney(recovered).Numeric())
-		}
+		ceiling := reports.ExpenseCost{
+			Total: decimal.FromNumeric(totals.TotalLocal), VAT: decimal.FromNumeric(totals.VatTotalLocal),
+			ReverseCharge: ttl, Payer: company.VatPayer(),
+			BusinessUse: ValueOr(f.VATDeductionPercent, 100), Coefficient: ValueOr(f.VATCoefficient, 100),
+		}.Ceiling().Numeric()
 		cost := *f.IncomeTaxCost
 		if !cost.IsZero() && (f.VATCarLimit || !ValueOr(f.TaxDeductible, true) || cost.Sign() != ceiling.Sign() || cost.Abs().Cmp(ceiling.Abs()) > 0) {
 			return BuiltExpense{}, apierr.BadRequest("INCOME_TAX_COST_INVALID", "Enter the deductible business cost after recoverable VAT.").On("income_tax_cost")

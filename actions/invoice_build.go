@@ -286,7 +286,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 	if included && existing != nil && !f.VATTurnoverAmount.Present {
 		turnoverAmount = existing.VATTurnoverAmount
 	}
-	if turnoverAmount != nil && (!included || turnoverAmount.IsZero() || turnoverAmount.Sign() != totals.SubtotalLocal.Sign() || turnoverAmount.Abs().Cmp(totals.SubtotalLocal.Abs()) > 0) {
+	if turnoverAmount != nil && !reports.ValidTurnoverPortion(turnoverClass, totals.SubtotalLocal, *turnoverAmount) {
 		return BuiltInvoice{}, apierr.BadRequest("VAT_TURNOVER_AMOUNT_INVALID", "Enter the qualifying part of the net amount in CZK, with the same sign as the invoice.").On("vat_turnover_amount")
 	}
 	if existing != nil && docType == models.DocumentTypeTaxDocument && existing.ProformaID != nil &&
