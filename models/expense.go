@@ -8,6 +8,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
+
+	"app/support/tax/country"
 )
 
 type ExpenseStatus string
@@ -52,66 +54,74 @@ var ExpenseFilters = []ExpenseFilter{ExpenseFilterAll, ExpenseFilterThisMonth, E
 type Expense struct {
 	model.Model
 
-	EditVersion             uuid.UUID               `json:"-" db:",default"`
-	ID                      int64                   `json:"id"`
-	AccountID               int64                   `json:"-"`
-	ContactID               *int64                  `json:"contact_id"`
-	Draft                   bool                    `json:"draft"`
-	GeneratorID             *int64                  `json:"generator_id"`
-	Number                  *string                 `json:"number"`
-	NumberSeriesID          *int64                  `json:"number_series_id"`
-	NumberPeriod            *string                 `json:"-"`
-	NumberSeq               *int                    `json:"-"`
-	OriginalNumber          *string                 `json:"original_number"`
-	PaymentReference        *string                 `json:"payment_reference"`
-	Description             *string                 `json:"description"`
-	Status                  ExpenseStatus           `json:"status"`
-	DocumentType            ExpenseDocumentType     `json:"document_type"`
-	IssuedOn                date.Date               `json:"issued_on"`
-	ReceivedOn              *date.Date              `json:"received_on"`
-	TaxableFulfillmentDue   *date.Date              `json:"taxable_fulfillment_due"`
-	DueOn                   *date.Date              `json:"due_on"`
-	PaidOn                  *date.Date              `json:"paid_on"`
-	PaymentMethod           PaymentMethod           `json:"payment_method"`
-	CustomPaymentMethod     *string                 `json:"custom_payment_method"`
-	RemindDueDate           bool                    `json:"remind_due_date"`
-	TaxDeductible           bool                    `json:"tax_deductible"`
-	BankAccountNumber       *string                 `json:"bank_account_number"`
-	IBAN                    *string                 `json:"iban" db:"iban"`
-	SwiftBIC                *string                 `json:"swift_bic" db:"swift_bic"`
-	Currency                string                  `json:"currency"`
-	ExchangeRate            numeric.Decimal         `json:"exchange_rate"`
-	RoundTotal              bool                    `json:"round_total"`
-	Rounding                numeric.Decimal         `json:"rounding"`
-	VatPriceMode            VatPriceMode            `json:"vat_price_mode"`
-	TransferredTaxLiability bool                    `json:"transferred_tax_liability"`
-	ReverseChargeCode       *string                 `json:"reverse_charge_code,omitempty"`
-	VATDeductionPercent     *int                    `json:"vat_deduction_percent,omitempty"`
-	VatPayer                bool                    `json:"vat_payer"`
-	Supplier                *db.JSON[PartySnapshot] `json:"supplier"`
-	Lines                   db.JSON[[]DocumentLine] `json:"lines"`
-	LineSummaries           db.JSON[[]LineSummary]  `json:"line_summaries"`
-	Subtotal                numeric.Decimal         `json:"subtotal"`
-	VatTotal                numeric.Decimal         `json:"vat_total"`
-	Total                   numeric.Decimal         `json:"total"`
-	PaidAmount              numeric.Decimal         `json:"paid_amount"`
-	VatRows                 db.JSON[[]VatRow]       `json:"vat_rows"`
-	Remaining               numeric.Decimal         `json:"remaining" db:",default"`
-	SubtotalLocal           numeric.Decimal         `json:"subtotal_local"`
-	VatTotalLocal           numeric.Decimal         `json:"vat_total_local"`
-	TotalLocal              numeric.Decimal         `json:"total_local"`
-	RemainingLocal          numeric.Decimal         `json:"remaining_local" db:",default"`
-	CustomID                *string                 `json:"custom_id"`
-	PrivateNote             *string                 `json:"private_note"`
-	CreatedByID             *int64                  `json:"-"`
-	LockedAt                *time.Time              `json:"locked_at"`
-	DeletedAt               *time.Time              `json:"deleted_at"`
-	CreatedAt               time.Time               `json:"created_at"`
-	UpdatedAt               time.Time               `json:"updated_at"`
+	EditVersion             uuid.UUID                       `json:"-" db:",default"`
+	ID                      int64                           `json:"id"`
+	AccountID               int64                           `json:"-"`
+	ContactID               *int64                          `json:"contact_id"`
+	Draft                   bool                            `json:"draft"`
+	GeneratorID             *int64                          `json:"generator_id"`
+	Number                  *string                         `json:"number"`
+	NumberSeriesID          *int64                          `json:"number_series_id"`
+	NumberPeriod            *string                         `json:"-"`
+	NumberSeq               *int                            `json:"-"`
+	OriginalNumber          *string                         `json:"original_number"`
+	PaymentReference        *string                         `json:"payment_reference"`
+	Description             *string                         `json:"description"`
+	Status                  ExpenseStatus                   `json:"status"`
+	DocumentType            ExpenseDocumentType             `json:"document_type"`
+	IssuedOn                date.Date                       `json:"issued_on"`
+	ReceivedOn              *date.Date                      `json:"received_on"`
+	TaxableFulfillmentDue   *date.Date                      `json:"taxable_fulfillment_due"`
+	DueOn                   *date.Date                      `json:"due_on"`
+	PaidOn                  *date.Date                      `json:"paid_on"`
+	PaymentMethod           PaymentMethod                   `json:"payment_method"`
+	CustomPaymentMethod     *string                         `json:"custom_payment_method"`
+	RemindDueDate           bool                            `json:"remind_due_date"`
+	IncomeTaxCost           *numeric.Decimal                `json:"income_tax_cost,omitempty"`
+	TaxDeductible           bool                            `json:"tax_deductible"`
+	BankAccountNumber       *string                         `json:"bank_account_number"`
+	IBAN                    *string                         `json:"iban" db:"iban"`
+	SwiftBIC                *string                         `json:"swift_bic" db:"swift_bic"`
+	Currency                string                          `json:"currency"`
+	ExchangeRate            numeric.Decimal                 `json:"exchange_rate"`
+	RoundTotal              bool                            `json:"round_total"`
+	Rounding                numeric.Decimal                 `json:"rounding"`
+	VatPriceMode            VatPriceMode                    `json:"vat_price_mode"`
+	TransferredTaxLiability bool                            `json:"transferred_tax_liability"`
+	ReverseChargeCode       *string                         `json:"reverse_charge_code,omitempty"`
+	VATRCBreakdown          *db.JSON[[]country.VATCodeBase] `json:"-" db:"vat_rc_breakdown"`
+	VATSpecialService       bool                            `json:"vat_special_service,omitempty"`
+	VATCarLimit             bool                            `json:"vat_car_limit,omitempty"`
+	VATCarUsedOn            *date.Date                      `json:"vat_car_used_on,omitempty"`
+	VATCoefficient          *int                            `json:"vat_coefficient,omitempty"`
+	VATDeductionPercent     *int                            `json:"vat_deduction_percent,omitempty"`
+	VatPayer                bool                            `json:"vat_payer"`
+	Supplier                *db.JSON[PartySnapshot]         `json:"supplier"`
+	Lines                   db.JSON[[]DocumentLine]         `json:"lines"`
+	LineSummaries           db.JSON[[]LineSummary]          `json:"line_summaries"`
+	Subtotal                numeric.Decimal                 `json:"subtotal"`
+	VatTotal                numeric.Decimal                 `json:"vat_total"`
+	Total                   numeric.Decimal                 `json:"total"`
+	PaidAmount              numeric.Decimal                 `json:"paid_amount"`
+	VatRows                 db.JSON[[]VatRow]               `json:"vat_rows"`
+	Remaining               numeric.Decimal                 `json:"remaining" db:",default"`
+	SubtotalLocal           numeric.Decimal                 `json:"subtotal_local"`
+	VatTotalLocal           numeric.Decimal                 `json:"vat_total_local"`
+	TotalLocal              numeric.Decimal                 `json:"total_local"`
+	RemainingLocal          numeric.Decimal                 `json:"remaining_local" db:",default"`
+	CustomID                *string                         `json:"custom_id"`
+	PrivateNote             *string                         `json:"private_note"`
+	CreatedByID             *int64                          `json:"-"`
+	LockedAt                *time.Time                      `json:"locked_at"`
+	DeletedAt               *time.Time                      `json:"deleted_at"`
+	CreatedAt               time.Time                       `json:"created_at"`
+	UpdatedAt               time.Time                       `json:"updated_at"`
 
 	Account     *Account `json:"-" model:"belongs_to"`
 	Attachments []File   `json:"-" model:"has_many"`
 }
+
+const ExpensePaymentForeignKey = "expense_id"
 
 type ExpensePayment struct {
 	model.Model

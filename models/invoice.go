@@ -8,6 +8,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
+
+	"app/support/tax/reports"
 )
 
 type InvoiceStatus string
@@ -57,6 +59,7 @@ const (
 var IbanVisibilities = []IbanVisibility{IbanAutomatically, IbanAlways}
 
 type InvoiceAdvance struct {
+	ReceiptDate      *date.Date      `json:"receipt_date,omitempty"`
 	InvoiceID        int64           `json:"invoice_id"`
 	Number           *string         `json:"number"`
 	IssuedOn         date.Date       `json:"issued_on"`
@@ -115,6 +118,11 @@ type Invoice struct {
 	RoundTotal              bool                      `json:"round_total"`
 	VatPriceMode            VatPriceMode              `json:"vat_price_mode"`
 	TransferredTaxLiability bool                      `json:"transferred_tax_liability"`
+	VATDomesticRC           bool                      `json:"vat_domestic_rc,omitempty"`
+	VATSupplyCount          *int                      `json:"vat_supply_count,omitempty"`
+	VATAdjustmentNotifiedOn *date.Date                `json:"vat_adjustment_notified_on,omitempty"`
+	VATTurnoverClass        *reports.TurnoverClass    `json:"vat_turnover_class,omitempty"`
+	VATTurnoverAmount       *numeric.Decimal          `json:"vat_turnover_amount,omitempty"`
 	ReverseChargeCode       *string                   `json:"reverse_charge_code,omitempty"`
 	Lines                   db.JSON[[]DocumentLine]   `json:"lines"`
 	LineSummaries           db.JSON[[]LineSummary]    `json:"line_summaries"`
@@ -152,8 +160,11 @@ type Invoice struct {
 	Account *Account `json:"-" model:"belongs_to"`
 }
 
+const InvoicePaymentForeignKey = "invoice_id"
+
 type InvoicePayment struct {
 	model.Model
+	UnspecifiedAdvance bool `json:"unspecified_advance,omitempty"`
 
 	ID               int64            `json:"id"`
 	InvoiceID        int64            `json:"-"`
@@ -206,39 +217,40 @@ type InvoiceView struct {
 }
 
 type InvoiceListItem struct {
-	CustomID           *string         `json:"custom_id"`
-	ID                 int64           `json:"id"`
-	DocumentType       DocumentType    `json:"document_type"`
-	Number             *string         `json:"number"`
-	Status             InvoiceStatus   `json:"status"`
-	DisplayStatus      DisplayStatus   `json:"display_status"`
-	IssuedOn           date.Date       `json:"issued_on"`
-	DueOn              date.Date       `json:"due_on"`
-	PaidOn             *date.Date      `json:"paid_on"`
-	OverdueDays        int             `json:"overdue_days"`
-	DaysUntilDue       *int            `json:"days_until_due"`
-	ContactID          *int64          `json:"contact_id"`
-	ClientName         string          `json:"client_name"`
-	Currency           string          `json:"currency"`
-	Subtotal           numeric.Decimal `json:"subtotal"`
-	VatTotal           numeric.Decimal `json:"vat_total"`
-	Total              numeric.Decimal `json:"total"`
-	TotalLocal         numeric.Decimal `json:"total_local"`
-	PaidAmount         numeric.Decimal `json:"paid_amount"`
-	PaidPercent        int             `json:"paid_percent"`
-	PartiallyPaid      bool            `json:"partially_paid"`
-	Remaining          numeric.Decimal `json:"remaining"`
-	Unpaid             bool            `json:"unpaid"`
-	ProformaID         *int64          `json:"proforma_id"`
-	CorrectedInvoiceID *int64          `json:"corrected_invoice_id"`
-	Token              string          `json:"token"`
-	Sent               bool            `json:"sent"`
-	Viewed             bool            `json:"viewed"`
-	Locked             bool            `json:"locked"`
-	Actions            InvoiceActions  `json:"actions"`
-	DeletedAt          *time.Time      `json:"deleted_at"`
-	Tags               []TagRef        `json:"tags,omitzero"`
-	EetSale            *InvoiceEet     `json:"eet_sale,omitzero"`
+	VATTurnoverAmount  *numeric.Decimal `json:"vat_turnover_amount,omitempty"`
+	CustomID           *string          `json:"custom_id"`
+	ID                 int64            `json:"id"`
+	DocumentType       DocumentType     `json:"document_type"`
+	Number             *string          `json:"number"`
+	Status             InvoiceStatus    `json:"status"`
+	DisplayStatus      DisplayStatus    `json:"display_status"`
+	IssuedOn           date.Date        `json:"issued_on"`
+	DueOn              date.Date        `json:"due_on"`
+	PaidOn             *date.Date       `json:"paid_on"`
+	OverdueDays        int              `json:"overdue_days"`
+	DaysUntilDue       *int             `json:"days_until_due"`
+	ContactID          *int64           `json:"contact_id"`
+	ClientName         string           `json:"client_name"`
+	Currency           string           `json:"currency"`
+	Subtotal           numeric.Decimal  `json:"subtotal"`
+	VatTotal           numeric.Decimal  `json:"vat_total"`
+	Total              numeric.Decimal  `json:"total"`
+	TotalLocal         numeric.Decimal  `json:"total_local"`
+	PaidAmount         numeric.Decimal  `json:"paid_amount"`
+	PaidPercent        int              `json:"paid_percent"`
+	PartiallyPaid      bool             `json:"partially_paid"`
+	Remaining          numeric.Decimal  `json:"remaining"`
+	Unpaid             bool             `json:"unpaid"`
+	ProformaID         *int64           `json:"proforma_id"`
+	CorrectedInvoiceID *int64           `json:"corrected_invoice_id"`
+	Token              string           `json:"token"`
+	Sent               bool             `json:"sent"`
+	Viewed             bool             `json:"viewed"`
+	Locked             bool             `json:"locked"`
+	Actions            InvoiceActions   `json:"actions"`
+	DeletedAt          *time.Time       `json:"deleted_at"`
+	Tags               []TagRef         `json:"tags,omitzero"`
+	EetSale            *InvoiceEet      `json:"eet_sale,omitzero"`
 }
 
 func (i Invoice) CoveredBy(paid numeric.Decimal) bool {
@@ -346,8 +358,8 @@ func (i Invoice) View(today date.Date) InvoiceView {
 
 func (i Invoice) ListItem(today date.Date, related []RelatedInvoice) InvoiceListItem {
 	return InvoiceListItem{
-		CustomID: i.CustomID,
-		ID:       i.ID, DocumentType: i.DocumentType, Number: i.Number, Status: i.Status, DisplayStatus: i.DisplayStatus(today),
+		CustomID: i.CustomID, VATTurnoverAmount: i.VATTurnoverAmount,
+		ID: i.ID, DocumentType: i.DocumentType, Number: i.Number, Status: i.Status, DisplayStatus: i.DisplayStatus(today),
 		IssuedOn: i.IssuedOn, DueOn: i.DueOn, PaidOn: i.PaidOn, OverdueDays: i.OverdueDays(today), DaysUntilDue: i.DaysUntilDue(today),
 		ContactID: i.ContactID, ClientName: i.Client.V.Name, Currency: i.Currency, Subtotal: i.Subtotal, VatTotal: i.VatTotal,
 		Total: i.Total, TotalLocal: i.TotalLocal, PaidAmount: i.PaidAmount, PaidPercent: i.PaidPercent,

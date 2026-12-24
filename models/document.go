@@ -4,6 +4,8 @@ import (
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
+
+	"app/support/tax/country"
 )
 
 type DocumentType string
@@ -17,18 +19,32 @@ const (
 
 var DocumentTypes = []DocumentType{DocumentTypeInvoice, DocumentTypeProforma, DocumentTypeTaxDocument, DocumentTypeCorrection}
 
+type VatTreatment = country.VATTreatment
+
+const (
+	VatExport                 = country.VATExport
+	VatIntraCommunity         = country.VATIntraCommunity
+	VatExemptWithoutDeduction = country.VATExemptWithoutDeduction
+)
+
+const ReverseChargeCodePattern = `^[0-9][0-9A-Za-z]{0,2}$`
+
 type DocumentLine struct {
-	ID              string          `json:"id,omitempty"`
-	Name            string          `json:"name"`
-	Quantity        numeric.Decimal `json:"quantity"`
-	UnitName        string          `json:"unit_name"`
-	UnitPrice       numeric.Decimal `json:"unit_price"`
-	VatRate         numeric.Decimal `json:"vat_rate"`
-	InventoryItemID *int64          `json:"inventory_item_id,omitempty"`
+	OutsideVAT      bool             `json:"outside_vat,omitzero"`
+	VATRCCode       string           `json:"vat_rc_code,omitempty"`
+	ID              string           `json:"id,omitempty"`
+	Name            string           `json:"name"`
+	Quantity        numeric.Decimal  `json:"quantity"`
+	UnitName        string           `json:"unit_name"`
+	UnitPrice       numeric.Decimal  `json:"unit_price"`
+	VatRate         numeric.Decimal  `json:"vat_rate"`
+	VatTreatment    VatTreatment     `json:"vat_treatment,omitempty"`
+	AcquisitionCost *numeric.Decimal `json:"acquisition_cost,omitempty"`
+	InventoryItemID *int64           `json:"inventory_item_id,omitempty"`
 }
 
 func (l *DocumentLine) Rules() validation.Rules {
-	return validation.For(l, rule.Field(&l.ID, rule.When(l.ID != "", rule.UUIDVersion(7))), rule.Field(&l.Name, rule.When(l.InventoryItemID != nil && l.UnitPrice.IsZero(), rule.Required), rule.Max(1000)), rule.Field(&l.UnitName, rule.Max(50)))
+	return validation.For(l, rule.Field(&l.VATRCCode, rule.Regex(ReverseChargeCodePattern)), rule.Field(&l.VatTreatment, rule.In(VatExport, VatIntraCommunity, VatExemptWithoutDeduction)), rule.Field(&l.ID, rule.When(l.ID != "", rule.UUIDVersion(7))), rule.Field(&l.Name, rule.When(l.InventoryItemID != nil && l.UnitPrice.IsZero(), rule.Required), rule.Max(1000)), rule.Field(&l.UnitName, rule.Max(50)))
 }
 
 type PartySnapshot struct {
