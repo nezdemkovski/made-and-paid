@@ -17,7 +17,7 @@ type StatementLine struct {
 	Counterparty        *string         `json:"counterparty"`
 	CounterpartyAccount *string         `json:"counterparty_account"`
 	Note                *string         `json:"note"`
-	PreviousID          string          `json:"-"`
+	LegacyFirstID       string          `json:"-"`
 	ExternalID          string          `json:"-"`
 }
 

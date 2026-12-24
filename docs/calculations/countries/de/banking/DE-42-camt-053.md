@@ -1,4 +1,4 @@
-# DE-42 · CAMT.053 booked entries
+# DE-42 · CAMT.053 booked entries and ambiguous references
 
 [Register](../../../README.md) · [Germany](../../../de.md)
 
@@ -29,6 +29,8 @@ Read a single statement in a camt.053.001 namespace. Require booked entries in a
 A EUR 100 credit, two credits of 35 and 65, a reversed debit of 100 and a fee of 2.50 yield five bookings. A repeated upload adds none.
 
 ## Edge cases
+
+Keep ambiguous structured references in the movement note so separate bookings remain distinguishable on replay. Multiple structured references or multiple unstructured messages without a structured reference leave the movement for manual pairing, even when an end-to-end ID exists. Repeated servicer IDs within one file or conflicts with earlier bookings fail preview and import under [BANK-06](../../../shared/banking/BANK-06-statement-import-counts.md).
 
 Single transactions prefer a structured creditor reference, then one remittance line, then an end-to-end ID. Reversals and multi-transaction batches omit the pairing key. Reconcile grouped payments, fees and refunds manually. Never mix overlapping file formats for the same period.
 

@@ -32,6 +32,8 @@ const candidateLimit = 30
 var (
 	errNotBankAccount     = apierr.BadRequest("NOT_A_BANK_ACCOUNT", "A statement can be imported only into a bank account")
 	errStatementEmpty     = apierr.BadRequest("STATEMENT_EMPTY", "The statement has no movements").On("file")
+	errStatementConflict  = apierr.BadRequest("STATEMENT_ID_CONFLICT", "The bank reused a transaction ID. Check the statement before importing.").On("file")
+	errLegacyOverlap      = apierr.BadRequest("STATEMENT_LEGACY_OVERLAP", "Some rows may match an older import. Check the account and import only new rows with bank transaction IDs.").On("file")
 	errStatementCSV       = apierr.BadRequest("STATEMENT_INVALID_CSV", "Check the quotation marks in the CSV file").On("file")
 	errStatementMapping   = apierr.BadRequest("STATEMENT_MAPPING", "Choose the statement's date and amount columns")
 	errMovementResolved   = apierr.BadRequest("MOVEMENT_RESOLVED", "The payment is already resolved")
@@ -148,6 +150,44 @@ func statementEntries(account models.BankAccount, text string) (models.Statement
 	return format, lines, nil
 }
 
+func checkStatementIDs(ctx context.Context, bankID int64, format models.StatementFormat, lines []statements.StatementLine) error {
+	electronic := format == models.StatementCAMT || format == models.StatementMT940
+	incoming := make(map[string]statements.StatementLine)
+	var keys []string
+	for _, line := range lines {
+		if electronic || format == models.StatementCsv && strings.HasPrefix(line.ExternalID, "csv:") {
+			if _, repeated := incoming[line.ExternalID]; repeated {
+				return errStatementConflict
+			}
+			incoming[line.ExternalID] = line
+			keys = append(keys, line.ExternalID)
+		} else if line.LegacyFirstID != "" {
+			keys = append(keys, line.LegacyFirstID)
+		}
+	}
+	for chunk := range slices.Chunk(keys, 1000) {
+		stored, err := db.Select[models.BankMovement](ctx, `select external_id, paid_on, amount, payment_reference, note, counterparty, counterparty_account
+			from bank_movements where bank_account_id=? and external_id in (?)`, bankID, db.In(chunk))
+		if err != nil {
+			return err
+		}
+		for _, movement := range stored {
+			line, found := incoming[*movement.ExternalID]
+			if !found {
+				return errLegacyOverlap
+			}
+			if movement.PaidOn != line.PaidOn || !movement.Amount.Equal(line.Amount) ||
+				ValueOr(movement.PaymentReference, "") != ValueOr(line.PaymentReference, "") ||
+				ValueOr(movement.Counterparty, "") != ValueOr(line.Counterparty, "") ||
+				ValueOr(movement.CounterpartyAccount, "") != ValueOr(line.CounterpartyAccount, "") ||
+				ValueOr(movement.Note, "") != ValueOr(line.Note, "") {
+				return errStatementConflict
+			}
+		}
+	}
+	return nil
+}
+
 func PreviewStatement(ctx context.Context, accountID, bankAccountID int64, upload *web.Upload) (StatementPreview, error) {
 	account, err := pairableAccount(ctx, accountID, bankAccountID)
 	if err != nil {
@@ -163,6 +203,9 @@ func PreviewStatement(ctx context.Context, accountID, bankAccountID int64, uploa
 		return StatementPreview{}, err
 	}
 	if format != models.StatementCsv {
+		if err := checkStatementIDs(ctx, account.ID, format, lines); err != nil {
+			return StatementPreview{}, err
+		}
 		return StatementPreview{
 			Format: format, Headers: []string{}, Rows: [][]string{},
 			Lines: append([]statements.StatementLine{}, lines[:min(len(lines), statementPreviewRows)]...), LineCount: len(lines),
@@ -240,6 +283,9 @@ func ImportStatementData(ctx context.Context, accountID, bankAccountID int64, na
 		if account.Kind != models.BankAccountKindBank || original.Currency != account.Currency || ValueOr(original.IBAN, "") != ValueOr(account.IBAN, "") {
 			return apierr.BadRequest("STATEMENT_INVALID_BANK_FILE", "Check the destination account and currency.").On("file")
 		}
+		if err := checkStatementIDs(ctx, account.ID, format, lines); err != nil {
+			return err
+		}
 		now := date.Now(ctx)
 		statement := models.BankStatement{AccountID: accountID, BankAccountID: account.ID, Format: result.Format, FileName: name}
 		if err := model.Create(ctx, &statement); err != nil {
@@ -254,11 +300,10 @@ func ImportStatementData(ctx context.Context, accountID, bankAccountID int64, na
 			l.Amount = money.WithPrecision(l.Amount, account.Currency)
 			rows, err := db.Select[models.BankMovement](ctx, `insert into bank_movements (account_id, bank_account_id, origin, paid_on, amount,
 				payment_reference, note, counterparty, counterparty_account, statement_id, external_id, pairing_state, created_at, updated_at)
-				select ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? where not exists
- (select from bank_movements where bank_account_id=? and external_id=nullif(?, ''))
+				values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
  on conflict (bank_account_id, external_id) do nothing returning *`,
 				accountID, account.ID, models.MovementImport, l.PaidOn, l.Amount, l.PaymentReference, l.Note, l.Counterparty,
-				l.CounterpartyAccount, statement.ID, l.ExternalID, models.PairingNone, now, now, account.ID, l.PreviousID)
+				l.CounterpartyAccount, statement.ID, l.ExternalID, models.PairingNone, now, now)
 			if err != nil {
 				return err
 			}

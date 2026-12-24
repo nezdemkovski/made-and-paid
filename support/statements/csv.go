@@ -201,7 +201,6 @@ func CSVWithReferences(rows [][]string, columns CsvColumns, normalize func(strin
 }
 
 func csvLines(rows [][]string, columns CsvColumns, normalize func(string) string, full bool) ([]StatementLine, error) {
-	previous := map[[sha256.Size]byte]int{}
 	seen := map[[sha256.Size]byte]int{}
 	var lines []StatementLine
 	for i, fields := range rows {
@@ -236,8 +235,7 @@ func csvLines(rows [][]string, columns CsvColumns, normalize func(string) string
 				old := line
 				old.PaymentReference = optional(PaymentReference(row.value(columns.PaymentReference)))
 				oldKey := row.fingerprint(columns, column, old)
-				previous[oldKey]++
-				line.PreviousID = fmt.Sprintf("csv-row:%x:%d", oldKey, previous[oldKey])
+				line.LegacyFirstID = fmt.Sprintf("csv-row:%x:1", oldKey)
 				line.ExternalID = fmt.Sprintf("csv-full:%x:%d", key, seen[key])
 			} else {
 				line.ExternalID = fmt.Sprintf("csv-row:%x:%d", key, seen[key])

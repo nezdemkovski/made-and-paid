@@ -84,7 +84,7 @@ func TestBookedBankStatementsPairOnceAndLeaveSplitsAndReversalsForReview(t *test
 	}
 }
 
-func TestInternationalCSVRecognizesAnExistingNumericFingerprint(t *testing.T) {
+func TestInternationalCSVRequiresReviewForLossyHistoricalReferences(t *testing.T) {
 	c, a := ownerClient(t)
 	companyIn(t, c, a, "DE")
 	bank := newBankAccount(c, "EUR")
@@ -95,9 +95,57 @@ func TestInternationalCSVRecognizesAnExistingNumericFingerprint(t *testing.T) {
 	if _, err := db.Table("bank_movements").WhereEq("bank_account_id", bank.ID).Update(c.Context(), db.Values{"external_id": historicalID, "payment_reference": "12"}); err != nil {
 		t.Fatal(err)
 	}
-	result := imported(t, c, bank.ID, "again.csv", csv, cols)
-	if result.Duplicates != 1 || result.Imported != 0 {
+	other := "2026-12-01;130.00;ORDER-12\n"
+	for _, content := range []string{csv, csv + other, "Date;Amount;Reference\n" + other + "2026-12-01;130.00;INV-0012\n"} {
+		assertFlashedError(importStatement(c, bank.ID, "again.csv", content, cols).AssertInvalid("file"), "STATEMENT_LEGACY_OVERLAP")
+		c.AssertDatabaseCount("bank_movements", 1)
+		c.AssertDatabaseCount("bank_statements", 1)
+	}
+	cols.Set("external_id_column", "3")
+	reconciled := "Date;Amount;Reference;ID\n2026-12-01;130.00;ORDER-12;bank-44\n"
+	otherID := "2026-12-01;150.00;OTHER-88;bank-44\n"
+	for _, content := range []string{reconciled + otherID, "Date;Amount;Reference;ID\n" + otherID + "2026-12-01;130.00;ORDER-12;bank-44\n"} {
+		assertFlashedError(importStatement(c, bank.ID, "conflict.csv", content, cols).AssertInvalid("file"), "STATEMENT_ID_CONFLICT")
+		c.AssertDatabaseCount("bank_movements", 1)
+		c.AssertDatabaseCount("bank_statements", 1)
+	}
+	if got := imported(t, c, bank.ID, "new.csv", reconciled, cols); got.Imported != 1 {
+		t.Fatal(got)
+	}
+	assertFlashedError(importStatement(c, bank.ID, "changed.csv", "Date;Amount;Reference;ID\n"+otherID, cols).AssertInvalid("file"), "STATEMENT_ID_CONFLICT")
+	c.AssertDatabaseCount("bank_statements", 2)
+	if got := imported(t, c, bank.ID, "new.csv", reconciled, cols); got.Duplicates != 1 {
+		t.Fatal(got)
+	}
+	c.AssertDatabaseCount("bank_movements", 2)
+}
+
+func TestElectronicStatementRejectsConflictingIdentifiersBeforeImport(t *testing.T) {
+	const original = `:20:STMT
+:25:DE89370400440532013000
+:28C:1/1
+:60F:C261201EUR0,00
+:61:2612011201C10,00NTRFINV-42//A
+:61:2612011201C20,00NTRFINV-43//B
+:62F:C261201EUR30,00
+-`
+	c, a := ownerClient(t)
+	companyIn(t, c, a, "DE")
+	bank := newBankAccount(c, "EUR")
+	path := "/bank/accounts/" + itoa(bank.ID)
+	reject := func(content string) {
+		t.Helper()
+		assertFlashedError(c.From(path).Upload(path+"/statement-previews", nil, gpcFile("statement.txt", content)).AssertInvalid("file"), "STATEMENT_ID_CONFLICT")
+		assertFlashedError(importStatement(c, bank.ID, "statement.txt", content, nil).AssertInvalid("file"), "STATEMENT_ID_CONFLICT")
+	}
+	reject(strings.Replace(original, "//B", "//A", 1))
+	c.AssertDatabaseCount("bank_movements", 0)
+	c.AssertDatabaseCount("bank_statements", 0)
+	if result := imported(t, c, bank.ID, "statement.txt", original, nil); result.Imported != 2 {
 		t.Fatal(result)
 	}
-	c.AssertDatabaseCount("bank_movements", 1)
+	reject(strings.NewReplacer("//A", "//B", "//B", "//A").Replace(original))
+	reject(strings.Replace(original, "INV-43", "INV-44", 1))
+	c.AssertDatabaseCount("bank_movements", 2)
+	c.AssertDatabaseCount("bank_statements", 1)
 }

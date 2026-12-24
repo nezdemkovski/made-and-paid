@@ -36,3 +36,13 @@ func TestCAMTBatchNeverAssignsWholeAmountToFirstRecipient(t *testing.T) {
 		}
 	}
 }
+
+func TestCAMTAmbiguousRemittanceCannotFallBackToEndToEndID(t *testing.T) {
+	const content = `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="EUR">100.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2026-12-01</Dt></BookgDt><NtryDtls><TxDtls><Refs><EndToEndId>INV-3</EndToEndId></Refs><RmtInf>%s</RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`
+	for _, remittance := range []string{"<Strd><CdtrRefInf><Ref>INV-1</Ref></CdtrRefInf></Strd><Strd><CdtrRefInf><Ref>INV-2</Ref></CdtrRefInf></Strd>", "<Ustrd>INV-1</Ustrd><Ustrd>INV-2</Ustrd>"} {
+		lines, err := ParseCAMT(strings.Replace(content, "%s", remittance, 1), Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || lines[0].Note == nil || !strings.Contains(*lines[0].Note, "INV-1") || !strings.Contains(*lines[0].Note, "INV-2") {
+			t.Errorf("%+v %v", lines, err)
+		}
+	}
+}

@@ -30,7 +30,7 @@ Two identical Czech rows without bank IDs and with reference VS-0012 use referen
 
 ## Edge cases
 
-Check that formatting changes from 12.00 to 12 do not change the fingerprint.
+For international imports with no bank ID, an overlap with an older numeric-only fingerprint stops the import for manual reconciliation. Reordering the rows cannot resolve a lost prefix. Check that formatting changes from 12.00 to 12 do not change the fingerprint.
 
 ## Tests
 

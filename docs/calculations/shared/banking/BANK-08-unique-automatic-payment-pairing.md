@@ -1,4 +1,4 @@
-# BANK-08 · Unique automatic payment pairing
+# BANK-08 · Unique references and automatic payment pairing
 
 [Register](../../README.md) · [Shared / banking](../../operations.md)
 
@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[matchTarget](../../../../actions/bank_pairing.go#L279), [autoPair](../../../../actions/bank_pairing.go#L258)
+[matchTarget](../../../../actions/bank_pairing.go), [autoPair](../../../../actions/bank_pairing.go)
 
 ## Formula and rounding
 
@@ -32,8 +32,12 @@ For a Czech issuer, an incoming EUR 100 movement with reference 00042 matches th
 
 ## Edge cases
 
+An ambiguous CAMT remittance has no automatic matching key. See [DE-42](../../countries/de/banking/DE-42-camt-053.md).
+
 Add a second eligible invoice with the same amount and reference and verify no automatic match.
 
 ## Tests
+
+[International imports](../../../../tests/feature/bank_international_test.go) · [CAMT ambiguity](../../../../support/statements/electronic_test.go)
 
 See [bank pairing](../../../../tests/feature/bank_pairing_test.go) for the related workflow. Coverage of the exact example and boundary above has not been established.

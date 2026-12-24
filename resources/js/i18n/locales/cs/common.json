@@ -379,6 +379,8 @@
     "PAIR_CURRENCY": "Doklad je v jiné měně.",
     "STATEMENT_MAPPING": "Vyberte sloupec s datem a sloupec s částkou.",
     "STATEMENT_INVALID_BANK_FILE": "Zkontrolujte formát výpisu, účet, měnu a zaúčtované položky.",
+    "STATEMENT_ID_CONFLICT": "ID transakce se opakuje. Před importem zkontrolujte výpis.",
+    "STATEMENT_LEGACY_OVERLAP": "Některé řádky už mohly být importovány. Zkontrolujte účet a importujte jen nové řádky s bankovním ID transakce.",
     "STATEMENT_INVALID_CSV": "Zkontrolujte uvozovky v souboru CSV.",
     "STATEMENT_EMPTY": "Ve výpisu nejsou žádné pohyby.",
     "NOT_A_BANK_ACCOUNT": "Výpis jde nahrát jen k bankovnímu účtu.",

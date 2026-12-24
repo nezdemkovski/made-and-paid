@@ -55,25 +55,32 @@ func strValue(s *string) string {
 }
 
 type camtDetails struct {
-	CreditorRef string    `xml:"RmtInf>Strd>CdtrRefInf>Ref"`
-	Messages    []string  `xml:"RmtInf>Ustrd"`
-	EndToEnd    string    `xml:"Refs>EndToEndId"`
-	Debtor      camtParty `xml:"RltdPties>Dbtr"`
-	Creditor    camtParty `xml:"RltdPties>Cdtr"`
-	From        string    `xml:"RltdPties>DbtrAcct>Id>IBAN"`
-	To          string    `xml:"RltdPties>CdtrAcct>Id>IBAN"`
+	CreditorRefs []string  `xml:"RmtInf>Strd>CdtrRefInf>Ref"`
+	Messages     []string  `xml:"RmtInf>Ustrd"`
+	EndToEnd     string    `xml:"Refs>EndToEndId"`
+	Debtor       camtParty `xml:"RltdPties>Dbtr"`
+	Creditor     camtParty `xml:"RltdPties>Cdtr"`
+	From         string    `xml:"RltdPties>DbtrAcct>Id>IBAN"`
+	To           string    `xml:"RltdPties>CdtrAcct>Id>IBAN"`
 }
 type camtParty struct {
 	Name      string `xml:"Nm"`
 	PartyName string `xml:"Pty>Nm"`
 }
+type camtDirection string
+
+const (
+	camtCredit camtDirection = "CRDT"
+	camtDebit  camtDirection = "DBIT"
+)
+
 type camtEntry struct {
 	Amount struct {
 		Value    string `xml:",chardata"`
 		Currency string `xml:"Ccy,attr"`
 	} `xml:"Amt"`
-	Direction string `xml:"CdtDbtInd"`
-	Reversal  bool   `xml:"RvslInd"`
+	Direction camtDirection `xml:"CdtDbtInd"`
+	Reversal  bool          `xml:"RvslInd"`
 	Status    struct {
 		Code  string `xml:"Cd"`
 		Value string `xml:",chardata"`
@@ -115,14 +122,14 @@ func ParseCAMT(text string, account Destination) ([]StatementLine, error) {
 	var out entries
 	for _, entry := range stmt.Entries {
 		status := strings.TrimSpace(entry.Status.Code + entry.Status.Value)
-		if status != "BOOK" || entry.Amount.Currency != account.Currency || !unsignedAmount.MatchString(entry.Amount.Value) || entry.Direction != "CRDT" && entry.Direction != "DBIT" {
+		if status != "BOOK" || entry.Amount.Currency != account.Currency || !unsignedAmount.MatchString(entry.Amount.Value) || entry.Direction != camtCredit && entry.Direction != camtDebit {
 			return nil, errInvalid
 		}
 		amount, err := numeric.Parse(entry.Amount.Value)
 		if err != nil || amount.IsZero() || !money.FitsCurrency(amount, account.Currency) {
 			return nil, errInvalid
 		}
-		if entry.Direction == "DBIT" {
+		if entry.Direction == camtDebit {
 			amount = amount.Neg()
 		}
 		day := entry.Day
@@ -137,7 +144,7 @@ func ParseCAMT(text string, account Destination) ([]StatementLine, error) {
 		if len(entry.Details) == 1 {
 			d := entry.Details[0]
 			party, iban := d.Debtor, d.From
-			if entry.Direction == "DBIT" {
+			if entry.Direction == camtDebit {
 				party, iban = d.Creditor, d.To
 			}
 			line.Counterparty = optional(party.Name + party.PartyName)
@@ -145,11 +152,16 @@ func ParseCAMT(text string, account Destination) ([]StatementLine, error) {
 			if len(d.Messages) > 0 {
 				line.Note = optional(strings.Join(d.Messages, " "))
 			}
-			ref := d.CreditorRef
-			if ref == "" && len(d.Messages) == 1 {
-				ref = d.Messages[0]
+			if len(d.CreditorRefs) > 1 {
+				line.Note = optional(strings.TrimSpace(strValue(line.Note) + "\n" + strings.Join(d.CreditorRefs, "\n")))
 			}
-			if ref == "" && d.EndToEnd != "NOTPROVIDED" {
+			var ref string
+			switch {
+			case len(d.CreditorRefs) == 1:
+				ref = d.CreditorRefs[0]
+			case len(d.CreditorRefs) == 0 && len(d.Messages) == 1:
+				ref = d.Messages[0]
+			case len(d.CreditorRefs) == 0 && len(d.Messages) == 0 && d.EndToEnd != "NOTPROVIDED":
 				ref = d.EndToEnd
 			}
 			if !entry.Reversal && len([]rune(FullReference(ref))) <= country.PaymentReferenceMaxLength {

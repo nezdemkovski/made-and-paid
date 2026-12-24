@@ -370,6 +370,8 @@
     "PAIR_CURRENCY": "The document is in another currency.",
     "STATEMENT_MAPPING": "Choose the statement's date and amount columns.",
     "STATEMENT_INVALID_BANK_FILE": "Check the statement format, account, currency and booked entries.",
+    "STATEMENT_ID_CONFLICT": "The bank reused a transaction ID. Check the statement before importing.",
+    "STATEMENT_LEGACY_OVERLAP": "Some rows may match an older import. Check the account and import only new rows with bank transaction IDs.",
     "STATEMENT_INVALID_CSV": "Check the quotation marks in the CSV file.",
     "STATEMENT_EMPTY": "This statement contains no transactions.",
     "NOT_A_BANK_ACCOUNT": "A statement can be imported only into a bank account.",

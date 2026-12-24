@@ -1,4 +1,4 @@
-# DE-40 · International payment references
+# DE-40 · International references and legacy CSV overlap
 
 [Register](../../../README.md) · [Germany](../../../de.md)
 
@@ -30,7 +30,9 @@ RF18 5390 0754 7034 matches rf18539007547034. The invoice reference 185390075470
 
 ## Edge cases
 
-Missing references, multiple eligible matches and unmatched partial amounts require review. Previously imported references stripped to digits cannot be reconstructed. International CSV rows without bank IDs receive a separate full-reference fingerprint. Reimport also checks the previous numeric fingerprint and occurrence within the same bank account. A historical numeric match counts as a duplicate. Review ambiguous overlaps manually since earlier stored rows can no longer distinguish prefixes.
+Legacy CSV fingerprints lack the original prefix. For each international CSV row without a bank ID, check whether the first occurrence of its historical numeric fingerprint exists in the account. A mapped bank ID must identify a single booking with consistent details on replay. Any historical fingerprint overlap rejects the entire file before insertion, independent of row order. Compare against the ledger and submit only new rows with stable bank IDs. An old INV-0012 and a new ORDER-12 with otherwise identical fields require this review.
+
+Missing references, multiple eligible matches and unmatched partial amounts require review. Previously imported references stripped to digits cannot be reconstructed. International CSV rows without bank IDs receive a separate full-reference fingerprint.
 
 ## Tests
 

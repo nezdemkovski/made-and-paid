@@ -1,4 +1,4 @@
-# BANK-06 · Statement import counts
+# BANK-06 · Statement identity and import counts
 
 [Register](../../README.md) · [Shared / banking](../../operations.md)
 
@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[ImportStatementData](../../../../actions/bank_pairing.go#L167), [autoPair](../../../../actions/bank_pairing.go#L258)
+[ImportStatementData](../../../../actions/bank_pairing.go), [autoPair](../../../../actions/bank_pairing.go)
 
 ## Formula and rounding
 
@@ -30,8 +30,12 @@ Of 10 parsed rows, 8 inserted with pairing enabled for every row and 3 paired yi
 
 ## Edge cases
 
+For CAMT.053, MT940 and mapped CSV transaction IDs, reject any bank ID repeated in the same file. On replay the booking date, signed amount, reference, counterparty name and account, and note must match the stored movement. Electronic preview checks the same account as import. CSV checks run after column mapping. Import checks again while holding the account lock before creating the statement. A collision stops the entire file. See [DE-40](../../countries/de/banking/DE-40-payment-reference.md) for historical CSV overlaps.
+
 Check that an overprecise value aborts the import without leaving partial rows.
 
 ## Tests
+
+[International imports](../../../../tests/feature/bank_international_test.go) · [CAMT ambiguity](../../../../support/statements/electronic_test.go)
 
 See [bank](../../../../tests/feature/bank_test.go) for the related workflow. Coverage of the exact example and boundary above has not been established.
