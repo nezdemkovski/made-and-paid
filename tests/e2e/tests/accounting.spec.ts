@@ -45,8 +45,22 @@ test("Empty DATEV and EÜR exports explain the refusal without losing the form",
     const advisor = datev.locator('input[name="advisor"]');
     await advisor.fill("1234");
     await datev.locator('input[name="client"]').fill("567");
+    const pending = page.waitForRequest("**/reports/accounting/datev?*");
+    const release = Promise.withResolvers<void>();
+    await page.route("**/reports/accounting/datev?*", async (route) => {
+      await release.promise;
+      await route.continue();
+    });
     await datev.getByRole("button").click();
+    await pending;
+    try {
+      expect(await advisor.isDisabled()).toBe(true);
+      expect(await datev.locator('select[name="year"]').isDisabled()).toBe(true);
+    } finally {
+      release.resolve();
+    }
     await expect(datev.getByRole("alert")).toContainText("No eligible records in this period.");
+    await expect(advisor).toBeEnabled();
     await expect(advisor).toHaveValue("1234");
     await expect(page).toHaveURL(/accounting$/);
     const eur = page.locator('form[action$="/eur"]');

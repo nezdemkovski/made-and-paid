@@ -87,17 +87,12 @@ function ExportForm({ action, children }: { action: string; children?: ReactNode
     }
   }
   return (
-    <form
-      action={action}
-      onSubmit={submit}
-      onChange={() => setError(undefined)}
-      className="flex flex-wrap items-end gap-4"
-    >
-      <Year />
-      {children}
-      <Button type="submit" disabled={busy}>
-        {busy ? t("accounting.preparing") : t("accounting.download")}
-      </Button>
+    <form action={action} onSubmit={submit} onChange={() => setError(undefined)}>
+      <fieldset disabled={busy} className="flex flex-wrap items-end gap-4">
+        <Year />
+        {children}
+        <Button type="submit">{busy ? t("accounting.preparing") : t("accounting.download")}</Button>
+      </fieldset>
       {error && (
         <p role="alert" className="w-full font-semibold text-destructive">
           {problemMessage(error)}{" "}
