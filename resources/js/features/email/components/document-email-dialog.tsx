@@ -90,7 +90,7 @@ function EmailLoader({ kind, ...props }: LoadedDialogProps & { kind?: EmailKind 
 
 function EmailForm({
   path,
-  document: d,
+  document,
   canMarkAsSent,
   linkMissing,
   note,
@@ -106,7 +106,8 @@ function EmailForm({
   const { owner } = useAccess();
   const federal = draft.federal_recipient;
   const routed = federal && draft.kind === EmailKind.Invoice && draft.ozg_re_route;
-  const portal = routed && draft.ozg_re_configured;
+  const portal = routed && draft.ozg_re_configured ? draft.ozg_re_invoice : undefined;
+  const d = portal ?? document;
   const data = form.data;
   const linkRequired = !data.links_work && `${data.subject}\n${data.body}`.includes("#link#");
   const v =
@@ -160,7 +161,7 @@ function EmailForm({
             {portal ? (
               <>
                 <FormRow label="Leitweg-ID">
-                  <span className="wrap-anywhere">{draft.ozg_re_reference}</span>
+                  <span className="wrap-anywhere">{portal.reference}</span>
                 </FormRow>
                 <FormRow label={t("send.invoiceAttachment")}>
                   <span>XRechnung (XML)</span>
@@ -193,7 +194,7 @@ function EmailForm({
         <Button
           type="button"
           variant="ghost"
-          disabled={portal && form.processing}
+          disabled={!!portal && form.processing}
           onClick={onClose}
         >
           {tc("actions.cancel")}

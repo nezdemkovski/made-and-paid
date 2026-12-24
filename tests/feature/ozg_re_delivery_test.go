@@ -116,18 +116,22 @@ func TestOZGReVerifiesTheApprovedXMLBeforeTheWorkerSends(t *testing.T) {
 	client.AssertDatabaseMissing("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
 }
 
-func TestOZGReRejectsTransportsWithAmbiguousFailures(t *testing.T) {
-	client, account := ownerClient(t, laraveltest.Env(map[string]string{"OZG_RE_EMAIL_DOMAIN": "ozg.example", "MAIL_MAILER": "resend", "RESEND_API_KEY": "test"}))
-	buyer := germanCompany(t, client, account)
-	if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"federal_recipient": true}); err != nil {
-		t.Fatal(err)
+func TestOZGReRejectsNonSMTPTransports(t *testing.T) {
+	for _, mailer := range []string{"log", "resend"} {
+		t.Run(mailer, func(t *testing.T) {
+			client, account := ownerClient(t, laraveltest.Env(map[string]string{"OZG_RE_EMAIL_DOMAIN": "ozg.example", "MAIL_MAILER": mailer, "RESEND_API_KEY": "test"}))
+			buyer := germanCompany(t, client, account)
+			if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"federal_recipient": true}); err != nil {
+				t.Fatal(err)
+			}
+			saveEmailSettings(t, client, map[string]any{"ozg_re_address": "seller@ozg.example"})
+			emails := mailtest.New(client)
+			inv := federalBill(t, client, buyer, "991-12345-73")
+			assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", portalForm(client, inv.ID)), "SMTP_NOT_CONFIGURED")
+			client.AssertDatabaseCount("email_messages", 0)
+			emails.AssertNothingSent()
+		})
 	}
-	saveEmailSettings(t, client, map[string]any{"ozg_re_address": "seller@ozg.example"})
-	emails := mailtest.New(client)
-	inv := federalBill(t, client, buyer, "991-12345-73")
-	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", map[string]any{}), "SMTP_NOT_CONFIGURED")
-	client.AssertDatabaseCount("email_messages", 0)
-	emails.AssertNothingSent()
 }
 
 func TestOZGReCannotBeCopiedOnRegularCustomerMail(t *testing.T) {

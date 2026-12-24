@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/lang"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
+	"go.laravel.com/numeric"
 	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -71,23 +72,31 @@ func (f *EmailForm) Rules() validation.Rules {
 	)
 }
 
+type portalInvoiceSummary struct {
+	Number     *string         `json:"number"`
+	ClientName string          `json:"client_name"`
+	Total      numeric.Decimal `json:"total"`
+	Currency   string          `json:"currency"`
+	Reference  string          `json:"reference"`
+}
+
 type EmailDraft struct {
-	OZGReEnabled         bool              `json:"ozg_re_enabled,omitempty"`
-	OZGReReference       string            `json:"ozg_re_reference,omitempty"`
-	OZGReConfirmation    string            `json:"ozg_re_confirmation,omitempty"`
-	OZGReRoute           bool              `json:"ozg_re_route,omitempty"`
-	OZGReConfigured      bool              `json:"ozg_re_configured,omitempty"`
-	FederalRecipient     bool              `json:"federal_recipient,omitempty"`
-	ConsentAddress       string            `json:"consent_address,omitempty"`
-	LinkAttachmentFormat country.FormatKey `json:"link_attachment_format,omitempty"`
-	AttachmentFormat     country.FormatKey `json:"attachment_format,omitempty"`
-	Kind                 models.EmailKind  `json:"kind"`
-	To                   string            `json:"to"`
-	Cc                   string            `json:"cc"`
-	Subject              string            `json:"subject"`
-	Body                 string            `json:"body"`
-	AttachPdf            bool              `json:"attach_pdf"`
-	LinksWork            bool              `json:"links_work"`
+	OZGReEnabled         bool                  `json:"ozg_re_enabled,omitempty"`
+	OZGReInvoice         *portalInvoiceSummary `json:"ozg_re_invoice,omitempty"`
+	OZGReConfirmation    string                `json:"ozg_re_confirmation,omitempty"`
+	OZGReRoute           bool                  `json:"ozg_re_route,omitempty"`
+	OZGReConfigured      bool                  `json:"ozg_re_configured,omitempty"`
+	FederalRecipient     bool                  `json:"federal_recipient,omitempty"`
+	ConsentAddress       string                `json:"consent_address,omitempty"`
+	LinkAttachmentFormat country.FormatKey     `json:"link_attachment_format,omitempty"`
+	AttachmentFormat     country.FormatKey     `json:"attachment_format,omitempty"`
+	Kind                 models.EmailKind      `json:"kind"`
+	To                   string                `json:"to"`
+	Cc                   string                `json:"cc"`
+	Subject              string                `json:"subject"`
+	Body                 string                `json:"body"`
+	AttachPdf            bool                  `json:"attach_pdf"`
+	LinksWork            bool                  `json:"links_work"`
 }
 
 type ScheduledEmail struct {
@@ -121,7 +130,7 @@ func InvoiceEmailDraftOf(ctx context.Context, accountID, id int64, kind models.E
 	}
 	draft.OZGReRoute = draft.FederalRecipient && ozgReRoute(i)
 	if draft.OZGReRoute && draft.OZGReConfigured && kind == models.EmailInvoice {
-		draft.OZGReReference = ValueOr(i.OrderNumber, "")
+		draft.OZGReInvoice = &portalInvoiceSummary{Number: i.Number, ClientName: i.Client.V.Name, Total: i.Total, Currency: i.Currency, Reference: ValueOr(i.OrderNumber, "")}
 		settings, err := EmailSettingsOf(ctx, accountID)
 		if err != nil {
 			return EmailDraft{}, err

@@ -1,6 +1,7 @@
 import { expect, test } from "../fixtures/test";
 import { ACCOUNT_PASSWORD, createAccount, pageFor } from "../fixtures/accounts";
-import { unique } from "../fixtures/app";
+import { line } from "../fixtures/documents";
+import { app, today, unique } from "../fixtures/app";
 import { createBankAccount } from "../fixtures/bank";
 import { createContact } from "../fixtures/contacts";
 import { emailSettingsOf, updateEmailSettings } from "../fixtures/emails";
@@ -57,8 +58,20 @@ test("the owner configures OZG-RE and sends one XRechnung without copying the cu
     await input.fill(address);
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Email settings saved")).toBeVisible();
-    await page.goto(path);
+    await page.routeWebSocket("**/*", () => {});
+    const url = `/invoices/${invoice.id}`;
+    await page.goto(url);
+    await app(request).expectOk("PUT", url, {
+      contact_id: customer.id,
+      issued_on: today(),
+      currency: "EUR",
+      payment_method: "bank",
+      order_number: "991-12345-73",
+      lines: [line("2345", "Beratung")],
+    });
+    await page.getByRole("button", { name: "Send by email" }).click();
     const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(/2.345[.,]00/)).toBeVisible();
     await expect(dialog.getByText("991-12345-73")).toBeVisible();
     await dialog.getByRole("button", { name: "Send to OZG-RE" }).click();
     await expect(
