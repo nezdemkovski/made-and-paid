@@ -48,6 +48,6 @@ A line sum of 99,999,999,999,999.50 rounds to 100,000,000,000,000. EPO export re
 
 [Scenario review](../../../vat-audit.md#register-coverage) · 24 December 2026
 
-[Rounding](../../../../../support/tax/countries/cz/vat/return_totals_test.go#L11), [carry across the field limit](../../../../../support/tax/countries/cz/vat/epo_forms_test.go#L94) and [overflow in a sum of valid fields](../../../../../support/tax/countries/cz/vat/epo_forms_test.go#L114).
+[Rounding](../../../../../support/tax/countries/cz/vat/return_totals_test.go#L10), [carry across the field limit](../../../../../support/tax/countries/cz/vat/epo_forms_test.go#L94) and [overflow in a sum of valid fields](../../../../../support/tax/countries/cz/vat/epo_forms_test.go#L114).
 
-[Two-document sign reversal](../../../../../support/tax/countries/cz/vat/return_totals_test.go#L124) · [Boundary examples](../../../../../support/tax/countries/cz/vat/return_totals_test.go) · [XML consistency](../../../../../tests/feature/vat_statements_test.go) · [Browser periods](../../../../../tests/e2e/tests/vat-statements.spec.ts)
+[Two-document sign reversal](../../../../../support/tax/countries/cz/vat/return_totals_test.go#L104) · [Boundary examples](../../../../../support/tax/countries/cz/vat/return_totals_test.go) · [XML consistency](../../../../../tests/feature/vat_statements_test.go) · [Browser periods](../../../../../tests/e2e/tests/vat-statements.spec.ts)

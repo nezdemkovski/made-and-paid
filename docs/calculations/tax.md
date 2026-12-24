@@ -120,3 +120,17 @@ The [annual schedule](../../support/tax/countries/cz/incometax/constants.go#L64)
 | [REP-20](countries/cz/vat/REP-20-annual-vat-turnover-source.md) | Annual VAT turnover source | Verified |
 | [REP-21](countries/cz/vat/REP-21-turnover-after-reverse-charge.md) | Turnover after reverse charge | Verified |
 | [REP-22](countries/cz/vat/REP-22-turnover-limit-progress.md) | Turnover limit progress | Verified |
+
+## EPO field widths and numbering
+
+| ID | Calculation | Status |
+|---|---|---|
+| [TAX-73](countries/cz/vat/TAX-73-control-statement-row-numbering.md) | Control statement row numbering | Verified |
+| [TAX-74](countries/cz/vat/TAX-74-control-statement-aggregate-amount-width.md) | Control statement aggregate amount width | Verified |
+| [TAX-75](countries/cz/vat/TAX-75-recapitulative-statement-row-numbering.md) | Recapitulative statement row numbering | Verified |
+
+## Expression review, 24 December 2026
+
+| ID | Calculation | Status |
+|---|---|---|
+| [TAX-76](countries/cz/vat/TAX-76-annual-vat-settlement.md) | Annual VAT deduction settlement | Verified |

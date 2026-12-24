@@ -117,3 +117,41 @@ Examples cover [webhook delivery](../../tests/feature/webhooks_test.go), [mail r
 | [ACT-70](shared/actions/ACT-70-contact-payment-term-limits.md) | Contact payment term limits | Product |
 | [ACT-71](shared/actions/ACT-71-inventory-movement-calendar-filters.md) | Inventory movement calendar filters | Product |
 | [ACT-72](shared/actions/ACT-72-public-invoice-history-size.md) | Public invoice history size | Product |
+
+## Search and document inputs
+
+| ID | Calculation | Status |
+|---|---|---|
+| [ACT-73](shared/actions/ACT-73-mcp-document-number-filters.md) | MCP document number filters | Product |
+| [ACT-74](shared/actions/ACT-74-mcp-contact-query-length.md) | MCP contact query length | Product |
+| [ACT-75](shared/actions/ACT-75-party-identifier-byte-limit.md) | Party identifier byte limit | Product |
+| [ACT-76](shared/actions/ACT-76-document-address-override-limits.md) | Document address override limits | Product |
+| [ACT-77](shared/actions/ACT-77-document-line-patch-limits.md) | Document line patch limits | Product |
+| [ACT-78](shared/actions/ACT-78-document-email-override-limits.md) | Document email override limits | Product |
+| [ACT-79](shared/actions/ACT-79-number-series-pattern-length.md) | Number series pattern length | Product |
+| [ACT-80](shared/actions/ACT-80-merged-contact-payment-terms.md) | Merged contact payment terms | Product |
+| [ACT-81](shared/actions/ACT-81-estimate-line-and-exchange-rate-defaults.md) | Estimate line and exchange rate defaults | Product |
+| [ACT-82](shared/actions/ACT-82-mcp-document-source-count.md) | MCP document source count | Product |
+
+## Expression review, 24 December 2026
+
+| ID | Calculation | Status |
+|---|---|---|
+| [ACT-83](shared/actions/ACT-83-api-credential-name-length.md) | API credential name length | Product |
+| [ACT-84](shared/actions/ACT-84-bank-and-cash-account-text-limits.md) | Bank and cash account text limits | Product |
+| [ACT-85](shared/actions/ACT-85-contact-name-and-external-id-lengths.md) | Contact name and external ID lengths | Product |
+| [ACT-86](shared/actions/ACT-86-csv-import-file-size.md) | CSV import file size | Product |
+| [ACT-87](shared/actions/ACT-87-contact-and-report-preview-sizes.md) | Contact and report preview sizes | Product |
+| [ACT-88](shared/actions/ACT-88-registry-lookup-query-size.md) | Registry lookup query size | Product |
+| [ACT-89](shared/actions/ACT-89-dashboard-list-and-layout-limits.md) | Dashboard list and layout limits | Product |
+| [ACT-90](shared/actions/ACT-90-pipeline-and-stage-limits.md) | Pipeline and stage limits | Product |
+| [ACT-91](shared/actions/ACT-91-deal-and-activity-text-limits.md) | Deal and activity text limits | Product |
+| [ACT-92](shared/actions/ACT-92-document-list-filter-limits.md) | Document list filter limits | Product |
+| [ACT-93](shared/actions/ACT-93-mail-settings-and-template-lengths.md) | Mail settings and template lengths | Product |
+| [ACT-94](shared/actions/ACT-94-email-and-summary-lock-duration.md) | Email and summary lock duration | Product |
+| [ACT-95](shared/actions/ACT-95-document-tag-limits.md) | Document tag limits | Product |
+| [ACT-96](shared/actions/ACT-96-document-and-template-form-limits.md) | Document and template form limits | Product |
+| [ACT-97](shared/actions/ACT-97-inbox-structured-reads-and-notes.md) | Inbox structured reads and notes | Product |
+| [ACT-98](shared/actions/ACT-98-inventory-item-and-movement-form-limits.md) | Inventory item and movement form limits | Product |
+| [ACT-99](shared/actions/ACT-99-notification-change-batch-size.md) | Notification change batch size | Product |
+| [ACT-100](shared/actions/ACT-100-webhook-settings-and-delivery-history-limits.md) | Webhook settings and delivery history limits | Product |

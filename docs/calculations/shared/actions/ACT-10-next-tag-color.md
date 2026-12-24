@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -18,9 +18,13 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
+[Tag editor](../../../../resources/js/pages/Tags/Index.tsx#L152)
+
 [nextTagColor](../../../../actions/tags.go#L299)
 
 ## Formula and rounding
+
+The editor uses the supplied tag count as the index for a new tag. An existing tag keeps its saved color. An empty palette leaves the new color blank.
 
 The next tag color uses the current tag count modulo palette length as a zero-based index.
 

@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[Show.tsx:157](../../../../resources/js/pages/Invoices/Show.tsx#L157), [Show.tsx:604](../../../../resources/js/pages/Invoices/Show.tsx#L604), [Show.tsx:89](../../../../resources/js/pages/PublicEstimates/Show.tsx#L89), [delivery-note.tsx:112](../../../../resources/js/features/printouts/components/delivery-note.tsx#L112), [Show.tsx:325](../../../../resources/js/pages/Expenses/Show.tsx#L325), [Show.tsx:198](../../../../resources/js/pages/Generators/Show.tsx#L198)
+[Exact decimal predicates](../../../../resources/js/lib/amount.ts) · [Show.tsx:157](../../../../resources/js/pages/Invoices/Show.tsx#L157), [Show.tsx:604](../../../../resources/js/pages/Invoices/Show.tsx#L604), [Show.tsx:89](../../../../resources/js/pages/PublicEstimates/Show.tsx#L89), [delivery-note.tsx:112](../../../../resources/js/features/printouts/components/delivery-note.tsx#L112), [Show.tsx:325](../../../../resources/js/pages/Expenses/Show.tsx#L325), [Show.tsx:198](../../../../resources/js/pages/Generators/Show.tsx#L198)
 
 ## Formula and rounding
 

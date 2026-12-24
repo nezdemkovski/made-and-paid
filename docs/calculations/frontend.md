@@ -129,3 +129,25 @@ The inventory includes application TypeScript and JavaScript, document and mail 
 | [WEB-89](shared/browser/WEB-89-dashboard-editor-slot-numbering-and-limits.md) | Dashboard editor slot numbering and limits | Product |
 | [WEB-90](shared/browser/WEB-90-dashboard-layout-equivalence.md) | Dashboard layout equivalence | Product |
 | [WEB-91](shared/browser/WEB-91-foreign-price-fallback-in-the-inventory-picker.md) | Foreign price fallback in the inventory picker | Product |
+
+## Printing and editor decisions
+
+| ID | Calculation | Status |
+|---|---|---|
+| [UI-201](shared/browser/UI-201-printed-vat-currency-columns.md) | Printed VAT currency columns | Product |
+| [UI-202](shared/browser/UI-202-printed-settlement-vat-table.md) | Printed settlement VAT table | Product |
+| [UI-203](shared/browser/UI-203-goal-editor-month-matching.md) | Goal editor month matching | Product |
+| [UI-204](shared/browser/UI-204-keyboard-shortcut-sequence-timeout.md) | Keyboard shortcut sequence timeout | Product |
+| [UI-205](shared/browser/UI-205-bank-account-icon-palette.md) | Bank account icon palette | Product |
+| [UI-206](shared/browser/UI-206-printed-bank-identifier-selection.md) | Printed bank identifier selection | Product |
+| [UI-207](shared/browser/UI-207-printed-document-date-selection.md) | Printed document date selection | Product |
+| [UI-208](shared/browser/UI-208-payment-dialog-balance-visibility.md) | Payment dialog balance visibility | Product |
+| [UI-209](shared/browser/UI-209-invoice-rate-emptiness.md) | Invoice rate emptiness | Product |
+
+## Expression review, 24 December 2026
+
+| ID | Calculation | Status |
+|---|---|---|
+| [UI-210](shared/browser/UI-210-contact-payment-delay-label.md) | Contact payment delay label | Product |
+| [UI-211](shared/browser/UI-211-invoice-due-countdown.md) | Invoice due countdown | Product |
+| [UI-212](shared/browser/UI-212-dashboard-bucket-navigation.md) | Dashboard bucket navigation | Product |

@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[inventory.ts:12](../../../../resources/js/features/inventory/lib/inventory.ts#L12), [move-form.tsx:257](../../../../resources/js/features/inventory/components/move-form.tsx#L257), [Create.tsx:125](../../../../resources/js/pages/InventoryBatches/Create.tsx#L125)
+[Exact decimal predicates](../../../../resources/js/lib/amount.ts) · [inventory.ts:12](../../../../resources/js/features/inventory/lib/inventory.ts#L12), [move-form.tsx:257](../../../../resources/js/features/inventory/components/move-form.tsx#L257), [Create.tsx:125](../../../../resources/js/pages/InventoryBatches/Create.tsx#L125)
 
 ## Formula and rounding
 

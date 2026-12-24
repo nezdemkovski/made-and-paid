@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[pie-chart.tsx:20](../../../../resources/js/features/reports/components/pie-chart.tsx#L20), [pie-chart.tsx:90](../../../../resources/js/features/reports/components/pie-chart.tsx#L90), [tag-sums.tsx:40](../../../../resources/js/features/reports/components/tag-sums.tsx#L40), [Tags.tsx:109](../../../../resources/js/pages/Reports/Tags.tsx#L109)
+[Exact decimal predicates](../../../../resources/js/lib/amount.ts) · [pie-chart.tsx:20](../../../../resources/js/features/reports/components/pie-chart.tsx#L20), [pie-chart.tsx:90](../../../../resources/js/features/reports/components/pie-chart.tsx#L90), [tag-sums.tsx:40](../../../../resources/js/features/reports/components/tag-sums.tsx#L40), [Tags.tsx:109](../../../../resources/js/pages/Reports/Tags.tsx#L109)
 
 ## Formula and rounding
 

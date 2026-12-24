@@ -22,7 +22,7 @@ See [TAX-13](TAX-13-social-advance-schedule.md).
 
 ## Current implementation
 
-[schedule.go](../../../../../support/tax/countries/cz/incometax/schedule.go#L38), [records.go](../../../../../support/tax/countries/cz/records.go#L40), [2026 monthly schedule](../../../../../support/tax/countries/cz/incometax/rules_2026.go#L14)
+[Monthly expansion](../../../../../support/tax/countries/cz/social_prefill.go) · [schedule.go](../../../../../support/tax/countries/cz/incometax/schedule.go#L38), [records.go](../../../../../support/tax/countries/cz/records.go#L40), [2026 monthly schedule](../../../../../support/tax/countries/cz/incometax/rules_2026.go#L14)
 
 ## Formula and rounding
 

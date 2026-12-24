@@ -20,7 +20,11 @@ Apply the applicable social and health defaults to active months.
 
 ## Current implementation
 
-[Schedule](../../../../../resources/js/features/countries/cz/income-tax/components/advances-form.tsx#L93) · [Prefill](../../../../../resources/js/features/countries/cz/income-tax/components/advances-form.tsx#L250)
+[Browser contract](../../../../../resources/js/features/countries/cz/income-tax/lib/taxes.ts)
+
+[Monthly amounts](../../../../../support/tax/countries/cz/social_prefill.go) · [Health waiver policy](../../../../../support/tax/countries/cz/records.go) · [Schedule](../../../../../resources/js/features/countries/cz/income-tax/components/advances-form.tsx#L93) · [Prefill](../../../../../resources/js/features/countries/cz/income-tax/components/advances-form.tsx#L250)
+
+The server returns the health prefill for both states of the minimum checkbox. A null value disables prefill for that state and hides the manual waiver control. The editor uses the current checkbox values, including unsaved edits.
 
 ## Formula and rounding
 

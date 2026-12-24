@@ -63,3 +63,9 @@ Examples include [series](../../tests/feature/number_series_test.go), [short mon
 | [DATE-14](shared/schedules/DATE-14-recurrence-interval-and-payment-term-bounds.md) | Recurrence interval and payment term bounds | Product |
 | [DATE-15](shared/schedules/DATE-15-recurring-expense-start-and-resume-checks.md) | Recurring expense start and resume checks | Product |
 | [DATE-16](shared/schedules/DATE-16-mcp-invoice-resume-date-preview.md) | MCP invoice resume date preview | Product |
+
+## Reminder history
+
+| ID | Calculation | Status |
+|---|---|---|
+| [SQL-103](shared/schedules/SQL-103-overdue-reminder-history.md) | Overdue reminder history | Product |

@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[expense-row.tsx:153](../../../../resources/js/features/expenses/components/expense-row.tsx#L153), [Show.tsx:408](../../../../resources/js/pages/Expenses/Show.tsx#L408), [Show.tsx:112](../../../../resources/js/pages/PublicInvoices/Show.tsx#L112), [Show.tsx:791](../../../../resources/js/pages/Invoices/Show.tsx#L791), [invoice-payment-dialog.tsx:150](../../../../resources/js/features/invoices/components/invoice-payment-dialog.tsx#L150)
+[Exact decimal predicates](../../../../resources/js/lib/amount.ts) · [expense-row.tsx:153](../../../../resources/js/features/expenses/components/expense-row.tsx#L153), [Show.tsx:408](../../../../resources/js/pages/Expenses/Show.tsx#L408), [Show.tsx:112](../../../../resources/js/pages/PublicInvoices/Show.tsx#L112), [Show.tsx:791](../../../../resources/js/pages/Invoices/Show.tsx#L791), [invoice-payment-dialog.tsx:150](../../../../resources/js/features/invoices/components/invoice-payment-dialog.tsx#L150)
 
 ## Formula and rounding
 

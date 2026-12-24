@@ -1,29 +1,29 @@
 # Made & Paid calculation register
 
-The source review on 23 December 2026 at `c569ad6` initially identified **433 entries**. The first pass described 183. A second pass added 250, including individual branches of existing formulas, input limits, counters, display logic and background job timing. Several entries can describe one workflow. The coverage review added 55 more. The file-by-file review added three more. The [follow-up source review](reviews.md#follow-up-source-review-on-24-december-2026) separated nine more rules. The register now contains **501 rules**, including 391 shared and 110 Czech rules.
+The source review on 23 December 2026 at `c569ad6` initially identified **433 entries**. The first pass described 183. A second pass added 250, including individual branches of existing formulas, input limits, counters, display logic and background job timing. Several entries can describe one workflow. The coverage review added 55 more. The file-by-file review added three more. The [follow-up source review](reviews.md#follow-up-source-review-on-24-december-2026) separated nine more rules. The [calculation and output trace](reviews.md#calculation-and-output-trace-on-24-december-2026) added 31. The [expression review](reviews.md#expression-review-and-corrections-on-24-december-2026) added 34. The register now contains **566 rules**, including 452 shared and 114 Czech rules.
 
 [All rules by ID](#all-rules) · [Czechia](cz.md) · [Financial SQL](sql.md) · [Scenario audit](combination-audit.md) · [Audit findings](audit.md) · [File-by-file review](recheck.md) · [Review history](reviews.md)
 
 Each ID has its own page. Start with [tax-inclusive line bases](shared/documents/DOC-14-tax-inclusive-line-bases.md) for a shared formula or [turnover limit progress](countries/cz/vat/REP-22-turnover-limit-progress.md) for a Czech rule.
 
-Across all 501 pages, **110** are verified for their stated scope, **3** are partial, **0** retain a demonstrated mismatch and **388** describe product choices. See the [open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
+Across all 566 pages, **115** are verified for their stated scope, **3** are partial, **0** retain a demonstrated mismatch and **448** describe product choices. See the [open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
 
 ## Shared calculations
 
 | Register | Rules | What it covers |
 |---|---:|---|
-| [Documents and payments](documents.md) | 55 | Precision, rates, lines, discounts, VAT, corrections, advances, payments, printing and exchange |
-| [Reports and inventory](reports.md) | 63 | Periods, income, expenses, plans, forecasts, contacts, deals and stock valuation |
-| [Banking and schedules](operations.md) | 36 | Imports, balances, numbering, recurring dates, reminders, counters and chart calculations |
+| [Documents and payments](documents.md) | 57 | Precision, rates, lines, discounts, VAT, corrections, advances, payments, printing and exchange |
+| [Reports and inventory](reports.md) | 67 | Periods, income, expenses, plans, forecasts, contacts, deals and stock valuation |
+| [Banking and schedules](operations.md) | 37 | Imports, balances, numbering, recurring dates, reminders, counters and chart calculations |
 
 ## Additional rules found by following the code
 
 | Register | Entries | Examples |
 |---|---:|---|
-| [Application actions](actions.md) | 72 | Billing changes, contact merges, list filters, cash vouchers, scheduled mail, XLSX exports and imports |
-| [Shared services and country adapters](support.md) | 59 | Precision, rounding, bank parsing, tax schedules, filing fields, ISDOC and reporting branches |
-| [Models, storage and request handling](backend.md) | 48 | Model and request rules, service timeouts and background jobs |
-| [Browser and templates](frontend.md) | 91 | Decimal parsing, rates, input bounds, date selection, chart scales, totals displayed and document layout |
+| [Application actions](actions.md) | 100 | Billing changes, contact merges, list filters, cash vouchers, scheduled mail, XLSX exports and imports |
+| [Shared services and country adapters](support.md) | 61 | Precision, rounding, bank parsing, tax schedules, filing fields, ISDOC and reporting branches |
+| [Models, storage and request handling](backend.md) | 60 | Model and request rules, service timeouts and background jobs |
+| [Browser and templates](frontend.md) | 103 | Decimal parsing, rates, input bounds, date selection, chart scales, totals displayed and document layout |
 
 ## Finding a calculation in code
 
@@ -31,7 +31,7 @@ The [24 December refactor](reviews.md#financial-calculation-refactor--24-decembe
 
 | Task | Entry point | Focused calculation |
 |---|---|---|
-| Report a payment | [Payment query](../../support/reportquery/payments.go) and [mapping](../../actions/report_payments.go) | [VAT allocation](../../support/tax/reports/payments.go) and [unrecoverable VAT](../../support/tax/reports/self_assessed_cost.go) |
+| Report a payment | [Payment query](../../support/reportquery/payments.go) and [mapping](../../actions/report_payments.go) | [VAT allocation](../../support/tax/reports/payments.go) and [unrecoverable VAT](../../support/tax/reports/payment_cost.go) |
 | Compare periods | [Year report](../../support/tax/reports/year.go) | [Period detail](../../support/tax/reports/period_report.go) and [tag shares](../../support/tax/reports/tag_shares.go) |
 | Calculate a document | [Document calculation](../../support/documents/calculate.go) | [Lines](../../support/tax/documents/lines.go), [currency](../../support/tax/documents/currency.go) and [advance allocation](../../support/documents/advances.go) |
 | Value stock | [Movement processing](../../support/tax/inventory/inventory.go) | [Moving average and issue cost](../../support/tax/inventory/valuation.go) |
@@ -44,11 +44,11 @@ Run `node scripts/calculations.mjs --inventory` from the repository root for a t
 
 | Source group | Files screened | Direct links | No separate rule recorded |
 |---|---:|---:|---:|
-| Go application actions | 153 | 109 | 44 |
-| Go support packages | 145 | 131 | 14 |
-| Other Go including migrations and handlers | 427 | 116 | 311 |
-| Browser JS, TypeScript, templates and CSS | 565 | 214 | 351 |
-| Total | 1,290 | 570 | 720 |
+| Go application actions | 153 | 120 | 33 |
+| Go support packages | 154 | 141 | 13 |
+| Other Go including migrations and handlers | 428 | 129 | 299 |
+| Browser JS, TypeScript, templates and CSS | 564 | 219 | 345 |
+| Total | 1,299 | 609 | 690 |
 
 The screen covered Go files except those under `tests/` or `.railway/` and those ending in `_test.go`. It also covered JS, TS, TSX, HTML, TXT and CSS in `resources/`. SQL embedded in Go was included. Test helpers and factories within those paths are classified separately from production logic. JSON catalogs, static assets, test data, external libraries, deployment and build tools are outside this source count.
 
@@ -58,14 +58,14 @@ We searched for arithmetic, aggregations, date offsets, precision, quantity and 
 
 The issuer's permanent country determines which local rules apply. Keep shared arithmetic in the tables above. Record local inputs, exceptions, effective periods and sources in the country review.
 
-The [Czech index](cz.md) covers 110 country-specific rules across the application. The original review below covered 58 tax and exchange rules plus three registration turnover rules. These historical figures precede the [follow-up audit](audit.md). For later reviews use the status on each linked page. [Shared formulas applied to Czech transactions](cz-shared.md) are reviewed separately to avoid counting the same rule twice.
+The [Czech index](cz.md) covers 114 country-specific rules across the application. The original review below covered 58 tax and exchange rules plus three registration turnover rules. These historical figures precede the [follow-up audit](audit.md). For later reviews use the status on each linked page. [Shared formulas applied to Czech transactions](cz-shared.md) are reviewed separately to avoid counting the same rule twice.
 
 | Initial review | Verified | Partial | Mismatch | Product |
 |---|---:|---:|---:|---:|
 | [Income tax and insurance](cz-income.md) | 8 | 8 | 2 | 4 |
 | [VAT and registration](cz-vat.md) | 1 | 12 | 5 | 2 |
 | [Currency, formats and EET](cz-formats.md) | 5 | 9 | 1 | 4 |
-| Total | 14 | 29 | 8 | 10 |
+| Total | 1,299 | 609 | 690 |
 
 Start with the [current discrepancies](cz.md#current-discrepancies). Each linked page lists the applicable period and the inputs that determine the result.
 
@@ -163,6 +163,34 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [ACT-70](shared/actions/ACT-70-contact-payment-term-limits.md) | Contact payment term limits | Product |
 | [ACT-71](shared/actions/ACT-71-inventory-movement-calendar-filters.md) | Inventory movement calendar filters | Product |
 | [ACT-72](shared/actions/ACT-72-public-invoice-history-size.md) | Public invoice history size | Product |
+| [ACT-73](shared/actions/ACT-73-mcp-document-number-filters.md) | MCP document number filters | Product |
+| [ACT-74](shared/actions/ACT-74-mcp-contact-query-length.md) | MCP contact query length | Product |
+| [ACT-75](shared/actions/ACT-75-party-identifier-byte-limit.md) | Party identifier byte limit | Product |
+| [ACT-76](shared/actions/ACT-76-document-address-override-limits.md) | Document address override limits | Product |
+| [ACT-77](shared/actions/ACT-77-document-line-patch-limits.md) | Document line patch limits | Product |
+| [ACT-78](shared/actions/ACT-78-document-email-override-limits.md) | Document email override limits | Product |
+| [ACT-79](shared/actions/ACT-79-number-series-pattern-length.md) | Number series pattern length | Product |
+| [ACT-80](shared/actions/ACT-80-merged-contact-payment-terms.md) | Merged contact payment terms | Product |
+| [ACT-81](shared/actions/ACT-81-estimate-line-and-exchange-rate-defaults.md) | Estimate line and exchange rate defaults | Product |
+| [ACT-82](shared/actions/ACT-82-mcp-document-source-count.md) | MCP document source count | Product |
+| [ACT-83](shared/actions/ACT-83-api-credential-name-length.md) | API credential name length | Product |
+| [ACT-84](shared/actions/ACT-84-bank-and-cash-account-text-limits.md) | Bank and cash account text limits | Product |
+| [ACT-85](shared/actions/ACT-85-contact-name-and-external-id-lengths.md) | Contact name and external ID lengths | Product |
+| [ACT-86](shared/actions/ACT-86-csv-import-file-size.md) | CSV import file size | Product |
+| [ACT-87](shared/actions/ACT-87-contact-and-report-preview-sizes.md) | Contact and report preview sizes | Product |
+| [ACT-88](shared/actions/ACT-88-registry-lookup-query-size.md) | Registry lookup query size | Product |
+| [ACT-89](shared/actions/ACT-89-dashboard-list-and-layout-limits.md) | Dashboard list and layout limits | Product |
+| [ACT-90](shared/actions/ACT-90-pipeline-and-stage-limits.md) | Pipeline and stage limits | Product |
+| [ACT-91](shared/actions/ACT-91-deal-and-activity-text-limits.md) | Deal and activity text limits | Product |
+| [ACT-92](shared/actions/ACT-92-document-list-filter-limits.md) | Document list filter limits | Product |
+| [ACT-93](shared/actions/ACT-93-mail-settings-and-template-lengths.md) | Mail settings and template lengths | Product |
+| [ACT-94](shared/actions/ACT-94-email-and-summary-lock-duration.md) | Email and summary lock duration | Product |
+| [ACT-95](shared/actions/ACT-95-document-tag-limits.md) | Document tag limits | Product |
+| [ACT-96](shared/actions/ACT-96-document-and-template-form-limits.md) | Document and template form limits | Product |
+| [ACT-97](shared/actions/ACT-97-inbox-structured-reads-and-notes.md) | Inbox structured reads and notes | Product |
+| [ACT-98](shared/actions/ACT-98-inventory-item-and-movement-form-limits.md) | Inventory item and movement form limits | Product |
+| [ACT-99](shared/actions/ACT-99-notification-change-batch-size.md) | Notification change batch size | Product |
+| [ACT-100](shared/actions/ACT-100-webhook-settings-and-delivery-history-limits.md) | Webhook settings and delivery history limits | Product |
 | [BANK-01](shared/banking/BANK-01-opening-balance-precision.md) | Opening balance precision | Product |
 | [BANK-02](shared/banking/BANK-02-bank-and-cash-balances.md) | Bank and cash balances | Product |
 | [BANK-03](shared/banking/BANK-03-csv-amount-parsing.md) | CSV amount parsing | Product |
@@ -246,6 +274,8 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DOC-53](shared/payments/DOC-53-tax-document-settlement-count.md) | Tax document settlement count | Product |
 | [DOC-54](shared/documents/DOC-54-vat-selection-in-expense-isdoc-exports.md) | VAT selection in expense ISDOC exports | Verified |
 | [DOC-55](shared/payments/DOC-55-remaining-advance-by-vat-rate.md) | Remaining advance by VAT rate | Product |
+| [DOC-56](shared/payments/DOC-56-historical-advance-quantity-split.md) | Historical advance quantity split | Product |
+| [DOC-57](shared/payments/DOC-57-combined-settlement-line-summary.md) | Combined settlement line summary | Product |
 | [MOD-01](shared/models/MOD-01-inventory-price-precision.md) | Inventory price precision | Product |
 | [MOD-02](shared/models/MOD-02-inventory-movement-scale-and-direction.md) | Inventory movement scale and direction | Product |
 | [MOD-03](shared/models/MOD-03-exchange-rate-storage.md) | Exchange rate storage | Product |
@@ -297,6 +327,18 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [OPS-24](shared/operations/OPS-24-branding-image-size-limit.md) | Branding image size limit | Product |
 | [OPS-25](shared/operations/OPS-25-authenticator-time-window.md) | Authenticator time window | Product |
 | [OPS-26](shared/operations/OPS-26-recovery-code-inventory.md) | Recovery code inventory | Product |
+| [OPS-27](shared/operations/OPS-27-mcp-client-quota.md) | MCP client quota | Product |
+| [OPS-28](shared/operations/OPS-28-mcp-client-metadata-field-limits.md) | MCP client metadata field limits | Product |
+| [OPS-29](shared/operations/OPS-29-personal-event-page-size.md) | Personal event page size | Product |
+| [OPS-30](shared/operations/OPS-30-account-and-profile-name-lengths.md) | Account and profile name lengths | Product |
+| [OPS-31](shared/operations/OPS-31-new-password-length.md) | New password length | Product |
+| [OPS-32](shared/operations/OPS-32-browser-currency-precision-map.md) | Browser currency precision map | Product |
+| [OPS-33](shared/operations/OPS-33-mcp-expense-line-completeness.md) | MCP expense line completeness | Product |
+| [OPS-34](shared/operations/OPS-34-contact-picker-result-count.md) | Contact picker result count | Product |
+| [OPS-35](shared/operations/OPS-35-inventory-search-term-bounds.md) | Inventory search term bounds | Product |
+| [OPS-36](shared/operations/OPS-36-session-list-page-size.md) | Session list page size | Product |
+| [OPS-37](shared/operations/OPS-37-mcp-token-and-revocation-body-limits.md) | MCP token and revocation body limits | Product |
+| [OPS-38](shared/operations/OPS-38-worksheet-title-length.md) | Worksheet title length | Product |
 | [REP-01](shared/reports/REP-01-report-date-and-vat-basis.md) | Report date and VAT basis | Product |
 | [REP-02](shared/reports/REP-02-invoiced-income.md) | Invoiced income | Product |
 | [REP-03](shared/reports/REP-03-reportable-expenses.md) | Reportable expenses | Verified |
@@ -363,6 +405,11 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [REP-64](shared/reports/REP-64-unpaid-invoice-net-amount.md) | Unpaid invoice net amount | Product |
 | [REP-65](shared/reports/REP-65-dashboard-period-keys.md) | Dashboard period keys | Product |
 | [REP-66](shared/reports/REP-66-cash-flow-forecast-intervals.md) | Cash flow forecast intervals | Product |
+| [REP-67](shared/reports/REP-67-current-report-period-number.md) | Current report period number | Product |
+| [SQL-101](shared/reports/SQL-101-contact-estimate-counts.md) | Contact estimate counts and preview limits | Product |
+| [SQL-102](shared/reports/SQL-102-ledger-calendar-grouping.md) | Ledger grouping by calendar date | Product |
+| [SQL-103](shared/schedules/SQL-103-overdue-reminder-history.md) | Overdue reminder history | Product |
+| [SQL-104](shared/reports/SQL-104-paid-business-cost.md) | Paid business cost | Product |
 | [SUP-01](shared/services/SUP-01-currency-inheritance-in-arithmetic.md) | Currency inheritance in arithmetic | Product |
 | [SUP-02](shared/services/SUP-02-precision-at-equal-limits.md) | Precision at equal limits | Product |
 | [SUP-03](shared/services/SUP-03-pricing-regime-fallback.md) | Pricing regime fallback | Product |
@@ -422,6 +469,8 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [SUP-57](shared/services/SUP-57-cash-flow-interval-rounding.md) | Cash flow interval rounding | Product |
 | [SUP-58](shared/services/SUP-58-inventory-period-filters.md) | Inventory period filters | Product |
 | [SUP-59](shared/services/SUP-59-recurring-report-keys-and-counts.md) | Recurring report keys and counts | Product |
+| [SUP-60](shared/services/SUP-60-rss-character-ranges.md) | RSS character ranges | Verified |
+| [SUP-61](shared/services/SUP-61-qr-module-runs.md) | Payment QR module runs | Product |
 | [TAX-01](countries/cz/income-tax/TAX-01-income-tax-estimate-period.md) | Income tax estimate period | Product |
 | [TAX-02](countries/cz/income-tax/TAX-02-income-and-expense-recognition.md) | Income and expense recognition | Verified |
 | [TAX-03](countries/cz/income-tax/TAX-03-percentage-expense-allowance.md) | Percentage expense allowance | Verified |
@@ -494,6 +543,10 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [TAX-70](countries/cz/vat/TAX-70-eu-invoice-notes.md) | EU invoice notes | Verified |
 | [TAX-71](countries/cz/income-tax/TAX-71-expense-cost-ceiling.md) | Expense cost ceiling | Product |
 | [TAX-72](countries/cz/vat/TAX-72-domestic-turnover-portion.md) | Domestic turnover portion | Product |
+| [TAX-73](countries/cz/vat/TAX-73-control-statement-row-numbering.md) | Control statement row numbering | Verified |
+| [TAX-74](countries/cz/vat/TAX-74-control-statement-aggregate-amount-width.md) | Control statement aggregate amount width | Verified |
+| [TAX-75](countries/cz/vat/TAX-75-recapitulative-statement-row-numbering.md) | Recapitulative statement row numbering | Verified |
+| [TAX-76](countries/cz/vat/TAX-76-annual-vat-settlement.md) | Annual VAT deduction settlement | Verified |
 | [UI-01](shared/display/UI-01-money-precision.md) | Money precision | Product |
 | [UI-02](shared/display/UI-02-goal-percentage-input.md) | Goal percentage input | Product |
 | [UI-03](shared/display/UI-03-category-sector-angles.md) | Category sector angles | Product |
@@ -501,6 +554,18 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [UI-05](shared/display/UI-05-monthly-api-usage.md) | Monthly API usage | Product |
 | [UI-06](shared/display/UI-06-company-record-counts.md) | Company record counts | Product |
 | [UI-07](shared/display/UI-07-background-process-health.md) | Background process health | Product |
+| [UI-201](shared/browser/UI-201-printed-vat-currency-columns.md) | Printed VAT currency columns | Product |
+| [UI-202](shared/browser/UI-202-printed-settlement-vat-table.md) | Printed settlement VAT table | Product |
+| [UI-203](shared/browser/UI-203-goal-editor-month-matching.md) | Goal editor month matching | Product |
+| [UI-204](shared/browser/UI-204-keyboard-shortcut-sequence-timeout.md) | Keyboard shortcut sequence timeout | Product |
+| [UI-205](shared/browser/UI-205-bank-account-icon-palette.md) | Bank account icon palette | Product |
+| [UI-206](shared/browser/UI-206-printed-bank-identifier-selection.md) | Printed bank identifier selection | Product |
+| [UI-207](shared/browser/UI-207-printed-document-date-selection.md) | Printed document date selection | Product |
+| [UI-208](shared/browser/UI-208-payment-dialog-balance-visibility.md) | Payment dialog balance visibility | Product |
+| [UI-209](shared/browser/UI-209-invoice-rate-emptiness.md) | Invoice rate emptiness | Product |
+| [UI-210](shared/browser/UI-210-contact-payment-delay-label.md) | Contact payment delay label | Product |
+| [UI-211](shared/browser/UI-211-invoice-due-countdown.md) | Invoice due countdown | Product |
+| [UI-212](shared/browser/UI-212-dashboard-bucket-navigation.md) | Dashboard bucket navigation | Product |
 | [WEB-01](shared/browser/WEB-01-decimal-entry.md) | Decimal entry | Product |
 | [WEB-02](shared/browser/WEB-02-payment-amount-equality.md) | Payment amount equality | Product |
 | [WEB-03](shared/browser/WEB-03-payment-request-fields.md) | Payment request fields | Product |

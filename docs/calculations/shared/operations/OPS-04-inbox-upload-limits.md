@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026 at `8e85d69`
 
 ## Purpose
 
@@ -22,7 +22,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Formula and rounding
 
-Inbox files are limited to 4,096 KiB. An API data URL must decode to 1–4,194,304 bytes. The entire API request body has a separate 6 MiB limit.
+Inbox files are limited to 4,096 KiB. An API data URL must decode to 1–4,194,304 bytes. A supplied API filename is limited to 255 Unicode code points. The entire API request body has a separate 6 MiB limit.
 
 ## Expected calculation and worked example
 

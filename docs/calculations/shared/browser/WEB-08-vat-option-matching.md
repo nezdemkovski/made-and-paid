@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -18,11 +18,11 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[vat-rate-select.tsx:4](../../../../resources/js/components/common/vat-rate-select.tsx#L4), [vat-rate-select.tsx:26](../../../../resources/js/components/common/vat-rate-select.tsx#L26), [expense-vat-fields.tsx:131](../../../../resources/js/features/vat-reporting/components/expense-vat-fields.tsx#L131), [Documents.tsx:236](../../../../resources/js/pages/Settings/Documents.tsx#L236)
+[Exact decimal predicates](../../../../resources/js/lib/amount.ts) · [vat-rate-select.tsx:4](../../../../resources/js/components/common/vat-rate-select.tsx#L4), [vat-rate-select.tsx:26](../../../../resources/js/components/common/vat-rate-select.tsx#L26), [expense-vat-fields.tsx:131](../../../../resources/js/features/vat-reporting/components/expense-vat-fields.tsx#L131), [Documents.tsx:236](../../../../resources/js/pages/Settings/Documents.tsx#L236)
 
 ## Formula and rounding
 
-Match VAT options by numeric equality and preserve an unmatched selection. Without positive options accept a numeric 0–100 rate with any step. Blank deduction share becomes null, blank default VAT stays empty.
+Match VAT options by canonical decimal text after removing redundant integer and fractional zeros and preserve an unmatched selection. Without positive options accept a numeric 0–100 rate with any step. Blank deduction share becomes null, blank default VAT stays empty.
 
 ## Expected calculation and worked example
 

@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[invoice-row.tsx:83](../../../../resources/js/features/invoices/components/invoice-row.tsx#L83), [Show.tsx:44](../../../../resources/js/pages/ExpenseGenerators/Show.tsx#L44), [Show.tsx:91](../../../../resources/js/pages/Expenses/Show.tsx#L91), [invoice-form.tsx:856](../../../../resources/js/features/invoices/components/invoice-form.tsx#L856), [Show.tsx:282](../../../../resources/js/pages/Estimates/Show.tsx#L282), [Show.tsx:644](../../../../resources/js/pages/Invoices/Show.tsx#L644)
+[Exact decimal predicates](../../../../resources/js/lib/amount.ts) · [invoice-row.tsx:83](../../../../resources/js/features/invoices/components/invoice-row.tsx#L83), [Show.tsx:44](../../../../resources/js/pages/ExpenseGenerators/Show.tsx#L44), [Show.tsx:91](../../../../resources/js/pages/Expenses/Show.tsx#L91), [invoice-form.tsx:856](../../../../resources/js/features/invoices/components/invoice-form.tsx#L856), [Show.tsx:282](../../../../resources/js/pages/Estimates/Show.tsx#L282), [Show.tsx:644](../../../../resources/js/pages/Invoices/Show.tsx#L644)
 
 ## Formula and rounding
 

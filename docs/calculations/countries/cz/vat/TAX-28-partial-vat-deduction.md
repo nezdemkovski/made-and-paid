@@ -20,9 +20,13 @@ Scale deductible base and VAT separately within each rate band.
 
 ## Current implementation
 
+[Eligible dates](../../../../../support/tax/countries/cz/vat/car_period.go) · [Expense defaults](../../../../../actions/document_forms.go) · [Validation](../../../../../actions/expenses.go) · [Purchase date control](../../../../../resources/js/features/expenses/components/expense-form.tsx) · [First use and share controls](../../../../../resources/js/features/vat-reporting/components/expense-vat-fields.tsx) · [Form contract](../../../../../resources/js/types/documents.ts)
+
 [Optional commissioning date](../../../../../database/migrations/2026_12_24_000020_record_car_commissioning.go) · [Commissioned assets and original tax point](../../../../../actions/vat_statements.go) · [Period selection](../../../../../actions/vat_settlement.go) · [Workbook](../../../../../support/tax/countries/cz/overview.go) · [Filing inputs](../../../../../support/tax/country/country.go) · [Return XML](../../../../../support/tax/countries/cz/vat/epo.go)
 
 [deductibleBands](../../../../../support/tax/countries/cz/vat/bands.go#L85), [ComputeReturn](../../../../../support/tax/countries/cz/vat/return.go#L39) · [expenses.go](../../../../../actions/expenses.go) · [expense_changes.go](../../../../../actions/expense_changes.go) · [expense_prefills.go](../../../../../actions/expense_prefills.go) · [expense.go](../../../../../models/expense.go) · [2026_12_24_000001_correct_vat_reporting.go](../../../../../database/migrations/2026_12_24_000001_correct_vat_reporting.go) · [expense-vat-fields.tsx](../../../../../resources/js/features/vat-reporting/components/expense-vat-fields.tsx) · [expense-form.tsx](../../../../../resources/js/features/expenses/components/expense-form.tsx) · [documents.go](../../../../../support/tax/countries/cz/vat/documents.go) · [bands.go](../../../../../support/tax/countries/cz/vat/bands.go) · [amounts.go](../../../../../support/reportquery/amounts.go)
+
+For a Czech issuer the expense form gets the same inclusive 2024–2026 date range as purchase and first-use validation. Use the taxable supply date or, if absent, the issue date to show the car option. Keep a previously selected option visible for correction. The server also checks that first use is on or after the purchase tax point.
 
 ## Formula and rounding
 
@@ -39,5 +43,7 @@ Base 3,000,000 and VAT 630,000 at 40% use give deductible VAT 168,000, deductibl
 Dates before the purchase tax point, outside 2024–26 or attached to an unmarked expense are rejected. Duplicating the expense clears the car selection and first-use date. Existing unmarked rows remain unchanged. The filer must establish eligibility. First registration, multi-stage acquisitions, later changes of use and exceptions to the cap require separate evidence. See [annual settlement](TAX-32-input-vat-return-lines.md) for mixed activity.
 
 ## Tests
+
+[Date range](../../../../../support/tax/countries/cz/vat/car_period_test.go) checks the first and last eligible dates and the days immediately outside them. [Expense creation](../../../../../tests/feature/expenses_test.go) verifies both dates in the form defaults.
 
 [car_deduction_test.go](../../../../../tests/feature/car_deduction_test.go) · [proportional_test.go](../../../../../support/tax/countries/cz/vat/proportional_test.go) · [report_amounts_test.go](../../../../../tests/feature/report_amounts_test.go) · [Browser edit](../../../../../tests/e2e/tests/vat.spec.ts)

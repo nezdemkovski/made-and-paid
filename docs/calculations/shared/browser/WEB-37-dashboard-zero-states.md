@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[panels.ts:27](../../../../resources/js/features/dashboard/lib/panels.ts#L27), [cashflow-panel.tsx:23](../../../../resources/js/features/dashboard/components/cashflow-panel.tsx#L23), [chart-panel.tsx:95](../../../../resources/js/features/dashboard/components/chart-panel.tsx#L95), [chart-panel.tsx:111](../../../../resources/js/features/dashboard/components/chart-panel.tsx#L111)
+[Exact decimal predicates](../../../../resources/js/lib/amount.ts) · [panels.ts:27](../../../../resources/js/features/dashboard/lib/panels.ts#L27), [cashflow-panel.tsx:23](../../../../resources/js/features/dashboard/components/cashflow-panel.tsx#L23), [chart-panel.tsx:95](../../../../resources/js/features/dashboard/components/chart-panel.tsx#L95), [chart-panel.tsx:111](../../../../resources/js/features/dashboard/components/chart-panel.tsx#L111)
 
 ## Formula and rounding
 

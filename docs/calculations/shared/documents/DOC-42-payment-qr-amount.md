@@ -20,6 +20,8 @@ Carry a positive outstanding balance into a supported payment code.
 
 ## Current implementation
 
+[Rendering the encoded matrix](../services/SUP-61-qr-module-runs.md) follows payment amount selection.
+
 [InvoicePaymentCode](../../../../support/documents/qr.go#L18), [Encode](../../../../support/tax/epc/epc.go#L37)
 
 ## Formula and rounding

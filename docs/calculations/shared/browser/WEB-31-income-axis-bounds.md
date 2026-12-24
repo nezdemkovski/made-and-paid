@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[income-chart.tsx:80](../../../../resources/js/components/common/income-chart.tsx#L80), [income-chart.tsx:90](../../../../resources/js/components/common/income-chart.tsx#L90)
+[Tag chart values](../../../../resources/js/pages/Reports/Tags.tsx) · [Contact chart values](../../../../resources/js/features/subjects/components/subject-detail.tsx) · [income-chart.tsx:80](../../../../resources/js/components/common/income-chart.tsx#L80), [income-chart.tsx:90](../../../../resources/js/components/common/income-chart.tsx#L90)
 
 ## Formula and rounding
 

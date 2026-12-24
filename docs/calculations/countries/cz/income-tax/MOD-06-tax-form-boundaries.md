@@ -22,11 +22,11 @@ See [TAX-10](TAX-10-personal-and-spouse-credits.md).
 
 ## Current implementation
 
-[TaxAdvance](../../../../../models/tax.go#L245), [deductions](../../../../../models/tax.go#L186), [children](../../../../../models/tax.go#L240)
+[Settings and yearly forms](../../../../../actions/taxes.go#L40), [TaxAdvance](../../../../../models/tax.go#L245), [deductions](../../../../../models/tax.go#L186), [children](../../../../../models/tax.go#L240)
 
 ## Formula and rounding
 
-Tax advances accept months 1–12 and nonnegative social, health and income tax amounts. Child and student counts allow 0–12. A positive mortgage needs a duration of 1–12 or distinct payment months in 1–12. Multiple loans need exact calendars for partial years. Rate allocations accept one nonnegative CZK amount per supported rate. Monetary amounts support two decimal places. Accrual and FX adjustments allow either sign and an optional starting month. Nonzero FX adjustments require a single method. The voluntary social base accepts nonnegative whole crowns. Each deduction list independently accepts at most 20 entries with nonnegative amounts. These are form constraints, not statutory limits.
+Tax office, main activity, data box number and accounting software each allow up to 255 characters. The yearly forms allow up to 20 child records and 12 advances. The employment social base must be nonnegative with at most two decimal places. Tax advances accept months 1–12 and nonnegative social, health and income tax amounts. Child and student counts allow 0–12. A positive mortgage needs a duration of 1–12 or distinct payment months in 1–12. Multiple loans need exact calendars for partial years. Rate allocations accept one nonnegative CZK amount per supported rate. Monetary amounts support two decimal places. Accrual and FX adjustments allow either sign and an optional starting month. Nonzero FX adjustments require a single method. The voluntary social base accepts nonnegative whole crowns. Each deduction list independently accepts at most 20 entries with nonnegative amounts. These are form constraints, not statutory limits.
 
 ## Expected calculation and worked example
 

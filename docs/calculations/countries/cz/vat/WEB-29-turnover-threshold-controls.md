@@ -18,7 +18,13 @@ Check whether a threshold fits the browser’s input constraints.
 
 ## Current implementation
 
+[Adjustment availability](../../../../../actions/report_turnover.go) · [Report fields](../../../../../actions/reports.go) · [Report contract](../../../../../resources/js/types/reports.ts) · [Threshold list](../../../../../resources/js/pages/Reports/VatThreshold.tsx) · [Turnover summary](../../../../../resources/js/features/vat-threshold/components/turnover-box.tsx)
+
 [turnover-box.tsx:26](../../../../../resources/js/features/vat-threshold/components/turnover-box.tsx#L26), [turnover-box.tsx:62](../../../../../resources/js/features/vat-threshold/components/turnover-box.tsx#L62), [Settings.tsx:58](../../../../../resources/js/pages/Reports/Settings.tsx#L58), [save validation](../../../../../resources/js/features/settings/components/settings-form.tsx#L122), [vat-turnover-widget.tsx:34](../../../../../resources/js/features/vat-threshold/components/vat-turnover-widget.tsx#L34) · [reports.go](../../../../../actions/reports.go) · [2026_12_24_000001_correct_vat_reporting.go](../../../../../database/migrations/2026_12_24_000001_correct_vat_reporting.go) · [Settings.tsx](../../../../../resources/js/pages/Reports/Settings.tsx)
+
+Only show the adjustment link and editor if the server marks the adjustment available. It uses the same year range as save validation and enables the editor only on the current-period list.
+
+The first threshold input steps by 1,000 CZK.
 
 ## Formula and rounding
 

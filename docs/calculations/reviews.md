@@ -751,3 +751,122 @@ The decimal formatter already omits the sign of zero. Discount calculation uses 
 | REP-26 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](shared/reports/REP-26-thirty-day-cash-flow-forecast.md) |
 | REP-07 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](shared/reports/REP-07-linked-payment-tax-source.md) |
 | REP-20 | 2026-12-24 | unchanged | [Follow the extracted calculation and its caller](countries/cz/vat/REP-20-annual-vat-turnover-source.md) |
+
+## Calculation and output trace on 24 December 2026
+
+The review followed Go calls, SQL aggregates, browser expressions and printed fields. Source links establish where to inspect a rule. The two DPHKH1 discrepancies distinguish a generated aggregate from a substituted row index. Neither test submitted a filing.
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| TAX-73 | 2026-12-24 | mismatch | [Control statement row numbering](countries/cz/vat/TAX-73-control-statement-row-numbering.md) · [Field specification](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHKH1) |
+| TAX-74 | 2026-12-24 | mismatch | [Control statement aggregate amount width](countries/cz/vat/TAX-74-control-statement-aggregate-amount-width.md) · [Field specification](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHKH1) |
+| TAX-75 | 2026-12-24 | verified | [Recapitulative statement row numbering](countries/cz/vat/TAX-75-recapitulative-statement-row-numbering.md) · [Field specification](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHSHV) |
+| ACT-73 | 2026-12-24 | product | [MCP document number filters](shared/actions/ACT-73-mcp-document-number-filters.md) |
+| ACT-74 | 2026-12-24 | product | [MCP contact query length](shared/actions/ACT-74-mcp-contact-query-length.md) |
+| ACT-75 | 2026-12-24 | product | [Party identifier byte limit](shared/actions/ACT-75-party-identifier-byte-limit.md) |
+| ACT-76 | 2026-12-24 | product | [Document address override limits](shared/actions/ACT-76-document-address-override-limits.md) |
+| ACT-77 | 2026-12-24 | product | [Document line patch limits](shared/actions/ACT-77-document-line-patch-limits.md) |
+| ACT-78 | 2026-12-24 | product | [Document email override limits](shared/actions/ACT-78-document-email-override-limits.md) |
+| ACT-79 | 2026-12-24 | product | [Number series pattern length](shared/actions/ACT-79-number-series-pattern-length.md) |
+| ACT-80 | 2026-12-24 | product | [Merged contact payment terms](shared/actions/ACT-80-merged-contact-payment-terms.md) |
+| ACT-81 | 2026-12-24 | product | [Estimate line and exchange rate defaults](shared/actions/ACT-81-estimate-line-and-exchange-rate-defaults.md) |
+| ACT-82 | 2026-12-24 | product | [MCP document source count](shared/actions/ACT-82-mcp-document-source-count.md) |
+| UI-201 | 2026-12-24 | product | [Printed VAT currency columns](shared/browser/UI-201-printed-vat-currency-columns.md) |
+| UI-202 | 2026-12-24 | product | [Printed settlement VAT table](shared/browser/UI-202-printed-settlement-vat-table.md) |
+| UI-203 | 2026-12-24 | product | [Goal editor month matching](shared/browser/UI-203-goal-editor-month-matching.md) |
+| UI-204 | 2026-12-24 | product | [Keyboard shortcut sequence timeout](shared/browser/UI-204-keyboard-shortcut-sequence-timeout.md) |
+| UI-205 | 2026-12-24 | product | [Bank account icon palette](shared/browser/UI-205-bank-account-icon-palette.md) |
+| UI-206 | 2026-12-24 | product | [Printed bank identifier selection](shared/browser/UI-206-printed-bank-identifier-selection.md) |
+| UI-207 | 2026-12-24 | product | [Printed document date selection](shared/browser/UI-207-printed-document-date-selection.md) |
+| UI-208 | 2026-12-24 | product | [Payment dialog balance visibility](shared/browser/UI-208-payment-dialog-balance-visibility.md) |
+| UI-209 | 2026-12-24 | product | [Invoice rate emptiness](shared/browser/UI-209-invoice-rate-emptiness.md) |
+| OPS-27 | 2026-12-24 | product | [MCP client quota](shared/operations/OPS-27-mcp-client-quota.md) |
+| OPS-28 | 2026-12-24 | product | [MCP client metadata field limits](shared/operations/OPS-28-mcp-client-metadata-field-limits.md) |
+| OPS-29 | 2026-12-24 | product | [Personal event page size](shared/operations/OPS-29-personal-event-page-size.md) |
+| DOC-56 | 2026-12-24 | product | [Historical advance quantity split](shared/payments/DOC-56-historical-advance-quantity-split.md) |
+| DOC-57 | 2026-12-24 | product | [Combined settlement line summary](shared/payments/DOC-57-combined-settlement-line-summary.md) |
+| SQL-101 | 2026-12-24 | product | [Contact estimate counts and preview limits](shared/reports/SQL-101-contact-estimate-counts.md) |
+| SQL-102 | 2026-12-24 | product | [Ledger grouping by calendar date](shared/reports/SQL-102-ledger-calendar-grouping.md) |
+| SQL-103 | 2026-12-24 | product | [Overdue reminder history](shared/schedules/SQL-103-overdue-reminder-history.md) |
+| SUP-60 | 2026-12-24 | verified | [RSS character ranges](shared/services/SUP-60-rss-character-ranges.md) · [Field specification](https://www.w3.org/TR/xml/#charsets) |
+| WEB-09 | 2026-12-24 | product | [Distinguish invoice defaults from positive-only defaults](shared/browser/UI-209-invoice-rate-emptiness.md) |
+
+## Expression review and corrections on 24 December 2026
+
+The original scan identified 5,556 candidates across Go, SQL, browser code and templates. We grouped related expressions by function, checked repeated occurrences by file and line and recorded exclusions separately. The follow-up scan identified 5,483 candidates including 64 new or moved occurrences. A candidate can be part of a larger calculation or a display condition. These counts describe the scan scope and do not establish legal compliance or execution of every branch.
+
+- [Control statement numbering](countries/cz/vat/TAX-73-control-statement-row-numbering.md) and [aggregate limits](countries/cz/vat/TAX-74-control-statement-aggregate-amount-width.md) now follow the XML field widths. The boundary checks used local schemas and synthetic documents.
+- [Paid business cost](shared/reports/SQL-104-paid-business-cost.md) and [tag shares](shared/reports/REP-14-positive-tag-shares.md) round at the final scale. SQL still supplies ordered payment history.
+- The server supplies [monthly prefill choices](countries/cz/income-tax/WEB-27-advance-payment-prefill.md), [annual options](countries/cz/income-tax/WEB-28-deduction-input-limits.md) and [turnover controls](countries/cz/vat/WEB-29-turnover-threshold-controls.md). Browser editors retain unsaved choices. Chart labels use the original amounts.
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| TAX-73 | 2026-12-24 | verified | [Omit oversized optional ordinals](countries/cz/vat/TAX-73-control-statement-row-numbering.md) · [Field specification](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHKH1) |
+| TAX-74 | 2026-12-24 | verified | [Reject amounts beyond the integer field width](countries/cz/vat/TAX-74-control-statement-aggregate-amount-width.md) · [Field specification](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHKH1) |
+| TAX-75 | 2026-12-24 | verified | [Keep the two-digit limit after extracting the shared ordinal function](countries/cz/vat/TAX-75-recapitulative-statement-row-numbering.md) · [Field specification](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHSHV) |
+| ACT-83 | 2026-12-24 | product | [Expression review of API credential name length](shared/actions/ACT-83-api-credential-name-length.md) |
+| ACT-84 | 2026-12-24 | product | [Expression review of Bank and cash account text limits](shared/actions/ACT-84-bank-and-cash-account-text-limits.md) |
+| ACT-85 | 2026-12-24 | product | [Expression review of Contact name and external ID lengths](shared/actions/ACT-85-contact-name-and-external-id-lengths.md) |
+| ACT-86 | 2026-12-24 | product | [Expression review of CSV import file size](shared/actions/ACT-86-csv-import-file-size.md) |
+| ACT-87 | 2026-12-24 | product | [Expression review of Contact and report preview sizes](shared/actions/ACT-87-contact-and-report-preview-sizes.md) |
+| ACT-88 | 2026-12-24 | product | [Expression review of Registry lookup query size](shared/actions/ACT-88-registry-lookup-query-size.md) |
+| ACT-89 | 2026-12-24 | product | [Expression review of Dashboard list and layout limits](shared/actions/ACT-89-dashboard-list-and-layout-limits.md) |
+| ACT-90 | 2026-12-24 | product | [Expression review of Pipeline and stage limits](shared/actions/ACT-90-pipeline-and-stage-limits.md) |
+| ACT-91 | 2026-12-24 | product | [Expression review of Deal and activity text limits](shared/actions/ACT-91-deal-and-activity-text-limits.md) |
+| ACT-92 | 2026-12-24 | product | [Expression review of Document list filter limits](shared/actions/ACT-92-document-list-filter-limits.md) |
+| ACT-93 | 2026-12-24 | product | [Expression review of Mail settings and template lengths](shared/actions/ACT-93-mail-settings-and-template-lengths.md) |
+| ACT-94 | 2026-12-24 | product | [Expression review of Email and summary lock duration](shared/actions/ACT-94-email-and-summary-lock-duration.md) |
+| ACT-95 | 2026-12-24 | product | [Expression review of Document tag limits](shared/actions/ACT-95-document-tag-limits.md) |
+| ACT-96 | 2026-12-24 | product | [Expression review of Document and template form limits](shared/actions/ACT-96-document-and-template-form-limits.md) |
+| ACT-97 | 2026-12-24 | product | [Expression review of Inbox structured reads and notes](shared/actions/ACT-97-inbox-structured-reads-and-notes.md) |
+| ACT-98 | 2026-12-24 | product | [Expression review of Inventory item and movement form limits](shared/actions/ACT-98-inventory-item-and-movement-form-limits.md) |
+| ACT-99 | 2026-12-24 | product | [Expression review of Notification change batch size](shared/actions/ACT-99-notification-change-batch-size.md) |
+| ACT-100 | 2026-12-24 | product | [Expression review of Webhook settings and delivery history limits](shared/actions/ACT-100-webhook-settings-and-delivery-history-limits.md) |
+| CZ-02 | 2026-12-24 | product | [Expression review of VAT statement quarter grouping](countries/cz/vat/CZ-02-vat-statement-quarter-grouping.md) |
+| DOC-42 | 2026-12-24 | unchanged | [Expression review of Payment QR amount](shared/documents/DOC-42-payment-qr-amount.md) |
+| MOD-06 | 2026-12-24 | product | [Expression review of Tax form boundaries](countries/cz/income-tax/MOD-06-tax-form-boundaries.md) |
+| OPS-01 | 2026-12-24 | product | [Expression review of List page sizes](shared/operations/OPS-01-list-page-sizes.md) |
+| OPS-04 | 2026-12-24 | product | [Expression review of Inbox upload limits](shared/operations/OPS-04-inbox-upload-limits.md) |
+| OPS-28 | 2026-12-24 | product | [Expression review of MCP client metadata field limits](shared/operations/OPS-28-mcp-client-metadata-field-limits.md) |
+| OPS-30 | 2026-12-24 | product | [Expression review of Account and profile name lengths](shared/operations/OPS-30-account-and-profile-name-lengths.md) |
+| OPS-31 | 2026-12-24 | product | [Expression review of New password length](shared/operations/OPS-31-new-password-length.md) |
+| OPS-32 | 2026-12-24 | product | [Expression review of Browser currency precision map](shared/operations/OPS-32-browser-currency-precision-map.md) |
+| OPS-33 | 2026-12-24 | product | [Expression review of MCP expense line completeness](shared/operations/OPS-33-mcp-expense-line-completeness.md) |
+| OPS-34 | 2026-12-24 | product | [Expression review of Contact picker result count](shared/operations/OPS-34-contact-picker-result-count.md) |
+| OPS-35 | 2026-12-24 | product | [Expression review of Inventory search term bounds](shared/operations/OPS-35-inventory-search-term-bounds.md) |
+| OPS-36 | 2026-12-24 | product | [Expression review of Session list page size](shared/operations/OPS-36-session-list-page-size.md) |
+| OPS-37 | 2026-12-24 | product | [Expression review of MCP token and revocation body limits](shared/operations/OPS-37-mcp-token-and-revocation-body-limits.md) |
+| OPS-38 | 2026-12-24 | product | [Expression review of Worksheet title length](shared/operations/OPS-38-worksheet-title-length.md) |
+| REP-03 | 2026-12-24 | unchanged | [Expression review of Reportable expenses](shared/reports/REP-03-reportable-expenses.md) |
+| REP-08 | 2026-12-24 | unchanged | [Expression review of Paid cost after partial VAT deduction](shared/reports/REP-08-paid-cost-after-partial-vat-deduction.md) |
+| REP-14 | 2026-12-24 | product | [Expression review of Positive tag shares](shared/reports/REP-14-positive-tag-shares.md) |
+| REP-67 | 2026-12-24 | product | [Expression review of Current report period number](shared/reports/REP-67-current-report-period-number.md) |
+| SQL-104 | 2026-12-24 | product | [Expression review of Paid business cost](shared/reports/SQL-104-paid-business-cost.md) |
+| SUP-36 | 2026-12-24 | unchanged | [Expression review of Social advance prefill periods](countries/cz/income-tax/SUP-36-social-advance-prefill-periods.md) |
+| SUP-54 | 2026-12-24 | unchanged | [Expression review of Tag and document order](shared/services/SUP-54-tag-and-document-order.md) |
+| SUP-61 | 2026-12-24 | product | [Expression review of Payment QR module runs](shared/services/SUP-61-qr-module-runs.md) |
+| TAX-33 | 2026-12-24 | unchanged | [Expression review of VAT return line rounding](countries/cz/vat/TAX-33-vat-return-line-rounding.md) |
+| TAX-34 | 2026-12-24 | unchanged | [Expression review of VAT payable or refundable](countries/cz/vat/TAX-34-vat-payable-or-refundable.md) |
+| TAX-76 | 2026-12-24 | verified | [Expression review of Annual VAT deduction settlement](countries/cz/vat/TAX-76-annual-vat-settlement.md) · [Line 53 instructions](https://financnisprava.gov.cz/assets/tiskopisy/5412_22.pdf#page=4) |
+| UI-02 | 2026-12-24 | product | [Expression review of Goal percentage input](shared/display/UI-02-goal-percentage-input.md) |
+| UI-210 | 2026-12-24 | product | [Expression review of Contact payment delay label](shared/browser/UI-210-contact-payment-delay-label.md) |
+| UI-211 | 2026-12-24 | product | [Expression review of Invoice due countdown](shared/browser/UI-211-invoice-due-countdown.md) |
+| UI-212 | 2026-12-24 | product | [Expression review of Dashboard bucket navigation](shared/browser/UI-212-dashboard-bucket-navigation.md) |
+| WEB-06 | 2026-12-24 | unchanged | [Expression review of Invalid line editors](shared/browser/WEB-06-invalid-line-editors.md) |
+| WEB-08 | 2026-12-24 | product | [Expression review of VAT option matching](shared/browser/WEB-08-vat-option-matching.md) |
+| WEB-11 | 2026-12-24 | unchanged | [Expression review of Inventory quantity checks](shared/browser/WEB-11-inventory-quantity-checks.md) |
+| WEB-14 | 2026-12-24 | unchanged | [Expression review of Invoice line detail](shared/browser/WEB-14-invoice-line-detail.md) |
+| WEB-15 | 2026-12-24 | unchanged | [Expression review of Tax and rounding visibility](shared/browser/WEB-15-tax-and-rounding-visibility.md) |
+| WEB-16 | 2026-12-24 | unchanged | [Expression review of Remaining payment actions](shared/browser/WEB-16-remaining-payment-actions.md) |
+| WEB-27 | 2026-12-24 | unchanged | [Expression review of Advance payment prefill](countries/cz/income-tax/WEB-27-advance-payment-prefill.md) |
+| WEB-31 | 2026-12-24 | unchanged | [Expression review of Income axis bounds](shared/browser/WEB-31-income-axis-bounds.md) |
+| WEB-34 | 2026-12-24 | product | [Expression review of Plan chart scaling](shared/browser/WEB-34-plan-chart-scaling.md) |
+| WEB-35 | 2026-12-24 | unchanged | [Expression review of Pie sectors and highlight](shared/browser/WEB-35-pie-sectors-and-highlight.md) |
+| WEB-37 | 2026-12-24 | unchanged | [Expression review of Dashboard zero states](shared/browser/WEB-37-dashboard-zero-states.md) |
+| ACT-10 | 2026-12-24 | product | [Expression review of Next tag color](shared/actions/ACT-10-next-tag-color.md) |
+| REP-20 | 2026-12-24 | unchanged | [Expression review of Annual VAT turnover source](countries/cz/vat/REP-20-annual-vat-turnover-source.md) |
+| REP-21 | 2026-12-24 | unchanged | [Expression review of VAT turnover by place of supply and eligibility](countries/cz/vat/REP-21-turnover-after-reverse-charge.md) |
+| TAX-19 | 2026-12-24 | unchanged | [Expression review of EET OFF surcharge](countries/cz/income-tax/TAX-19-eet-off-surcharge.md) |
+| TAX-28 | 2026-12-24 | unchanged | [Expression review of Partial VAT deduction](countries/cz/vat/TAX-28-partial-vat-deduction.md) |
+| WEB-28 | 2026-12-24 | unchanged | [Expression review of Deduction input limits](countries/cz/income-tax/WEB-28-deduction-input-limits.md) |
+| WEB-29 | 2026-12-24 | unchanged | [Expression review of Turnover threshold controls](countries/cz/vat/WEB-29-turnover-threshold-controls.md) |

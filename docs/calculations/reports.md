@@ -115,3 +115,17 @@ Test examples cover [average cost](../../tests/feature/inventory_test.go#L159), 
 | [REP-61](shared/inventory/REP-61-monthly-stock-movement-grouping.md) | Monthly stock movement grouping | Product |
 | [REP-62](shared/reports/REP-62-monthly-goal-storage-and-precision.md) | Monthly goal storage and precision | Product |
 | [REP-63](shared/reports/REP-63-mcp-report-period-validation.md) | MCP report period validation | Product |
+
+## Contact and ledger queries
+
+| ID | Calculation | Status |
+|---|---|---|
+| [SQL-101](shared/reports/SQL-101-contact-estimate-counts.md) | Contact estimate counts and preview limits | Product |
+| [SQL-102](shared/reports/SQL-102-ledger-calendar-grouping.md) | Ledger grouping by calendar date | Product |
+
+## Expression review, 24 December 2026
+
+| ID | Calculation | Status |
+|---|---|---|
+| [REP-67](shared/reports/REP-67-current-report-period-number.md) | Current report period number | Product |
+| [SQL-104](shared/reports/SQL-104-paid-business-cost.md) | Paid business cost | Product |

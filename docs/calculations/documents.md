@@ -83,3 +83,10 @@ R rounds to the result currency’s precision and R₀ rounds to a whole unit. S
 | [DOC-52](shared/payments/DOC-52-rechecking-an-untaxed-advance.md) | Rechecking an untaxed advance | Product |
 | [DOC-53](shared/payments/DOC-53-tax-document-settlement-count.md) | Tax document settlement count | Product |
 | [DOC-54](shared/documents/DOC-54-vat-selection-in-expense-isdoc-exports.md) | VAT selection in expense ISDOC exports | Verified |
+
+## Historical settlement lines
+
+| ID | Calculation | Status |
+|---|---|---|
+| [DOC-56](shared/payments/DOC-56-historical-advance-quantity-split.md) | Historical advance quantity split | Product |
+| [DOC-57](shared/payments/DOC-57-combined-settlement-line-summary.md) | Combined settlement line summary | Product |

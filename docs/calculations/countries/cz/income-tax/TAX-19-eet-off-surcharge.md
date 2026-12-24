@@ -6,7 +6,7 @@
 
 **Last verified** 23 December 2026, within the scope below
 
-**Code reviewed** 24 December 2026 against `c569ad6` · [Refactor review](../../../reviews.md#financial-calculation-refactor--24-december-2026)
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -24,7 +24,11 @@ See [annual inputs, statute abbreviations and sources](../../../cz-income.md#per
 
 ## Current implementation
 
+[Annual options](../../../../../support/tax/countries/cz/incometax/schedule.go) · [Form data](../../../../../support/tax/countries/cz/records.go) · [Advance form](../../../../../resources/js/features/countries/cz/income-tax/components/advances-form.tsx)
+
 [flatTaxRows](../../../../../support/tax/countries/cz/incometax/flattax.go#L13), [2027 surcharge](../../../../../support/tax/countries/cz/incometax/rules_2027.go#L15)
+
+The server lists the bands with a surcharge in the selected year. The flat-tax form offers the EET switch for a listed band, using the first band when the setting is empty.
 
 ## Formula and rounding
 

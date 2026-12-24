@@ -22,7 +22,7 @@ The check covers conservation of the known unrecoverable amount under the paid r
 
 ## Current implementation
 
-[SelfAssessedCost.Share](../../../../support/tax/reports/self_assessed_cost.go#L26), [payment SQL](../../../../support/reportquery/payments.go#L33), [Proportion](../../../../support/tax/decimal/proportion.go#L15), [income estimate](../../../../actions/taxes.go#L370), [payment mapping](../../../../actions/report_payments.go#L26)
+[PaymentCost.Share](../../../../support/tax/reports/payment_cost.go#L26), [payment SQL](../../../../support/reportquery/payments.go#L29), [Proportion](../../../../support/tax/decimal/proportion.go#L15), [income estimate](../../../../actions/taxes.go#L370), [payment mapping](../../../../actions/report_payments.go#L26)
 
 ## Formula and rounding
 
@@ -38,4 +38,4 @@ Test both signs, a zero denominator, overpayment and reversal of excess cash.
 
 ## Tests
 
-[settlement_reconciliation_test.go](../../../../support/tax/reports/settlement_reconciliation_test.go) · [self_assessed_cost_test.go](../../../../support/tax/reports/self_assessed_cost_test.go) · [report_amounts_test.go](../../../../tests/feature/report_amounts_test.go)
+[settlement_reconciliation_test.go](../../../../support/tax/reports/settlement_reconciliation_test.go) · [payment_cost_test.go](../../../../support/tax/reports/payment_cost_test.go) · [report_amounts_test.go](../../../../tests/feature/report_amounts_test.go)

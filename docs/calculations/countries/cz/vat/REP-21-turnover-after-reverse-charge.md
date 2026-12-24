@@ -20,11 +20,15 @@ Separate turnover confirmed by the issuer from an estimate for invoices still aw
 
 ## Current implementation
 
+[Adjustment availability](../../../../../actions/report_turnover.go) · [Report fields](../../../../../actions/reports.go) · [Report contract](../../../../../resources/js/types/reports.ts)
+
 [TurnoverGroups](../../../../../support/reportquery/turnover.go#L17) aggregates local amounts and counts documents by classification, reverse charge and foreign customer flag. [Turnover](../../../../../support/tax/reports/turnover.go#L43), [list filters](../../../../../actions/report_turnover.go#L99) and [report presentation](../../../../../resources/js/features/vat-threshold/components/turnover-box.tsx#L139) distinguish classified amounts from pending review.
 
 [Mixed-document storage](../../../../../database/migrations/2026_12_24_000018_mixed_turnover.go) · [Invoice values](../../../../../actions/invoices.go) · [Validation](../../../../../actions/invoice_build.go) · [Patch](../../../../../actions/document_changes.go) · [Local amount](../../../../../models/invoice.go) · [Form](../../../../../resources/js/features/invoices/components/invoice-form.tsx) · [Submission](../../../../../resources/js/features/invoices/lib/invoice-values.ts)
 
 For a CZK 1,000 sale including 350.01 and a −200 correction including −50.02, the source subtotal is 800 and the contribution is 299.99. Removing the classification clears the amount.
+
+The [adjustment editor](WEB-29-turnover-threshold-controls.md) is available on eligible current-period lists. The flag controls editing and leaves the classification and aggregation of invoices unchanged.
 
 ## Formula and rounding
 

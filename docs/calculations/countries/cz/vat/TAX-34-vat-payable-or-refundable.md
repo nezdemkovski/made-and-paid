@@ -50,8 +50,10 @@ A refund of 420 without new sales gives −420 on line 62 and 420 on line 65. Th
 
 ## Tests
 
+[Annual settlement and provisional claims](../../../../../support/tax/countries/cz/vat/annual_settlement_test.go) · [Line 53 calculation](TAX-76-annual-vat-settlement.md)
+
 [December HTTP, XSD and workbook](../../../../../tests/feature/vat_settlement_test.go) · [Annual and provisional deductions](../../../../../support/tax/countries/cz/vat/return_totals_test.go) · [Browser form](../../../../../tests/e2e/tests/vat-statements.spec.ts)
 
-[Half-crown boundary and both signs](../../../../../support/tax/countries/cz/vat/return_totals_test.go#L36) · [Identified person](../../../../../support/tax/countries/cz/vat/return_totals_test.go#L51) · [Period isolation, schema-checked XML, spreadsheet and clearing](../../../../../tests/feature/vat_traveller_refunds_test.go#L10) · [Precision and future months](../../../../../tests/feature/vat_traveller_refunds_test.go#L44) · [Write permission](../../../../../tests/feature/vat_traveller_refunds_test.go#L57) · [Browser entry and reset](../../../../../tests/e2e/tests/vat-statements.spec.ts#L277)
+[Half-crown boundary and both signs](../../../../../support/tax/countries/cz/vat/return_totals_test.go#L35) · [Identified person](../../../../../support/tax/countries/cz/vat/return_totals_test.go#L50) · [Period isolation, schema-checked XML, spreadsheet and clearing](../../../../../tests/feature/vat_traveller_refunds_test.go#L10) · [Precision and future months](../../../../../tests/feature/vat_traveller_refunds_test.go#L44) · [Write permission](../../../../../tests/feature/vat_traveller_refunds_test.go#L57) · [Browser entry and reset](../../../../../tests/e2e/tests/vat-statements.spec.ts#L277)
 
 [Supplement, access, precision, XSD and workbook](../../../../../tests/feature/vat_supplement_test.go) · [Period and reset](../../../../../tests/e2e/tests/vat-statements.spec.ts)

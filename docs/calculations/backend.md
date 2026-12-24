@@ -75,3 +75,25 @@ These values govern request handling and background work. They do not determine 
 | [OPS-24](shared/operations/OPS-24-branding-image-size-limit.md) | Branding image size limit | Product |
 | [OPS-25](shared/operations/OPS-25-authenticator-time-window.md) | Authenticator time window | Product |
 | [OPS-26](shared/operations/OPS-26-recovery-code-inventory.md) | Recovery code inventory | Product |
+
+## Client limits and personal history
+
+| ID | Calculation | Status |
+|---|---|---|
+| [OPS-27](shared/operations/OPS-27-mcp-client-quota.md) | MCP client quota | Product |
+| [OPS-28](shared/operations/OPS-28-mcp-client-metadata-field-limits.md) | MCP client metadata field limits | Product |
+| [OPS-29](shared/operations/OPS-29-personal-event-page-size.md) | Personal event page size | Product |
+
+## Expression review, 24 December 2026
+
+| ID | Calculation | Status |
+|---|---|---|
+| [OPS-30](shared/operations/OPS-30-account-and-profile-name-lengths.md) | Account and profile name lengths | Product |
+| [OPS-31](shared/operations/OPS-31-new-password-length.md) | New password length | Product |
+| [OPS-32](shared/operations/OPS-32-browser-currency-precision-map.md) | Browser currency precision map | Product |
+| [OPS-33](shared/operations/OPS-33-mcp-expense-line-completeness.md) | MCP expense line completeness | Product |
+| [OPS-34](shared/operations/OPS-34-contact-picker-result-count.md) | Contact picker result count | Product |
+| [OPS-35](shared/operations/OPS-35-inventory-search-term-bounds.md) | Inventory search term bounds | Product |
+| [OPS-36](shared/operations/OPS-36-session-list-page-size.md) | Session list page size | Product |
+| [OPS-37](shared/operations/OPS-37-mcp-token-and-revocation-body-limits.md) | MCP token and revocation body limits | Product |
+| [OPS-38](shared/operations/OPS-38-worksheet-title-length.md) | Worksheet title length | Product |

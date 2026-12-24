@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -18,20 +18,20 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[Statement list](../../../../../resources/js/pages/VatStatements/Index.tsx#L126)
+[Server grouping](../../../../../actions/vat_statements.go) · [Statement list](../../../../../resources/js/pages/VatStatements/Index.tsx#L126)
 
 ## Formula and rounding
 
-Product. Group statements by the supplied quarter or ceil(month / 3), defaulting to January if the month is missing.
+The server constructs each group from the three month codes followed by the quarterly code and supplies group_quarter on all four summaries. The browser matches that field to the heading.
 
 ## Expected calculation and worked example
 
-An April statement with no explicit quarter maps to ceil(4 / 3) = 2 and appears under Q2.
+April, May, June and their combined quarterly statement all carry group_quarter = 2.
 
 ## Edge cases
 
-Check a period with no month and no quarter, which defaults to Q1.
+A monthly filing keeps its own month and a null filing quarter. The heading never changes the filing period.
 
 ## Tests
 
-[VAT period boundaries](../../../../../tests/feature/vat_statements_test.go#L194) exercise the underlying quarterly data. [The statements workflow](../../../../../tests/e2e/tests/vat-statements.spec.ts#L141) covers the filing screen. Neither checks the missing-month fallback.
+[VAT period boundaries](../../../../../tests/feature/vat_statements_test.go#L194) exercise the underlying quarterly data. [The statements workflow](../../../../../tests/e2e/tests/vat-statements.spec.ts#L141) covers the filing screen. The HTTP test checks the March to April transition and the final quarter.

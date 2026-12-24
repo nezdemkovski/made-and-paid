@@ -59,7 +59,9 @@ The July 2026 change applied retrospectively. Six payments of 9,984 create an ov
 
 ## Current discrepancies
 
-Three questions remain after the [EU and Czech filing review](vat-audit.md#eu-and-czech-filing-review). The exports are covered by regression tests. The official instructions do not fully specify these boundaries. Check the affected return in EPO before filing.
+The DPHKH1 export now omits oversized optional [row numbers](countries/cz/vat/TAX-73-control-statement-row-numbering.md) and rejects oversized [amounts](countries/cz/vat/TAX-74-control-statement-aggregate-amount-width.md) before generating XML.
+
+Three interpretation questions remain after the [EU and Czech filing review](vat-audit.md#eu-and-czech-filing-review). The exports are covered by regression tests. The official instructions do not fully specify these boundaries. Check the affected return in EPO before filing.
 
 - SUP-40 now covers only the unresolved flag for a nonzero adjustment alone on line 53 or 60. [EPO test mode](vat-audit.md#epo-test-mode) resolved empty rounded sections.
 - TAX-33 covers negative amounts exactly halfway between whole crowns.
@@ -185,3 +187,7 @@ Three questions remain after the [EU and Czech filing review](vat-audit.md#eu-an
 | [WEB-27](countries/cz/income-tax/WEB-27-advance-payment-prefill.md) | Advance payment prefill | Verified |
 | [WEB-28](countries/cz/income-tax/WEB-28-deduction-input-limits.md) | Deduction input limits | Product |
 | [WEB-29](countries/cz/vat/WEB-29-turnover-threshold-controls.md) | Turnover threshold controls | Verified |
+| [TAX-73](countries/cz/vat/TAX-73-control-statement-row-numbering.md) | Control statement row numbering | Verified |
+| [TAX-74](countries/cz/vat/TAX-74-control-statement-aggregate-amount-width.md) | Control statement aggregate amount width | Verified |
+| [TAX-75](countries/cz/vat/TAX-75-recapitulative-statement-row-numbering.md) | Recapitulative statement row numbering | Verified |
+| [TAX-76](countries/cz/vat/TAX-76-annual-vat-settlement.md) | Annual VAT deduction settlement | Verified |

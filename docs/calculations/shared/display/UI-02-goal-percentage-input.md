@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -18,20 +18,20 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[editor](../../../../resources/js/features/reports/components/goals-editor.tsx#L60)
+[Whole percentage parameters](../../../../handlers/goals/goals.go) · [Plan amounts](../../../../actions/report_goals.go) · [editor](../../../../resources/js/features/reports/components/goals-editor.tsx#L60)
 
 ## Formula and rounding
 
-Truncate income and expense goal percentages toward zero. Empty or nonnumeric input becomes zero.
+Allow a prefill request only with whole percentages or empty fields. Pass the original signed digit strings to the server integer query fields. Empty fields send zero. The server applies the adjustments through the monthly report calculation.
 
 ## Expected calculation and worked example
 
-Income 12.9 and expenses −4.8 produce 12 and −4.
+Income 12.9 disables prefill. Replacing it with 12 and entering −4 for expenses sends 12 and −4 without truncation.
 
 ## Edge cases
 
-Try empty and nonnumeric input.
+A blank field sends zero rather than requesting the server default for an omitted parameter.
 
 ## Tests
 
-Related workflow: [reports.spec.ts](../../../../tests/e2e/tests/reports.spec.ts). Coverage of the exact example and boundary above has not been established.
+Related workflow: [reports.spec.ts](../../../../tests/e2e/tests/reports.spec.ts). The prefill scenario checks rejection of 10.75 and acceptance of 10.

@@ -22,7 +22,11 @@ See [TAX-10](TAX-10-personal-and-spouse-credits.md).
 
 ## Current implementation
 
+[Annual options](../../../../../support/tax/countries/cz/incometax/schedule.go) · [Form data](../../../../../support/tax/countries/cz/records.go) · [Credit options](../../../../../resources/js/features/countries/cz/income-tax/components/deductions-form.tsx)
+
 [deductions-form.tsx:41](../../../../../resources/js/features/countries/cz/income-tax/components/deductions-form.tsx#L41), [deductions-form.tsx:185](../../../../../resources/js/features/countries/cz/income-tax/components/deductions-form.tsx#L185), [deductions-form.tsx:374](../../../../../resources/js/features/countries/cz/income-tax/components/deductions-form.tsx#L374), [Settings.tsx:118](../../../../../resources/js/pages/Taxes/Settings.tsx#L118)
+
+The annual schedule enables registration when the registration credit is positive. The student and preschool fields share the positive student credit condition used by the [credit calculation](../../../../../support/tax/countries/cz/incometax/credits.go).
 
 ## Formula and rounding
 
@@ -37,5 +41,7 @@ With 9 ordinary spouse months, 3 disability months are allowed and 4 are disable
 Try a zero mortgage amount and a blank flat-rate selection.
 
 ## Tests
+
+[Tax year tests](../../../../../tests/feature/taxes_test.go) check the eligibility flags in 2025, 2026 and 2027.
 
 Related scenarios: [test](../../../../../tests/e2e/tests/taxes.spec.ts#L110).

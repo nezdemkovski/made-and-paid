@@ -90,3 +90,15 @@ These rows supplement the [document](documents.md), [tax](tax.md), [report](repo
 | [SUP-57](shared/services/SUP-57-cash-flow-interval-rounding.md) | Cash flow interval rounding | Product |
 | [SUP-58](shared/services/SUP-58-inventory-period-filters.md) | Inventory period filters | Product |
 | [SUP-59](shared/services/SUP-59-recurring-report-keys-and-counts.md) | Recurring report keys and counts | Product |
+
+## Feed serialization
+
+| ID | Calculation | Status |
+|---|---|---|
+| [SUP-60](shared/services/SUP-60-rss-character-ranges.md) | RSS character ranges | Verified |
+
+## Expression review, 24 December 2026
+
+| ID | Calculation | Status |
+|---|---|---|
+| [SUP-61](shared/services/SUP-61-qr-module-runs.md) | Payment QR module runs | Product |

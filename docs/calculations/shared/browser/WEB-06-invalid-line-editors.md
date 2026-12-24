@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[lines-editor.tsx:54](../../../../resources/js/features/invoices/components/lines-editor.tsx#L54), [editor-guard.ts:11](../../../../resources/js/components/common/editor-guard.ts#L11), [document-form.tsx:20](../../../../resources/js/components/common/document-form.tsx#L20)
+[Exact decimal predicates](../../../../resources/js/lib/amount.ts) · [lines-editor.tsx:54](../../../../resources/js/features/invoices/components/lines-editor.tsx#L54), [editor-guard.ts:11](../../../../resources/js/components/common/editor-guard.ts#L11), [document-form.tsx:20](../../../../resources/js/components/common/document-form.tsx#L20)
 
 ## Formula and rounding
 

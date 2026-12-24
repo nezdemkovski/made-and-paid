@@ -18,11 +18,11 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[tagSums](../../../../support/tax/reports/tag_shares.go#L29)
+[tagShare](../../../../support/tax/reports/tag_shares.go#L22) · [tagSums](../../../../support/tax/reports/tag_shares.go#L31)
 
 ## Formula and rounding
 
-Calculate income and expense shares separately as 100 × positive rounded group amount / sum of positive rounded groups, to one decimal. A nonpositive amount or denominator yields zero.
+Calculate income and expense shares separately as 100 × positive rounded group amount / sum of positive rounded groups, with a single rounding to one decimal in `decimal.ProportionAt`. A nonpositive amount or denominator yields zero.
 
 ## Expected calculation and worked example
 
@@ -30,7 +30,7 @@ Income groups of 200, 100 and −50 produce shares of 66.7%, 33.3% and 0% using 
 
 ## Edge cases
 
-Check a set containing only zero and negative groups.
+124,500,000,000,000.00 out of 1,000,000,000,000,000.01 is just below 12.45% and yields 12.4%. Rounding the ratio before converting to tenths would give 12.5%.
 
 ## Tests
 
