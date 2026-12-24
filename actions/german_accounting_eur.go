@@ -14,6 +14,7 @@ import (
 	"app/models"
 	"app/support/money"
 	"app/support/tax/countries/de/accounting"
+	"app/support/tax/countries/de/vatreport"
 )
 
 type germanCashRow struct {
@@ -22,6 +23,7 @@ type germanCashRow struct {
 	PaidOn                   date.Date
 	Gross, Tax, Before, Paid numeric.Decimal
 	Small, Supported         bool
+	Tags                     db.JSON[[]string]
 }
 
 func GermanEUR(ctx context.Context, accountID int64, year int) ([]byte, error) {
@@ -49,33 +51,25 @@ func GermanEUR(ctx context.Context, accountID int64, year int) ([]byte, error) {
  ),running as (
  select *,coalesce(sum(paid) over(partition by expense,id order by paid_on,payment rows between unbounded preceding and 1 preceding),0) as before
  from payments)
- select * from running where paid_on>=? order by paid_on,expense,id,payment`, models.DocumentTypeInvoice, models.DocumentTypeCorrection, accountID, to.Format(time.DateOnly), accountID, to.Format(time.DateOnly), from.Format(time.DateOnly))
+ select running.*,case when expense then
+ (select coalesce(json_agg(t.name),'[]') from expense_tag et join tags t on t.id=et.tag_id where et.expense_id=running.id)
+ else '[]'::json end as tags from running where paid_on>=? order by paid_on,expense,id,payment`, models.DocumentTypeInvoice, models.DocumentTypeCorrection, accountID, to.Format(time.DateOnly), accountID, to.Format(time.DateOnly), from.Format(time.DateOnly))
 	if err != nil {
 		return nil, err
 	}
 	if len(rows) == 0 {
 		return nil, errGermanEmpty
 	}
-	var ids []int64
-	for _, r := range rows {
-		if r.Expense {
-			ids = append(ids, r.ID)
-		}
-	}
-	tags, err := ExpenseTagsOf(ctx, ids...)
-	if err != nil {
-		return nil, err
-	}
 	var statement accounting.Statement
 	var detail bytes.Buffer
 	detail.WriteString("Zahlungstag;Art;Beleg-ID;Zahlungs-ID;Kennzahl;Betrag ohne abziehbare oder vereinnahmte Steuer;Steuer;Zahlung;Prüfung\r\n")
 	for _, r := range rows {
 		field := accounting.Taxable
-		kind := "invoice"
+		kind := vatreport.Invoice
 		if r.Expense {
-			kind = "expense"
+			kind = vatreport.Expense
 			var valid bool
-			field, valid = accounting.ExpenseField(tagNames(tags[r.ID]))
+			field, valid = accounting.ExpenseField(r.Tags.V)
 			if !valid {
 				return nil, errGermanReview.With("kind", kind).With("id", r.ID)
 			}

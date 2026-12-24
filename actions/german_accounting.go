@@ -14,9 +14,12 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/models"
+	"app/services"
 	"app/support/apierr"
+	"app/support/documents"
 	"app/support/money"
 	"app/support/tax/countries/de/accounting"
+	"app/support/tax/countries/de/vatreport"
 )
 
 var (
@@ -75,24 +78,9 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 		return nil, apierr.New(422, "GERMAN_DATEV_SETTINGS", "Check the chart and DATEV advisor and client numbers.")
 	}
 	from, to := start.Format(time.DateOnly), start.AddDate(0, 1, 0).Format(time.DateOnly)
-	invoices, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereEq("draft", false).WhereNull("deleted_at").WhereNull("cancelled_at").WhereGe("issued_on", from).WhereLt("issued_on", to).OrderBy("id").Get(ctx)
+	snapshot, err := datevDocuments(ctx, accountID, from, to)
 	if err != nil {
 		return nil, err
-	}
-	expenses, err := model.Query[models.Expense]().WhereEq("account_id", accountID).WhereEq("draft", false).WhereNull("deleted_at").WhereGe("issued_on", from).WhereLt("issued_on", to).OrderBy("id").Get(ctx)
-	if err != nil {
-		return nil, err
-	}
-	numbers, err := db.Select[struct {
-		ContactID int64
-		Ordinal   int64
-	}](ctx, `select contact_id,ordinal from datev_accounts where account_id=? and ordinal<=29999`, accountID)
-	if err != nil {
-		return nil, err
-	}
-	accounts := make(map[int64]int64, len(numbers))
-	for _, num := range numbers {
-		accounts[num.ContactID] = num.Ordinal
 	}
 	const maxSources = 128 << 20
 	remaining := int64(maxSources)
@@ -102,21 +90,17 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 	record := func(d accounting.Document, path string, files []string) {
 		records = append(records, germanEvidence{path, d.Account(), d.Party, d.Number, d.Original, accounting.GermanMoney(d.Total), files})
 	}
-	for _, i := range invoices {
+	for _, i := range snapshot.invoices {
 		if i.DocumentType == models.DocumentTypeProforma {
 			continue
 		}
-		d := accounting.Document{ID: i.ID, Contact: accounts[ValueOr(i.ContactID, 0)], Number: ValueOr(i.Number, ""), Date: i.IssuedOn.String(), Party: i.Client.V.Name, Small: i.Supplier.V.SmallBusiness, Total: money.MustAmount(i.Total), Splits: postingSplits(i.VatRows.V, i.Total, i.VatTotal)}
-		review := errGermanReview.With("kind", "invoice").With("id", i.ID)
+		d := accounting.Document{ID: i.ID, Contact: snapshot.accounts[ValueOr(i.ContactID, 0)], Number: ValueOr(i.Number, ""), Date: i.IssuedOn.String(), Party: i.Client.V.Name, Small: i.Supplier.V.SmallBusiness, Total: money.MustAmount(i.Total), Splits: postingSplits(i.VatRows.V, i.Total, i.VatTotal)}
+		review := errGermanReview.With("kind", vatreport.Invoice).With("id", i.ID)
 		if i.DocumentType == models.DocumentTypeCorrection {
 			if i.CorrectedInvoiceID == nil {
 				return nil, review
 			}
-			original, err := Find[models.Invoice](ctx, accountID, *i.CorrectedInvoiceID)
-			if err != nil {
-				return nil, err
-			}
-			d.Original = ValueOr(original.Number, "")
+			d.Original = snapshot.originals[*i.CorrectedInvoiceID]
 			if d.Original == "" {
 				return nil, review
 			}
@@ -124,7 +108,11 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 		if i.Currency != "EUR" || i.DocumentType == models.DocumentTypeTaxDocument || !i.AdvancesTotal.IsZero() || i.TransferredTaxLiability || !batch.Add(d) {
 			return nil, review
 		}
-		pdf, _, err := InvoicePDF(ctx, i)
+		html, err := renderDocumentPage(ctx, snapshot.company, documents.PageInput{Invoice: i, Appearance: invoiceRenderLook(i, snapshot.look)})
+		if err != nil {
+			return nil, err
+		}
+		pdf, err := services.From(ctx).Pdf.Convert(ctx, html)
 		if err != nil {
 			return nil, err
 		}
@@ -138,24 +126,20 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 		}
 		record(d, path, []string{path + ".pdf"})
 	}
-	for _, e := range expenses {
-		d := accounting.Document{ID: e.ID, Contact: accounts[ValueOr(e.ContactID, 0)], Number: ValueOr(e.OriginalNumber, ValueOr(e.Number, "")), Date: e.IssuedOn.String(), Expense: true, InputVAT: e.VatPayer, Total: money.MustAmount(e.Total), Splits: postingSplits(e.VatRows.V, e.Total, e.VatTotal)}
+	for _, e := range snapshot.expenses {
+		d := accounting.Document{ID: e.ID, Contact: snapshot.accounts[ValueOr(e.ContactID, 0)], Number: ValueOr(e.OriginalNumber, ValueOr(e.Number, "")), Date: e.IssuedOn.String(), Expense: true, InputVAT: e.VatPayer, Total: money.MustAmount(e.Total), Splits: postingSplits(e.VatRows.V, e.Total, e.VatTotal)}
 		if e.Supplier != nil {
 			d.Party = e.Supplier.V.Name
 		}
 		if e.Currency != "EUR" || !e.TaxDeductible || e.IncomeTaxCost != nil || e.TransferredTaxLiability || ValueOr(e.VATDeductionPercent, 100) != 100 || e.VATCoefficient != nil || !batch.Add(d) {
-			return nil, errGermanReview.With("kind", "expense").With("id", e.ID)
-		}
-		files, err := expenseAttachments([]int64{e.ID}).WhereEq("account_id", accountID).Get(ctx)
-		if err != nil {
-			return nil, err
+			return nil, errGermanReview.With("kind", vatreport.Expense).With("id", e.ID)
 		}
 		path := fmt.Sprintf("expenses/%d", e.ID)
 		var names []string
-		for _, file := range files {
+		for _, file := range snapshot.files[e.ID] {
 			remaining -= int64(file.Size)
 			if remaining < 0 {
-				return nil, errGermanReview.With("kind", "expense").With("id", e.ID)
+				return nil, errGermanReview.With("kind", vatreport.Expense).With("id", e.ID)
 			}
 			name := fmt.Sprintf("%s/%d-%s", path, file.ID, SafeFileName(file.Name))
 			if err := copyExportAttachment(ctx, archive, file, name); err != nil {
@@ -186,4 +170,93 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 		return nil, err
 	}
 	return out.Bytes(), nil
+}
+
+type datevSnapshot struct {
+	company   models.Company
+	look      models.Appearance
+	invoices  []models.Invoice
+	expenses  []models.Expense
+	accounts  map[int64]int64
+	originals map[int64]string
+	files     map[int64][]models.File
+}
+
+func datevDocuments(ctx context.Context, accountID int64, from, to string) (datevSnapshot, error) {
+	if db.From(ctx).InTransaction() {
+		return readDATEVDocuments(ctx, accountID, from, to)
+	}
+	return db.TransactionValue(ctx, func(ctx context.Context) (datevSnapshot, error) {
+		if _, err := db.Exec(ctx, "set transaction isolation level repeatable read, read only"); err != nil {
+			return datevSnapshot{}, err
+		}
+		return readDATEVDocuments(ctx, accountID, from, to)
+	})
+}
+
+func readDATEVDocuments(ctx context.Context, accountID int64, from, to string) (datevSnapshot, error) {
+	var s datevSnapshot
+	var err error
+	s.company, err = CompanyOf(ctx, accountID)
+	if err != nil {
+		return s, err
+	}
+	looks, err := model.Query[models.Appearance]().WhereEq("account_id", accountID).Get(ctx)
+	if err != nil {
+		return s, err
+	}
+	s.look = models.DefaultAppearance(accountID)
+	if len(looks) > 0 {
+		s.look = looks[0]
+	}
+	s.invoices, err = model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereEq("draft", false).WhereNull("deleted_at").WhereNull("cancelled_at").WhereGe("issued_on", from).WhereLt("issued_on", to).OrderBy("id").Get(ctx)
+	if err != nil {
+		return s, err
+	}
+	s.expenses, err = model.Query[models.Expense]().WhereEq("account_id", accountID).WhereEq("draft", false).WhereNull("deleted_at").WhereGe("issued_on", from).WhereLt("issued_on", to).OrderBy("id").Get(ctx)
+	if err != nil {
+		return s, err
+	}
+	var ids, contacts, originals []int64
+	for _, i := range s.invoices {
+		contacts = append(contacts, ValueOr(i.ContactID, 0))
+		if i.CorrectedInvoiceID != nil {
+			originals = append(originals, *i.CorrectedInvoiceID)
+		}
+	}
+	for _, e := range s.expenses {
+		ids = append(ids, e.ID)
+		contacts = append(contacts, ValueOr(e.ContactID, 0))
+	}
+	if len(contacts) > 0 {
+		numbers, err := db.Table("datev_accounts").WhereEq("account_id", accountID).WhereIn("contact_id", contacts).Select("contact_id", "ordinal").Get[struct{ ContactID, Ordinal int64 }](ctx)
+		if err != nil {
+			return s, err
+		}
+		s.accounts = make(map[int64]int64, len(numbers))
+		for _, num := range numbers {
+			s.accounts[num.ContactID] = num.Ordinal
+		}
+	}
+	if len(originals) > 0 {
+		rows, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereIn("id", originals).Select("id", "number").Get[models.Invoice](ctx)
+		if err != nil {
+			return s, err
+		}
+		s.originals = make(map[int64]string, len(rows))
+		for _, r := range rows {
+			s.originals[r.ID] = ValueOr(r.Number, "")
+		}
+	}
+	if len(ids) > 0 {
+		files, err := expenseAttachments(ids).WhereEq("account_id", accountID).Get(ctx)
+		if err != nil {
+			return s, err
+		}
+		s.files = make(map[int64][]models.File)
+		for _, f := range files {
+			s.files[*f.ExpenseID] = append(s.files[*f.ExpenseID], f)
+		}
+	}
+	return s, nil
 }

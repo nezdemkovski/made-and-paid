@@ -20,6 +20,8 @@ Compare the BMF forms for [2025](https://www.bundesfinanzministerium.de/Content/
 
 [Annual selection and tags](../../../../../actions/german_accounting_eur.go) · [Year-specific worksheet](../../../../../support/tax/countries/de/accounting/eur.go)
 
+The payment query reads category tags together with the recorded VAT and cash amounts. An edit that changes the category and VAT together cannot mix versions within one export.
+
 ## Formula and rounding
 
 Use the seller snapshot for small business status and the expense's saved VAT status for deductible VAT. Aggregate signed cents without another rounding step. Add one of the following EUR tags to the expense. Untagged expenses retain a separate review amount. Unknown or conflicting EUR tags stop export.

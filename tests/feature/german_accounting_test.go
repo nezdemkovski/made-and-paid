@@ -36,8 +36,19 @@ func TestGermanAccountingSeparatesMonthlyPostingsFromAnnualCash(t *testing.T) {
 	if !strings.Contains(files["Zahlungen.csv"], "§ 11 EStG") || strings.Contains(files["Zahlungen.csv"], "2027") {
 		t.Fatal(files)
 	}
-	httpclienttest.New(c).Respond(gotenbergConvert, httpclienttest.Text("%PDF-1.7 fake")).PreventStrayRequests()
+	page := "/expenses/" + itoa(expense.ID)
+	attach(c, page+"/attachments", "original.pdf", pdf).AssertRedirect(page)
+	file := attachmentsOf(c, page, "expense")[0]
+	httpclienttest.New(c).Respond(gotenbergConvert, httpclienttest.AnswerFunc(func(*httpclienttest.Request) httpclienttest.Answer {
+		if _, err := db.Table("files").WhereEq("id", file.ID).Update(c.Context(), db.Values{"name": "replacement.pdf"}); err != nil {
+			t.Fatal(err)
+		}
+		return httpclienttest.Text("%PDF-1.7 fake")
+	})).PreventStrayRequests()
 	files = zipped(t, c.Get("/reports/accounting/datev?year=2026&month=11&chart=SKR03&advisor=1234&client=1").AssertOK().Body)
+	if !strings.Contains(files["reconciliation.json"], "original.pdf") || strings.Contains(files["reconciliation.json"], "replacement.pdf") {
+		t.Fatal(files["reconciliation.json"])
+	}
 	if !strings.Contains(files["EXTF_Buchungsstapel.csv"], ";10002;") || !strings.Contains(files["EXTF_Buchungsstapel.csv"], ";70002;") || strings.Count(files["EXTF_Buchungsstapel.csv"], ";8195;") != 2 || !strings.Contains(files["reconciliation.json"], `"sales_eur": "360,00"`) || files["invoices/"+itoa(inv.ID)+".pdf"] != "%PDF-1.7 fake" {
 		t.Fatal(files)
 	}
