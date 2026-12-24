@@ -44,26 +44,31 @@ func TestSecondaryInsuranceStartsAtTheAdjustedThresholdForEachYear(t *testing.T)
 
 func TestMixedActivityAppliesTheSecondaryThresholdToItsShareOfProfit(t *testing.T) {
 	t.Parallel()
-	in := baseEstimate()
-	in.AccountingType = SingleEntry
-	for month := 1; month <= 6; month++ {
-		in.Advances = append(in.Advances, Advance{Month: month, SideActivity: true})
-	}
 	for _, tc := range []struct {
+		secondary int
 		profit    string
 		voluntary bool
 		want      string
 	}{
-		{"117512", false, "30028.00"},
-		{"117512", true, "39466.00"},
-		{"117516", false, "39466.00"},
-		{"240000", false, "49300.00"},
+		{6, "117512", false, "30028.00"},
+		{6, "117512", true, "39466.00"},
+		{6, "117513.98", false, "30028.00"},
+		{6, "117514", false, "39466.00"},
+		{6, "117516", false, "39466.00"},
+		{6, "400004", false, "64242.00"},
+		{6, "240000", false, "49300.00"},
+		{3, "240000", false, "54678.00"},
 	} {
+		in := baseEstimate()
+		in.AccountingType = SingleEntry
+		for month := 1; month <= tc.secondary; month++ {
+			in.Advances = append(in.Advances, Advance{Month: month, SideActivity: true})
+		}
 		in.Income = []decimal.Money{m(tc.profit)}
 		in.VoluntarySocialInsurance = tc.voluntary
 		got := rowOf(t, estimate(t, in), country.LevySocial)
 		if s(got.Due) != tc.want {
-			t.Errorf("profit %s, voluntary %t: social %s, want %s", tc.profit, tc.voluntary, s(got.Due), tc.want)
+			t.Errorf("%d secondary months, profit %s, voluntary %t: social %s, want %s", tc.secondary, tc.profit, tc.voluntary, s(got.Due), tc.want)
 		}
 	}
 }
