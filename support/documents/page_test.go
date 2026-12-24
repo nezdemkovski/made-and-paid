@@ -270,3 +270,21 @@ func TestPrintedReverseChargeExplainsWhoAccountsForVAT(t *testing.T) {
 		t.Fatalf("reverse charge notice %q", p.ReverseCharge)
 	}
 }
+
+func TestPrintedExemptionFollowsTheClassifiedLineAndTaxPoint(t *testing.T) {
+	t.Parallel()
+	inv := models.Invoice{Language: models.LanguageEnglish, Currency: "EUR", IssuedOn: date.Date{Year: 2021, Month: 1, Day: 2}}
+	inv.Supplier.V.Country, inv.Supplier.V.VatPayer = new("CZ"), true
+	inv.Client.V.Country, inv.Client.V.VatNo = new("GB"), new("GB123456789")
+	inv.Lines.V = []models.DocumentLine{{VatTreatment: models.VatIntraCommunity}}
+	page := func() string {
+		return printedPage(t, documents.PageInput{Invoice: inv, LocalCurrency: "CZK"}).ReverseCharge
+	}
+	if got := page(); got != "" {
+		t.Fatalf("after transition: %q", got)
+	}
+	inv.TaxableFulfillmentDue = &date.Date{Year: 2020, Month: 12, Day: 31}
+	if got := page(); got != "Exempt intra-Community supply of goods (Article 138 of Directive 2006/112/EC)." {
+		t.Fatalf("before transition: %q", got)
+	}
+}

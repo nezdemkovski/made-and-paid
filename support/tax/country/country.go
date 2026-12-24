@@ -396,3 +396,30 @@ type VATSupplement struct {
 	Correction         int64 `json:"correction,string" db:"correction"`
 	AssetChange        int64 `json:"asset_change,string" db:"asset_change"`
 }
+
+type SupplyNote string
+
+const (
+	SupplyNoteNone          SupplyNote = ""
+	SupplyNoteReverseCharge SupplyNote = "reverse_charge"
+	SupplyNoteExemptEUGoods SupplyNote = "exempt_eu_goods"
+	SupplyNoteTriangulation SupplyNote = "triangulation"
+)
+
+type SupplyNotes interface {
+	Country
+	IssuedSupplyNote(d VATDocument) SupplyNote
+}
+
+func (r *Registry) IssuedSupplyNote(code string, d VATDocument) SupplyNote {
+	if d.Kind != Issued || !d.ReverseCharge && d.ZeroTreatment != VATIntraCommunity {
+		return SupplyNoteNone
+	}
+	if notes, ok := Capability[SupplyNotes](r, code); ok {
+		return notes.IssuedSupplyNote(d)
+	}
+	if !d.ReverseCharge {
+		return SupplyNoteNone
+	}
+	return SupplyNoteReverseCharge
+}

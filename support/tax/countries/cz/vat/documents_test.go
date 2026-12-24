@@ -1,6 +1,10 @@
 package vat
 
-import "testing"
+import (
+	"testing"
+
+	"app/support/tax/country"
+)
 
 func TestPlaceOfThePartyOnTheDocumentsDate(t *testing.T) {
 	t.Parallel()
@@ -84,5 +88,25 @@ func TestIntraCommunityGoodsBuyerUsesXIOnlyForNorthernIrishGoodsAfterTransition(
 	t.Parallel()
 	if !IntraCommunityGoodsBuyer("GB", "XI123456789", "2026-04-04") || IntraCommunityGoodsBuyer("GB", "GB123456789", "2026-04-04") || !IntraCommunityGoodsBuyer("GB", "GB123456789", "2020-12-31") {
 		t.Fatal("Incorrect UK goods treatment")
+	}
+}
+
+func TestIssuedEUSupplyRequiresTheDeclaredTreatmentOrReverseCharge(t *testing.T) {
+	t.Parallel()
+	d := Document{Kind: Issued, Date: "2026-03-12", PartyCountry: "DE", PartyVatNo: "DE123456788", ReverseChargeCode: "2"}
+	if got := IssuedEUSupply(d); got != SupplyUnspecified {
+		t.Fatal(got)
+	}
+	d.ZeroTreatment = country.VATIntraCommunity
+	if got := IssuedEUSupply(d); got != SupplyGoods {
+		t.Fatal(got)
+	}
+	d.ZeroTreatment, d.ReverseCharge = "", true
+	if got := IssuedEUSupply(d); got != SupplyTriangulation {
+		t.Fatal(got)
+	}
+	d.DomesticRC = true
+	if got := IssuedEUSupply(d); got != SupplyUnspecified {
+		t.Fatal(got)
 	}
 }

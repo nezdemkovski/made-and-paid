@@ -20,6 +20,8 @@ import {
 } from "@/components/common/document-form";
 import { EetSwitch } from "@/features/fiscalization/eet/components/eet-switch";
 import { SupplyCode, MissingVatId } from "@/features/vat-reporting/components/supply-code";
+import { supplyNoteText } from "@/features/vat-reporting/lib/supply-note";
+import { SupplyNote } from "@/types/vat";
 import { AttachmentsField } from "@/features/files/components/attachments-field";
 import { LinesEditor } from "@/features/invoices/components/lines-editor";
 import { TagPicker } from "@/features/tags/components/tag-picker";
@@ -199,6 +201,7 @@ export function InvoiceForm<T extends InvoiceValues>({
   const showTotals = !template || !!result || !!retry;
   const dueOn = customDue && v.due_on ? v.due_on : totals.due_on;
   const reverseCharge = totals.transferred_tax_liability;
+  const supplyNote = supplyNoteText[totals.supply_note];
   const taxDocuments =
     options.unsettledTaxDocuments?.filter((d) => d.contact_id === v.contact_id) ?? [];
 
@@ -656,10 +659,8 @@ export function InvoiceForm<T extends InvoiceValues>({
                     })
                   }
                 />
-                {reverseCharge && (
-                  <span className="text-sm text-muted-foreground">
-                    {tc("vat.reverseChargeIssued")}
-                  </span>
+                {supplyNote && (
+                  <span className="text-sm text-muted-foreground">{tc(supplyNote.detail)}</span>
                 )}
               </FormRow>
             )}
@@ -850,9 +851,7 @@ export function InvoiceForm<T extends InvoiceValues>({
               className="mb-2 w-full max-w-md"
             />
           )}
-          {reverseCharge && (
-            <div className="text-sm font-medium">{tc("vat.reverseChargeLong")}</div>
-          )}
+          {supplyNote && <div className="text-sm font-medium">{tc(supplyNote.title)}</div>}
           {Number(totals.rounding) !== 0 && (
             <div className="text-sm text-muted-foreground">
               {t("form.rounding", { amount: money(totals.rounding, v.currency) })}
@@ -904,6 +903,7 @@ const EMPTY_PREVIEW: InvoicePreview = {
   vat_rows: [],
   line_amounts: [],
   transferred_tax_liability: false,
+  supply_note: SupplyNote.None,
   due_on: "",
   advances: [],
   advances_total: "0",

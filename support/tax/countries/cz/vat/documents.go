@@ -218,3 +218,16 @@ func CarAcquisitionAllowed(partyCountry, vatNo, code string, reverse bool) bool 
 func IntraCommunityGoodsBuyer(partner, vatNo, date string) bool {
 	return placeOf(Document{Kind: Issued, Date: date, PartyCountry: partner, PartyVatNo: vatNo, ZeroTreatment: country.VATIntraCommunity}) == EU
 }
+
+func IssuedEUSupply(d Document) SupplyCode {
+	if d.Kind != Issued || placeOf(d) != EU {
+		return SupplyUnspecified
+	}
+	if !d.ReverseCharge {
+		if d.ZeroTreatment == country.VATIntraCommunity && strings.TrimSpace(d.PartyVatNo) != "" {
+			return SupplyGoods
+		}
+		return SupplyUnspecified
+	}
+	return euSupplyCode(d)
+}

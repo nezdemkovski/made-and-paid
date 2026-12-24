@@ -38,6 +38,7 @@ import { PrivateNoteView } from "@/components/common/private-note";
 import { useDocumentDialog } from "@/components/common/document-dialog";
 import { DocumentDialog } from "@/types/documents";
 import { VatSummary } from "@/components/common/vat-summary";
+import { supplyNoteText } from "@/features/vat-reporting/lib/supply-note";
 import { inner } from "@/components/layout/page";
 import { Badge } from "@/components/ui/badge";
 import { InvoiceEetStatus } from "@/features/fiscalization/eet/components/eet-status";
@@ -154,6 +155,7 @@ export default function Show({
   const deleted = !!inv.deleted_at;
   const can = inv.actions;
   const vatPayer = !!inv.supplier.vat_payer;
+  const supplyNote = supplyNoteText[inv.supply_note];
   const detailed = vatPayer || inv.lines.some((l) => Number(l.quantity) !== 1 || l.unit_name);
   const title =
     inv.document_type === DocumentType.Proforma
@@ -636,9 +638,9 @@ export default function Show({
 
         <section className="ml-auto flex w-full max-w-md flex-col gap-2 text-sm">
           {vatPayer && <VatSummary rows={inv.vat_rows} currency={inv.currency} />}
-          {inv.transferred_tax_liability && (
+          {supplyNote && (
             <p className="text-right font-medium">
-              {tc("vat.reverseChargeLong")} · {tc("vat.reverseChargeIssued")}
+              {tc(supplyNote.title)} · {tc(supplyNote.detail)}
             </p>
           )}
           {Number(inv.rounding) !== 0 && (

@@ -16,6 +16,7 @@ import (
 	"app/support/documents"
 	"app/support/numbering"
 	"app/support/tax/countries/cz/vat"
+	"app/support/tax/country"
 	"app/support/tax/reports"
 )
 
@@ -31,6 +32,7 @@ type BuiltInvoice struct {
 	Draft        bool
 	DueOn        date.Date
 	Reverse      bool
+	SupplyNote   country.SupplyNote
 	Advances     []models.InvoiceAdvance
 	EstimateID   *int64
 	values       db.Values
@@ -222,11 +224,13 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		}
 	}
 	lines := documents.CleanLines(f.Lines, supplier.VatPayer)
-	calc := invoiceCalculation(models.Invoice{
+	source := models.Invoice{
 		IssuedOn: issuedOn, TaxableFulfillmentDue: taxable, Currency: currency, ExchangeRate: exchangeRate, Supplier: db.NewJSON(supplier), Client: db.NewJSON(client),
 		Lines: db.NewJSON(lines), VatPriceMode: vatPriceMode, TransferredTaxLiability: reverse,
 		RoundTotal: roundTotal, DocumentType: docType, Note: corr.reason,
-	}, corr.invoice)
+		VATDomesticRC: domesticRC, ReverseChargeCode: f.ReverseChargeCode,
+	}
+	calc := invoiceCalculation(source, corr.invoice)
 	if !draft && company.Country == l10n.CZ.String() {
 		candidate := calc.CrossBorderTreatment()
 		for _, line := range lines {
@@ -429,7 +433,8 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 	if bank != nil {
 		values["bank_account_id"], values["bank_account_number"], values["iban"], values["swift_bic"] = bank.ID, bank.Number, bank.IBAN, bank.SwiftBIC
 	}
-	return BuiltInvoice{Totals: totals, Correction: corr.invoice, DocumentType: docType, Draft: draft, DueOn: dueOn, Reverse: reverse, Advances: advances, EstimateID: estimateID, values: values}, nil
+	note := documents.SupplyNoteOf(source)
+	return BuiltInvoice{Totals: totals, Correction: corr.invoice, DocumentType: docType, Draft: draft, DueOn: dueOn, Reverse: reverse, SupplyNote: note, Advances: advances, EstimateID: estimateID, values: values}, nil
 }
 
 func issuedLook(look models.Appearance, draft bool, existing *models.Invoice) any {

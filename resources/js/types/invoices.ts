@@ -22,6 +22,7 @@ import type {
 } from "@/types/documents";
 import type { Lookup } from "@/types/shared";
 import type { TagRef } from "@/types/tags";
+import type { SupplyNote } from "@/types/vat";
 
 export const VATTurnoverClass = {
   Included: "domestic_included",
@@ -289,6 +290,7 @@ export interface InvoiceDetail extends InvoiceView {
   attachments: Attachment[];
   tags: TagRef[];
   eet_sale: InvoiceEet | null;
+  supply_note: SupplyNote;
 }
 
 export interface InvoiceValues {
@@ -350,6 +352,7 @@ export interface InvoicePreview {
   vat_rows: VatRow[];
   line_amounts: string[];
   transferred_tax_liability: boolean;
+  supply_note: SupplyNote;
   due_on: string;
   advances: InvoiceAdvance[];
   advances_total: string;

@@ -46,7 +46,6 @@ type Texts struct {
 	Qr                string
 	AlreadyPaid       string
 	ProformaNote      string
-	ReverseCharge     string
 	Advances          string
 	Deposit           string
 	Deposits          string
@@ -107,7 +106,6 @@ func textsFor(ctx context.Context, tag languages.Tag, variableSymbol bool) Texts
 		Qr:                m("qr"),
 		AlreadyPaid:       m("alreadyPaid"),
 		ProformaNote:      m("proformaNote"),
-		ReverseCharge:     m("reverseCharge"),
 		Advances:          m("advances"),
 		Deposit:           m("deposit"),
 		Deposits:          m("deposits"),
