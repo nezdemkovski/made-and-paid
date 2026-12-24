@@ -14,6 +14,7 @@ import (
 
 	"app/models"
 	"app/support/apierr"
+	"app/support/tax/reports"
 )
 
 var (
@@ -31,48 +32,54 @@ type InvoiceForm struct {
 	EditVersion string `json:"edit_version,omitempty"`
 	AutosaveKey string `json:"autosave_key,omitempty"`
 
-	Client                  *ClientAddress                   `json:"client,omitempty"`
-	Lines                   []models.DocumentLine            `json:"lines"`
-	IssuedOn                date.Date                        `json:"issued_on"`
-	ContactID               validation.Sometimes[*int64]     `json:"contact_id,omitzero"`
-	DocumentType            models.DocumentType              `json:"document_type,omitempty"`
-	Draft                   *bool                            `json:"draft,omitempty"`
-	Autosave                bool                             `json:"autosave,omitempty"`
-	NextStep                InvoiceNextStep                  `json:"next_step,omitempty"`
-	Number                  *string                          `json:"number,omitempty"`
-	NumberSeriesID          validation.Sometimes[*int64]     `json:"number_series_id,omitzero"`
-	PaymentReference        validation.Sometimes[*string]    `json:"payment_reference,omitzero"`
-	TaxableFulfillmentDue   validation.Sometimes[*date.Date] `json:"taxable_fulfillment_due,omitzero"`
-	Due                     *int                             `json:"due,omitempty"`
-	DueOn                   *date.Date                       `json:"due_on,omitempty"`
-	PaymentMethod           models.PaymentMethod             `json:"payment_method,omitempty"`
-	CustomPaymentMethod     validation.Sometimes[*string]    `json:"custom_payment_method,omitzero"`
-	HideBankAccount         *bool                            `json:"hide_bank_account,omitempty"`
-	Currency                string                           `json:"currency,omitempty"`
-	ExchangeRate            *numeric.Decimal                 `json:"exchange_rate,omitempty"`
-	Language                models.Language                  `json:"language,omitempty"`
-	BankAccountID           validation.Sometimes[*int64]     `json:"bank_account_id,omitzero"`
-	IbanVisibility          models.IbanVisibility            `json:"iban_visibility,omitempty"`
-	OrderNumber             validation.Sometimes[*string]    `json:"order_number,omitzero"`
-	Theme                   models.Theme                     `json:"theme,omitempty"`
-	ShowAlreadyPaidNote     *bool                            `json:"show_already_paid_note,omitempty"`
-	Fiscalization           *bool                            `json:"fiscalization,omitempty"`
-	Note                    validation.Sometimes[*string]    `json:"note,omitzero"`
-	FooterNote              validation.Sometimes[*string]    `json:"footer_note,omitzero"`
-	RoundTotal              *bool                            `json:"round_total,omitempty"`
-	VatPriceMode            models.VatPriceMode              `json:"vat_price_mode,omitempty"`
-	TransferredTaxLiability *bool                            `json:"transferred_tax_liability,omitempty"`
-	ReverseChargeCode       *string                          `json:"reverse_charge_code,omitempty"`
-	ProformaFollowup        models.ProformaFollowup          `json:"proforma_followup,omitempty"`
-	CustomID                validation.Sometimes[*string]    `json:"custom_id,omitzero"`
-	PrivateNote             validation.Sometimes[*string]    `json:"private_note,omitzero"`
-	ProformaID              *int64                           `json:"proforma_id,omitempty"`
-	TaxDocumentIDs          *[]int64                         `json:"tax_document_ids,omitempty"`
-	CorrectedInvoiceID      *int64                           `json:"corrected_invoice_id,omitempty"`
-	EstimateID              *int64                           `json:"estimate_id,omitempty"`
-	GeneratorID             *int64                           `json:"generator_id,omitempty"`
-	AttachmentIDs           *[]int64                         `json:"attachment_ids,omitempty"`
-	Tags                    *[]string                        `json:"tags,omitempty"`
+	Client                  *ClientAddress                               `json:"client,omitempty"`
+	Lines                   []models.DocumentLine                        `json:"lines"`
+	IssuedOn                date.Date                                    `json:"issued_on"`
+	ContactID               validation.Sometimes[*int64]                 `json:"contact_id,omitzero"`
+	DocumentType            models.DocumentType                          `json:"document_type,omitempty"`
+	Draft                   *bool                                        `json:"draft,omitempty"`
+	Autosave                bool                                         `json:"autosave,omitempty"`
+	NextStep                InvoiceNextStep                              `json:"next_step,omitempty"`
+	Number                  *string                                      `json:"number,omitempty"`
+	NumberSeriesID          validation.Sometimes[*int64]                 `json:"number_series_id,omitzero"`
+	PaymentReference        validation.Sometimes[*string]                `json:"payment_reference,omitzero"`
+	TaxableFulfillmentDue   validation.Sometimes[*date.Date]             `json:"taxable_fulfillment_due,omitzero"`
+	Due                     *int                                         `json:"due,omitempty"`
+	DueOn                   *date.Date                                   `json:"due_on,omitempty"`
+	PaymentMethod           models.PaymentMethod                         `json:"payment_method,omitempty"`
+	CustomPaymentMethod     validation.Sometimes[*string]                `json:"custom_payment_method,omitzero"`
+	HideBankAccount         *bool                                        `json:"hide_bank_account,omitempty"`
+	Currency                string                                       `json:"currency,omitempty"`
+	ExchangeRate            *numeric.Decimal                             `json:"exchange_rate,omitempty"`
+	Language                models.Language                              `json:"language,omitempty"`
+	BankAccountID           validation.Sometimes[*int64]                 `json:"bank_account_id,omitzero"`
+	IbanVisibility          models.IbanVisibility                        `json:"iban_visibility,omitempty"`
+	OrderNumber             validation.Sometimes[*string]                `json:"order_number,omitzero"`
+	Theme                   models.Theme                                 `json:"theme,omitempty"`
+	ShowAlreadyPaidNote     *bool                                        `json:"show_already_paid_note,omitempty"`
+	EetTransactionAt        string                                       `json:"eet_transaction_at,omitempty"`
+	Fiscalization           *bool                                        `json:"fiscalization,omitempty"`
+	Note                    validation.Sometimes[*string]                `json:"note,omitzero"`
+	FooterNote              validation.Sometimes[*string]                `json:"footer_note,omitzero"`
+	RoundTotal              *bool                                        `json:"round_total,omitempty"`
+	VatPriceMode            models.VatPriceMode                          `json:"vat_price_mode,omitempty"`
+	TransferredTaxLiability *bool                                        `json:"transferred_tax_liability,omitempty"`
+	VATDomesticRC           validation.Sometimes[bool]                   `json:"vat_domestic_rc,omitzero"`
+	VATSupplyCount          validation.Sometimes[*int]                   `json:"vat_supply_count,omitzero"`
+	VATAdjustmentNotifiedOn validation.Sometimes[*date.Date]             `json:"vat_adjustment_notified_on,omitzero"`
+	VATTurnoverClass        validation.Sometimes[*reports.TurnoverClass] `json:"vat_turnover_class,omitzero"`
+	VATTurnoverAmount       validation.Sometimes[*numeric.Decimal]       `json:"vat_turnover_amount,omitzero"`
+	ReverseChargeCode       *string                                      `json:"reverse_charge_code,omitempty"`
+	ProformaFollowup        models.ProformaFollowup                      `json:"proforma_followup,omitempty"`
+	CustomID                validation.Sometimes[*string]                `json:"custom_id,omitzero"`
+	PrivateNote             validation.Sometimes[*string]                `json:"private_note,omitzero"`
+	ProformaID              *int64                                       `json:"proforma_id,omitempty"`
+	TaxDocumentIDs          *[]int64                                     `json:"tax_document_ids,omitempty"`
+	CorrectedInvoiceID      *int64                                       `json:"corrected_invoice_id,omitempty"`
+	EstimateID              *int64                                       `json:"estimate_id,omitempty"`
+	GeneratorID             *int64                                       `json:"generator_id,omitempty"`
+	AttachmentIDs           *[]int64                                     `json:"attachment_ids,omitempty"`
+	Tags                    *[]string                                    `json:"tags,omitempty"`
 }
 
 type InvoiceNextStep string
@@ -184,7 +191,7 @@ func updateInvoice(ctx context.Context, accountID, id int64, formOf func(models.
 		if err := setTags(ctx, accountID, invoiceTags, id, form.Tags); err != nil {
 			return err
 		}
-		if err := recordEetSale(ctx, accountID, id); err != nil {
+		if err := recordEetSale(ctx, accountID, id, form.EetTransactionAt); err != nil {
 			return err
 		}
 		if !b.Draft {
@@ -347,9 +354,17 @@ func MarkInvoiceSent(ctx context.Context, accountID, id int64) error {
 	})
 }
 
+type InvoiceCancellation struct {
+	RefundedAt string `json:"refunded_at,omitempty"`
+}
+
 func CancelInvoice(ctx context.Context, accountID, id int64) error {
+	return (InvoiceCancellation{}).Cancel(ctx, accountID, id)
+}
+
+func (f InvoiceCancellation) Cancel(ctx context.Context, accountID, id int64) error {
 	return changeInvoice(ctx, accountID, id, models.EventInvoiceCancelled, func(a models.InvoiceActions) bool { return a.Cancel }, func(ctx context.Context, i models.Invoice) (db.Values, error) {
-		return db.Values{"status": models.InvoiceCancelled, "cancelled_at": date.Now(ctx)}, recordEetStorno(ctx, i)
+		return db.Values{"status": models.InvoiceCancelled, "cancelled_at": date.Now(ctx)}, recordEetStorno(ctx, i, f.RefundedAt)
 	})
 }
 
@@ -463,7 +478,7 @@ func insertInvoice(ctx context.Context, accountID int64, form InvoiceForm, set d
 			return 0, err
 		}
 	}
-	if err := recordEetSale(ctx, accountID, id); err != nil {
+	if err := recordEetSale(ctx, accountID, id, form.EetTransactionAt); err != nil {
 		return 0, err
 	}
 	return id, settleTaxDocuments(ctx, id)

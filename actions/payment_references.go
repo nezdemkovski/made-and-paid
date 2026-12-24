@@ -6,11 +6,12 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
+	"app/models"
 	"app/support/documents"
 	"app/support/tax/country"
 )
 
-var reverseChargeCode = rule.Regex(`^[0-9][0-9A-Za-z]{0,2}$`)
+var reverseChargeCode = rule.Regex(models.ReverseChargeCodePattern)
 
 func paymentReferenceOf(ctx context.Context) country.PaymentReference {
 	return documents.Registry().Profile(currentCountry(ctx)).PaymentReference

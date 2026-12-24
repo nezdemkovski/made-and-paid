@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -47,6 +48,9 @@ func (f *Fake) Send(_ context.Context, m eet.Message) (eet.Reply, error) {
 	if len(f.Errors) > 0 {
 		err := f.Errors[0]
 		f.Errors = f.Errors[1:]
+		if errors.Is(err, eet.ErrCertificate) {
+			return eet.Reply{}, err
+		}
 		if err != nil {
 			return reply, err
 		}

@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 
 	"app/models"
+	"app/support/tax/reports"
 )
 
 type namedRules struct {
@@ -68,6 +69,9 @@ var invoiceCreateRules = []namedRules{
 var estimateCreateRules = []namedRules{on("autosave_key", rule.UUIDVersion(4))}
 
 var invoiceRules = []namedRules{
+	on("vat_supply_count", rule.Between(1, 999999)),
+	on("vat_turnover_amount", rule.DecimalBetween(0, 2)),
+	on("vat_turnover_class", rule.In(reports.TurnoverClasses...)),
 	on("custom_id", rule.Max(255)),
 	on("reverse_charge_code", reverseChargeCode),
 	on("lines", rule.Max(500)),
@@ -105,6 +109,7 @@ var estimateRules = []namedRules{
 }
 
 var expenseRules = []namedRules{
+	on("income_tax_cost", rule.DecimalBetween(0, 2)),
 	on("custom_id", rule.Max(255)),
 	on("reverse_charge_code", reverseChargeCode),
 	on("vat_deduction_percent", rule.Between(0, 100)),

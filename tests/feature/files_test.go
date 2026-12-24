@@ -320,6 +320,7 @@ func TestTheLogoAndSignatureArePrintedOnDocuments(t *testing.T) {
 	if strings.Count(html, "data:image/png;base64,") != 2 || !strings.Contains(html, `class="logo"`) || !strings.Contains(html, `class="signature"`) {
 		t.Fatal("the invoice prints no logo and signature")
 	}
+	onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-11-02", "amount": "1", "bank_account_id": cashRegister(t, client).ID})
 	if stamp := invoicePage(client, inv.ID).ReloadOnly("cashReceipt").Prop[string]("cashReceipt.stamp"); !strings.HasPrefix(stamp, "data:image/png;base64,") {
 		t.Fatalf("the cash receipt's stamp %.40q", stamp)
 	}

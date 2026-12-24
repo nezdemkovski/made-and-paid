@@ -10,6 +10,7 @@ import (
 
 	"app/models"
 	"app/support/recurrence"
+	"app/support/tax/reports"
 )
 
 type InvoicePrefillQuery struct {
@@ -83,6 +84,11 @@ type InvoiceValues struct {
 	RoundTotal              bool                    `json:"round_total"`
 	VatPriceMode            models.VatPriceMode     `json:"vat_price_mode"`
 	TransferredTaxLiability bool                    `json:"transferred_tax_liability"`
+	VATDomesticRC           bool                    `json:"vat_domestic_rc,omitempty"`
+	VATSupplyCount          *int                    `json:"vat_supply_count,omitempty"`
+	VATAdjustmentNotifiedOn *date.Date              `json:"vat_adjustment_notified_on,omitempty"`
+	VATTurnoverClass        *reports.TurnoverClass  `json:"vat_turnover_class,omitempty"`
+	VATTurnoverAmount       *numeric.Decimal        `json:"vat_turnover_amount,omitempty"`
 	ReverseChargeCode       *string                 `json:"reverse_charge_code,omitempty"`
 	Lines                   []models.DocumentLine   `json:"lines"`
 	ProformaFollowup        models.ProformaFollowup `json:"proforma_followup"`
@@ -154,6 +160,8 @@ func InvoicePrefillOf(ctx context.Context, accountID int64, q InvoicePrefillQuer
 		}
 		lines := p.Lines
 		p.InvoiceValues = invoiceValuesOf(src)
+		p.VATTurnoverClass, p.VATTurnoverAmount = nil, nil
+		p.VATSupplyCount, p.VATDomesticRC, p.VATAdjustmentNotifiedOn = nil, false, nil
 		p.Number, p.PaymentReference, p.IssuedOn, p.TaxableFulfillmentDue = nil, nil, today, &today
 		p.ProformaFollowup, p.ProformaID, p.CorrectedInvoiceID = models.FollowupFinalInvoicePaid, nil, nil
 		p.EstimateID, p.GeneratorID, p.Tags = nil, nil, tagNames(tags[src.ID])
@@ -235,7 +243,7 @@ func invoiceValuesOf(i models.Invoice) InvoiceValues {
 		ExchangeRate: i.ExchangeRate, Language: i.Language, BankAccountID: i.BankAccountID, IbanVisibility: i.IbanVisibility,
 		OrderNumber: i.OrderNumber, PaymentReference: i.PaymentReference, Theme: i.Theme, ShowAlreadyPaidNote: i.ShowAlreadyPaidNote, Fiscalization: i.Fiscalization,
 		Note: i.Note, FooterNote: i.FooterNote, RoundTotal: i.RoundTotal, VatPriceMode: i.VatPriceMode,
-		TransferredTaxLiability: i.TransferredTaxLiability, ReverseChargeCode: i.ReverseChargeCode, Lines: i.Lines.V, ProformaFollowup: models.FollowupFinalInvoicePaid,
+		TransferredTaxLiability: i.TransferredTaxLiability, VATTurnoverClass: i.VATTurnoverClass, VATTurnoverAmount: i.VATTurnoverAmount, VATSupplyCount: i.VATSupplyCount, VATAdjustmentNotifiedOn: i.VATAdjustmentNotifiedOn, VATDomesticRC: i.VATDomesticRC, ReverseChargeCode: i.ReverseChargeCode, Lines: i.Lines.V, ProformaFollowup: models.FollowupFinalInvoicePaid,
 		ProformaID: i.ProformaID, TaxDocumentIDs: []int64{}, CorrectedInvoiceID: i.CorrectedInvoiceID,
 		EstimateID: i.EstimateID, GeneratorID: i.GeneratorID, Tags: []string{}, Attachments: []models.FileRef{},
 	}

@@ -2,8 +2,10 @@ package actions
 
 import (
 	"context"
+	"slices"
 	"strings"
 
+	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -13,6 +15,8 @@ import (
 	"app/support/apierr"
 	"app/support/documents"
 	"app/support/numbering"
+	"app/support/tax/countries/cz/vat"
+	"app/support/tax/reports"
 )
 
 var (
@@ -54,6 +58,17 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		return BuiltInvoice{}, err
 	}
 	docType := pick(f.DocumentType, existing, func(i models.Invoice) models.DocumentType { return i.DocumentType }, models.DocumentTypeInvoice)
+	turnoverClass := f.VATTurnoverClass.Value
+	if turnoverClass != nil && !capabilities.VATThreshold {
+		return BuiltInvoice{}, ErrCountryUnsupported.On("vat_turnover_class")
+	}
+	if docType == models.DocumentTypeInvoice || docType == models.DocumentTypeCorrection {
+		if existing != nil && !f.VATTurnoverClass.Present {
+			turnoverClass = existing.VATTurnoverClass
+		}
+	} else if turnoverClass != nil {
+		return BuiltInvoice{}, errInvoiceRefused.On("vat_turnover_class")
+	}
 	draft := pickPtr(f.Draft, existing, func(i models.Invoice) bool { return i.Draft }, false)
 
 	contactID := keptID(f.ContactID, existing, func(i models.Invoice) *int64 { return i.ContactID })
@@ -100,11 +115,42 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		}
 	}
 	reverse := company.CanReverseCharge() && pickPtr(f.TransferredTaxLiability, existing, func(i models.Invoice) bool { return i.TransferredTaxLiability }, false)
+	domesticRC, supplyCount := f.VATDomesticRC.Value, f.VATSupplyCount.Value
+	if existing != nil {
+		if !f.VATDomesticRC.Present {
+			domesticRC = existing.VATDomesticRC
+		}
+		if !f.VATSupplyCount.Present {
+			supplyCount = existing.VATSupplyCount
+		}
+	}
+	if !capabilities.VATReportingFields {
+		if domesticRC {
+			return BuiltInvoice{}, ErrCountryUnsupported.On("vat_domestic_rc")
+		}
+		if supplyCount != nil {
+			return BuiltInvoice{}, ErrCountryUnsupported.On("vat_supply_count")
+		}
+	}
+	if domesticRC && (!reverse || !draft && !vat.ValidFilingID(strings.ToUpper(strings.TrimSpace(ValueOr(client.VatNo, ""))))) {
+		return BuiltInvoice{}, errInvoiceRefused.On("vat_domestic_rc")
+	}
+	if domesticRC && supplyCount != nil {
+		return BuiltInvoice{}, errInvoiceRefused.On("vat_supply_count")
+	}
+	if reverse && !draft && company.Country == l10n.CZ.String() && ValueOr(client.Country, "") == company.Country && strings.TrimSpace(ValueOr(client.VatNo, "")) == "" {
+		return BuiltInvoice{}, apierr.BadRequest("CONTACT_VAT_ID_INVALID", "Domestic reverse charge requires the buyer's VAT ID.").On("contact_id")
+	}
+	taxable, present := f.TaxableFulfillmentDue.Get()
+	if !present && existing != nil {
+		taxable = existing.TaxableFulfillmentDue
+	}
 	rate := f.ExchangeRate
-	if rate == nil && existing != nil && existing.Currency == currency {
+	if rate == nil && existing != nil && existing.Currency == currency &&
+		(company.Country != l10n.CZ.String() || ValueOr(taxable, issuedOn) == ValueOr(existing.TaxableFulfillmentDue, existing.IssuedOn)) {
 		rate = &existing.ExchangeRate
 	}
-	exchangeRate, err := documentRate(ctx, accountID, currency, local, rate)
+	exchangeRate, err := documentRateOn(ctx, accountID, currency, local, rate, ValueOr(taxable, issuedOn))
 	if err != nil {
 		return BuiltInvoice{}, err
 	}
@@ -177,10 +223,35 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 	}
 	lines := documents.CleanLines(f.Lines, supplier.VatPayer)
 	calc := invoiceCalculation(models.Invoice{
-		IssuedOn: issuedOn, Currency: currency, ExchangeRate: exchangeRate, Supplier: db.NewJSON(supplier), Client: db.NewJSON(client),
+		IssuedOn: issuedOn, TaxableFulfillmentDue: taxable, Currency: currency, ExchangeRate: exchangeRate, Supplier: db.NewJSON(supplier), Client: db.NewJSON(client),
 		Lines: db.NewJSON(lines), VatPriceMode: vatPriceMode, TransferredTaxLiability: reverse,
 		RoundTotal: roundTotal, DocumentType: docType, Note: corr.reason,
 	}, corr.invoice)
+	if !draft && company.Country == l10n.CZ.String() {
+		candidate := calc.CrossBorderTreatment()
+		for _, line := range lines {
+			if line.OutsideVAT || line.VatTreatment != "" && (!supplier.VatPayer || reverse || !line.VatRate.IsZero() || line.VatTreatment != models.VatExemptWithoutDeduction && line.VatTreatment != candidate) {
+				return BuiltInvoice{}, errInvoiceRefused.On("lines")
+			}
+		}
+	}
+	notified, sent := f.VATAdjustmentNotifiedOn.Get()
+	if !sent && existing != nil {
+		notified = existing.VATAdjustmentNotifiedOn
+	}
+	if notified != nil {
+		if !capabilities.VATReportingFields {
+			return BuiltInvoice{}, ErrCountryUnsupported.On("vat_adjustment_notified_on")
+		}
+		if notified.Year < models.MinYear || notified.Year > models.MaxYear {
+			return BuiltInvoice{}, errInvoiceRefused.On("vat_adjustment_notified_on")
+		}
+		goods := reverse && !domesticRC && vat.SupplyCode(ValueOr(f.ReverseChargeCode, "")) == vat.SupplyGoods ||
+			!reverse && slices.ContainsFunc(lines, func(l models.DocumentLine) bool { return l.VatTreatment == models.VatIntraCommunity })
+		if corr.invoice == nil || !goods || !vat.IntraCommunityGoodsBuyer(ValueOr(client.Country, ""), ValueOr(client.VatNo, ""), ValueOr(taxable, issuedOn).String()) {
+			return BuiltInvoice{}, errInvoiceRefused.On("vat_adjustment_notified_on")
+		}
+	}
 	calc.Validate = !draft
 	calc.Advances = advances
 	totals, err := documents.Calculate(ctx, calc)
@@ -188,6 +259,32 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		return BuiltInvoice{}, err
 	}
 
+	if !draft && company.Country == l10n.CZ.String() && len(advances) > 0 && ambiguousCzechSettlement(calc, totals) {
+		return BuiltInvoice{}, errInvoiceRefused.On("tax_document_ids")
+	}
+	if slices.ContainsFunc(lines, func(l models.DocumentLine) bool { return l.VATRCCode != "" }) {
+		if !capabilities.VATReportingFields || !reverse || currency != local || len(advances) > 0 || !domesticRC && ValueOr(client.Country, "") != company.Country || len(totals.LineSummaries) != len(lines) {
+			return BuiltInvoice{}, errVATBreakdown.On("lines")
+		}
+		sum := totals.SubtotalLocal
+		for i, l := range lines {
+			if l.VATRCCode == "" && ValueOr(f.ReverseChargeCode, "") == "" {
+				return BuiltInvoice{}, errVATBreakdown.On("reverse_charge_code")
+			}
+			sum = sum.Sub(totals.LineSummaries[i].Base)
+		}
+		if !sum.IsZero() {
+			return BuiltInvoice{}, errVATBreakdown.On("lines")
+		}
+	}
+	turnoverAmount := f.VATTurnoverAmount.Value
+	included := turnoverClass != nil && *turnoverClass == reports.TurnoverIncluded
+	if included && existing != nil && !f.VATTurnoverAmount.Present {
+		turnoverAmount = existing.VATTurnoverAmount
+	}
+	if turnoverAmount != nil && (!included || turnoverAmount.IsZero() || turnoverAmount.Sign() != totals.SubtotalLocal.Sign() || turnoverAmount.Abs().Cmp(totals.SubtotalLocal.Abs()) > 0) {
+		return BuiltInvoice{}, apierr.BadRequest("VAT_TURNOVER_AMOUNT_INVALID", "Enter the qualifying part of the net amount in CZK, with the same sign as the invoice.").On("vat_turnover_amount")
+	}
 	if existing != nil && docType == models.DocumentTypeTaxDocument && existing.ProformaID != nil &&
 		(totals.Total.Cmp(existing.PaidAmount) != 0 || totals.Payable.Cmp(existing.PaidAmount) != 0) {
 		return BuiltInvoice{}, errInvoiceRefused.On("lines")
@@ -233,10 +330,6 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		}
 		followup = &fu
 	}
-	taxable, present := f.TaxableFulfillmentDue.Get()
-	if !present && existing != nil {
-		taxable = existing.TaxableFulfillmentDue
-	}
 	if advances == nil {
 		advances = []models.InvoiceAdvance{}
 	}
@@ -253,60 +346,64 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		fiscalization = ValueOr(enabled, false)
 	}
 	values := db.Values{
-		"document_type":             docType,
-		"draft":                     draft,
-		"autosaved":                 draft && f.Autosave && (existing == nil || existing.Autosaved),
-		"contact_id":                contactID,
-		"client":                    db.NewJSON(client),
-		"supplier":                  db.NewJSON(supplier),
-		"number":                    assigned.Number,
-		"number_series_id":          assigned.SeriesID,
-		"number_period":             assigned.Period,
-		"number_seq":                assigned.Seq,
-		"payment_reference":         paymentReference,
-		"issued_on":                 issuedOn,
-		"taxable_fulfillment_due":   ValueOr(taxable, issuedOn),
-		"due":                       due,
-		"due_on":                    dueOn,
-		"payment_method":            pick(f.PaymentMethod, existing, func(i models.Invoice) models.PaymentMethod { return i.PaymentMethod }, defaults.PaymentMethod),
-		"custom_payment_method":     kept(f.CustomPaymentMethod, existing, func(i models.Invoice) *string { return i.CustomPaymentMethod }, defaults.CustomPaymentMethod),
-		"hide_bank_account":         pickPtr(f.HideBankAccount, existing, func(i models.Invoice) bool { return i.HideBankAccount }, false),
-		"currency":                  currency,
-		"exchange_rate":             exchangeRate,
-		"language":                  pick(f.Language, existing, func(i models.Invoice) models.Language { return i.Language }, defaults.Language),
-		"bank_account_id":           nil,
-		"bank_account_number":       nil,
-		"iban":                      nil,
-		"swift_bic":                 nil,
-		"iban_visibility":           pick(f.IbanVisibility, existing, func(i models.Invoice) models.IbanVisibility { return i.IbanVisibility }, models.IbanAutomatically),
-		"order_number":              kept(f.OrderNumber, existing, func(i models.Invoice) *string { return i.OrderNumber }, nil),
-		"theme":                     pick(f.Theme, existing, func(i models.Invoice) models.Theme { return i.Theme }, look.Theme),
-		"show_already_paid_note":    pickPtr(f.ShowAlreadyPaidNote, existing, func(i models.Invoice) bool { return i.ShowAlreadyPaidNote }, false),
-		"fiscalization":             fiscalization,
-		"note":                      kept(f.Note, existing, func(i models.Invoice) *string { return i.Note }, defaults.InvoiceNote),
-		"footer_note":               kept(f.FooterNote, existing, func(i models.Invoice) *string { return i.FooterNote }, defaults.FooterNote),
-		"round_total":               roundTotal,
-		"vat_price_mode":            vatPriceMode,
-		"transferred_tax_liability": reverse,
-		"reverse_charge_code":       f.ReverseChargeCode,
-		"lines":                     storedLines(lines),
-		"line_summaries":            db.NewJSON(totals.LineSummaries),
-		"subtotal":                  totals.Subtotal,
-		"vat_total":                 totals.VatTotal,
-		"rounding":                  totals.Rounding,
-		"total":                     totals.Total,
-		"subtotal_local":            totals.SubtotalLocal,
-		"vat_total_local":           totals.VatTotalLocal,
-		"total_local":               totals.TotalLocal,
-		"vat_rows":                  db.NewJSON(totals.VatRows),
-		"vat_rows_after_advances":   after,
-		"advances":                  db.NewJSON(advances),
-		"advances_total":            totals.AdvancesTotal,
-		"proforma_followup":         followup,
-		"custom_id":                 kept(f.CustomID, existing, func(i models.Invoice) *string { return i.CustomID }, nil),
-		"private_note":              kept(f.PrivateNote, existing, func(i models.Invoice) *string { return i.PrivateNote }, nil),
-		"proforma_id":               f.ProformaID,
-		"corrected_invoice_id":      nil,
+		"document_type":              docType,
+		"draft":                      draft,
+		"autosaved":                  draft && f.Autosave && (existing == nil || existing.Autosaved),
+		"contact_id":                 contactID,
+		"client":                     db.NewJSON(client),
+		"supplier":                   db.NewJSON(supplier),
+		"number":                     assigned.Number,
+		"number_series_id":           assigned.SeriesID,
+		"number_period":              assigned.Period,
+		"number_seq":                 assigned.Seq,
+		"payment_reference":          paymentReference,
+		"issued_on":                  issuedOn,
+		"taxable_fulfillment_due":    ValueOr(taxable, issuedOn),
+		"due":                        due,
+		"due_on":                     dueOn,
+		"payment_method":             pick(f.PaymentMethod, existing, func(i models.Invoice) models.PaymentMethod { return i.PaymentMethod }, defaults.PaymentMethod),
+		"custom_payment_method":      kept(f.CustomPaymentMethod, existing, func(i models.Invoice) *string { return i.CustomPaymentMethod }, defaults.CustomPaymentMethod),
+		"hide_bank_account":          pickPtr(f.HideBankAccount, existing, func(i models.Invoice) bool { return i.HideBankAccount }, false),
+		"currency":                   currency,
+		"exchange_rate":              exchangeRate,
+		"language":                   pick(f.Language, existing, func(i models.Invoice) models.Language { return i.Language }, defaults.Language),
+		"bank_account_id":            nil,
+		"bank_account_number":        nil,
+		"iban":                       nil,
+		"swift_bic":                  nil,
+		"iban_visibility":            pick(f.IbanVisibility, existing, func(i models.Invoice) models.IbanVisibility { return i.IbanVisibility }, models.IbanAutomatically),
+		"order_number":               kept(f.OrderNumber, existing, func(i models.Invoice) *string { return i.OrderNumber }, nil),
+		"theme":                      pick(f.Theme, existing, func(i models.Invoice) models.Theme { return i.Theme }, look.Theme),
+		"show_already_paid_note":     pickPtr(f.ShowAlreadyPaidNote, existing, func(i models.Invoice) bool { return i.ShowAlreadyPaidNote }, false),
+		"fiscalization":              fiscalization,
+		"note":                       kept(f.Note, existing, func(i models.Invoice) *string { return i.Note }, defaults.InvoiceNote),
+		"footer_note":                kept(f.FooterNote, existing, func(i models.Invoice) *string { return i.FooterNote }, defaults.FooterNote),
+		"round_total":                roundTotal,
+		"vat_price_mode":             vatPriceMode,
+		"transferred_tax_liability":  reverse,
+		"reverse_charge_code":        f.ReverseChargeCode,
+		"vat_turnover_class":         turnoverClass,
+		"vat_turnover_amount":        turnoverAmount,
+		"vat_adjustment_notified_on": notified,
+		"vat_domestic_rc":            domesticRC, "vat_supply_count": supplyCount,
+		"lines":                   storedLines(lines),
+		"line_summaries":          db.NewJSON(totals.LineSummaries),
+		"subtotal":                totals.Subtotal,
+		"vat_total":               totals.VatTotal,
+		"rounding":                totals.Rounding,
+		"total":                   totals.Total,
+		"subtotal_local":          totals.SubtotalLocal,
+		"vat_total_local":         totals.VatTotalLocal,
+		"total_local":             totals.TotalLocal,
+		"vat_rows":                db.NewJSON(totals.VatRows),
+		"vat_rows_after_advances": after,
+		"advances":                db.NewJSON(advances),
+		"advances_total":          totals.AdvancesTotal,
+		"proforma_followup":       followup,
+		"custom_id":               kept(f.CustomID, existing, func(i models.Invoice) *string { return i.CustomID }, nil),
+		"private_note":            kept(f.PrivateNote, existing, func(i models.Invoice) *string { return i.PrivateNote }, nil),
+		"proforma_id":             f.ProformaID,
+		"corrected_invoice_id":    nil,
 	}
 	if existing == nil || existing.Currency != currency {
 		values["paid_amount"] = zeroBalance(currency)
@@ -361,7 +458,7 @@ func invoiceEstimate(ctx context.Context, accountID int64, id *int64, existing *
 func invoiceCalculation(i models.Invoice, corrected *models.Invoice) documents.Calculation {
 	client := i.Client.V
 	calc := documents.Calculation{
-		IssuedOn: i.IssuedOn, Language: i.Language, Currency: i.Currency, ExchangeRate: i.ExchangeRate, Supplier: i.Supplier.V, Client: &client,
+		IssuedOn: i.IssuedOn, TaxPointDate: i.TaxableFulfillmentDue, Language: i.Language, Currency: i.Currency, ExchangeRate: i.ExchangeRate, Supplier: i.Supplier.V, Client: &client,
 		Lines: i.Lines.V, ChargeVat: i.Supplier.V.VatPayer, VatPriceMode: i.VatPriceMode, ReverseCharge: i.TransferredTaxLiability,
 		RoundTotal: i.RoundTotal, Type: i.DocumentType,
 	}

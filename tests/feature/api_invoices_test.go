@@ -206,6 +206,7 @@ func TestADeferredTaxDocumentUsesTheFixingOfThePaymentDay(t *testing.T) {
 	const fixing = "https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/daily.txt?date=03.11.2026"
 	fx := httpclienttest.New(s.guest).Respond(fixing, httpclienttest.Text("03 Nov 2026 #210\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|24.495\n")).PreventStrayRequests()
 	s.api.PostJSON(path+"/"+itoa(paid.Payments[0].ID)+"/tax-document", nil).AssertCreated().
+		AssertJSONPath("issued_on", "2026-11-05").AssertJSONPath("taxable_fulfillment_due", "2026-11-03").
 		AssertJSONPath("exchange_rate", "24.495000").AssertJSONPath("vat_rows.0.vat_local", "2057.58").AssertJSONPath("total_local", "11855.58")
 	fx.AssertSentCount(1)
 	s.api.Get(s.on(p.ID, "")).AssertOK().AssertJSONPath("exchange_rate", "24.000000")
@@ -527,7 +528,7 @@ func TestRegularInvoicesExcludeProformasFromSales(t *testing.T) {
 	reportPage(s.web, "?year=2026&basis=issued").AssertProp("report.totals.income", "100.00")
 }
 
-func TestPaymentTaxDocumentUsesTheProformaRateForAnUnquotedCurrency(t *testing.T) {
+func TestPaymentTaxDocumentRequiresAnApplicableRateForAnUnquotedCurrency(t *testing.T) {
 	s := newInvoicesAPI(t)
 	becomeVatPayer(t, s.web)
 	withBankAccount(s.web)
@@ -536,13 +537,19 @@ func TestPaymentTaxDocumentUsesTheProformaRateForAnUnquotedCurrency(t *testing.T
 		"lines": []any{line("Service", "1", "100", "21")},
 	})
 	httpclienttest.New(s.guest).Respond("https://www.cnb.cz/*", httpclienttest.Text("03 Nov 2026 #210\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|24.51\nUSA|dollar|1|USD|21.25\n")).PreventStrayRequests()
-	paid := s.api.PostJSON(s.on(p.ID, "/payments"), map[string]any{"paid_on": "2026-11-03", "amount": "121", "account_amount": "750"}).AssertCreated().JSON[detailView]()
+	input := map[string]any{"paid_on": "2026-11-03", "amount": "121", "account_amount": "750"}
+	assertAPIError(s.api.PostJSON(s.on(p.ID, "/payments"), input), http.StatusBadRequest, "TAX_DOCUMENT_EXCHANGE_RATE_REQUIRED")
+	s.guest.AssertDatabaseCount("invoices", 1)
+	s.guest.AssertDatabaseCount("invoice_payments", 0)
+	s.guest.AssertDatabaseCount("bank_movements", 0)
+	submit(t, s.web, http.MethodPost, "/settings/exchange-rates", map[string]any{"currency": "AED", "rate": "6.1", "valid_from": "2026-11-01", "valid_until": "2026-11-30"}).AssertRedirect("/settings/exchange-rates")
+	paid := s.api.PostJSON(s.on(p.ID, "/payments"), input).AssertCreated().JSON[detailView]()
 	if len(paid.Payments) != 1 || paid.Payments[0].TaxDocumentID == nil {
 		t.Fatal("payment tax document missing")
 	}
 	s.web.AssertDatabaseHas("invoice_payments", db.Values{"invoice_id": p.ID, "account_amount": "750.00"})
 	s.web.AssertDatabaseHas("bank_movements", db.Values{"amount": "750.00"})
-	s.api.Get(s.on(*paid.Payments[0].TaxDocumentID, "")).AssertOK().AssertJSONPath("exchange_rate", "6.000000").AssertJSONPath("vat_rows.0.vat_local", "126.00").AssertJSONPath("total_local", "726.00")
+	s.api.Get(s.on(*paid.Payments[0].TaxDocumentID, "")).AssertOK().AssertJSONPath("issued_on", "2026-11-05").AssertJSONPath("taxable_fulfillment_due", "2026-11-03").AssertJSONPath("exchange_rate", "6.100000").AssertJSONPath("vat_rows.0.vat_local", "128.10").AssertJSONPath("total_local", "738.10")
 }
 
 func TestInvoicePatchDistinguishesOmittedAndClearedPaymentReference(t *testing.T) {
@@ -567,4 +574,32 @@ func TestClearingACorrectionReferenceDoesNotRestoreTheOriginal(t *testing.T) {
 	s.api.PatchJSON(path, map[string]any{"payment_reference": nil}).AssertOK()
 	s.api.PatchJSON(path, map[string]any{"private_note": "Checked"}).AssertOK()
 	s.guest.AssertDatabaseHas("invoices", db.Values{"id": correction.ID, "payment_reference": nil})
+}
+
+func TestTurnoverClassificationSurvivesUnrelatedEditsAndCanBeCleared(t *testing.T) {
+	s := newInvoicesAPI(t)
+	inv := s.create(t, nil)
+	path := s.on(inv.ID, "")
+	s.api.PatchJSON(path, map[string]any{"vat_turnover_class": "domestic_excluded"}).AssertOK().AssertJSONPath("vat_turnover_class", "domestic_excluded")
+	s.api.PatchJSON(path, map[string]any{"note": "Test"}).AssertOK().AssertJSONPath("vat_turnover_class", "domestic_excluded")
+	assertAPIError(s.api.PatchJSON(path, map[string]any{"vat_turnover_class": "anything", "note": "Changed"}), http.StatusUnprocessableEntity, "VALIDATION_FAILED").
+		AssertJSONPathWhere[[]any]("errors.vat_turnover_class", func(m []any) bool { return len(m) == 1 })
+	s.guest.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "vat_turnover_class": "domestic_excluded", "note": "Test"})
+	s.api.PatchJSON(path, map[string]any{"vat_turnover_class": nil}).AssertOK()
+	s.guest.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "vat_turnover_class": nil})
+}
+
+func TestTurnoverAmountFollowsItsClassificationAndNeverExceedsTheInvoice(t *testing.T) {
+	s := newInvoicesAPI(t)
+	inv := s.create(t, map[string]any{"lines": []any{line("Parts", "1", "100", "0")}, "vat_turnover_class": "domestic_included", "vat_turnover_amount": "45.50"})
+	path := s.on(inv.ID, "")
+	s.api.PatchJSON(path, map[string]any{"note": "Reviewed"}).AssertOK().AssertJSONPath("vat_turnover_amount", "45.50")
+	for _, bad := range []string{"-1", "0", "100.01"} {
+		assertAPIError(s.api.PatchJSON(path, map[string]any{"vat_turnover_amount": bad}), http.StatusBadRequest, "VAT_TURNOVER_AMOUNT_INVALID")
+		s.guest.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "vat_turnover_amount": "45.50"})
+	}
+	assertAPIError(s.api.PatchJSON(path, map[string]any{"vat_turnover_amount": "12.345"}), http.StatusUnprocessableEntity, "VALIDATION_FAILED")
+	s.guest.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "vat_turnover_amount": "45.50"})
+	s.api.PatchJSON(path, map[string]any{"vat_turnover_class": "outside_cz"}).AssertOK()
+	s.guest.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "vat_turnover_amount": nil})
 }

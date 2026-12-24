@@ -154,8 +154,12 @@ func Show(r *web.Request) *web.Response {
 		"events": inertia.Lazy(func(ctx context.Context) ([]models.EventView, error) {
 			return actions.EventsOf(ctx, accountID, actions.EventFilter{ExpenseID: expense.ID})
 		}).Live(events.AccountChanged{AccountID: accountID}),
-		"cashVoucher": inertia.Optional(func(ctx context.Context) (actions.CashVoucher, error) {
-			return actions.ExpenseCashVoucher(ctx, expense)
+		"cashVoucher": inertia.Optional(func(ctx context.Context) (*actions.CashVoucher, error) {
+			filter, err := r.Query[actions.CashVoucherQuery]()
+			if err != nil {
+				return nil, err
+			}
+			return filter.ExpenseCashVoucher(ctx, expense)
 		}),
 	})
 }

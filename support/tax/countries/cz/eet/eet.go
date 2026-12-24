@@ -18,6 +18,8 @@ import (
 	"github.com/invopop/gobl/tax"
 
 	"github.com/invopop/gobl.cz.eet/addon"
+
+	"app/support/tax/decimal"
 )
 
 const (
@@ -59,6 +61,9 @@ func TaxIDFits(taxID string) bool {
 }
 
 func Payment(s Sale) (*gobl.Envelope, error) {
+	if s.Total.Abs().Compare(decimal.Int(100000000)) >= 0 || s.Total.Compare(s.Total.Rescale(decimal.MoneyScale)) != 0 {
+		return nil, fmt.Errorf("EET amount must be between -99999999.99 and 99999999.99 CZK with at most two decimal places")
+	}
 	zone, err := time.LoadLocation(saleZone)
 	if err != nil {
 		return nil, fmt.Errorf("eet sale time zone: %w", err)

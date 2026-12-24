@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"go.laravel.com/laraveltest"
+
+	"app/models"
 )
 
 func withBankAccount(client *laraveltest.Client) {
@@ -100,12 +102,17 @@ func TestAZeroRatedExportIsClassifiedInPeppol(t *testing.T) {
 	client, _ := ownerClient(t)
 	saveCompany(t, client, map[string]any{"identities": ico("87654326"), "vat_no": "CZ87654326", "street": "Dlouhá 12", "city": "Praha", "zip": "110 00"})
 	withBankAccount(client)
-	for _, tc := range []struct{ name, country, vatNo, category, reason string }{
-		{"Acme Inc.", "US", "", "<cbc:ID>G</cbc:ID>", "VATEX-EU-G"},
-		{"Muster GmbH", "DE", "DE123456788", "<cbc:ID>K</cbc:ID>", "VATEX-EU-IC"},
+	for _, tc := range []struct {
+		name, country, vatNo, category, reason string
+		treatment                              models.VatTreatment
+	}{
+		{"Acme Inc.", "US", "", "<cbc:ID>G</cbc:ID>", "VATEX-EU-G", models.VatExport},
+		{"Muster GmbH", "DE", "DE123456788", "<cbc:ID>K</cbc:ID>", "VATEX-EU-IC", models.VatIntraCommunity},
 	} {
 		buyer := addContact(t, client, map[string]any{"name": tc.name, "country": tc.country, "vat_no": tc.vatNo, "street": "Main 1", "city": "Town", "zip": "12345"})
-		inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"lines": []any{line("Zboží", "1", "1000", "0")}}))
+		goods := line("Zboží", "1", "1000", "0")
+		goods["vat_treatment"] = tc.treatment
+		inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"lines": []any{goods}}))
 		peppol := string(client.Get("/invoices/" + itoa(inv.ID) + "/exports/peppol-ubl").AssertOK().Body)
 		for _, want := range []string{tc.category, tc.reason, `<cbc:PayableAmount currencyID="CZK">1000.00</cbc:PayableAmount>`} {
 			if !strings.Contains(peppol, want) {

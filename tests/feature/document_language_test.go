@@ -11,6 +11,7 @@ func TestDocumentLanguageIsIndependentOfTheIssuerAndTheVisitor(t *testing.T) {
 	cost := record(t, client, expenseForm(buyer.ID, map[string]any{"lines": []any{line("Paper", "1", "1", "0")}}))
 	settings := documentsForm(map[string]any{"language": "en", "currency": "CZK", "round_total": false})
 	submit(t, client, http.MethodPut, "/settings/documents", settings).AssertRedirect("/settings/documents")
+	onExpense(t, client, http.MethodPost, cost.ID, "/payments", map[string]any{"paid_on": "2026-11-02", "amount": "1", "bank_account_id": cashRegister(t, client).ID}, "PAYMENT_RECORDED")
 	expensePage(client, cost.ID).ReloadOnly("cashVoucher").
 		AssertProp("cashVoucher.language", "en").AssertProp("cashVoucher.amount_in_words", "One Czech crown")
 

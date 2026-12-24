@@ -42,6 +42,7 @@ type Message struct {
 	Verify     bool
 	Resend     bool
 	At         time.Time
+	SoldAt     time.Time
 }
 
 type Warning struct {
@@ -139,7 +140,16 @@ func (m Message) NewSale(client *gobleet.Client) (*gobleet.Sale, error) {
 	if m.Resend {
 		opts = append(opts, gobleet.WithResend())
 	}
-	return client.NewSale(m.Envelope, opts...)
+	sale, err := client.NewSale(m.Envelope, opts...)
+	if err != nil || m.SoldAt.IsZero() {
+		return sale, err
+	}
+	zone, err := time.LoadLocation("Europe/Prague")
+	if err != nil {
+		return nil, err
+	}
+	sale.Data.SoldAt = m.SoldAt.In(zone).Format(time.RFC3339)
+	return sale, nil
 }
 
 func outcome(err error) error {

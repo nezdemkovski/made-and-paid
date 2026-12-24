@@ -72,6 +72,7 @@ func TestAPaidProformaIssuesThePaidFinalInvoice(t *testing.T) {
 
 func TestAProformaPaidInTwoPaymentsGetsATaxDocumentForEachAndTheFinalInvoiceDeductsThem(t *testing.T) {
 	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-11-05"))
 	becomeVatPayer(t, client)
 	buyer := asseco(t, client)
 	p := proforma(t, client, buyer, "tax_document", proformaLines)
@@ -85,12 +86,12 @@ func TestAProformaPaidInTwoPaymentsGetsATaxDocumentForEachAndTheFinalInvoiceDedu
 		t.Fatalf("tax documents: %v", docs)
 	}
 	invoicePage(client, docs[0]).
-		AssertProp("invoice.number", "DDP2024-0001").AssertProp("invoice.status", "paid").AssertProp("invoice.taxable_fulfillment_due", "2024-10-15").
+		AssertProp("invoice.number", "DDP2026-0001").AssertProp("invoice.status", "paid").AssertProp("invoice.taxable_fulfillment_due", "2024-10-15").
 		AssertProp("invoice.total", "6050.00").
 		AssertProp("invoice.vat_rows.0.base", "4218.97").AssertProp("invoice.vat_rows.0.vat", "885.98").
 		AssertProp("invoice.vat_rows.1.base", "843.79").AssertProp("invoice.vat_rows.1.vat", "101.26").
 		AssertProp("invoice.lines.0.name", "Daňový doklad k přijaté platbě ze dne 15. 10. 2024 s VS 120240001 pro zálohovou fakturu č. 1-2024-0001.")
-	invoicePage(client, docs[1]).AssertProp("invoice.number", "DDP2024-0002").
+	invoicePage(client, docs[1]).AssertProp("invoice.number", "DDP2026-0002").
 		AssertProp("invoice.vat_rows.0.base", "5781.03").AssertProp("invoice.vat_rows.0.vat", "1214.02").
 		AssertProp("invoice.vat_rows.1.base", "1156.21").AssertProp("invoice.vat_rows.1.vat", "138.74")
 	d := invoicePage(client, p.ID).Prop[detailView]("invoice")
@@ -349,8 +350,12 @@ func TestTheVatOnlyReportBooksTheAdvanceInTheMonthOfItsTaxDocument(t *testing.T)
 		t.Fatalf("VAT statement March %s, April %s", periods["3m"].OutputVat, periods["4m"].OutputVat)
 	}
 	for _, basis := range []string{"issued", "taxable"} {
-		reportPage(c, "?year=2024&basis="+basis+"&vat=vat_only").AssertProp("report.rows.2.income", "21.00").
-			AssertProp("report.rows.3.income", "21.00").AssertProp("report.totals.income", "42.00")
+		march, april := "0.00", "42.00"
+		if basis == "taxable" {
+			march, april = "21.00", "21.00"
+		}
+		reportPage(c, "?year=2024&basis="+basis+"&vat=vat_only").AssertProp("report.rows.2.income", march).
+			AssertProp("report.rows.3.income", april).AssertProp("report.totals.income", "42.00")
 		reportPage(c, "?year=2024&basis="+basis+"&vat=with_vat").AssertProp("report.rows.2.income", "0.00").
 			AssertProp("report.rows.3.income", "242.00").AssertProp("report.totals.income", "242.00")
 	}

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/invopop/gobl/currency"
+
 	"go.laravel.com/crypt"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -30,6 +32,7 @@ import (
 	"app/support/numbering"
 	"app/support/tax/countries/cz"
 	taxeet "app/support/tax/countries/cz/eet"
+	"app/support/tax/reports"
 )
 
 const (
@@ -270,14 +273,15 @@ func verifyEet(ctx context.Context, accountID int64, creds eet.Credentials, f Ee
 	if err != nil {
 		return err
 	}
+	now := date.Now(ctx)
 	env, err := taxeet.Payment(taxeet.Sale{
 		TaxID: f.Eic, SupplierName: supplier.Name, Unit: f.UnitNumber, Device: f.CashRegister, Number: eetVerificationNumber,
-		SoldAt: date.Now(ctx), Total: money.MustAmount(numeric.FromInt(eetVerificationTotal)),
+		SoldAt: now, Total: money.MustAmount(numeric.FromInt(eetVerificationTotal)),
 	})
 	if err != nil {
 		return errEetVerificationRefused.With("reason", err.Error())
 	}
-	_, err = services.From(ctx).Eet.Send(ctx, eet.Message{Credentials: creds, Production: !f.Playground, Envelope: env, Verify: true, At: date.Now(ctx)})
+	_, err = services.From(ctx).Eet.Send(ctx, eet.Message{Credentials: creds, Production: !f.Playground, Envelope: env, Verify: true, At: now, SoldAt: now})
 	switch {
 	case err == nil:
 		return nil
@@ -331,7 +335,7 @@ func assertEetKeeps(ctx context.Context, existing models.Invoice, b BuiltInvoice
 	number, _ := b.values["number"].(*string)
 	switch {
 	case b.Draft, b.DocumentType != existing.DocumentType, ValueOr(number, "") != ValueOr(existing.Number, ""),
-		b.values["currency"] != existing.Currency, b.Total.Cmp(existing.Total) != 0, b.TotalLocal.Cmp(existing.TotalLocal) != 0,
+		b.values["currency"] != existing.Currency, b.Total.Cmp(existing.Total) != 0, b.Payable.Cmp(existing.Payable) != 0, b.TotalLocal.Cmp(existing.TotalLocal) != 0,
 		b.VatTotal.Cmp(existing.VatTotal) != 0, b.Subtotal.Cmp(existing.Subtotal) != 0:
 		return errEetRecorded
 	}
@@ -340,10 +344,10 @@ func assertEetKeeps(ctx context.Context, existing models.Invoice, b BuiltInvoice
 
 func recordsInEet(i models.Invoice) bool {
 	return i.Fiscalization && !i.Draft && i.DeletedAt == nil && i.DocumentType != models.DocumentTypeProforma &&
-		i.Status != models.InvoiceCancelled && i.Number != nil && i.TotalLocal.Sign() != 0
+		i.Status != models.InvoiceCancelled && i.Number != nil && i.Payable.Sign() != 0
 }
 
-func recordEetSale(ctx context.Context, accountID, invoiceID int64) error {
+func recordEetSale(ctx context.Context, accountID, invoiceID int64, transactionAt string) error {
 	if CurrentCapabilities(ctx).Fiscalization != FiscalizationEET {
 		return nil
 	}
@@ -355,21 +359,39 @@ func recordEetSale(ctx context.Context, accountID, invoiceID int64) error {
 	if err != nil || !recordsInEet(i) {
 		return err
 	}
+	total := i.TotalLocal
+	if i.AdvancesTotal.Sign() != 0 {
+		total = money.FromAmount(reports.LocalAmount(reports.Conversion{Amount: money.MustAmount(i.Payable), Rate: money.MustAmount(i.ExchangeRate), Currency: currency.CZK}).Amount)
+	}
+	if total.Sign() == 0 {
+		return nil
+	}
 	status, failure := models.EetPending, (*string)(nil)
 	if !taxeet.NumberFits(*i.Number) {
 		status, failure = models.EetRejected, new(fmt.Sprintf("The number %s does not fit EET: at most 25 letters without diacritics, digits, spaces or . , : ; / # - _", *i.Number))
 	}
 	now := date.Now(ctx)
+	soldAt := now
+	if transactionAt != "" {
+		at, parseErr := time.Parse(time.RFC3339, transactionAt)
+		if parseErr != nil || at.After(now) || at.IsZero() {
+			return apierr.BadRequest("EET_TRANSACTION_TIME_INVALID", "Enter the actual payment, instruction or refund time with a UTC offset, no later than now.").On("eet_transaction_at")
+		}
+		if recorded, err := eetRecorded(ctx, invoiceID); err != nil || recorded {
+			return errIf(err, recorded, errEetRecorded)
+		}
+		soldAt = at
+	}
 	ids, err := db.Select[int64](ctx, `insert into eet_sales (account_id, invoice_id, kind, status, environment, number, total, sold_at,
 		eic, unit_number, cash_register, error, created_at, updated_at)
-		select account_id, id, ?, ?, ?, number, total_local, ?, ?, ?, ?, ?, ?, ? from invoices where id = ?
+		select account_id, id, ?, ?, ?, number, ?, ?, ?, ?, ?, ?, ?, ? from invoices where id = ?
 		on conflict (invoice_id, kind) do update set status = excluded.status, environment = excluded.environment,
 		number = excluded.number, total = excluded.total, sold_at = excluded.sold_at, eic = excluded.eic,
 		unit_number = excluded.unit_number, cash_register = excluded.cash_register, error = excluded.error, attempts = 0,
 		pok = null, warnings = '[]', transaction_id = null, last_attempt_at = null,
 		updated_at = excluded.updated_at
 		where eet_sales.status = ? returning id`,
-		models.EetSaleKindSale, status, s.Environment(), now, s.Eic, s.UnitNumber, s.CashRegister, failure, now, now, invoiceID,
+		models.EetSaleKindSale, status, s.Environment(), total, soldAt, s.Eic, s.UnitNumber, s.CashRegister, failure, now, now, invoiceID,
 		models.EetRejected)
 	if err != nil || len(ids) == 0 {
 		return err
@@ -380,20 +402,29 @@ func recordEetSale(ctx context.Context, accountID, invoiceID int64) error {
 	return laravelevent.Dispatch(ctx, events.EetSaleQueued{SaleID: ids[0]})
 }
 
-func recordEetStorno(ctx context.Context, i models.Invoice) error {
+func recordEetStorno(ctx context.Context, i models.Invoice, refundedAt string) error {
 	original, err := model.Query[models.EetSale]().WhereEq("invoice_id", i.ID).WhereEq("kind", models.EetSaleKindSale).LockForUpdate().First(ctx)
-	if db.IsNotFound(err) {
-		return nil
-	}
-	if err != nil || original.Status == models.EetRejected {
+	if err != nil && !db.IsNotFound(err) {
 		return err
 	}
 	now := date.Now(ctx)
+	soldAt := now
+	missing := db.IsNotFound(err) || original.Status == models.EetRejected
+	if refundedAt != "" {
+		at, parseErr := time.Parse(time.RFC3339, refundedAt)
+		if parseErr != nil || missing || at.Before(original.SoldAt.Truncate(time.Second)) || at.After(now) {
+			return apierr.BadRequest("EET_REFUND_TIME_INVALID", "Enter a refund time with a UTC offset between the recorded sale and now.")
+		}
+		soldAt = at
+	}
+	if missing {
+		return nil
+	}
 	ids, err := db.Select[int64](ctx, `insert into eet_sales (account_id, invoice_id, kind, status, environment, number, total, sold_at,
 		eic, unit_number, cash_register, created_at, updated_at)
 		select account_id, invoice_id, ?, ?, environment, number, ?, ?, eic, unit_number, cash_register, ?, ?
 		from eet_sales where id = ? on conflict (invoice_id, kind) do nothing returning id`,
-		models.EetSaleKindStorno, models.EetPending, money.FromAmount(money.MustAmount(original.Total).Negate()), now, now, now, original.ID)
+		models.EetSaleKindStorno, models.EetPending, money.FromAmount(money.MustAmount(original.Total).Negate()), soldAt, now, now, original.ID)
 	if err != nil || len(ids) == 0 {
 		return err
 	}
@@ -492,6 +523,13 @@ func sendEetSale(ctx context.Context, sale models.EetSale, s models.EetSettings)
 		return err
 	}
 	now := date.Now(ctx)
+	resend := false
+	if sale.Attempts > 0 {
+		resend, err = db.Table("eet_sale_attempts").WhereEq("eet_sale_id", sale.ID).WhereEq("environment", sale.Environment).WhereEq("sold_at", sale.SoldAt).WhereNotNull("request").Exists(ctx)
+		if err != nil {
+			return err
+		}
+	}
 	values := db.Values{"attempts": sale.Attempts + 1, "last_attempt_at": now, "updated_at": now}
 	env, err := taxeet.Payment(taxeet.Sale{
 		TaxID: sale.Eic, SupplierName: supplier.Name, Unit: sale.UnitNumber, Device: sale.CashRegister, Number: sale.Number,
@@ -505,7 +543,7 @@ func sendEetSale(ctx context.Context, sale models.EetSale, s models.EetSettings)
 		}
 		reply, err = services.From(ctx).Eet.Send(ctx, eet.Message{
 			Credentials: eet.Credentials{Certificate: s.Certificate.Value, Password: password},
-			Production:  sale.Environment == models.EetProduction, Envelope: env, Resend: sale.Attempts > 0, At: now,
+			Production:  sale.Environment == models.EetProduction, Envelope: env, Resend: resend, At: now, SoldAt: sale.SoldAt,
 		})
 	} else {
 		err = fmt.Errorf("%w: %w", eet.ErrRefused, err)
@@ -514,7 +552,7 @@ func sendEetSale(ctx context.Context, sale models.EetSale, s models.EetSettings)
 	values["status"], values["transaction_id"] = status, nonEmpty(reply.TransactionID)
 	attempt := db.Values{
 		"account_id": sale.AccountID, "invoice_id": sale.InvoiceID, "eet_sale_id": sale.ID,
-		"kind": sale.Kind, "environment": sale.Environment, "attempted_at": now, "resend": sale.Attempts > 0,
+		"kind": sale.Kind, "environment": sale.Environment, "attempted_at": now, "resend": resend,
 		"number": sale.Number, "total": sale.Total, "sold_at": sale.SoldAt,
 		"status": status, "transaction_id": values["transaction_id"], "error_code": nonEmpty(eet.ErrorCode(err)),
 	}

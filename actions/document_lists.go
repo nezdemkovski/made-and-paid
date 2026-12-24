@@ -114,7 +114,7 @@ func invoiceListFilters(ctx context.Context, q *model.Builder[models.Invoice], f
 	case PaidAmountLess:
 		q = q.WhereRaw("paid_amount <> 0 and paid_amount < total - advances_total")
 	case PaidAmountMore:
-		q = q.WhereRaw("paid_amount > total - advances_total")
+		q = q.WhereGt("overpayment", 0)
 	}
 	q = lockFilter(q, f.Lock)
 	return threeWay(q, "transferred_tax_liability", f.ReverseCharge)

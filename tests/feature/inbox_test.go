@@ -424,3 +424,18 @@ func TestInboxArchiveKeepsFilesNamedLikeGeneratedDuplicates(t *testing.T) {
 		t.Fatalf("unexpected archive %q", files)
 	}
 }
+
+func TestExpensePreservesAnOutsideVATLineAlongsideTaxedGoods(t *testing.T) {
+	client, _ := inboxOwner(t)
+	raw := string(isdocInvoice("MIXED", "27082440", "Seller", "true"))
+	raw = strings.Replace(raw, "</InvoiceLines>", `<InvoiceLine><ID>2</ID><InvoicedQuantity>1</InvoicedQuantity><UnitPrice>90</UnitPrice><ClassifiedTaxCategory><Percent>0</Percent><VATApplicable>false</VATApplicable></ClassifiedTaxCategory><Item><Description>Deposit</Description></Item></InvoiceLine></InvoiceLines>`, 1)
+	f := uploaded(t, client, "mixed.isdoc", []byte(raw))
+	path := "/expenses/create?inbox_file_id=" + itoa(f.ID)
+	prefill := client.Get(path).AssertOK().AssertProp("values.lines.1.outside_vat", true).Prop[struct {
+		Lines []models.DocumentLine `json:"lines"`
+	}]("values")
+	id := createSuggestedSupplier(t, client, path)
+	e := recorded(t, client, expenseForm(id, map[string]any{"inbox_file_id": f.ID, "lines": prefill.Lines})).AssertProp("expense.total", "1723.50").Prop[expenseView]("expense")
+	xml := client.Get("/expenses/" + itoa(e.ID) + "/isdoc").AssertOK().Body
+	assertContains(t, string(xml), "<VATApplicable>true</VATApplicable>", "<VATApplicable>false</VATApplicable>", "<TaxAmount>283.50</TaxAmount>")
+}

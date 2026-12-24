@@ -3,6 +3,7 @@ package actions
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"app/models"
@@ -39,7 +40,7 @@ func ExpenseIsdoc(ctx context.Context, e models.Expense) ([]byte, string, error)
 	calc := documents.Calculation{
 		ExportUUID: country.DocumentUUID(fmt.Sprintf("made-and-paid/expense/%d/%d/%s", e.AccountID, e.ID, e.CreatedAt.UTC().Format(time.RFC3339Nano))),
 		Regime:     company.Country, IssuedOn: e.IssuedOn, Number: number, Currency: e.Currency, ExchangeRate: e.ExchangeRate,
-		Supplier: supplier, Client: &customer, Lines: e.Lines.V, ChargeVat: company.VatPayer() || e.TransferredTaxLiability,
+		Supplier: supplier, Client: &customer, Lines: e.Lines.V, ChargeVat: e.TransferredTaxLiability || (e.Supplier != nil && supplier.VatPayer) || slices.ContainsFunc(e.Lines.V, func(line models.DocumentLine) bool { return !line.VatRate.IsZero() }),
 		RoundTotal: e.RoundTotal, VatPriceMode: e.VatPriceMode, ReverseCharge: e.TransferredTaxLiability,
 		Details: &documents.Details{
 			TaxPointDate: e.TaxableFulfillmentDue, DueOn: e.DueOn, PaymentMethod: e.PaymentMethod, PaymentReference: e.PaymentReference,

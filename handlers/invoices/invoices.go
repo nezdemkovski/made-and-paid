@@ -175,12 +175,12 @@ func Show(r *web.Request) *web.Response {
 			return actions.InvoiceEmailDraftOf(ctx, accountID, invoice.ID, q.EmailKind)
 		})),
 		"proformaFollowups": models.ProformaFollowups,
-		"cashReceipt": inertia.Optional(func(ctx context.Context) (actions.CashVoucher, error) {
-			d, err := detail(ctx)
+		"cashReceipt": inertia.Optional(func(ctx context.Context) (*actions.CashVoucher, error) {
+			filter, err := r.Query[actions.CashVoucherQuery]()
 			if err != nil {
-				return actions.CashVoucher{}, err
+				return nil, err
 			}
-			return actions.InvoiceCashReceipt(ctx, d.Invoice, d.Payments)
+			return filter.InvoiceCashReceipt(ctx, invoice)
 		}),
 	})
 }

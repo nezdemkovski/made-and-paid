@@ -124,10 +124,11 @@ type MCPInvoiceWithPayments struct {
 }
 
 type MCPReceivedPayment struct {
-	ID            int64  `json:"id"`
-	PaidOn        string `json:"paid_on"`
-	Amount        string `json:"amount"`
-	TaxDocumentID *int64 `json:"tax_document_id,omitempty"`
+	UnspecifiedAdvance bool   `json:"unspecified_advance,omitempty"`
+	ID                 int64  `json:"id"`
+	PaidOn             string `json:"paid_on"`
+	Amount             string `json:"amount"`
+	TaxDocumentID      *int64 `json:"tax_document_id,omitempty"`
 }
 
 func MCPInvoice(ctx context.Context, accountID int64, input MCPDocumentDetailQuery) (MCPInvoiceWithPayments, error) {
@@ -136,14 +137,14 @@ func MCPInvoice(ctx context.Context, accountID int64, input MCPDocumentDetailQue
 		return MCPInvoiceWithPayments{}, notFound[models.Invoice](err)
 	}
 	payments, err := mcpRows[models.InvoicePayment](ctx, db.Table("invoice_payments").WhereEq("invoice_id", invoice.ID).
-		Select("id", "paid_on", "amount", "tax_document_id").OrderByDesc("paid_on").OrderByDesc("id"), input.Page)
+		Select("id", "paid_on", "amount", "unspecified_advance", "tax_document_id").OrderByDesc("paid_on").OrderByDesc("id"), input.Page)
 	if err != nil {
 		return MCPInvoiceWithPayments{}, err
 	}
 	lines := mcpDocumentLines(invoice.Lines.V, invoice.VatPriceMode)
 	lines.TransferredTaxLiability, lines.ReverseChargeCode = invoice.TransferredTaxLiability, invoice.ReverseChargeCode
 	return MCPInvoiceWithPayments{MCPDocumentLines: lines, MCPInvoiceDetail: mcpInvoiceDetail(invoice, models.Today(ctx)), Payments: mcpMapPage(payments, func(p models.InvoicePayment) MCPReceivedPayment {
-		return MCPReceivedPayment{ID: p.ID, PaidOn: p.PaidOn.String(), Amount: p.Amount.String(), TaxDocumentID: p.TaxDocumentID}
+		return MCPReceivedPayment{UnspecifiedAdvance: p.UnspecifiedAdvance, ID: p.ID, PaidOn: p.PaidOn.String(), Amount: p.Amount.String(), TaxDocumentID: p.TaxDocumentID}
 	})}, nil
 }
 

@@ -1,16 +1,20 @@
 package actions
 
 import (
+	"cmp"
 	"context"
+	"slices"
 
 	"github.com/invopop/gobl/num"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/numeric"
 
 	"app/models"
 	"app/support/apierr"
+	"app/support/documents"
 	"app/support/money"
-	"app/support/tax/documents"
+	taxdocs "app/support/tax/documents"
 )
 
 var (
@@ -61,7 +65,7 @@ func (s settlement) advancesFromProforma(ctx context.Context, accountID, proform
 	}
 	docs, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereEq("proforma_id", proformaID).
 		WhereEq("document_type", models.DocumentTypeTaxDocument).Scope(models.Issued[models.Invoice]).
-		OrderBy("issued_on").OrderBy("id").LockForUpdate().Get(ctx)
+		OrderByRaw("coalesce(taxable_fulfillment_due, paid_on, issued_on)").OrderBy("id").LockForUpdate().Get(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +93,7 @@ func (s settlement) advancesFromProforma(ctx context.Context, accountID, proform
 			}
 		}
 	}
-	untaxed := documents.UntaxedAdvance(money.MustAmount(p.PaidAmount), deducted)
+	untaxed := taxdocs.UntaxedAdvance(money.MustAmount(p.PaidAmount), deducted)
 	if untaxed.IsPositive() {
 		advances = append(advances, models.InvoiceAdvance{
 			InvoiceID: p.ID, Number: p.Number, IssuedOn: p.IssuedOn, PaymentReference: p.PaymentReference,
@@ -104,7 +108,7 @@ func (s settlement) advancesFromTaxDocuments(ctx context.Context, accountID int6
 		return []models.InvoiceAdvance{}, nil
 	}
 	docs, err := activeTaxDocuments(accountID).WhereIn("id", ids).
-		OrderBy("issued_on").OrderBy("id").LockForUpdate().Get(ctx)
+		OrderByRaw("coalesce(taxable_fulfillment_due, paid_on, issued_on)").OrderBy("id").LockForUpdate().Get(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +134,7 @@ func taxDocumentAdvance(d models.Invoice) models.InvoiceAdvance {
 	for _, r := range d.VatRows.V {
 		rows = append(rows, models.AdvanceVatRow{Rate: r.Rate, Base: r.Base, Vat: r.Vat, BaseLocal: r.BaseLocal, VatLocal: r.VatLocal})
 	}
-	return models.InvoiceAdvance{InvoiceID: d.ID, Number: d.Number, IssuedOn: d.IssuedOn, PaymentReference: d.PaymentReference, Total: d.Total, ExchangeRate: d.ExchangeRate, VatRows: rows}
+	return models.InvoiceAdvance{ReceiptDate: cmp.Or(d.TaxableFulfillmentDue, d.PaidOn), InvoiceID: d.ID, Number: d.Number, IssuedOn: d.IssuedOn, PaymentReference: d.PaymentReference, Total: d.Total, ExchangeRate: d.ExchangeRate, VatRows: rows}
 }
 
 func verifyUntaxedAdvance(ctx context.Context, i models.Invoice) error {
@@ -211,4 +215,38 @@ func correctionOf(ctx context.Context, accountID int64, company models.Company, 
 		return correction{}, errCorrectionReason
 	}
 	return correction{invoice: &original, reason: reason}, nil
+}
+
+func ambiguousCzechSettlement(calc documents.Calculation, totals documents.Totals) bool {
+	on := ValueOr(calc.TaxPointDate, calc.IssuedOn)
+	if on.Year >= 2024 && slices.ContainsFunc(calc.Lines, func(l models.DocumentLine) bool { return l.VatRate.Equal(numeric.FromInt(12)) }) {
+		historical := func(rate numeric.Decimal) bool {
+			return rate.Equal(numeric.FromInt(10)) || rate.Equal(numeric.FromInt(15))
+		}
+		oldAdvance := slices.ContainsFunc(calc.Advances, func(a models.InvoiceAdvance) bool {
+			return slices.ContainsFunc(a.VatRows, func(r models.AdvanceVatRow) bool { return historical(r.Rate) })
+		})
+		if oldAdvance && (len(calc.Lines) != 1 || !slices.ContainsFunc(totals.VatRows, func(r models.VatRow) bool { return historical(r.Rate) })) {
+			return true
+		}
+	}
+	for _, balance := range totals.VatRowsAfterAdvances {
+		if balance.Base.Sign() >= 0 {
+			continue
+		}
+		rates := map[string]numeric.Decimal{}
+		for _, a := range calc.Advances {
+			for _, row := range a.VatRows {
+				if !row.Rate.Equal(balance.Rate) {
+					continue
+				}
+				day := ValueOr(a.ReceiptDate, a.IssuedOn).String()
+				if quote, ok := rates[day]; ok && !quote.Equal(a.ExchangeRate) {
+					return true
+				}
+				rates[day] = a.ExchangeRate
+			}
+		}
+	}
+	return false
 }

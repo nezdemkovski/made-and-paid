@@ -80,7 +80,11 @@ func expectedInvoiceAmounts(in matrixInput) invoiceAmounts {
 			base = base.Sub(tax)
 		}
 		nativeBase, nativeTax := base, tax
-		if foreign {
+		if foreign && gross {
+			nativeGross := matrixRound(sums[r].Mul(exchangeRate), 2)
+			nativeTax = matrixIncludedVAT(nativeGross, rate)
+			nativeBase = nativeGross.Sub(nativeTax)
+		} else if foreign {
 			nativeBase = matrixRound(base.Mul(exchangeRate), 2)
 			nativeTax = matrixPercentOf(nativeBase, rate)
 		}
@@ -132,9 +136,11 @@ func apiInvoiceAmounts(t *testing.T, api invoicesAPI, in matrixInput) invoiceAmo
 	res := api.api.PostJSON(api.path("/invoices"), body).AssertCreated()
 	id := res.JSON[invoiceView]().ID
 	for _, payment := range in.Payments {
-		api.api.PostJSON(api.on(id, "/payments"), map[string]any{
-			"paid_on": in.IssuedOn, "amount": payment,
-		}).AssertCreated()
+		fields := map[string]any{"paid_on": in.IssuedOn, "amount": payment}
+		if in.Currency != "CZK" {
+			fields["local_amount"] = matrixRound(numeric.MustParse(payment).Mul(numeric.MustParse(in.ExchangeRate)), 2).String()
+		}
+		api.api.PostJSON(api.on(id, "/payments"), fields).AssertCreated()
 	}
 	d := api.api.Get(api.on(id, "")).AssertOK().JSON[actions.InvoiceDetail]()
 	if len(d.LineSummaries.V) != len(in.Lines) || len(d.Payments) != len(in.Payments) {

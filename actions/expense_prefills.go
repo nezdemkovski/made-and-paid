@@ -34,6 +34,7 @@ type ExpenseValues struct {
 	PaymentMethod           models.PaymentMethod       `json:"payment_method"`
 	CustomPaymentMethod     *string                    `json:"custom_payment_method"`
 	RemindDueDate           bool                       `json:"remind_due_date"`
+	IncomeTaxCost           *numeric.Decimal           `json:"income_tax_cost,omitempty"`
 	TaxDeductible           bool                       `json:"tax_deductible"`
 	BankAccountNumber       *string                    `json:"bank_account_number"`
 	IBAN                    *string                    `json:"iban"`
@@ -44,6 +45,10 @@ type ExpenseValues struct {
 	VatPriceMode            models.VatPriceMode        `json:"vat_price_mode"`
 	TransferredTaxLiability bool                       `json:"transferred_tax_liability"`
 	ReverseChargeCode       *string                    `json:"reverse_charge_code,omitempty"`
+	VATSpecialService       bool                       `json:"vat_special_service,omitempty"`
+	VATCarLimit             bool                       `json:"vat_car_limit,omitempty"`
+	VATCarUsedOn            *date.Date                 `json:"vat_car_used_on,omitempty"`
+	VATCoefficient          *int                       `json:"vat_coefficient,omitempty"`
 	VATDeductionPercent     *int                       `json:"vat_deduction_percent,omitempty"`
 	PrivateNote             *string                    `json:"private_note"`
 	Lines                   []models.DocumentLine      `json:"lines"`
@@ -73,6 +78,9 @@ func ExpensePrefillOf(ctx context.Context, accountID int64, q ExpensePrefillQuer
 			return ExpensePrefill{}, err
 		}
 		v := expenseValuesOf(src)
+		v.VATSpecialService = false
+		v.VATCarUsedOn = nil
+		v.VATCarLimit = false
 		v.Number, v.PrivateNote, v.Attachments = nil, nil, []models.FileRef{}
 		if v.Tags, err = expenseTagNames(ctx, src.ID); err != nil {
 			return ExpensePrefill{}, err
@@ -156,7 +164,7 @@ func prefilled(ctx context.Context, accountID int64, q ExpensePrefillQuery, p Ex
 		p.Lines = make([]models.DocumentLine, 0, len(doc.Lines))
 		for _, line := range doc.Lines {
 			p.Lines = append(p.Lines, models.DocumentLine{
-				Name: line.Name, UnitName: line.UnitName, Quantity: money.FromAmount(line.Quantity),
+				OutsideVAT: line.OutsideVAT, Name: line.Name, UnitName: line.UnitName, Quantity: money.FromAmount(line.Quantity),
 				UnitPrice: money.FromAmount(line.UnitPrice), VatRate: money.FromAmount(line.VatRate),
 			})
 		}
@@ -189,8 +197,8 @@ func expenseValuesOf(e models.Expense) ExpenseValues {
 		OriginalNumber: e.OriginalNumber, PaymentReference: e.PaymentReference, Description: e.Description,
 		IssuedOn: e.IssuedOn, ReceivedOn: e.ReceivedOn, TaxableFulfillmentDue: e.TaxableFulfillmentDue, DueOn: e.DueOn,
 		PaymentMethod: e.PaymentMethod, CustomPaymentMethod: e.CustomPaymentMethod, RemindDueDate: e.RemindDueDate,
-		TaxDeductible: e.TaxDeductible, BankAccountNumber: e.BankAccountNumber, IBAN: e.IBAN, SwiftBIC: e.SwiftBIC,
+		TaxDeductible: e.TaxDeductible, IncomeTaxCost: e.IncomeTaxCost, BankAccountNumber: e.BankAccountNumber, IBAN: e.IBAN, SwiftBIC: e.SwiftBIC,
 		Currency: e.Currency, ExchangeRate: e.ExchangeRate, RoundTotal: e.RoundTotal, VatPriceMode: e.VatPriceMode,
-		TransferredTaxLiability: e.TransferredTaxLiability, ReverseChargeCode: e.ReverseChargeCode, VATDeductionPercent: e.VATDeductionPercent, PrivateNote: e.PrivateNote, Lines: e.Lines.V, Tags: []string{},
+		TransferredTaxLiability: e.TransferredTaxLiability, ReverseChargeCode: e.ReverseChargeCode, VATDeductionPercent: e.VATDeductionPercent, VATCarLimit: e.VATCarLimit, VATCarUsedOn: e.VATCarUsedOn, VATCoefficient: e.VATCoefficient, VATSpecialService: e.VATSpecialService, PrivateNote: e.PrivateNote, Lines: e.Lines.V, Tags: []string{},
 	}
 }

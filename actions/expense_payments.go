@@ -189,7 +189,7 @@ func addExpensePayment(ctx context.Context, e models.Expense, f ExpensePaymentFo
 	if !full {
 		return paymentID, LogEvent(ctx, accountID, models.EventExpensePaymentAdded, EventRefs{ExpenseID: &id, ContactID: e.ContactID, Detail: &amount, Payment: &payment.PaymentSnapshot})
 	}
-	completed, err := payment.completionDate(ctx, expensePaymentKind, id, e.Total)
+	completed, err := paymentCompletionDate(ctx, expensePaymentKind, id, e.Total)
 	if err != nil {
 		return 0, err
 	}

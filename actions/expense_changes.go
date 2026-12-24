@@ -28,6 +28,7 @@ type ExpenseChanges struct {
 	PaymentMethod           validation.Sometimes[models.PaymentMethod]       `json:"payment_method"`
 	CustomPaymentMethod     validation.Sometimes[*string]                    `json:"custom_payment_method"`
 	RemindDueDate           validation.Sometimes[*bool]                      `json:"remind_due_date"`
+	IncomeTaxCost           validation.Sometimes[*numeric.Decimal]           `json:"income_tax_cost,omitzero"`
 	TaxDeductible           validation.Sometimes[*bool]                      `json:"tax_deductible"`
 	BankAccountNumber       validation.Sometimes[*string]                    `json:"bank_account_number"`
 	IBAN                    validation.Sometimes[*string]                    `json:"iban"`
@@ -38,6 +39,10 @@ type ExpenseChanges struct {
 	VatPriceMode            validation.Sometimes[models.VatPriceMode]        `json:"vat_price_mode"`
 	TransferredTaxLiability validation.Sometimes[*bool]                      `json:"transferred_tax_liability"`
 	ReverseChargeCode       validation.Sometimes[*string]                    `json:"reverse_charge_code,omitzero"`
+	VATSpecialService       validation.Sometimes[bool]                       `json:"vat_special_service,omitzero"`
+	VATCarLimit             validation.Sometimes[bool]                       `json:"vat_car_limit,omitzero"`
+	VATCarUsedOn            validation.Sometimes[*date.Date]                 `json:"vat_car_used_on,omitzero"`
+	VATCoefficient          validation.Sometimes[*int]                       `json:"vat_coefficient,omitzero"`
 	VATDeductionPercent     validation.Sometimes[*int]                       `json:"vat_deduction_percent,omitzero"`
 	CustomID                validation.Sometimes[*string]                    `json:"custom_id"`
 	PrivateNote             validation.Sometimes[*string]                    `json:"private_note"`
@@ -60,10 +65,10 @@ func (c ExpenseChanges) over(e models.Expense) (ExpenseForm, error) {
 		OriginalNumber: sent(e.OriginalNumber), PaymentReference: sent(e.PaymentReference), Description: sent(e.Description),
 		DocumentType: e.DocumentType, ReceivedOn: sent(e.ReceivedOn), TaxableFulfillmentDue: e.TaxableFulfillmentDue, DueOn: e.DueOn,
 		PaymentMethod: e.PaymentMethod, CustomPaymentMethod: sent(e.CustomPaymentMethod),
-		RemindDueDate: &e.RemindDueDate, TaxDeductible: &e.TaxDeductible,
+		RemindDueDate: &e.RemindDueDate, TaxDeductible: &e.TaxDeductible, IncomeTaxCost: e.IncomeTaxCost,
 		BankAccountNumber: sent(e.BankAccountNumber), IBAN: sent(e.IBAN), SwiftBIC: sent(e.SwiftBIC),
 		Currency: e.Currency, ExchangeRate: &rate, RoundTotal: e.RoundTotal, VatPriceMode: e.VatPriceMode,
-		TransferredTaxLiability: &e.TransferredTaxLiability, ReverseChargeCode: e.ReverseChargeCode, VATDeductionPercent: e.VATDeductionPercent, PrivateNote: sent(e.PrivateNote),
+		TransferredTaxLiability: &e.TransferredTaxLiability, ReverseChargeCode: e.ReverseChargeCode, VATDeductionPercent: e.VATDeductionPercent, VATCarLimit: e.VATCarLimit, VATCarUsedOn: e.VATCarUsedOn, VATCoefficient: e.VATCoefficient, VATSpecialService: e.VATSpecialService, PrivateNote: sent(e.PrivateNote),
 	}
 
 	change(&f.IssuedOn, c.IssuedOn)
@@ -81,6 +86,7 @@ func (c ExpenseChanges) over(e models.Expense) (ExpenseForm, error) {
 	changeSent(&f.CustomPaymentMethod, c.CustomPaymentMethod)
 	change(&f.RemindDueDate, c.RemindDueDate)
 	change(&f.TaxDeductible, c.TaxDeductible)
+	change(&f.IncomeTaxCost, c.IncomeTaxCost)
 	changeSent(&f.BankAccountNumber, c.BankAccountNumber)
 	changeSent(&f.IBAN, c.IBAN)
 	changeSent(&f.SwiftBIC, c.SwiftBIC)
@@ -94,6 +100,10 @@ func (c ExpenseChanges) over(e models.Expense) (ExpenseForm, error) {
 	change(&f.TransferredTaxLiability, c.TransferredTaxLiability)
 	change(&f.ReverseChargeCode, c.ReverseChargeCode)
 	change(&f.VATDeductionPercent, c.VATDeductionPercent)
+	change(&f.VATSpecialService, c.VATSpecialService)
+	change(&f.VATCarLimit, c.VATCarLimit)
+	change(&f.VATCarUsedOn, c.VATCarUsedOn)
+	change(&f.VATCoefficient, c.VATCoefficient)
 	changeSent(&f.CustomID, c.CustomID)
 	changeSent(&f.PrivateNote, c.PrivateNote)
 	change(&f.AttachmentIDs, c.AttachmentIDs)

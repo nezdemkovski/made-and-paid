@@ -363,6 +363,9 @@ func TestAnUnusableCertificateLeavesTheSaleWaiting(t *testing.T) {
 
 	invoicePage(s.client, inv.ID).AssertProp("invoice.eet_sale.status", "waiting_for_certificate")
 	s.client.Command("eet:send-sales").AssertSuccessful()
+	if sent := s.eet.Sent(); sent[len(sent)-1].Resend {
+		t.Fatal("the first signed request after certificate recovery was marked as a resend")
+	}
 	invoicePage(s.client, inv.ID).AssertProp("invoice.eet_sale.status", "recorded")
 }
 
@@ -804,5 +807,88 @@ func TestAClaimedEetCertificateSurvivesALostAcknowledgement(t *testing.T) {
 				t.Fatalf("renewal events %d, %v", n, err)
 			}
 		})
+	}
+}
+
+func TestEetFinalInvoiceRecordsOnlyTheBalanceAfterAnAdvance(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	becomeVatPayer(t, s.client)
+	buyer := asseco(t, s.client)
+	lines := []any{line("Work", "1", "1000", "21")}
+	p := proforma(t, s.client, buyer, "tax_document", lines)
+	onInvoice(t, s.client, http.MethodPost, p.ID, "/payments", map[string]any{"paid_on": "2024-10-15", "amount": "484"})
+	final := issue(t, s.client, invoiceForm(buyer.ID, map[string]any{"proforma_id": p.ID, "issued_on": "2024-10-31", "lines": lines, "fiscalization": true}))
+	invoicePage(s.client, final.ID).AssertProp("invoice.payable", "726.00")
+	sale := eetSaleOf(t, s.client, final.ID, models.EetSaleKindSale)
+	if sale.Total.String() != "726.00" {
+		t.Fatalf("EET balance %s, want 726.00", sale.Total)
+	}
+}
+
+func TestEetCancellationPreservesAnEarlierRefundInstant(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	inv := eetInvoice(t, s, nil)
+	original := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindSale)
+	refund := original.SoldAt.Add(time.Hour)
+	s.client.TravelTo(refund.Add(time.Hour))
+	path := "/invoices/" + itoa(inv.ID)
+	for _, stamp := range []string{"2026-12-10T02:00:00", original.SoldAt.Add(-time.Hour).Format(time.RFC3339), refund.Add(2 * time.Hour).Format(time.RFC3339)} {
+		assertFlashedError(submit(t, s.client.From(path), http.MethodPost, path+"/cancellation", map[string]any{"refunded_at": stamp}), "EET_REFUND_TIME_INVALID")
+		s.client.AssertDatabaseCount("eet_sales", 1)
+		s.client.AssertDatabaseMissing("events", db.Values{"invoice_id": inv.ID, "name": models.EventInvoiceCancelled})
+	}
+	onInvoice(t, s.client, http.MethodPost, inv.ID, "/cancellation", map[string]any{"refunded_at": refund.Format(time.RFC3339)})
+	reversal := eetSaleOf(t, s.client, inv.ID, models.EetSaleKindStorno)
+	if !reversal.SoldAt.Equal(refund) {
+		t.Fatalf("reported refund at %s, want %s", reversal.SoldAt, refund)
+	}
+}
+
+func TestEetPartialRefundsUseTheirOwnInstantsAndPreventASecondFullReversal(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	becomeVatPayer(t, s.client)
+	buyer := asseco(t, s.client)
+	original := issue(t, s.client, invoiceForm(buyer.ID, map[string]any{"fiscalization": true, "lines": []any{line("Parts", "1", "1000", "21")}}))
+	sale := eetSaleOf(t, s.client, original.ID, models.EetSaleKindSale)
+	s.client.TravelTo(sale.SoldAt.Add(3 * time.Hour))
+	for index, amount := range []string{"-200", "-800"} {
+		at := sale.SoldAt.Add(time.Duration(index+1) * time.Hour).Truncate(time.Second)
+		form := invoiceForm(buyer.ID, map[string]any{"fiscalization": true, "document_type": "correction", "corrected_invoice_id": original.ID, "note": "Returned parts", "lines": []any{line("Parts", "1", amount, "21")}, "eet_transaction_at": at.Format(time.RFC3339)})
+		correction := issue(t, s.client, form)
+		recorded := eetSaleOf(t, s.client, correction.ID, models.EetSaleKindSale)
+		if !recorded.SoldAt.Equal(at) || recorded.Total.String() != []string{"-242.00", "-968.00"}[index] {
+			t.Fatalf("refund %d: %s at %s, expected time %s", index, recorded.Total, recorded.SoldAt, at)
+		}
+	}
+	path := "/invoices/" + itoa(original.ID)
+	assertFlashedError(submit(t, s.client.From(path), http.MethodPost, path+"/cancellation", nil), "INVOICE_STATE_UNCHANGED")
+	s.client.AssertDatabaseCount("eet_sales", 3)
+	s.client.AssertDatabaseMissing("events", db.Values{"invoice_id": original.ID, "name": models.EventInvoiceCancelled})
+}
+
+func TestEetIssuanceUsesTheInstructionTimeAndRollsBackInvalidInstants(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	form := invoiceForm(asseco(t, s.client).ID, map[string]any{"fiscalization": true})
+	for _, stamp := range []string{"2026-12-10T12:15:00", "2026-12-10T13:00:01+01:00"} {
+		form["eet_transaction_at"] = stamp
+		submit(t, s.client.From("/invoices/create"), http.MethodPost, "/invoices", form).AssertRedirectBackWithErrors("eet_transaction_at")
+		s.client.AssertDatabaseCount("invoices", 0)
+		s.client.AssertDatabaseCount("eet_sales", 0)
+	}
+	form["eet_transaction_at"] = "2026-12-10T12:15:00+01:00"
+	inv := issue(t, s.client, form)
+	sendQueued(t, s)
+	sent := s.eet.Sent()
+	client, err := gobleet.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	message, err := client.NewSale(sent[len(sent)-1].Envelope)
+	if err != nil || message.Data.SoldAt != "2026-12-10T12:15:00+01:00" || message.Data.Number != *inv.Number {
+		t.Fatalf("message %+v, %v", message, err)
 	}
 }

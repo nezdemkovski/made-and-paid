@@ -76,6 +76,9 @@ func TestRefundAnExcessAdvanceOnce(t *testing.T) {
 	path := s.on(i.ID, "")
 	s.api.Get(path).AssertOK().AssertJSONPath("payable", "-20.00").AssertJSONPath("remaining", "-20.00").
 		AssertJSONPath("overpayment", "0.00").AssertJSONPath("remaining_local", "-20.00")
+	extra := issue(t, c, invoiceForm(buyer.ID, map[string]any{"issued_on": "2024-10-31", "lines": []any{line("Books", "1", "100", "0")}}))
+	onInvoice(t, c, "POST", extra.ID, "/payments", map[string]any{"paid_on": "2024-11-01", "amount": "101"}).AssertProp("invoice.overpayment", "1.00")
+	invoiceList(c, "?paid_amount=more").AssertProp("invoices.total", 1).AssertProp("invoices.data.0.id", extra.ID)
 	refund := map[string]any{"paid_on": "2024-11-01", "amount": "-20"}
 	s.api.PostJSON(path+"/payments", refund).AssertCreated()
 	assertAPIError(s.api.PostJSON(path+"/payments", refund), http.StatusBadRequest, "INVOICE_STATE_UNCHANGED")

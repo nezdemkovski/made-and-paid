@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/validation"
 
 	"app/models"
+	"app/support/tax/reports"
 )
 
 type InvoiceChanges struct {
@@ -35,12 +36,18 @@ type InvoiceChanges struct {
 	OrderNumber             validation.Sometimes[*string]                 `json:"order_number"`
 	Theme                   validation.Sometimes[models.Theme]            `json:"theme"`
 	ShowAlreadyPaidNote     validation.Sometimes[*bool]                   `json:"show_already_paid_note"`
+	EetTransactionAt        validation.Sometimes[string]                  `json:"eet_transaction_at"`
 	Fiscalization           validation.Sometimes[*bool]                   `json:"fiscalization"`
 	Note                    validation.Sometimes[*string]                 `json:"note"`
 	FooterNote              validation.Sometimes[*string]                 `json:"footer_note"`
 	RoundTotal              validation.Sometimes[*bool]                   `json:"round_total"`
 	VatPriceMode            validation.Sometimes[models.VatPriceMode]     `json:"vat_price_mode"`
 	TransferredTaxLiability validation.Sometimes[*bool]                   `json:"transferred_tax_liability"`
+	VATDomesticRC           validation.Sometimes[bool]                    `json:"vat_domestic_rc,omitzero"`
+	VATSupplyCount          validation.Sometimes[*int]                    `json:"vat_supply_count,omitzero"`
+	VATAdjustmentNotifiedOn validation.Sometimes[*date.Date]              `json:"vat_adjustment_notified_on,omitzero"`
+	VATTurnoverClass        validation.Sometimes[*reports.TurnoverClass]  `json:"vat_turnover_class,omitzero"`
+	VATTurnoverAmount       validation.Sometimes[*numeric.Decimal]        `json:"vat_turnover_amount,omitzero"`
 	ReverseChargeCode       validation.Sometimes[*string]                 `json:"reverse_charge_code,omitzero"`
 	ProformaFollowup        validation.Sometimes[models.ProformaFollowup] `json:"proforma_followup"`
 	CustomID                validation.Sometimes[*string]                 `json:"custom_id"`
@@ -89,11 +96,17 @@ func (c InvoiceChanges) over(i models.Invoice) (InvoiceForm, error) {
 	change(&f.Theme, c.Theme)
 	change(&f.ShowAlreadyPaidNote, c.ShowAlreadyPaidNote)
 	change(&f.Fiscalization, c.Fiscalization)
+	change(&f.EetTransactionAt, c.EetTransactionAt)
 	changeSent(&f.Note, c.Note)
 	changeSent(&f.FooterNote, c.FooterNote)
 	change(&f.RoundTotal, c.RoundTotal)
 	change(&f.VatPriceMode, c.VatPriceMode)
 	change(&f.TransferredTaxLiability, c.TransferredTaxLiability)
+	changeSent(&f.VATDomesticRC, c.VATDomesticRC)
+	changeSent(&f.VATSupplyCount, c.VATSupplyCount)
+	changeSent(&f.VATAdjustmentNotifiedOn, c.VATAdjustmentNotifiedOn)
+	changeSent(&f.VATTurnoverClass, c.VATTurnoverClass)
+	changeSent(&f.VATTurnoverAmount, c.VATTurnoverAmount)
 	change(&f.ReverseChargeCode, c.ReverseChargeCode)
 	change(&f.ProformaFollowup, c.ProformaFollowup)
 	changeSent(&f.CustomID, c.CustomID)

@@ -9,7 +9,11 @@ import (
 )
 
 func Store(r *web.Request) *web.Response {
-	return changes.Respond[models.Invoice](r, "invoice", actions.CancelInvoice, actions.InvoiceDetailOf)
+	form, err := r.Bind[actions.InvoiceCancellation]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	return changes.Respond[models.Invoice](r, "invoice", form.Cancel, actions.InvoiceDetailOf)
 }
 
 func Destroy(r *web.Request) *web.Response {

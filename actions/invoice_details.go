@@ -27,6 +27,7 @@ type InvoiceDetail struct {
 }
 
 type InvoicePaymentView struct {
+	UnspecifiedAdvance bool `json:"unspecified_advance,omitempty"`
 	PaymentView
 	TaxDocumentID       *int64 `json:"tax_document_id"`
 	CanIssueTaxDocument bool   `json:"can_issue_tax_document" db:"-"`
@@ -60,7 +61,7 @@ func InvoiceDetailFrom(ctx context.Context, i models.Invoice) (InvoiceDetail, er
 	if err != nil {
 		return InvoiceDetail{}, err
 	}
-	payments, err := paymentsOf(invoicePaymentKind, i.ID).Select("invoice_payments.tax_document_id").Get[InvoicePaymentView](ctx)
+	payments, err := paymentsOf(invoicePaymentKind, i.ID).Select("invoice_payments.tax_document_id", "invoice_payments.unspecified_advance").Get[InvoicePaymentView](ctx)
 	if err != nil {
 		return InvoiceDetail{}, err
 	}
@@ -115,7 +116,7 @@ func paymentActions(ctx context.Context, i models.Invoice, related []models.Rela
 	for j := range payments {
 		p := &payments[j]
 		p.CanRemove = p.TaxDocumentID == nil
-		p.CanIssueTaxDocument = issue && p.TaxDocumentID == nil && p.Amount.Sign() > 0 && splitsIntoTaxDocument(i, p.Amount)
+		p.CanIssueTaxDocument = issue && !p.UnspecifiedAdvance && p.TaxDocumentID == nil && p.Amount.Sign() > 0 && splitsIntoTaxDocument(i, p.Amount)
 	}
 	return nil
 }

@@ -297,7 +297,7 @@ func TestForeignRefundsDebitTheBankAndAllocateVATOnceAcrossYears(t *testing.T) {
 func TestPaymentConversionUsesTheFixingForThePaymentDate(t *testing.T) {
 	const endpoint = "https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/daily.txt?date="
 	for _, tc := range []struct{ day, want string }{
-		{"2027-03-15", "3577.98"},
+		{"2026-12-13", "3577.98"},
 		{"2024-10-07", "3702.14"},
 		{"2024-10-05", "3697.32"},
 	} {
@@ -326,6 +326,7 @@ func TestAPaymentIsNotConvertedAtARateFromAnotherDate(t *testing.T) {
 	}{
 		{"timeout", "2024-10-07", "EXCHANGE_RATE_UNAVAILABLE", httpclienttest.FailedConnection()},
 		{"server error", "2024-10-07", "EXCHANGE_RATE_UNAVAILABLE", httpclienttest.Status(http.StatusServiceUnavailable)},
+		{"future", "2027-03-15", "PAYMENT_LOCAL_AMOUNT_REQUIRED", httpclienttest.Text("")},
 		{"no fixing", "1990-01-01", "PAYMENT_LOCAL_AMOUNT_REQUIRED", httpclienttest.Text("")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -340,7 +341,11 @@ func TestAPaymentIsNotConvertedAtARateFromAnotherDate(t *testing.T) {
 			client.AssertDatabaseCount("bank_movements", 0)
 			client.AssertDatabaseMissing("events", db.Values{"invoice_id": inv.ID, "name": models.EventInvoicePaid})
 			invoicePage(client, inv.ID).AssertProp("invoice.status", "open").AssertProp("invoice.paid_amount", "0.00")
-			fx.AssertSentCount(1)
+			if tc.name == "future" {
+				fx.AssertSentCount(0)
+			} else {
+				fx.AssertSentCount(1)
+			}
 
 			onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": tc.day, "amount": "146.07", "local_amount": "3700"}).AssertProp("invoice.status", "paid")
 			client.AssertDatabaseHas("invoice_payments", db.Values{"invoice_id": inv.ID, "local_amount": "3700.00"})

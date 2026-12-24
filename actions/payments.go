@@ -28,11 +28,11 @@ type paymentKind struct {
 
 var (
 	invoicePaymentKind = paymentKind{
-		payments: "invoice_payments", documents: "invoices", documentID: "invoice_id", party: "client",
+		payments: "invoice_payments", documents: "invoices", documentID: models.InvoicePaymentForeignKey, party: "client",
 		movementColumn: "invoice_payment_id", matched: "matched_invoice_payment_id", other: "matched_expense_payment_id",
 	}
 	expensePaymentKind = paymentKind{
-		payments: "expense_payments", documents: "expenses", documentID: "expense_id", party: "supplier", sign: "-",
+		payments: "expense_payments", documents: "expenses", documentID: models.ExpensePaymentForeignKey, party: "supplier", sign: "-",
 		movementColumn: "expense_payment_id", matched: "matched_expense_payment_id", other: "matched_invoice_payment_id",
 	}
 )
@@ -47,6 +47,7 @@ type PaymentSnapshot struct {
 }
 
 type PaymentView struct {
+	Cash bool `json:"cash,omitempty"`
 	PaymentSnapshot
 	BankAccountName *string `json:"bank_account_name"`
 }
@@ -56,7 +57,7 @@ func paymentsOf(k paymentKind, documentID int64) *db.Query {
 	return db.Table(p).
 		LeftJoin("bank_accounts", "bank_accounts.id", "=", p+".bank_account_id").
 		Select(p+".id", p+".paid_on", p+".amount", p+".local_amount", p+".payment_reference", p+".bank_account_id").
-		SelectRaw("bank_accounts.name as bank_account_name").
+		SelectRaw("bank_accounts.name as bank_account_name, coalesce(bank_accounts.kind = ?, false) as cash", models.BankAccountKindCash).
 		WhereEq(p+"."+k.documentID, documentID).OrderBy(p + ".paid_on").OrderBy(p + ".id")
 }
 
@@ -125,41 +126,34 @@ func clearPayments(ctx context.Context, k paymentKind, accountID, id int64, even
 	return LogEvent(ctx, accountID, event, refs)
 }
 
-func (p bookedPayment) completionDate(ctx context.Context, k paymentKind, id int64, payable numeric.Decimal) (date.Date, error) {
-	if p.Paid.Cmp(p.Amount) == 0 {
-		return p.PaidOn, nil
-	}
-	return paymentCompletionDate(ctx, k, id, payable)
-}
-
-func paymentCompletionDate(ctx context.Context, k paymentKind, id int64, payable numeric.Decimal) (date.Date, error) {
+func paymentCompletionDate(ctx context.Context, k paymentKind, id int64, payable numeric.Decimal) (*date.Date, error) {
 	type installment struct {
 		PaidOn date.Date       `db:"paid_on"`
 		Amount numeric.Decimal `db:"amount"`
 	}
 	rows, err := db.Table(k.payments).WhereEq(k.documentID, id).OrderBy("paid_on").OrderBy("id").Select("paid_on", "amount").Get[installment](ctx)
 	if err != nil {
-		return date.Date{}, err
+		return nil, err
 	}
 	if len(rows) == 0 {
-		return date.Date{}, errPaymentNotFound
+		return nil, errPaymentNotFound
 	}
 	amounts := make([]num.Amount, len(rows))
 	for j, r := range rows {
 		amounts[j], err = money.ToAmount(r.Amount)
 		if err != nil {
-			return date.Date{}, err
+			return nil, err
 		}
 	}
 	total, err := money.ToAmount(payable)
 	if err != nil {
-		return date.Date{}, err
+		return nil, err
 	}
 	index := documents.CoveringPayment(total, amounts)
 	if index < 0 {
-		index = len(rows) - 1
+		return nil, nil
 	}
-	return rows[index].PaidOn, nil
+	return &rows[index].PaidOn, nil
 }
 
 func syncPaidAmount(ctx context.Context, k paymentKind, id int64) (numeric.Decimal, error) {

@@ -105,7 +105,7 @@ func MCPTaxPaymentPreview(ctx context.Context, accountID int64, in MCPTaxPayment
 	if err != nil {
 		return MCPTaxPaymentEffect{}, err
 	}
-	if !company.VatPayer() || !taxableProforma(i) || p.Amount.Sign() <= 0 || p.TaxDocumentID != nil {
+	if !company.VatPayer() || !taxableProforma(i) || p.UnspecifiedAdvance || p.Amount.Sign() <= 0 || p.TaxDocumentID != nil {
 		return MCPTaxPaymentEffect{}, errInvoiceRefused
 	}
 	if !splitsIntoTaxDocument(i, p.Amount) {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 
+	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -15,6 +16,9 @@ import (
 	"app/models"
 	"app/support/apierr"
 	"app/support/documents"
+	"app/support/money"
+	"app/support/tax/countries/cz/vat"
+	"app/support/tax/decimal"
 )
 
 var (
@@ -45,6 +49,7 @@ type ExpenseForm struct {
 	PaymentMethod           models.PaymentMethod             `json:"payment_method,omitempty"`
 	CustomPaymentMethod     validation.Sometimes[*string]    `json:"custom_payment_method,omitzero"`
 	RemindDueDate           *bool                            `json:"remind_due_date,omitempty"`
+	IncomeTaxCost           *numeric.Decimal                 `json:"income_tax_cost,omitempty"`
 	TaxDeductible           *bool                            `json:"tax_deductible,omitempty"`
 	BankAccountNumber       validation.Sometimes[*string]    `json:"bank_account_number,omitzero"`
 	IBAN                    validation.Sometimes[*string]    `json:"iban,omitzero"`
@@ -55,6 +60,10 @@ type ExpenseForm struct {
 	VatPriceMode            models.VatPriceMode              `json:"vat_price_mode,omitempty"`
 	TransferredTaxLiability *bool                            `json:"transferred_tax_liability,omitempty"`
 	ReverseChargeCode       *string                          `json:"reverse_charge_code,omitempty"`
+	VATSpecialService       bool                             `json:"vat_special_service,omitempty"`
+	VATCarLimit             bool                             `json:"vat_car_limit,omitempty"`
+	VATCarUsedOn            *date.Date                       `json:"vat_car_used_on,omitempty"`
+	VATCoefficient          *int                             `json:"vat_coefficient,omitempty"`
 	VATDeductionPercent     *int                             `json:"vat_deduction_percent,omitempty"`
 	CustomID                validation.Sometimes[*string]    `json:"custom_id,omitzero"`
 	PrivateNote             validation.Sometimes[*string]    `json:"private_note,omitzero"`
@@ -94,12 +103,32 @@ func BuildExpense(ctx context.Context, accountID int64, f ExpenseForm) (BuiltExp
 func buildExpense(ctx context.Context, dc documentContext, accountID int64, f ExpenseForm, existing *models.Expense) (BuiltExpense, error) {
 	company, defaults, local := dc.company, dc.settings, dc.local
 	if !CapabilitiesFor(company.Country).VATReportingFields {
+		if f.VATSpecialService {
+			return BuiltExpense{}, ErrCountryUnsupported.On("vat_special_service")
+		}
 		if f.ReverseChargeCode != nil {
 			return BuiltExpense{}, ErrCountryUnsupported.On("reverse_charge_code")
 		}
 		if f.VATDeductionPercent != nil {
 			return BuiltExpense{}, ErrCountryUnsupported.On("vat_deduction_percent")
 		}
+	}
+	if c := f.VATCoefficient; c != nil {
+		if company.Country != l10n.CZ.String() {
+			return BuiltExpense{}, ErrCountryUnsupported.On("vat_coefficient")
+		}
+		if !company.VatPayer() || *c < 0 || *c > 100 {
+			return BuiltExpense{}, apierr.BadRequest("VAT_COEFFICIENT_INVALID", "Enter a VAT coefficient from 0 to 100 for a VAT payer.").On("vat_coefficient")
+		}
+		if *c >= 95 {
+			f.VATCoefficient = new(100)
+		}
+	}
+	if f.VATCarLimit && company.Country != l10n.CZ.String() {
+		return BuiltExpense{}, ErrCountryUnsupported.On("vat_car_limit")
+	}
+	if f.IncomeTaxCost != nil && !CapabilitiesFor(company.Country).IncomeTax {
+		return BuiltExpense{}, ErrCountryUnsupported.On("income_tax_cost")
 	}
 	var supplier *models.PartySnapshot
 	if existing != nil && !existing.Draft && existing.Supplier != nil && ValueOr(existing.ContactID, 0) == ValueOr(f.ContactID, 0) {
@@ -116,7 +145,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 	canReverse := company.CanReverseCharge() || existing != nil && !existing.Draft && existing.TransferredTaxLiability
 	ttl := canReverse && f.TransferredTaxLiability != nil && *f.TransferredTaxLiability
 	currency := cmp.Or(f.Currency, defaults.Currency)
-	exchangeRate, err := documentRate(ctx, accountID, currency, local, f.ExchangeRate)
+	exchangeRate, err := documentRateOn(ctx, accountID, currency, local, f.ExchangeRate, ValueOr(f.TaxableFulfillmentDue, f.IssuedOn))
 	if err != nil {
 		return BuiltExpense{}, err
 	}
@@ -124,7 +153,31 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 	if ttl {
 		mode = models.VatPriceWithoutVat
 	}
+	for _, line := range f.Lines {
+		if extra := line.AcquisitionCost; extra != nil {
+			if line.InventoryItemID == nil || line.Quantity.Sign() <= 0 || extra.Sign() < 0 || !money.FitsCurrency(*extra, local) || !models.FitsInventoryPrice(*extra) {
+				return BuiltExpense{}, apierr.BadRequest("INVALID_ACQUISITION_COST", "Enter a nonnegative amount in local currency for a stock receipt.").On("lines")
+			}
+			if _, err := findStockItem(ctx, accountID, *line.InventoryItemID); err != nil {
+				return BuiltExpense{}, err
+			}
+		}
+	}
 	lines := documents.CleanLines(f.Lines, true)
+	if f.VATSpecialService && (!ttl || supplier == nil || !vat.SpecialServiceAllowed(ValueOr(supplier.Country, ""), ValueOr(f.ReverseChargeCode, ""), ValueOr(f.TaxableFulfillmentDue, f.IssuedOn).String())) {
+		return BuiltExpense{}, apierr.BadRequest("VAT_SERVICE_INVALID", "Choose a foreign reverse-charge service.").On("vat_special_service")
+	}
+	if day := f.VATCarUsedOn; day != nil && (!f.VATCarLimit || day.Before(ValueOr(f.TaxableFulfillmentDue, f.IssuedOn)) || day.Year < 2024 || day.Year > 2026) {
+		return BuiltExpense{}, apierr.BadRequest("VAT_CAR_DATE_INVALID", "Choose the first day of use in 2024–2026 on or after the purchase tax point.").On("vat_car_used_on")
+	}
+	if f.VATCarLimit {
+		eligible := supplier != nil && vat.CarAcquisitionAllowed(ValueOr(supplier.Country, ""), ValueOr(supplier.VatNo, ""), ValueOr(f.ReverseChargeCode, ""), ttl)
+		singleCar := len(lines) == 1 && lines[0].Quantity.Equal(numeric.FromInt(1)) && lines[0].UnitPrice.Sign() > 0 && lines[0].VatRate.Equal(numeric.FromInt(21))
+		year := ValueOr(f.TaxableFulfillmentDue, f.IssuedOn).Year
+		if !company.VatPayer() || year < 2024 || year > 2026 || !eligible || !singleCar {
+			return BuiltExpense{}, apierr.BadRequest("VAT_CAR_LIMIT_INVALID", "Select one eligible passenger car at the standard VAT rate.").On("vat_car_limit")
+		}
+	}
 	calc := expenseCalculation(company.Country, f.IssuedOn, currency, exchangeRate, supplier, lines, mode, ttl)
 	calc.RoundTotal = f.RoundTotal
 	totals, err := documents.Calculate(ctx, calc)
@@ -132,6 +185,27 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		return BuiltExpense{}, err
 	}
 
+	breakdown, err := expenseVATBreakdown(ctx, calc, totals, ValueOr(f.ReverseChargeCode, ""), local)
+	if err != nil {
+		return BuiltExpense{}, err
+	}
+	if f.IncomeTaxCost != nil {
+		ceiling := totals.TotalLocal
+		if ttl {
+			ceiling = ceiling.Add(totals.VatTotalLocal)
+		}
+		if company.VatPayer() {
+			recovered := decimal.Proportion(decimal.Share{Amount: decimal.FromNumeric(totals.VatTotalLocal).Amount, Part: decimal.Int(ValueOr(f.VATDeductionPercent, 100)), Total: decimal.Int(100)})
+			if f.VATCoefficient != nil {
+				recovered = decimal.Proportion(decimal.Share{Amount: recovered, Part: decimal.Int(*f.VATCoefficient), Total: decimal.Int(100)})
+			}
+			ceiling = ceiling.Sub(decimal.NewMoney(recovered).Numeric())
+		}
+		cost := *f.IncomeTaxCost
+		if !cost.IsZero() && (f.VATCarLimit || !ValueOr(f.TaxDeductible, true) || cost.Sign() != ceiling.Sign() || cost.Abs().Cmp(ceiling.Abs()) > 0) {
+			return BuiltExpense{}, apierr.BadRequest("INCOME_TAX_COST_INVALID", "Enter the deductible business cost after recoverable VAT.").On("income_tax_cost")
+		}
+	}
 	method := cmp.Or(f.PaymentMethod, models.PaymentMethodBank)
 	custom := f.CustomPaymentMethod
 	if method != models.PaymentMethodCustom {
@@ -155,6 +229,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		"custom_payment_method":     custom,
 		"document_type":             cmp.Or(f.DocumentType, models.ExpenseTypeInvoice),
 		"remind_due_date":           f.RemindDueDate == nil || *f.RemindDueDate,
+		"income_tax_cost":           f.IncomeTaxCost,
 		"tax_deductible":            f.TaxDeductible == nil || *f.TaxDeductible,
 		"bank_account_number":       f.BankAccountNumber,
 		"iban":                      f.IBAN,
@@ -167,6 +242,10 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		"transferred_tax_liability": ttl,
 		"reverse_charge_code":       f.ReverseChargeCode,
 		"vat_deduction_percent":     f.VATDeductionPercent,
+		"vat_coefficient":           f.VATCoefficient,
+		"vat_car_limit":             f.VATCarLimit,
+		"vat_car_used_on":           f.VATCarUsedOn,
+		"vat_special_service":       f.VATSpecialService,
 		"lines":                     storedLines(lines),
 		"line_summaries":            db.NewJSON(totals.LineSummaries),
 		"subtotal":                  totals.Subtotal,
@@ -176,6 +255,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		"vat_total_local":           totals.VatTotalLocal,
 		"total_local":               totals.TotalLocal,
 		"vat_rows":                  db.NewJSON(totals.VatRows),
+		"vat_rc_breakdown":          breakdown,
 		"custom_id":                 f.CustomID,
 		"private_note":              f.PrivateNote,
 		"vat_payer":                 company.VatPayer(),
