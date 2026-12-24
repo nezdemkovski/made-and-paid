@@ -299,19 +299,25 @@ test("lists the invoices behind the VAT turnover", async () => {
     vat_no: "DE123456788",
     identities: [],
   });
-  await invoice(german.id, `${Y}-06-01`, "700");
+  const foreign = await invoice(german.id, `${Y}-06-01`, "700");
   await page.goto(`/reports?year=${Y}`);
   const box = page.getByRole("region", { name: "Turnover and mandatory VAT registration" });
-  await expect(box).toContainText("Turnover in the calendar year is CZK 6,200.00.");
-  await box.getByRole("button", { name: "How turnover is calculated" }).click();
+  await expect(box).toContainText("Estimated turnover this year is CZK 6,200.00.");
+  await expect(box).toContainText("Confirmed turnover is CZK 0.00.");
+  await box.getByRole("link", { name: /Review invoices/ }).click();
   await expect(
-    box.getByRole("row", { name: /Minus reverse-charge and MOSS invoices/ }),
-  ).toContainText("-CZK 0.00");
-  await expect(box.getByRole("row", { name: /invoiced to customers abroad/ })).toContainText(
+    page.getByRole("list", { name: "Invoices awaiting review" }).getByRole("listitem"),
+  ).toHaveCount(4);
+  await page.goBack();
+  await box.getByRole("button", { name: "How turnover is calculated" }).click();
+  await expect(box.getByRole("row", { name: /Included provisionally/ })).toContainText(
+    "CZK 6,200.00",
+  );
+  await expect(box.getByRole("row", { name: /Invoiced to customers abroad/ })).toContainText(
     "CZK 700.00",
   );
 
-  await box.getByRole("link", { name: "CZK 6,200.00" }).first().click();
+  await box.getByRole("link", { name: "CZK 6,200.00", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "All invoices", level: 1 })).toBeVisible();
   await expect(page.getByRole("list", { name: "All invoices" }).getByRole("listitem")).toHaveCount(
     4,
@@ -321,9 +327,9 @@ test("lists the invoices behind the VAT turnover", async () => {
 
   await page.goBack();
   await box.getByRole("button", { name: "How turnover is calculated" }).click();
-  await box.getByRole("link", { name: "CZK 6,200.00" }).last().click();
+  await box.getByRole("link", { name: "CZK 6,200.00", exact: true }).last().click();
   await expect(
-    page.getByRole("heading", { name: "Invoices that count towards VAT registration" }),
+    page.getByRole("heading", { name: "Invoices in the VAT turnover calculation" }),
   ).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Kunde GmbH" })).toHaveCount(1);
   await page
@@ -331,6 +337,27 @@ test("lists the invoices behind the VAT turnover", async () => {
     .getByRole("link", { name: "Reports" })
     .click();
   await expect(page).toHaveURL(/\/reports/);
+  await page.goto(`/invoices/${foreign.id}/edit`);
+  await page.getByRole("button", { name: "More options" }).click();
+  const classification = page.getByRole("combobox", { name: "VAT turnover (§ 4a)" });
+  await expect(classification).toHaveValue("");
+  await classification.selectOption({ label: "Czech place of supply – include" });
+  await page.getByLabel(/If only part qualifies/).fill("325,01");
+  await page.getByRole("button", { name: "Save invoice", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/invoices/${foreign.id}$`));
+  await page.goto(`/reports?year=${Y}`);
+  await expect(box).toContainText("Confirmed turnover is CZK 325.01.");
+  await page.goto(`/reports/vat-threshold?year=${Y}`);
+  await expect(page.getByText("Included in turnover CZK 325.01")).toBeVisible();
+  await page.goto(`/invoices/${foreign.id}/edit`);
+  await page.getByRole("button", { name: "More options" }).click();
+  await expect(page.getByLabel(/If only part qualifies/)).toHaveValue("325.01");
+  await classification.selectOption({ label: "Place of supply outside Czechia" });
+  await page.getByRole("button", { name: "Save invoice", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/invoices/${foreign.id}$`));
+  await page.goto(`/reports?year=${Y}`);
+  await expect(box).toContainText("Estimated turnover this year is CZK 5,500.00.");
+  await expect(box.getByRole("link", { name: /Review invoices/ })).toContainText("(3)");
 });
 
 test("switches the table between amounts without VAT, with VAT and VAT only", async ({
@@ -371,12 +398,29 @@ test("saves the report settings form", async () => {
   await page.goto("/settings/reports");
   await page.locator("#goal_basis").selectOption("paid");
   await page.locator("#vat_turnover_limit").fill("6000");
-  await page.locator("#vat_turnover_hard_limit").fill("11000");
+  await page.locator("#vat_turnover_hard_limit").fill("2536500");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Report settings saved")).toBeVisible();
 
   await page.goto("/settings/reports");
   await expect(page.locator("#goal_basis")).toHaveValue("paid");
   await expect(page.locator("#vat_turnover_limit")).toHaveValue(/^6000(\.00)?$/);
-  await expect(page.locator("#vat_turnover_hard_limit")).toHaveValue(/^11000(\.00)?$/);
+  await expect(page.locator("#vat_turnover_hard_limit")).toHaveValue(/^2536500(\.00)?$/);
+});
+
+test("keeps evidenced non-invoiced turnover separate from the invoice list", async () => {
+  await page.goto(`/reports/vat-threshold?year=${Y}`);
+  await page.getByText(`Adjust turnover for ${Y}`, { exact: true }).click();
+  await page.getByLabel("Amount excluding VAT (CZK)").fill("145.25");
+  await page.getByLabel("Evidence or calculation reference").fill("Register entry 45");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/Register entry 45/)).toBeVisible();
+  await page.goto(`/reports?year=${Y}`);
+  const box = page.getByRole("region", { name: "Turnover and mandatory VAT registration" });
+  await box.getByRole("button", { name: "How turnover is calculated" }).click();
+  await expect(box.getByRole("row", { name: /Supplies without invoices/ })).toContainText(
+    "CZK 145.25",
+  );
+  await box.getByRole("link", { name: "CZK 145.25" }).click();
+  await expect(page.getByText(/Register entry 45/)).toBeVisible();
 });

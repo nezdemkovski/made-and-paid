@@ -74,13 +74,21 @@ export function VatTurnoverWidget({
   const year = useToday().slice(0, 4);
   const small = size === WidgetSize.Small;
   const href = `/reports/vat-threshold?year=${year}`;
-  const title = t("panels.vat_turnover") + " ·\u00a0" + year;
+  const title =
+    (data.unreviewed_count > 0 ? reports("vat.estimateTitle") : t("panels.vat_turnover")) +
+    " ·\u00a0" +
+    year;
   const amount = (
     <Link
       href={href}
       className="font-heading text-2xl font-bold leading-tight tracking-tight tabular-nums text-foreground wrap-anywhere in-data-[size=medium]:text-3xl in-data-[size=large]:text-hero"
     >
       {money(data.amount, currency)}
+      {data.adjustment && (
+        <span className="block text-caption font-normal text-muted-foreground">
+          {reports("vat.adjustment")} · {money(data.adjustment.amount, currency)}
+        </span>
+      )}
     </Link>
   );
   const gauge = <Gauge share={data.share} exceeded={data.exceeded} />;

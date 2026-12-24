@@ -67,11 +67,35 @@ export interface TaxAdvance {
   side_activity: boolean;
   inactive?: boolean;
   insured_leave?: boolean;
+  health_minimum?: boolean;
+  health_advance_waived?: boolean;
+  pension_discount?: boolean;
+  outside_flat_tax?: boolean;
 }
 
+export const TaxFXMethod = { Unspecified: "", Daily: "daily", Uniform: "uniform" } as const;
+export type TaxFXMethod = (typeof TaxFXMethod)[keyof typeof TaxFXMethod];
 export interface TaxDeductions {
+  adjustment_month: number;
+  fx_method: TaxFXMethod;
+  chosen_social_base: string;
+  employment_income: string;
+  other_base: string;
+  accrual_adjustment: string;
+  fx_income_adjustment: string;
+  fx_expense_adjustment: string;
+  expense_adjustment: string;
+  rate_shares?: { rate: number; receipts: string }[];
+  student_months: number;
+  preschool?: string[];
+  registration_credit: boolean;
   gifts: string[];
-  mortgages: { amount: string; months: number; acquired_after_2021: boolean }[];
+  mortgages: {
+    amount: string;
+    months: number;
+    paid_months?: number[];
+    acquired_after_2021: boolean;
+  }[];
   pension: string[];
   life_insurance: string[];
   long_term_care: string[];
@@ -84,6 +108,7 @@ export interface TaxChild {
 }
 
 export interface TaxYear {
+  flat_rates: number[];
   year: number;
   years: number[];
   flat_rate: number | null;
@@ -104,6 +129,7 @@ export interface TaxYear {
 }
 
 export interface TaxEstimate {
+  mixed_rates?: boolean;
   year: number;
   accounting_type: AccountingType;
   flat_rate: number | null;

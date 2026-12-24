@@ -117,7 +117,7 @@ export function TaxOverviewWidget({
             ) : (
               <>
                 <Link href="/settings/taxes/profile" className="w-fit font-semibold">
-                  {data.accounting_type === AccountingType.FlatRate
+                  {data.accounting_type === AccountingType.FlatRate && !data.mixed_rates
                     ? t("overview.flatRate", { rate: data.applied_flat_rate })
                     : t(`accountingType.${data.accounting_type}`)}
                 </Link>

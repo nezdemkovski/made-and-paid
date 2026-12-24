@@ -70,9 +70,11 @@ test("prefills and saves the advance payments", async () => {
     .getByRole("button", { name: "Stay" })
     .click();
   await expect(page.getByRole("checkbox", { name: "Side activity – January" })).toBeChecked();
-  await expect(page.getByRole("checkbox", { name: /Exempt from the health minimum/ })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("checkbox", { name: "Health minimum applies – January" }),
+  ).toBeChecked();
+  await page.getByRole("checkbox", { name: "Health advance waived – July" }).check();
+  await page.getByRole("checkbox", { name: "Health minimum applies – August" }).uncheck();
   await page.getByLabel("From").selectOption("1");
   await page.getByRole("button", { name: "Prefill" }).click();
   const year = await taxYearOf(acc.request, Y);
@@ -87,6 +89,8 @@ test("prefills and saves the advance payments", async () => {
   await expect(page.getByLabel("Health insurance – December")).toHaveValue(
     year.details.constants.min_health,
   );
+  await expect(page.getByLabel("Health insurance – July")).toHaveValue("");
+  await expect(page.getByLabel("Health insurance – August")).toHaveValue("");
   await expect(page.getByLabel("Income tax – February")).toHaveCount(0);
   await page.getByLabel("Income tax – March").fill("1500");
   await page.getByRole("button", { name: "Save advances" }).click();
@@ -98,6 +102,8 @@ test("prefills and saves the advance payments", async () => {
     health: year.details.constants.min_health,
     side_activity: true,
   });
+  expect(saved.advances[6]).toMatchObject({ health: "0", health_advance_waived: true });
+  expect(saved.advances[7]).toMatchObject({ health: "0", health_minimum: false });
   expect(saved.advances[2]!.income_tax).toBe("1500");
 });
 
@@ -146,6 +152,36 @@ test("estimates social and health insurance and income tax on the dashboard", as
   );
   await panel.getByRole("link", { name: "advance payments" }).click();
   await expect(page).toHaveURL(new RegExp(`/taxes\\?year=${Y}$`));
+});
+
+test("saves the year-specific income split, mortgage calendar and 2027 credits", async () => {
+  await page.goto("/settings/taxes?year=2027&tab=deductions");
+  await page.locator("#adjustment_month").selectOption("7");
+  await page.locator("#fx_method").selectOption("daily");
+  await page.getByLabel("Chosen annual social insurance base").fill("350000");
+  await page.getByLabel("Taxable wages qualifying for the child bonus").fill("40000");
+  await page.getByLabel("80% expense rate").fill("100000");
+  await page.getByLabel("Mortgage interest 1").fill("60000");
+  await page.getByText("Months of interest paid – mortgage 1").click();
+  await page.getByRole("checkbox", { name: "Loan 1 – interest paid in August" }).uncheck();
+  await page
+    .getByRole("switch", { name: "Claim credit for the first year with a mandatory EET sale" })
+    .click();
+  await page.getByLabel("Eligible months as a student").selectOption("6");
+  await page.getByLabel("Preschool fees per child 1").fill("2500");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Deductions and credits saved")).toBeVisible();
+  expect((await taxYearOf(acc.request, 2027)).deductions).toMatchObject({
+    adjustment_month: 7,
+    fx_method: "daily",
+    chosen_social_base: "350000",
+    employment_income: "40000",
+    rate_shares: [{ rate: 80, receipts: "100000" }],
+    mortgages: [{ months: 11, paid_months: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12] }],
+    student_months: 6,
+    preschool: ["2500"],
+    registration_credit: true,
+  });
 });
 
 test("offers only verified tax schedules outside the supported years", async () => {

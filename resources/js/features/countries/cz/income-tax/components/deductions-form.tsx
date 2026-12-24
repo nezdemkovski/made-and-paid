@@ -16,13 +16,19 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { useLocalCurrency } from "@/features/navigation/lib/shell-props";
-import { money } from "@/lib/format";
+import { money, monthName } from "@/lib/format";
 import { taxYearDetails } from "@/features/countries/cz/income-tax/lib/taxes";
-import type { TaxChild, TaxYear } from "@/types/taxes";
+import { AccountingType, TaxFXMethod, type TaxChild, type TaxYear } from "@/types/taxes";
 
 const SIMPLE = ["gifts", "pension", "life_insurance", "long_term_care", "investment"] as const;
 type Simple = (typeof SIMPLE)[number];
-type Mortgage = { amount: string; months: number; acquired_after_2021: boolean };
+type Mortgage = TaxYear["deductions"]["mortgages"][number];
+const newMortgage = (): Mortgage => ({
+  amount: "",
+  months: 12,
+  acquired_after_2021: false,
+  paid_months: MONTHS.slice(1),
+});
 
 const I18N_KEY = {
   gifts: "gifts",
@@ -32,7 +38,9 @@ const I18N_KEY = {
   investment: "investment",
 } as const satisfies Record<Simple, string>;
 
-const amounts = (list: string[]) => list.filter((v) => Number(v) > 0);
+const hasAmount = (v: string) => v !== "" && !/^0+(?:\.0+)?$/.test(v);
+const amounts = (list: string[]) => list.filter(hasAmount);
+const initialAmount = (v: string) => (hasAmount(v) ? v : "");
 
 const MONTHS = Array.from({ length: 13 }, (_, i) => i);
 
@@ -60,7 +68,7 @@ function AmountList({
             <Input
               type="number"
               min={0}
-              step="any"
+              step="0.01"
               className="w-40"
               aria-label={`${label} ${i + 1}`}
               value={v}
@@ -98,6 +106,22 @@ function AmountList({
 
 function initialValues(data: TaxYear) {
   return {
+    adjustment_month: data.deductions.adjustment_month,
+    fx_method: data.deductions.fx_method,
+    chosen_social_base: initialAmount(data.deductions.chosen_social_base),
+    employment_income: initialAmount(data.deductions.employment_income),
+    other_base: initialAmount(data.deductions.other_base),
+    fx_income_adjustment: initialAmount(data.deductions.fx_income_adjustment),
+    fx_expense_adjustment: initialAmount(data.deductions.fx_expense_adjustment),
+    expense_adjustment: initialAmount(data.deductions.expense_adjustment),
+    accrual_adjustment: initialAmount(data.deductions.accrual_adjustment),
+    rate_shares: data.flat_rates.map((rate) => ({
+      rate,
+      receipts: data.deductions.rate_shares?.find((item) => item.rate === rate)?.receipts ?? "",
+    })),
+    student_months: data.deductions.student_months,
+    preschool: data.deductions.preschool ?? [],
+    registration_credit: data.deductions.registration_credit,
     simple: {
       gifts: data.deductions.gifts,
       pension: data.deductions.pension,
@@ -107,7 +131,7 @@ function initialValues(data: TaxYear) {
     } as Record<Simple, string[]>,
     mortgages: (data.deductions.mortgages.length
       ? data.deductions.mortgages
-      : [{ amount: "", months: 12, acquired_after_2021: false }]) as Mortgage[],
+      : [newMortgage()]) as Mortgage[],
     basic: data.apply_basic_discount,
     spouseMonths: data.spouse_months,
     spouseHandicapped: data.spouse_handicapped_months,
@@ -140,6 +164,8 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
       }));
   const { simple, mortgages, basic, spouseMonths, spouseHandicapped, children } = form.data;
   const setSimple = setter("simple");
+  const needsMethod =
+    hasAmount(form.data.fx_income_adjustment) || hasAmount(form.data.fx_expense_adjustment);
   const setMortgages = setter("mortgages");
   const setBasic = setter("basic");
   const setSpouseMonths = setter("spouseMonths");
@@ -147,12 +173,25 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
   const setChildren = setter("children");
   form.transform((d) => ({
     deductions: {
+      adjustment_month: d.adjustment_month,
+      fx_method: d.fx_method,
+      chosen_social_base: d.chosen_social_base || "0",
+      employment_income: d.employment_income || "0",
+      other_base: d.other_base || "0",
+      fx_income_adjustment: d.fx_income_adjustment || "0",
+      fx_expense_adjustment: d.fx_expense_adjustment || "0",
+      expense_adjustment: d.expense_adjustment || "0",
+      accrual_adjustment: d.accrual_adjustment || "0",
+      rate_shares: d.rate_shares.filter((item) => hasAmount(item.receipts)),
+      student_months: d.student_months,
+      preschool: amounts(d.preschool),
+      registration_credit: d.registration_credit,
       gifts: amounts(d.simple.gifts),
       pension: amounts(d.simple.pension),
       life_insurance: amounts(d.simple.life_insurance),
       long_term_care: amounts(d.simple.long_term_care),
       investment: amounts(d.simple.investment),
-      mortgages: d.mortgages.filter((m) => Number(m.amount) > 0),
+      mortgages: d.mortgages.filter((m) => hasAmount(m.amount)),
     },
     apply_basic_discount: d.basic,
     spouse_months: d.spouseMonths,
@@ -190,6 +229,98 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
         });
       }}
     >
+      {data.accounting_type !== AccountingType.FlatTax && (
+        <SettingsSection title={t("deductions.taxableIncome")} icon={HandCoinsIcon}>
+          <p className="text-sm text-muted-foreground">{t("deductions.incomeHint")}</p>
+          {(data.accounting_type !== AccountingType.DoubleEntry || needsMethod) && (
+            <FormRow
+              label={t("deductions.fxMethod")}
+              htmlFor="fx_method"
+              hint={t("deductions.fxHint")}
+            >
+              <NativeSelect
+                id="fx_method"
+                required={needsMethod}
+                value={form.data.fx_method}
+                onChange={(e) => form.setData("fx_method", e.target.value as TaxFXMethod)}
+              >
+                <NativeSelectOption value={TaxFXMethod.Unspecified}>
+                  {t("deductions.fxUnspecified")}
+                </NativeSelectOption>
+                <NativeSelectOption value={TaxFXMethod.Daily}>
+                  {t("deductions.fxDaily")}
+                </NativeSelectOption>
+                <NativeSelectOption value={TaxFXMethod.Uniform}>
+                  {t("deductions.fxUniform")}
+                </NativeSelectOption>
+              </NativeSelect>
+            </FormRow>
+          )}
+          <FormRow label={t("deductions.adjustmentMonth")} htmlFor="adjustment_month">
+            <NativeSelect
+              id="adjustment_month"
+              value={form.data.adjustment_month}
+              onChange={(e) => form.setData("adjustment_month", Number(e.target.value))}
+            >
+              {MONTHS.map((m) => (
+                <NativeSelectOption key={m} value={m}>
+                  {m === 0 ? t("deductions.immediately") : monthName(m)}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </FormRow>
+          {(
+            [
+              "chosen_social_base",
+              "employment_income",
+              "other_base",
+              ...(data.accounting_type === AccountingType.DoubleEntry
+                ? (["accrual_adjustment", "expense_adjustment"] as const)
+                : data.accounting_type === AccountingType.SingleEntry
+                  ? (["fx_income_adjustment", "fx_expense_adjustment"] as const)
+                  : (["fx_income_adjustment"] as const)),
+            ] as const
+          ).map((field) => (
+            <FormRow key={field} label={t(`deductions.${field}`)} htmlFor={field}>
+              <Input
+                id={field}
+                type="number"
+                step={field === "chosen_social_base" ? "1" : "0.01"}
+                min={field.endsWith("_adjustment") ? undefined : 0}
+                className="w-40"
+                value={form.data[field]}
+                onChange={(event) => form.setData(field, event.target.value)}
+              />
+            </FormRow>
+          ))}
+          {data.accounting_type === AccountingType.FlatRate && (
+            <FormRow label={t("deductions.shares")} hint={t("deductions.shareHint")}>
+              <div className="flex flex-wrap gap-3">
+                {form.data.rate_shares.map(({ rate, receipts }) => (
+                  <Label key={rate} className="flex flex-col">
+                    {t("deductions.rate", { rate })}
+                    <Input
+                      className="w-24"
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={receipts}
+                      onChange={(e) =>
+                        form.setData(
+                          "rate_shares",
+                          form.data.rate_shares.map((item) =>
+                            item.rate === rate ? { rate, receipts: e.target.value } : item,
+                          ),
+                        )
+                      }
+                    />
+                  </Label>
+                ))}
+              </div>
+            </FormRow>
+          )}
+        </SettingsSection>
+      )}
       <SettingsSection title={t("deductions.deductible")} icon={HandCoinsIcon}>
         <Alert>
           <AlertDescription>{t("deductions.intro")}</AlertDescription>
@@ -214,7 +345,7 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
                 <Input
                   type="number"
                   min={0}
-                  step="any"
+                  step="0.01"
                   className="w-40"
                   aria-label={`${t("deductions.mortgages")} ${i + 1}`}
                   value={m.amount}
@@ -224,13 +355,41 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
                     )
                   }
                 />
-                <span className="text-sm text-muted-foreground">{t("deductions.paidFor")}</span>
-                {monthSelect(
-                  m.months,
-                  (months) =>
-                    setMortgages((l) => l.map((x, j) => (j === i ? { ...x, months } : x))),
-                  t("deductions.mortgageMonths", { n: i + 1 }),
-                )}
+                <details className="basis-full">
+                  <summary className="cursor-pointer text-sm">
+                    {t("deductions.mortgageMonths", { n: i + 1 })} ·{" "}
+                    {m.paid_months?.length ?? m.months}
+                  </summary>
+                  {!m.paid_months?.length && (
+                    <p className="text-sm text-muted-foreground">{t("deductions.selectMonths")}</p>
+                  )}
+                  <div className="grid gap-2 py-2 sm:grid-cols-3">
+                    {MONTHS.slice(1).map((month) => (
+                      <Label key={month}>
+                        <Checkbox
+                          aria-label={t("deductions.interestMonth", {
+                            n: i + 1,
+                            month: monthName(month),
+                          })}
+                          checked={m.paid_months?.includes(month) ?? false}
+                          onCheckedChange={(checked) =>
+                            setMortgages((list) =>
+                              list.map((x, j) => {
+                                if (i !== j) return x;
+                                const old = x.paid_months ?? [];
+                                const paid_months = checked
+                                  ? [...old, month]
+                                  : old.filter((value) => value !== month);
+                                return { ...x, paid_months, months: paid_months.length };
+                              }),
+                            )
+                          }
+                        />
+                        {monthName(month)}
+                      </Label>
+                    ))}
+                  </div>
+                </details>
                 <div className="flex items-center gap-1.5">
                   <Checkbox
                     id={`mortgage-after-${i}`}
@@ -261,9 +420,7 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
               variant="link"
               size="inline"
               className="self-start"
-              onClick={() =>
-                setMortgages((l) => [...l, { amount: "", months: 12, acquired_after_2021: false }])
-              }
+              onClick={() => setMortgages((l) => [...l, newMortgage()])}
             >
               <PlusIcon data-icon="inline-start" />
               {t("deductions.add")}
@@ -296,6 +453,32 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
         >
           <Switch id="basic" checked={basic} onCheckedChange={setBasic} />
         </FormRow>
+        {data.year === 2027 && (
+          <>
+            <FormRow label={t("deductions.registration")} htmlFor="registration-credit">
+              <Switch
+                id="registration-credit"
+                checked={form.data.registration_credit}
+                onCheckedChange={setter("registration_credit")}
+              />
+            </FormRow>
+            <FormRow label={t("deductions.student")} htmlFor="student-months">
+              {monthSelect(
+                form.data.student_months,
+                setter("student_months"),
+                t("deductions.student"),
+                "student-months",
+              )}
+            </FormRow>
+            <AmountList
+              id="preschool"
+              label={t("deductions.preschool")}
+              hint={t("deductions.preschoolHint")}
+              values={form.data.preschool}
+              onChange={setter("preschool")}
+            />
+          </>
+        )}
         <FormRow
           label={t("deductions.spouse")}
           htmlFor="spouse"

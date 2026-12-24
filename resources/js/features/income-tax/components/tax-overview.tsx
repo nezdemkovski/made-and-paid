@@ -49,7 +49,7 @@ export function TaxOverview({ data, currency }: { data: TaxEstimate; currency?: 
         ))}
       </dl>
       <p className="text-xs leading-snug text-muted-foreground">
-        {data.accounting_type === AccountingType.FlatRate ? (
+        {data.accounting_type === AccountingType.FlatRate && !data.mixed_rates ? (
           <Trans
             t={t}
             i18nKey="overview.flatRateNote"

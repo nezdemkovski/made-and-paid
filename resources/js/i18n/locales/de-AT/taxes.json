@@ -3,7 +3,7 @@
     "voluntarySocial": "Freiwillige Pensionsversicherung bei selbstständiger Nebentätigkeit"
   },
   "deductions": {
-    "mortgagesHint": "Höchstens {{cap}} pro Jahr für alle Darlehen Ihres Haushalts zusammen. Darlehen für Wohnraum, der nach dem 1. Jänner 2021 erworben wurde, teilen sich davon höchstens {{capAfter}} und zählen zuerst. 1/12 für jeden Monat mit Zinszahlung (§ 15 Abs. 3, 4).",
-    "after2021": "Nach dem 1. Jänner 2021 erworben"
+    "mortgagesHint": "Höchstens {{cap}} pro Jahr für alle Darlehen Ihres Haushalts zusammen. Darlehen für Wohnraum, der ab dem 1. Jänner 2021 erworben wurde, teilen sich davon höchstens {{capAfter}} und zählen zuerst. 1/12 für jeden Monat mit Zinszahlung (§ 15 Abs. 3, 4).",
+    "after2021": "Ab dem 1. Jänner 2021 erworben"
   }
 }

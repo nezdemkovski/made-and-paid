@@ -37,6 +37,7 @@ export const RankingKind = {
 export type RankingKind = (typeof RankingKind)[keyof typeof RankingKind];
 export const VatThresholdList = {
   TotalInvoices: "total_invoices",
+  Unreviewed: "unreviewed",
   CurrentPeriod: "current_period",
 } as const;
 export type VatThresholdList = (typeof VatThresholdList)[keyof typeof VatThresholdList];
@@ -61,7 +62,16 @@ export interface ReportRow {
   result_yoy: string | null;
 }
 
+interface TurnoverAdjustment {
+  amount: string;
+  note: string;
+}
 export interface Turnover {
+  adjustment?: TurnoverAdjustment;
+  confirmed: string;
+  provisional: string;
+  unreviewed: string;
+  unreviewed_count: number;
   amount: string;
   exceeded: boolean;
   share: string;
@@ -170,6 +180,7 @@ export interface ReportSettings {
 }
 
 export interface VatThresholdInvoices {
+  adjustment?: TurnoverAdjustment;
   year: number;
   list: VatThresholdList;
   invoices: Paginator<InvoiceListItem>;

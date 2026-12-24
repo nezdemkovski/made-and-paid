@@ -136,11 +136,22 @@ export function TurnoverBox({ turnover, year }: { turnover: Turnover; year: numb
       <p className="mt-2 mb-2">
         <Trans
           t={t}
-          i18nKey="vat.turnover"
+          i18nKey={turnover.unreviewed_count > 0 ? "vat.estimated" : "vat.turnover"}
           values={{ amount: money(turnover.amount, localCurrency) }}
           components={{ strong: <Highlight over={turnover.exceeded} /> }}
         />
       </p>
+      {turnover.unreviewed_count > 0 && (
+        <p className="mb-2">
+          {t("vat.confirmed", { amount: money(turnover.confirmed, localCurrency) })}{" "}
+          <ListLink list={VatThresholdList.Unreviewed} year={year}>
+            {t("vat.review", {
+              documents: turnover.unreviewed_count,
+              amount: money(turnover.unreviewed, localCurrency),
+            })}
+          </ListLink>
+        </p>
+      )}
       <p className="text-muted-foreground">
         <Trans
           t={t}
@@ -170,15 +181,25 @@ export function TurnoverBox({ turnover, year }: { turnover: Turnover; year: numb
                 </td>
               </tr>
               <tr className="border-b">
-                <th className="py-1 text-left align-top font-normal">{t("vat.reverseCharge")}</th>
+                <th className="py-1 text-left align-top font-normal">{t("vat.provisional")}</th>
                 <td className="py-1 text-right align-top whitespace-nowrap">
-                  -{money(turnover.reverse_charge, localCurrency)}
+                  {money(turnover.provisional, localCurrency)}
                 </td>
               </tr>
+              {year >= 2025 && (
+                <tr className="border-b">
+                  <th className="py-1 text-left align-top font-normal">{t("vat.adjustment")}</th>
+                  <td className="py-1 text-right align-top whitespace-nowrap">
+                    <ListLink list={VatThresholdList.CurrentPeriod} year={year}>
+                      {turnover.adjustment
+                        ? money(turnover.adjustment.amount, localCurrency)
+                        : t("vat.adjustmentTitle", { year })}
+                    </ListLink>
+                  </td>
+                </tr>
+              )}
               <tr>
-                <th className="py-1">
-                  <span className="sr-only">{t("vat.counted")}</span>
-                </th>
+                <th className="py-1">{t("vat.counted")}</th>
                 <td className="py-1 text-right align-top font-bold whitespace-nowrap">
                   <Highlight over={turnover.exceeded}>
                     <ListLink list={VatThresholdList.CurrentPeriod} year={year}>

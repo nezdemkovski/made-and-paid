@@ -25,6 +25,10 @@ type Row = {
   side_activity: boolean;
   inactive: boolean;
   insured_leave: boolean;
+  health_minimum: boolean;
+  health_advance_waived: boolean;
+  pension_discount: boolean;
+  outside_flat_tax: boolean;
 };
 
 type Values = {
@@ -35,7 +39,7 @@ type Values = {
   advances: Row[];
 };
 
-const initialAmount = (amount: string) => (Number(amount) === 0 ? "" : amount);
+const initialAmount = (amount: string) => (/^0+(?:\.0+)?$/.test(amount) ? "" : amount);
 
 const flags = [
   { field: "side_activity", label: "side" },
@@ -57,6 +61,10 @@ function initialValues(data: TaxYear): Values {
       side_activity: a.side_activity,
       inactive: a.inactive ?? false,
       insured_leave: a.insured_leave ?? false,
+      health_minimum: a.health_minimum ?? true,
+      health_advance_waived: a.health_advance_waived ?? false,
+      pension_discount: a.pension_discount ?? false,
+      outside_flat_tax: a.outside_flat_tax ?? false,
     })),
   };
 }
@@ -76,6 +84,7 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
   const c = taxYearDetails(data).constants;
   const canLeave = useCanLeave();
   const form = useForm(values);
+  const flat = data.accounting_type === AccountingType.FlatTax;
   const reduced = form.data.reduced_social_insurance;
   const rows = form.data.advances;
   const [socialOverride, setSocialOverride] = useState<string | null>(null);
@@ -132,7 +141,7 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
             </Link>
           </p>
         )}
-        {c.min_reduced_social !== null && (
+        {!flat && c.min_reduced_social !== null && (
           <div className="flex items-start gap-2">
             <Checkbox
               id="reduced"
@@ -173,7 +182,7 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
               <Input
                 type="number"
                 min={0}
-                step="any"
+                step="0.01"
                 value={form.data.employment_social_base}
                 onChange={(e) => form.setData("employment_social_base", e.target.value)}
               />
@@ -189,72 +198,78 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
             {t("advances.eetOff")}
           </Label>
         ) : null}
-        <Alert>
-          <AlertTitle>{t("advances.prefillTitle")}</AlertTitle>
-          <AlertDescription>
-            <div className="flex flex-wrap items-end gap-3">
-              <Label className="flex flex-col">
-                {t("advances.social")}
-                <Input
-                  type="number"
-                  min={0}
-                  className="w-32"
-                  value={socialOverride ?? socialPrefill(Number(from))}
-                  onChange={(e) => setSocialOverride(e.target.value)}
-                />
-              </Label>
-              <Label className="flex flex-col">
-                {t("advances.health")}
-                <Input
-                  type="number"
-                  min={0}
-                  className="w-32"
-                  value={prefillHealth}
-                  onChange={(e) => setPrefillHealth(e.target.value)}
-                />
-              </Label>
-              <Label className="flex flex-col">
-                {t("advances.validFrom")}
-                <NativeSelect value={from} onChange={(e) => setFrom(e.target.value)}>
-                  {Array.from({ length: 12 }, (_, i) => (
-                    <NativeSelectOption key={i} value={i + 1}>
-                      {monthName(i + 1)}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </Label>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  form.setData(
-                    "advances",
-                    rows.map((r) =>
-                      r.month >= Number(from) && !r.inactive
-                        ? {
-                            ...r,
-                            social:
-                              socialOverride ??
-                              (r.insured_leave ? r.social : socialPrefill(r.month)),
-                            health: prefillHealth,
-                          }
-                        : r,
-                    ),
-                  )
-                }
-              >
-                {t("advances.prefill")}
-              </Button>
-              <p className="w-full text-muted-foreground">
-                {t("advances.minimums", {
-                  social: money(socialPrefill(Number(from)), localCurrency),
-                  health: money(c.min_health, localCurrency),
-                })}
-              </p>
-            </div>
-          </AlertDescription>
-        </Alert>
+        {!flat && (
+          <Alert>
+            <AlertTitle>{t("advances.prefillTitle")}</AlertTitle>
+            <AlertDescription>
+              <div className="flex flex-wrap items-end gap-3">
+                <Label className="flex flex-col">
+                  {t("advances.social")}
+                  <Input
+                    type="number"
+                    min={0}
+                    className="w-32"
+                    value={socialOverride ?? socialPrefill(Number(from))}
+                    onChange={(e) => setSocialOverride(e.target.value)}
+                  />
+                </Label>
+                <Label className="flex flex-col">
+                  {t("advances.health")}
+                  <Input
+                    type="number"
+                    min={0}
+                    className="w-32"
+                    value={prefillHealth}
+                    onChange={(e) => setPrefillHealth(e.target.value)}
+                  />
+                </Label>
+                <Label className="flex flex-col">
+                  {t("advances.validFrom")}
+                  <NativeSelect value={from} onChange={(e) => setFrom(e.target.value)}>
+                    {Array.from({ length: 12 }, (_, i) => (
+                      <NativeSelectOption key={i} value={i + 1}>
+                        {monthName(i + 1)}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    form.setData(
+                      "advances",
+                      rows.map((r) =>
+                        r.month >= Number(from) && !r.inactive
+                          ? {
+                              ...r,
+                              social: r.insured_leave
+                                ? r.social
+                                : (socialOverride ?? socialPrefill(r.month)),
+                              health:
+                                r.health_advance_waived || (data.year >= 2026 && !r.health_minimum)
+                                  ? r.health
+                                  : prefillHealth,
+                            }
+                          : r,
+                      ),
+                    )
+                  }
+                >
+                  {t("advances.prefill")}
+                </Button>
+                <p className="w-full text-muted-foreground">
+                  {t("advances.minimums", {
+                    social: money(socialPrefill(Number(from)), localCurrency),
+                    health: money(c.min_health, localCurrency),
+                  })}
+                </p>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
 
+        {!flat && <p className="text-sm text-muted-foreground">{t("advances.exceptions")}</p>}
         <div className="@container">
           <div
             aria-hidden
@@ -264,9 +279,16 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
             <span>{t("advances.social")}</span>
             <span>{t("advances.health")}</span>
             <span>{t("advances.incomeTax")}</span>
-            <span className="text-center">{t("advances.side")}</span>
-            <span className="text-center">{t("advances.inactive")}</span>
-            <span className="text-center">{t("advances.insuredLeave")}</span>
+            {flat ? (
+              <span className="col-span-3">{t("advances.outsideFlat")}</span>
+            ) : (
+              <>
+                {" "}
+                <span className="text-center">{t("advances.side")}</span>
+                <span className="text-center">{t("advances.inactive")}</span>
+                <span className="text-center">{t("advances.insuredLeave")}</span>
+              </>
+            )}
           </div>
           {rows.map((r) => {
             const month = monthName(r.month);
@@ -287,7 +309,7 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
                       <Input
                         type="number"
                         min={0}
-                        step="any"
+                        step="0.01"
                         aria-label={t(`advances.${label}For`, { month })}
                         value={r[field]}
                         onChange={(event) => set(r.month, { [field]: event.target.value })}
@@ -295,17 +317,63 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
                     </label>
                   );
                 })}
-                {flags.map(({ field, label }) => (
-                  <Label key={field} className="col-span-full @3xl:col-span-1 @3xl:justify-center">
+                {flat ? (
+                  <Label className="col-span-full @3xl:col-span-3">
                     <Checkbox
-                      aria-label={t(`advances.${label}For`, { month })}
-                      checked={r[field]}
-                      disabled={field !== "inactive" && r.inactive}
-                      onCheckedChange={(checked) => set(r.month, { [field]: checked })}
+                      checked={r.outside_flat_tax}
+                      aria-label={t("advances.outsideFlatFor", { month })}
+                      onCheckedChange={(checked) => set(r.month, { outside_flat_tax: checked })}
                     />
-                    <span className="@3xl:sr-only">{t(`advances.${label}`)}</span>
+                    <span className="@3xl:sr-only">{t("advances.outsideFlat")}</span>
                   </Label>
-                ))}
+                ) : (
+                  flags.map(({ field, label }) => (
+                    <Label
+                      key={field}
+                      className="col-span-full @3xl:col-span-1 @3xl:justify-center"
+                    >
+                      <Checkbox
+                        aria-label={t(`advances.${label}For`, { month })}
+                        checked={r[field]}
+                        disabled={field !== "inactive" && r.inactive}
+                        onCheckedChange={(checked) => set(r.month, { [field]: checked })}
+                      />
+                      <span className="@3xl:sr-only">{t(`advances.${label}`)}</span>
+                    </Label>
+                  ))
+                )}
+                {!flat && !r.inactive && (
+                  <div className="col-span-full flex flex-wrap gap-3 @3xl:col-start-2">
+                    <Label>
+                      <Checkbox
+                        checked={r.health_minimum}
+                        aria-label={t("advances.healthMinimumFor", { month })}
+                        onCheckedChange={(checked) => set(r.month, { health_minimum: checked })}
+                      />
+                      {t("advances.healthMinimum")}
+                    </Label>
+                    {(data.year < 2026 || r.health_minimum) && (
+                      <Label>
+                        <Checkbox
+                          checked={r.health_advance_waived}
+                          aria-label={t("advances.healthWaiverFor", { month })}
+                          onCheckedChange={(checked) =>
+                            set(r.month, { health_advance_waived: checked })
+                          }
+                        />
+                        {t("advances.healthWaiver")}
+                      </Label>
+                    )}
+                    <Label>
+                      <Checkbox
+                        checked={r.pension_discount}
+                        aria-label={t("advances.pensionClaimFor", { month })}
+                        onCheckedChange={(checked) => set(r.month, { pension_discount: checked })}
+                      />
+                      {t("advances.pensionClaim")}
+                    </Label>
+                  </div>
+                )}
               </fieldset>
             );
           })}

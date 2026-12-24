@@ -73,7 +73,7 @@ export default function Settings({ settings, bases }: Props) {
                   name="vat_turnover_hard_limit"
                   type="number"
                   min={0}
-                  step={1000}
+                  step={1}
                   required
                   className="w-40"
                   aria-invalid={!!errors.vat_turnover_hard_limit}
