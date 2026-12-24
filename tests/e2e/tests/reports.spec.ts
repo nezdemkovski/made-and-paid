@@ -247,6 +247,8 @@ test("plans the next year from this year's numbers", async () => {
   await page.getByRole("link", { name: `Plan ${Y + 1}` }).click();
   await expect(page.getByRole("heading", { name: `Plan for ${Y + 1}` })).toBeVisible();
 
+  await page.getByLabel("Income %").fill("10.75");
+  await expect(page.getByRole("button", { name: "Prefill plan" })).toBeDisabled();
   await page.getByLabel("Income %").fill("10");
   await page.getByRole("button", { name: "Prefill plan" }).click();
   await expect(page.getByLabel("Income for January")).toHaveValue(/^2200(\.00)?$/);

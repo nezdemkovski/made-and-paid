@@ -1,3 +1,4 @@
+import { isZero } from "@/lib/amount";
 import { useState } from "react";
 import { useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
@@ -27,7 +28,7 @@ import type { GoalBasis, GoalPlan, Goals } from "@/types/reports";
 type Row = { month: number; incomes: string; expenses: string; note: string };
 type Values = { basis: GoalBasis; months: Row[] };
 
-const field = (amount: string) => (Number(amount) === 0 ? "" : amount);
+const field = (amount: string) => (isZero(amount) ? "" : amount);
 
 export function GoalsEditor({ goals, bases }: { goals: Goals; bases: GoalBasis[] }) {
   const { t } = useTranslation("reports");
@@ -51,14 +52,17 @@ export function GoalsEditor({ goals, bases }: { goals: Goals; bases: GoalBasis[]
       rows.map((r) => (r.month === month ? { ...r, ...patch } : r)),
     );
 
+  const wholePercentages = [incomePct, expensePct].every(
+    (value) => value === "" || /^-?\d+$/.test(value),
+  );
   const prefill = () => {
     setPrefillFailed(false);
     reload(
       "plans",
       {
         basis: form.data.basis,
-        income_pct: Math.trunc(Number(incomePct)) || 0,
-        expense_pct: Math.trunc(Number(expensePct)) || 0,
+        income_pct: incomePct || "0",
+        expense_pct: expensePct || "0",
       },
       {
         onError: () => setPrefillFailed(true),
@@ -133,7 +137,12 @@ export function GoalsEditor({ goals, bases }: { goals: Goals; bases: GoalBasis[]
                   onChange={(e) => setExpensePct(e.target.value)}
                 />
               </Label>
-              <Button type="button" variant="outline" onClick={prefill} disabled={prefilling}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={prefill}
+                disabled={prefilling || !wholePercentages}
+              >
                 {prefilling && <Spinner data-icon="inline-start" />}
                 {t("goals.prefill")}
               </Button>
