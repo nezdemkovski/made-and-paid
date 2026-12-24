@@ -22,7 +22,7 @@ For gross prices of 121 and 112, a 10% discount creates −12.10 and −11.20. R
 
 ## Current implementation
 
-[DiscountLines](../../../../support/documents/discount.go#L32), [DiscountOwned](../../../../support/tax/documents/allocations.go#L76)
+[DiscountLines](../../../../support/documents/discount.go#L32), [DiscountOwned](../../../../support/tax/documents/allocations.go#L87)
 
 ## Formula and rounding
 
@@ -42,7 +42,7 @@ Check that 100% is accepted and 0% is rejected.
 
 [Scenario review](../../document-audit.md) · 24 December 2026
 
-See [failure before discount allocation](../../../../support/tax/documents/allocations_test.go#L216).
+See [failure before discount allocation](../../../../support/tax/documents/allocations_test.go#L252).
 
 See [invalid discount inputs](../../../../support/documents/discount_test.go#L83).
 

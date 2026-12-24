@@ -22,7 +22,7 @@ The recorded completion date tracks booked coverage of the principal.
 
 ## Current implementation
 
-[paymentCompletionDate](../../../../actions/payments.go#L129), [CoveringPayment](../../../../support/tax/documents/allocations.go#L146) · [invoice_payments.go](../../../../actions/invoice_payments.go) · [expense_payments.go](../../../../actions/expense_payments.go)
+[paymentCompletionDate](../../../../actions/payments.go#L129), [CoveringPayment](../../../../support/tax/documents/allocations.go#L157) · [invoice_payments.go](../../../../actions/invoice_payments.go) · [expense_payments.go](../../../../actions/expense_payments.go)
 
 ## Formula and rounding
 

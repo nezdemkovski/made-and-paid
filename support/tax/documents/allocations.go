@@ -55,13 +55,24 @@ func SplitPayment(opts SplitOptions) ([]RateAmount, error) {
 		return []RateAmount{{Percent: num.MakePercentage(0, 0), Amount: amount}}, nil
 	}
 	parts := make([]RateAmount, 0, len(rates))
-	left := amount
+	left := amount.Abs()
+	remainingGross := gross.Abs()
+	withinGross := left.Compare(remainingGross) <= 0
 	for i, r := range rates {
 		part := left
 		if i < len(rates)-1 {
-			part = decimal.ProportionAt(decimal.Share{Amount: amount, Part: r.total, Total: gross}, cur.Subunits)
+			part = decimal.ProportionAt(decimal.Share{Amount: amount.Abs(), Part: r.total, Total: gross}, cur.Subunits)
+			if withinGross {
+				remainingGross = decimal.Sub(remainingGross, r.total.Abs())
+				minimum := decimal.Sub(left, remainingGross)
+				part = decimal.Max(minimum, decimal.Min(part, r.total.Abs()))
+			}
+			part = cur.Rescale(decimal.Min(left, part))
 		}
 		left = decimal.Sub(left, part)
+		if amount.IsNegative() {
+			part = part.Negate()
+		}
 		parts = append(parts, RateAmount{Percent: r.percent, Amount: part})
 	}
 	return parts, nil

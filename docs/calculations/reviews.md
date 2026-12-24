@@ -870,3 +870,12 @@ The original scan identified 5,556 candidates across Go, SQL, browser code and t
 | TAX-28 | 2026-12-24 | unchanged | [Expression review of Partial VAT deduction](countries/cz/vat/TAX-28-partial-vat-deduction.md) |
 | WEB-28 | 2026-12-24 | unchanged | [Expression review of Deduction input limits](countries/cz/income-tax/WEB-28-deduction-input-limits.md) |
 | WEB-29 | 2026-12-24 | unchanged | [Expression review of Turnover threshold controls](countries/cz/vat/WEB-29-turnover-threshold-controls.md) |
+
+## Payment allocation and regression checks, 24 December 2026
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| DOC-23 | 2026-12-24 | verified | [Two cents across four rates and subsequent receipts](shared/payments/DOC-23-payment-split-across-vat-rates.md#tests) · [GFŘ, page 5](https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/Informace_GFR_k_20a.pdf#page=5) · [VAT Act § 36(2)](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p36) |
+| DOC-18 | 2026-12-24 | unchanged | [Discount allocation](../../support/tax/documents/allocations.go#L87) follows the edited function. |
+| DOC-26 | 2026-12-24 | unchanged | [Deductions](../../support/tax/documents/allocations.go#L116) still use the same balances. |
+| DOC-37 | 2026-12-24 | unchanged | [Covering payment](../../support/tax/documents/allocations.go#L157) retains the completion test. |

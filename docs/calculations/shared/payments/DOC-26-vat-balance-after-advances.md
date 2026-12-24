@@ -20,7 +20,7 @@ Show the remaining taxable base and tax per rate.
 
 ## Current implementation
 
-[rate_change.go line 9](../../../../support/documents/rate_change.go#L9), [allocations.go line 105](../../../../support/tax/documents/allocations.go#L105)
+[rate_change.go line 9](../../../../support/documents/rate_change.go#L9), [allocations.go line 116](../../../../support/tax/documents/allocations.go#L116)
 
 [Combined summary](../../../../support/documents/calculate.go#L89)
 
@@ -40,7 +40,7 @@ Check that an advance without tax rows creates no separate breakdown.
 
 ## Tests
 
-[czech_vat_regression_test.go line 15](../../../../support/documents/czech_vat_regression_test.go#L15), [czech_vat_regression_test.go line 87](../../../../support/documents/czech_vat_regression_test.go#L87), [allocations_test.go line 106](../../../../support/tax/documents/allocations_test.go#L106).
+[czech_vat_regression_test.go line 15](../../../../support/documents/czech_vat_regression_test.go#L15), [czech_vat_regression_test.go line 87](../../../../support/documents/czech_vat_regression_test.go#L87), [allocations_test.go line 142](../../../../support/tax/documents/allocations_test.go#L142).
 
 [Scenario review](../../../../docs/calculations/document-audit.md) · 24 December 2026
 

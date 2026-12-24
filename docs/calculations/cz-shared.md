@@ -63,3 +63,7 @@ The linked page gives the effective period, scope and remaining questions. A pro
 | [REP-48](shared/inventory/REP-48-stock-valuation-after-issues.md) | Stock valuation after issues | Verified |
 | [SUP-11](shared/services/SUP-11-payment-code-priority.md) | Payment code priority | Verified |
 | [SUP-12](shared/services/SUP-12-payment-reference-limits.md) | Payment reference limits | Verified |
+
+## Advance receipts, 24 December 2026
+
+[DOC-23](shared/payments/DOC-23-payment-split-across-vat-rates.md) retains the December 2026 scope of [VAT Act § 20a](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p20a) and [§ 36(2)](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p36). The [GFŘ example on page 5](https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/Informace_GFR_k_20a.pdf#page=5) distinguishes unspecified payments. For an agreed proportional split the application now prevents a rounded amount from reversing the sign of a later row. Supply identification and the treatment of unspecified receipts are unchanged.

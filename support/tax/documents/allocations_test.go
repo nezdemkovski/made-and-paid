@@ -53,6 +53,42 @@ func TestSplitPayment(t *testing.T) {
 	}
 }
 
+func TestPaymentSplitKeepsRoundingWithinRemainingBands(t *testing.T) {
+	t.Parallel()
+	reduced := RateRow{Percent: num.MakePercentage(55, 3), Base: decimal.MustParse("100"), VAT: decimal.MustParse("5.50")}
+	rates := []RateRow{rateRow(20, "100", "20"), rateRow(10, "100", "10"), reduced, rateRow(0, "1", "0")}
+	reversed := []RateRow{rates[3], rates[2], rates[1], rates[0]}
+	for _, tc := range []struct {
+		code   currency.Code
+		amount string
+		bands  []RateRow
+		want   string
+	}{
+		{currency.EUR, "0.02", rates, "{20 0.01} {10 0.01} {5.5 0.00} {0 0.00}"},
+		{currency.EUR, "-0.02", rates, "{20 -0.01} {10 -0.01} {5.5 0.00} {0 0.00}"},
+		{currency.EUR, "0.02", reversed, "{0 0.00} {5.5 0.01} {10 0.01} {20 0.00}"},
+		{currency.EUR, "336.48", rates, "{20 119.99} {10 109.99} {5.5 105.50} {0 1.00}"},
+		{currency.EUR, "336.50", rates, "{20 120.00} {10 110.00} {5.5 105.50} {0 1.00}"},
+		{currency.EUR, "0", rates, "{20 0.00} {10 0.00} {5.5 0.00} {0 0.00}"},
+		{currency.KWD, "0.002", rates, "{20 0.001} {10 0.001} {5.5 0.000} {0 0.000}"},
+		{currency.JPY, "2", []RateRow{rateRow(10, "100", "10"), rateRow(8, "100", "8"), rateRow(5, "100", "5"), rateRow(0, "1", "0")}, "{10 1} {8 1} {5 0} {0 0}"},
+	} {
+		got, err := SplitPayment(SplitOptions{Currency: tc.code, Amount: decimal.MustParse(tc.amount), Rates: tc.bands})
+		if err != nil || parts(got) != tc.want {
+			t.Errorf("%s %s: got %s, %v, want %s", tc.code, tc.amount, parts(got), err, tc.want)
+		}
+	}
+}
+
+func TestOverpaymentKeepsItsSignWhenRoundedSharesExhaustIt(t *testing.T) {
+	t.Parallel()
+	rates := []RateRow{rateRow(25, "0.04", "0"), rateRow(20, "0.04", "0"), rateRow(15, "0.04", "0"), rateRow(10, "0.04", "0"), rateRow(5, "0.04", "0"), rateRow(0, "0.01", "0")}
+	got, err := SplitPayment(SplitOptions{Currency: currency.EUR, Amount: decimal.MustParse("0.24"), Rates: rates})
+	if err != nil || parts(got) != "{25 0.05} {20 0.05} {15 0.05} {10 0.05} {5 0.04} {0 0.00}" {
+		t.Fatalf("overpayment split %s, %v", parts(got), err)
+	}
+}
+
 func TestSplitPaymentRefusesRatesWithOppositeSigns(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {

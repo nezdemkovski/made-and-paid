@@ -175,3 +175,26 @@ func TestRefundRequiresUnambiguousExchangeRateOrder(t *testing.T) {
 	f["lines"] = []any{line("A", "1", "250", "21")}
 	s.api.PostJSON(s.path("/invoices"), f).AssertCreated().AssertJSONPath("payable", "60.50")
 }
+
+func TestTinyAdvanceCannotCreateANegativeTaxDocumentLine(t *testing.T) {
+	s := newInvoicesAPI(t)
+	companyIn(t, s.web, s.account, "FR")
+	saveCompany(t, s.web, map[string]any{"country": "FR", "vat_no": "FR40303265045", "street": "Example 1", "city": "Paris", "zip": "75001"})
+	buyer := addContact(t, s.web, map[string]any{"country": "FR", "name": "Customer"})
+	p := s.create(t, map[string]any{"contact_id": buyer.ID, "currency": "EUR", "document_type": "proforma", "proforma_followup": "tax_document", "lines": []any{
+		line("A", "1", "100", "20"), line("B", "1", "100", "10"), line("C", "1", "100", "5.5"), line("D", "1", "1", "0"),
+	}})
+	for i, amount := range []string{"0.02", "0.02", "336.46"} {
+		s.api.PostJSON(s.on(p.ID, "/payments"), map[string]any{"paid_on": "2026-10-15", "amount": amount}).AssertCreated()
+		docs := related(t, s.web, p.ID, "tax_document")
+		if len(docs) != i+1 {
+			t.Fatalf("tax documents %v", docs)
+		}
+		doc := s.api.Get(s.on(docs[i], "")).AssertOK().AssertJSONPath("total", amount)
+		if i < 2 {
+			doc.AssertJSONPath("vat_rows.0.total", "0.01").AssertJSONPath("vat_rows.1.total", "0.01").AssertJSONPath("vat_rows.2.total", "0.00").AssertJSONPath("vat_rows.3.total", "0.00")
+		} else {
+			doc.AssertJSONPath("vat_rows.0.total", "119.98").AssertJSONPath("vat_rows.1.total", "109.98").AssertJSONPath("vat_rows.2.total", "105.50").AssertJSONPath("vat_rows.3.total", "1.00")
+		}
+	}
+}
