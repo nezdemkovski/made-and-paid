@@ -1,3 +1,4 @@
+import { isZero } from "@/lib/amount";
 import { Initials } from "@/components/common/initials";
 import { DocumentStatus } from "@/features/documents/components/document-status";
 import { EetStatusIcon } from "@/features/fiscalization/eet/components/eet-status";
@@ -80,7 +81,7 @@ export function AmountCell({ i }: { i: InvoiceListItem }) {
   const { t } = useTranslation("invoices");
   const localCurrency = useLocalCurrency(i.currency);
   const foreign = i.currency !== localCurrency;
-  const withVat = !foreign && Number(i.vat_total) !== 0;
+  const withVat = !foreign && !isZero(i.vat_total);
   const shown = withVat ? money(i.subtotal, i.currency) : money(i.total, i.currency);
   if (!foreign && !withVat) {
     return <div className="min-w-0 text-right tabular-nums wrap-anywhere md:w-29">{shown}</div>;

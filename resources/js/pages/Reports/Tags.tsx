@@ -106,9 +106,9 @@ export default function Tags({ report: data, filters, tags, periods, bases, vats
           data={data.months.map((m) => ({
             label: bucketLabel(m.key),
             title: bucketTitle(m.key),
-            income: Number(m.income),
-            expenses: Number(m.expenses),
-            profit: Number(m.profit),
+            income: m.income,
+            expenses: m.expenses,
+            profit: m.profit,
           }))}
         />
       </section>

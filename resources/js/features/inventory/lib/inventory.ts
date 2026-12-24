@@ -16,4 +16,4 @@ export const decimalOrNull = (v: string) => (v.trim() === "" ? null : decimalStr
 
 export const isNegative = (v: string) => v.trim().startsWith("-");
 
-export const isZero = (v: string) => /^-?0*(\.0*)?$/.test(v.trim());
+export { isZero } from "@/lib/amount";

@@ -33,7 +33,7 @@ import { useLocalCurrency } from "@/features/navigation/lib/shell-props";
 import { SubjectCombobox } from "@/features/subjects/components/subject-combobox";
 import { lookupValue, useLookup } from "@/lib/lookups";
 import { TagPicker } from "@/features/tags/components/tag-picker";
-import { decimalString } from "@/lib/amount";
+import { decimalString, isPositive } from "@/lib/amount";
 import { decimalInput, money } from "@/lib/format";
 import { languageOptions } from "@/lib/labels";
 import { useExchangeRate, useRevealOnError } from "@/lib/document-form";
@@ -235,7 +235,7 @@ export function EstimateForm({
                   inputMode="decimal"
                   className="w-28 text-right"
                   key={`${v.currency}-${loadedRates}`}
-                  defaultValue={Number(v.exchange_rate) > 0 ? decimalInput(v.exchange_rate) : ""}
+                  defaultValue={isPositive(v.exchange_rate) ? decimalInput(v.exchange_rate) : ""}
                   onChange={(e) => set({ exchange_rate: decimalString(e.target.value, "") })}
                 />
               )}

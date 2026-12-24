@@ -1,3 +1,4 @@
+import { isZero } from "@/lib/amount";
 import { DashboardChart } from "@/types/dashboard";
 import { t } from "@/i18n";
 import type { DashboardWidget } from "@/types/dashboard";
@@ -24,6 +25,6 @@ export const panelChoices = (panels: DashboardPanel[], variants: DashboardChart[
       : [{ value: content, label: t(`dashboard:panels.${content}`), widget: { content } }],
   );
 
-export const isZero = (amount: string) => /^-?0*(\.0*)?$/.test(amount);
-
 export const isNegative = (amount: string) => amount.startsWith("-") && !isZero(amount);
+
+export { isZero } from "@/lib/amount";

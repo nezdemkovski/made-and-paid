@@ -1,3 +1,4 @@
+import { isZero } from "@/lib/amount";
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import { Link } from "@inertiajs/react";
@@ -29,7 +30,7 @@ type ChartType = (typeof ChartType)[keyof typeof ChartType];
 
 const UNTAGGED = "var(--chart-4)";
 
-const nonZero = (amount: string) => Number(amount) !== 0;
+const nonZero = (amount: string) => !isZero(amount);
 
 export function TagSums({ tags, filters }: { tags: TagSum[]; filters: ReportFilters }) {
   const localCurrency = useLocalCurrency();
@@ -98,8 +99,8 @@ export function TagSums({ tags, filters }: { tags: TagSum[]; filters: ReportFilt
             height={200}
             data={rows.map((s) => ({
               label: name(s),
-              income: scope === Scope.Expenses ? 0 : Number(s.income),
-              expenses: scope === Scope.Income ? 0 : Number(s.expenses),
+              income: scope === Scope.Expenses ? 0 : s.income,
+              expenses: scope === Scope.Income ? 0 : s.expenses,
             }))}
           />
         ) : (

@@ -27,7 +27,7 @@ export function SubjectStats({ s }: { s: ContactOverview }) {
   const chart = s.chart.map((c) => ({
     label: monthName(c.month, "short"),
     title: `${monthName(c.month)} ${s.year}`,
-    income: Number(c.amount),
+    income: c.amount,
   }));
   return (
     <section

@@ -1,3 +1,4 @@
+import { isPositive } from "@/lib/amount";
 import { Initials } from "@/components/common/initials";
 import { DocumentStatus } from "@/features/documents/components/document-status";
 import { memo, useState } from "react";
@@ -150,7 +151,7 @@ export const ExpenseRow = memo(function ExpenseRow({
       </span>
       <span role={cell} className="contents">
         <span className={cn(LIST_COL.amount, "tabular-nums")}>{money(e.total, e.currency)}</span>
-        {e.actions.record_payment && Number(e.paid_amount) > 0 && Number(e.remaining) > 0 && (
+        {e.actions.record_payment && isPositive(e.paid_amount) && isPositive(e.remaining) && (
           <span className="col-start-2 col-end-4 row-start-3 text-right text-xs text-muted-foreground tabular-nums md:col-start-3 md:col-end-7 md:row-start-2">
             <ExpenseBalance expense={e} />
           </span>

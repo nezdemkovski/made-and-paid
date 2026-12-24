@@ -44,7 +44,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { date, decimalInput, money } from "@/lib/format";
 import { dueOptions, languageOptions } from "@/lib/labels";
 import { identityText, registrationIdentity, useIdentityTypes } from "@/lib/identities";
-import { decimalString } from "@/lib/amount";
+import { decimalString, isZero } from "@/lib/amount";
 import { emptyRate, useExchangeRate, useRevealOnError } from "@/lib/document-form";
 import { DateInput } from "@/components/common/date-input";
 import { Label } from "@/components/ui/label";
@@ -852,7 +852,7 @@ export function InvoiceForm<T extends InvoiceValues>({
             />
           )}
           {supplyNote && <div className="text-sm font-medium">{tc(supplyNote.title)}</div>}
-          {Number(totals.rounding) !== 0 && (
+          {!isZero(totals.rounding) && (
             <div className="text-sm text-muted-foreground">
               {t("form.rounding", { amount: money(totals.rounding, v.currency) })}
             </div>

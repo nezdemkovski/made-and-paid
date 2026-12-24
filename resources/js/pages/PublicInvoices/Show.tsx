@@ -1,3 +1,4 @@
+import { isPositive } from "@/lib/amount";
 import { Fragment } from "react";
 import type { CountryCapabilities } from "@/types/shared";
 import { WebinvoiceHistory } from "@/types/contacts";
@@ -109,7 +110,7 @@ export default function Show({
   const [account, bankCode] = issuerCapabilities.domesticBankLookup
     ? (inv.bank_account_number ?? "").split("/")
     : [inv.bank_account_number];
-  const unpaid = Number(inv.remaining) > 0;
+  const unpaid = isPositive(inv.remaining);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const share = async () => {
     await navigator.share({ title: t("title"), url: window.location.href });

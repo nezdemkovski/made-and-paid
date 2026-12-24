@@ -1,9 +1,10 @@
+import { sameAmount } from "@/lib/amount";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 
 const rateOptions = (rates: number[], current: string) => {
   const options = rates.map(String);
-  const selected = options.find((r) => Number(r) === Number(current));
+  const selected = options.find((r) => sameAmount(r, current));
   return { options: selected ? options : [...options, current], selected: selected ?? current };
 };
 

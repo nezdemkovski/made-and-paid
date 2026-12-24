@@ -1,3 +1,4 @@
+import { sameAmount, isPositive, isZero } from "@/lib/amount";
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
 import { useAccess, useLocalCurrency } from "@/features/navigation/lib/shell-props";
 import { DocumentDesk } from "@/features/documents/components/document-desk";
@@ -88,7 +89,7 @@ export default function Show({ expense: e, tags, events, cashVoucher, ...props }
   const can = e.actions;
   const locked = !!e.locked_at;
   const deleted = !!e.deleted_at;
-  const withVat = e.vat_rows.some((r) => Number(r.rate) !== 0);
+  const withVat = e.vat_rows.some((r) => !isZero(r.rate));
 
   return (
     <DocumentDesk
@@ -322,7 +323,7 @@ export default function Show({ expense: e, tags, events, cashVoucher, ...props }
             {e.lines.map((l, i) => (
               <TableRow key={i}>
                 <TableCell entry="title" className="whitespace-pre-wrap">
-                  {(Number(l.quantity) !== 1 || l.unit_name) && (
+                  {(!sameAmount(l.quantity, "1") || l.unit_name) && (
                     <span className="mr-2 text-muted-foreground">
                       {number(l.quantity, 3)} {l.unit_name}
                     </span>
@@ -405,7 +406,7 @@ export default function Show({ expense: e, tags, events, cashVoucher, ...props }
               </TableRow>
             </TableBody>
           </Table>
-          {Number(e.remaining) > 0 && e.status !== ExpenseStatus.Paid && (
+          {isPositive(e.remaining) && e.status !== ExpenseStatus.Paid && (
             <p className="mt-2 text-right text-sm text-muted-foreground">
               <ExpenseBalance expense={e} />
             </p>

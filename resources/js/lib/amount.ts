@@ -11,3 +11,10 @@ const canonicalAmount = (text: string) =>
 
 export const sameAmount = (left: string, right: string) =>
   canonicalAmount(left) === canonicalAmount(right);
+
+export const isZero = (amount: string) => /^-?0*(\.0*)?$/.test(amount.trim());
+
+export const isPositive = (amount: string) => {
+  const value = canonicalAmount(amount);
+  return value !== "" && !value.startsWith("-") && value !== "0";
+};

@@ -6,7 +6,7 @@ import { ChartTooltip } from "@/components/common/chart-tooltip";
 import { useLocalCurrency } from "@/features/navigation/lib/shell-props";
 import { money, monthName } from "@/lib/format";
 
-type Point = { month: number; plan: number; actual: number };
+type Point = { month: number; plan: string; actual: string };
 
 const niceMax = (v: number) => {
   if (v <= 0) return 100_000;
@@ -34,8 +34,13 @@ export function PlanChart({ data, color }: { data: Point[]; color: string }) {
   const top = 10;
   const bottom = 26;
   const plotH = H - top - bottom;
-  const max = niceMax(Math.max(...data.flatMap((d) => [Math.abs(d.plan), Math.abs(d.actual)])));
-  const hasNegative = data.some((d) => d.plan < 0 || d.actual < 0);
+  const plotted = data.map((d) => ({
+    month: d.month,
+    plan: Number(d.plan),
+    actual: Number(d.actual),
+  }));
+  const max = niceMax(Math.max(...plotted.flatMap((d) => [Math.abs(d.plan), Math.abs(d.actual)])));
+  const hasNegative = plotted.some((d) => d.plan < 0 || d.actual < 0);
   const lo = hasNegative ? -max : 0;
   const y = (v: number) => top + plotH - ((v - lo) / (max - lo)) * plotH;
   const ticks = [0, 1, 2, 3, 4].map((i) => lo + ((max - lo) / 4) * i);
@@ -104,7 +109,7 @@ export function PlanChart({ data, color }: { data: Point[]; color: string }) {
             fill="var(--chart-band)"
           />
         )}
-        {data.map((d, i) => (
+        {plotted.map((d, i) => (
           <g key={d.month}>
             <rect x={cx(i) - barW - 2} width={barW} {...bar(d.actual)} fill={color} />
             <rect
@@ -129,7 +134,7 @@ export function PlanChart({ data, color }: { data: Point[]; color: string }) {
             )}
           </g>
         ))}
-        {data.map((d, i) => (
+        {plotted.map((d, i) => (
           <rect
             key={`hover-${d.month}`}
             data-testid="chart-period"

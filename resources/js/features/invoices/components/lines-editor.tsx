@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { VatRateSelect } from "@/components/common/vat-rate-select";
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@/components/ui/input-group";
-import { decimalString } from "@/lib/amount";
+import { decimalString, isZero } from "@/lib/amount";
 import { storedDecimalInput, money } from "@/lib/format";
 import { cn } from "cn";
 import { InventoryPicker } from "@/features/inventory/components/inventory-picker";
@@ -37,8 +37,6 @@ const emptyLine = ({ unit_name, vat_rate }: LineDefaults): DocumentLine => ({
   unit_price: "0",
   vat_rate,
 });
-
-const isZero = (value: string) => /^-?0*(\.0*)?$/.test(value);
 
 export function AmountInput({
   value,

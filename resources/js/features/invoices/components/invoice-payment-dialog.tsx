@@ -1,5 +1,5 @@
 import { InvoiceStatus } from "@/types/invoices";
-import { sameAmount } from "@/lib/amount";
+import { sameAmount, isPositive } from "@/lib/amount";
 import { router, useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 
@@ -157,7 +157,7 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
         label={t("payment.invoiceAmount")}
         total={money(inv.total, inv.currency)}
         remaining={
-          Number(inv.paid_amount) > 0
+          isPositive(inv.paid_amount)
             ? { label: t("detail.payments.left"), value: money(inv.remaining, inv.currency) }
             : undefined
         }

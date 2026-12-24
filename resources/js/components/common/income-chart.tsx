@@ -1,3 +1,4 @@
+import { isZero } from "@/lib/amount";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -143,7 +144,7 @@ export function IncomeChart({
               },
             ]
           : []),
-        ...(hovered.unpaid !== undefined && Number(hovered.unpaid) !== 0
+        ...(hovered.unpaid !== undefined && !isZero(String(hovered.unpaid))
           ? [
               {
                 label: t("chart.unpaidRow"),

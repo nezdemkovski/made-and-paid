@@ -79,8 +79,8 @@ export default function Goals({ goals: data, bases, tab, editing }: Props) {
   const series = data.series[tab];
   const points = series.months.map((r, i) => ({
     month: data.months[i]?.month ?? i + 1,
-    plan: Number(r.plan),
-    actual: Number(r.actual),
+    plan: r.plan,
+    actual: r.actual,
   }));
   const { total } = series;
 

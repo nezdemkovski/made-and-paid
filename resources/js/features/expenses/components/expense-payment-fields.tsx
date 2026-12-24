@@ -6,7 +6,7 @@ import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PaymentMethods } from "@/features/payments/components/payment-methods";
-import { decimalString } from "@/lib/amount";
+import { decimalString, isPositive } from "@/lib/amount";
 import { decimalInput } from "@/lib/format";
 import { PaymentMethod } from "@/types/documents";
 import type { ExpenseValues } from "@/types/expenses";
@@ -137,7 +137,7 @@ export function CurrencyRateField({
           aria-invalid={!!errors.exchange_rate}
           inputMode="decimal"
           className="w-28 text-right"
-          defaultValue={Number(v.exchange_rate) > 0 ? decimalInput(v.exchange_rate) : ""}
+          defaultValue={isPositive(v.exchange_rate) ? decimalInput(v.exchange_rate) : ""}
           onChange={(e) => set({ exchange_rate: decimalString(e.target.value, "") })}
         />
       )}

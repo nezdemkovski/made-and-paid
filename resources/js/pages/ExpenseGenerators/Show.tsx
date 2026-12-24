@@ -1,3 +1,4 @@
+import { isZero } from "@/lib/amount";
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
 import { useState } from "react";
 import { Link, router } from "@inertiajs/react";
@@ -41,7 +42,7 @@ export default function Show({ generator: g, resumeOn }: Props) {
   const [resuming, setResuming] = useState(false);
   const toggleActive = () =>
     g.active ? router.post(`${path}/pause`, {}, { preserveScroll: true }) : setResuming(true);
-  const withVat = g.vat_rows.some((r) => Number(r.rate) !== 0);
+  const withVat = g.vat_rows.some((r) => !isZero(r.rate));
   const rows: [string, string][] = [
     [t("recurring.detail.start"), date(g.start_on)],
     [t("recurring.detail.period"), periodLabel(g)],

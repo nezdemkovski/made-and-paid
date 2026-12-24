@@ -1,3 +1,4 @@
+import { isZero } from "@/lib/amount";
 import { DocumentDesk } from "@/features/documents/components/document-desk";
 import { ListKind } from "@/types/lists";
 import { Link, router, useForm } from "@inertiajs/react";
@@ -279,7 +280,7 @@ export default function Show({ estimate: e, tags, events, ...props }: Props) {
         <EstimateLines e={e} />
         <section className="ml-auto flex w-full max-w-md flex-col gap-2 text-sm">
           <VatSummary rows={e.vat_rows} currency={e.currency} />
-          {Number(e.rounding) !== 0 && (
+          {!isZero(e.rounding) && (
             <div className="flex justify-between">
               <span className="text-xs text-muted-foreground uppercase">
                 {t("detail.rounding")}

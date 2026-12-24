@@ -1,3 +1,4 @@
+import { sameAmount, isPositive, isZero } from "@/lib/amount";
 import { Fiscalization } from "@/types/shared";
 import { advanceLabel } from "@/features/invoices/lib/invoice-values";
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
@@ -156,7 +157,7 @@ export default function Show({
   const can = inv.actions;
   const vatPayer = !!inv.supplier.vat_payer;
   const supplyNote = supplyNoteText[inv.supply_note];
-  const detailed = vatPayer || inv.lines.some((l) => Number(l.quantity) !== 1 || l.unit_name);
+  const detailed = vatPayer || inv.lines.some((l) => !sameAmount(l.quantity, "1") || l.unit_name);
   const title =
     inv.document_type === DocumentType.Proforma
       ? t("detail.proformaTitle")
@@ -643,7 +644,7 @@ export default function Show({
               {tc(supplyNote.title)} · {tc(supplyNote.detail)}
             </p>
           )}
-          {Number(inv.rounding) !== 0 && (
+          {!isZero(inv.rounding) && (
             <div className="flex justify-between">
               <span className="text-xs text-muted-foreground uppercase">
                 {t("detail.rounding")}
@@ -790,13 +791,13 @@ export default function Show({
                 <dt className="text-muted-foreground">{t("detail.payments.paidTotal")}</dt>
                 <dd className="tabular-nums">{money(inv.paid_amount, inv.currency)}</dd>
               </div>
-              {Number(inv.remaining) > 0 && (
+              {isPositive(inv.remaining) && (
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted-foreground">{t("detail.payments.left")}</dt>
                   <dd className="font-bold tabular-nums">{money(inv.remaining, inv.currency)}</dd>
                 </div>
               )}
-              {Number(inv.overpayment) > 0 && (
+              {isPositive(inv.overpayment) && (
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted-foreground">{t("detail.payments.overpayment")}</dt>
                   <dd className="font-bold tabular-nums">{money(inv.overpayment, inv.currency)}</dd>
