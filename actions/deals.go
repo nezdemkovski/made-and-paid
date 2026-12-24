@@ -17,6 +17,7 @@ import (
 	"app/models"
 	"app/support/apierr"
 	"app/support/money"
+	"app/support/tax/decimal"
 	"app/support/tax/reports"
 )
 
@@ -473,17 +474,16 @@ func dealContact(ctx context.Context, accountID, contactID int64) error {
 }
 
 func dealAmounts(amount *numeric.Decimal, rate numeric.Decimal, source, local string) (*numeric.Decimal, *numeric.Decimal, error) {
+	if money.Trim(rate).Scale() > decimal.RateScale {
+		return nil, nil, apierr.BadRequest("INVALID_EXCHANGE_RATE", "Use at most six decimal places for the exchange rate").On("exchange_rate")
+	}
 	if amount == nil {
 		return nil, nil, nil
 	}
-	raw, err := money.ToAmount(money.Trim(*amount))
-	if err != nil {
+	if !money.FitsCurrency(*amount, source) {
 		return nil, nil, apierr.BadRequest("DOCUMENT_PRECISION_INVALID", "Enter a valid deal amount.").On("amount")
 	}
-	stored := money.FromAmount(raw.Rescale(uint32(money.Precision(source))))
-	if !money.FitsCurrency(stored, source) {
-		return nil, nil, apierr.BadRequest("DOCUMENT_PRECISION_INVALID", "Enter a valid deal amount.").On("amount")
-	}
+	stored := money.WithPrecision(*amount, source)
 	converted := reports.LocalDealAmount(reports.Conversion{Amount: money.MustAmount(stored), Rate: money.MustAmount(rate), Source: currency.Code(source), Currency: currency.Code(local)})
 	return &stored, new(money.FromAmount(converted.Amount)), nil
 }

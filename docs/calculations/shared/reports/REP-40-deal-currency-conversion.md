@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 24 December 2026 against `c569ad6` · [Refactor review](../../reviews.md#financial-calculation-refactor--24-december-2026)
+**Code reviewed** 24 December 2026 · [Refactor review](../../reviews.md#financial-calculation-refactor--24-december-2026)
 
 ## Purpose
 
@@ -22,7 +22,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Formula and rounding
 
-Missing deal amounts stay empty. Otherwise round to source currency precision, multiply by the exchange rate at six decimals and round to local currency precision.
+Reject a resolved exchange rate with more than six significant fractional places. Missing amounts stay empty. Reject amounts with more than twelve whole digits or more fractional digits than the source currency permits after trimming trailing zeros. Store at source precision, multiply by the six-place rate and round once at local precision.
 
 ## Expected calculation and worked example
 
@@ -33,6 +33,8 @@ EUR 12.34 at 25.123456 CZK per euro gives 310.02344704 CZK before rounding and 3
 Check an absent deal amount remains absent.
 
 ## Tests
+
+[Reject EUR 33.334, JPY 100.4 and a seven-place rate while preserving existing values](../../../../tests/feature/deals_test.go#L404).
 
 Direct coverage in [preserved deal precision](../../../../support/tax/reports/conversion_test.go#L24).
 

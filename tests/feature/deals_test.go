@@ -409,6 +409,10 @@ func TestForeignDealsNeedARateForTheSelectedCurrency(t *testing.T) {
 	submit(t, client.From("/deals/create"), http.MethodPost, "/deals", form).AssertInvalid("exchange_rate")
 	client.AssertDatabaseCount("deals", 0)
 	form["exchange_rate"] = "24.495"
+	form["amount"], form["currency"] = "100.4", "JPY"
+	submit(t, client.From("/deals/create"), http.MethodPost, "/deals", form).AssertInvalid("amount")
+	client.AssertDatabaseCount("deals", 0)
+	form["amount"], form["currency"] = "33.33", "EUR"
 	deal := openDeal(t, client, form)
 	path := "/deals/" + itoa(deal.ID)
 	client.Get(path).AssertProp("deal.amount_local", "816.42")
@@ -423,6 +427,10 @@ func TestForeignDealsNeedARateForTheSelectedCurrency(t *testing.T) {
 	submit(t, client.From(path+"/edit"), http.MethodPatch, path, map[string]any{"exchange_rate": ""}).AssertInvalid("exchange_rate")
 	client.Get(path).AssertProp("deal.exchange_rate", "24.510000").AssertProp("deal.amount_local", "2451.00")
 	submit(t, client, http.MethodPatch, path, map[string]any{"exchange_rate": "25"}).AssertProp("deal.amount_local", "2500.00")
-	submit(t, client, http.MethodPatch, path, map[string]any{"amount": "33.334", "exchange_rate": "24.4950001"}).AssertProp("deal.amount", "33.33").AssertProp("deal.amount_local", "816.42")
+	for _, tc := range []struct{ field, value string }{{"amount", "33.334"}, {"exchange_rate", "24.4950001"}} {
+		submit(t, client.From(path+"/edit"), http.MethodPatch, path, map[string]any{tc.field: tc.value}).AssertInvalid(tc.field)
+		client.Get(path).AssertProp("deal.amount", "100.00").AssertProp("deal.amount_local", "2500.00").AssertProp("deal.exchange_rate", "25.000000")
+	}
+	submit(t, client, http.MethodPatch, path, map[string]any{"amount": "33.330", "exchange_rate": "24.4950000"}).AssertProp("deal.amount", "33.33").AssertProp("deal.amount_local", "816.42")
 	submit(t, client, http.MethodPatch, path, map[string]any{"amount": nil}).AssertProp("deal.amount_local", nil)
 }
