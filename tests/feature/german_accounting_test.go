@@ -11,15 +11,16 @@ import (
 
 func TestGermanAccountingSeparatesMonthlyPostingsFromAnnualCash(t *testing.T) {
 	c, a := ownerClient(t)
+	downloads := c.WithHeader("X-Account-ID", itoa(a.ID))
 	c.TravelTo(day(t, "2026-12-31"))
 	buyer := germanCompany(t, c, a)
 	if _, err := db.Exec(c.Context(), `insert into contacts (id,account_id,name,type,country,created_at,updated_at) overriding system value select 40001,account_id,'New customer',type,country,created_at,updated_at from contacts where id=?`, buyer.ID); err != nil {
 		t.Fatal(err)
 	}
 	buyer.ID = 40001
-	c.GetJSON("/reports/accounting/datev?year=2026&month=11&chart=SKR03&advisor=1000&client=1").AssertStatus(422).AssertJSONPath("code", "GERMAN_DATEV_SETTINGS")
-	c.GetJSON("/reports/accounting/eur?year=2024").AssertStatus(422).AssertJSONPath("code", "GERMAN_ACCOUNTING_PERIOD")
-	c.GetJSON("/reports/accounting/eur?year=2025").AssertStatus(422).AssertJSONPath("code", "GERMAN_ACCOUNTING_EMPTY")
+	downloads.GetJSON("/reports/accounting/datev?year=2026&month=11&chart=SKR03&advisor=1000&client=1").AssertStatus(422).AssertJSONPath("code", "GERMAN_DATEV_SETTINGS")
+	downloads.GetJSON("/reports/accounting/eur?year=2024").AssertStatus(422).AssertJSONPath("code", "GERMAN_ACCOUNTING_PERIOD")
+	downloads.GetJSON("/reports/accounting/eur?year=2025").AssertStatus(422).AssertJSONPath("code", "GERMAN_ACCOUNTING_EMPTY")
 	form := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Beratung", "1", "180", "0")}})
 	inv := issue(t, c, form)
 	issue(t, c, form)
@@ -27,7 +28,7 @@ func TestGermanAccountingSeparatesMonthlyPostingsFromAnnualCash(t *testing.T) {
 	onInvoice(t, c, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2027-01-03", "amount": "100"})
 	expense := record(t, c, expenseForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Papier", "1", "17.01", "0")}, "tags": []string{"EUR-229"}}))
 	onExpense(t, c, http.MethodPost, expense.ID, "/payments", map[string]any{"paid_on": "2026-11-07", "amount": "17.01"}, "PAYMENT_RECORDED")
-	files := zipped(t, c.Get("/reports/accounting/eur?year=2026").AssertOK().Body)
+	files := zipped(t, downloads.Get("/reports/accounting/eur?year=2026").AssertOK().Body)
 	for _, want := range []string{"12;111;Kleinunternehmer;80,00", "52;229;Arbeitsmittel;17,01", "Vorläufiger Überschuss;62,99"} {
 		if !strings.Contains(files["Anlage-EUER.csv"], want) {
 			t.Fatalf("missing %s: %v", want, files)
@@ -45,7 +46,7 @@ func TestGermanAccountingSeparatesMonthlyPostingsFromAnnualCash(t *testing.T) {
 		}
 		return httpclienttest.Text("%PDF-1.7 fake")
 	})).PreventStrayRequests()
-	files = zipped(t, c.Get("/reports/accounting/datev?year=2026&month=11&chart=SKR03&advisor=1234&client=1").AssertOK().Body)
+	files = zipped(t, downloads.Get("/reports/accounting/datev?year=2026&month=11&chart=SKR03&advisor=1234&client=1").AssertOK().Body)
 	if !strings.Contains(files["reconciliation.json"], "original.pdf") || strings.Contains(files["reconciliation.json"], "replacement.pdf") {
 		t.Fatal(files["reconciliation.json"])
 	}

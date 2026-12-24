@@ -1,5 +1,7 @@
 import { Link } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
+import { Section } from "@/types/shared";
+import { useAccess } from "@/features/navigation/lib/shell-props";
 import { money } from "@/lib/format";
 import { Panel } from "@/components/layout/page";
 import { Gauge } from "./vat-turnover-widget";
@@ -24,6 +26,7 @@ export interface AnnualProgress {
 
 export function AnnualTurnover({ progress: p }: { progress: AnnualProgress }) {
   const { t } = useTranslation("reports");
+  const canEdit = useAccess().writes(Section.Reports);
   const exceeded = p.status === TurnoverStatus.Exceeded || p.status === TurnoverStatus.Ineligible;
   return (
     <Panel className="mb-5 flex flex-wrap items-center justify-between gap-4 p-5">
@@ -41,11 +44,12 @@ export function AnnualTurnover({ progress: p }: { progress: AnnualProgress }) {
         <strong role="status">
           {!p.start_known && !exceeded ? t("accounting.provisional") : t(`accounting.${p.status}`)}
         </strong>
-        {!p.start_known && (
+        {!p.start_known && canEdit && (
           <Link className="underline" href="/settings/reports">
             {t("accounting.setYear")}
           </Link>
         )}
+        {!p.start_known && !canEdit && <p className="text-sm">{t("accounting.askYear")}</p>}
         {p.start_known && p.crossing_id > 0 && (
           <Link className="underline" href={`/invoices/${p.crossing_id}`}>
             {t("accounting.crossing")}

@@ -216,6 +216,7 @@
     "warning": "Sie nähern sich der Umsatzgrenze.",
     "exceeded": "Grenze überschritten. Prüfen Sie die Umsatzsteuer ab dem auslösenden Umsatz.",
     "ineligible": "Vorjahresgrenze überschritten. Prüfen Sie die Umsatzsteuer ab Januar.",
+    "askYear": "Bitten Sie jemanden mit Bearbeitungsrechten für Berichte, das Gründungsjahr einzutragen.",
     "setYear": "Startjahr für die niedrigere Gründungsgrenze eintragen",
     "crossing": "Auslösende Rechnung ansehen",
     "worksheet": "Entwurf als JSON herunterladen",

@@ -2,7 +2,13 @@ import { expect, test } from "../fixtures/test";
 import { createExpense, recordExpensePayment } from "../fixtures/expenses";
 import { createBankAccount } from "../fixtures/bank";
 import { line } from "../fixtures/documents";
-import { ACCOUNT_PASSWORD, createAccount, pageFor } from "../fixtures/accounts";
+import {
+  ACCOUNT_PASSWORD,
+  acceptInvitation,
+  createAccount,
+  invite,
+  pageFor,
+} from "../fixtures/accounts";
 
 test("German VAT payer can change the reporting basis and download the same worksheet", async ({
   browser,
@@ -42,6 +48,13 @@ test("German VAT payer can change the reporting basis and download the same work
     );
     await downloadButton.click();
     await expect(page.getByRole("alert")).toContainText("Select a supported reporting period.");
+    await page.route(
+      "**/reports/accounting/vat?*",
+      (route) => route.continue({ headers: { ...route.request().headers(), "x-account-id": "0" } }),
+      { times: 1 },
+    );
+    await downloadButton.click();
+    await expect(page.getByRole("alert")).toContainText("You switched accounts in another tab.");
     const saved = page.waitForEvent("download");
     await downloadButton.click();
     const download = await saved;
@@ -228,3 +241,32 @@ test("German small businesses can classify EU services without claiming input VA
     await company.request.dispose();
   }
 });
+
+for (const role of ["accountant", "read"]) {
+  test(`German ${role} members see turnover without a broken settings action`, async ({
+    browser,
+  }) => {
+    const company = await createAccount("Provisional", { country: "DE" });
+    const email = role + "-" + company.email;
+    const { token } = await invite(company.request, { email, role });
+    const request = await acceptInvitation(token, {
+      email,
+      name: "Reader",
+      password: ACCOUNT_PASSWORD,
+    });
+    const page = await pageFor(browser, { email, request });
+    try {
+      await page.goto("/reports/accounting");
+      await expect(page.locator("strong[role=status]")).toContainText("Provisional turnover");
+      await expect(page.getByRole("link", { name: /Set your start year/ })).toHaveCount(0);
+      await expect(page.getByText(/Ask someone who can edit reports/)).toBeVisible();
+      await page.goto("/settings/reports");
+      await expect(page.locator("#business_start_year")).toBeDisabled();
+      await expect(page.locator("#goal_basis")).toBeDisabled();
+    } finally {
+      await page.context().close();
+      await request.dispose();
+      await company.request.dispose();
+    }
+  });
+}

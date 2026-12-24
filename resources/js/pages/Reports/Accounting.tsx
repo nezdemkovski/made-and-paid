@@ -1,4 +1,5 @@
 import { useState, type ReactNode, type SubmitEvent } from "react";
+import { useShellProps } from "@/features/navigation/lib/shell-props";
 import { ReportEntryKind } from "@/types/reports";
 import type { Problem } from "@/types/shared";
 import { saveAttachment } from "@/lib/save-attachment";
@@ -71,18 +72,19 @@ function ExportForm({
   pending?: boolean;
 }) {
   const { t } = useTranslation("reports");
+  const { account } = useShellProps();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ExportError>();
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || pending) return;
+    if (busy || pending || !account) return;
     const params = new URLSearchParams(query);
     new FormData(event.currentTarget).forEach((value, key) => params.set(key, String(value)));
     setBusy(true);
     setError(undefined);
     try {
       const response = await fetch(action + "?" + params, {
-        headers: { Accept: "application/json" },
+        headers: { Accept: "application/json", "X-Account-ID": String(account.id) },
         signal: AbortSignal.timeout(120000),
       });
       if (response.ok && response.headers.get("Content-Disposition")?.includes("attachment")) {
