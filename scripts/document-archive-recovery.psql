@@ -1,0 +1,10 @@
+\set ON_ERROR_STOP on
+BEGIN ISOLATION LEVEL REPEATABLE READ;
+SET LOCAL TIME ZONE 'UTC';
+SET LOCAL bytea_output = 'hex';
+SET LOCAL DateStyle = 'ISO, YMD';
+SELECT 'archive', id, encode(sha256(convert_to(to_jsonb(a)::text, 'UTF8')), 'hex')
+FROM document_archive a WHERE account_id = :'account_id' ORDER BY id;
+SELECT 'retention', id, encode(sha256(convert_to(to_jsonb(d)::text, 'UTF8')), 'hex')
+FROM document_retention d WHERE account_id = :'account_id' ORDER BY id;
+ROLLBACK;

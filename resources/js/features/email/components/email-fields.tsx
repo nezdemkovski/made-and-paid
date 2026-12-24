@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { InvoiceAttachmentSelect } from "./invoice-attachment-select";
 import { ExportFormat } from "@/types/exports";
-import { EmailKind, ElectronicEmailFormats, type EmailDraft } from "@/types/emails";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { PDFBasis, EmailKind, ElectronicEmailFormats, type EmailDraft } from "@/types/emails";
 import { useAccess } from "@/features/navigation/lib/shell-props";
 
 export function EmailFields({
@@ -31,6 +32,11 @@ export function EmailFields({
     v.kind !== EmailKind.Proforma;
   const hasLink = v.body.includes("#link#");
   const pdfInstead = !v.links_work && `${v.subject}\n${v.body}`.includes("#link#");
+  const selected = v.attachment_format || (v.attach_pdf || pdfInstead ? ExportFormat.Pdf : null);
+  const savedConsent =
+    v.consent_address &&
+    !v.cc.trim() &&
+    v.to.trim().toLowerCase() === v.consent_address.toLowerCase();
   const fieldError = (key: keyof EmailDraft) =>
     errors[key] && <FieldError className="w-full">{errors[key]}</FieldError>;
   return (
@@ -49,7 +55,7 @@ export function EmailFields({
           id="to"
           aria-invalid={!!errors.to}
           value={v.to}
-          onChange={(e) => set({ to: e.target.value })}
+          onChange={(e) => set({ to: e.target.value, pdf_consent: false })}
         />
         {fieldError("to")}
       </FormRow>
@@ -58,7 +64,7 @@ export function EmailFields({
           id="cc"
           aria-invalid={!!errors.cc}
           value={v.cc}
-          onChange={(e) => set({ cc: e.target.value })}
+          onChange={(e) => set({ cc: e.target.value, pdf_consent: false })}
         />
         {fieldError("cc")}
       </FormRow>
@@ -81,12 +87,21 @@ export function EmailFields({
           </Alert>
         </FormRow>
       )}
-      {chooseFormat ? (
+      {v.federal_recipient ? (
+        <Alert>
+          <AlertDescription>{t("send.portal")}</AlertDescription>
+        </Alert>
+      ) : chooseFormat ? (
         <InvoiceAttachmentSelect
           required={pdfInstead}
-          value={v.attachment_format || (v.attach_pdf || pdfInstead ? ExportFormat.Pdf : null)}
+          value={selected}
           onChange={(format) =>
-            set({ attachment_format: format || undefined, attach_pdf: !!format })
+            set({
+              attachment_format: format || undefined,
+              attach_pdf: !!format,
+              pdf_consent: false,
+              pdf_basis: PDFBasis.Standard,
+            })
           }
           error={
             errors.attachment_format && <InvoiceAttachmentErrors codes={errors.attachment_format} />
@@ -101,6 +116,40 @@ export function EmailFields({
             onCheckedChange={(c) => set({ attach_pdf: !!c, attachment_format: undefined })}
           />
         </FormRow>
+      )}
+      {chooseFormat && !v.federal_recipient && selected === ExportFormat.Pdf && (
+        <>
+          <FormRow label={t("send.pdfBasis")} htmlFor="pdf-basis">
+            <NativeSelect
+              id="pdf-basis"
+              className="w-full max-w-sm"
+              value={v.pdf_basis ?? PDFBasis.Standard}
+              onChange={(e) =>
+                set({ pdf_basis: Object.values(PDFBasis).find((x) => x === e.target.value) })
+              }
+            >
+              <NativeSelectOption value={PDFBasis.Standard}>
+                {t("send.standard")}
+              </NativeSelectOption>
+              <NativeSelectOption value={PDFBasis.Turnover}>
+                {t("send.turnover")}
+              </NativeSelectOption>
+              <NativeSelectOption value={PDFBasis.Exception}>
+                {t("send.exception")}
+              </NativeSelectOption>
+              <NativeSelectOption value={PDFBasis.Outside}>{t("send.outside")}</NativeSelectOption>
+            </NativeSelect>
+          </FormRow>
+          {!savedConsent && (
+            <FormRow label={t("send.confirmConsent")} htmlFor="pdf-send-consent">
+              <Checkbox
+                id="pdf-send-consent"
+                checked={!!v.pdf_consent}
+                onCheckedChange={(checked) => set({ pdf_consent: !!checked })}
+              />
+            </FormRow>
+          )}
+        </>
       )}
     </>
   );

@@ -18,6 +18,9 @@ type ContactChanges struct {
 	Name                         validation.Sometimes[string]                    `json:"name"`
 	FullName                     validation.Sometimes[*string]                   `json:"full_name"`
 	Email                        validation.Sometimes[*string]                   `json:"email"`
+	FederalRecipient             validation.Sometimes[bool]                      `json:"federal_recipient"`
+	FederalReferencesRequired    validation.Sometimes[bool]                      `json:"federal_references_required"`
+	PDFConsent                   validation.Sometimes[bool]                      `json:"pdf_consent"`
 	InvoiceEmailFormat           validation.Sometimes[*country.FormatKey]        `json:"invoice_email_format"`
 	EmailCopy                    validation.Sometimes[*string]                   `json:"email_copy"`
 	Phone                        validation.Sometimes[*string]                   `json:"phone"`
@@ -111,6 +114,9 @@ func changeContact(ctx context.Context, accountID, id int64, changes ContactChan
 				return err
 			}
 			changes.Identities = validation.Sometimes[models.Identities]{Present: true, Value: moved}
+		}
+		if changes.Email.Present && !changes.PDFConsent.Present && ValueOr(changes.Email.Value, "") != ValueOr(contact.Email, "") {
+			changes.PDFConsent = sent(false)
 		}
 		values, err := changes.values(ctx, country)
 		if err != nil {

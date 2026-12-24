@@ -385,3 +385,49 @@ func TestGermanSmallBusinessKeepsItsVatIDWithoutChargingVAT(t *testing.T) {
 		t.Error("invoice must include both the seller VAT ID and the small-business exemption")
 	}
 }
+
+func TestFederalRecipientRequiresRoutingAndResetsConsentForANewAddress(t *testing.T) {
+	s := newInvoicesAPI(t)
+	for _, field := range []string{"pdf_consent", "federal_recipient", "federal_references_required"} {
+		assertAPIError(s.api.PatchJSON(s.path("/contacts/"+itoa(s.buyer.ID)), map[string]any{field: true}), http.StatusUnprocessableEntity, "COUNTRY_UNSUPPORTED")
+		s.web.AssertDatabaseHas("contacts", db.Values{"id": s.buyer.ID, field: false})
+	}
+	buyer := germanCompany(t, s.web, s.account)
+	path := s.path("/contacts/" + itoa(buyer.ID))
+	patch := func(fields map[string]any) {
+		t.Helper()
+		s.api.PatchJSON(path, fields).AssertOK()
+	}
+	patch(map[string]any{"federal_recipient": true, "pdf_consent": true})
+	s.web.AssertDatabaseHas("contacts", db.Values{"id": buyer.ID, "pdf_consent": true, "federal_recipient": true})
+	patch(map[string]any{"email": "new@example.org"})
+	s.web.AssertDatabaseHas("contacts", db.Values{"id": buyer.ID, "pdf_consent": false, "federal_recipient": true})
+	export := func(reference, method string) string {
+		inv := issue(t, s.web, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "payment_method": method, "order_number": reference, "lines": []any{line("Design", "1", "180", "0")}}))
+		return "/invoices/" + itoa(inv.ID) + "/exports/"
+	}
+	valid := export("991-12345-73", "bank")
+	reject := func(url, fault string) {
+		t.Helper()
+		s.web.GetJSON(url).AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("fault", fault)
+	}
+	reject(valid+"peppol-ubl", "DE_FEDERAL_FORMAT")
+	patch(map[string]any{"federal_references_required": true})
+	reject(valid+"xrechnung", "DE_FEDERAL_REFERENCES")
+	patch(map[string]any{"federal_references_required": false})
+	reject(export("991-12345-73", "cash")+"xrechnung", "DE_FEDERAL_PAYMENT")
+	for _, ref := range []string{"PO-77", "991-12345-74", "04011000-1234512345-06"} {
+		reject(export(ref, "bank")+"xrechnung", "DE_FEDERAL_LEITWEG_ID")
+	}
+	if _, err := db.Table("companies").WhereEq("account_id", s.account.ID).Update(s.web.Context(), db.Values{"email": nil}); err != nil {
+		t.Fatal(err)
+	}
+	reject(export("992-AZ-85", "bank")+"xrechnung", "DE_FEDERAL_EMAIL")
+	s.web.AssertDatabaseMissing("document_archive", db.Values{"kind": "rendered"})
+	xml := s.web.Get(valid + "xrechnung").AssertOK().Body
+	for _, want := range []string{"<cbc:BuyerReference>991-12345-73</cbc:BuyerReference>", "DE89370400440532013000", "<cbc:DueDate>", "anna@muster.example"} {
+		if !strings.Contains(xml, want) {
+			t.Errorf("federal invoice lacks %s", want)
+		}
+	}
+}

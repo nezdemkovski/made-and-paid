@@ -12,6 +12,9 @@ import (
 )
 
 type MessageForm struct {
+	PDFBasis   models.PDFBasis `json:"pdf_basis,omitempty"`
+	PDFConsent bool            `json:"pdf_consent,omitempty"`
+
 	AttachmentFormat country.FormatKey `json:"attachment_format,omitempty"`
 	Kind             models.EmailKind  `json:"kind,omitempty"`
 	To               *string           `json:"to,omitempty"`
@@ -32,7 +35,7 @@ func (f *MessageForm) Rules() validation.Rules {
 }
 
 func (f MessageForm) over(d EmailDraft) EmailForm {
-	e := EmailForm{Kind: d.Kind, To: d.To, Subject: d.Subject, Body: d.Body, AttachPdf: d.AttachPdf}
+	e := EmailForm{PDFConsent: f.PDFConsent, PDFBasis: f.PDFBasis, Kind: d.Kind, To: d.To, Subject: d.Subject, Body: d.Body, AttachPdf: d.AttachPdf}
 	if d.Cc != "" {
 		e.Cc = &d.Cc
 	}

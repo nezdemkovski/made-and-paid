@@ -37,6 +37,7 @@ test("a German invoice can override a recipient's XRechnung preference for one e
     await page.goto(`/invoices/${inv.id}?dialog=email`);
     await expect(attachment).toHaveValue("xrechnung");
     await attachment.selectOption("pdf");
+    await page.getByRole("checkbox", { name: "All recipients agreed to PDF delivery" }).check();
     await page.getByRole("button", { name: "Send email", exact: true }).click();
     await expect(page.getByText("Sent by email")).toBeVisible();
     const mails = await settledMails(email, (items) => items.length > 0);

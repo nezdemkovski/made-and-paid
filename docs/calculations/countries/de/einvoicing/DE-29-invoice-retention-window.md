@@ -22,7 +22,7 @@ Set the earliest technical disposal date for ordinary German invoice evidence. T
 
 ## Formula and rounding
 
-Use Berlin civil time. For a record captured in year Y the ordinary technical floor ends at the beginning of 1 January Y + 9. Also check the year of issue when supplied in snapshot metadata. A later capture therefore extends this minimum. A hold blocks disposal for the company. A release only removes the hold. A separate disposition decision in the deletion transaction must cover the selected record IDs. There is no automatic expiration.
+Use Berlin civil time. For a record captured in year Y the ordinary technical floor ends at the beginning of 1 January Y + 9. Also check the year of issue when supplied in snapshot metadata. A later capture therefore extends this minimum. A hold blocks disposal for the company. A release only removes the hold. A separate disposition decision in the deletion transaction must cover the selected record IDs. There is no automatic expiration. The owner ZIP includes retention.json even when no documents remain. Read the latest hold or release in ID order to determine the hold state. A disposal approval identifies an upper ID bound. Reconcile actual deletions to the operator’s independent receipt.
 
 ## Expected calculation and worked example
 

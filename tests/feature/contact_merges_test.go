@@ -109,3 +109,11 @@ func TestAContactsEventsArePaged(t *testing.T) {
 
 	assertErrorPage(stranger(client).Get("/contacts/"+itoa(buyer.ID)+"?events_page=1"), http.StatusNotFound)
 }
+
+func TestMergingAFederalContactKeepsRoutingRequirementsWithoutTransferringConsent(t *testing.T) {
+	client, kept := germanSeller(t)
+	other := addContact(t, client, map[string]any{"country": "DE", "name": "Kunde AG", "email": "other@example.org", "federal_recipient": true, "federal_references_required": true, "pdf_consent": true})
+	client.AssertDatabaseHas("contacts", db.Values{"id": other.ID, "pdf_consent": true, "federal_recipient": true, "federal_references_required": true})
+	submit(t, client, http.MethodPost, "/contacts/"+itoa(kept.ID)+"/merges", map[string]any{"other_id": other.ID}).AssertFlash("toast.code", "CONTACTS_MERGED")
+	client.AssertDatabaseHas("contacts", db.Values{"id": kept.ID, "pdf_consent": false, "federal_recipient": true, "federal_references_required": true})
+}

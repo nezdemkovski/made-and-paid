@@ -30,7 +30,7 @@ PO-77 appears as the buyer reference. Removing it from the same input blocks XRe
 
 ## Edge cases
 
-The check establishes presence. A generic purchase order number does not demonstrate a valid federal Leitweg-ID. Leading and trailing spaces are trimmed. Whitespace alone fails validation. Obtain the actual routing value. The single order field cannot carry a distinct supplier number, purchase order and routing value. Use a separate public-sector workflow where these are required. No federal portal submission or receipt is implied.
+For ordinary buyers the check establishes presence. See [DE-31](DE-31-federal-invoice-routing.md) for the opt-in federal workflow. A generic purchase order number does not demonstrate a valid federal Leitweg-ID. Leading and trailing spaces are trimmed. Whitespace alone fails validation. Obtain the actual routing value. The single order field cannot carry a distinct supplier number, purchase order and routing value. Use a separate public-sector workflow where these are required. No federal portal submission or receipt is implied.
 
 ## Tests
 

@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -26,7 +27,25 @@ func TestGermanArchiveKeepsIssuedAndIncomingOriginalsBeyondTrash(t *testing.T) {
 	submit(t, client, http.MethodDelete, path, nil).AssertRedirect("/invoices")
 	submit(t, client.From("/trashed-invoices"), http.MethodDelete, "/trashed-invoices/"+itoa(inv.ID), nil).AssertRedirect("/trashed-invoices")
 	const archive = "/settings/document-archive"
+	if _, err := db.Exec(client.Context(), "insert into document_retention(account_id,decision,reason) values(?,'hold','audit 33'),(?,'release','audit closed')", account.ID, account.ID); err != nil {
+		t.Fatal(err)
+	}
 	records := zipped(t, client.Get(archive).AssertOK().Body)
+	var log struct {
+		AccountID int64 `json:"account_id"`
+		Decisions []struct {
+			Decision, Reason string
+			Operator         string `json:"operator_name"`
+			RecordedAt       string `json:"recorded_at"`
+			Transaction      int64  `json:"transaction_id"`
+		}
+	}
+	if err := json.Unmarshal([]byte(records["retention.json"]), &log); err != nil {
+		t.Fatal(err)
+	}
+	if log.AccountID != account.ID || len(log.Decisions) != 2 || log.Decisions[0].Decision != "hold" || log.Decisions[0].Reason != "audit 33" || log.Decisions[0].Operator == "" || log.Decisions[0].RecordedAt == "" || log.Decisions[0].Transaction == 0 || log.Decisions[1].Decision != "release" {
+		t.Fatalf("unexpected retention history %v", log)
+	}
 	client.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "issued"})
 	originals := 0
 	var history strings.Builder
@@ -51,7 +70,11 @@ func TestGermanArchiveKeepsIssuedAndIncomingOriginalsBeyondTrash(t *testing.T) {
 	other, another := strangerWithAccount(client.NewBrowser())
 	assertErrorPage(other.Get(archive), http.StatusUnprocessableEntity)
 	companyIn(t, other, another, "DE")
-	if len(zipped(t, other.Get(archive).AssertOK().Body)) != 0 {
+	foreign := zipped(t, other.Get(archive).AssertOK().Body)
+	if err := json.Unmarshal([]byte(foreign["retention.json"]), &log); err != nil {
+		t.Fatal(err)
+	}
+	if len(foreign) != 1 || log.AccountID != another.ID || len(log.Decisions) != 0 {
 		t.Fatal("foreign archive data")
 	}
 }

@@ -43,8 +43,13 @@ func archiveInvoiceEmail(ctx context.Context, m models.EmailMessage, i models.In
 	if m.AccountID != i.AccountID || ValueOr(m.InvoiceID, 0) != i.ID {
 		return errInvoiceRefused
 	}
+	evidence := db.Values{}
+	if m.AttachmentFormat == mailPDF && i.DocumentType != models.DocumentTypeProforma {
+		evidence["pdf_basis"] = m.PDFBasis
+		evidence["pdf_consent"] = m.PDFConsent
+	}
 	_, err := db.Exec(ctx, `insert into document_archive(account_id,invoice_id,message_id,kind,filename,content_type,payload,metadata)
- values(?,?,?,?,?,?,?,jsonb_build_object('issued_on',?::date,'recipient',?::text,'cc',?::text,'actor',?::jsonb)) on conflict do nothing`, m.AccountID, i.ID, m.ID, archivePrepared, file.Name, file.ContentType, file.Data, i.IssuedOn, m.To, m.Cc, db.NewJSON(eventActor(ctx, i.AccountID)))
+ values(?,?,?,?,?,?,?,jsonb_build_object('issued_on',?::date,'recipient',?::text,'cc',?::text,'actor',?::jsonb) || ?::jsonb) on conflict do nothing`, m.AccountID, i.ID, m.ID, archivePrepared, file.Name, file.ContentType, file.Data, i.IssuedOn, m.To, m.Cc, db.NewJSON(eventActor(ctx, i.AccountID)), db.NewJSON(evidence))
 	return err
 }
 
@@ -105,17 +110,27 @@ func retainIncoming(ctx context.Context, f models.File, expenseID *int64) error 
 
 func WriteDocumentArchive(ctx context.Context, accountID int64, w io.Writer) error {
 	archive := zip.NewWriter(w)
-	ids, err := db.Table("document_archive").WhereEq("account_id", accountID).OrderBy("id").Pluck[int64](ctx, "id")
+	index, err := db.SelectOne[struct {
+		IDs       db.JSON[[]int64]
+		Retention string
+	}](ctx, `select
+ (select coalesce(json_agg(id order by id),'[]') from document_archive where account_id=?) as ids,
+ json_build_object('account_id',?::bigint,'decisions',coalesce(json_agg(d order by d.id),'[]'))::text as retention
+ from (select id,decision,reason,through_id,operator_name,transaction_id,recorded_at
+ from document_retention where account_id=?) d`, accountID, accountID, accountID)
 	if err != nil {
 		return err
 	}
-	for _, id := range ids {
+	if err := writeArchiveEntry(archive, "retention.json", strings.NewReader(index.Retention)); err != nil {
+		return err
+	}
+	for _, id := range index.IDs.V {
 		entry, err := db.SelectOne[struct {
 			ID       int64
 			Manifest string
 			Payload  []byte
 			Filename string
-		}](ctx, `select id, jsonb_build_object('id',id,'kind',kind,'invoice_id',invoice_id,'file_id',file_id,'message_id',message_id,
+		}](ctx, `select id, jsonb_build_object('id',id,'account_id',account_id,'kind',kind,'invoice_id',invoice_id,'file_id',file_id,'message_id',message_id,
  'recorded_at',recorded_at,'transaction',transaction_id,'metadata',metadata,'filename',filename,'content_type',content_type,
  'sha256',encode(sha256(payload),'hex'))::text as manifest,
  payload,coalesce(filename,'') as filename from document_archive a where account_id=? and id=?`, accountID, id)
