@@ -242,6 +242,7 @@ func TestANewExpenseStartsFromTheSettingsOrADuplicate(t *testing.T) {
 	supplier := asseco(t, client)
 
 	client.Get("/expenses/create").AssertOK().AssertInertia("Expenses/Create").
+		AssertProp("documentDefaults.vat_car_period.from", "2024-01-01").AssertProp("documentDefaults.vat_car_period.to", "2026-12-31").
 		AssertProp("values.issued_on", "2026-12-03").AssertProp("values.received_on", "2026-12-03").AssertProp("values.due_on", "2026-12-17").
 		AssertProp("values.currency", "CZK").AssertProp("values.document_type", "invoice").AssertProp("values.lines.0.vat_rate", "21").
 		AssertProp("values.duplicate_number", nil).AssertProp("documentTypes.1", "bill").AssertPropMissing("preview").AssertPropMissing("hints")

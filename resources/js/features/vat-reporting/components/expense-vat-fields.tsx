@@ -7,6 +7,7 @@ import { FieldError } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { useAccess } from "@/features/navigation/lib/shell-props";
+import type { DocumentDefaults } from "@/types/documents";
 import type { ExpenseValues } from "@/types/expenses";
 
 type VatFields = Pick<
@@ -49,14 +50,14 @@ export function ExpenseVatNotes({ values: v }: { values: VatFields }) {
 export function ExpenseVatFields({
   values: v,
   showDeduction,
-  showCarLimit = false,
+  carPeriod,
   showCoefficient = false,
   errors,
   set,
 }: {
   values: VatFields;
   showDeduction: boolean;
-  showCarLimit?: boolean;
+  carPeriod?: DocumentDefaults["vat_car_period"];
   showCoefficient?: boolean;
   errors: Record<string, string>;
   set: (patch: Partial<VatFields>) => void;
@@ -72,7 +73,7 @@ export function ExpenseVatFields({
           onChange={(reverse_charge_code) => set({ reverse_charge_code })}
         />
       )}
-      {showCarLimit && (showDeduction || v.vat_car_limit) && (
+      {carPeriod && (showDeduction || v.vat_car_limit) && (
         <FormRow label={t("vat.carLimit")} hint={t("vat.carLimitHint")} htmlFor="vat-car-limit">
           <Switch
             id="vat-car-limit"
@@ -84,13 +85,13 @@ export function ExpenseVatFields({
           )}
         </FormRow>
       )}
-      {showCarLimit && v.vat_car_limit && (
+      {carPeriod && v.vat_car_limit && (
         <FormRow label={t("vat.carUsedOn")} hint={t("vat.carUsedOnHint")} htmlFor="vat-car-used-on">
           <Input
             id="vat-car-used-on"
             type="date"
-            min="2024-01-01"
-            max="2026-12-31"
+            min={carPeriod.from}
+            max={carPeriod.to}
             value={v.vat_car_used_on ?? ""}
             onChange={(event) => set({ vat_car_used_on: event.target.value || null })}
             aria-invalid={!!errors.vat_car_used_on}

@@ -118,6 +118,7 @@ export const VatMode = {
 export type VatMode = (typeof VatMode)[keyof typeof VatMode];
 
 export interface DocumentDefaults {
+  vat_car_period?: { from: string; to: string };
   vat_payer: boolean;
   vat_mode: VatMode;
   can_reverse_charge: boolean;

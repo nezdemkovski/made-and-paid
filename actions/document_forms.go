@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/invopop/gobl/l10n"
 	laravel "go.laravel.com"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -17,6 +18,7 @@ import (
 	"app/support/documents"
 	"app/support/money"
 	"app/support/numbering"
+	"app/support/tax/countries/cz/vat"
 	"app/support/tax/country"
 )
 
@@ -26,6 +28,7 @@ var formContextOf = laravel.OnceFor(documentContextOf)
 var formFiscalizationDefault = laravel.OnceFor(invoiceFiscalizationDefault)
 
 type DocumentDefaults struct {
+	VATCarPeriod     *vat.CarPeriod `json:"vat_car_period,omitempty"`
 	VatPayer         bool           `json:"vat_payer"`
 	VatMode          models.VatMode `json:"vat_mode"`
 	CanReverseCharge bool           `json:"can_reverse_charge"`
@@ -76,6 +79,10 @@ func ExpenseDefaultsOf(ctx context.Context, accountID int64) (DocumentDefaults, 
 	}
 	d := documentDefaultsFrom(dc.company, dc.settings)
 	d.ChargesVat, d.VatRate, d.UnitName = true, dc.settings.DefaultVatRate, ""
+	if dc.company.Country == l10n.CZ.String() {
+		period := vat.CarLimitPeriod()
+		d.VATCarPeriod = &period
+	}
 	return d, nil
 }
 

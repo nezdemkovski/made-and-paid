@@ -168,6 +168,8 @@ export function ExpenseForm({
   const v = form.data;
   const errors = form.errors as Record<string, string>;
   const defaults = options.documentDefaults;
+  const carPeriod = defaults.vat_car_period;
+  const taxPoint = v.taxable_fulfillment_due || v.issued_on;
   const [initialNumber] = useState(v.number);
   const [editNumber, setEditNumber] = useState(v.number !== null);
   const [otherAccount, setOtherAccount] = useState(() => hasOtherAccount(v));
@@ -512,10 +514,11 @@ export function ExpenseForm({
               errors={errors}
               showDeduction={defaults.charges_vat}
               showCoefficient
-              showCarLimit={
-                !!v.vat_car_limit ||
-                ((v.taxable_fulfillment_due || v.issued_on) >= "2024-01-01" &&
-                  (v.taxable_fulfillment_due || v.issued_on) < "2027-01-01")
+              carPeriod={
+                carPeriod &&
+                (v.vat_car_limit || (taxPoint >= carPeriod.from && taxPoint <= carPeriod.to))
+                  ? carPeriod
+                  : undefined
               }
             />
             <FormRow label={t("fields.privateNote")} htmlFor="note">

@@ -168,14 +168,14 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 	if f.VATSpecialService && (!ttl || supplier == nil || !vat.SpecialServiceAllowed(ValueOr(supplier.Country, ""), ValueOr(f.ReverseChargeCode, ""), ValueOr(f.TaxableFulfillmentDue, f.IssuedOn).String())) {
 		return BuiltExpense{}, apierr.BadRequest("VAT_SERVICE_INVALID", "Choose a foreign reverse-charge service.").On("vat_special_service")
 	}
-	if day := f.VATCarUsedOn; day != nil && (!f.VATCarLimit || day.Before(ValueOr(f.TaxableFulfillmentDue, f.IssuedOn)) || day.Year < 2024 || day.Year > 2026) {
+	if day := f.VATCarUsedOn; day != nil && (!f.VATCarLimit || day.Before(ValueOr(f.TaxableFulfillmentDue, f.IssuedOn)) || !vat.CarLimitPeriod().Contains(day.String())) {
 		return BuiltExpense{}, apierr.BadRequest("VAT_CAR_DATE_INVALID", "Choose the first day of use in 2024–2026 on or after the purchase tax point.").On("vat_car_used_on")
 	}
 	if f.VATCarLimit {
 		eligible := supplier != nil && vat.CarAcquisitionAllowed(ValueOr(supplier.Country, ""), ValueOr(supplier.VatNo, ""), ValueOr(f.ReverseChargeCode, ""), ttl)
 		singleCar := len(lines) == 1 && lines[0].Quantity.Equal(numeric.FromInt(1)) && lines[0].UnitPrice.Sign() > 0 && lines[0].VatRate.Equal(numeric.FromInt(21))
-		year := ValueOr(f.TaxableFulfillmentDue, f.IssuedOn).Year
-		if !company.VatPayer() || year < 2024 || year > 2026 || !eligible || !singleCar {
+		taxPoint := ValueOr(f.TaxableFulfillmentDue, f.IssuedOn)
+		if !company.VatPayer() || !vat.CarLimitPeriod().Contains(taxPoint.String()) || !eligible || !singleCar {
 			return BuiltExpense{}, apierr.BadRequest("VAT_CAR_LIMIT_INVALID", "Select one eligible passenger car at the standard VAT rate.").On("vat_car_limit")
 		}
 	}
