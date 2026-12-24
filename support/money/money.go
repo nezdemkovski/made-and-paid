@@ -44,9 +44,6 @@ func Plain(d numeric.Decimal) string {
 	if strings.Contains(s, ".") {
 		s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
 	}
-	if s == "-0" {
-		return "0"
-	}
 	return s
 }
 

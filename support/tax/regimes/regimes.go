@@ -38,6 +38,9 @@ func (r *Regime) VATRates(day cal.Date) []num.Percentage {
 			rates = append(rates, v.Percent)
 		}
 	}
+	if r.Country == l10n.CZ.String() && day.Year >= 2015 && day.Year <= 2023 {
+		rates = append(rates, num.MakePercentage(100, 3))
+	}
 	return rates
 }
 

@@ -18,19 +18,28 @@ var ErrNoExchangeRate = errors.New("localcurrency: no exchange rate")
 
 func Settlement(inv *bill.Invoice, to currency.Code, balance country.VATRow, advances []country.Advance) (country.VATRow, error) {
 	out := country.VATRow{Rate: balance.Rate, Base: decimal.ZeroMoney(), VAT: decimal.ZeroMoney()}
-	add := func(base num.Amount) {
-		out.Base = out.Base.Plus(decimal.NewMoney(base))
-		out.VAT = out.VAT.Plus(decimal.NewMoney(to.Def().Rescale(balance.Rate.Of(base))))
+	gross := inv.Tax != nil && inv.Tax.PricesInclude == tax.CategoryVAT
+	value := func(row country.VATRow) num.Amount {
+		if gross {
+			return decimal.Add(row.Base.Amount, row.VAT.Amount)
+		}
+		return row.Base.Amount
 	}
-	left := balance.Base.Amount
+	add := func(amount num.Amount) {
+		base, vat := splitVAT(amount, balance.Rate, to, gross)
+		out.Base = out.Base.Plus(decimal.NewMoney(base))
+		out.VAT = out.VAT.Plus(decimal.NewMoney(vat))
+	}
+	left := value(balance)
 	if left.IsNegative() {
 		for _, a := range slices.Backward(advances) {
 			for i, r := range a.Rows {
 				if r.Rate.Compare(balance.Rate) != 0 || !r.Base.IsPositive() {
 					continue
 				}
-				part := decimal.Min(left.Negate(), r.Base.Amount)
-				if part.Compare(r.Base.Amount) == 0 && i < len(a.LocalRows) {
+				available := value(r)
+				part := decimal.Min(left.Negate(), available)
+				if part.Compare(available) == 0 && i < len(a.LocalRows) {
 					out.Base = out.Base.Minus(a.LocalRows[i].Base)
 					out.VAT = out.VAT.Minus(a.LocalRows[i].VAT)
 				} else {
@@ -74,13 +83,18 @@ func Totals(inv *bill.Invoice, to currency.Code) (country.LocalTotals, error) {
 	covered := inv.Currency.Def().Zero()
 	var rates []*tax.RateTotal
 	for _, r := range vatRates(t.Taxes) {
-		base, err := convert(r.Base)
+		gross := inv.Tax != nil && inv.Tax.PricesInclude == tax.CategoryVAT && r.Percent != nil
+		source := r.Base
+		if gross {
+			source = decimal.Add(source, r.Amount)
+		}
+		base, err := convert(source)
 		if err != nil {
 			return country.LocalTotals{}, err
 		}
 		amount := cur.Zero()
 		if r.Percent != nil {
-			amount = cur.Rescale(r.Percent.Of(base))
+			base, amount = splitVAT(base, *r.Percent, to, gross)
 		}
 		rates = append(rates, &tax.RateTotal{Country: r.Country, Key: r.Key, Ext: r.Ext, Percent: r.Percent, Base: base, Amount: amount})
 		covered = decimal.Add(covered, r.Base)
@@ -116,4 +130,16 @@ func vatRates(t *tax.Total) []*tax.RateTotal {
 		return vat.Rates
 	}
 	return nil
+}
+
+func splitVAT(amount num.Amount, rate num.Percentage, to currency.Code, gross bool) (num.Amount, num.Amount) {
+	if !gross {
+		return amount, to.Def().Rescale(rate.Of(amount))
+	}
+	vat := GrossVAT(amount, rate, to)
+	return decimal.Sub(amount, vat), vat
+}
+
+func GrossVAT(gross num.Amount, rate num.Percentage, to currency.Code) num.Amount {
+	return decimal.ProportionAt(decimal.Share{Amount: gross, Part: rate.Base(), Total: rate.Factor()}, to.Def().Zero().Exp())
 }

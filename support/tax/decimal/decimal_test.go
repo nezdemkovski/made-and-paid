@@ -150,3 +150,36 @@ func TestProportion(t *testing.T) {
 		}
 	}
 }
+
+func TestSummingMixedPrecisionsKeepsTheFractionAfterCancellation(t *testing.T) {
+	t.Parallel()
+	gross, credit, fee := Int(100), MustParse("-100.00"), MustParse("0.00499")
+	for _, got := range []string{Sum(gross, fee, credit).String(), Sum(credit, gross, fee).String()} {
+		if got != "0.00499" {
+			t.Errorf("remaining fee %s, want 0.00499", got)
+		}
+	}
+	if got := Sum().String(); got != "0.00" {
+		t.Errorf("empty total %s", got)
+	}
+}
+
+func TestMalformedQuantityLeavesThePreviousQuantityIntact(t *testing.T) {
+	t.Parallel()
+	q := NewQuantity(MustParse("1.125"))
+	err := json.Unmarshal([]byte(`"1.2.5"`), &q)
+	if err == nil || err.Error() != "amount must contain 0 or 1 decimal separators: 1.2.5" || q.String() != "1.125" {
+		t.Fatalf("quantity %s, error %v", q, err)
+	}
+}
+
+func TestMustParseRejectsAnAmbiguousDecimalSeparator(t *testing.T) {
+	t.Parallel()
+	defer func() {
+		cause, ok := recover().(error)
+		if !ok || cause.Error() != "decimal: amount must contain 0 or 1 decimal separators: 1.2.5" {
+			t.Errorf("MustParse panic %v", cause)
+		}
+	}()
+	MustParse("1.2.5")
+}

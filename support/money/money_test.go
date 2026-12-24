@@ -50,3 +50,46 @@ func TestFractionalRateKeepsPercentagePointsAcrossGOBL(t *testing.T) {
 		t.Errorf("stored rate %s, want 7.125", got)
 	}
 }
+
+func TestUnknownCurrencyAllowsCentsButRejectsFinerLedgerAmounts(t *testing.T) {
+	t.Parallel()
+	if !money.FitsCurrency(numeric.MustParse("-2.5000"), "ZZZ") || money.FitsCurrency(numeric.MustParse("-2.501"), "ZZZ") {
+		t.Fatal("unknown currency must accept -2.50 and reject -2.501")
+	}
+}
+
+func TestTooManyWholeDigitsCannotBecomeAnAmountOrRate(t *testing.T) {
+	t.Parallel()
+	limit := numeric.MustParse("999999999999999999")
+	if got, err := money.ToAmount(limit); err != nil || got.String() != limit.String() {
+		t.Fatalf("18-digit amount: %v, %v", got, err)
+	}
+	overflow := numeric.MustParse("1000000000000000000")
+	const reason = "1000000000000000000: amount '1000000000000000000' has too many digits (19), maximum is 18"
+	if got, err := money.ToAmount(overflow); err == nil || err.Error() != "money: amount "+reason || !got.IsZero() {
+		t.Fatalf("amount %v, error %v", got, err)
+	}
+	if got, err := money.ToPercentage(overflow); err == nil || err.Error() != "money: rate "+reason || !got.Base().IsZero() {
+		t.Fatalf("rate %v, error %v", got, err)
+	}
+	defer func() {
+		cause, ok := recover().(error)
+		if !ok || cause.Error() != "money: amount "+reason {
+			t.Errorf("MustAmount panic %v", cause)
+		}
+	}()
+	money.MustAmount(overflow)
+}
+
+func TestPlainNormalizesSignedZeroWithoutLosingSmallRefunds(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ input, want string }{
+		{"-0.000", "0"},
+		{"-0.00100", "-0.001"},
+		{"-10.00", "-10"},
+	} {
+		if got := money.Plain(numeric.MustParse(tc.input)); got != tc.want {
+			t.Errorf("Plain(%s) = %q, want %q", tc.input, got, tc.want)
+		}
+	}
+}

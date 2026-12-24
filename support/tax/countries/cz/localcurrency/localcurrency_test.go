@@ -135,3 +135,39 @@ func TestRefusesADocumentWithoutAnExchangeRate(t *testing.T) {
 		t.Fatalf("error %v, want ErrNoExchangeRate", err)
 	}
 }
+
+func TestFixedGrossConvertsBeforeSplittingVatForChargesAndCredits(t *testing.T) {
+	t.Parallel()
+	for _, sign := range []string{"", "-"} {
+		inv, err := documents.Prepare(invoice(`, "prices_include":"VAT"`, line("1", sign+"1", vat("21%"))), documents.Options{ExchangeRate: decimal.Int(25)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := localcurrency.Totals(inv, currency.CZK)
+		if err != nil || got.Sum.String() != sign+"20.66" || got.Tax.String() != sign+"4.34" || got.Payable.String() != sign+"25.00" {
+			t.Fatalf("converted gross %+v, %v", got, err)
+		}
+	}
+}
+
+func TestLocalConversionRequiresCalculatedAmountsAndAQuoteEvenWithoutVAT(t *testing.T) {
+	t.Parallel()
+	inv, err := documents.Prepare(invoice("", line("1", "100", "")), documents.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	inv.Totals.Taxes = &tax.Total{}
+	if _, err := localcurrency.Totals(inv, currency.CZK); !errors.Is(err, localcurrency.ErrNoExchangeRate) {
+		t.Fatalf("uncovered net amount: %v", err)
+	}
+	inv.Totals.Total = decimal.Zero()
+	adjustment := decimal.MustParse("-0.01")
+	inv.Totals.Rounding = &adjustment
+	if _, err := localcurrency.Totals(inv, currency.CZK); !errors.Is(err, localcurrency.ErrNoExchangeRate) {
+		t.Fatalf("rounding without a quote: %v", err)
+	}
+	inv.Totals = nil
+	if _, err := localcurrency.Totals(inv, currency.CZK); err == nil || err.Error() != "localcurrency: the invoice is not calculated" {
+		t.Fatalf("uncalculated invoice: %v", err)
+	}
+}
