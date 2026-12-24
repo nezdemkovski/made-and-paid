@@ -170,11 +170,16 @@ func TestADealStartsInTheFirstStageAndIsValuedInTheLocalCurrency(t *testing.T) {
 	}
 	client.AssertDatabaseCount("deals", 0)
 
+	eventsAheadOfNotes := `select setval(pg_get_serial_sequence('deal_events', 'id'),
+		greatest(nextval(pg_get_serial_sequence('deal_events', 'id')), nextval(pg_get_serial_sequence('deal_notes', 'id')) + 1000))`
+	if _, err := db.Exec(client.Context(), eventsAheadOfNotes); err != nil {
+		t.Fatal(err)
+	}
 	czk := openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": "Nový web", "deal_flow_id": flowID, "amount": "50000", "exchange_rate": "3", "note": "Volal pan Novák"})
 	if czk.StageName != "Oslovení" || czk.Status != "open" || str(czk.AmountLocal) != "50000.00" || czk.Rate != "1.000000" || str(czk.OwnerName) == "<nil>" {
 		t.Fatalf("deal: %+v", czk)
 	}
-	if got := kinds(czk.History); len(got) != 2 || !slices.Contains(got, "note:Volal pan Novák") || !slices.Contains(got, "stage_changed:Oslovení") {
+	if got := kinds(czk.History); !slices.Equal(got, []string{"note:Volal pan Novák", "stage_changed:Oslovení"}) {
 		t.Fatalf("history: %v", got)
 	}
 	eur := openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": "Export", "deal_flow_id": flowID, "amount": "1000", "currency": "eur", "exchange_rate": "25.125"})
@@ -282,7 +287,6 @@ func TestADealHasOneNextStepAtATimeAndAHistoryOfNotes(t *testing.T) {
 	submit(t, client, http.MethodDelete, path+"/next-steps/"+itoa(second.ID), nil).AssertProp("deal.next_step", nil)
 	submit(t, client, http.MethodDelete, step+"/completion", nil).AssertProp("deal.next_step.name", "Zavolat")
 
-	client.TravelTo(day(t, "2026-11-06"))
 	noted := submit(t, client, http.MethodPost, path+"/notes", map[string]any{"text": "Chtějí i e-shop"}).Prop[dealView]("deal")
 	note := noted.History[0]
 	if note.Type != "note" || str(note.Text) != "Chtějí i e-shop" {
