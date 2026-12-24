@@ -26,10 +26,6 @@ Follow [Run it locally](README.md#run-it-locally) in your fork. Create a branch 
   Describe the change in plain English, for example `fix(invoices): keep the due date when editing a note`.
 - Explain the problem, link the relevant issue and list the checks you ran.
 - Include before and after screenshots for visual changes.
-  Extend [the screenshot suite](tests/e2e/tests/screenshots.spec.ts) for the screens you change.
-  Run `PR_SCREENSHOTS=1 pnpm run e2e screenshots.spec.ts` with the disposable browser database.
-  Each PR run publishes PNGs in the **Frontend screenshots** job for 30 days.
-  Its job summary links to the download.
 - Include a regression test for fixes. Keep money calculations in GOBL and translations in language resources.
 - List third-party sources and licenses. Never submit production data, private documents or credentials.
 

@@ -68,9 +68,6 @@ Link to existing instructions instead of repeating them.
 
 ## Tests and verification
 
-- For frontend changes, cover the affected screens and states in the
-  [PR screenshot suite](tests/e2e/tests/screenshots.spec.ts) with synthetic data.
-  Verify the Frontend screenshots artifact and link it in the PR.
 - Name the concrete regression a test would catch. Extend a neighbouring scenario where possible.
   Skip trivial getters, framework internals, source-text checks, test counts and assertions
   about imaginary or removed features.
