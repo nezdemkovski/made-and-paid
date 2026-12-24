@@ -6,6 +6,7 @@ import (
 	"github.com/invopop/gobl"
 	goblxinvoice "github.com/invopop/gobl.de.xinvoice"
 	"github.com/invopop/gobl/bill"
+	"github.com/invopop/gobl/cal"
 	"github.com/invopop/gobl/cbc"
 	"github.com/invopop/gobl/org"
 	"github.com/invopop/gobl/tax"
@@ -37,7 +38,7 @@ func writeOwned(format cbc.Key) country.FormatWriter {
 		identifiedByTaxNumber(inv.Supplier)
 		addressedByEmail(inv.Supplier)
 		addressedByEmail(inv.Customer)
-		deliveredOnTheTaxPoint(inv)
+		deliveredOnTheTaxPoint(inv, format)
 		env, err := gobl.Envelop(inv)
 		if err != nil {
 			return country.File{}, &documents.RefusedError{Err: fmt.Errorf("xinvoice: envelope: %w", err)}
@@ -50,7 +51,7 @@ func writeOwned(format cbc.Key) country.FormatWriter {
 	}
 }
 
-func deliveredOnTheTaxPoint(inv *bill.Invoice) {
+func deliveredOnTheTaxPoint(inv *bill.Invoice, format cbc.Key) {
 	if inv.Customer == nil {
 		return
 	}
@@ -58,8 +59,29 @@ func deliveredOnTheTaxPoint(inv *bill.Invoice) {
 	if on == nil {
 		on = &inv.IssueDate
 	}
-	receiver := org.Party{Name: inv.Customer.Name, Addresses: inv.Customer.Addresses}
-	inv.Delivery = &bill.DeliveryDetails{Date: on, Receiver: &receiver}
+	if !hasExportLine(inv) {
+		receiver := org.Party{Name: inv.Customer.Name, Addresses: inv.Customer.Addresses}
+		inv.Delivery = &bill.DeliveryDetails{Date: on, Receiver: &receiver}
+		return
+	}
+	if format == goblxinvoice.FormatXRechnungUBL {
+		if inv.Ordering == nil {
+			inv.Ordering = new(bill.Ordering)
+		}
+		inv.Ordering.Period = &cal.Period{Start: on, End: on}
+		inv.Delivery = nil
+		return
+	}
+	inv.Delivery = &bill.DeliveryDetails{Date: on}
+}
+
+func hasExportLine(inv *bill.Invoice) bool {
+	for _, line := range inv.Lines {
+		if vat := line.Taxes.Get(tax.CategoryVAT); vat != nil && vat.Key == tax.KeyExport {
+			return true
+		}
+	}
+	return false
 }
 
 func identifiedByTaxNumber(p *org.Party) {

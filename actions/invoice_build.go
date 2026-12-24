@@ -4,7 +4,9 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 
+	"github.com/invopop/gobl/cal"
 	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -16,6 +18,7 @@ import (
 	"app/support/documents"
 	"app/support/numbering"
 	"app/support/tax/countries/cz/vat"
+	"app/support/tax/countries/de"
 	"app/support/tax/country"
 	"app/support/tax/reports"
 )
@@ -232,10 +235,19 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 	}
 	calc := invoiceCalculation(source, corr.invoice)
 	if (!draft || f.validateAsIssued) && capabilities.CrossBorderGoods {
+		german := company.Country == l10n.DE.String()
+		if german && reverse {
+			day := cal.DateOf(ValueOr(taxable, issuedOn).In(time.UTC))
+			buyer := ValueOr(client.Country, "")
+			if de.ReverseChargeIDsRequired(day, buyer) && !de.EUIdentifiers(day, ValueOr(supplier.VatNo, ""), buyer, ValueOr(client.VatNo, "")) {
+				return BuiltInvoice{}, errInvoiceRefused.On("transferred_tax_liability")
+			}
+		}
 		candidate := calc.CrossBorderTreatment()
 		for _, line := range lines {
 			domesticExemption := capabilities.VATReportingFields && line.VatTreatment == models.VatExemptWithoutDeduction
-			if line.OutsideVAT || line.VatTreatment != "" && (!supplier.VatPayer || reverse || !line.VatRate.IsZero() || !domesticExemption && line.VatTreatment != candidate) {
+			declaredExport := german && line.VatTreatment == models.VatExport
+			if line.OutsideVAT || line.VatTreatment != "" && (!supplier.VatPayer || reverse || !line.VatRate.IsZero() || !domesticExemption && !declaredExport && line.VatTreatment != candidate) {
 				return BuiltInvoice{}, errInvoiceRefused.On("lines")
 			}
 		}

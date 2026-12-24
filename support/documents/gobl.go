@@ -24,6 +24,7 @@ import (
 	"app/support/money"
 	"app/support/registries"
 	"app/support/tax/countries/cz/vat"
+	"app/support/tax/countries/de"
 	"app/support/tax/country"
 	taxdocs "app/support/tax/documents"
 )
@@ -190,6 +191,9 @@ func zeroRatedKey(c Calculation, regime string) cbc.Key {
 		day = *c.TaxPointDate
 	}
 	eu, on := l10n.Union(l10n.EU), calDate(day)
+	if regime == l10n.DE.String() && country == l10n.GB && de.NorthernIrelandGoods(on, value(c.Supplier.VatNo), value(c.Client.VatNo)) {
+		return tax.KeyIntraCommunity
+	}
 	member := eu.HasMemberOn(on, country)
 	if regime == "CZ" {
 		member = vat.IntraCommunityGoodsBuyer(country.String(), value(c.Client.VatNo), day.String())
@@ -200,11 +204,8 @@ func zeroRatedKey(c Calculation, regime string) cbc.Key {
 	if value(c.Client.VatNo) == "" {
 		return cbc.KeyEmpty
 	}
-	if regime == l10n.DE.String() {
-		id, err := registries.ParseVatNo(country.String(), value(c.Client.VatNo))
-		if err != nil || id.Country == l10n.TaxCountryCode(regime) || !eu.HasMemberOn(on, id.Country.Code()) {
-			return cbc.KeyEmpty
-		}
+	if regime == l10n.DE.String() && !de.EUIdentifiers(on, value(c.Supplier.VatNo), country.String(), value(c.Client.VatNo)) {
+		return cbc.KeyEmpty
 	}
 	return tax.KeyIntraCommunity
 }
@@ -321,7 +322,9 @@ func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 	explicitGoods := registered && module.Profile().Capabilities.CrossBorderGoods
 	for _, l := range c.Lines {
 		key := zeroKey
-		if regime == "CZ" && l.VatTreatment == models.VatExemptWithoutDeduction {
+		if regime == l10n.DE.String() && l.VatTreatment == models.VatExport {
+			key = tax.KeyExport
+		} else if regime == "CZ" && l.VatTreatment == models.VatExemptWithoutDeduction {
 			key = tax.KeyExempt
 		} else if explicitGoods && cbc.Key(l.VatTreatment) != key {
 			key = cbc.KeyEmpty

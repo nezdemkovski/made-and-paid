@@ -15,7 +15,7 @@ import (
 func germanSale() Calculation {
 	return Calculation{
 		IssuedOn: date.Date{Year: 2026, Month: 12, Day: 8}, Currency: "EUR", ChargeVat: true, Type: models.DocumentTypeInvoice,
-		Supplier: models.PartySnapshot{Name: "Seller", Country: new("DE"), VatPayer: true, Identities: models.Identities{{Type: "de-tax-number", Code: "2181508150"}}},
+		Supplier: models.PartySnapshot{Name: "Seller", Country: new("DE"), VatPayer: true, VatNo: new("DE111111125"), Identities: models.Identities{{Type: "de-tax-number", Code: "2181508150"}}},
 		Client:   &models.PartySnapshot{Name: "Buyer", Country: new("DE")},
 		Lines:    []models.DocumentLine{{Name: "Item", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(100)}},
 	}
