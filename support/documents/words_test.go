@@ -22,6 +22,8 @@ func TestAmountsInWords(t *testing.T) {
 		{"1001001001.01", "EUR", models.LanguageSlovak, ""},
 		{"1000000000", "CZK", models.LanguageEnglish, "One billion Czech crowns"},
 		{"920.50", "CZK", models.LanguageCzech, "Devět set dvacet korun českých a 50 haléřů"},
+		{"1.01", "CZK", models.LanguageCzech, "Jedna koruna česká a 1 haléř"},
+		{"121.25", "USD", models.LanguageEnglish, "One hundred twenty-one USD and 25/100"},
 		{"1", "CZK", models.LanguageEnglish, "One Czech crown"},
 		{"12.30", "EUR", models.LanguageEnglish, "Twelve EUR and 30/100"},
 		{"1.29", "EUR", models.LanguageGerman, ""},

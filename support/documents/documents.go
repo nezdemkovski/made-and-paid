@@ -33,6 +33,7 @@ type Calculation struct {
 	Regime        string
 	Language      models.Language
 	IssuedOn      date.Date
+	TaxPointDate  *date.Date
 	Number        *string
 	Currency      string
 	ExchangeRate  numeric.Decimal

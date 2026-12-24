@@ -1,7 +1,6 @@
 package documents
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/invopop/gobl/cbc"
@@ -13,7 +12,6 @@ import (
 	"app/languages"
 	"app/languages/languagestest"
 	"app/models"
-	"app/support/apierr"
 	"app/support/tax/country"
 	taxdocs "app/support/tax/documents"
 	"app/support/tax/regimes"
@@ -105,40 +103,6 @@ func TestMixedRatePaymentSplit(t *testing.T) {
 	}
 }
 
-func TestInvalidPartyFields(t *testing.T) {
-	ctx := languagestest.Context(t, languages.English)
-	t.Parallel()
-	issued, err := date.Parse("2026-02-01")
-	if err != nil {
-		t.Fatal(err)
-	}
-	bad := "CZXYZ"
-	for _, both := range []bool{false, true} {
-		calc := Calculation{
-			Regime: "CZ", Currency: "CZK", IssuedOn: issued, Validate: true,
-			Supplier: models.PartySnapshot{Name: "Seller", VatNo: &bad},
-			Client:   &models.PartySnapshot{Name: "Customer"},
-			Lines:    []models.DocumentLine{{Name: "Service", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(100)}},
-		}
-		if both {
-			calc.Client.VatNo = &bad
-		}
-		_, err := Calculate(ctx, calc)
-		var problem *apierr.Error
-		if !errors.As(err, &problem) || problem.Code != "DOCUMENT_INVALID" {
-			t.Fatalf("expected document validation error, got %v", err)
-		}
-		fields, ok := problem.Extra["errors"].(map[string][]string)
-		if !ok || len(fields["supplier_vat_no"]) == 0 || (len(fields["client_vat_no"]) > 0) != both {
-			t.Errorf("errors: %+v", problem.Extra)
-		}
-		code, hasCode := problem.Extra["fault"]
-		if (both && hasCode) || (!both && code != "SUPPLIER_VAT_ID_INVALID") {
-			t.Errorf("unexpected fault: %+v", problem.Extra)
-		}
-	}
-}
-
 func TestLineCleanupPreservesFreeAndUnlabelledItems(t *testing.T) {
 	t.Parallel()
 	lines := []models.DocumentLine{{}, {Name: "Included support"}, {UnitPrice: numeric.FromInt(25)}}
@@ -165,48 +129,6 @@ func TestExportedNoteAndAdvanceKinds(t *testing.T) {
 		if actual := inv.Payment.Advances[i].Meta[taxdocs.MetaKeyAdvanceKind]; actual != string(kind) {
 			t.Errorf("advance %d kind %q, want %q", i, actual, kind)
 		}
-	}
-}
-
-func TestRejectedDocumentWithoutFieldFaults(t *testing.T) {
-	t.Parallel()
-	err := refused(&taxdocs.RefusedError{Err: errors.New("missing exchange rate")})
-	problem, ok := errors.AsType[*apierr.Error](err)
-	if !ok || problem.Code != "DOCUMENT_INVALID" {
-		t.Fatalf("rejection %v", err)
-	}
-	fields, ok := problem.Extra["errors"].(map[string][]string)
-	if !ok || len(fields["document"]) != 1 || fields["document"][0] != "missing exchange rate" {
-		t.Errorf("errors %v", problem.Extra)
-	}
-}
-
-func TestDomesticAdvanceKeepsInvoiceVATWithoutConversion(t *testing.T) {
-	ctx := languagestest.Context(t, languages.English)
-	t.Parallel()
-	c := Calculation{Regime: "CZ", Currency: "CZK", ChargeVat: true, Lines: []models.DocumentLine{{Name: "Service", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(200), VatRate: numeric.FromInt(21)}}}
-	inv, err := toGobl(ctx, c)
-	if err != nil {
-		t.Fatal(err)
-	}
-	opts, err := taxOptions(c)
-	if err != nil {
-		t.Fatal(err)
-	}
-	calc, err := taxdocs.CalculateOwned(inv, opts)
-	if err != nil {
-		t.Fatal(err)
-	}
-	advances, err := taxAdvances([]models.InvoiceAdvance{{Total: numeric.FromInt(121), VatRows: []models.AdvanceVatRow{{Rate: numeric.FromInt(21), Base: numeric.FromInt(100), Vat: numeric.FromInt(21), BaseLocal: numeric.FromInt(100), VatLocal: numeric.FromInt(21)}}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	balance, err := balancesAfterAdvances(calc, advances, opts.LocalCurrency)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(balance.local) != 0 || len(balance.doc) != 1 || balance.doc[0].Base.String() != "100.00" || balance.doc[0].VAT.String() != "21.00" {
-		t.Errorf("domestic advance balance %+v", balance)
 	}
 }
 

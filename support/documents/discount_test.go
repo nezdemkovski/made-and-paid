@@ -11,6 +11,7 @@ import (
 	"app/languages"
 	"app/languages/languagestest"
 	"app/models"
+	"app/support/apierr"
 	"app/support/documents"
 )
 
@@ -69,12 +70,30 @@ func TestADiscountIsALinePerVatRateOfTheEnteredPrices(t *testing.T) {
 func TestADiscountIsAboveZeroAndAtMostAHundredPercent(t *testing.T) {
 	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
-	for _, percent := range []string{"0", "-5", "100.01"} {
+	for _, percent := range []string{"0", "-5", "100.01", "1000000000000000000"} {
 		_, err := documents.DiscountLines(ctx, documents.Discount{
 			Currency: "CZK", Lines: []models.DocumentLine{discountLine("1", "100", "21")}, ChargeVat: true, Percent: numeric.MustParse(percent),
 		})
 		if !errors.Is(err, documents.ErrDiscountPercent) {
 			t.Errorf("%s %%: %v", percent, err)
 		}
+	}
+}
+
+func TestDiscountRefusesInvalidLineAmountsAndMissingCurrency(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
+	t.Parallel()
+	d := documents.Discount{Currency: "CZK", Lines: []models.DocumentLine{discountLine("1", "100", "21")}, ChargeVat: true, Percent: numeric.FromInt(10)}
+	d.Lines[0].UnitPrice = numeric.MustParse("1000000000000000000")
+	lines, err := documents.DiscountLines(ctx, d)
+	if lines != nil || err == nil || err.Error() != "money: amount 1000000000000000000: amount '1000000000000000000' has too many digits (19), maximum is 18" {
+		t.Fatalf("price overflow: %v, %v", lines, err)
+	}
+	d.Lines[0].UnitPrice = numeric.FromInt(100)
+	d.Currency = ""
+	lines, err = documents.DiscountLines(ctx, d)
+	var problem *apierr.Error
+	if lines != nil || !errors.As(err, &problem) || problem.Code != "DOCUMENT_INVALID" {
+		t.Fatalf("missing currency: %v, %v", lines, err)
 	}
 }

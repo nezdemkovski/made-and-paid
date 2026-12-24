@@ -121,18 +121,25 @@ func advanceDescriptions(ctx context.Context, t *testing.T, calc documents.Calcu
 	return out
 }
 
-func TestAZeroRateAbroadIsAnExportOrAnIntraCommunitySupply(t *testing.T) {
+func TestCzechZeroRatesRequireExplicitExemptionAndEligibleBuyer(t *testing.T) {
 	ctx := languagestest.Context(t, languages.English)
 	t.Parallel()
 	issued, _ := date.Parse("2026-11-02")
 	tests := []struct {
 		name, country, vatNo string
+		treatment            models.VatTreatment
 		want                 string
 	}{
-		{"an EU buyer with a VAT number", "DE", "DE123456788", "intra-community"},
-		{"an EU buyer without one", "DE", "", ""},
-		{"a buyer outside the EU", "US", "", "export"},
-		{"a domestic buyer", "CZ", "CZ24680133", ""},
+		{"exempt residential rent", "CZ", "", models.VatExemptWithoutDeduction, "exempt"},
+		{"an EU buyer with a VAT number", "DE", "DE123456788", models.VatIntraCommunity, "intra-community"},
+		{"Northern Irish goods", "GB", "XI123456789", models.VatIntraCommunity, "intra-community"},
+		{"Great Britain goods", "GB", "", models.VatExport, "export"},
+		{"an EU buyer without one", "DE", "", models.VatIntraCommunity, ""},
+		{"a buyer outside the EU", "US", "", models.VatExport, "export"},
+		{"a domestic buyer", "CZ", "CZ24680133", models.VatIntraCommunity, ""},
+		{"goods retained in Prague", "DE", "DE123456788", "", ""},
+		{"US customer without export evidence", "US", "", "", ""},
+		{"EU customer with incompatible treatment", "DE", "DE123456788", models.VatExport, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -141,9 +148,14 @@ func TestAZeroRateAbroadIsAnExportOrAnIntraCommunitySupply(t *testing.T) {
 				IssuedOn: issued, Currency: "CZK", Supplier: payer, ChargeVat: true, VatPriceMode: models.VatPriceWithoutVat, Validate: true,
 				Client: &models.PartySnapshot{Name: "Odběratel", Country: ptr(tt.country), VatNo: ptr(tt.vatNo)},
 				Lines: []models.DocumentLine{
-					{Name: "Zboží", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(1000), VatRate: numeric.FromInt(0)},
+					{Name: "Zboží", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(1000), VatRate: numeric.FromInt(0), VatTreatment: tt.treatment},
 					{Name: "Služba", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(100), VatRate: numeric.FromInt(21)},
 				},
+			}
+			if tt.want == "intra-community" || tt.want == "export" {
+				if calc.CrossBorderTreatment() != tt.treatment {
+					t.Fatalf("expected %s", tt.want)
+				}
 			}
 			req, err := documents.NewRequest(ctx, calc)
 			if err != nil {
@@ -273,5 +285,18 @@ func TestPrintedPaymentReferencesFollowTheIssuer(t *testing.T) {
 		if got := documents.TaxDocumentLine(ctx, inv, issued, nil); got != "Tax document for the payment received on 01/12/2026 for proforma invoice No. P1." {
 			t.Errorf("%s: %q", tc.country, got)
 		}
+	}
+}
+
+func TestUKGoodsUseTheSupplyDateAtTheEndOfTransition(t *testing.T) {
+	issued, _ := date.Parse("2021-01-03")
+	supplied, _ := date.Parse("2020-12-31")
+	c := documents.Calculation{Regime: "CZ", IssuedOn: issued, Client: &models.PartySnapshot{Country: ptr("GB"), VatNo: ptr("GB123456789")}}
+	if c.CrossBorderTreatment() != models.VatExport {
+		t.Fatal("Expected export after transition")
+	}
+	c.TaxPointDate = &supplied
+	if c.CrossBorderTreatment() != models.VatIntraCommunity {
+		t.Fatal("Expected intra-community supply during transition")
 	}
 }

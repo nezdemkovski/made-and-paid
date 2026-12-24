@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/invopop/gobl/num"
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 
@@ -29,16 +30,13 @@ type Discount struct {
 }
 
 func DiscountLines(ctx context.Context, d Discount) ([]models.DocumentLine, error) {
-	if d.Percent.Sign() <= 0 || d.Percent.Cmp(hundred) > 0 {
+	percent, err := money.ToPercentage(d.Percent)
+	if err != nil || d.Percent.Sign() <= 0 || d.Percent.Cmp(hundred) > 0 {
 		return nil, ErrDiscountPercent
 	}
 	out := []models.DocumentLine{}
 	if len(d.Lines) == 0 {
 		return out, nil
-	}
-	percent, err := money.ToPercentage(d.Percent)
-	if err != nil {
-		return nil, ErrDiscountPercent
 	}
 	c := Calculation{
 		Regime: d.Regime, IssuedOn: d.IssuedOn, Currency: d.Currency, Lines: d.Lines,
@@ -48,11 +46,7 @@ func DiscountLines(ctx context.Context, d Discount) ([]models.DocumentLine, erro
 	if err != nil {
 		return nil, err
 	}
-	rate, err := exchangeRate(c)
-	if err != nil {
-		return nil, err
-	}
-	amounts, err := taxdocs.DiscountOwned(taxdocs.DiscountOptions{Invoice: inv, ExchangeRate: rate, Percent: percent})
+	amounts, err := taxdocs.DiscountOwned(taxdocs.DiscountOptions{Invoice: inv, ExchangeRate: num.MakeAmount(1, 0), Percent: percent})
 	if err != nil {
 		return nil, refused(err)
 	}

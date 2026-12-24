@@ -13,6 +13,7 @@ func Export(ctx context.Context, c Calculation, key country.FormatKey) (country.
 	if !ok {
 		return country.File{}, fmt.Errorf("documents: no format %s", key)
 	}
+	c.Lines = c.settlementLines()
 	built, err := toGobl(ctx, c)
 	if err != nil {
 		return country.File{}, err

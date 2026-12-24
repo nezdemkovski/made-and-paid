@@ -27,9 +27,9 @@ func printedPage(t *testing.T, input documents.PageInput) documents.InvoicePage 
 
 func TestPrintedPaymentInstructions(t *testing.T) {
 	t.Parallel()
-	const account = "123456789/0100"
-	const iban = "CZ6501000000000123456789"
-	const swift = "KOMBCZPP"
+	const account = "19-2000145399/0800"
+	const iban = "CZ6508000000192000145399"
+	const swift = "GIBACZPX"
 	for _, tc := range []struct {
 		name              string
 		configure         func(*documents.PageInput)
@@ -248,5 +248,25 @@ func TestPrintDefaultsWithoutLanguageOrSupplierVatNumber(t *testing.T) {
 		if strings.Count(string(p.FontFace), "font-weight:"+weight+";src:url(data:font/woff2;base64,") != 2 {
 			t.Errorf("missing embedded Latin or extended Latin font for %s", weight)
 		}
+	}
+}
+
+func TestPrintedQuoteUsesItsExpiryAndFullPrice(t *testing.T) {
+	t.Parallel()
+	inv := models.Invoice{Language: models.LanguageEnglish, Currency: "EUR", Total: numeric.FromInt(125), DueOn: date.Date{Year: 2026, Month: 12, Day: 29}}
+	estimate := &documents.PageEstimate{Quote: true, ExpiresOn: date.Date{Year: 2027, Month: 1, Day: 8}}
+	p := printedPage(t, documents.PageInput{Invoice: inv, LocalCurrency: "EUR", Estimate: estimate})
+	if p.Title != "Quote" || p.Raw.DueOn != "08/01/2027" || p.AmountDue != "€125.00" {
+		t.Fatalf("quote %q expires %q with total %q", p.Title, p.Raw.DueOn, p.AmountDue)
+	}
+}
+
+func TestPrintedReverseChargeExplainsWhoAccountsForVAT(t *testing.T) {
+	t.Parallel()
+	inv := models.Invoice{Language: models.LanguageEnglish, Currency: "EUR", TransferredTaxLiability: true}
+	inv.Supplier.V.VatPayer = true
+	p := printedPage(t, documents.PageInput{Invoice: inv, LocalCurrency: "EUR"})
+	if p.ReverseCharge != "Reverse charge: the customer is liable to account for the VAT." {
+		t.Fatalf("reverse charge notice %q", p.ReverseCharge)
 	}
 }

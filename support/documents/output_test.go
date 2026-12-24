@@ -35,7 +35,7 @@ func TestPrintedAmountsInWords(t *testing.T) {
 
 func TestPrintedBankPaymentCode(t *testing.T) {
 	t.Parallel()
-	inv := models.Invoice{PaymentMethod: models.PaymentMethodBank, Currency: "CZK", Remaining: numeric.MustParse("12.34"), Number: new("2026-42"), IBAN: new("CZ6501000000000123456789")}
+	inv := models.Invoice{PaymentMethod: models.PaymentMethodBank, Currency: "CZK", Remaining: numeric.MustParse("12.34"), Number: new("2026-42"), IBAN: new("CZ6508000000192000145399")}
 	inv.Supplier.V.Country = new("CZ")
 	for kind, want := range map[models.DocumentType]string{models.DocumentTypeInvoice: "Faktura", models.DocumentTypeProforma: "Zaloha"} {
 		inv.DocumentType = kind

@@ -23,6 +23,7 @@ import (
 	"app/models"
 	"app/support/money"
 	"app/support/registries"
+	"app/support/tax/countries/cz/vat"
 	"app/support/tax/country"
 	taxdocs "app/support/tax/documents"
 )
@@ -166,16 +167,8 @@ func toGoblPayment(d Details, t Texts) (*bill.PaymentDetails, error) {
 	return payment, nil
 }
 
-func isDebit(lines []models.DocumentLine) bool {
-	if len(lines) == 0 {
-		return false
-	}
-	for _, l := range lines {
-		if !l.Quantity.IsZero() && !l.UnitPrice.IsZero() && (l.Quantity.Sign() > 0) != (l.UnitPrice.Sign() > 0) {
-			return false
-		}
-	}
-	return true
+func (c Calculation) CrossBorderTreatment() models.VatTreatment {
+	return models.VatTreatment(zeroRatedKey(c, c.country()))
 }
 
 func zeroRatedKey(c Calculation, regime string) cbc.Key {
@@ -186,8 +179,16 @@ func zeroRatedKey(c Calculation, regime string) cbc.Key {
 	if country == "" || country == l10n.Code(regime) {
 		return cbc.KeyEmpty
 	}
-	eu, on := l10n.Union(l10n.EU), calDate(c.IssuedOn)
-	if !eu.HasMemberOn(on, l10n.Code(regime)) || !eu.HasMemberOn(on, country) {
+	day := c.IssuedOn
+	if c.TaxPointDate != nil {
+		day = *c.TaxPointDate
+	}
+	eu, on := l10n.Union(l10n.EU), calDate(day)
+	member := eu.HasMemberOn(on, country)
+	if regime == "CZ" {
+		member = vat.IntraCommunityGoodsBuyer(country.String(), value(c.Client.VatNo), day.String())
+	}
+	if !eu.HasMemberOn(on, l10n.Code(regime)) || !member {
 		return tax.KeyExport
 	}
 	if value(c.Client.VatNo) == "" {
@@ -210,12 +211,15 @@ func toGoblLine(l models.DocumentLine, c Calculation, zeroKey cbc.Key) (*bill.Li
 		return nil, err
 	}
 	line := &bill.Line{Quantity: qty, Item: &org.Item{Name: name, Price: &price}}
-	if !c.ChargeVat {
+	if !c.ChargeVat || l.OutsideVAT && l.VatRate.IsZero() && !c.ReverseCharge && !c.SelfAssessed {
 		return line, nil
 	}
 	combo := &tax.Combo{Category: tax.CategoryVAT, Key: tax.KeyReverseCharge}
 	if !c.ReverseCharge && l.VatRate.IsZero() && zeroKey != cbc.KeyEmpty {
-		combo = &tax.Combo{Category: tax.CategoryVAT, Key: zeroKey, Ext: tax.ExtensionsOf(cbc.CodeMap{cef.ExtKeyVATEX: vatexCodes[zeroKey]})}
+		combo = &tax.Combo{Category: tax.CategoryVAT, Key: zeroKey}
+		if code, ok := vatexCodes[zeroKey]; ok {
+			combo.Ext = tax.ExtensionsOf(cbc.CodeMap{cef.ExtKeyVATEX: code})
+		}
 	} else if !c.ReverseCharge {
 		p, err := money.ToPercentage(l.VatRate)
 		if err != nil {
@@ -265,9 +269,6 @@ func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 		inv.Type = bill.InvoiceTypeProforma
 	case models.DocumentTypeCorrection:
 		inv.Type = bill.InvoiceTypeCreditNote
-		if isDebit(c.Lines) {
-			inv.Type = bill.InvoiceTypeDebitNote
-		}
 		if c.Corrects != nil {
 			code := value(c.Corrects.Number)
 			if code == "" {
@@ -297,11 +298,25 @@ func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 	}
 	zeroKey := zeroRatedKey(c, regime)
 	for _, l := range c.Lines {
-		line, err := toGoblLine(l, c, zeroKey)
+		key := zeroKey
+		if regime == "CZ" && l.VatTreatment == models.VatExemptWithoutDeduction {
+			key = tax.KeyExempt
+		} else if regime == "CZ" && cbc.Key(l.VatTreatment) != key {
+			key = cbc.KeyEmpty
+		}
+		line, err := toGoblLine(l, c, key)
 		if err != nil {
 			return nil, err
 		}
 		inv.Lines = append(inv.Lines, line)
+	}
+	if c.Type == models.DocumentTypeCorrection && len(inv.Lines) > 0 {
+		if err := inv.Calculate(); err != nil {
+			return nil, refused(&taxdocs.RefusedError{Err: err})
+		}
+		if inv.Totals.TotalWithTax.IsPositive() {
+			inv.Type = bill.InvoiceTypeDebitNote
+		}
 	}
 	if d := c.Details; d != nil {
 		if d.TaxPointDate != nil {

@@ -12,13 +12,64 @@ import (
 	"app/languages/languagestest"
 	"app/models"
 	"app/support/apierr"
+	taxdocs "app/support/tax/documents"
 )
+
+func TestInvalidPartyFields(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
+	t.Parallel()
+	issued, err := date.Parse("2026-02-01")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bad := "CZXYZ"
+	for _, both := range []bool{false, true} {
+		calc := Calculation{
+			Regime: "CZ", Currency: "CZK", IssuedOn: issued, Validate: true,
+			Supplier: models.PartySnapshot{Name: "Seller", VatNo: &bad},
+			Client:   &models.PartySnapshot{Name: "Customer"},
+			Lines:    []models.DocumentLine{{Name: "Service", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(100)}},
+		}
+		if both {
+			calc.Client.VatNo = &bad
+		}
+		_, err := Calculate(ctx, calc)
+		var problem *apierr.Error
+		if !errors.As(err, &problem) || problem.Code != "DOCUMENT_INVALID" {
+			t.Fatalf("expected document validation error, got %v", err)
+		}
+		fields, ok := problem.Extra["errors"].(map[string][]string)
+		if !ok || len(fields["supplier_vat_no"]) == 0 || (len(fields["client_vat_no"]) > 0) != both {
+			t.Errorf("errors: %+v", problem.Extra)
+		}
+		code, hasCode := problem.Extra["fault"]
+		if (both && hasCode) || (!both && code != "SUPPLIER_VAT_ID_INVALID") {
+			t.Errorf("unexpected fault: %+v", problem.Extra)
+		}
+	}
+}
+
+func TestRejectedDocumentWithoutFieldFaults(t *testing.T) {
+	t.Parallel()
+	err := refused(&taxdocs.RefusedError{Err: errors.New("missing exchange rate")})
+	problem, ok := errors.AsType[*apierr.Error](err)
+	if !ok || problem.Code != "DOCUMENT_INVALID" {
+		t.Fatalf("rejection %v", err)
+	}
+	fields, ok := problem.Extra["errors"].(map[string][]string)
+	if !ok || len(fields["document"]) != 1 || fields["document"][0] != "missing exchange rate" {
+		t.Errorf("errors %v", problem.Extra)
+	}
+}
 
 func TestGOBLFaultsLandOnTheirFormFields(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct{ rule, path, field, code string }{
 		{"", "customer.tax_id.code", "client_vat_no", "CONTACT_VAT_ID_INVALID"},
 		{"", "payment.instructions.credit_transfer.0.iban", "bank_account_id", "BANK_ACCOUNT_INVALID"},
+		{"", "lines.1.item.price", "lines", "DOCUMENT_LINES_INVALID"},
+		{"", "exchange_rates.0.amount", "exchange_rate", "EXCHANGE_RATE_INVALID"},
+		{"", "currency", "exchange_rate", "EXCHANGE_RATE_INVALID"},
 		{"", "payment.terms", "document", ""},
 		{"GOBL-EU-EN16931-BILL-INVOICE-04", "supplier.addresses", "supplier_address", "SUPPLIER_ADDRESS_REQUIRED"},
 		{"GOBL-EU-EN16931-BILL-INVOICE-05", "customer.addresses", "client_address", "CONTACT_ADDRESS_REQUIRED"},
@@ -57,5 +108,31 @@ func TestARefusedEInvoiceNamesKnownFaultsAndKeepsTheRest(t *testing.T) {
 	}
 	if _, single := refusal.Extra["fault"]; single {
 		t.Error("a mixed refusal names a single fault")
+	}
+}
+
+func TestAPathlessFaultIsVisibleAlongsideAnInvalidLine(t *testing.T) {
+	t.Parallel()
+	faults := newFormFaults()
+	faults.add("", []string{"$.doc.lines.0.item.price"}, "invalid price")
+	faults.add("", nil, "missing document currency")
+	problem := faults.problem()
+	want := map[string][]string{"lines": {"invalid price"}, "document": {"missing document currency"}}
+	if !reflect.DeepEqual(problem.Extra["errors"], want) || problem.Message != "missing document currency" || !reflect.DeepEqual(problem.Extra["faults"], []string{"DOCUMENT_LINES_INVALID", "DOCUMENT_INVALID"}) {
+		t.Fatalf("unmapped document fault: %+v", problem.Extra)
+	}
+}
+
+func TestCorrectionRejectsAnUnusableCurrencyBeforeSelectingItsSign(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
+	c := Calculation{Currency: "USD", Type: models.DocumentTypeCorrection, Lines: []models.DocumentLine{{Name: "Refund", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(-10)}}}
+	if got, err := Calculate(ctx, c); err != nil || got.Total.String() != "-10.00" {
+		t.Fatalf("valid correction %+v, %v", got, err)
+	}
+	c.Currency = "not-a-code"
+	got, err := Calculate(ctx, c)
+	var problem *apierr.Error
+	if !errors.As(err, &problem) || problem.Code != "DOCUMENT_INVALID" || !reflect.DeepEqual(problem.Extra["errors"], map[string][]string{"document": {"currency: missing or invalid"}}) || got.LineSummaries != nil {
+		t.Fatalf("invalid currency %+v, %+v", got, problem)
 	}
 }
