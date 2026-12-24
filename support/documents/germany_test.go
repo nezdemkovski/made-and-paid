@@ -11,6 +11,8 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 
+	"app/languages"
+	"app/languages/languagestest"
 	"app/models"
 	"app/support/apierr"
 	"app/support/tax/countries/de/xinvoice"
@@ -36,13 +38,13 @@ func taxNumber(code string) models.Identities {
 }
 
 func TestAGermanSupplierIssuesWithoutATaxNumberButCannotExportAnEInvoice(t *testing.T) {
-	t.Parallel()
+	ctx := languagestest.Context(t, languages.English)
 	c := germanInvoice(models.PartySnapshot{Identities: taxNumber("2181508150"), VatMode: models.VatModeNonPayer}, false)
-	result, err := Calculate(c)
+	result, err := Calculate(ctx, c)
 	if err != nil || result.Total.Cmp(numeric.FromInt(1800)) != 0 {
 		t.Fatalf("total %s, error %v", result.Total, err)
 	}
-	inv, err := toGobl(c)
+	inv, err := toGobl(ctx, c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,43 +52,43 @@ func TestAGermanSupplierIssuesWithoutATaxNumberButCannotExportAnEInvoice(t *test
 		t.Errorf("supplier identities %+v", id)
 	}
 	c.Supplier.Identities = nil
-	if result, err := Calculate(c); err != nil || result.Total.Cmp(numeric.FromInt(1800)) != 0 {
+	if result, err := Calculate(ctx, c); err != nil || result.Total.Cmp(numeric.FromInt(1800)) != 0 {
 		t.Errorf("refused to issue without a tax number or VAT ID: %s %v", result.Total, err)
 	}
 	var problem *apierr.Error
 	for _, format := range []country.FormatKey{xinvoice.FormatXRechnung, xinvoice.FormatZUGFeRD} {
 		complete := germanInvoice(models.PartySnapshot{VatMode: models.VatModeNonPayer, FullName: new("Anna Muster"), Phone: new("+49 30 1234567"), Email: new("anna@muster.example")}, false)
 		complete.Client.Email, complete.Details.OrderNumber = new("buchhaltung@kunde.example"), new("PO-1")
-		if _, err := Export(complete, format); !errors.As(err, &problem) || problem.Extra["fault"] != "SUPPLIER_TAX_NUMBER_REQUIRED" {
+		if _, err := Export(ctx, complete, format); !errors.As(err, &problem) || problem.Extra["fault"] != "SUPPLIER_TAX_NUMBER_REQUIRED" {
 			t.Errorf("exported %s without a tax number or VAT ID: %v", format, err)
 		}
 	}
 	badBuyer := c
 	badBuyer.Client = &models.PartySnapshot{Name: "Kunde AG", Country: c.Client.Country, City: c.Client.City, Zip: c.Client.Zip, Street: c.Client.Street, VatNo: new("DE123")}
-	_, err = Calculate(badBuyer)
+	_, err = Calculate(ctx, badBuyer)
 	if !errors.As(err, &problem) || problem.Extra["fault"] != "CONTACT_VAT_ID_INVALID" || problem.Extra["faults"] != nil && slices.Contains(problem.Extra["faults"].([]string), "SUPPLIER_TAX_NUMBER_REQUIRED") {
 		t.Errorf("a refusal to issue names the missing tax number: %v %v", err, problem.Extra)
 	}
 	c.Supplier.Identities = taxNumber("123")
-	_, err = Calculate(c)
+	_, err = Calculate(ctx, c)
 	if !errors.As(err, &problem) || problem.Extra["fault"] != "SUPPLIER_TAX_NUMBER_INVALID" {
 		t.Errorf("issued with a malformed tax number: %v", err)
 	}
 	c.Supplier.Identities = nil
 	c.Supplier.VatNo = new("DE111111125")
-	if _, err := Calculate(c); err != nil {
+	if _, err := Calculate(ctx, c); err != nil {
 		t.Errorf("issued with the VAT ID alone: %v", err)
 	}
 	c.Supplier.VatNo, c.Validate = nil, false
-	if _, err := Calculate(c); err != nil {
+	if _, err := Calculate(ctx, c); err != nil {
 		t.Errorf("a draft without either number: %v", err)
 	}
 }
 
 func TestASmallBusinessInvoiceExportsAsExemptUnderSection19(t *testing.T) {
-	t.Parallel()
+	ctx := languagestest.Context(t, languages.English)
 	c := germanInvoice(models.PartySnapshot{Identities: taxNumber("21/815/08150"), VatMode: models.VatModeNonPayer, SmallBusiness: true}, false)
-	file, err := Export(c, xinvoice.FormatZUGFeRD)
+	file, err := Export(ctx, c, xinvoice.FormatZUGFeRD)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,26 +103,26 @@ func TestASmallBusinessInvoiceExportsAsExemptUnderSection19(t *testing.T) {
 	}
 	english := c
 	english.Language = models.LanguageEnglish
-	if file, err := Export(english, xinvoice.FormatZUGFeRD); err != nil || !strings.Contains(string(file.Data), "<ram:ExemptionReason>VAT exempt under the small business scheme (§ 19 UStG).</ram:ExemptionReason>") {
+	if file, err := Export(ctx, english, xinvoice.FormatZUGFeRD); err != nil || !strings.Contains(string(file.Data), "<ram:ExemptionReason>VAT exempt under the small business scheme (§ 19 UStG).</ram:ExemptionReason>") {
 		t.Errorf("an English invoice states the exemption in another language: %v", err)
 	}
-	if meta := smallBusinessMeta(Calculation{Regime: "AT", Language: models.LanguageEnglish, Supplier: models.PartySnapshot{SmallBusiness: true}}); meta[country.MetaSmallBusiness] != "VAT exempt under the small business scheme." {
+	if meta := smallBusinessMeta(ctx, Calculation{Regime: "AT", Language: models.LanguageEnglish, Supplier: models.PartySnapshot{SmallBusiness: true}}); meta[country.MetaSmallBusiness] != "VAT exempt under the small business scheme." {
 		t.Errorf("a small business outside Germany states %q", meta[country.MetaSmallBusiness])
 	}
 	issuedBefore := c
 	issuedBefore.Supplier.SmallBusiness = false
-	if file, err := Export(issuedBefore, xinvoice.FormatZUGFeRD); err != nil || strings.Contains(string(file.Data), "§ 19") {
+	if file, err := Export(ctx, issuedBefore, xinvoice.FormatZUGFeRD); err != nil || strings.Contains(string(file.Data), "§ 19") {
 		t.Errorf("an invoice issued without the exemption states it: %v", err)
 	}
 	c.Supplier.VatMode, c.Supplier.VatPayer, c.ChargeVat, c.Supplier.VatNo, c.Supplier.SmallBusiness = models.VatModeVatPayer, true, true, new("DE111111125"), false
-	file, err = Export(c, xinvoice.FormatZUGFeRD)
+	file, err = Export(ctx, c, xinvoice.FormatZUGFeRD)
 	if err != nil || strings.Contains(string(file.Data), "§ 19") || !strings.Contains(string(file.Data), "<ram:DuePayableAmount>2142.00</ram:DuePayableAmount>") {
 		t.Errorf("a VAT payer's invoice: %v %.6000s", err, file.Data)
 	}
 }
 
 func TestAnXRechnungCarriesTheContactsAndTheBuyerReference(t *testing.T) {
-	t.Parallel()
+	ctx := languagestest.Context(t, languages.English)
 	valid := func() Calculation {
 		c := germanInvoice(models.PartySnapshot{
 			Identities: taxNumber("21/815/08150"), VatMode: models.VatModeNonPayer, SmallBusiness: true,
@@ -130,7 +132,7 @@ func TestAnXRechnungCarriesTheContactsAndTheBuyerReference(t *testing.T) {
 		c.Details.OrderNumber = new("991-12345-67")
 		return c
 	}
-	file, err := Export(valid(), xinvoice.FormatXRechnung)
+	file, err := Export(ctx, valid(), xinvoice.FormatXRechnung)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,12 +153,12 @@ func TestAnXRechnungCarriesTheContactsAndTheBuyerReference(t *testing.T) {
 	}
 	withVAT := valid()
 	withVAT.Supplier.VatNo, withVAT.Supplier.VatMode, withVAT.Supplier.VatPayer, withVAT.ChargeVat = new("DE111111125"), models.VatModeVatPayer, true, true
-	if file, err := Export(withVAT, xinvoice.FormatXRechnung); err != nil || strings.Contains(strings.Join(strings.Fields(string(file.Data)), ""), sellerID) {
+	if file, err := Export(ctx, withVAT, xinvoice.FormatXRechnung); err != nil || strings.Contains(strings.Join(strings.Fields(string(file.Data)), ""), sellerID) {
 		t.Errorf("a VAT payer's tax number became the seller identifier: %v", err)
 	}
 	mixed := valid()
 	mixed.Details.OrderNumber, mixed.Client = nil, nil
-	_, err = Export(mixed, xinvoice.FormatXRechnung)
+	_, err = Export(ctx, mixed, xinvoice.FormatXRechnung)
 	var refusal *apierr.Error
 	if !errors.As(err, &refusal) || !slices.Equal(refusal.Extra["faults"].([]string), []string{"DOCUMENT_BUYER_REFERENCE_REQUIRED", "DOCUMENT_INVALID"}) ||
 		!strings.Contains(refusal.Message, "customer is required") || strings.Contains(refusal.Message, "BR-DE-15") {
@@ -169,10 +171,26 @@ func TestAnXRechnungCarriesTheContactsAndTheBuyerReference(t *testing.T) {
 	} {
 		c := valid()
 		change(&c)
-		_, err := Export(c, xinvoice.FormatXRechnung)
+		_, err := Export(ctx, c, xinvoice.FormatXRechnung)
 		var problem *apierr.Error
 		if !errors.As(err, &problem) || problem.Extra["fault"] != code {
 			t.Errorf("%s: %v", code, err)
 		}
+	}
+}
+
+func TestMissingSupplierIDExplainsTheVATAlternativeOnlyForTheRightIssuer(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
+	if TaxNumberDueContext("DE", models.VatModeVatPayer) != "vat_id" || TaxNumberDueContext("CZ", models.VatModeVatPayer) != "" {
+		t.Fatal("VAT ID guidance must follow the issuer")
+	}
+	if issuable(errors.New("failed to validate invoice")) {
+		t.Fatal("unexpected validation errors must prevent issue")
+	}
+	c := germanInvoice(models.PartySnapshot{VatMode: models.VatModeVatPayer, VatPayer: true}, true)
+	_, err := Export(ctx, c, xinvoice.FormatZUGFeRD)
+	var problem *apierr.Error
+	if !errors.As(err, &problem) || problem.Extra["context"] != "vat_id" || problem.Extra["fault"] != "SUPPLIER_TAX_NUMBER_REQUIRED" {
+		t.Fatalf("missing VAT ID guidance: %+v", problem)
 	}
 }

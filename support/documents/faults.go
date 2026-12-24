@@ -79,14 +79,7 @@ type goblFault struct {
 func faultsOf(ge *gobl.Error) []goblFault {
 	var out []goblFault
 	for _, f := range ge.Faults().List() {
-		paths := f.Paths()
-		if len(paths) == 0 {
-			paths = []string{""}
-		}
-		g := goblFault{message: f.Message()}
-		for _, p := range paths {
-			g.faults = append(g.faults, faultOf(string(f.Code()), strings.TrimPrefix(strings.TrimPrefix(p, goblDocPath), ".")))
-		}
+		g := mapFault(string(f.Code()), f.Paths(), f.Message())
 		out = append(out, g)
 	}
 	return out
@@ -134,11 +127,15 @@ func refusal(err error, blocks func(country.Fault) bool) ([]country.Fault, error
 	if !errors.As(r.Err, &ge) || ge.Faults() == nil {
 		return nil, ErrDocumentInvalid.With("errors", map[string][]string{"document": {r.Err.Error()}})
 	}
+	return formProblem(faultsOf(ge), blocks)
+}
+
+func formProblem(faults []goblFault, blocks func(country.Fault) bool) ([]country.Fault, error) {
 	var matched []country.Fault
 	fields := map[string][]string{}
 	codes := map[string]bool{}
 	var known, messages, unmapped []string
-	for _, g := range faultsOf(ge) {
+	for _, g := range faults {
 		kept := slices.DeleteFunc(g.faults, func(f country.Fault) bool { return !blocks(f) })
 		if len(kept) == 0 {
 			continue
@@ -172,4 +169,16 @@ func refusal(err error, blocks func(country.Fault) bool) ([]country.Fault, error
 	}
 	e.Message = strings.Join(messages, "; ")
 	return matched, e
+}
+
+func mapFault(code string, paths []string, message string) goblFault {
+
+	if len(paths) == 0 {
+		paths = []string{""}
+	}
+	g := goblFault{message: message}
+	for _, p := range paths {
+		g.faults = append(g.faults, faultOf(code, strings.TrimPrefix(strings.TrimPrefix(p, goblDocPath), ".")))
+	}
+	return g
 }

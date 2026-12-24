@@ -121,10 +121,11 @@ func TestARefusedEInvoiceNamesKnownFaultsAndKeepsTheRest(t *testing.T) {
 
 func TestAPathlessFaultIsVisibleAlongsideAnInvalidLine(t *testing.T) {
 	t.Parallel()
-	faults := newFormFaults()
-	faults.add("", []string{"$.doc.lines.0.item.price"}, "invalid price")
-	faults.add("", nil, "missing document currency")
-	problem := faults.problem()
+	_, err := formProblem([]goblFault{mapFault("", []string{"$.doc.lines.0.item.price"}, "invalid price"), mapFault("", nil, "missing document currency")}, blocksAll)
+	var problem *apierr.Error
+	if !errors.As(err, &problem) {
+		t.Fatal(err)
+	}
 	want := map[string][]string{"lines": {"invalid price"}, "document": {"missing document currency"}}
 	if !reflect.DeepEqual(problem.Extra["errors"], want) || problem.Message != "missing document currency" || !reflect.DeepEqual(problem.Extra["faults"], []string{"DOCUMENT_LINES_INVALID", "DOCUMENT_INVALID"}) {
 		t.Fatalf("unmapped document fault: %+v", problem.Extra)
