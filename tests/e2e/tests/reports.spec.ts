@@ -74,6 +74,9 @@ test("quarters cover three years and years twelve", async () => {
   );
   expect(q.rows[8]!.income).toBe("5500.00");
   expect(q.rows[4]!.income).toBe("1000.00");
+  await page.goto(`/reports?year=${Y}&period=quarters`);
+  await expect(page.getByRole("definition").filter({ hasText: "5,500.00" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /^Result/ })).toContainText("6,500.00");
 
   const years = await yearReportOf(acc.request, `year=${Y}&period=years`);
   expect(years.rows).toHaveLength(12);

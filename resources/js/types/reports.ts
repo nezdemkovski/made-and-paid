@@ -85,6 +85,7 @@ export interface Turnover {
 export interface YearReport extends ReportFilters {
   vat_payer: boolean;
   rows: ReportRow[];
+  headline: PeriodTotals;
   totals: ReportRow;
   turnover?: Turnover;
 }

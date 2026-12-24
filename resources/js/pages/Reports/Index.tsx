@@ -97,9 +97,9 @@ export default function Index({ report, filters, periods, bases, vats }: Props) 
     profit: t("columns.result"),
   };
   const totals = [
-    { label: series.income, amount: report.totals.income, color: "bg-chart-1" },
-    { label: series.expenses, amount: report.totals.expenses, color: "bg-chart-2" },
-    { label: series.profit, amount: report.totals.result, color: "bg-chart-3" },
+    { label: series.income, amount: report.headline.income, color: "bg-chart-1" },
+    { label: series.expenses, amount: report.headline.expenses, color: "bg-chart-2" },
+    { label: series.profit, amount: report.headline.result, color: "bg-chart-3" },
   ];
   const xlsxUrl = `/reports/sheet?${new URLSearchParams({
     year: String(filters.year),

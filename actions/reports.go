@@ -62,6 +62,7 @@ type YearReport struct {
 	Vat      models.ReportVat    `json:"vat"`
 	VatPayer bool                `json:"vat_payer"`
 	Rows     []ReportRow         `json:"rows"`
+	Headline PeriodTotals        `json:"headline"`
 	Totals   ReportRow           `json:"totals"`
 	Turnover *Turnover           `json:"turnover,omitempty"`
 }
@@ -330,7 +331,7 @@ func YearReportOf(ctx context.Context, accountID int64, f ReportFilters) (YearRe
 	table := reports.Year(reports.YearOptions{Ledger: ledger, Year: year, Period: reports.Period(period)})
 	out := YearReport{
 		Year: year, Period: period, Basis: opts.Basis, Vat: opts.Vat, VatPayer: company.VatPayer(),
-		Rows: make([]ReportRow, 0, len(table.Rows)), Totals: reportRow(table.Totals), Turnover: turnover,
+		Rows: make([]ReportRow, 0, len(table.Rows)), Headline: periodTotals(table.Headline), Totals: reportRow(table.Totals), Turnover: turnover,
 	}
 	for _, r := range table.Rows {
 		out.Rows = append(out.Rows, reportRow(r))

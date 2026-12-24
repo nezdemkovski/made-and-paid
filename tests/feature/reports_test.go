@@ -218,6 +218,9 @@ func TestTheYearReportComparesEachMonthWithTheYearBefore(t *testing.T) {
 	sell(t, client, buyer.ID, "2025-03-01", "800", nil)
 	buy(t, client, buyer.ID, "2026-03-05", "400.05")
 
+	for _, period := range []string{"quarters", "years"} {
+		reportPage(client, "?year=2026&period="+period).AssertProp("report.headline.income", "1000.30").AssertProp("report.headline.expenses", "400.05").AssertProp("report.headline.result", "600.25").AssertProp("report.totals.income", "1800.30")
+	}
 	page := reportPage(client, "").
 		AssertProp("filters", map[string]any{"year": 2026, "period": "months", "basis": "issued", "vat": "with_vat"}).
 		AssertProp("report.vat_payer", false).

@@ -35,17 +35,20 @@ func TestYearReportComparesTheFirstDisplayedPeriodWithPriorReceipts(t *testing.T
 	for _, tc := range []struct {
 		period                            Period
 		previousDate, firstDate, lastDate string
-		firstKey, lastKey                 string
+		firstKey, lastKey, headline       string
 	}{
-		{Months, "2025-01-31", "2026-01-01", "2026-12-31", "2026-01", "2026-12"},
-		{Quarters, "2023-03-31", "2024-02-29", "2026-10-01", "2024-Q1", "2026-Q4"},
-		{Years, "2014-12-31", "2015-01-01", "2026-08-15", "2015", "2026"},
+		{Months, "2025-01-31", "2026-01-01", "2026-12-31", "2026-01", "2026-12", "150.00"},
+		{Quarters, "2023-03-31", "2024-02-29", "2026-10-01", "2024-Q1", "2026-Q4", "100.00"},
+		{Years, "2014-12-31", "2015-01-01", "2026-08-15", "2015", "2026", "100.00"},
 	} {
 		t.Run(string(tc.period), func(t *testing.T) {
 			t.Parallel()
 			out := Year(YearOptions{Year: 2026, Period: tc.period, Ledger: Ledger{Income: []Entry{
 				ent(tc.previousDate, "40"), ent(tc.firstDate, "50"), ent(tc.lastDate, "100"),
 			}}})
+			if s(out.Headline.Income) != tc.headline {
+				t.Fatalf("headline %v", out.Headline)
+			}
 			first, last := out.Rows[0], out.Rows[len(out.Rows)-1]
 			if first.Key != tc.firstKey || last.Key != tc.lastKey || s(first.PrevIncome, first.Income, last.Income, out.Totals.Income) != "40.00 50.00 100.00 150.00" {
 				t.Fatalf("first %+v, last %+v, total %s", first, last, out.Totals.Income)

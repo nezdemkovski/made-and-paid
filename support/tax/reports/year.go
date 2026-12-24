@@ -39,24 +39,30 @@ type YearOptions struct {
 }
 
 type YearTable struct {
-	Rows   []Row
-	Totals Row
+	Rows     []Row
+	Totals   Row
+	Headline Totals
 }
 
 func Year(opts YearOptions) YearTable {
 	inc, exp := sumBy(opts.Income, opts.Period), sumBy(opts.Costs, opts.Period)
 	var t YearTable
 	cur, prev := Sums{decimal.ZeroMoney(), decimal.ZeroMoney()}, Sums{decimal.ZeroMoney(), decimal.ZeroMoney()}
+	selected := cur
 	for _, key := range reportKeys(opts.Year, opts.Period) {
 		pk := prevKeyOf(key, opts.Period)
 		r := yearOnYear{key: key, current: Sums{inc[key], exp[key]}, previous: Sums{inc[pk], exp[pk]}}.row()
 		t.Rows = append(t.Rows, r)
+		if yearOf(key) == opts.Year {
+			selected = Sums{selected.Income.Plus(r.Income), selected.Expenses.Plus(r.Expenses)}
+		}
 		cur = Sums{cur.Income.Plus(r.Income), cur.Expenses.Plus(r.Expenses)}
 		prev = Sums{prev.Income.Plus(r.PrevIncome), prev.Expenses.Plus(r.PrevExpenses)}
 	}
 	if opts.Period == Years {
 		prev = Sums{decimal.ZeroMoney(), decimal.ZeroMoney()}
 	}
+	t.Headline = selected.totals()
 	t.Totals = yearOnYear{key: totalKey, current: cur, previous: prev}.row()
 	return t
 }
