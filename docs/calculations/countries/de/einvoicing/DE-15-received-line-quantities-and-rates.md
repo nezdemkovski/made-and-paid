@@ -22,7 +22,7 @@ Product mapping. [Federal Ministry of Finance e-invoicing FAQ](https://www.bunde
 
 ## Formula and rounding
 
-Copy the GOBL quantity and any item price as exact decimals. Use the item name and omit the generic unit one. Convert the VAT percentage to percentage points. Default the rate to zero if no percentage was supplied. The expense uses net unit prices.
+Copy the GOBL quantity and any item price as exact decimals. For [credit notes](DE-26-german-correction-direction.md), negate the quantity once while keeping the price unchanged. Use the item name and omit the generic unit one. Convert the VAT percentage to percentage points. Default the rate to zero if no percentage was supplied. The expense uses net unit prices.
 
 ## Expected calculation and worked example
 
@@ -34,4 +34,4 @@ No parsed rows leaves the initial form rows in place. Check discounts and charge
 
 ## Tests
 
-[xinvoice_test.go](../../../../../support/tax/countries/de/xinvoice/xinvoice_test.go) · [einvoices_test.go](../../../../../tests/feature/einvoices_test.go)
+[German completeness scenarios](../../../../../support/documents/german_completeness_test.go) · [xinvoice_test.go](../../../../../support/tax/countries/de/xinvoice/xinvoice_test.go) · [einvoices_test.go](../../../../../tests/feature/einvoices_test.go)

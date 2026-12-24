@@ -5,6 +5,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/accountaccess"
+	"app/actions"
 	"app/handlers/appearance"
 	"app/handlers/appearancelogo"
 	"app/handlers/appearancepreviews"
@@ -12,6 +13,7 @@ import (
 	"app/handlers/bankaccounts"
 	"app/handlers/billingpropagation"
 	"app/handlers/companysettings"
+	"app/handlers/documentarchives"
 	"app/handlers/documentsettings"
 	"app/handlers/eetsettings"
 	"app/handlers/emailsettings"
@@ -28,6 +30,7 @@ import (
 
 func ownerSettingsRoutes(route *routing.Router) {
 	route.Middleware(accountaccess.OwnerOnly{}).Group(func(route *routing.Router) {
+		route.Get("/document-archive", documentarchives.Show).Middleware(accountaccess.Requires(func(c actions.CountryCapabilities) bool { return c.DocumentArchive })).Name("document-archive.show")
 		route.Get("/smtp/edit", smtpsettings.Edit).Name("smtp-settings.edit")
 		route.Put("/smtp", smtpsettings.Update).Middleware(identity.ConfirmedPassword{}).Name("smtp-settings.update")
 		route.Delete("/smtp", smtpsettings.Destroy).Middleware(identity.ConfirmedPassword{}).Name("smtp-settings.destroy")

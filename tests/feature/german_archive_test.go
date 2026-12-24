@@ -1,0 +1,104 @@
+package feature_test
+
+import (
+	"crypto/sha256"
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+
+	"go.laravel.com/db"
+
+	"app/models"
+)
+
+func TestGermanArchiveKeepsIssuedAndIncomingOriginalsBeyondTrash(t *testing.T) {
+	client, account := inboxOwner(t)
+	buyer := germanCompany(t, client, account)
+	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "order_number": "DE-ARCHIVE-4711", "lines": []any{line("Beratung", "10", "180", "0")}}))
+	path := "/invoices/" + itoa(inv.ID)
+	xml := client.Get(path + "/exports/xrechnung").AssertOK().Body
+	if again := client.Get(path + "/exports/xrechnung").AssertOK().Body; again != xml {
+		t.Fatal("repeated export changed the issued XML")
+	}
+	file := uploaded(t, client, "rechnung.xml", []byte(xml))
+	onInbox(t, client, http.MethodDelete, "/inbox/files/"+itoa(file.ID), nil, "INBOX_FILE_DELETED")
+	submit(t, client, http.MethodDelete, path, nil).AssertRedirect("/invoices")
+	submit(t, client.From("/trashed-invoices"), http.MethodDelete, "/trashed-invoices/"+itoa(inv.ID), nil).AssertRedirect("/trashed-invoices")
+	const archive = "/settings/document-archive"
+	records := zipped(t, client.Get(archive).AssertOK().Body)
+	client.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "issued"})
+	originals := 0
+	var history strings.Builder
+	for name, data := range records {
+		if strings.HasSuffix(name, ".json") {
+			history.WriteString(data)
+		}
+		if data == xml {
+			originals++
+		}
+	}
+	if originals != 2 || strings.Count(history.String(), fmt.Sprintf("%x", sha256.Sum256([]byte(xml)))) != 2 || !strings.Contains(history.String(), "DE-ARCHIVE-4711") || strings.Contains(history.String(), inv.Token) || !strings.Contains(history.String(), "removed") {
+		t.Fatalf("originals %d, archive entries %d", originals, len(records))
+	}
+	joined(client, account, models.RoleRead).Get(archive).AssertForbidden()
+	confirmPassword(t, client)
+	assertFlashedError(submit(t, client.From("/settings/accounts"), http.MethodDelete, "/settings/current-account", nil), "DOCUMENT_ARCHIVE_PROTECTED")
+	client.AssertDatabaseHas("accounts", db.Values{"id": account.ID})
+	if len(zipped(t, client.Get(archive).AssertOK().Body)) != len(records) {
+		t.Fatal("failed closure altered retained documents")
+	}
+	other, another := strangerWithAccount(client.NewBrowser())
+	assertErrorPage(other.Get(archive), http.StatusUnprocessableEntity)
+	companyIn(t, other, another, "DE")
+	if len(zipped(t, other.Get(archive).AssertOK().Body)) != 0 {
+		t.Fatal("foreign archive data")
+	}
+}
+
+func TestGermanArchiveRequiresExpiredRetentionReleaseAndSameTransactionApproval(t *testing.T) {
+	client, account := ownerClient(t)
+	companyIn(t, client, account, "DE")
+	ctx := client.Context()
+	_, err := db.Exec(ctx, `insert into document_archive(account_id,kind,recorded_at)
+ select ?, 'received', (date_trunc('year',current_timestamp at time zone 'Europe/Berlin')-interval '8 years'+delta) at time zone 'Europe/Berlin'
+ from (values (interval '-1 second'), (interval '0 seconds')) boundary(delta)`, account.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []struct {
+		decision string
+		blocked  bool
+	}{{"", true}, {"hold", true}, {"release", false}} {
+		if step.decision != "" {
+			if _, err := db.Exec(ctx, `insert into document_retention(account_id,decision,reason) values(?,?,'test case')`, account.ID, step.decision); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := db.Exec(ctx, `insert into document_retention(account_id,decision,reason,through_id) values(?,'dispose','verified archive', (select max(id) from document_archive where account_id=?))`, account.ID, account.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		_, err = db.Exec(ctx, strings.ReplaceAll(`do $$
+ begin
+   begin
+     update document_archive set kind='rewritten' where account_id=ACCOUNT;
+     raise exception 'unexpected rewrite';
+   exception when check_violation then null; end;
+   begin
+     delete from document_archive where account_id=ACCOUNT and id=(select max(id) from document_archive where account_id=ACCOUNT);
+     raise exception 'premature disposal';
+   exception when check_violation then null; end;
+   begin
+     delete from document_archive where account_id=ACCOUNT and id=(select min(id) from document_archive where account_id=ACCOUNT);
+   exception when check_violation then null; end;
+ end $$`, "ACCOUNT", itoa(account.ID)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		remaining := 1
+		if step.blocked {
+			remaining = 2
+		}
+		client.AssertDatabaseCount("document_archive", remaining)
+	}
+}

@@ -32,6 +32,13 @@ func renderDocumentPage(ctx context.Context, company models.Company, in document
 	if c := in.Invoice.Supplier.V.Country; c != nil && *c != "" {
 		country = *c
 	}
+	if in.Invoice.DocumentType == models.DocumentTypeCorrection && in.Invoice.CorrectedInvoiceID != nil {
+		original, err := Find[models.Invoice](ctx, in.Invoice.AccountID, *in.Invoice.CorrectedInvoiceID)
+		if err != nil {
+			return nil, err
+		}
+		in.Corrects = &documents.Corrected{Number: original.Number, IssuedOn: original.IssuedOn}
+	}
 	in.RegistrationNote, in.LocalCurrency = company.RegistrationNote, CountryCurrency(country)
 	page, err := documents.NewInvoicePage(ctx, in)
 	if err != nil {
@@ -66,7 +73,12 @@ func InvoicePDF(ctx context.Context, i models.Invoice) ([]byte, string, error) {
 	if number == "" {
 		number = documents.Slug(documents.TextsFor(ctx, i.Language).Draft)
 	}
-	return documentPDF(ctx, html, i.AccountID, number, look)
+	data, name, err := documentPDF(ctx, html, i.AccountID, number, look)
+	if err != nil {
+		return nil, "", err
+	}
+	file, err := retainRendered(ctx, i, ExportedDocument{Data: data, Name: name, ContentType: "application/pdf"}, html)
+	return file.Data, file.Name, err
 }
 
 func documentPDF(ctx context.Context, html []byte, accountID int64, number string, look models.Appearance) ([]byte, string, error) {

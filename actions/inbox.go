@@ -417,6 +417,9 @@ func attachToExpense(ctx context.Context, accountID, fileID, expenseID int64) er
 	if err := assertCanAttach(ctx, ExpenseFiles(expenseID), file.Size, "attachment_ids"); err != nil {
 		return err
 	}
+	if err := retainIncoming(ctx, file, &expenseID); err != nil {
+		return err
+	}
 	if err := inboxWebhook(ctx, accountID, models.WebhookInboxFileRemoved, fileID, &expenseID); err != nil {
 		return err
 	}

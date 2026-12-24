@@ -13,6 +13,7 @@ import (
 
 	"app/support/tax/country"
 	"app/support/tax/documents"
+	"app/support/tax/peppol"
 )
 
 const (
@@ -34,11 +35,14 @@ var (
 
 func writeOwned(format cbc.Key) country.FormatWriter {
 	return func(inv *bill.Invoice, _ country.FormatOptions) (country.File, error) {
+		if err := peppol.NormalizeCreditOwned(inv); err != nil {
+			return country.File{}, &documents.RefusedError{Err: err}
+		}
 		exemptSmallBusiness(inv)
 		identifiedByTaxNumber(inv.Supplier)
 		addressedByEmail(inv.Supplier)
 		addressedByEmail(inv.Customer)
-		deliveredOnTheTaxPoint(inv, format)
+		SetDeliveryOwned(inv, format == goblxinvoice.FormatXRechnungUBL)
 		env, err := gobl.Envelop(inv)
 		if err != nil {
 			return country.File{}, &documents.RefusedError{Err: fmt.Errorf("xinvoice: envelope: %w", err)}
@@ -51,7 +55,7 @@ func writeOwned(format cbc.Key) country.FormatWriter {
 	}
 }
 
-func deliveredOnTheTaxPoint(inv *bill.Invoice, format cbc.Key) {
+func SetDeliveryOwned(inv *bill.Invoice, ubl bool) {
 	if inv.Customer == nil {
 		return
 	}
@@ -64,7 +68,7 @@ func deliveredOnTheTaxPoint(inv *bill.Invoice, format cbc.Key) {
 		inv.Delivery = &bill.DeliveryDetails{Date: on, Receiver: &receiver}
 		return
 	}
-	if format == goblxinvoice.FormatXRechnungUBL {
+	if ubl {
 		if inv.Ordering == nil {
 			inv.Ordering = new(bill.Ordering)
 		}

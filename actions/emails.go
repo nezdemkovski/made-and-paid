@@ -13,12 +13,14 @@ import (
 	"go.laravel.com/cache"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
+	"app/languages"
 	"app/mails"
 	"app/models"
 	"app/services"
@@ -26,6 +28,8 @@ import (
 	"app/support/documents"
 	"app/support/emails"
 	"app/support/smtp"
+	"app/support/tax/countries/de/xinvoice"
+	"app/support/tax/country"
 )
 
 var (
@@ -42,13 +46,14 @@ var (
 )
 
 type EmailForm struct {
-	deferDelivery bool
-	Kind          models.EmailKind `json:"kind,omitempty"`
-	To            string           `json:"to"`
-	Cc            *string          `json:"cc,omitempty"`
-	Subject       string           `json:"subject"`
-	Body          string           `json:"body"`
-	AttachPdf     bool             `json:"attach_pdf"`
+	deferDelivery    bool
+	AttachmentFormat country.FormatKey `json:"attachment_format,omitempty"`
+	Kind             models.EmailKind  `json:"kind,omitempty"`
+	To               string            `json:"to"`
+	Cc               *string           `json:"cc,omitempty"`
+	Subject          string            `json:"subject"`
+	Body             string            `json:"body"`
+	AttachPdf        bool              `json:"attach_pdf"`
 }
 
 func (f *EmailForm) Rules() validation.Rules {
@@ -62,13 +67,14 @@ func (f *EmailForm) Rules() validation.Rules {
 }
 
 type EmailDraft struct {
-	Kind      models.EmailKind `json:"kind"`
-	To        string           `json:"to"`
-	Cc        string           `json:"cc"`
-	Subject   string           `json:"subject"`
-	Body      string           `json:"body"`
-	AttachPdf bool             `json:"attach_pdf"`
-	LinksWork bool             `json:"links_work"`
+	AttachmentFormat country.FormatKey `json:"attachment_format,omitempty"`
+	Kind             models.EmailKind  `json:"kind"`
+	To               string            `json:"to"`
+	Cc               string            `json:"cc"`
+	Subject          string            `json:"subject"`
+	Body             string            `json:"body"`
+	AttachPdf        bool              `json:"attach_pdf"`
+	LinksWork        bool              `json:"links_work"`
 }
 
 type ScheduledEmail struct {
@@ -123,9 +129,14 @@ func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, lan
 			return EmailDraft{}, err
 		}
 	}
+	var format country.FormatKey
+	if kind.DeliversDocument() && kind != models.EmailProforma && c.InvoiceEmailFormat != nil {
+		format = *c.InvoiceEmailFormat
+	}
 	return EmailDraft{
-		Kind: kind, To: ValueOr(c.Email, ValueOr(snapshotEmail, "")), Cc: ValueOr(c.EmailCopy, ""),
-		Subject: t.Subject, Body: ValueOr(c.EmailBody(kind), t.Body), AttachPdf: s.AttachesPdf(kind, c),
+		AttachmentFormat: format,
+		Kind:             kind, To: ValueOr(c.Email, ValueOr(snapshotEmail, "")), Cc: ValueOr(c.EmailCopy, ""),
+		Subject: t.Subject, Body: ValueOr(c.EmailBody(kind), t.Body), AttachPdf: format != "" || s.AttachesPdf(kind, c),
 		LinksWork: LinksWork(ctx),
 	}, nil
 }
@@ -151,7 +162,15 @@ func sendInvoiceEmail(ctx context.Context, i models.Invoice, f EmailForm, source
 	if i.Status == models.InvoiceCancelled {
 		return models.EmailMessage{}, errInvoiceRefused
 	}
-	vars, err := invoiceVariables(ctx, i)
+	if f.AttachmentFormat != "" && f.AttachmentFormat != mailPDF {
+		if !emailFormatSupported(CapabilitiesFor(ValueOr(i.Supplier.V.Country, "")), f.AttachmentFormat) || i.DocumentType == models.DocumentTypeProforma {
+			return models.EmailMessage{}, ErrCountryUnsupported.On("attachment_format")
+		}
+		if _, _, err := invoiceDocument(ctx, i, f.AttachmentFormat); err != nil {
+			return models.EmailMessage{}, err
+		}
+	}
+	vars, err := invoiceVariables(ctx, i, f.AttachmentFormat)
 	if err != nil {
 		return models.EmailMessage{}, err
 	}
@@ -159,6 +178,9 @@ func sendInvoiceEmail(ctx context.Context, i models.Invoice, f EmailForm, source
 }
 
 func SendEstimateEmail(ctx context.Context, accountID, id int64, f EmailForm) (models.EmailMessage, error) {
+	if f.AttachmentFormat != "" && f.AttachmentFormat != mailPDF {
+		return models.EmailMessage{}, ErrCountryUnsupported.On("attachment_format")
+	}
 	e, err := Find[models.Estimate](ctx, accountID, id)
 	if err != nil {
 		return models.EmailMessage{}, err
@@ -253,7 +275,16 @@ func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[s
 	m := models.EmailMessage{
 		AccountID: accountID, RecipientContactID: refs.contactID, InvoiceID: refs.invoiceID, EstimateID: refs.estimateID, Kind: f.Kind, Status: models.EmailScheduled,
 		To: strings.Join(to, ", "), Subject: emails.Fill(f.Subject, vars), Body: emails.Fill(f.Body, vars),
-		AttachPdf: f.AttachPdf || hasLink && !LinksWork(ctx), Automatic: source.automatic, CreatedAt: now, UpdatedAt: now,
+		AttachmentFormat: f.AttachmentFormat, AttachPdf: f.AttachmentFormat != "" || f.AttachPdf || hasLink && !LinksWork(ctx), Automatic: source.automatic, CreatedAt: now, UpdatedAt: now,
+	}
+	if member, ok := models.CurrentMembership(ctx); !m.Automatic && ok && member.ID > 0 {
+		if member.AccountID != accountID {
+			return models.EmailMessage{}, ErrEmailNotFound
+		}
+		m.SenderMembershipID = &member.ID
+	}
+	if m.AttachPdf && m.AttachmentFormat == "" {
+		m.AttachmentFormat = mailPDF
 	}
 	if len(cc) > 0 {
 		m.Cc = new(strings.Join(cc, ", "))
@@ -267,7 +298,7 @@ func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[s
 			"account_id": accountID, "invoice_id": refs.invoiceID, "kind": f.Kind, "source_id": *source.id,
 		}, db.Values{
 			"automatic": true, "recipient_contact_id": m.RecipientContactID, "status": m.Status, "to": m.To, "cc": m.Cc, "subject": m.Subject, "body": m.Body,
-			"attach_pdf": m.AttachPdf, "scheduled_for": m.ScheduledFor,
+			"attachment_format": m.AttachmentFormat, "attach_pdf": m.AttachPdf, "scheduled_for": m.ScheduledFor,
 		})
 		if err == nil && !created && (f.Kind == models.EmailReminder || f.Kind == models.EmailDueDateReminder) {
 			return models.EmailMessage{}, nil
@@ -281,7 +312,7 @@ func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[s
 	if m.Status != models.EmailScheduled || m.ScheduledFor != nil {
 		return m, nil
 	}
-	if err := DeliverEmail(ctx, m.ID); err != nil {
+	if err := DeliverEmail(ctx, m.AccountID, m.ID); err != nil {
 		accepted, lookupErr := db.Table("mail_deliveries").WhereEq("email_message_id", m.ID).Value[*time.Time](ctx, "accepted_at")
 		if lookupErr != nil || accepted == nil {
 			return models.EmailMessage{}, err
@@ -311,9 +342,12 @@ func assertCanSend(ctx context.Context, s models.EmailSettings) error {
 	return nil
 }
 
-func DeliverEmail(ctx context.Context, id int64) error {
+func DeliverEmail(ctx context.Context, accountID, id int64) error {
 	_, err := emailLock(id).Run(ctx, func(ctx context.Context) error {
-		m, err := model.Find[models.EmailMessage](ctx, id)
+		m, err := model.Query[models.EmailMessage]().WhereEq("account_id", accountID).WhereEq("id", id).First(ctx)
+		if db.IsNotFound(err) {
+			return nil
+		}
 		if err != nil || m.Status != models.EmailScheduled || m.ScheduledFor != nil && m.ScheduledFor.After(date.Now(ctx)) {
 			return err
 		}
@@ -378,6 +412,11 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 		if err != nil {
 			return err
 		}
+		if m.AttachPdf {
+			if err := markInvoiceEmailSent(ctx, m, now); err != nil {
+				return err
+			}
+		}
 		if m.Kind.DeliversDocument() {
 			values := db.Values{"sent_at": now}
 			if i.Status == models.InvoiceOpen {
@@ -406,7 +445,7 @@ func sendEmail(ctx context.Context, m models.EmailMessage, s models.EmailSetting
 	}
 	document := mails.Document{Sender: sender, Kind: m.Kind, Subject: m.Subject, Text: m.Body}
 	if m.AttachPdf {
-		if document.Files, err = emailAttachments(ctx, doc); err != nil {
+		if document.Files, err = emailAttachments(ctx, m, doc); err != nil {
 			return err
 		}
 	}
@@ -457,6 +496,18 @@ type emailDocument struct {
 }
 
 func emailDocumentFor(ctx context.Context, m models.EmailMessage, s models.EmailSettings) (emailDocument, bool, error) {
+	if m.SenderMembershipID != nil {
+		sender, err := model.Query[models.Membership]().WhereEq("account_id", m.AccountID).WhereEq("id", *m.SenderMembershipID).WhereNotNull("accepted_at").WhereNotNull("user_id").First(ctx)
+		if db.IsNotFound(err) {
+			return emailDocument{}, false, nil
+		}
+		if err != nil {
+			return emailDocument{}, false, err
+		}
+		if models.ChangeSection(models.SectionInvoices)(models.WithMembership(ctx, sender), &models.User{ID: *sender.UserID}) != nil {
+			return emailDocument{}, false, nil
+		}
+	}
 	if m.InvoiceID != nil {
 		i, err := Find[models.Invoice](ctx, m.AccountID, *m.InvoiceID)
 		if err != nil || i.DeletedAt != nil || i.Draft || i.Status == models.InvoiceCancelled || ValueOr(i.ContactID, 0) != ValueOr(m.RecipientContactID, 0) {
@@ -487,17 +538,17 @@ func emailDocumentFor(ctx context.Context, m models.EmailMessage, s models.Email
 	return emailDocument{}, false, nil
 }
 
-func emailAttachments(ctx context.Context, doc emailDocument) ([]mail.Attachment, error) {
-	var pdf []byte
-	var name string
+func emailAttachments(ctx context.Context, m models.EmailMessage, doc emailDocument) ([]mail.Attachment, error) {
+	var file ExportedDocument
+	file.ContentType = "application/pdf"
 	var owner FileOwner
 	var err error
 	switch {
 	case doc.invoice != nil:
-		pdf, name, err = InvoicePDF(ctx, *doc.invoice)
+		file, err = invoiceEmailAttachment(ctx, m, *doc.invoice)
 		owner = InvoiceFiles(doc.invoice.ID)
 	case doc.estimate != nil:
-		pdf, name, err = EstimatePDF(ctx, *doc.estimate)
+		file.Data, file.Name, err = EstimatePDF(ctx, *doc.estimate)
 		owner = EstimateFiles(doc.estimate.ID)
 	default:
 		return nil, nil
@@ -505,7 +556,7 @@ func emailAttachments(ctx context.Context, doc emailDocument) ([]mail.Attachment
 	if err != nil {
 		return nil, err
 	}
-	out := []mail.Attachment{mail.AttachData(pdf, name).WithMime("application/pdf")}
+	out := []mail.Attachment{mail.AttachData(file.Data, file.Name).WithMime(file.ContentType)}
 	files, err := model.Query[models.File]().WhereEq(owner.column(), owner.id).Oldest().OrderBy("id").Get(ctx)
 	if err != nil {
 		return nil, err
@@ -589,10 +640,13 @@ func markEstimateEmailed(ctx context.Context, accountID, id int64, now time.Time
 	return estimateEvent(ctx, e, models.EventEstimateEmailed)
 }
 
-func invoiceVariables(ctx context.Context, i models.Invoice) (map[string]string, error) {
+func invoiceVariables(ctx context.Context, i models.Invoice, format country.FormatKey) (map[string]string, error) {
 	link, err := emailedLink(ctx, i.Language, "public-invoices.show", i.Token)
 	if err != nil {
 		return nil, err
+	}
+	if format == xinvoice.FormatXRechnung && !LinksWork(ctx) {
+		link = lang.Get(languages.In(ctx, i.Language.Tag()), "emails.attached_xrechnung")
 	}
 	bank := ValueOr(i.BankAccountNumber, "")
 	if bank == "" {

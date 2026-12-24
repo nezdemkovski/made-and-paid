@@ -203,7 +203,7 @@ func sendAutomatic(ctx context.Context, i models.Invoice, kind models.EmailKind,
 	if err != nil || draft.To == "" {
 		return false, err
 	}
-	form := EmailForm{Kind: kind, To: draft.To, Cc: &draft.Cc, Subject: draft.Subject, Body: draft.Body, AttachPdf: draft.AttachPdf}
+	form := EmailForm{Kind: kind, To: draft.To, Cc: &draft.Cc, Subject: draft.Subject, Body: draft.Body, AttachmentFormat: draft.AttachmentFormat, AttachPdf: draft.AttachPdf}
 	message, err := sendInvoiceEmail(ctx, i, form, emailSource{automatic: true, id: sourceID})
 	return message.ID != 0, err
 }

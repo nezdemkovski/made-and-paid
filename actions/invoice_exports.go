@@ -29,16 +29,18 @@ func InvoiceExport(ctx context.Context, i models.Invoice, key country.FormatKey)
 	if err != nil {
 		return ExportedDocument{}, err
 	}
+	source := file.Data
 	if format.EmbedInPDF {
 		html, err := InvoiceHTML(ctx, i)
 		if err != nil {
 			return ExportedDocument{}, err
 		}
+		source = append(append([]byte(nil), file.Data...), html...)
 		if file.Data, err = services.From(ctx).Pdf.ConvertFacturX(ctx, html, file.Data); err != nil {
 			return ExportedDocument{}, err
 		}
 	}
-	return ExportedDocument{Data: file.Data, Name: format.FileName(numberOr(i.Number, i.ID)), ContentType: format.ContentType}, nil
+	return retainRendered(ctx, i, ExportedDocument{Data: file.Data, Name: format.FileName(numberOr(i.Number, i.ID)), ContentType: format.ContentType}, source)
 }
 
 func InvoiceExportFormats(ctx context.Context, i models.Invoice) ([]country.FormatKey, error) {

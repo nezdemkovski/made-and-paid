@@ -81,6 +81,8 @@
     "cc": "Cc",
     "ccHint": "Bis zu drei Adressen, getrennt durch Komma oder Semikolon.",
     "body": "Nachricht",
+    "invoiceAttachment": "Rechnungsanhang",
+    "noAttachment": "Kein Anhang",
     "attachPdf": "PDF anhängen",
     "pdfInstead": "Ihr Kunde erhält das PDF. Um Links zu senden, legen Sie eine öffentliche Adresse für die App fest (APP_URL).",
     "linkMissing": "Fügen Sie #link# ein, um den Link zum Dokument mitzusenden, oder senden Sie die Nachricht ohne Link.",

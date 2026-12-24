@@ -37,8 +37,19 @@ interface Props {
 export default function Index({ exports, invoiceBundles = false }: Props) {
   const { t } = useTranslation("exports");
   const { relativeDateTime } = useCompanyClock();
-  const vatFilings = useAccess().supports(CountryFeature.VatFilings);
+  const { owner, supports } = useAccess();
+  const vatFilings = supports(CountryFeature.VatFilings);
   const options = [
+    ...(owner && supports(CountryFeature.DocumentArchive)
+      ? [
+          {
+            label: t("hub.documentArchive"),
+            href: "/settings/document-archive",
+            icon: ArrowDownToLineIcon,
+            download: true,
+          },
+        ]
+      : []),
     { label: t("form.title.invoices"), href: "/exports/create?kind=invoices", icon: FileTextIcon },
     { label: t("form.title.expenses"), href: "/exports/create?kind=expenses", icon: ReceiptIcon },
     {

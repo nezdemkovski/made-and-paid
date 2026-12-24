@@ -1,5 +1,7 @@
 import type { DocumentLanguage } from "@/types/documents";
 
+export const ElectronicEmailFormats = ["xrechnung", "zugferd"] as const;
+
 export const EmailPlaceholder = {
   No: "no",
   Link: "link",
@@ -110,6 +112,7 @@ export interface SmtpPreset {
 }
 
 export interface EmailMessage {
+  attachment_format?: string;
   id: number;
   invoice_id: number | null;
   estimate_id: number | null;
@@ -133,6 +136,7 @@ export interface ScheduledEmail extends EmailMessage {
 }
 
 export interface EmailDraft {
+  attachment_format?: string;
   kind: EmailKind;
   to: string;
   cc: string;

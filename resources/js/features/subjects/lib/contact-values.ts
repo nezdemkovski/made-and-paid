@@ -8,6 +8,7 @@ export type ContactValues = {
   name: string;
   full_name: string | null;
   email: string | null;
+  invoice_email_format: string | null;
   email_copy: string | null;
   phone: string | null;
   web: string | null;
@@ -52,6 +53,7 @@ const KEYS: (keyof ContactValues)[] = [
   "name",
   "full_name",
   "email",
+  "invoice_email_format",
   "email_copy",
   "phone",
   "web",

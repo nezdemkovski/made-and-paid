@@ -25,6 +25,7 @@ export interface Contact {
   name: string;
   full_name: string | null;
   email: string | null;
+  invoice_email_format: string | null;
   email_copy: string | null;
   phone: string | null;
   web: string | null;
