@@ -619,7 +619,16 @@ func TestReportsRankingsAndDashboardSumInTheIssuersCurrency(t *testing.T) {
 				map[string]any{"content": "unpaid_invoices_and_expenses"}, map[string]any{"content": "expected_cashflow"},
 			}}).AssertValid()
 
+			record(t, client, expenseForm(buyer.ID, map[string]any{"issued_on": "2026-11-05", "tax_deductible": false, "lines": []any{line("Trip", "1", "17.25", "0")}}))
 			report := reportPage(client, "?year=2026&basis=issued&vat=with_vat").AssertProp("report.totals.income", tc.local).AssertProp("report.rows.10.income", tc.local)
+			rankings := client.Get("/reports/rankings?year=2026").AssertOK()
+			if tc.vatRules {
+				report.AssertProp("report.totals.expenses", "0.00")
+				rankings.AssertProp("rankings.suppliers", []any{})
+			} else {
+				report.AssertProp("report.totals.expenses", "17.25")
+				rankings.AssertProp("rankings.suppliers.0.amount", "17.25")
+			}
 			if tc.vatRules {
 				report.AssertProp("report.turnover.total", tc.local)
 			} else {

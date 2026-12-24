@@ -16,7 +16,7 @@ Choose the expense amounts included in operating reports.
 
 **Review on 24 December 2026** · Czech rules in force in December 2026.
 
-[Income Taxes Act § 7b(1)](https://www.zakonyprolidi.cz/cs/1992-586#p7b) requires records broken down sufficiently to determine the tax base. [§ 24(1)](https://www.zakonyprolidi.cz/cs/1992-586#p24) requires substantiation and [§ 25(1)(u)](https://www.zakonyprolidi.cz/cs/1992-586#p25) excludes personal costs. A wholly personal expense marked non-deductible is correctly absent from the tax-filtered view and remains in cash flow when paid.
+[Income Taxes Act § 7b(1)](https://www.zakonyprolidi.cz/cs/1992-586#p7b) requires records broken down sufficiently to determine the tax base. [§ 24(1)](https://www.zakonyprolidi.cz/cs/1992-586#p24) requires substantiation and [§ 25(1)(u)](https://www.zakonyprolidi.cz/cs/1992-586#p25) excludes personal costs. The [Financial Administration example](https://financnisprava.gov.cz/cs/financni-sprava/vysledky-cinnosti/vybrane-nalezy-z-kontrol-fu-rijen-2010) illustrates the exclusion of personal costs. The choice of operating-report filters outside this Czech estimate is a product rule. A wholly personal expense marked non-deductible is correctly absent from the tax-filtered view and remains in cash flow when paid.
 
 ## Current implementation
 
@@ -24,7 +24,7 @@ Choose the expense amounts included in operating reports.
 
 ## Formula and rounding
 
-Live expenses must be tax deductible except for cash flow. The flag defaults to true. Operating reports select gross, net or VAT. Net removes invoice VAT except on reverse charge. The Czech actual-cost estimate removes recoverable VAT, includes unrecovered self-assessed VAT and accepts an explicit business cost in CZK within that ceiling. This amount is independent of the VAT deduction percentage.
+Issuers with the income-tax capability use the deductible flag for operating reports except cash flow. Issuers without that capability include live expenses regardless of the flag. This filter also applies to the dashboard ledger. The flag defaults to true. Operating reports select gross, net or VAT. Net removes invoice VAT except on reverse charge. The Czech actual-cost estimate removes recoverable VAT, includes unrecovered self-assessed VAT and accepts an explicit business cost in CZK within that ceiling. This amount is independent of the VAT deduction percentage.
 
 For payments in date and ID order, round declared cost × cumulative document-currency paid fraction to two decimals, half away from zero. Clamp the fraction to [0, 1]. Each entry contributes the difference from the preceding rounded amount, including earlier periods. A blank cost preserves the ordinary VAT-based calculation.
 
@@ -37,5 +37,7 @@ A CZK 1,000 bill includes 600.01 of documented business costs. Equal payments in
 The estimate excludes purchases marked for the passenger-car VAT limit under [§ 25(1)(a)](https://www.zakonyprolidi.cz/cs/1992-586#p25). Enter zero for other capital purchases. Classification, proof, depreciation and any non-proportional attribution of payments require separate review.
 
 ## Tests
+
+[An expense marked non-deductible is excluded for CZ and included for DE and US](../../../../tests/feature/reports_test.go#L600).
 
 [Split across years](../../../../tests/feature/income_expense_test.go#L8) · [Capital purchases and business calls](../../../../tests/feature/income_expense_test.go#L25) · [Cost above ceiling rejected](../../../../tests/feature/income_expense_test.go#L43) · [Operating views](../../../../tests/feature/reports_test.go#L161)

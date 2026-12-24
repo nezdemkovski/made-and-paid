@@ -9,10 +9,11 @@ import (
 )
 
 type Ranking struct {
-	Span  reports.Span
-	Kind  models.RankingKind
-	Only  bool
-	Today date.Date
+	Span           reports.Span
+	Kind           models.RankingKind
+	Only           bool
+	DeductibleOnly bool
+	Today          date.Date
 }
 
 func (r Ranking) Invoices(q *db.Query) *db.Query {
@@ -36,7 +37,7 @@ func (r Ranking) Invoices(q *db.Query) *db.Query {
 }
 
 func (r Ranking) Expenses(q *db.Query) *db.Query {
-	q = q.WhereBetween("e.issued_on", r.Span.From, r.Span.To).WhereEq("e.tax_deductible", true).
+	q = q.WhereBetween("e.issued_on", r.Span.From, r.Span.To).WhereEqIf(r.DeductibleOnly, "e.tax_deductible", true).
 		Select("e.contact_id").SelectRaw("coalesce(e.supplier->>'name', '') as party, e.subtotal_local::text as amount").OrderBy("e.id")
 	if r.Kind == models.RankingSuppliers {
 		return q.WhereEqIf(r.Only, "e.status", models.ExpensePaid)

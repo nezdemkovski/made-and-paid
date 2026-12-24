@@ -14,7 +14,7 @@ import (
 func rankingRows(ctx context.Context, accountID int64, year int, kind models.RankingKind, only bool, limit int) ([]reports.RankRow, error) {
 	unit := reportCurrency(ctx)
 	var ranking reports.Ranking
-	query := reportquery.Ranking{Span: reports.MonthlyWindow(year), Kind: kind, Only: only, Today: models.Today(ctx)}
+	query := reportquery.Ranking{DeductibleOnly: CurrentCapabilities(ctx).IncomeTax, Span: reports.MonthlyWindow(year), Kind: kind, Only: only, Today: models.Today(ctx)}
 	switch kind {
 	case models.RankingCustomers, models.RankingDebtors:
 		customers := kind == models.RankingCustomers

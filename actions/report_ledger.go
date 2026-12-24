@@ -91,7 +91,7 @@ func expenseEntries(ctx context.Context, accountID int64, opts ReportOptions, sc
 	if scope.IncomeTax {
 		q = q.WhereEq("e.vat_car_limit", false)
 	}
-	if opts.Basis != models.ReportCashflow {
+	if opts.Basis != models.ReportCashflow && CurrentCapabilities(ctx).IncomeTax {
 		q = q.WhereEq("e.tax_deductible", true)
 	}
 	if scope.Group == reportquery.Individual {
