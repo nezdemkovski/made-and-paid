@@ -221,14 +221,21 @@ func TestCorrectionReferenceDates(t *testing.T) {
 	}
 }
 
-func TestFallbackIdentityUsesSupplierTaxIDBeforeName(t *testing.T) {
+func TestFallbackIdentityUsesTaxIDThenRegistration(t *testing.T) {
 	t.Parallel()
 	opts := parseInvoiceOptions(t, fullInvoice)
 	opts.Invoice.UUID = ""
-	for _, supplier := range []string{"CZ12345679", "Jan Novák"} {
+	for _, supplier := range []string{"CZ12345679", "registration/12345679"} {
 		id := country.DocumentUUID("made-and-paid/isdoc/" + supplier + "/2026-12-01/2026-0007")
 		expectElements(t, exportInvoiceXML(t, opts), "<UUID>"+strings.ToUpper(id.String())+"</UUID>")
 		opts.Invoice.Supplier.TaxID = nil
+	}
+	opts.Invoice.Supplier.Identities = nil
+	first := exportInvoiceXML(t, opts)
+	opts.Invoice.Supplier.Addresses[0].Street = "Other street"
+	second := exportInvoiceXML(t, opts)
+	if strings.Split(first, "</UUID>")[0] == strings.Split(second, "</UUID>")[0] {
+		t.Fatal("unidentified suppliers sharing a name cannot share an automatically assigned UUID")
 	}
 }
 

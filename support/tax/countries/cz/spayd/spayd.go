@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/invopop/gobl/pay"
 	"golang.org/x/text/unicode/norm"
 
 	"app/support/tax/country"
@@ -48,14 +49,21 @@ func Encode(p country.PaymentCode) (string, bool) {
 	}
 	iban := whitespace.ReplaceAllString(p.IBAN, "")
 	if iban == "" {
-		iban = IBAN(p.Account)
+		details := Details(p.Account)
+		if details == nil || !details.Valid {
+			return "", false
+		}
+		iban = details.IBAN
 	}
-	if iban == "" {
+	if !pay.IsIBAN.Check(iban) || (p.BIC != "" && !pay.IsBIC.Check(p.BIC)) {
 		return "", false
 	}
 	account := "ACC:" + iban
 	if p.BIC != "" {
 		account += "+" + p.BIC
+	}
+	if len(account) > len("ACC:")+46 {
+		return "", false
 	}
 	parts := []string{header, account}
 	if amount := p.Amount.Rescale(decimal.MoneyScale).String(); len(amount) <= amountLimit {
@@ -92,5 +100,5 @@ func value(s string) string {
 		b.WriteRune(r)
 		n++
 	}
-	return b.String()
+	return strings.TrimSpace(b.String())
 }

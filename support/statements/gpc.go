@@ -41,7 +41,7 @@ func ParseGPC(text string) []StatementLine {
 			continue
 		}
 		amount, ok := decimal(sign, hellers[:len(hellers)-2], hellers[len(hellers)-2:])
-		if !ok {
+		if !ok || amount.IsZero() {
 			continue
 		}
 		vs := strings.TrimLeft(strings.TrimSpace(at(62, 71)), "0")
@@ -50,9 +50,6 @@ func ParseGPC(text string) []StatementLine {
 			document = "-"
 		}
 		cents := strings.TrimLeft(hellers, "0")
-		if cents == "" {
-			cents = "0"
-		}
 		lines = append(lines, StatementLine{
 			PaidOn:              paidOn,
 			Amount:              amount,

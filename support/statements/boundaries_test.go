@@ -83,3 +83,15 @@ func TestGPCRecordTypeAndCentury(t *testing.T) {
 	}
 	t.Fatal("missing GPC payment fixture")
 }
+
+func TestGPCSkipsZeroMovementsOfEitherSignButKeepsOneHeller(t *testing.T) {
+	t.Parallel()
+	for code, want := range map[string]string{"1": "-0.01", "2": "0.01", "5": "-0.01"} {
+		prefix := "075" + strings.Repeat("0", 45)
+		suffix := code + strings.Repeat("0", 30) + "010226"
+		got := ParseGPC(prefix + "000000000000" + suffix + "\r\n" + prefix + "000000000001" + suffix)
+		if len(got) != 1 || got[0].Amount.String() != want {
+			t.Errorf("code %s: %+v", code, got)
+		}
+	}
+}

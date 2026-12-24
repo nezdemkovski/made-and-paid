@@ -14,6 +14,7 @@ import (
 	"github.com/invopop/gobl/tax"
 	"github.com/invopop/gobl/uuid"
 
+	"app/support/tax/countries/cz/localcurrency"
 	"app/support/tax/country"
 	"app/support/tax/decimal"
 	"app/support/tax/documents"
@@ -91,14 +92,18 @@ func documentType(inv *bill.Invoice) documentTypeCode {
 	return typeInvoice
 }
 
-func (w *writer) party(p *org.Party) {
-	w.open("Party")
+func registration(p *org.Party) string {
 	ico := ""
 	for _, id := range p.Identities {
 		if id.Type == IdentityTypeICO || id.Scope == org.IdentityScopeLegal {
 			ico = id.Code.String()
 		}
 	}
+	return ico
+}
+func (w *writer) party(p *org.Party) {
+	w.open("Party")
+	ico := registration(p)
 	w.open("PartyIdentification")
 	w.el("ID", ico)
 	w.close("PartyIdentification")
@@ -190,11 +195,17 @@ func Write(opts Options) ([]byte, error) {
 		id = inv.UUID
 	}
 	if id.IsZero() {
-		supplier := inv.Supplier.Name
-		if inv.Supplier.TaxID != nil {
+		supplier := ""
+		if inv.Supplier.TaxID != nil && inv.Supplier.TaxID.Code != "" {
 			supplier = inv.Supplier.TaxID.String()
+		} else if reg := registration(inv.Supplier); reg != "" {
+			supplier = "registration/" + reg
 		}
-		id = country.DocumentUUID(fmt.Sprintf("made-and-paid/isdoc/%s/%s/%s", supplier, inv.IssueDate, inv.Code))
+		if supplier == "" || inv.Code == "" {
+			id = uuid.V4()
+		} else {
+			id = country.DocumentUUID(fmt.Sprintf("made-and-paid/isdoc/%s/%s/%s", supplier, inv.IssueDate, inv.Code))
+		}
 	}
 	w.el("UUID", strings.ToUpper(id.String()))
 	w.el("IssuingSystem", issuingSystem)
@@ -263,11 +274,9 @@ func Write(opts Options) ([]byte, error) {
 		n := lines[i]
 		total := n.Total
 		percent := "0"
-		if vat := l.Taxes.Get(tax.CategoryVAT); vat != nil && vat.Percent != nil {
-			percent = vat.Percent.Amount().Rescale(0).String()
-			if vat.Percent.Amount().Rescale(1).String() != percent+".0" {
-				percent = vat.Percent.StringWithoutSymbol()
-			}
+		vat := l.Taxes.Get(tax.CategoryVAT)
+		if vat != nil && vat.Percent != nil {
+			percent = vat.Percent.Amount().MinimalString()
 		}
 		unitPriceWithTax := zero
 		if !l.Quantity.IsZero() {
@@ -291,6 +300,9 @@ func Write(opts Options) ([]byte, error) {
 		_ = xml.EscapeText(&w.b, []byte(opts.unitCode(i, l)))
 		w.b.WriteString(`">` + quantity.String() + "</InvoicedQuantity>\n")
 		net, inclusive := amounts.pair(n.Sum), amounts.pair(total)
+		if amounts.foreign && gross && vat != nil && vat.Percent != nil {
+			net.local = decimal.Sub(inclusive.local, localcurrency.GrossVAT(inclusive.local, *vat.Percent, localCode))
+		}
 		amounts.write(w, "LineExtensionAmount", net, false)
 		amounts.write(w, "LineExtensionAmountTaxInclusive", inclusive, false)
 		lineTax := decimal.Sub(inclusive.local, net.local)
@@ -310,6 +322,9 @@ func Write(opts Options) ([]byte, error) {
 		w.b.WriteString("<ClassifiedTaxCategory>")
 		w.el("Percent", percent)
 		w.el("VATCalculationMethod", string(method))
+		if vat == nil {
+			w.el("VATApplicable", "false")
+		}
 		w.b.WriteString("</ClassifiedTaxCategory>\n")
 		w.b.WriteString("<Item>")
 		w.el("Description", l.Item.Name)
@@ -321,7 +336,8 @@ func Write(opts Options) ([]byte, error) {
 	amounts.writeDeposits(w, true)
 	payable := amounts.writeTotals(w)
 
-	code, due, ref := meansTransfer, "", ""
+	code, ref := meansTransfer, ""
+	var dues []*pay.DueDate
 	transfer := new(pay.CreditTransfer)
 	if payment != nil {
 		if in := payment.Instructions; in != nil {
@@ -333,29 +349,46 @@ func Write(opts Options) ([]byte, error) {
 				transfer = in.CreditTransfer[0]
 			}
 		}
-		if payment.Terms != nil && len(payment.Terms.DueDates) > 0 && payment.Terms.DueDates[0].Date != nil {
-			due = payment.Terms.DueDates[0].Date.String()
+		if payment.Terms != nil {
+			dues = payment.Terms.DueDates
 		}
 	}
-	if due != "" && !payable.local.IsZero() {
+	if len(dues) > 0 && !payable.local.IsZero() && (len(dues) > 1 || dues[0] != nil && dues[0].Date != nil) {
 		w.open("PaymentMeans")
-		w.open("Payment")
-		paid := payable.local
-		if reverseSigns {
-			paid = paid.Negate()
+		remaining := payable
+		for i, due := range dues {
+			paid := remaining.local
+			if len(dues) > 1 {
+				if due == nil || due.Date == nil || due.Amount == nil || due.Currency != "" && due.Currency != inv.Currency {
+					return nil, fmt.Errorf("isdoc: incomplete instalment %d", i+1)
+				}
+				remaining.document = decimal.Sub(remaining.document, *due.Amount)
+				if i == len(dues)-1 {
+					if !remaining.document.IsZero() {
+						return nil, fmt.Errorf("isdoc: instalments do not match payable amount")
+					}
+				} else {
+					paid = decimal.ProportionAt(decimal.Share{Amount: payable.local, Part: *due.Amount, Total: payable.document}, payable.local.Exp())
+					remaining.local = decimal.Sub(remaining.local, paid)
+				}
+			}
+			w.open("Payment")
+			if reverseSigns {
+				paid = paid.Negate()
+			}
+			w.el("PaidAmount", money(paid, localCode))
+			w.el("PaymentMeansCode", string(code))
+			w.open("Details")
+			w.el("PaymentDueDate", due.Date.String())
+			w.el("ID", transfer.Number.String())
+			w.el("BankCode", transfer.Clearing.String())
+			w.el("Name", "")
+			w.el("IBAN", transfer.IBAN.String())
+			w.el("BIC", transfer.BIC.String())
+			w.el("VariableSymbol", ref)
+			w.close("Details")
+			w.close("Payment")
 		}
-		w.el("PaidAmount", money(paid, localCode))
-		w.el("PaymentMeansCode", string(code))
-		w.open("Details")
-		w.el("PaymentDueDate", due)
-		w.el("ID", transfer.Number.String())
-		w.el("BankCode", transfer.Clearing.String())
-		w.el("Name", "")
-		w.el("IBAN", transfer.IBAN.String())
-		w.el("BIC", transfer.BIC.String())
-		w.el("VariableSymbol", ref)
-		w.close("Details")
-		w.close("Payment")
 		w.close("PaymentMeans")
 	}
 	w.b.WriteString("</Invoice>\n")

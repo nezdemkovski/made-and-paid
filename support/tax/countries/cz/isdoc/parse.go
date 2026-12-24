@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"encoding/xml"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -62,6 +63,7 @@ type line struct {
 	NetAmountCurr string `xml:"LineExtensionAmountCurr"`
 	TaxAmount     string `xml:"LineExtensionTaxAmount"`
 	Percent       string `xml:"ClassifiedTaxCategory>Percent"`
+	VATApplicable string `xml:"ClassifiedTaxCategory>VATApplicable"`
 	Description   string `xml:"Item>Description"`
 	Note          string `xml:"Note"`
 }
@@ -79,7 +81,7 @@ type payment struct {
 
 const pieceUnitCode = "C62"
 
-var datePrefix = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}`)
+var calendarDate = regexp.MustCompile(`^([0-9]{4}|[1-9][0-9]{4,})-([0-9]{2})-([0-9]{2})(Z|[+-]((0[0-9]|1[0-3]):[0-5][0-9]|14:00))?$`)
 
 func Parse(raw []byte) (*country.ReceivedInvoice, bool) {
 	if !bytes.Contains(bytes.ToLower(raw), []byte("isdoc")) {
@@ -127,7 +129,23 @@ func Parse(raw []byte) (*country.ReceivedInvoice, bool) {
 	}
 	inv.Supplier = supplier.snapshot()
 	for _, l := range doc.Lines {
-		line, ok := l.documentLine(foreign != nil, opts)
+		lineOpts := opts
+		switch strings.TrimSpace(l.VATApplicable) {
+		case "":
+		case "true":
+			if !inv.VatApplicable {
+				return nil, false
+			}
+		case "false":
+			lineOpts.vatApplicable = false
+			if inv.VatApplicable && !orNumber(number(l.TaxAmount), 0).IsZero() {
+				return nil, false
+			}
+		default:
+			return nil, false
+		}
+		line, ok := l.documentLine(foreign != nil, lineOpts)
+		line.OutsideVAT = inv.VatApplicable && !lineOpts.vatApplicable
 		if !ok {
 			return nil, false
 		}
@@ -283,16 +301,30 @@ func number(s string) *num.Amount {
 }
 
 func day(s string) *cal.Date {
-	m := datePrefix.FindString(strings.TrimSpace(s))
-	if m == "" {
+	s = strings.TrimSpace(s)
+	if strings.Contains(s, "T") {
+		for _, layout := range []string{time.RFC3339, "2006-01-02T15:04:05"} {
+			if parsed, err := time.Parse(layout, s); err == nil && parsed.Year() > 0 {
+				return new(cal.DateOf(parsed))
+			}
+		}
 		return nil
 	}
-	parsed, err := time.Parse(time.DateOnly, m)
-	if err != nil {
+	m := calendarDate.FindStringSubmatch(s)
+	if m == nil {
 		return nil
 	}
-	d := cal.DateOf(parsed)
-	return &d
+	year, err := strconv.Atoi(m[1])
+	if err != nil || year == 0 {
+		return nil
+	}
+	month, _ := strconv.Atoi(m[2])
+	day, _ := strconv.Atoi(m[3])
+	d := cal.NewDate(year, time.Month(month), day)
+	if !d.IsValid() {
+		return nil
+	}
+	return d
 }
 
 func orNumber(d *num.Amount, fallback int64) num.Amount {
