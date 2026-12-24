@@ -363,7 +363,7 @@ func TestRecurringInvoiceForecastUsesTheConvertedVATBands(t *testing.T) {
 		"start_on": "2027-01-01", "currency": "EUR", "exchange_rate": "24.495", "due": 7,
 		"vat_price_mode": "from_total_with_vat", "lines": mixedRateLines()[:2],
 	}))
-	generatorList(client, "").AssertProp("stats.next_30_days.net", "71690.98").AssertProp("stats.next_30_days.gross", "85759.73").AssertProp("stats.year.net", "860291.76")
+	generatorList(client, "").AssertProp("stats.next_30_days.net", "71690.94").AssertProp("stats.next_30_days.gross", "85759.69").AssertProp("stats.year.net", "860291.28")
 	saveGenerator(t, client, recurringForm(buyer.ID, map[string]any{"start_on": "2027-01-11", "due": 0}))
 	saveGenerator(t, client, recurringForm(buyer.ID, map[string]any{"start_on": "2027-01-12", "due": 0}))
 	saveExpenseGenerator(t, client, expenseGeneratorForm(buyer.ID, map[string]any{
@@ -371,7 +371,7 @@ func TestRecurringInvoiceForecastUsesTheConvertedVATBands(t *testing.T) {
 	}))
 	submit(t, client, http.MethodPost, "/settings/exchange-rates", map[string]any{"currency": "EUR", "rate": "25"}).AssertRedirect("/settings/exchange-rates")
 	submit(t, client, http.MethodPut, "/dashboard/layout", map[string]any{"widgets": []any{map[string]any{"content": "expected_cashflow"}}})
-	dashboardPage(client, "").LoadDeferredProps().AssertProp("cashflow.to", "2027-01-11").AssertProp("cashflow.recurring_count", 2).AssertProp("cashflow.totals.income", "86259.73").
+	dashboardPage(client, "").LoadDeferredProps().AssertProp("cashflow.to", "2027-01-11").AssertProp("cashflow.recurring_count", 2).AssertProp("cashflow.totals.income", "86259.69").
 		AssertProp("cashflow.recurring_expense_count", 1).AssertProp("cashflow.recurring_foreign", true).AssertProp("cashflow.totals.expenses", "2449.50")
 }
 

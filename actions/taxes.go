@@ -15,6 +15,7 @@ import (
 	"app/models"
 	"app/support/apierr"
 	"app/support/documents"
+	"app/support/reportquery"
 	"app/support/tax/country"
 	"app/support/tax/decimal"
 	"app/support/tax/reports"
@@ -60,7 +61,7 @@ type TaxAdvancesForm struct {
 }
 
 func (f *TaxAdvancesForm) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Advances, rule.Max(12)), rule.Field(&f.EmploymentSocialBase, rule.Min(0)))
+	return validation.For(f, rule.Field(&f.Advances, rule.Max(12)), rule.Field(&f.EmploymentSocialBase, rule.Min(0), rule.DecimalBetween(0, 2)))
 }
 
 type TaxDeductionsForm struct {
@@ -81,6 +82,7 @@ func (f *TaxDeductionsForm) Rules() validation.Rules {
 }
 
 type TaxYearView struct {
+	FlatRates                []int                 `json:"flat_rates"`
 	FlatTaxBand              *models.FlatTaxBand   `json:"flat_tax_band"`
 	Year                     int                   `json:"year"`
 	Years                    []int                 `json:"years"`
@@ -112,6 +114,7 @@ type TaxEstimateRow struct {
 }
 
 type TaxEstimate struct {
+	MixedRates      bool                  `json:"mixed_rates"`
 	Year            int                   `json:"year"`
 	AccountingType  models.AccountingType `json:"accounting_type"`
 	FlatRate        *int                  `json:"flat_rate"`
@@ -184,6 +187,13 @@ func incomeTaxIn(company models.Company) (models.IncomeTaxModule, error) {
 	return it, nil
 }
 
+func incomeTaxMonths(accounting models.AccountingType, ordinary []int) []int {
+	if accounting == models.AccountingFlatTax {
+		return []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
+	}
+	return ordinary
+}
+
 func TaxYearOf(ctx context.Context, accountID int64, year int) (TaxYearView, error) {
 	it, err := incomeTaxOf(ctx, accountID)
 	if err != nil {
@@ -202,8 +212,9 @@ func TaxYearOf(ctx context.Context, accountID int64, year int) (TaxYearView, err
 		return TaxYearView{}, err
 	}
 	view := TaxYearView{
-		Year: year, Years: info.Years, FlatRate: settings.FlatRate, FlatTaxBand: settings.FlatTaxBand, AccountingType: settings.AccountingType,
-		ReducedSocialInsurance: row.ReducedSocialInsurance, VoluntarySocialInsurance: row.VoluntarySocialInsurance, EmploymentSocialBase: row.EmploymentSocialBase, EETOff: row.EETOff, Advances: make([]models.TaxAdvance, 0, 12), IncomeTaxMonths: info.AdvanceMonths,
+		FlatRates: models.FlatRates,
+		Year:      year, Years: info.Years, FlatRate: settings.FlatRate, FlatTaxBand: settings.FlatTaxBand, AccountingType: settings.AccountingType,
+		ReducedSocialInsurance: row.ReducedSocialInsurance, VoluntarySocialInsurance: row.VoluntarySocialInsurance, EmploymentSocialBase: row.EmploymentSocialBase, EETOff: row.EETOff, Advances: make([]models.TaxAdvance, 0, 12), IncomeTaxMonths: incomeTaxMonths(settings.AccountingType, info.AdvanceMonths),
 		Deductions: row.Deductions.V, ApplyBasicDiscount: row.ApplyBasicDiscount, SpouseMonths: row.SpouseMonths,
 		SpouseHandicappedMonths: row.SpouseHandicappedMonths, Children: row.Children.V,
 		Details: info.Details,
@@ -233,9 +244,14 @@ func SaveTaxAdvances(ctx context.Context, accountID int64, year int, f TaxAdvanc
 		if _, err := taxYearRow(ctx, accountID, it, year); err != nil {
 			return err
 		}
+		settings, err := TaxSettingsOf(ctx, accountID)
+		if err != nil {
+			return err
+		}
+		allowed := incomeTaxMonths(settings.AccountingType, info.AdvanceMonths)
 		advances := make([]models.TaxAdvance, 0, len(f.Advances))
 		for _, a := range f.Advances {
-			if !slices.Contains(info.AdvanceMonths, a.Month) {
+			if !slices.Contains(allowed, a.Month) {
 				a.IncomeTax = numeric.FromInt(0)
 			}
 			advances = append(advances, a)
@@ -270,11 +286,19 @@ func SaveTaxDeductions(ctx context.Context, accountID int64, year int, f TaxDedu
 		}
 		d := f.Deductions
 		deductions := models.TaxDeductions{
+			AdjustmentMonth: d.AdjustmentMonth, FXMethod: d.FXMethod,
+			ChosenSocialBase:   d.ChosenSocialBase,
+			FXIncomeAdjustment: d.FXIncomeAdjustment, FXExpenseAdjustment: d.FXExpenseAdjustment,
+			EmploymentIncome: d.EmploymentIncome, OtherBase: d.OtherBase, AccrualAdjustment: d.AccrualAdjustment, ExpenseAdjustment: d.ExpenseAdjustment, RateShares: d.RateShares,
+			StudentMonths: d.StudentMonths, Preschool: positive(d.Preschool), RegistrationCredit: d.RegistrationCredit,
 			Gifts: positive(d.Gifts), Pension: positive(d.Pension), LifeInsurance: positive(d.LifeInsurance),
 			LongTermCare: positive(d.LongTermCare), Investment: positive(d.Investment), Mortgages: []models.TaxMortgage{},
 		}
 		for _, m := range d.Mortgages {
 			if m.Amount.Sign() > 0 {
+				if len(m.PaidMonths) > 0 {
+					m.Months = len(m.PaidMonths)
+				}
 				deductions.Mortgages = append(deductions.Mortgages, m)
 			}
 		}
@@ -327,7 +351,7 @@ func TaxEstimateOf(ctx context.Context, accountID int64, year int) (TaxEstimate,
 		basis = models.ReportIssued
 	}
 	opts := ReportOptions{Basis: basis, Vat: reportVatOf(company)}
-	scope := ledgerScope{Span: reports.Span{From: from, To: to}, Group: dailyTotals}
+	scope := reportquery.Scope{Span: reports.Span{From: from, To: to}, Group: reportquery.Daily}
 	entries, err := incomeEntries(ctx, accountID, opts, scope)
 	if err != nil {
 		return TaxEstimate{}, err
@@ -343,7 +367,8 @@ func TaxEstimateOf(ctx context.Context, accountID int64, year int) (TaxEstimate,
 			input.CurrentIncome = append(input.CurrentIncome, e.Amount)
 		}
 	}
-	opts.Vat = withoutDeductibleVat
+	opts.Vat = reportquery.WithoutDeductibleVAT
+	scope.IncomeTax = true
 	expenses, err := expenseEntries(ctx, accountID, opts, scope)
 	if err != nil {
 		return TaxEstimate{}, err
@@ -361,7 +386,8 @@ func TaxEstimateOf(ctx context.Context, accountID int64, year int) (TaxEstimate,
 	}
 	details := est.Details
 	out := TaxEstimate{
-		Year: year, AccountingType: settings.AccountingType, FlatRate: settings.FlatRate, AppliedFlatRate: details.AppliedFlatRate,
+		MixedRates: settings.AccountingType == models.AccountingFlatRate && len(row.Deductions.V.RateShares) > 0,
+		Year:       year, AccountingType: settings.AccountingType, FlatRate: settings.FlatRate, AppliedFlatRate: details.AppliedFlatRate,
 		Income: fromMoney(est.Income), Expenses: fromMoney(est.Expenses), Profit: fromMoney(est.Profit), SideActivity: details.SideActivity,
 		Rows: make([]TaxEstimateRow, 0, len(est.Rows)),
 	}

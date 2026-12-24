@@ -11,6 +11,7 @@ import (
 
 	"app/models"
 	"app/support/apierr"
+	"app/support/reportquery"
 	"app/support/tax/reports"
 )
 
@@ -49,7 +50,7 @@ type MCPReportQuery struct {
 	VAT   models.ReportVat   `json:"vat,omitempty" jsonschema:"with_vat, without_vat or vat_only. Cashflow always includes VAT."`
 }
 
-func (q MCPReportQuery) report(ctx context.Context, accountID int64, group ledgerGrouping) (PeriodReport, error) {
+func (q MCPReportQuery) report(ctx context.Context, accountID int64, group reportquery.Grouping) (PeriodReport, error) {
 	period, no, err := q.period()
 	if err != nil {
 		return PeriodReport{}, err
@@ -63,13 +64,13 @@ func (q MCPReportQuery) report(ctx context.Context, accountID int64, group ledge
 	}
 	opts.Vat = entryVat(opts)
 	span := reports.PeriodSpan(q.Year, reports.Period(period), no)
-	ledger, err := ledgerOf(ctx, accountID, opts, ledgerScope{Span: span, Group: group})
+	ledger, err := ledgerOf(ctx, accountID, opts, reportquery.Scope{Span: span, Group: group})
 	if err != nil {
 		return PeriodReport{}, err
 	}
 	summary := reports.PeriodReport(reports.PeriodOptions{Ledger: ledger, Year: q.Year, Period: reports.Period(period), No: no})
 	out := PeriodReport{From: summary.From, To: summary.To, Basis: opts.Basis, Vat: opts.Vat, Totals: periodTotals(summary.Totals)}
-	if group == individualEntries {
+	if group == reportquery.Individual {
 		out.Tags, err = namedTagSums(ctx, accountID, summary.Tags)
 	}
 	return out, err
@@ -87,7 +88,7 @@ type MCPFinancialSummary struct {
 }
 
 func MCPFinancialSummaryOf(ctx context.Context, accountID int64, q MCPReportQuery) (MCPFinancialSummary, error) {
-	r, err := q.report(ctx, accountID, monthlyTotals)
+	r, err := q.report(ctx, accountID, reportquery.Monthly)
 	if err != nil {
 		return MCPFinancialSummary{}, err
 	}
@@ -122,7 +123,7 @@ func MCPTagBreakdownOf(ctx context.Context, accountID int64, q MCPTagBreakdownQu
 	if err != nil {
 		return MCPTagBreakdown{}, err
 	}
-	r, err := q.report(ctx, accountID, individualEntries)
+	r, err := q.report(ctx, accountID, reportquery.Individual)
 	if err != nil {
 		return MCPTagBreakdown{}, err
 	}

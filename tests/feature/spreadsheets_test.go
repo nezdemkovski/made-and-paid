@@ -48,22 +48,23 @@ func TestCashVouchersSpellTheAmount(t *testing.T) {
 	client, _ := ownerClient(t)
 	buyer := asseco(t, client)
 	e := record(t, client, expenseForm(buyer.ID, map[string]any{"lines": []any{line("Papír", "1", "920.50", "0")}}))
+	onExpense(t, client, http.MethodPost, e.ID, "/payments", map[string]any{"paid_on": "2026-11-02", "amount": "920.50", "bank_account_id": cashRegister(t, client).ID}, "PAYMENT_RECORDED")
 	expensePage(client, e.ID).AssertPropMissing("cashVoucher").ReloadOnly("cashVoucher").
 		AssertProp("cashVoucher.amount", "920.50").AssertProp("cashVoucher.date", "2026-11-02").
 		AssertProp("cashVoucher.amount_in_words", "Devět set dvacet korun českých a 50 haléřů").
 		AssertProp("cashVoucher.issuer.name", "Moje firma").AssertProp("cashVoucher.stamp", nil)
 
 	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"language": "en", "lines": []any{line("Work", "1", "1", "0")}}))
+	onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-11-20", "amount": "1", "bank_account_id": cashRegister(t, client).ID})
 	invoicePage(client, inv.ID).ReloadOnly("cashReceipt").AssertProp("cashReceipt.amount", "1.00").
-		AssertProp("cashReceipt.amount_in_words", "One Czech crown").AssertProp("cashReceipt.date", "2026-11-02").
+		AssertProp("cashReceipt.amount_in_words", "One Czech crown").AssertProp("cashReceipt.date", "2026-11-20").
 		AssertProp("cashReceipt.issuer.name", "Moje firma").AssertProp("cashReceipt.stamp", nil)
-	onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-11-20", "amount": "1"})
-	invoicePage(client, inv.ID).ReloadOnly("cashReceipt").AssertProp("cashReceipt.date", "2026-11-20")
 
 	becomeVatPayer(t, client)
 	for language, words := range map[string]string{"cs": "Mínus tisíc pět set korun českých a 50 haléřů", "en": "Minus one thousand five hundred Czech crowns and 50/100"} {
 		original := issue(t, client, invoiceForm(buyer.ID, map[string]any{"language": language, "lines": []any{line("Work", "1", "2000", "0")}}))
 		refund := issue(t, client, invoiceForm(buyer.ID, map[string]any{"language": language, "document_type": "correction", "corrected_invoice_id": original.ID, "note": "Refund", "lines": []any{line("Work", "1", "-1500.50", "0")}}))
+		onInvoice(t, client, http.MethodPost, refund.ID, "/payments", map[string]any{"paid_on": "2026-11-02", "amount": "-1500.50", "bank_account_id": cashRegister(t, client).ID})
 		invoicePage(client, refund.ID).ReloadOnly("cashReceipt").AssertProp("cashReceipt.amount", "-1500.50").AssertProp("cashReceipt.amount_in_words", words)
 	}
 }
@@ -87,10 +88,12 @@ func TestLargeCashVoucher(t *testing.T) {
 	client, _ := ownerClient(t)
 	buyer := asseco(t, client)
 	e := record(t, client, expenseForm(buyer.ID, map[string]any{"lines": []any{line("Paper", "1000", "1000000", "0")}}))
+	onExpense(t, client, http.MethodPost, e.ID, "/payments", map[string]any{"paid_on": "2026-11-02", "amount": "1000000000", "bank_account_id": cashRegister(t, client).ID}, "PAYMENT_RECORDED")
 	expensePage(client, e.ID).ReloadOnly("cashVoucher").AssertProp("cashVoucher.amount", "1000000000.00").AssertProp("cashVoucher.amount_in_words", "Miliarda korun českých")
 
 	for language, words := range map[string]string{"cs": "Dvě miliardy jedna korun českých a 50 haléřů", "sk": ""} {
 		inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"language": language, "lines": []any{line("Work", "2000", "1000000", "0"), line("Extra", "1", "1.50", "0")}}))
+		onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-11-02", "amount": "2000000001.50", "bank_account_id": cashRegister(t, client).ID})
 		invoicePage(client, inv.ID).ReloadOnly("cashReceipt").AssertProp("cashReceipt.amount", "2000000001.50").AssertProp("cashReceipt.amount_in_words", words)
 	}
 }

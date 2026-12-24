@@ -8,13 +8,18 @@ import (
 )
 
 type MCPVATThreshold struct {
-	Year      int    `json:"year"`
-	Currency  string `json:"currency"`
-	Amount    string `json:"amount"`
-	Exceeded  bool   `json:"exceeded"`
-	Limit     string `json:"limit"`
-	HardLimit string `json:"hard_limit"`
-	Share     string `json:"share"`
+	Adjustment      string `json:"adjustment,omitempty"`
+	Confirmed       string `json:"confirmed"`
+	Provisional     string `json:"provisional"`
+	Unreviewed      string `json:"unreviewed"`
+	UnreviewedCount int    `json:"unreviewed_count"`
+	Year            int    `json:"year"`
+	Currency        string `json:"currency"`
+	Amount          string `json:"amount"`
+	Exceeded        bool   `json:"exceeded"`
+	Limit           string `json:"limit"`
+	HardLimit       string `json:"hard_limit"`
+	Share           string `json:"share"`
 }
 
 func MCPVATThresholdOf(ctx context.Context, accountID int64, q MCPReportYear) (MCPVATThreshold, error) {
@@ -28,11 +33,16 @@ func MCPVATThresholdOf(ctx context.Context, accountID int64, q MCPReportYear) (M
 	if err != nil {
 		return MCPVATThreshold{}, err
 	}
-	r, err := turnoverOf(ctx, accountID, company, turnoverQuery(accountID, q.Year))
+	r, err := turnoverOf(ctx, accountID, company, q.Year)
 	if err != nil {
 		return MCPVATThreshold{}, err
 	}
-	return MCPVATThreshold{
+	var adjustment string
+	if r.Adjustment != nil {
+		adjustment = r.Adjustment.Amount.String()
+	}
+	return MCPVATThreshold{Adjustment: adjustment,
+		Confirmed: r.Confirmed.String(), Provisional: r.Provisional.String(), Unreviewed: r.Unreviewed.String(), UnreviewedCount: r.UnreviewedCount,
 		Year: q.Year, Currency: string(reportCurrency(ctx)), Amount: r.Amount.String(), Exceeded: r.Exceeded,
 		Limit: r.Limit.String(), HardLimit: r.HardLimit.String(), Share: r.Share.String(),
 	}, nil

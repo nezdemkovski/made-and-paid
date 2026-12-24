@@ -49,7 +49,7 @@ func TestTheIncomeTaxEstimateOfAFlatRateYear(t *testing.T) {
 		map[string]any{"month": 12, "social": "5005", "health": "3306", "income_tax": "0"},
 		map[string]any{"month": 1, "social": "5005", "health": "0", "income_tax": "999"},
 	)).AssertRedirect("/settings/taxes?year=2026").AssertFlash("toast.code", "TAX_ADVANCES_SAVED").
-		AssertProp("taxYear.advances.0", map[string]any{"month": 1, "social": "5005", "health": "0", "income_tax": "0", "side_activity": false, "inactive": false, "insured_leave": false}).
+		AssertProp("taxYear.advances.0", map[string]any{"month": 1, "social": "5005", "health": "0", "income_tax": "0", "side_activity": false, "inactive": false, "insured_leave": false, "health_advance_waived": false, "outside_flat_tax": false, "pension_discount": false}).
 		AssertProp("taxYear.advances.11.health", "3306").AssertProp("taxYear.advances.5.social", "0")
 	submit(t, client, http.MethodPut, "/settings/taxes/2026/advances", advances(map[string]any{"month": 12, "social": "5005", "health": "3306", "income_tax": "0"}))
 
@@ -73,25 +73,25 @@ func TestTheIncomeTaxEstimateOfAFlatRateYear(t *testing.T) {
 	taxesPage(client, "?year=2026").AssertProp("taxYear.advances.11.health", "3306").LoadDeferredProps().AssertProp("estimate.rows.1.paid", "3306.00")
 }
 
-func TestSideActivityControlsTheHealthMinimum(t *testing.T) {
+func TestHealthMinimumExemptionIsIndependentOfSecondaryActivity(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-01-15"))
 	submit(t, client, http.MethodPut, "/settings/taxes/2025/advances", advances(map[string]any{
-		"month": 1, "health": "500", "side_activity": true,
+		"month": 1, "health": "500", "side_activity": true, "health_minimum": false,
 	})).AssertRedirect("/settings/taxes?year=2025")
 	taxesPage(client, "?year=2025").AssertProp("taxYear.advances.0.side_activity", true).LoadDeferredProps().
 		AssertProp("estimate.rows.1.paid", "500.00").
 		AssertProp("estimate.rows.1.underpayment", "34069.00")
 
 	submit(t, client, http.MethodPut, "/settings/taxes/2025/advances", advances(map[string]any{
-		"month": 1, "health": "500", "side_activity": false,
+		"month": 1, "health": "500", "side_activity": true,
 	})).AssertRedirect("/settings/taxes?year=2025")
 	taxesPage(client, "?year=2025").LoadDeferredProps().
 		AssertProp("estimate.rows.1.paid", "500.00").
 		AssertProp("estimate.rows.1.underpayment", "37212.00")
 }
 
-func TestJanuarySideActivityRemovesOneMonthOfBothMinimums(t *testing.T) {
+func TestJanuarySideActivityWithHealthExemptionRemovesOneMonthOfBothMinimums(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-13"))
 	for _, tc := range []struct {
@@ -102,7 +102,7 @@ func TestJanuarySideActivityRemovesOneMonthOfBothMinimums(t *testing.T) {
 		{true, "55051.00", "36358.00", "35858.00"},
 	} {
 		submit(t, client, http.MethodPut, "/settings/taxes/2026/advances", advances(map[string]any{
-			"month": 1, "health": "500", "side_activity": tc.side,
+			"month": 1, "health": "500", "side_activity": tc.side, "health_minimum": !tc.side,
 		})).AssertRedirect("/settings/taxes?year=2026")
 		taxesPage(client, "?year=2026").LoadDeferredProps().
 			AssertProp("estimate.rows.0.due", tc.social).
@@ -120,7 +120,7 @@ func TestTaxOverviewUsesThePeriodToDate(t *testing.T) {
 	inv := sell(t, client, buyer.ID, "2026-02-01", "1000000", nil)
 	onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-06-16", "amount": "1000000"})
 	submit(t, client, http.MethodPut, "/settings/taxes/2026/advances", advances(
-		map[string]any{"month": 6, "health": "250", "side_activity": true},
+		map[string]any{"month": 6, "health": "250", "side_activity": true, "health_minimum": false},
 		map[string]any{"month": 12, "health": "3306"},
 	)).AssertRedirect("/settings/taxes?year=2026")
 
@@ -281,7 +281,7 @@ func TestJuneSideActivityUsesNetReceiptsAndOnlyAdvancesToDate(t *testing.T) {
 	buyer := asseco(t, client)
 	var months []map[string]any
 	for month := 1; month <= 12; month++ {
-		a := map[string]any{"month": month, "side_activity": true}
+		a := map[string]any{"month": month, "side_activity": true, "health_minimum": false}
 		if month == 6 || month == 12 {
 			a["social"] = "500"
 		}

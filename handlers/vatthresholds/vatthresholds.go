@@ -23,6 +23,17 @@ func (q *ThresholdQuery) Rules() validation.Rules {
 	)
 }
 
+func Update(r *web.Request) *web.Response {
+	f, err := r.Validate[actions.TurnoverAdjustmentForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := actions.SaveTurnoverAdjustment(r, models.CurrentAccountID(r), f); err != nil {
+		return web.Fail(err)
+	}
+	return web.Back()
+}
+
 func Show(r *web.Request) *web.Response {
 	q, err := r.Query[ThresholdQuery]()
 	if err != nil {

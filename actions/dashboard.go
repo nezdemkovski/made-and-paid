@@ -20,6 +20,7 @@ import (
 
 	"app/models"
 	"app/support/money"
+	"app/support/reportquery"
 	"app/support/tax/decimal"
 	"app/support/tax/reports"
 )
@@ -263,7 +264,7 @@ var dashboardLedger = laravel.OnceFor(func(ctx context.Context, key dashboardLed
 		return reports.Ledger{}, err
 	}
 	keys := lastKeys(models.Today(ctx), key.Period)
-	return ledgerOf(ctx, key.AccountID, ReportOptions{Basis: key.Basis, Vat: vat}, ledgerScope{Span: reports.BucketsWindow(keys), Group: monthlyTotals})
+	return ledgerOf(ctx, key.AccountID, ReportOptions{Basis: key.Basis, Vat: vat}, reportquery.Scope{Span: reports.BucketsWindow(keys), Group: reportquery.Monthly})
 })
 
 func DashboardChartOf(ctx context.Context, accountID int64, variant models.DashboardChart, period models.ReportPeriod) (DashboardChartData, error) {

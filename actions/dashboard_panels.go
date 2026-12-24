@@ -30,5 +30,5 @@ func DashboardTurnoverOf(ctx context.Context, accountID int64) (Turnover, error)
 	if err != nil {
 		return Turnover{}, err
 	}
-	return turnoverOf(ctx, accountID, company, turnoverQuery(accountID, models.Today(ctx).Year))
+	return turnoverOf(ctx, accountID, company, models.Today(ctx).Year)
 }

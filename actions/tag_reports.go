@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/models"
+	"app/support/reportquery"
 	"app/support/tax/reports"
 )
 
@@ -55,7 +56,7 @@ func TagReportOf(ctx context.Context, accountID int64, year int, period models.R
 		}
 		tag = &t
 	}
-	scope := ledgerScope{Span: reports.TagWindow(year, reports.Period(period))}
+	scope := reportquery.Scope{Span: reports.TagWindow(year, reports.Period(period))}
 	var tagID *int
 	if tag != nil {
 		id := int(tag.ID)

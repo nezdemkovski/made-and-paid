@@ -283,8 +283,9 @@ func TestTheTurnoverCountsTowardsTheVatRegistrationLimit(t *testing.T) {
 	sell(t, client, buyer.ID, "2025-05-02", "999", nil)
 
 	turnover := map[string]any{
+		"confirmed": "0.00", "provisional": "2100000.00", "unreviewed": "2800000.00", "unreviewed_count": 3,
 		"amount": "2100000.00", "exceeded": true, "share": "100.00", "total": "2800000.00",
-		"reverse_charge": "700000.00", "abroad": "600000.00", "limit": "2000000.00", "hard_limit": "2536000.00",
+		"reverse_charge": "700000.00", "abroad": "600000.00", "limit": "2000000.00", "hard_limit": "2536500.00",
 	}
 	reportPage(client, "").AssertProp("report.turnover", turnover)
 	dashboardPage(client, "").AssertPropMissing("vatTurnover").ReloadOnly("panelPreview").AssertProp("panelPreview.vatTurnover", turnover)
@@ -393,7 +394,7 @@ func TestGoalsCompareThePlanWithWhatHappened(t *testing.T) {
 func TestTheReportSettingsKeepTheSecondLimitAboveTheFirst(t *testing.T) {
 	client, account := ownerClient(t)
 	client.Get("/settings/reports").AssertOK().AssertInertia("Reports/Settings").
-		AssertProp("settings", map[string]any{"goal_basis": "issued", "vat_turnover_limit": "2000000.00", "vat_turnover_hard_limit": "2536000.00"})
+		AssertProp("settings", map[string]any{"goal_basis": "issued", "vat_turnover_limit": "2000000.00", "vat_turnover_hard_limit": "2536500.00"})
 
 	submit(t, client, http.MethodPut, "/settings/reports", map[string]any{"goal_basis": "paid", "vat_turnover_limit": "1000000", "vat_turnover_hard_limit": "1500000"}).
 		AssertRedirect("/settings/reports").AssertFlash("toast.code", "REPORT_SETTINGS_SAVED").
@@ -631,4 +632,64 @@ func TestReportsRankingsAndDashboardSumInTheIssuersCurrency(t *testing.T) {
 			dashboardPage(client, "").LoadDeferredProps().AssertProp("unpaid.invoices.unpaid_count", 0)
 		})
 	}
+}
+
+func TestTurnoverListsUseTheReviewedPlaceAndEligibilityEvenForReverseCharge(t *testing.T) {
+	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-03"))
+	becomeVatPayer(t, client)
+	buyer := asseco(t, client)
+	german := addContact(t, client, map[string]any{"name": "Kunde GmbH", "country": "DE", "vat_no": "DE123456788"})
+	sale := sell(t, client, buyer.ID, "2026-03-02", "600", map[string]any{"vat_turnover_class": "domestic_included", "transferred_tax_liability": true})
+	sell(t, client, buyer.ID, "2026-03-03", "200000", map[string]any{"vat_turnover_class": "domestic_excluded"})
+	hotel := sell(t, client, german.ID, "2026-03-04", "250", map[string]any{"vat_turnover_class": "domestic_included"})
+	sell(t, client, german.ID, "2026-03-05", "10000", map[string]any{"vat_turnover_class": "outside_cz"})
+	pending := sell(t, client, buyer.ID, "2026-03-06", "125", nil)
+	rc := sell(t, client, buyer.ID, "2026-03-07", "70", map[string]any{"transferred_tax_liability": true})
+	reportPage(client, "").AssertProp("report.turnover.amount", "975.00").AssertProp("report.turnover.confirmed", "850.00").
+		AssertProp("report.turnover.provisional", "125.00").AssertProp("report.turnover.unreviewed_count", 2).AssertProp("report.turnover.total", "211045.00")
+	client.Get("/reports/vat-threshold?year=2026").AssertOK().AssertProp("threshold.total", "975.00").
+		AssertPropCount("threshold.invoices.data", 3).AssertProp("threshold.invoices.data.0.id", pending.ID).
+		AssertProp("threshold.invoices.data.1.id", hotel.ID).AssertProp("threshold.invoices.data.2.id", sale.ID)
+	client.Get("/reports/vat-threshold?year=2026&list=unreviewed").AssertOK().AssertProp("threshold.total", "195.00").
+		AssertPropCount("threshold.invoices.data", 2).AssertProp("threshold.invoices.data.0.id", rc.ID).AssertProp("threshold.invoices.data.1.id", pending.ID)
+}
+
+func TestTurnoverCountsOnlyTheDomesticPartOfMixedInvoicesAndCorrections(t *testing.T) {
+	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-03"))
+	becomeVatPayer(t, client)
+	buyer := asseco(t, client)
+	sale := sell(t, client, buyer.ID, "2026-03-02", "1000", map[string]any{"vat_turnover_class": "domestic_included", "vat_turnover_amount": "350.01"})
+	sell(t, client, buyer.ID, "2026-04-04", "-200", map[string]any{"document_type": "correction", "corrected_invoice_id": sale.ID, "note": "Rebate", "vat_turnover_class": "domestic_included", "vat_turnover_amount": "-50.02"})
+	reportPage(client, "").AssertProp("report.turnover.amount", "299.99").AssertProp("report.turnover.confirmed", "299.99").AssertProp("report.turnover.total", "800.00")
+	client.Get("/reports/vat-threshold?year=2026").AssertOK().AssertProp("threshold.total", "299.99").AssertProp("threshold.invoices.data.0.vat_turnover_amount", "-50.02")
+}
+
+func TestTurnoverIncludesAnnualUninvoicedSuppliesOnlyInTheChosenCompanyAndYear(t *testing.T) {
+	client, account := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-03"))
+	sell(t, client, asseco(t, client).ID, "2026-03-01", "1999999.99", nil)
+	path := "/reports/vat-threshold"
+	save := func(amount, note string) *webtest.Response {
+		return submit(t, client.From(path+"?year=2026"), http.MethodPut, path, map[string]any{"year": 2026, "amount": amount, "note": note})
+	}
+	save("0.02", "Deemed supply register 7").AssertRedirect(path + "?year=2026")
+	save("51.123", "Register 8").AssertRedirectBackWithErrors("amount")
+	save("51", "   ").AssertRedirectBackWithErrors("note")
+	reportPage(client, "?year=2026").AssertProp("report.turnover.amount", "2000000.01").AssertProp("report.turnover.total", "1999999.99").AssertProp("report.turnover.confirmed", "0.02").AssertProp("report.turnover.unreviewed_count", 1).AssertProp("report.turnover.exceeded", true)
+	dashboardPage(client, "").ReloadOnly("panelPreview").AssertProp("panelPreview.vatTurnover.adjustment.amount", "0.02").AssertProp("panelPreview.vatTurnover.amount", "2000000.01")
+	client.Get(path+"?year=2026").AssertProp("threshold.total", "2000000.01").AssertProp("threshold.adjustment.note", "Deemed supply register 7")
+	client.Get(path+"?year=2026&list=total_invoices").AssertProp("threshold.total", "1999999.99").AssertPropMissing("threshold.adjustment")
+	client.Get(path+"?year=2025").AssertProp("threshold.total", "0.00").AssertPropMissing("threshold.adjustment")
+	other := stranger(client)
+	other.Get(path + "?year=2026").AssertPropMissing("threshold.adjustment")
+	save("-0.01", "Correction").AssertValid()
+	client.Get(path+"?year=2026").AssertProp("threshold.total", "1999999.98")
+	save("0", "").AssertValid()
+	client.Get(path+"?year=2026").AssertProp("threshold.total", "1999999.99").AssertPropMissing("threshold.adjustment")
+	user := client.Create(factories.User)
+	client.Create(factories.Invitation.For(&account).State(factories.Member(user, models.RoleWrite)).State(onlySections(models.SectionInvoices)))
+	submit(t, client.ActingAs(&user), http.MethodPut, path, map[string]any{"year": 2026, "amount": "1", "note": "No permission"}).AssertForbidden()
+	client.AssertDatabaseCount("vat_turnover_adjustments", 0)
 }
