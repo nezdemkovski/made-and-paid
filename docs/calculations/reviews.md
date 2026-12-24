@@ -949,3 +949,15 @@ The [German review](de.md) separates statutory checks from format and product de
 | SUP-16 | 2026-12-24 | product | [Full references and earlier numeric fingerprints](shared/services/SUP-16-csv-movement-identity.md) · [Evidence](../../tests/feature/bank_international_test.go) |
 | DE-25 | 2026-12-24 | verified | [Monthly quote evidence, large values and exact half cents](countries/de/vat/DE-25-foreign-currency-vat.md) · [Evidence](../../tests/feature/german_rates_test.go) |
 | TAX-39 | 2026-12-24 | verified | [Shared Easter calculation with unchanged Czech publication rules](countries/cz/currency/TAX-39-cnb-rate-per-currency-unit.md) · [Evidence](../../support/tax/calendar/easter.go) |
+| DE-40 | 2026-12-24 | product | [International references and legacy CSV overlap](countries/de/banking/DE-40-payment-reference.md) · [Regression](../../tests/feature/bank_international_test.go) |
+| DE-42 | 2026-12-24 | product | [CAMT.053 booked entries and ambiguous references](countries/de/banking/DE-42-camt-053.md) · [Regression](../../support/statements/electronic_test.go) |
+| DE-43 | 2026-12-24 | product | [MT940 balances and bank IDs](countries/de/banking/DE-43-mt940.md) · [Regression](../../tests/feature/bank_international_test.go) |
+| BANK-06 | 2026-12-24 | product | [Statement identity and import counts](shared/banking/BANK-06-statement-import-counts.md) · [Regression](../../tests/feature/bank_international_test.go) |
+| BANK-08 | 2026-12-24 | product | [Unique references and automatic payment pairing](shared/banking/BANK-08-unique-automatic-payment-pairing.md) · [Regression](../../support/statements/electronic_test.go) |
+| DE-32 | 2026-12-24 | partial | [Receipt-month conversion and signed refunds](countries/de/vat/DE-32-vat-recognition-dates.md) · [Evidence](../../tests/feature/german_vat_report_test.go) |
+| DE-33 | 2026-12-24 | partial | [Period changes, worksheet scope and mobile source lines](countries/de/vat/DE-33-advance-vat-return.md) · [Evidence](../../tests/e2e/tests/accounting.spec.ts) |
+| DE-34 | 2026-12-24 | partial | [Service advances and small business liability with no input deduction](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) · [Evidence](../../tests/feature/accounting_reports_test.go) |
+| DE-36 | 2026-12-24 | product | [Published monthly quotes reused for receipt conversion](countries/de/vat/DE-36-monthly-quote-publications.md) · [Evidence](../../support/tax/countries/de/vatreport/report_test.go) |
+| DE-50 | 2026-12-24 | partial | [Keep original receipt metadata during PDF generation](countries/de/accounting/DE-50-datev-postings.md) · [Evidence](../../tests/feature/german_accounting_test.go) |
+| DE-52 | 2026-12-24 | partial | [Select categories with the payment ledger in one database statement](countries/de/accounting/DE-52-eur-fields.md) · [Evidence](../../tests/feature/german_accounting_test.go) |
+| SUP-16 | 2026-12-24 | product | [Stop ambiguous historical CSV overlaps regardless of row order](shared/services/SUP-16-csv-movement-identity.md) · [Evidence](../../tests/feature/bank_international_test.go) |

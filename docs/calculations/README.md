@@ -44,11 +44,11 @@ Run `node scripts/calculations.mjs --inventory` from the repository root for a t
 
 | Source group | Files screened | Direct links | No separate rule recorded |
 |---|---:|---:|---:|
-| Go application actions | 157 | 127 | 30 |
+| Go application actions | 157 | 128 | 29 |
 | Go support packages | 169 | 158 | 11 |
 | Other Go including migrations and handlers | 434 | 139 | 295 |
 | Browser JS, TypeScript, templates and CSS | 570 | 229 | 341 |
-| Total | 1,330 | 653 | 677 |
+| Total | 1,330 | 654 | 676 |
 
 The screen covered Go files except those under `tests/` or `.railway/` and those ending in `_test.go`. It also covered JS, TS, TSX, HTML, TXT and CSS in `resources/`. SQL embedded in Go was included. Test helpers and factories within those paths are classified separately from production logic. JSON catalogs, static assets, test data, external libraries, deployment and build tools are outside this source count.
 
@@ -198,9 +198,9 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [BANK-03](shared/banking/BANK-03-csv-amount-parsing.md) | CSV amount parsing | Product |
 | [BANK-04](shared/banking/BANK-04-credit-and-debit-columns.md) | Credit and debit columns | Product |
 | [BANK-05](shared/banking/BANK-05-gpc-amounts-and-dates.md) | GPC amounts and dates | Product |
-| [BANK-06](shared/banking/BANK-06-statement-import-counts.md) | Statement import counts | Product |
+| [BANK-06](shared/banking/BANK-06-statement-import-counts.md) | Statement identity and import counts | Product |
 | [BANK-07](shared/banking/BANK-07-account-matching-tolerance.md) | Account matching tolerance | Product |
-| [BANK-08](shared/banking/BANK-08-unique-automatic-payment-pairing.md) | Unique automatic payment pairing | Product |
+| [BANK-08](shared/banking/BANK-08-unique-automatic-payment-pairing.md) | Unique references and automatic payment pairing | Product |
 | [BANK-09](shared/banking/BANK-09-account-usage-checks.md) | Account usage checks | Product |
 | [BANK-10](shared/banking/BANK-10-bank-account-selection-by-currency.md) | Bank account selection by currency | Product |
 | [CZ-01](countries/cz/vat/CZ-01-turnover-gauge-angle.md) | Turnover gauge angle | Product |
@@ -686,15 +686,15 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Verified |
 | [DE-30](countries/de/vat/DE-30-small-business-turnover-thresholds.md) | Small business turnover thresholds | Verified |
 | [DE-31](countries/de/vat/DE-31-qualifying-receipts.md) | Qualifying receipts | Partial |
-| [DE-32](countries/de/vat/DE-32-vat-recognition-dates.md) | VAT recognition dates | Partial |
+| [DE-32](countries/de/vat/DE-32-vat-recognition-dates.md) | VAT recognition dates, receipt rates and refunds | Partial |
 | [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return | Partial |
-| [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT and EU purchases | Partial |
+| [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT, EU purchases and small business self-assessment | Partial |
 | [DE-35](countries/de/vat/DE-35-recapitulative-statement.md) | Recapitulative statement | Partial |
 | [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
-| [DE-40](countries/de/banking/DE-40-payment-reference.md) | International payment references | Product |
+| [DE-40](countries/de/banking/DE-40-payment-reference.md) | International references and legacy CSV overlap | Product |
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
-| [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 booked entries | Product |
-| [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balance reconciliation | Product |
+| [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 booked entries and ambiguous references | Product |
+| [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances and bank IDs | Product |
 | [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |
 | [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings | Partial |
 | [DE-51](countries/de/accounting/DE-51-eur-cash-timing.md) | EÜR cash timing | Partial |
