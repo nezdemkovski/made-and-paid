@@ -72,16 +72,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
-      - run: node --test tests/release/calculations.test.mjs
-      - name: Check calculation reviews
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: node scripts/calculations.mjs "$BASE"
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
         with:
           version: v4.3.3

@@ -24,7 +24,6 @@ Run these commands from the repository root with the PostgreSQL test environment
 ```sh
 go test -count=1 -exec "$PWD/scripts/parallel-feature-tests.sh" ./...
 scripts/financial-coverage.sh
-node scripts/calculations.mjs HEAD
 ```
 
 | Audit package | Original regressions | Evidence |

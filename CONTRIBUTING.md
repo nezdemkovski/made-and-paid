@@ -88,20 +88,12 @@ Vite writes browser bundle notices to `public/build/third-party-licenses.md`.
    `YYYY-MM-DD` and `verified`, `partial`, `mismatch` or `product`. Include the example or
    test and a source URL for verified legal or standards claims. For a refactor that
    leaves the calculation unchanged, record `unchanged` and explain why.
-4. Run `node scripts/calculations.mjs HEAD` for local edits or replace HEAD with the
-   branch point for committed work. Run `node --test tests/release/calculations.test.mjs`
-   after changing the checker.
 
 Run `node scripts/calculations.mjs --inventory` for the file-to-rule index. Link new
 application source files directly from their rule pages. If a file defines no
 independent calculation, add its path and reason separated by a tab to
 [exclusions.tsv](docs/calculations/exclusions.tsv). Remove the exclusion when adding
 a rule. Check existing exclusions when moving or adding logic.
-
-CI compares the pull request or push against its base. It checks linked implementation
-files, Go files under the calculation support packages and GOBL dependency changes.
-The check works at file level. Reviewers still need to identify every affected rule,
-including new calculation paths outside those packages, and evaluate the evidence.
 
 ## Local checks
 

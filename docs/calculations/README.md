@@ -40,7 +40,7 @@ The [24 December refactor](reviews.md#financial-calculation-refactor--24-decembe
 
 ## Source coverage
 
-Run `node scripts/calculations.mjs --inventory` from the repository root for a tab-separated list of paths and rule IDs or [exclusion reasons](exclusions.tsv). To inspect a result, find its ID in the tables above or in the country register. The table includes the follow-up review. Topic indexes are optional. Entries must match the rule link and status. Each country rule belongs in the full list for its country.
+Run `node scripts/calculations.mjs --inventory` from the repository root for a tab-separated list of paths and rule IDs or [exclusion reasons](exclusions.tsv). To inspect a result, find its ID in the tables above or in the country register. The table includes the follow-up review. The inventory is a navigation aid for manual reviews.
 
 | Source group | Files screened | Direct links | No separate rule recorded |
 |---|---:|---:|---:|
