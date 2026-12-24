@@ -1,7 +1,8 @@
 import type { Locator } from "@playwright/test";
 
 import { expect, test } from "../fixtures/test";
-import { createExpense } from "../fixtures/expenses";
+import { ledgerAccounts } from "../fixtures/bank";
+import { createExpense, recordExpensePayment } from "../fixtures/expenses";
 import { createContact } from "../fixtures/contacts";
 import { line } from "../fixtures/documents";
 import {
@@ -205,6 +206,11 @@ for (const [country, city, zip, amount] of [
         price: "125",
         payment_method: "cash",
       });
+      const cash = (await ledgerAccounts(company.request)).find((a) => a.kind === "cash")!;
+      await recordExpensePayment(company.request, expense.id, {
+        amount: "125",
+        bank_account_id: cash.id,
+      });
       await page.goto(`/expenses/${expense.id}`);
       await page.getByRole("button", { name: "Výdajový doklad" }).click();
       await expect(print.getByRole("heading", { name: /^Cash payment voucher/ })).toHaveCount(2);
@@ -231,7 +237,7 @@ test("a German company without a tax number issues invoices with a warning and n
       zip: "10115",
     });
     const issueText =
-      "Doklad se vystaví bez Steuernummer, takže nemusí splňovat § 14 UStG a nepůjde stáhnout jako e-faktura.";
+      "Doklad se vystaví bez Steuernummer nebo ID pro DPH, takže nemusí splňovat § 34a UStDV a nepůjde stáhnout jako e-faktura.";
     const vatIdIssueText =
       "Doklad se vystaví bez Steuernummer nebo ID pro DPH, takže nemusí splňovat § 14 UStG a nepůjde stáhnout jako e-faktura.";
     const anyIssueText = /^Doklad se vystaví bez Steuernummer/;
@@ -248,13 +254,15 @@ test("a German company without a tax number issues invoices with a warning and n
       await page.getByRole("button", { name: "Vytvořit fakturu", exact: true }).click();
       await expect(page).toHaveURL(/\/invoices\/\d+$/);
     };
-    const eInvoiceReason = page.getByText("Pro e-faktury doplňte Steuernummer v nastavení firmy.");
+    const eInvoiceReason = page.getByText(
+      "Pro e-faktury doplňte Steuernummer nebo ID pro DPH v nastavení firmy.",
+    );
     await createInvoice({ warning: issueWarning });
     const issuedWithout = new URL(page.url()).pathname;
     await page.getByRole("button", { name: "Více", exact: true }).click();
     await expect(
       page.getByText(
-        "Tato faktura byla vystavena bez Steuernummer, takže z ní nejde udělat e-fakturu. Doplňte Steuernummer, aby faktury, které vystavíte odteď, už e-fakturou být mohly.",
+        "Tato faktura byla vystavena bez Steuernummer nebo ID pro DPH, takže z ní nejde udělat e-fakturu. Doplňte Steuernummer nebo ID pro DPH, aby faktury, které vystavíte odteď, už e-fakturou být mohly.",
       ),
     ).toBeVisible();
     for (const format of ["XRechnung", "ZUGFeRD"]) {
@@ -295,6 +303,8 @@ test("a German company without a tax number issues invoices with a warning and n
     await expect(
       payment.getByRole("switch", { name: "Označit fakturu jako zaplacenou" }),
     ).not.toBeChecked();
+    await payment.getByRole("textbox", { name: "Zaplacená částka" }).fill("-100000");
+    await expect(payment.getByText(anyIssueText)).toHaveCount(0);
     await payment.getByRole("textbox", { name: "Zaplacená částka" }).fill("100000");
     await expect(payment.getByText(issueText)).toBeVisible();
     await expect(
@@ -348,11 +358,13 @@ test("a German company without a tax number issues invoices with a warning and n
       .poll(async () => (await invoiceOf(company.request, proforma.id)).status)
       .toBe("paid");
     const warning = page.getByText(
-      "Faktury vystavit můžete, ale bez Steuernummer nemusí splňovat § 14 UStG. E-faktury jako XRechnung a ZUGFeRD budou k dispozici u faktur, které vystavíte po doplnění Steuernummer.",
+      "Faktury vystavit můžete, ale bez Steuernummer nebo ID pro DPH nemusí splňovat § 34a UStDV. E-faktury jako XRechnung a ZUGFeRD budou k dispozici u faktur, které vystavíte po doplnění jednoho z nich.",
     );
     await page.goto("/invoices/create");
     await expect(warning).toBeVisible();
-    await expect(page.getByText("Chybí Steuernummer", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Chybí Steuernummer nebo ID pro DPH", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Reference odběratele" })).toBeVisible();
     const draft = await createInvoiceRecord(company.request, {
       contact_id: customer.id,
@@ -400,7 +412,7 @@ test("a German company without a tax number issues invoices with a warning and n
       await readerPage.goto("/generators?recurring=true");
       await expect(
         readerPage.getByText(
-          "You can issue invoices, but without the Steuernummer they may not meet § 14 UStG. E-invoices such as XRechnung and ZUGFeRD become available for invoices issued after someone who can edit company settings adds it.",
+          "You can issue invoices, but without the Steuernummer or VAT ID they may not meet § 34a UStDV. E-invoices such as XRechnung and ZUGFeRD become available for invoices issued after someone who can edit company settings adds one.",
         ),
       ).toBeVisible();
       await expect(readerPage.getByRole("link", { name: "Open company settings" })).toHaveCount(0);
@@ -450,7 +462,7 @@ test("a German company without a tax number issues invoices with a warning and n
     await page.getByRole("button", { name: "Více", exact: true }).click();
     await expect(
       page.getByText(
-        "Tato faktura byla vystavena bez Steuernummer, takže z ní nejde udělat e-fakturu. Faktury, které vystavíte odteď, už e-fakturou být můžou.",
+        "Tato faktura byla vystavena bez Steuernummer nebo ID pro DPH, takže z ní nejde udělat e-fakturu. Faktury, které vystavíte odteď, už e-fakturou být můžou.",
         { exact: true },
       ),
     ).toBeVisible();
