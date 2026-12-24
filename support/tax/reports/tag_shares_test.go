@@ -31,3 +31,10 @@ func TestTagSharesUseOnlyPositiveBalancesAndRoundOnceToTenths(t *testing.T) {
 		t.Errorf("no positive balances: %s", shares)
 	}
 }
+
+func TestTagShareDoesNotRoundANearTieUpTwice(t *testing.T) {
+	got := tagShare(m("124500000000000.00"), m("1000000000000000.01").Amount)
+	if got.Amount.String() != "12.4" {
+		t.Fatalf("share just below 12.45%% became %s", got.Amount)
+	}
+}

@@ -23,7 +23,9 @@ func tagShare(amount decimal.Money, total num.Amount) decimal.Money {
 	if !amount.IsPositive() || !total.IsPositive() {
 		return decimal.ZeroMoney()
 	}
-	return decimal.NewMoney(decimal.Div(decimal.Mul(amount.Amount, hundred), total).Rescale(tagShareScale))
+	return decimal.NewMoney(decimal.ProportionAt(decimal.Share{
+		Amount: hundred, Part: amount.Amount, Total: total,
+	}, tagShareScale))
 }
 
 func tagSums(l Ledger) []TagSum {
