@@ -17,13 +17,15 @@ type publication struct {
 	Quotes map[string]string `json:"quotes"`
 }
 
-var monthlyQuotes = func() map[string]publication {
+var monthlyQuotes = mustLoadMonthlyQuotes(monthlyData)
+
+func mustLoadMonthlyQuotes(raw []byte) map[string]publication {
 	var data map[string]publication
-	if err := json.Unmarshal(monthlyData, &data); err != nil {
+	if err := json.Unmarshal(raw, &data); err != nil {
 		panic(err)
 	}
 	return data
-}()
+}
 
 func MonthlyRate(day date.Date, foreign string) (num.Amount, bool) {
 	quote, ok := MonthlyQuote(day, foreign)
@@ -34,7 +36,11 @@ func MonthlyRate(day date.Date, foreign string) (num.Amount, bool) {
 }
 
 func MonthlyQuote(day date.Date, foreign string) (num.Amount, bool) {
-	raw, ok := monthlyQuotes[fmt.Sprintf("%04d-%02d", day.Year, day.Month)].Quotes[foreign]
+	return monthlyQuotes[fmt.Sprintf("%04d-%02d", day.Year, day.Month)].quote(foreign)
+}
+
+func (p publication) quote(foreign string) (num.Amount, bool) {
+	raw, ok := p.Quotes[foreign]
 	if !ok {
 		return num.Amount{}, false
 	}

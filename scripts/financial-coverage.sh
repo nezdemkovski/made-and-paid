@@ -4,7 +4,7 @@ set -euo pipefail
 profiles=$(mktemp -d)
 trap 'rm -f "$profiles/unit.out" "$profiles/sql.out"; rmdir "$profiles"' EXIT
 
-units=(./support/{money,documents,tax/{decimal,documents,inventory,reports,countries/cz/{incometax,vat}}})
+units=(./support/{money,documents,statements,tax/{countries/de,countries/de/{accounting,vatreport,xinvoice},decimal,documents,inventory,reports,countries/cz/{incometax,vat}}})
 queries=./support/reportquery
 go test -count=1 -covermode=set -coverprofile="$profiles/unit.out" "${units[@]}"
 go test -count=1 -covermode=set -coverpkg="$queries" -coverprofile="$profiles/sql.out" \

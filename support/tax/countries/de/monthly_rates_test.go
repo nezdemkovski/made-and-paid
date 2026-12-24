@@ -32,3 +32,21 @@ func TestPublishedMonthlyRatesKeepForeignUnitsPerEuro(t *testing.T) {
 		}
 	}
 }
+
+func TestMalformedMonthlyPublicationStopsLoading(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("accepted a numeric quote in a string-valued publication")
+		}
+	}()
+	mustLoadMonthlyQuotes([]byte(`{"2026-01":{"quotes":{"USD":1.25}}}`))
+}
+
+func TestMonthlyPublicationRejectsInvalidQuotes(t *testing.T) {
+	for _, raw := range []string{"bad", "0", "-1.25"} {
+		p := publication{Quotes: map[string]string{"USD": raw}}
+		if amount, ok := p.quote("USD"); ok || !amount.IsZero() {
+			t.Errorf("quote %q returned %v, %v", raw, amount, ok)
+		}
+	}
+}
