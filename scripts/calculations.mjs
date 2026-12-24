@@ -205,12 +205,6 @@ if (
 ) {
   errors.push("Review the affected document or tax rule for the GOBL dependency change");
 }
-const topics = new Set(
-  ["documents", "reports", "operations", "actions", "support", "backend", "frontend", "tax"].map(
-    (name) => root + "/" + name + ".md",
-  ),
-);
-const byTopic = new Set();
 const byCountry = new Map();
 for (const file of files) {
   if (file === root + "/README.md") continue;
@@ -221,7 +215,6 @@ for (const file of files) {
     const rule = current.get(id);
     if (rule?.file !== root + "/" + link || rule?.status !== status)
       errors.push(id + ": inconsistent entry in " + file);
-    if (topics.has(file)) byTopic.add(id);
     const country = link.match(/^countries\/([^/]+)\//)?.[1];
     if (country && file === root + "/" + country + ".md") {
       const start = body.indexOf("## All ");
@@ -230,7 +223,6 @@ for (const file of files) {
   }
 }
 for (const [id, rule] of current) {
-  if (!byTopic.has(id)) errors.push(id + ": missing from topic indexes");
   const country = rule.file.slice(root.length + 1).match(/^countries\/([^/]+)\//)?.[1];
   if (country && byCountry.get(id) !== country)
     errors.push(id + ": missing from the full country index in " + country + ".md");

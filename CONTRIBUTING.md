@@ -78,7 +78,8 @@ Vite writes browser bundle notices to `public/build/third-party-licenses.md`.
    or `docs/calculations/countries/<code>/<area>/`. Name it `ID-short-title.md` and copy
    the headings from a nearby rule. Link the source directly under Current implementation.
    Describe inputs, exclusions, date basis, precision and rounding. Include a worked example,
-   edge cases and links to relevant tests. Update the main and group indexes with the same status.
+   edge cases and links to relevant tests. Update the main register and the applicable country index.
+   Keep existing topic entries consistent with the rule.
 2. Recheck the boundary case with an independently derived expectation. For regulated
    calculations, update the corresponding country review with the applicable period,
    section, authority and result. Preserve earlier periods. If evidence is incomplete,
