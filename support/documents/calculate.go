@@ -87,13 +87,7 @@ func Calculate(ctx context.Context, c Calculation) (Totals, error) {
 	}
 	totals := totalsOf(calc, c.SelfAssessed, after)
 	if len(c.Lines) != len(originalLines) {
-		gross := totals.Subtotal.Add(totals.VatTotal)
-		amount, net := totals.Subtotal, originalLines[0].UnitPrice
-		if c.VatPriceMode == models.VatPriceFromTotalWithVat {
-			amount = gross
-			net = totals.Subtotal.Div(originalLines[0].Quantity, 4)
-		}
-		totals.LineSummaries = []models.LineSummary{{Amount: amount, Base: totals.Subtotal, NetUnitPrice: net, WithVat: gross}}
+		totals.LineSummaries = []models.LineSummary{settlementSummary(calc.Invoice.Totals.Total, calc.Invoice.Totals.Tax, originalLines[0], c.VatPriceMode == models.VatPriceFromTotalWithVat)}
 	}
 	document := string(calc.Invoice.Currency)
 	local := document

@@ -4,6 +4,8 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/models"
+	"app/support/money"
+	"app/support/tax/decimal"
 )
 
 func (c Calculation) settlementLines() []models.DocumentLine {
@@ -21,7 +23,7 @@ func (c Calculation) settlementLines() []models.DocumentLine {
 		return c.Lines
 	}
 	historical := line
-	historical.UnitPrice = numeric.Decimal{}
+	covered := decimal.Zero()
 	current := false
 	for _, a := range c.Advances {
 		if len(a.VatRows) == 0 {
@@ -35,32 +37,41 @@ func (c Calculation) settlementLines() []models.DocumentLine {
 			current = true
 			continue
 		}
-		if current || row.Rate.Cmp(numeric.FromInt(10)) != 0 && row.Rate.Cmp(numeric.FromInt(15)) != 0 || historical.UnitPrice.Sign() != 0 && historical.VatRate.Cmp(row.Rate) != 0 {
+		if current || row.Rate.Cmp(numeric.FromInt(10)) != 0 && row.Rate.Cmp(numeric.FromInt(15)) != 0 || !covered.IsZero() && historical.VatRate.Cmp(row.Rate) != 0 {
 			return c.Lines
 		}
 		historical.VatRate = row.Rate
-		historical.UnitPrice = historical.UnitPrice.Add(row.Base)
+		base, baseErr := money.ToAmount(row.Base)
+		vat, vatErr := money.ToAmount(row.Vat)
+		if baseErr != nil || vatErr != nil {
+			return c.Lines
+		}
+		covered = decimal.Add(covered, base)
 		if c.VatPriceMode == models.VatPriceFromTotalWithVat {
-			historical.UnitPrice = historical.UnitPrice.Add(row.Vat)
+			covered = decimal.Add(covered, vat)
 		}
 	}
-	if historical.UnitPrice.IsZero() {
+	if covered.IsZero() {
 		return c.Lines
 	}
-	amount := line.UnitPrice.Mul(line.Quantity)
-	if historical.UnitPrice.Cmp(amount) >= 0 {
-		historical.UnitPrice = line.UnitPrice
+	price, priceErr := money.ToAmount(money.Trim(line.UnitPrice))
+	qty, qtyErr := money.ToAmount(money.Trim(line.Quantity))
+	if priceErr != nil || qtyErr != nil {
+		return c.Lines
+	}
+	amount := price.Upscale(qty.Exp()).Multiply(qty)
+	if covered.Compare(amount) >= 0 {
 		return []models.DocumentLine{historical}
 	}
-	units := historical.UnitPrice.Div(line.UnitPrice, 3)
-	if units.Mul(line.UnitPrice).Equal(historical.UnitPrice) {
-		historical.Quantity = units
-		historical.UnitPrice = line.UnitPrice
-		line.Quantity = line.Quantity.Sub(units)
+	units := decimal.ProportionAt(decimal.Share{Amount: decimal.Int(1), Part: covered, Total: price}, decimal.QuantityScale)
+	if price.Upscale(units.Exp()).Multiply(units).Compare(covered) == 0 {
+		historical.Quantity = money.FromAmount(units)
+		line.Quantity = money.FromAmount(decimal.Sub(qty, units))
 	} else {
 		historical.Quantity = numeric.FromInt(1)
+		historical.UnitPrice = money.FromAmount(covered)
 		line.Quantity = numeric.FromInt(1)
-		line.UnitPrice = amount.Sub(historical.UnitPrice)
+		line.UnitPrice = money.FromAmount(decimal.Sub(amount, covered))
 	}
 	return []models.DocumentLine{historical, line}
 }
