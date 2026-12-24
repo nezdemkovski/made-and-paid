@@ -66,6 +66,9 @@ func TestGermanArchiveRequiresExpiredRetentionReleaseAndSameTransactionApproval(
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := db.Exec(ctx, "insert into document_retention(account_id,decision,reason,through_id,transaction_id) select ?, 'dispose','previous transaction',max(id),txid_current()-1 from document_archive", account.ID); err != nil {
+		t.Fatal(err)
+	}
 	for _, step := range []struct {
 		decision string
 		blocked  bool
@@ -101,4 +104,24 @@ func TestGermanArchiveRequiresExpiredRetentionReleaseAndSameTransactionApproval(
 		}
 		client.AssertDatabaseCount("document_archive", remaining)
 	}
+}
+
+func TestGermanArchiveAllowsClosureAfterApprovedDisposal(t *testing.T) {
+	client, account := ownerClient(t)
+	buyer := germanCompany(t, client, account)
+	ctx := client.Context()
+	if _, err := db.Exec(ctx, "alter table document_archive alter column recorded_at set default '2014-01-01'"); err != nil {
+		t.Fatal(err)
+	}
+	issue(t, client, invoiceForm(buyer.ID, map[string]any{"issued_on": "2014-01-01", "currency": "EUR", "lines": []any{line("Design", "1", "180", "0")}}))
+	client.AssertDatabaseHas("document_archive", db.Values{"account_id": account.ID, "kind": "issued"})
+	if _, err := db.Exec(ctx, "insert into document_retention(account_id,decision,reason,through_id) select ?, 'dispose','closed period',max(id) from document_archive", account.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, "delete from document_archive where account_id=?", account.ID); err != nil {
+		t.Fatal(err)
+	}
+	confirmPassword(t, client)
+	client.Delete("/settings/current-account").AssertRedirect("/login")
+	client.AssertDatabaseMissing("accounts", db.Values{"id": account.ID})
 }

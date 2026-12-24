@@ -44,7 +44,9 @@ func documentArchive(ctx context.Context) error {
    doc invoices;
    action text;
  begin
-   if tg_op='DELETE' then doc:=old; action:='removed';
+   if tg_op='DELETE' then
+     if not exists(select from accounts where id=old.account_id) then return null; end if;
+     doc:=old; action:='removed';
    elsif tg_op='INSERT' or old.draft then doc:=new; action:='issued';
    else doc:=new; action:='changed';
    end if;
