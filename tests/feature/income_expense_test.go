@@ -70,3 +70,17 @@ func TestIncomeTaxCostRespectsBothBusinessUseAndTheMixedCoefficient(t *testing.T
 		taxesPage(client, "?year=2026").LoadDeferredProps().AssertProp("estimate.expenses", "2319.20")
 	}
 }
+
+func TestPaidExpenseCostRoundsOnlyAfterMultiplyingTheFiveSixthsShare(t *testing.T) {
+	client, _ := ownerClient(t)
+	e := record(t, client, expenseForm(asseco(t, client).ID, map[string]any{
+		"issued_on": "2025-12-01", "income_tax_cost": "3.03",
+		"lines": []any{line("Service", "1", "6", "0")},
+	}))
+	for _, payment := range []struct{ day, amount string }{{"2025-12-10", "5"}, {"2026-01-03", "1"}} {
+		onExpense(t, client, http.MethodPost, e.ID, "/payments", map[string]any{"paid_on": payment.day, "amount": payment.amount}, "PAYMENT_RECORDED")
+	}
+	submit(t, client, http.MethodPut, "/settings/taxes/profile", taxSettingsForm(map[string]any{"accounting_type": "single_entry", "flat_rate": nil})).AssertValid()
+	taxesPage(client, "?year=2025").LoadDeferredProps().AssertProp("estimate.expenses", "2.53")
+	taxesPage(client, "?year=2026").LoadDeferredProps().AssertProp("estimate.expenses", "0.50")
+}

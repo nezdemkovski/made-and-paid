@@ -23,6 +23,7 @@ type entryRow struct {
 	Date             string                   `db:"date"`
 	Amount           string                   `db:"amount"`
 	Previous         string                   `db:"previous"`
+	OriginalTotal    string                   `db:"original_total"`
 	OriginalAmount   string                   `db:"original_amount"`
 	OriginalPrevious string                   `db:"original_previous"`
 	OriginalVAT      string                   `db:"original_vat"`

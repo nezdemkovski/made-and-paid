@@ -23,13 +23,13 @@ func (e entryRow) paymentVAT(unit currency.Code) decimal.Money {
 	return reports.Sum(amounts)
 }
 
-func (e entryRow) selfAssessedCost() reports.SelfAssessedCost {
+func (e entryRow) selfAssessedCost(unit currency.Code) reports.PaymentCost {
 	if e.SelfAssessedCost == nil || e.DocumentTotal == nil {
-		return reports.SelfAssessedCost{}
+		return reports.PaymentCost{}
 	}
-	return reports.SelfAssessedCost{
-		UnrecoverableVAT: decimal.MustParse(*e.SelfAssessedCost),
-		DocumentTotal:    decimal.MustParse(*e.DocumentTotal),
+	return reports.PaymentCost{
+		Cost:          decimal.NewMoney(decimal.MustParse(*e.SelfAssessedCost)).In(unit),
+		DocumentTotal: decimal.MustParse(*e.DocumentTotal),
 	}
 }
 
@@ -64,9 +64,10 @@ func paymentEntries(ctx context.Context, q *db.Query, scope reportquery.Scope, v
 			input.OriginalAmount = new(decimal.NewMoney(decimal.MustParse(row.OriginalAmount)).In(original))
 		}
 		split := reports.SplitLocalPayment(input)
-		entry.Amount = split.Net.Plus(row.selfAssessedCost().ShareAfter(previous, entry.Amount))
+		entry.Amount = split.Net.Plus(row.selfAssessedCost(unit).ShareAfter(previous.Amount, entry.Amount.Amount))
 		if row.IncomeTaxCost != nil {
-			entry.Amount = decimal.NewMoney(decimal.MustParse(*row.IncomeTaxCost)).In(unit)
+			cost := reports.PaymentCost{Cost: decimal.NewMoney(decimal.MustParse(*row.IncomeTaxCost)).In(unit), DocumentTotal: decimal.MustParse(row.OriginalTotal)}
+			entry.Amount = cost.ShareAfter(decimal.MustParse(row.OriginalPrevious), decimal.MustParse(row.OriginalAmount))
 		}
 		if vat == models.ReportVatOnly {
 			entry.Amount = split.VAT
