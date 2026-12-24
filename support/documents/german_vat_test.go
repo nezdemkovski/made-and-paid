@@ -138,3 +138,21 @@ func TestGermanReverseChargeServiceKeepsTheNetAmount(t *testing.T) {
 		t.Fatalf("VAT %s total %s err %v", got.VatTotal, got.Total, err)
 	}
 }
+
+func TestGermanPrintKeepsBothExemptionsRegardlessOfLineOrder(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
+	c := germanSale()
+	inv := models.Invoice{Language: models.LanguageGerman, Currency: c.Currency, IssuedOn: c.IssuedOn}
+	inv.Supplier.V = c.Supplier
+	inv.Client.V = *c.Client
+	inv.Client.V.Country, inv.Client.V.VatNo = new("AT"), new("ATU12345675")
+	a, b := c.Lines[0], c.Lines[0]
+	a.VatTreatment, b.VatTreatment = models.VatExport, models.VatIntraCommunity
+	for _, lines := range [][]models.DocumentLine{{a, b}, {b, a}} {
+		inv.Lines.V = lines
+		page, err := NewInvoicePage(ctx, PageInput{Invoice: inv, LocalCurrency: "EUR"})
+		if err != nil || page.ReverseCharge != "Steuerfreie innergemeinschaftliche Lieferung (Art. 138 der Richtlinie 2006/112/EG). Steuerfreie Ausfuhrlieferung (§ 4 Nr. 1 Buchst. a UStG)." {
+			t.Fatalf("note %q error %v", page.ReverseCharge, err)
+		}
+	}
+}

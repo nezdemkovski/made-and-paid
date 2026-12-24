@@ -24,13 +24,18 @@ func TestGermanIntraCommunityGoodsNeedSellerVATIDAtIssueAndActivation(t *testing
 	s.api.PostJSON(s.path("/invoices"), form).AssertCreated().AssertJSONPath("total", "100.00")
 	northern := addContact(t, s.web, map[string]any{"country": "GB", "name": "Belfast", "vat_no": "XI123456782", "city": "Belfast", "street": "Road 2", "zip": "BT1 1AA"})
 	s.api.PostJSON(s.path("/invoices"), invoiceForm(northern.ID, fields)).AssertCreated().AssertJSONPath("total", "100.00")
+	export := line("Export", "1", "75", "0")
+	export["vat_treatment"] = "export"
+	mixed := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{item, export}})
+	lookUpOnForm(s.web, "/invoices/create", "preview", mixed).AssertProp("preview.supply_note", "exempt_mixed_goods")
+	issued(t, s.web, mixed).AssertProp("invoice.supply_note", "exempt_mixed_goods").AssertProp("invoice.total", "175.00")
 	schedule := recurringForm(buyer.ID, fields)
 	saveGenerator(t, s.web, schedule)
 	if _, err := db.Table("companies").WhereEq("account_id", s.account.ID).Update(s.web.Context(), db.Values{"vat_no": nil}); err != nil {
 		t.Fatal(err)
 	}
 	assertAPIError(s.api.PostJSON(s.path("/invoices"), form), http.StatusBadRequest, "INVOICE_STATE_UNCHANGED")
-	s.guest.AssertDatabaseCount("invoices", 2)
+	s.guest.AssertDatabaseCount("invoices", 3)
 	assertFlashedError(submit(t, s.web.From("/generators/create"), http.MethodPost, "/generators", schedule).AssertRedirect("/generators/create"), "INVOICE_STATE_UNCHANGED")
 	s.guest.AssertDatabaseCount("generators", 1)
 }

@@ -408,6 +408,7 @@ const (
 	SupplyNoteNone              SupplyNote = ""
 	SupplyNoteReverseCharge     SupplyNote = "reverse_charge"
 	SupplyNoteExemptExportGoods SupplyNote = "exempt_export_goods"
+	SupplyNoteExemptMixedGoods  SupplyNote = "exempt_mixed_goods"
 	SupplyNoteExemptEUGoods     SupplyNote = "exempt_eu_goods"
 	SupplyNoteTriangulation     SupplyNote = "triangulation"
 )

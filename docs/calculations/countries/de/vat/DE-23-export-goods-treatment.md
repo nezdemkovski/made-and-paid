@@ -21,13 +21,17 @@ Carry a German seller's declared export of goods into the VAT calculation, print
 - [UStG § 6(4)](https://www.gesetze-im-internet.de/ustg_1980/__6.html) puts proof on the supplier. Keep [documentary evidence under UStDV § 8](https://www.gesetze-im-internet.de/ustdv_1980/__8.html) appropriate to [transport under § 9](https://www.gesetze-im-internet.de/ustdv_1980/__9.html) or [dispatch under § 10](https://www.gesetze-im-internet.de/ustdv_1980/__10.html), plus [accounting records under § 13](https://www.gesetze-im-internet.de/ustdv_1980/__13.html). For electronic customs exports the usual evidence is the customs exit confirmation or its recognised alternative. Link the evidence to the goods, buyer, export and consideration.
 - [UStG § 14(4) nos. 7–8](https://www.gesetze-im-internet.de/ustg_1980/__14.html) requires a breakdown by exemption and an exemption indication. The [VATEX list](https://docs.peppol.eu/poacc/billing/3.0/2026-Q4/codelist/vatex/) pairs VATEX-EU-G with category G.
 
+[UStG § 14(4) no. 8](https://www.gesetze-im-internet.de/ustg_1980/__14.html) requires an indication of the exemption. For separate consignments billed on the same invoice, preserve both applicable notices.
+
 ## Current implementation
 
 [Issue validation](../../../../../actions/invoice_build.go) · [Line treatment](../../../../../resources/js/features/invoices/components/lines-editor.tsx) · [GOBL tax key](../../../../../support/documents/gobl.go) · [German module](../../../../../support/tax/countries/de/de.go) · [Printed note](../../../../../support/documents/supply_notes.go) · [Page](../../../../../support/documents/page.go) · [Electronic delivery](../../../../../support/tax/countries/de/xinvoice/xinvoice.go)
 
+[Form and invoice notices](../../../../../resources/js/features/vat-reporting/lib/supply-note.ts) · [Notice selection](../../../../../support/tax/country/country.go)
+
 ## Formula and rounding
 
-For an ordinary German VAT payer, select export only for a qualifying supply of goods. This explicit line declaration requires zero supplier VAT and excludes reverse charge. A zero rate or a foreign address alone never requests the export key. The classification adds no rounding. GOBL carries the exempt base and zero VAT. The German printout identifies § 4 no. 1(a). XRechnung UBL and ZUGFeRD CII carry category G and VATEX-EU-G. The [electronic delivery rule](../einvoicing/DE-08-electronic-delivery-date-and-receiver.md) retains the supply date and buyer address without asserting that delivery occurred at the billing address.
+For an ordinary German VAT payer, select export only for a qualifying supply of goods. This explicit line declaration requires zero supplier VAT and excludes reverse charge. A zero rate or a foreign address alone never requests the export key. The classification adds no rounding. GOBL carries the exempt base and zero VAT. The German printout identifies § 4 no. 1(a). An invoice with both export and intra-Community lines prints both notices in a fixed order. The preview and issued invoice identify both treatments. XRechnung UBL and ZUGFeRD CII carry category G and VATEX-EU-G. The [electronic delivery rule](../einvoicing/DE-08-electronic-delivery-date-and-receiver.md) retains the supply date and buyer address without asserting that delivery occurred at the billing address.
 
 ## Expected calculation and worked example
 
@@ -39,4 +43,4 @@ The seller must establish and retain the facts and evidence above. The app does 
 
 ## Tests
 
-[Invoice API](../../../../../tests/feature/german_export_test.go) checks the stored treatment and rejection of charged VAT. [Billing-country matrix](../../../../../support/documents/german_export_test.go) checks the DE, AT and US cases with and without a declaration, the calculated figures and both XML payloads. [German VAT tests](../../../../../support/documents/german_vat_test.go) cover the printed exemption and incompatible intra-Community selection. These tests use synthetic declarations and do not simulate customs clearance.
+[Mixed preview and issue](../../../../../tests/feature/german_eu_test.go) checks the combined notice and EUR 175 due from two consignments of EUR 100 and EUR 75. [Invoice API](../../../../../tests/feature/german_export_test.go) checks the stored treatment and rejection of charged VAT. [Billing-country matrix](../../../../../support/documents/german_export_test.go) checks the DE, AT and US cases with and without a declaration, the calculated figures and both XML payloads. [German VAT tests](../../../../../support/documents/german_vat_test.go) cover the printed exemption and incompatible intra-Community selection. These tests use synthetic declarations and do not simulate customs clearance.

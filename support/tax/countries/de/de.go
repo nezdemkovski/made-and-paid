@@ -42,6 +42,9 @@ func (Germany) IssuedSupplyNote(d country.VATDocument) country.SupplyNote {
 	if d.ReverseCharge {
 		return country.SupplyNoteReverseCharge
 	}
+	if d.MixedZeroTreatment {
+		return country.SupplyNoteExemptMixedGoods
+	}
 	switch d.ZeroTreatment {
 	case country.VATIntraCommunity:
 		return country.SupplyNoteExemptEUGoods
