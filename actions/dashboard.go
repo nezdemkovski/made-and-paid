@@ -3,9 +3,7 @@ package actions
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
-	"strconv"
 	"time"
 
 	"github.com/invopop/gobl/currency"
@@ -25,13 +23,7 @@ import (
 	"app/support/tax/reports"
 )
 
-const (
-	chartBuckets        = 6
-	latestInvoices      = 6
-	forecastDays        = 30
-	forecastWeekDays    = 7
-	forecastLastWeekDay = 21
-)
+const latestInvoices = 6
 
 var DefaultDashboardLayout = []DashboardWidget{
 	{Content: models.PanelQuickLinks},
@@ -197,24 +189,6 @@ type DashboardChartData struct {
 	Buckets []DashboardBucket     `json:"buckets"`
 }
 
-func lastKeys(today date.Date, period models.ReportPeriod) []string {
-	keys := make([]string, chartBuckets)
-	for i := range keys {
-		offset := chartBuckets - 1 - i
-		switch period {
-		case models.PeriodYears:
-			keys[i] = strconv.Itoa(today.Year - offset)
-		case models.PeriodQuarters:
-			d := today.AddMonths(-3 * offset)
-			keys[i] = fmt.Sprintf("%d-Q%d", d.Year, (int(d.Month)+2)/3)
-		default:
-			d := today.AddMonths(-offset)
-			keys[i] = fmt.Sprintf("%d-%02d", d.Year, d.Month)
-		}
-	}
-	return keys
-}
-
 type owedRow struct {
 	DocumentType string  `db:"document_type"`
 	IssuedOn     string  `db:"issued_on"`
@@ -239,15 +213,14 @@ func unpaidInvoiceEntries(ctx context.Context, accountID int64, vat models.Repor
 	}
 	out := []reports.Entry{}
 	for _, r := range rows {
-		owed := decimal.MustParse(r.Owed)
+		owed := r.money(ctx)
 		if !slices.Contains(issuedIncomeTypes, models.DocumentType(r.DocumentType)) || !owed.IsPositive() || r.IssuedOn < span.From || r.IssuedOn > span.To {
 			continue
 		}
 		if vat == models.ReportWithoutVat {
-			total := decimal.MustParse(r.Total)
-			owed = decimal.Proportion(decimal.Share{Amount: decimal.Sub(total, decimal.MustParse(r.Vat)), Part: owed, Total: total})
+			owed = reports.UnpaidNet(decimal.NewMoney(decimal.MustParse(r.Total)), decimal.NewMoney(decimal.MustParse(r.Vat)), owed)
 		}
-		out = append(out, reports.Entry{Kind: reports.EntryInvoice, Date: r.IssuedOn, Amount: decimal.NewMoney(owed).In(reportCurrency(ctx))})
+		out = append(out, reports.Entry{Kind: reports.EntryInvoice, Date: r.IssuedOn, Amount: owed})
 	}
 	return out, nil
 }
@@ -263,7 +236,8 @@ var dashboardLedger = laravel.OnceFor(func(ctx context.Context, key dashboardLed
 	if err != nil {
 		return reports.Ledger{}, err
 	}
-	keys := lastKeys(models.Today(ctx), key.Period)
+	today := models.Today(ctx)
+	keys := reports.DashboardPeriods(today.Year, today.Month, reports.Period(key.Period))
 	return ledgerOf(ctx, key.AccountID, ReportOptions{Basis: key.Basis, Vat: vat}, reportquery.Scope{Span: reports.BucketsWindow(keys), Group: reportquery.Monthly})
 })
 
@@ -275,7 +249,8 @@ func DashboardChartOf(ctx context.Context, accountID int64, variant models.Dashb
 	if err != nil {
 		return DashboardChartData{}, err
 	}
-	keys := lastKeys(models.Today(ctx), period)
+	today := models.Today(ctx)
+	keys := reports.DashboardPeriods(today.Year, today.Month, reports.Period(period))
 	opts := reports.BucketsOptions{Ledger: ledger, Keys: keys, Period: reports.Period(period)}
 	if variant == models.ChartIssuedOnWithUnpaid {
 		vat, err := DefaultReportVat(ctx, accountID)
@@ -454,7 +429,7 @@ func flowOf(f reports.Flow) Flow {
 
 func CashflowForecastOf(ctx context.Context, accountID int64) (CashflowForecast, error) {
 	from := models.Today(ctx)
-	to := from.AddDays(forecastDays - 1)
+	to, weeks := reports.ForecastWindow(from)
 	invoices, err := owedInvoices(ctx, accountID)
 	if err != nil {
 		return CashflowForecast{}, err
@@ -519,14 +494,6 @@ func CashflowForecastOf(ctx context.Context, accountID int64) (CashflowForecast,
 			on = *e.DueOn
 		}
 		outgoing = append(outgoing, reports.Owed{Date: on, Amount: e.money(ctx)})
-	}
-	weeks := []reports.Span{}
-	for start := 0; start <= forecastLastWeekDay; start += forecastWeekDays {
-		end := from.AddDays(start + forecastWeekDays - 1)
-		if start == forecastLastWeekDay {
-			end = to
-		}
-		weeks = append(weeks, reports.Span{From: from.AddDays(start).String(), To: end.String()})
 	}
 	c := reports.CashflowOf(reports.CashflowOptions{From: from.String(), Weeks: weeks, Incoming: incoming, Outgoing: outgoing})
 	out.Overdue, out.Totals = flowOf(c.Overdue), flowOf(c.Totals)
