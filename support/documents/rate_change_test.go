@@ -39,3 +39,18 @@ func TestHistoricalSplitDefersInvalidAmountsToDocumentValidation(t *testing.T) {
 		*field = saved
 	}
 }
+
+func TestExactAdvanceLeavesOnlyTheHistoricalRateAndOriginalQuantity(t *testing.T) {
+	t.Parallel()
+	n := numeric.MustParse
+	c := Calculation{
+		Regime: "CZ", ChargeVat: true,
+		Lines:    []models.DocumentLine{{Quantity: n("2"), UnitPrice: n("100"), VatRate: n("12")}},
+		Advances: []models.InvoiceAdvance{{VatRows: []models.AdvanceVatRow{{Rate: n("15"), Base: n("200")}}}},
+	}
+	c.IssuedOn.Year = 2026
+	rows := c.settlementLines()
+	if len(rows) != 1 || !rows[0].Quantity.Equal(n("2")) || !rows[0].UnitPrice.Equal(n("100")) || !rows[0].VatRate.Equal(n("15")) {
+		t.Fatalf("settlement lines %+v", rows)
+	}
+}

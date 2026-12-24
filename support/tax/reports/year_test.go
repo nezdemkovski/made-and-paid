@@ -21,7 +21,11 @@ func TestATableOfYearsHasNoYearBeforeInItsTotals(t *testing.T) {
 	t.Parallel()
 	out := Year(YearOptions{Year: 2026, Period: Years, Ledger: Ledger{
 		Income: []Entry{ent("2026-03-02", "1000.10"), ent("2025-03-01", "800")},
+		Costs:  []Entry{ent("2026-03-05", "400.05"), ent("2025-03-01", "1")},
 	}})
+	if got := s(out.Headline.Expenses, out.Headline.Result); got != "400.05 600.05" {
+		t.Fatalf("selected year expenses and result %s", got)
+	}
 	if len(out.Rows) != 12 || out.Rows[11].IncomeYoy == nil || s(*out.Rows[11].IncomeYoy) != "25.01" {
 		t.Fatalf("rows %+v", out.Rows)
 	}

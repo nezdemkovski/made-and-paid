@@ -36,6 +36,11 @@ func TestFirstMandatoryRecordedSaleCreditIn2027(t *testing.T) {
 	if got := s(rowOf(t, estimate(t, in), country.LevyIncomeTax).Due); got != "160.00" {
 		t.Errorf("TAX-10 eligible first mandatory sale with 5000 credit claimed: tax %s, want 160.00", got)
 	}
+	in.Income = []decimal.Money{m("210000")}
+	in.Deductions.EmploymentIncome = m("100000")
+	if got := s(rowOf(t, estimate(t, in), country.LevyIncomeTax).Due); got != "15000.00" {
+		t.Errorf("TAX-10 credit limited to 660 by business profit despite wages: tax %s, want 15000.00", got)
+	}
 }
 
 func TestChildBonusIncludesQualifyingEmploymentIncome(t *testing.T) {

@@ -110,3 +110,14 @@ func TestStocktakeCapsProceedsAtCostAndRoundsAfterMultiplication(t *testing.T) {
 		t.Fatal("negative stock")
 	}
 }
+
+func TestReceiptCoveringAShortageKeepsFreightBelowTheHalfCent(t *testing.T) {
+	t.Parallel()
+	v := Value(Options{Moves: []Move{
+		{ID: 1, Quantity: q("-1")},
+		{ID: 2, Quantity: q("3000000"), Price: m("1"), AcquisitionCost: m("14999.99")},
+	}})
+	if got := s(v.AverageCost, v.PurchaseValue); got != "1.00 3014998.99" {
+		t.Fatalf("average and carrying value %s", got)
+	}
+}
