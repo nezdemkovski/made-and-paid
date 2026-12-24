@@ -62,10 +62,34 @@ function StampPrintPage({
   );
 }
 
-function useLoadThen() {
-  const { reload } = useReload();
-  return (prop: "cashReceipt" | "cashVoucher", loaded: boolean, open: () => void) =>
-    loaded ? open() : reload(prop, undefined, { onSuccess: open });
+function PaymentPrintLinks({
+  payments,
+  label,
+  prop,
+  currency,
+  open,
+}: {
+  payments: { id: number; cash?: boolean; paid_on: string; amount: string }[];
+  label: string;
+  prop: "cashReceipt" | "cashVoucher";
+  currency: string;
+  open: () => void;
+}) {
+  const { reload, reloading } = useReload();
+  const cash = payments.filter((payment) => payment.cash);
+  return cash.map((payment) => (
+    <PrintLink
+      key={payment.id}
+      label={
+        cash.length === 1
+          ? label
+          : `${label} · ${date(payment.paid_on)} · ${money(payment.amount, currency)}`
+      }
+      onOpen={() => {
+        if (!reloading) reload(prop, { cash_payment_id: payment.id }, { onSuccess: open });
+      }}
+    />
+  ));
 }
 
 export function InvoicePrintoutLinks({
@@ -77,16 +101,18 @@ export function InvoicePrintoutLinks({
 }) {
   const { t } = useTranslation("invoices");
   const [open, setOpen] = useState<Printout | null>(null);
-  const loadThen = useLoadThen();
   const close = () => setOpen(null);
   const lang = cashReceipt?.language ?? invoice.language;
   const d = docFor(lang);
   return (
     <>
       <PrintLink label={t("detail.deliveryNote")} onOpen={() => setOpen(Printout.Delivery)} />
-      <PrintLink
+      <PaymentPrintLinks
+        payments={invoice.payments}
         label={t("detail.cashReceipt")}
-        onOpen={() => loadThen("cashReceipt", !!cashReceipt, () => setOpen(Printout.Receipt))}
+        currency={invoice.currency}
+        prop="cashReceipt"
+        open={() => setOpen(Printout.Receipt)}
       />
       {open === Printout.Delivery && <DeliveryNote invoice={invoice} onClose={close} />}
       {open === Printout.Receipt && cashReceipt && (
@@ -120,7 +146,6 @@ export function ExpensePrintoutLinks({
 }) {
   const { t } = useTranslation("expenses");
   const [open, setOpen] = useState(false);
-  const loadThen = useLoadThen();
   const lang = cashVoucher?.language ?? DEFAULT_LANGUAGE;
   const d = docFor(lang);
   const none = {
@@ -133,9 +158,12 @@ export function ExpensePrintoutLinks({
   };
   return (
     <>
-      <PrintLink
+      <PaymentPrintLinks
+        payments={e.payments}
         label={t("detail.voucher")}
-        onOpen={() => loadThen("cashVoucher", !!cashVoucher, () => setOpen(true))}
+        currency={e.currency}
+        prop="cashVoucher"
+        open={() => setOpen(true)}
       />
       {open && cashVoucher && (
         <StampPrintPage locale={d.locale} stamp={cashVoucher.stamp} onClose={() => setOpen(false)}>

@@ -112,7 +112,8 @@
     "otherBankAccount": "Use a different bank account?",
     "bankAccountNumber": "Account number",
     "customPaymentMethod": "Other payment method",
-    "taxDeductible": "Tax deductible"
+    "taxDeductible": "Tax deductible",
+    "incomeTaxCost": "Income tax expense (CZK)"
   },
   "locked": "Expense locked.",
   "unlocked": "Expense unlocked.",
@@ -131,7 +132,8 @@
     "receivedOn": "The date you received the document determines the VAT period.",
     "remindDueDate": "A notification appears 3 days before the expense is due.",
     "otherBankAccount": "Use this if you need to pay into a different account from the one saved for this supplier.",
-    "taxDeductible": "Select this to include the expense in your VAT or income tax return."
+    "taxDeductible": "Select this to include the expense in your VAT or income tax return.",
+    "incomeTaxCost": "For mixed use, enter only the business cost after recoverable VAT. Enter 0 for an asset purchase. Leave blank for the full cost."
   },
   "form": {
     "moreOptions": "More options",
@@ -141,6 +143,7 @@
     "entry": "Amount entry",
     "entryLines": "Lines",
     "entryTotal": "Total only",
+    "acquisitionCost": "Additional costs allocated to {{name}} for stock valuation ({{currency}})",
     "totalAmount": "Total",
     "previousNumber": "Previous: {{number}}",
     "sameOriginalNumber": "Expense {{number}} has the same original document number."

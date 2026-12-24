@@ -27,7 +27,7 @@ type Priced = {
   taxable_fulfillment_due?: string | null;
 };
 
-const emptyRate = (rate: string) => !rate.trim() || /^0+([.,]0*)?$/.test(rate.trim());
+export const emptyRate = (rate: string) => !rate.trim() || /^0+([.,]0*)?$/.test(rate.trim());
 
 export function useExchangeRate<T extends Priced>(
   form: InertiaFormProps<T>,

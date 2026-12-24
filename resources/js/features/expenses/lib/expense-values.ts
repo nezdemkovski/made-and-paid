@@ -1,4 +1,5 @@
 import { previewQuery } from "@/features/documents/lib/preview";
+import { decimalString } from "@/lib/amount";
 import type { ExpenseValues } from "@/types/expenses";
 
 export const hasOtherAccount = (v: {
@@ -13,6 +14,15 @@ export const toExpenseInput = (
   draft?: boolean,
 ) => ({
   ...v,
+  income_tax_cost:
+    v.vat_car_limit || !v.tax_deductible || !v.income_tax_cost
+      ? null
+      : decimalString(v.income_tax_cost),
+  lines: v.lines.map((line) =>
+    line.acquisition_cost
+      ? { ...line, acquisition_cost: decimalString(line.acquisition_cost) }
+      : line,
+  ),
   ...(otherAccount ? {} : { bank_account_number: null, iban: null, swift_bic: null }),
   attachment_ids: attachments.map((f) => f.id),
   number: v.number?.trim() || null,

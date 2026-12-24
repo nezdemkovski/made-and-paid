@@ -3,7 +3,7 @@ import { expect, test } from "../fixtures/test";
 import { ACCOUNT_PASSWORD, createAccount, pageFor } from "../fixtures/accounts";
 import type { Account } from "../fixtures/accounts";
 import { createContact } from "../fixtures/contacts";
-import { createInvoice } from "../fixtures/invoices";
+import { createInvoice, invoiceOf } from "../fixtures/invoices";
 
 test.describe.configure({ mode: "serial" });
 
@@ -74,6 +74,14 @@ test("records a new invoice in EET and shows its status and POK", async ({ brows
     .getByRole("link", { name: "EET sales" })
     .click();
   await expect(page).toHaveURL(/\/bank\/eet-sales$/);
+  await page.goto(`/invoices/${invoice.id}`);
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Cancel", exact: true }).click();
+  await page.getByLabel("Earlier EET refund time", { exact: false }).fill(new Date().toISOString());
+  await page.getByRole("button", { name: "Cancel invoice", exact: true }).click();
+  await expect
+    .poll(async () => (await invoiceOf(account.request, invoice.id)).status)
+    .toBe("cancelled");
 });
 
 test("shows the EET switch in the invoice form's more options", async ({ browser }) => {
@@ -81,4 +89,11 @@ test("shows the EET switch in the invoice form's more options", async ({ browser
   await page.goto("/invoices/create");
   await page.getByRole("button", { name: /More options/ }).click();
   await expect(page.getByRole("switch", { name: "Record in EET" })).toBeChecked();
+  const at = page.getByLabel(/Earlier EET payment/);
+  await at.fill("2026-01-15T10:30:00+01:00");
+  const fiscalize = page.getByRole("switch", { name: "Record in EET" });
+  await fiscalize.click();
+  await expect(at).toHaveCount(0);
+  await fiscalize.click();
+  await expect(at).toHaveValue("");
 });

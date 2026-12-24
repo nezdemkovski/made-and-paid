@@ -13,6 +13,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
+import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { VatRateSelect } from "@/components/common/vat-rate-select";
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@/components/ui/input-group";
@@ -24,7 +25,8 @@ import { discountQuery } from "@/features/invoices/lib/discount";
 import type { DiscountInput } from "@/features/invoices/lib/discount";
 import { lookupError, lookupValue, problemMessage } from "@/lib/lookups";
 import type { Lookup } from "@/types/shared";
-import type { DocumentLine } from "@/types/documents";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { VatTreatment, type DocumentLine } from "@/types/documents";
 
 export type LineDefaults = Pick<DocumentLine, "unit_name" | "vat_rate">;
 
@@ -161,6 +163,8 @@ export function LinesEditor<T extends { lines: DocumentLine[] }>({
   form,
   vatPayer,
   showVat = vatPayer,
+  vatTreatment = false,
+  vatCode = false,
   defaults,
   vatRates,
   amounts,
@@ -171,6 +175,8 @@ export function LinesEditor<T extends { lines: DocumentLine[] }>({
   form: Pick<InertiaFormProps<T>, "data" | "setData" | "errors">;
   vatPayer: boolean;
   showVat?: boolean;
+  vatTreatment?: boolean;
+  vatCode?: boolean;
   defaults: LineDefaults;
   vatRates: number[];
   amounts?: string[];
@@ -230,6 +236,8 @@ export function LinesEditor<T extends { lines: DocumentLine[] }>({
           line={line}
           cols={cols}
           showVat={showVat}
+          vatTreatment={vatTreatment}
+          vatCode={vatCode}
           vatRates={vatRates}
           amount={amounts?.[i]}
           currency={currency}
@@ -300,6 +308,8 @@ const LineEditor = memo(function LineEditor({
   line,
   cols,
   showVat,
+  vatTreatment,
+  vatCode,
   vatRates,
   amount,
   currency,
@@ -313,6 +323,8 @@ const LineEditor = memo(function LineEditor({
   line: DocumentLine;
   cols: string;
   showVat: boolean;
+  vatTreatment: boolean;
+  vatCode: boolean;
   vatRates: number[];
   amount?: string;
   currency: string;
@@ -444,7 +456,9 @@ const LineEditor = memo(function LineEditor({
               aria-describedby={errors?.vat_rate ? `${errorID}-vat_rate` : undefined}
               rates={vatRates}
               value={line.vat_rate}
-              onChange={(vat_rate) => update({ vat_rate })}
+              onChange={(vat_rate) =>
+                update({ vat_rate, vat_treatment: undefined, outside_vat: undefined })
+              }
             />
           </LineField>
         )}
@@ -460,6 +474,40 @@ const LineEditor = memo(function LineEditor({
           </Button>
         </div>
       </div>
+      {(vatCode || line.vat_rc_code) && (
+        <div className="flex items-center justify-end gap-2 md:pr-10">
+          <Label htmlFor={errorID + "-rc"}>{t("lines.domesticCode")}</Label>
+          <Input
+            id={errorID + "-rc"}
+            className="w-24"
+            maxLength={3}
+            value={line.vat_rc_code ?? ""}
+            onChange={(e) => update({ vat_rc_code: e.target.value || undefined })}
+          />
+        </div>
+      )}
+      {showVat && vatTreatment && isZero(line.vat_rate) && (
+        <div className="flex justify-end md:pr-10">
+          <NativeSelect
+            aria-label={t("lines.vatTreatment")}
+            value={line.vat_treatment ?? ""}
+            onChange={(e) =>
+              update({ vat_treatment: (e.target.value || undefined) as VatTreatment | undefined })
+            }
+          >
+            <NativeSelectOption value="">{t("lines.noExemption")}</NativeSelectOption>
+            <NativeSelectOption value={VatTreatment.ExemptWithoutDeduction}>
+              {t("lines.exemptWithoutDeduction")}
+            </NativeSelectOption>
+            <NativeSelectOption value={VatTreatment.IntraCommunity}>
+              {t("lines.intraCommunity")}
+            </NativeSelectOption>
+            <NativeSelectOption value={VatTreatment.Export}>
+              {t("lines.exportGoods")}
+            </NativeSelectOption>
+          </NativeSelect>
+        </div>
+      )}
       {amount !== undefined && !isZero(amount) && (
         <div className="text-right text-sm font-bold tabular-nums max-md:mt-2 max-md:border-t max-md:border-dashed max-md:pt-2 md:pr-10">
           {money(amount, currency)}

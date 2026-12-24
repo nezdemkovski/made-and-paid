@@ -23,6 +23,13 @@ import type {
 import type { Lookup } from "@/types/shared";
 import type { TagRef } from "@/types/tags";
 
+export const VATTurnoverClass = {
+  Included: "domestic_included",
+  Excluded: "domestic_excluded",
+  Outside: "outside_cz",
+} as const;
+export type VATTurnoverClass = (typeof VATTurnoverClass)[keyof typeof VATTurnoverClass];
+
 export const DocumentType = {
   Invoice: "invoice",
   Proforma: "proforma",
@@ -138,6 +145,11 @@ export interface Invoice {
   vat_price_mode: VatPriceMode;
   transferred_tax_liability: boolean;
   reverse_charge_code?: string | null;
+  vat_domestic_rc?: boolean;
+  vat_supply_count?: number | null;
+  vat_adjustment_notified_on?: string | null;
+  vat_turnover_amount?: string | null;
+  vat_turnover_class?: VATTurnoverClass | null;
   lines: DocumentLine[];
   line_summaries: LineSummary[];
   supplier: PartySnapshot;
@@ -178,6 +190,7 @@ export interface InvoiceView extends Invoice {
 }
 
 export interface InvoiceListItem {
+  vat_turnover_amount?: string | null;
   id: number;
   document_type: DocumentType;
   number: string | null;
@@ -219,6 +232,8 @@ export interface InvoicePayment {
   payment_reference: string | null;
   bank_account_id: number | null;
   bank_account_name: string | null;
+  cash?: boolean;
+  unspecified_advance?: boolean;
   tax_document_id: number | null;
   can_issue_tax_document: boolean;
   can_remove: boolean;
@@ -277,6 +292,7 @@ export interface InvoiceDetail extends InvoiceView {
 }
 
 export interface InvoiceValues {
+  eet_transaction_at?: string;
   contact_id: number | null;
   document_type: DocumentType;
   number: string | null;
@@ -304,6 +320,11 @@ export interface InvoiceValues {
   vat_price_mode: VatPriceMode;
   transferred_tax_liability: boolean;
   reverse_charge_code?: string | null;
+  vat_domestic_rc?: boolean;
+  vat_supply_count?: number | null;
+  vat_adjustment_notified_on?: string | null;
+  vat_turnover_amount?: string | null;
+  vat_turnover_class?: VATTurnoverClass | null;
   lines: DocumentLine[];
   proforma_followup: ProformaFollowup;
   proforma_id: number | null;

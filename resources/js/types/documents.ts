@@ -34,6 +34,13 @@ export const NumberSeriesType = {
 } as const;
 export type NumberSeriesType = (typeof NumberSeriesType)[keyof typeof NumberSeriesType];
 
+export const VatTreatment = {
+  ExemptWithoutDeduction: "exempt-without-deduction",
+  Export: "export",
+  IntraCommunity: "intra-community",
+} as const;
+export type VatTreatment = (typeof VatTreatment)[keyof typeof VatTreatment];
+
 export interface DocumentLine {
   id?: string;
   name: string;
@@ -41,6 +48,10 @@ export interface DocumentLine {
   unit_name: string;
   unit_price: string;
   vat_rate: string;
+  outside_vat?: boolean;
+  vat_treatment?: VatTreatment;
+  vat_rc_code?: string;
+  acquisition_cost?: string;
   inventory_item_id?: number;
 }
 

@@ -112,7 +112,8 @@
     "otherBankAccount": "Jiný bankovní účet?",
     "bankAccountNumber": "Číslo účtu",
     "customPaymentMethod": "Jiná platební metoda",
-    "taxDeductible": "Daňově uznatelný"
+    "taxDeductible": "Daňově uznatelný",
+    "incomeTaxCost": "Výdaj pro daň z příjmů (Kč)"
   },
   "locked": "Náklad uzamčen.",
   "unlocked": "Náklad odemčen.",
@@ -131,7 +132,8 @@
     "receivedOn": "Datum přijetí určuje, do kterého období DPH náklad patří.",
     "remindDueDate": "Upozornění se zobrazí 3 dny před splatností.",
     "otherBankAccount": "Použijte, pokud má platba odejít na jiný účet, než máte uložený u dodavatele.",
-    "taxDeductible": "Zaškrtněte, pokud chcete náklad zahrnout do přiznání k DPH nebo k dani z příjmů."
+    "taxDeductible": "Zaškrtněte, pokud chcete náklad zahrnout do přiznání k DPH nebo k dani z příjmů.",
+    "incomeTaxCost": "Při smíšeném použití zadejte jen podnikatelskou část po odpočtu DPH. U pořízení majetku zadejte 0. Prázdné pole znamená celou částku."
   },
   "form": {
     "moreOptions": "Další možnosti",
@@ -141,6 +143,7 @@
     "entry": "Zadání částky",
     "entryLines": "Položky",
     "entryTotal": "Jen celková částka",
+    "acquisitionCost": "Vedlejší pořizovací náklady na položku {{name}} pro ocenění zásob ({{currency}})",
     "totalAmount": "Celková cena",
     "previousNumber": "Předchozí: {{number}}",
     "sameOriginalNumber": "Stejné číslo dokladu má i náklad {{number}}"

@@ -75,6 +75,7 @@ export interface Expense {
   custom_payment_method: string | null;
   remind_due_date: boolean;
   tax_deductible: boolean;
+  income_tax_cost?: string | null;
   bank_account_number: string | null;
   iban: string | null;
   swift_bic: string | null;
@@ -84,6 +85,10 @@ export interface Expense {
   vat_price_mode: VatPriceMode;
   transferred_tax_liability: boolean;
   reverse_charge_code?: string | null;
+  vat_special_service?: boolean;
+  vat_car_limit?: boolean;
+  vat_car_used_on?: string | null;
+  vat_coefficient?: number | null;
   vat_deduction_percent?: number | null;
   supplier: PartySnapshot | null;
   lines: DocumentLine[];
@@ -128,6 +133,7 @@ export interface ExpensePayment {
   payment_reference: string | null;
   bank_account_id: number | null;
   bank_account_name: string | null;
+  cash?: boolean;
 }
 
 export interface ExpenseDetail extends ExpenseView {
@@ -176,6 +182,7 @@ export interface ExpenseValues {
   custom_payment_method: string | null;
   remind_due_date: boolean;
   tax_deductible: boolean;
+  income_tax_cost?: string | null;
   bank_account_number: string | null;
   iban: string | null;
   swift_bic: string | null;
@@ -185,6 +192,10 @@ export interface ExpenseValues {
   vat_price_mode: VatPriceMode;
   transferred_tax_liability: boolean;
   reverse_charge_code?: string | null;
+  vat_special_service?: boolean;
+  vat_car_limit?: boolean;
+  vat_car_used_on?: string | null;
+  vat_coefficient?: number | null;
   vat_deduction_percent?: number | null;
   private_note: string | null;
   lines: DocumentLine[];

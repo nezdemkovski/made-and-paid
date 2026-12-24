@@ -25,10 +25,7 @@ test("the invoice, cash receipt and two payments preserve all three dinar decima
     await expect(page.frameLocator("iframe").locator("body")).toContainText(/KWD\s*0\.307/);
     await page.goto(path);
     await expect(page.getByText(/KWD\s*0\.307/).first()).toBeVisible();
-    await page.getByRole("button", { name: "Cash receipt" }).click();
-    const receipt = page.getByRole("dialog");
-    await expect(receipt.getByText(/KWD\s*0\.307/).first()).toBeVisible();
-    await expect(receipt.getByText(/Zero KWD and 307\/1000/).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cash receipt" })).toHaveCount(0);
 
     for (const [remaining, payment] of [
       ["0.307", "0.107"],
@@ -43,6 +40,10 @@ test("the invoice, cash receipt and two payments preserve all three dinar decima
       await dialog.getByRole("button", { name: /Paid today|Record payment/ }).click();
       await expect(page).toHaveURL(path);
     }
+    await page.getByRole("button", { name: /Cash receipt.*KWD\s*0\.107/ }).click();
+    const receipt = page.getByRole("dialog");
+    await expect(receipt.getByText(/KWD\s*0\.107/).first()).toBeVisible();
+    await expect(receipt.getByText(/Zero KWD and 107\/1000/).first()).toBeVisible();
     expect(await invoiceOf(company.request, inv.id)).toMatchObject({
       status: "paid",
       paid_amount: "0.307",

@@ -4,13 +4,19 @@ import { useTranslation } from "react-i18next";
 import { SupplyCode } from "@/features/vat-reporting/components/supply-code";
 import { FormRow } from "@/components/common/form-row";
 import { FieldError } from "@/components/ui/field";
+import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { useAccess } from "@/features/navigation/lib/shell-props";
 import type { ExpenseValues } from "@/types/expenses";
 
 type VatFields = Pick<
   ExpenseValues,
-  "transferred_tax_liability" | "reverse_charge_code" | "vat_deduction_percent"
+  | "transferred_tax_liability"
+  | "reverse_charge_code"
+  | "vat_deduction_percent"
+  | "vat_car_limit"
+  | "vat_car_used_on"
+  | "vat_coefficient"
 >;
 
 export function ExpenseVatNotes({ values: v }: { values: VatFields }) {
@@ -22,6 +28,14 @@ export function ExpenseVatNotes({ values: v }: { values: VatFields }) {
           {t("vat.reverseChargeLong")} · {t("vat.reverseChargeReceived")}
           {v.reverse_charge_code && ` · ${t("vat.supplyCode")} ${v.reverse_charge_code}`}
         </p>
+      )}
+      {v.vat_coefficient != null && (
+        <p className="mt-2 text-right text-sm font-medium">
+          {t("vat.coefficient")}: {v.vat_coefficient}%
+        </p>
+      )}
+      {v.vat_car_limit && (
+        <p className="mt-2 text-right text-sm font-medium">{t("vat.carLimit")}</p>
       )}
       {v.vat_deduction_percent != null && v.vat_deduction_percent < 100 && (
         <p className="mt-2 text-right text-sm font-medium">
@@ -35,11 +49,15 @@ export function ExpenseVatNotes({ values: v }: { values: VatFields }) {
 export function ExpenseVatFields({
   values: v,
   showDeduction,
+  showCarLimit = false,
+  showCoefficient = false,
   errors,
   set,
 }: {
   values: VatFields;
   showDeduction: boolean;
+  showCarLimit?: boolean;
+  showCoefficient?: boolean;
   errors: Record<string, string>;
   set: (patch: Partial<VatFields>) => void;
 }) {
@@ -53,6 +71,56 @@ export function ExpenseVatFields({
           error={errors.reverse_charge_code}
           onChange={(reverse_charge_code) => set({ reverse_charge_code })}
         />
+      )}
+      {showCarLimit && (showDeduction || v.vat_car_limit) && (
+        <FormRow label={t("vat.carLimit")} hint={t("vat.carLimitHint")} htmlFor="vat-car-limit">
+          <Switch
+            id="vat-car-limit"
+            checked={!!v.vat_car_limit}
+            onCheckedChange={(checked) => set({ vat_car_limit: checked, vat_car_used_on: null })}
+          />
+          {errors.vat_car_limit && (
+            <FieldError className="w-full">{errors.vat_car_limit}</FieldError>
+          )}
+        </FormRow>
+      )}
+      {showCarLimit && v.vat_car_limit && (
+        <FormRow label={t("vat.carUsedOn")} hint={t("vat.carUsedOnHint")} htmlFor="vat-car-used-on">
+          <Input
+            id="vat-car-used-on"
+            type="date"
+            min="2024-01-01"
+            max="2026-12-31"
+            value={v.vat_car_used_on ?? ""}
+            onChange={(event) => set({ vat_car_used_on: event.target.value || null })}
+            aria-invalid={!!errors.vat_car_used_on}
+          />
+          {errors.vat_car_used_on && (
+            <FieldError className="w-full">{errors.vat_car_used_on}</FieldError>
+          )}
+        </FormRow>
+      )}
+      {showDeduction && showCoefficient && (
+        <FormRow
+          label={t("vat.coefficient")}
+          hint={t("vat.coefficientHint")}
+          htmlFor="vat-coefficient"
+        >
+          <Input
+            id="vat-coefficient"
+            className="w-28"
+            type="number"
+            min={0}
+            max={100}
+            value={v.vat_coefficient ?? ""}
+            onChange={(e) =>
+              set({ vat_coefficient: e.target.value === "" ? null : e.target.valueAsNumber })
+            }
+          />
+          {errors.vat_coefficient && (
+            <FieldError className="w-full">{errors.vat_coefficient}</FieldError>
+          )}
+        </FormRow>
       )}
       {showDeduction && (
         <FormRow label={t("vat.deductionPercent")} htmlFor="vat-deduction-percent">

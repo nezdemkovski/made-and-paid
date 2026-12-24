@@ -112,7 +112,8 @@
     "otherBankAccount": "Anderes Bankkonto verwenden?",
     "bankAccountNumber": "Kontonummer",
     "customPaymentMethod": "Andere Zahlungsart",
-    "taxDeductible": "Steuerlich absetzbar"
+    "taxDeductible": "Steuerlich absetzbar",
+    "incomeTaxCost": "Betriebsausgabe für die Einkommensteuer (CZK)"
   },
   "locked": "Ausgabe gesperrt.",
   "unlocked": "Ausgabe entsperrt.",
@@ -131,7 +132,8 @@
     "receivedOn": "Das Eingangsdatum bestimmt, zu welchem Voranmeldungszeitraum der Beleg gehört.",
     "remindDueDate": "3 Tage vor Fälligkeit erscheint eine Benachrichtigung.",
     "otherBankAccount": "Nutzen Sie diese Option, wenn Sie auf ein anderes Konto zahlen müssen als das beim Lieferanten hinterlegte.",
-    "taxDeductible": "Aktivieren Sie diese Option, um die Ausgabe in Ihre Umsatzsteuer- oder Einkommensteuererklärung aufzunehmen."
+    "taxDeductible": "Aktivieren Sie diese Option, um die Ausgabe in Ihre Umsatzsteuer- oder Einkommensteuererklärung aufzunehmen.",
+    "incomeTaxCost": "Bei gemischter Nutzung nur den betrieblichen Anteil nach Vorsteuerabzug eintragen. Für Anlagevermögen 0 eingeben. Leer lassen für die gesamten Kosten."
   },
   "form": {
     "moreOptions": "Weitere Optionen",
@@ -141,6 +143,7 @@
     "entry": "Betragserfassung",
     "entryLines": "Positionen",
     "entryTotal": "Nur Gesamtbetrag",
+    "acquisitionCost": "Zusätzliche Bezugskosten für {{name}} zur Bestandsbewertung ({{currency}})",
     "totalAmount": "Gesamtbetrag",
     "previousNumber": "Vorherige Nummer: {{number}}",
     "sameOriginalNumber": "Ausgabe {{number}} hat dieselbe Originalbelegnummer."

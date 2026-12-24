@@ -1,3 +1,4 @@
+import { CountryFeature } from "@/types/shared";
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
 import { VatRateSelect } from "@/components/common/vat-rate-select";
 import { usePreview } from "@/features/documents/lib/preview";
@@ -79,8 +80,13 @@ const MORE_FIELDS = [
   "payment_method",
   "custom_payment_method",
   "tax_deductible",
+  "income_tax_cost",
   "reverse_charge_code",
   "vat_deduction_percent",
+  "vat_car_limit",
+  "vat_car_used_on",
+  "vat_coefficient",
+  "vat_special_service",
 ];
 const SHOWN_FIELDS = new Set([
   ...MORE_FIELDS,
@@ -154,7 +160,7 @@ export function ExpenseForm({
   supplierError?: string;
 }) {
   const { t } = useTranslation("expenses");
-  const { structuredFormat } = useAccess();
+  const { structuredFormat, supports } = useAccess();
   const { t: tc } = useTranslation();
   const { t: tt } = useTranslation("tags");
   const reference = usePaymentReference();
@@ -169,6 +175,7 @@ export function ExpenseForm({
     otherAccount,
     v.payment_method !== PaymentMethod.Bank,
     !v.tax_deductible,
+    v.income_tax_cost != null,
   ].filter(Boolean).length;
   const [more, setMore] = useRevealOnError(MORE_FIELDS, errors, changedOptions > 0);
   const [totalOnly, setTotalOnly] = useState(false);
@@ -478,7 +485,9 @@ export function ExpenseForm({
                 <Switch
                   id="reverseCharge"
                   checked={v.transferred_tax_liability}
-                  onCheckedChange={(c) => set({ transferred_tax_liability: c })}
+                  onCheckedChange={(c) =>
+                    set({ transferred_tax_liability: c, vat_special_service: false })
+                  }
                 />
                 {reverseCharge && (
                   <span className="text-sm text-muted-foreground">
@@ -487,11 +496,27 @@ export function ExpenseForm({
                 )}
               </FormRow>
             )}
+            {supports(CountryFeature.VatReportingFields) && v.transferred_tax_liability && (
+              <FormRow label={tc("vat.specialService")} htmlFor="vat-special-service">
+                <Switch
+                  id="vat-special-service"
+                  checked={!!v.vat_special_service}
+                  onCheckedChange={(checked) => set({ vat_special_service: checked })}
+                />
+                {fieldError("vat_special_service")}
+              </FormRow>
+            )}
             <ExpenseVatFields
               values={v}
               set={set}
               errors={errors}
               showDeduction={defaults.charges_vat}
+              showCoefficient
+              showCarLimit={
+                !!v.vat_car_limit ||
+                ((v.taxable_fulfillment_due || v.issued_on) >= "2024-01-01" &&
+                  (v.taxable_fulfillment_due || v.issued_on) < "2027-01-01")
+              }
             />
             <FormRow label={t("fields.privateNote")} htmlFor="note">
               <Textarea
@@ -542,9 +567,32 @@ export function ExpenseForm({
               <Switch
                 id="deductible"
                 checked={v.tax_deductible}
-                onCheckedChange={(deductible) => set({ tax_deductible: deductible })}
+                onCheckedChange={(deductible) =>
+                  set({
+                    tax_deductible: deductible,
+                    income_tax_cost: deductible ? v.income_tax_cost : null,
+                  })
+                }
               />
             </FormRow>
+            {supports(CountryFeature.IncomeTax) && v.tax_deductible && !v.vat_car_limit && (
+              <FormRow
+                label={t("fields.incomeTaxCost")}
+                htmlFor="income-tax-cost"
+                hint={t("hints.incomeTaxCost")}
+              >
+                <div className="flex flex-col gap-1">
+                  <Input
+                    id="income-tax-cost"
+                    inputMode="decimal"
+                    pattern="-?[0-9]+([.,][0-9]{1,2})?"
+                    value={v.income_tax_cost ?? ""}
+                    onChange={(event) => set({ income_tax_cost: event.target.value || null })}
+                  />
+                  {errors.income_tax_cost && <FieldError>{errors.income_tax_cost}</FieldError>}
+                </div>
+              </FormRow>
+            )}
           </FieldGroup>
         </section>
       )}
@@ -642,6 +690,12 @@ export function ExpenseForm({
           </FieldGroup>
         ) : (
           <LinesEditor
+            vatCode={
+              supports(CountryFeature.VatReportingFields) &&
+              reverseCharge &&
+              v.currency === localCurrency &&
+              options.contacts.find((c) => c.id === v.contact_id)?.country === "CZ"
+            }
             form={form}
             vatPayer={chargesVat}
             defaults={{ unit_name: defaults.unit_name, vat_rate: String(defaults.vat_rate) }}
@@ -651,6 +705,33 @@ export function ExpenseForm({
             inventory
           />
         )}
+        {!totalOnly &&
+          v.lines.map(
+            (line, index) =>
+              line.inventory_item_id && (
+                <FormRow
+                  key={index}
+                  label={t("form.acquisitionCost", { name: line.name, currency: localCurrency })}
+                  htmlFor={`acquisition-cost-${index}`}
+                >
+                  <Input
+                    id={`acquisition-cost-${index}`}
+                    className="w-40 text-right"
+                    inputMode="decimal"
+                    value={line.acquisition_cost ?? ""}
+                    onChange={(event) =>
+                      set({
+                        lines: v.lines.map((l, i) =>
+                          i === index
+                            ? { ...l, acquisition_cost: event.target.value || undefined }
+                            : l,
+                        ),
+                      })
+                    }
+                  />
+                </FormRow>
+              ),
+          )}
         <ExpenseRounding
           checked={v.round_total}
           onChange={(round_total) => set({ round_total })}

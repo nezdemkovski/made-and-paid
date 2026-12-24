@@ -36,6 +36,7 @@ export default function Edit({
     <Panel>
       <SaveIssue errors={form.errors} retry={retry} conflict={conflict} />
       <InvoiceForm
+        recorded={!!invoice.eet_sale}
         form={form}
         options={props}
         vatPayer={invoice.draft ? props.documentDefaults.vat_payer : invoice.supplier.vat_payer}

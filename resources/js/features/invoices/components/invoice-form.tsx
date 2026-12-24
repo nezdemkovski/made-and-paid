@@ -43,7 +43,7 @@ import { date, decimalInput, money } from "@/lib/format";
 import { dueOptions, languageOptions } from "@/lib/labels";
 import { identityText, registrationIdentity, useIdentityTypes } from "@/lib/identities";
 import { decimalString } from "@/lib/amount";
-import { useExchangeRate, useRevealOnError } from "@/lib/document-form";
+import { emptyRate, useExchangeRate, useRevealOnError } from "@/lib/document-form";
 import { DateInput } from "@/components/common/date-input";
 import { Label } from "@/components/ui/label";
 import { cn } from "cn";
@@ -55,8 +55,8 @@ import type {
   InvoiceValues,
 } from "@/types/invoices";
 import { advanceLabel, invoicePreviewQuery } from "@/features/invoices/lib/invoice-values";
-import { DocumentType } from "@/types/invoices";
-import { NumberSeriesType, PaymentMethod } from "@/types/documents";
+import { DocumentType, VATTurnoverClass } from "@/types/invoices";
+import { NumberSeriesType, PaymentMethod, VatTreatment } from "@/types/documents";
 import { SelectChoice } from "@/lib/select-choice";
 
 const MORE_FIELDS = [
@@ -68,9 +68,15 @@ const MORE_FIELDS = [
   "payment_reference",
   "transferred_tax_liability",
   "reverse_charge_code",
+  "vat_turnover_class",
+  "vat_turnover_amount",
+  "vat_domestic_rc",
+  "vat_supply_count",
+  "vat_adjustment_notified_on",
   "round_total",
   "show_already_paid_note",
   "fiscalization",
+  "eet_transaction_at",
   "footer_note",
   "attachment_ids",
 ];
@@ -97,6 +103,7 @@ export function InvoiceForm<T extends InvoiceValues>({
   options,
   vatPayer,
   template = false,
+  recorded = false,
   headerFields = [],
   header,
   children,
@@ -105,6 +112,7 @@ export function InvoiceForm<T extends InvoiceValues>({
   options: InvoiceFormProps;
   vatPayer: boolean;
   template?: boolean;
+  recorded?: boolean;
   headerFields?: readonly string[];
   header?: ReactNode;
   children: ReactNode;
@@ -132,6 +140,18 @@ export function InvoiceForm<T extends InvoiceValues>({
 
   const set = (patch: Partial<InvoiceValues>) => form.setData((prev) => ({ ...prev, ...patch }));
 
+  const changeDate = (patch: Partial<InvoiceValues>) => {
+    const after = { ...v, ...patch };
+    const beforeDay = v.taxable_fulfillment_due || v.issued_on;
+    const afterDay = after.taxable_fulfillment_due || after.issued_on;
+    set(
+      supports(CountryFeature.DailyExchangeRates) &&
+        v.currency !== localCurrency &&
+        beforeDay !== afterDay
+        ? { ...patch, exchange_rate: "" }
+        : patch,
+    );
+  };
   const changeCurrency = (currency: string, patch: Partial<InvoiceValues> = {}) => {
     set({ ...patch, currency, ...(currency !== v.currency ? { exchange_rate: "" } : {}) });
   };
@@ -336,7 +356,7 @@ export function InvoiceForm<T extends InvoiceValues>({
                     className="w-44"
                     value={v.issued_on}
                     onChange={(e) =>
-                      set({
+                      changeDate({
                         issued_on: e.target.value,
                         ...(v.taxable_fulfillment_due === v.issued_on
                           ? { taxable_fulfillment_due: e.target.value }
@@ -353,7 +373,9 @@ export function InvoiceForm<T extends InvoiceValues>({
                       id="taxable"
                       className="w-44"
                       value={v.taxable_fulfillment_due ?? ""}
-                      onChange={(e) => set({ taxable_fulfillment_due: e.target.value || null })}
+                      onChange={(e) =>
+                        changeDate({ taxable_fulfillment_due: e.target.value || null })
+                      }
                     />
                     {fieldError("taxable_fulfillment_due")}
                   </FormRow>
@@ -461,8 +483,8 @@ export function InvoiceForm<T extends InvoiceValues>({
                     aria-invalid={!!errors.exchange_rate}
                     inputMode="decimal"
                     className="w-28 text-right"
-                    key={`${v.currency}-${loadedRates}`}
-                    defaultValue={Number(v.exchange_rate) > 0 ? decimalInput(v.exchange_rate) : ""}
+                    key={`${v.currency}-${loadedRates}-${v.taxable_fulfillment_due || v.issued_on}`}
+                    defaultValue={!emptyRate(v.exchange_rate) ? decimalInput(v.exchange_rate) : ""}
                     onChange={(e) => set({ exchange_rate: decimalString(e.target.value, "") })}
                   />
                   <span className="text-sm text-muted-foreground">
@@ -573,12 +595,66 @@ export function InvoiceForm<T extends InvoiceValues>({
                 {fieldError("payment_reference")}
               </FormRow>
             )}
+            {!template &&
+              supports(CountryFeature.VatThreshold) &&
+              (v.document_type === DocumentType.Invoice ||
+                v.document_type === DocumentType.Correction) && (
+                <>
+                  {" "}
+                  <FormRow label={t("form.turnoverClass")} htmlFor="vat_turnover_class">
+                    <NativeSelect
+                      id="vat_turnover_class"
+                      value={v.vat_turnover_class ?? ""}
+                      onChange={(e) =>
+                        set({
+                          vat_turnover_class: (e.target.value || null) as VATTurnoverClass | null,
+                          vat_turnover_amount: null,
+                        })
+                      }
+                    >
+                      <NativeSelectOption value="">{t("form.turnoverPending")}</NativeSelectOption>
+                      <NativeSelectOption value={VATTurnoverClass.Included}>
+                        {t("form.turnoverIncluded")}
+                      </NativeSelectOption>
+                      <NativeSelectOption value={VATTurnoverClass.Excluded}>
+                        {t("form.turnoverExcluded")}
+                      </NativeSelectOption>
+                      <NativeSelectOption value={VATTurnoverClass.Outside}>
+                        {t("form.turnoverOutside")}
+                      </NativeSelectOption>
+                    </NativeSelect>
+                    {fieldError("vat_turnover_class")}
+                  </FormRow>
+                  {v.vat_turnover_class === VATTurnoverClass.Included && (
+                    <FormRow label={t("form.turnoverAmount")} htmlFor="vat_turnover_amount">
+                      <Input
+                        id="vat_turnover_amount"
+                        className="w-44"
+                        inputMode="decimal"
+                        pattern="-?[0-9]+([.,][0-9]{1,2})?"
+                        value={v.vat_turnover_amount ?? ""}
+                        onChange={(e) =>
+                          set({ vat_turnover_amount: e.target.value.replace(",", ".") || null })
+                        }
+                        aria-invalid={!!errors.vat_turnover_amount}
+                      />
+                      {fieldError("vat_turnover_amount")}
+                    </FormRow>
+                  )}
+                </>
+              )}
             {defaults.can_reverse_charge && (
               <FormRow label={tc("vat.reverseCharge")} htmlFor="reverseCharge">
                 <Switch
                   id="reverseCharge"
                   checked={v.transferred_tax_liability}
-                  onCheckedChange={(c) => set({ transferred_tax_liability: c })}
+                  onCheckedChange={(c) =>
+                    set({
+                      transferred_tax_liability: c,
+                      vat_domestic_rc: false,
+                      vat_supply_count: null,
+                    })
+                  }
                 />
                 {reverseCharge && (
                   <span className="text-sm text-muted-foreground">
@@ -587,6 +663,61 @@ export function InvoiceForm<T extends InvoiceValues>({
                 )}
               </FormRow>
             )}
+            {!template &&
+              supports(CountryFeature.VatReportingFields) &&
+              v.transferred_tax_liability && (
+                <FormRow label={tc("vat.domesticRC")} htmlFor="vat-domestic-rc">
+                  <Switch
+                    id="vat-domestic-rc"
+                    checked={!!v.vat_domestic_rc}
+                    onCheckedChange={(c) => set({ vat_domestic_rc: c, vat_supply_count: null })}
+                  />
+                  {fieldError("vat_domestic_rc")}
+                </FormRow>
+              )}
+            {!template &&
+              supports(CountryFeature.VatReportingFields) &&
+              !v.vat_domestic_rc &&
+              (v.transferred_tax_liability ||
+                v.lines.some((l) => l.vat_treatment === VatTreatment.IntraCommunity)) && (
+                <FormRow label={tc("vat.supplyCount")} htmlFor="vat-supply-count">
+                  <Input
+                    type="number"
+                    min={1}
+                    max={999999}
+                    step={1}
+                    placeholder="1"
+                    id="vat-supply-count"
+                    className="w-28"
+                    value={v.vat_supply_count ?? ""}
+                    onChange={(e) =>
+                      set({
+                        vat_supply_count: e.target.value === "" ? null : e.target.valueAsNumber,
+                      })
+                    }
+                  />
+                  {fieldError("vat_supply_count")}
+                </FormRow>
+              )}
+            {!template &&
+              supports(CountryFeature.VatReportingFields) &&
+              v.document_type === DocumentType.Correction &&
+              (v.vat_adjustment_notified_on ||
+                (!v.vat_domestic_rc &&
+                  (v.transferred_tax_liability
+                    ? v.reverse_charge_code === "0"
+                    : v.lines.some((l) => l.vat_treatment === VatTreatment.IntraCommunity)))) && (
+                <FormRow label={tc("vat.adjustmentNotifiedOn")} htmlFor="vat-adjustment-notified">
+                  <DateInput
+                    validate
+                    id="vat-adjustment-notified"
+                    className="w-44"
+                    value={v.vat_adjustment_notified_on ?? ""}
+                    onChange={(e) => set({ vat_adjustment_notified_on: e.target.value || null })}
+                  />
+                  {fieldError("vat_adjustment_notified_on")}
+                </FormRow>
+              )}
             {supports(CountryFeature.VatReportingFields) && v.transferred_tax_liability && (
               <SupplyCode
                 value={v.reverse_charge_code}
@@ -608,10 +739,25 @@ export function InvoiceForm<T extends InvoiceValues>({
             {supports({ fiscalization: Fiscalization.Eet }) &&
               defaults.fiscalization &&
               v.document_type !== DocumentType.Proforma && (
-                <EetSwitch
-                  checked={v.fiscalization}
-                  onChange={(fiscalization) => set({ fiscalization })}
-                />
+                <>
+                  {" "}
+                  <EetSwitch
+                    checked={v.fiscalization}
+                    onChange={(fiscalization) => set({ fiscalization, eet_transaction_at: "" })}
+                  />
+                  {!template && !recorded && v.fiscalization && (
+                    <FormRow label={t("form.transactionAt")} htmlFor="eet_transaction_at">
+                      <Input
+                        id="eet_transaction_at"
+                        placeholder="2027-01-15T10:30:00+01:00"
+                        value={v.eet_transaction_at ?? ""}
+                        onChange={(e) => set({ eet_transaction_at: e.target.value })}
+                        aria-invalid={!!errors.eet_transaction_at}
+                      />
+                      {fieldError("eet_transaction_at")}
+                    </FormRow>
+                  )}
+                </>
               )}
             <FormRow toggle label={t("form.alreadyPaidNote")} htmlFor="paidNote">
               <Switch
@@ -678,6 +824,14 @@ export function InvoiceForm<T extends InvoiceValues>({
         <LinesEditor
           form={form}
           vatPayer={vatPayer}
+          vatCode={
+            !template &&
+            supports(CountryFeature.VatReportingFields) &&
+            reverseCharge &&
+            v.currency === localCurrency &&
+            (!!v.vat_domestic_rc || contact?.country === "CZ")
+          }
+          vatTreatment={supports(CountryFeature.VatReportingFields) && !reverseCharge}
           defaults={{ unit_name: defaults.unit_name, vat_rate: String(defaults.vat_rate) }}
           vatRates={options.vatRates}
           amounts={totals.line_amounts}

@@ -8,6 +8,7 @@ import { Initials } from "@/components/common/initials";
 import { DocumentStatus } from "@/features/documents/components/document-status";
 import { EetSaleStatus } from "@/types/eet";
 import { DisplayStatus } from "@/types/invoices";
+import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { Link, router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
@@ -314,14 +315,36 @@ export default function Show({
                   )}
                   {can.cancel && (
                     <DropdownMenuItem
-                      onClick={() =>
+                      onClick={() => {
+                        let refundedAt = "";
                         confirm({
                           title: t("detail.confirmCancel.title"),
-                          description: t("detail.confirmCancel.description"),
+                          description: (
+                            <>
+                              {t("detail.confirmCancel.description")}
+                              {inv.eet_sale && inv.eet_sale.status !== EetSaleStatus.Rejected && (
+                                <label className="mt-3 block text-left">
+                                  {t("detail.confirmCancel.refundedAt")}
+                                  <Input
+                                    className="mt-1"
+                                    placeholder="2027-01-15T10:00:00+01:00"
+                                    onChange={(event) => {
+                                      refundedAt = event.target.value.trim();
+                                    }}
+                                  />
+                                </label>
+                              )}
+                            </>
+                          ),
                           confirm: t("detail.confirmCancel.confirm"),
-                          onConfirm: () => post(`${path}/cancellation`),
-                        })
-                      }
+                          onConfirm: () =>
+                            router.post(
+                              `${path}/cancellation`,
+                              refundedAt ? { refunded_at: refundedAt } : {},
+                              { preserveScroll: true },
+                            ),
+                        });
+                      }}
                     >
                       <BanIcon />
                       {t("detail.actions.cancel")}
@@ -701,6 +724,7 @@ export default function Show({
                           })}
                         </Link>
                       )}
+                      {p.unspecified_advance && t("payment.unspecifiedAdvance")}
                       {p.can_issue_tax_document && (
                         <Button
                           variant="link"

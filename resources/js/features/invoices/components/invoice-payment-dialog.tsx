@@ -7,7 +7,7 @@ import { DocumentDialogShell } from "@/components/common/document-dialog-shell";
 import { FormRow } from "@/components/common/form-row";
 import { Segmented } from "@/components/common/segmented";
 import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FieldGroup } from "@/components/ui/field";
+import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import {
   PaymentFields,
@@ -19,7 +19,10 @@ import { paymentPayload, paymentValues } from "@/features/payments/lib/payment-v
 import { money, storedDecimalInput } from "@/lib/format";
 import type { InvoiceDetail, PaymentAccount } from "@/types/invoices";
 import { ProformaFollowup } from "@/types/invoices";
-import { useToday } from "@/features/navigation/lib/shell-props";
+import { DateInput } from "@/components/common/date-input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { CountryFeature } from "@/types/shared";
+import { useAccess, useToday } from "@/features/navigation/lib/shell-props";
 import { DocumentType } from "@/types/invoices";
 
 export interface PaymentEmailDefaults {
@@ -45,6 +48,9 @@ export function InvoicePaymentDialog(props: PaymentProps) {
 }
 
 interface InvoicePaymentValues extends PaymentValues {
+  unspecified_advance: boolean;
+  advance_vat_rate: string;
+  supply_date: string;
   proforma_followup: ProformaFollowup;
   send_thank_you: boolean | null;
   send_invoice_from_proforma_email: boolean | null;
@@ -53,6 +59,8 @@ interface InvoicePaymentValues extends PaymentValues {
 
 function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose }: PaymentProps) {
   const today = useToday();
+  const { supports } = useAccess();
+  const vatFields = supports(CountryFeature.VatReportingFields);
   const { t } = useTranslation("invoices");
   const proforma = inv.document_type === DocumentType.Proforma;
   const choosesFollowup = proforma && followups.length > 0;
@@ -63,6 +71,9 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
       inv.payment_reference,
       inv.bank_account_id,
     ),
+    unspecified_advance: false,
+    advance_vat_rate: "",
+    supply_date: "",
     proforma_followup: inv.proforma_followup ?? ProformaFollowup.FinalInvoicePaid,
     send_thank_you: null,
     send_invoice_from_proforma_email: null,
@@ -75,9 +86,21 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
     proforma && data.proforma_followup === ProformaFollowup.FinalInvoicePaid;
   const thanksWithTaxDocument = proforma && data.proforma_followup === ProformaFollowup.TaxDocument;
 
+  const canDefer =
+    vatFields &&
+    proforma &&
+    inv.supplier.vat_payer &&
+    data.proforma_followup === ProformaFollowup.None;
   const submit = (paidOn: string) => {
     form.transform((values) => ({
       ...paymentPayload(values, paidOn, accounts),
+      ...(canDefer && values.unspecified_advance ? { unspecified_advance: true } : {}),
+      ...(thanksWithTaxDocument && values.advance_vat_rate
+        ? { advance_vat_rate: values.advance_vat_rate }
+        : {}),
+      ...(thanksWithInvoice && markAsPaid && values.supply_date
+        ? { supply_date: values.supply_date }
+        : {}),
       ...(choosesFollowup ? { proforma_followup: values.proforma_followup } : {}),
       ...((canThank || values.send_thank_you === false) && values.send_thank_you !== null
         ? { send_thank_you: values.send_thank_you }
@@ -151,6 +174,53 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
                   label: t(`followup.${value}`),
                 }))}
               />
+            </FormRow>
+          )}
+          {canDefer && (
+            <FormRow
+              toggle
+              label={t("payment.unspecifiedAdvance")}
+              htmlFor="unspecifiedAdvance"
+              hint={t("payment.unspecifiedHint")}
+            >
+              <Switch
+                id="unspecifiedAdvance"
+                checked={data.unspecified_advance}
+                onCheckedChange={(checked) => form.setData("unspecified_advance", checked)}
+              />
+              {errors.unspecified_advance && <FieldError>{errors.unspecified_advance}</FieldError>}
+            </FormRow>
+          )}
+          {vatFields && thanksWithTaxDocument && inv.vat_rows.length > 1 && (
+            <FormRow label={t("payment.advanceRate")} htmlFor="advanceRate">
+              <NativeSelect
+                id="advanceRate"
+                value={data.advance_vat_rate}
+                onChange={(e) => form.setData("advance_vat_rate", e.target.value)}
+              >
+                <NativeSelectOption value="">{t("payment.proportional")}</NativeSelectOption>
+                {inv.vat_rows.map(({ rate }) => (
+                  <NativeSelectOption key={rate} value={rate}>
+                    {storedDecimalInput(rate)} %
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+              {errors.advance_vat_rate && <FieldError>{errors.advance_vat_rate}</FieldError>}
+            </FormRow>
+          )}
+          {vatFields && thanksWithInvoice && markAsPaid && (
+            <FormRow
+              label={t("form.taxableFulfillment")}
+              htmlFor="supplyDate"
+              hint={t("payment.supplyHint")}
+            >
+              <DateInput
+                validate
+                id="supplyDate"
+                value={data.supply_date}
+                onChange={(e) => form.setData("supply_date", e.target.value)}
+              />
+              {errors.supply_date && <FieldError>{errors.supply_date}</FieldError>}
             </FormRow>
           )}
           {thanksWithInvoice && (

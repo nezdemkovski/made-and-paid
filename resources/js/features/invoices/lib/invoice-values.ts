@@ -3,13 +3,26 @@ import type { TFunction } from "i18next";
 import { previewQuery } from "@/features/documents/lib/preview";
 import { date } from "@/lib/format";
 import type { InvoiceAdvance, InvoiceValues } from "@/types/invoices";
-import { DocumentType } from "@/types/invoices";
+import { DocumentType, VATTurnoverClass } from "@/types/invoices";
 
 export const toInvoiceInput = (
   { settlement, tax_document_ids, proforma_followup, attachments, ...v }: InvoiceValues,
   draft = false,
 ) => ({
   ...v,
+  eet_transaction_at:
+    !draft && v.fiscalization && v.document_type !== DocumentType.Proforma
+      ? v.eet_transaction_at?.trim() || undefined
+      : undefined,
+  vat_turnover_amount:
+    v.vat_turnover_class === VATTurnoverClass.Included &&
+    (v.document_type === DocumentType.Invoice || v.document_type === DocumentType.Correction)
+      ? v.vat_turnover_amount
+      : undefined,
+  vat_turnover_class:
+    v.document_type === DocumentType.Invoice || v.document_type === DocumentType.Correction
+      ? v.vat_turnover_class
+      : undefined,
   attachment_ids: attachments.map((f) => f.id),
   ...(v.document_type === DocumentType.Proforma ? { proforma_followup } : {}),
   ...(settlement ? { tax_document_ids } : {}),

@@ -1,5 +1,5 @@
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
-import { useAccess } from "@/features/navigation/lib/shell-props";
+import { useAccess, useLocalCurrency } from "@/features/navigation/lib/shell-props";
 import { DocumentDesk } from "@/features/documents/components/document-desk";
 import { ExpenseBalance } from "@/features/expenses/components/expense-balance";
 import { ExpenseVatNotes } from "@/features/vat-reporting/components/expense-vat-fields";
@@ -77,6 +77,7 @@ interface Props {
 
 export default function Show({ expense: e, tags, events, cashVoucher, ...props }: Props) {
   const { t } = useTranslation("expenses");
+  const localCurrency = useLocalCurrency();
   const { t: tc } = useTranslation();
   const reference = usePaymentReference();
   const { expenseFormat } = useAccess();
@@ -211,6 +212,12 @@ export default function Show({ expense: e, tags, events, cashVoucher, ...props }
               </Badge>
             )}
           </div>
+          {(e.income_tax_cost != null || e.vat_car_limit) && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              {t("fields.incomeTaxCost")} ·{" "}
+              {money(e.vat_car_limit ? "0" : (e.income_tax_cost ?? "0"), localCurrency)}
+            </p>
+          )}
           {e.original_number && (
             <p className="mt-2 text-sm text-muted-foreground">
               {t("detail.originalNumber", { number: e.original_number })}

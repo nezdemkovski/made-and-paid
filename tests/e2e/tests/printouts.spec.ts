@@ -3,8 +3,12 @@ import type { APIRequestContext } from "@playwright/test";
 
 import { createContact } from "../fixtures/contacts";
 import { line } from "../fixtures/documents";
-import { createExpense } from "../fixtures/expenses";
-import { createInvoice } from "../fixtures/invoices";
+import { ledgerAccounts } from "../fixtures/bank";
+import { createExpense, recordExpensePayment } from "../fixtures/expenses";
+import { createInvoice, recordInvoicePayment } from "../fixtures/invoices";
+
+const register = async (request: APIRequestContext) =>
+  (await ledgerAccounts(request)).find((account) => account.kind === "cash")!.id;
 
 const invoice = async (
   request: APIRequestContext,
@@ -25,6 +29,12 @@ test.describe("printouts", () => {
   test("prints a cash receipt with the amount in Czech words", async ({ page, request }) => {
     const inv = await invoice(request, "920.5");
     await page.goto(`/invoices/${inv.id}`);
+    await expect(page.getByRole("button", { name: "Cash receipt" })).toHaveCount(0);
+    await recordInvoicePayment(request, inv.id, {
+      amount: "920.50",
+      bank_account_id: await register(request),
+    });
+    await page.goto(`/invoices/${inv.id}`);
 
     await page.getByRole("button", { name: "Cash receipt" }).click();
 
@@ -38,6 +48,10 @@ test.describe("printouts", () => {
 
   test("words the amount in English for an English invoice", async ({ page, request }) => {
     const inv = await invoice(request, "1234", { language: "en" });
+    await recordInvoicePayment(request, inv.id, {
+      amount: "1234",
+      bank_account_id: await register(request),
+    });
 
     await page.goto(`/invoices/${inv.id}`);
     await page.getByRole("button", { name: "Cash receipt" }).click();
@@ -95,6 +109,10 @@ test.describe("printouts", () => {
       payment_method: "cash",
     });
 
+    await recordExpensePayment(request, expense.id, {
+      amount: "2001",
+      bank_account_id: await register(request),
+    });
     await page.goto(`/expenses/${expense.id}`);
     await page.getByRole("button", { name: "Cash disbursement voucher" }).click();
 

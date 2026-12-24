@@ -1,7 +1,7 @@
 import { expect, test } from "../fixtures/test";
 
 import { app, inDays, unique } from "../fixtures/app";
-import { createBankAccount } from "../fixtures/bank";
+import { createBankAccount, ledgerAccounts } from "../fixtures/bank";
 import { ACCOUNT_PASSWORD, createAccount, pageFor } from "../fixtures/accounts";
 import { createContact } from "../fixtures/contacts";
 import {
@@ -125,12 +125,14 @@ test.describe("expenses", () => {
       .getByRole("button", { name: "Other", exact: true })
       .click();
     await page.getByLabel("Other payment method").fill("Stravenky");
+    await page.getByLabel("Income tax expense (CZK)").fill("600,01");
     await page.getByRole("button", { name: "Add expense" }).click();
 
     await expect(page).toHaveURL(/\/expenses\/\d+$/);
     await expect(page.getByText(`Original document number ${original}`)).toBeVisible();
     await expect(page.getByText("Receipt")).toBeVisible();
     await expect(page.getByText("Stravenky")).toBeVisible();
+    await expect(page.getByText("Income tax expense (CZK) · CZK 600.01")).toBeVisible();
     await expect(page.getByText("3 Nov 2026")).toBeVisible();
     await expect(page.getByText("CZK 1,234.50").first()).toBeVisible();
   });
@@ -312,7 +314,12 @@ test.describe("expenses", () => {
     await expect(page).toHaveURL(new RegExp(`/expenses/${expense.id}$`));
     await expect(page.getByText("Zaplatit z osobního účtu")).toBeVisible();
 
-    await page.getByRole("button", { name: "Cash disbursement voucher" }).click();
+    const voucher = page.getByRole("button", { name: "Cash disbursement voucher" });
+    await expect(voucher).toHaveCount(0);
+    const cash = (await ledgerAccounts(request)).find((account) => account.kind === "cash")!;
+    await recordExpensePayment(request, expense.id, { amount: "250", bank_account_id: cash.id });
+    await page.reload();
+    await voucher.click();
     await expect(page.getByText(expense.number).first()).toBeVisible();
     await page.getByRole("button", { name: "Close preview" }).click();
     const isdoc = await request.get(
