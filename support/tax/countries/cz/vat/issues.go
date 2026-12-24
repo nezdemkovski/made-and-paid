@@ -3,6 +3,8 @@ package vat
 type Issue string
 
 const (
+	IssueEUCreditReview            Issue = "eu_credit_review"
+	IssueMixedTreatments           Issue = "mixed_zero_treatments"
 	IssueMissingSupplierVATID      Issue = "missing_supplier_vat_id"
 	IssueUnknownRate               Issue = "unknown_rate"
 	IssueRateBeforeChange          Issue = "rate_before_change"
@@ -38,11 +40,15 @@ func Issues(d Document) []Issue {
 	}
 	place := placeOf(d)
 	switch {
+	case d.Kind == Issued && !d.ReverseCharge && d.MixedZeroTreatment:
+		out = append(out, IssueMixedTreatments)
+	case euSale(d) && euSupplyCode(d) != SupplyUnspecified && recapBase(d).IsNegative():
+		out = append(out, IssueEUCreditReview)
 	case d.Kind == Issued && d.ReverseCharge:
 		if place == EU && euSupplyCode(d) == SupplyUnspecified {
 			out = append(out, IssueEUSupplyCodeMissing)
 		}
-	case zeroBase(d).IsZero():
+	case classifiedBase(d).IsZero() || classifiedZeroLine(d) != "":
 	case d.Kind == Issued && place == Domestic:
 		out = append(out, IssueExemptSupply)
 	case d.Kind == Issued:

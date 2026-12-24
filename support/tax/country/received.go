@@ -36,9 +36,10 @@ type ReceivedInvoice struct {
 }
 
 type ReceivedLine struct {
-	Name      string
-	Quantity  num.Amount
-	UnitName  string
-	UnitPrice num.Amount
-	VatRate   num.Amount
+	OutsideVAT bool
+	Name       string
+	Quantity   num.Amount
+	UnitName   string
+	UnitPrice  num.Amount
+	VatRate    num.Amount
 }

@@ -57,19 +57,47 @@ type VATRow struct {
 	VAT  decimal.Money
 }
 
+type VATTreatment string
+
+const (
+	VATExport                 VATTreatment = "export"
+	VATIntraCommunity         VATTreatment = "intra-community"
+	VATExemptWithoutDeduction VATTreatment = "exempt-without-deduction"
+)
+
+type VATCodeBase struct {
+	Rate num.Percentage `json:"rate"`
+	VAT  decimal.Money  `json:"vat"`
+	Code string         `json:"code"`
+	Base decimal.Money  `json:"base"`
+}
+
 type VATDocument struct {
-	VATPayer          bool
-	Kind              Kind
-	ID                int
-	Number            string
-	Date              string
-	PartyName         string
-	PartyVatNo        string
-	PartyCountry      string
-	ReverseCharge     bool
-	ReverseChargeCode string
-	DeductionPercent  *int
-	Rows              []VATRow
+	Correction           bool
+	AdjustmentNotifiedOn string
+	CodeBases            []VATCodeBase
+	DomesticRC           bool
+	SupplyCount          int
+	SpecialService       bool
+	FilingDate           string
+	ExemptPart           decimal.Money
+	MixedZeroTreatment   bool
+	ZeroTreatment        VATTreatment
+	VATPayer             bool
+	Kind                 Kind
+	ID                   int
+	Number               string
+	Date                 string
+	PartyName            string
+	PartyVatNo           string
+	PartyCountry         string
+	ReverseCharge        bool
+	ReverseChargeCode    string
+	DeductionPercent     *int
+	VATCarLimit          bool
+	CarUseDated          bool
+	VATCoefficient       *int
+	Rows                 []VATRow
 }
 
 type Period struct {
@@ -83,14 +111,28 @@ type VATIssue struct {
 	Omitted bool
 }
 
+type VATRecapReview struct {
+	MissingNotification bool   `json:"missing_notification"`
+	Row                 int    `json:"row"`
+	Code                string `json:"code"`
+	Count               int    `json:"count"`
+	Value               int64  `json:"value,string"`
+}
+
 type VATSummary struct {
-	OutputVAT       decimal.Money
-	Deduction       decimal.Money
-	Result          decimal.Money
-	EUServices      decimal.Money
-	OwnTax          decimal.Money
-	ExcessDeduction decimal.Money
-	Forms           []Form
+	RecapReviews         []VATRecapReview
+	AdjustmentOnly       bool
+	HasRoundedReturnData bool
+	NegativeHalfTie      bool
+	SettlementChange     decimal.Money
+	TravellerRefunds     decimal.Money
+	OutputVAT            decimal.Money
+	Deduction            decimal.Money
+	Result               decimal.Money
+	EUServices           decimal.Money
+	OwnTax               decimal.Money
+	ExcessDeduction      decimal.Money
+	Forms                []Form
 }
 
 type VATProfileDefaults struct {
@@ -98,7 +140,19 @@ type VATProfileDefaults struct {
 	ReverseChargeCode string
 }
 
+type VATSettlement struct {
+	Coefficient   int   `json:"coefficient,string" db:"coefficient"`
+	PreviousBase  int64 `json:"previous_base,string" db:"previous_base"`
+	PreviousClaim int64 `json:"previous_claim,string" db:"previous_claim"`
+	Adjustment    int64 `json:"adjustment,string" db:"adjustment"`
+}
+
 type VATFilingsInput struct {
+	RecapDocuments   []VATDocument
+	Supplement       *VATSupplement
+	CommissionedCars []VATDocument
+	Settlement       *VATSettlement
+	TravellerRefunds decimal.Money
 	Documents        []VATDocument
 	IdentifiedPerson bool
 }
@@ -119,7 +173,10 @@ type Filer struct {
 	ReverseChargeCode string
 }
 
+type VATRestriction string
+
 type VATFormOptions struct {
+	EarlierDocuments []VATDocument
 	VATFilingsInput
 	Form    Form
 	Period  Period
@@ -130,6 +187,7 @@ type VATFormOptions struct {
 type VATFilings interface {
 	Country
 	VATFilingForms() []Form
+	VATFilingRestrictions(opts VATFormOptions) map[Form]VATRestriction
 	VATFilingProfileDefaults(name string) VATProfileDefaults
 	ValidVATFilingID(vatNo string) bool
 	VATFilingIssues(d VATDocument) []VATIssue
@@ -325,4 +383,22 @@ type BankAccount struct {
 type BankDirectory interface {
 	Country
 	DomesticBankAccount(number string) (BankAccount, bool)
+}
+
+type VATSupplement struct {
+	ImportStandardBase int64 `json:"import_standard_base,string" db:"import_standard_base"`
+	ImportStandardTax  int64 `json:"import_standard_tax,string" db:"import_standard_tax"`
+	ImportReducedBase  int64 `json:"import_reduced_base,string" db:"import_reduced_base"`
+	ImportReducedTax   int64 `json:"import_reduced_tax,string" db:"import_reduced_tax"`
+	VehicleBase        int64 `json:"vehicle_base,string" db:"vehicle_base"`
+	VehicleTax         int64 `json:"vehicle_tax,string" db:"vehicle_tax"`
+	AdditionalTax      int64 `json:"additional_tax,string" db:"additional_tax"`
+	CustomsBase        int64 `json:"customs_base,string" db:"customs_base"`
+	CustomsClaim       int64 `json:"customs_claim,string" db:"customs_claim"`
+	StandardBase       int64 `json:"standard_base,string" db:"standard_base"`
+	StandardClaim      int64 `json:"standard_claim,string" db:"standard_claim"`
+	ReducedBase        int64 `json:"reduced_base,string" db:"reduced_base"`
+	ReducedClaim       int64 `json:"reduced_claim,string" db:"reduced_claim"`
+	Correction         int64 `json:"correction,string" db:"correction"`
+	AssetChange        int64 `json:"asset_change,string" db:"asset_change"`
 }

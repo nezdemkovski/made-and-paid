@@ -32,7 +32,7 @@ func period(withEU bool) []country.VATDocument {
 	}
 	if withEU {
 		docs = append(docs, country.VATDocument{Kind: country.Issued, ID: 3, Number: "3", Date: "2026-11-03", PartyVatNo: "DE123",
-			PartyCountry: "DE", ReverseCharge: true, Rows: []country.VATRow{row(21, "500.5", "0")}})
+			PartyCountry: "DE", ReverseCharge: true, ReverseChargeCode: "3", Rows: []country.VATRow{row(21, "500.5", "0")}})
 	}
 	return docs
 }

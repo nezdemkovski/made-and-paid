@@ -74,11 +74,104 @@ func TestProportionalDeductionChoosesB2OrB3ByTheWholeDocument(t *testing.T) {
 	}{
 		{"8000.00", "1680.00", 100, false},
 		{"8000.00", "1680.00", 50, false},
+		{"8264.46", "1735.54", 50, false},
+		{"8264.47", "1735.54", 50, true},
+		{"-8264.46", "-1735.54", 50, false},
+		{"-8264.47", "-1735.54", 50, true},
 		{"8300.00", "1743.00", 50, true},
 	} {
 		ks := ComputeControlStatement([]Document{proportionalPurchase("LIMIT", tc.base, tc.tax, tc.percent)})
 		if listed := len(ks.B2) == 1; listed != tc.listed || listed == ks.B3.Any() {
 			t.Errorf("%s + %s at %d%%: B.2 %+v, B.3 %+v", tc.base, tc.tax, tc.percent, ks.B2, ks.B3)
 		}
+	}
+}
+
+func TestSelectedCarCapsInputBeforeBusinessUseAndRepeatsItOnlyForInformation(t *testing.T) {
+	t.Parallel()
+	car := proportionalPurchase("CAR", "3000000.00", "630000.00", 40)
+	car.VATCarLimit = true
+	ordinary := car
+	ordinary.Number = "EQUIPMENT"
+	ordinary.VATCarLimit = false
+	docs := []Document{car, ordinary}
+	f := Compute(docs, Options{})
+	if len(f.ControlStatement.B2) != 2 {
+		t.Fatal(f.ControlStatement.B2)
+	}
+	b := f.ControlStatement.B2
+	if got := s(b[0].Bands.B1.Base, b[0].Bands.B1.VAT, b[1].Bands.B1.VAT, f.ControlStatement.C[LinePln23]); got != "1200000.00 168000.00 252000.00 2400000.00" {
+		t.Fatal(got)
+	}
+	opts := EPOOptions{Form: FormReturn, Documents: docs, Period: Period{Year: 2026, Month: 11}, Taxpayer: testTaxpayer, FiledOn: "2026-12-20"}
+	x := string(mustEPO(t, opts))
+	if !strings.Contains(x, `<Veta4 pln23="2400000" odp_tuz23_nar="420000" nar_maj="1200000" od_maj="168000" odp_sum_nar="420000"/>`) || !strings.Contains(x, `<Veta6 odp_zocelk="420000" dano_no="420000"/>`) {
+		t.Fatal(x)
+	}
+	opts.Form = FormControlStatement
+	if kh := string(mustEPO(t, opts)); !strings.Contains(kh, `c_evid_dd="CAR" dppd="10.11.2026" zakl_dane1="1200000.00" dan1="168000.00" pomer="A"`) {
+		t.Fatal(kh)
+	}
+}
+
+func TestCarAcquisitionCapsOnlyInputOnEUReverseCharge(t *testing.T) {
+	t.Parallel()
+	car := proportionalPurchase("CAR", "10000000.00", "2100000.00", 100)
+	car.VATCarLimit = true
+	car.ReverseCharge, car.ReverseChargeCode, car.PartyCountry, car.PartyVatNo = true, "0", "DE", "DE123456788"
+	f := Compute([]Document{car}, Options{})
+	if got := s(f.Return[LineDanPzb23], f.Return[LineNarZdp23], f.Return[LineOdZdp23], f.Return[LineNarMaj], f.Return[LineOdMaj], f.ControlStatement.A2[0].Bands.B1.VAT); got != "2100000.00 10000000.00 420000.00 10000000.00 420000.00 2100000.00" || f.Rounded.DanoDa != 1680000 {
+		t.Fatal(got, f.Rounded)
+	}
+	car.Rows = []Row{row(21, "1000000.00", "210000.00")}
+	if r := ComputeReturn([]Document{car}, Options{}); s(r[LineOdMaj], r[LineOdZdp23]) != "210000.00 210000.00" {
+		t.Fatal(r)
+	}
+	if r := ComputeReturn([]Document{car}, Options{IdentifiedPerson: true}); !r[LineOdMaj].IsZero() || !r[LineNarMaj].IsZero() {
+		t.Fatal(r)
+	}
+}
+
+func TestMixedDeductionAppliesOnceToTheRoundedReducedColumn(t *testing.T) {
+	mixed := proportionalPurchase("A", "1000", "210", 50)
+	mixed.VATCoefficient = new(60)
+	full := proportionalPurchase("B", "1000", "210", 100)
+	opts := EPOOptions{Form: FormReturn, Documents: []Document{mixed, full}, Period: Period{Year: 2026, Month: 11}, Taxpayer: testTaxpayer, FiledOn: "2026-12-20"}
+	x := string(mustEPO(t, opts))
+	for _, part := range []string{`pln23="1500"`, `odp_tuz23_nar="210"`, `odp_tuz23="105"`, `odp_sum_nar="210"`, `odp_sum_kr="105"`, `koef_p20_nov="60"`, `odp_uprav_kf="63"`, `odp_zocelk="273"`} {
+		if !strings.Contains(x, part) {
+			t.Errorf("missing %s in %s", part, x)
+		}
+	}
+	full.VATCoefficient = new(75)
+	opts.Documents[1] = full
+	if opts.Restrictions()[FormReturn] != MixedCoefficients {
+		t.Fatal("inconsistent coefficients allowed")
+	}
+	full.VATCoefficient = new(0)
+	opts.Documents = []Document{full}
+	if x := string(mustEPO(t, opts)); !strings.Contains(x, `koef_p20_nov="0"`) || strings.Contains(x, `odp_zocelk="210"`) {
+		t.Fatal(x)
+	}
+}
+
+func TestDatedCommissioningReportsTheMixedAssetOnceWithoutReclaimingIt(t *testing.T) {
+	t.Parallel()
+	car := proportionalPurchase("CAR", "3000000", "630000", 40)
+	car.VATCarLimit = true
+	car.CarUseDated = true
+	car.VATCoefficient = new(60)
+	purchase := RoundReturn(ComputeReturn([]Document{car}, Options{}))
+	if purchase.Lines[LineNarMaj] != 0 || purchase.OdpZocelk != 100800 {
+		t.Fatal(purchase)
+	}
+	use := Options{CommissionedCars: []Document{car}}
+	later := RoundReturn(ComputeReturn(nil, use))
+	if later.Lines[LineNarMaj] != 1200000 || later.Lines[LineOdkrMaj] != 168000 || later.OdpZocelk != 0 || later.OdpSumKr != 0 {
+		t.Fatal(later)
+	}
+	same := RoundReturn(ComputeReturn([]Document{car}, use))
+	if same.Lines[LineOdkrMaj] != 168000 || same.OdpZocelk != 100800 {
+		t.Fatal(same)
 	}
 }

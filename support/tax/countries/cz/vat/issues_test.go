@@ -39,6 +39,13 @@ func TestFilingIssuesOfEachDocument(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
+			omitted := false
+			for _, issue := range tc.want {
+				omitted = omitted || issue.Omits()
+			}
+			if Omitted(tc.doc) != omitted {
+				t.Fatalf("filing exclusion disagrees with reported issues %v", tc.want)
+			}
 			if got := Issues(tc.doc); fmt.Sprint(got) != fmt.Sprint(tc.want) {
 				t.Fatalf("issues %v, want %v", got, tc.want)
 			}

@@ -109,26 +109,49 @@ func (Czechia) VATFilingProfileDefaults(name string) country.VATProfileDefaults 
 }
 
 func (Czechia) SummarizeVATFilings(in country.VATFilingsInput) country.VATSummary {
-	summary := vat.ComputeReturn(in.Documents, vat.Options{IdentifiedPerson: in.IdentifiedPerson}).Summary()
-	summary.Forms = []country.Form{country.FormReturn, country.FormControlStatement}
-	if len(vat.ComputeRecapitulative(in.Documents)) > 0 {
+	summary := vat.ComputeReturn(in.Documents, vat.Options{IdentifiedPerson: in.IdentifiedPerson, Supplement: in.Supplement, CommissionedCars: in.CommissionedCars, Settlement: in.Settlement, TravellerRefunds: in.TravellerRefunds}).Summary()
+	summary.Forms = []country.Form{country.FormReturn}
+	if !in.IdentifiedPerson {
+		summary.Forms = append(summary.Forms, country.FormControlStatement)
+	}
+	recapDocs := in.RecapDocuments
+	if recapDocs == nil {
+		recapDocs = in.Documents
+	}
+	rows, reviews := vat.RecapitulativeWithReviews(recapDocs)
+	summary.RecapReviews = reviews
+	if len(rows) > 0 {
 		summary.Forms = append(summary.Forms, country.FormRecapitulative)
 	}
 	return summary
 }
 
-func (Czechia) WriteVATFiling(opts country.VATFormOptions) (country.File, error) {
-	form, ok := map[country.Form]vat.Form{
-		country.FormReturn: vat.FormReturn, country.FormControlStatement: vat.FormControlStatement,
-		country.FormRecapitulative: vat.FormRecapitulative,
-	}[opts.Form]
-	if !ok {
-		return country.File{}, fmt.Errorf("%w %s", country.ErrUnknownForm, opts.Form)
-	}
-	data, err := vat.EPO(vat.EPOOptions{
-		Form: form, Documents: opts.Documents, Period: opts.Period,
+var filingForms = map[country.Form]vat.Form{
+	country.FormReturn: vat.FormReturn, country.FormControlStatement: vat.FormControlStatement,
+	country.FormRecapitulative: vat.FormRecapitulative,
+}
+
+func epoOptions(opts country.VATFormOptions) vat.EPOOptions {
+	return vat.EPOOptions{
+		Supplement: opts.Supplement, CommissionedCars: opts.CommissionedCars, Settlement: opts.Settlement, TravellerRefunds: opts.TravellerRefunds,
+		Form: filingForms[opts.Form], Documents: opts.Documents, EarlierDocuments: opts.EarlierDocuments, Period: opts.Period,
 		Taxpayer: taxpayer(opts.Filer, opts.IdentifiedPerson), FiledOn: opts.FiledOn, RcCode: opts.Filer.ReverseChargeCode,
-	})
+	}
+}
+
+func (Czechia) VATFilingRestrictions(opts country.VATFormOptions) map[country.Form]country.VATRestriction {
+	blocked := epoOptions(opts).Restrictions()
+	out := make(map[country.Form]country.VATRestriction, len(blocked))
+	for form, kind := range filingForms {
+		if reason := blocked[kind]; reason != "" {
+			out[form] = reason
+		}
+	}
+	return out
+}
+
+func (Czechia) WriteVATFiling(opts country.VATFormOptions) (country.File, error) {
+	data, err := vat.EPO(epoOptions(opts))
 	if errors.Is(err, vat.ErrUnknownForm) {
 		return country.File{}, fmt.Errorf("%w %s", country.ErrUnknownForm, opts.Form)
 	}
