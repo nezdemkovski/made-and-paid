@@ -36,6 +36,7 @@ export interface ItemSource {
   min_quantity: string | null;
   max_quantity: string | null;
   allow_below_zero: boolean;
+  net_realizable_price?: string | null;
   purchase_price: string | null;
   retail_price: string | null;
   retail_prices: RetailPrice[];
@@ -55,6 +56,7 @@ interface ItemValues {
   min_quantity: string;
   max_quantity: string;
   allow_below_zero: boolean;
+  net_realizable_price: string;
   purchase_price: string;
   retail_price: string;
   retail_prices: RetailPrice[];
@@ -73,6 +75,7 @@ const itemValues = (i: ItemSource, localCurrency: string): ItemValues => ({
   min_quantity: amountText(i.min_quantity),
   max_quantity: amountText(i.max_quantity),
   allow_below_zero: i.allow_below_zero,
+  net_realizable_price: amountText(i.net_realizable_price ?? null, localCurrency),
   purchase_price: amountText(i.purchase_price, localCurrency),
   retail_price: amountText(i.retail_price, localCurrency),
   retail_prices: i.retail_prices.map((p) => ({
@@ -95,6 +98,7 @@ const payload = (v: ItemValues, creating: boolean) => {
     ...(creating && stock ? { quantity: decimalOrNull(v.quantity) } : {}),
     ...(stock
       ? {
+          net_realizable_price: decimalOrNull(v.net_realizable_price),
           min_quantity: decimalOrNull(v.min_quantity),
           max_quantity: decimalOrNull(v.max_quantity),
           allow_below_zero: v.allow_below_zero,
@@ -149,6 +153,7 @@ export function ItemForm({
       | "quantity"
       | "min_quantity"
       | "max_quantity"
+      | "net_realizable_price"
       | "purchase_price"
       | "retail_price",
   ) => ({
@@ -286,6 +291,17 @@ export function ItemForm({
           <span className="text-sm text-muted-foreground">{symbol}</span>
           <FormError message={errors.retail_price} />
         </FormRow>
+        {stock && (
+          <FormRow label={t("form.netRealizablePrice")} htmlFor="item-net_realizable_price">
+            <Input
+              {...field("net_realizable_price")}
+              inputMode="decimal"
+              className="w-40 text-right"
+            />
+            <span className="text-sm text-muted-foreground">{symbol}</span>
+            <FormError message={errors.net_realizable_price} />
+          </FormRow>
+        )}
         <FormRow label={t("form.otherPrices")}>
           <div className="flex flex-col gap-2">
             {v.retail_prices.map((p, i) => (

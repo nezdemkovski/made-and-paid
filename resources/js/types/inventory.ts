@@ -54,6 +54,7 @@ export interface InventoryItem {
   min_quantity: string | null;
   max_quantity: string | null;
   allow_below_zero: boolean;
+  net_realizable_price?: string | null;
   purchase_price: string | null;
   retail_price: string;
   retail_prices: RetailPrice[];
@@ -90,6 +91,7 @@ export interface InventoryMoveView extends InventoryMove {
 
 export interface InventoryItemDetail extends InventoryItemView {
   average_cost: string | null;
+  stocktake_value: string | null;
   purchase_value: string | null;
   margin: string | null;
   margin_amount: string | null;

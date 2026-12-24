@@ -16,11 +16,12 @@ const (
 var hundred = num.MakeAmount(100, 0)
 
 type Move struct {
-	ID       int
-	MovedOn  string
-	Quantity decimal.Quantity
-	Price    decimal.Money
-	Opening  bool
+	ID              int
+	MovedOn         string
+	Quantity        decimal.Quantity
+	Price           decimal.Money
+	AcquisitionCost decimal.Money
+	Opening         bool
 }
 
 type MoveMargin struct {
@@ -52,15 +53,6 @@ func money(a num.Amount) *decimal.Money {
 	return &m
 }
 
-func stockAmount(price decimal.Money, amount num.Amount) decimal.Money {
-	price.Amount = amount
-	return price.Round()
-}
-
-func SaleValue(stock decimal.Quantity, retail decimal.Money) decimal.Money {
-	return stockAmount(retail, decimal.Mul(retail.OrZero().Amount, stock.Amount))
-}
-
 func Value(opts Options) Valuation {
 	moves := append([]Move{}, opts.Moves...)
 	sort.SliceStable(moves, func(i, j int) bool {
@@ -72,31 +64,21 @@ func Value(opts Options) Valuation {
 		}
 		return moves[i].MovedOn < moves[j].MovedOn
 	})
-	stock, cost := num.MakeAmount(0, decimal.QuantityScale), decimal.Zero()
+	stock := movingAverage{quantity: num.MakeAmount(0, decimal.QuantityScale), cost: decimal.Zero()}
 	inPeriod := map[int]bool{}
 	for _, id := range opts.PeriodIDs {
 		inPeriod[id] = true
 	}
 	revenue, profit := decimal.Zero(), decimal.Zero()
-	var avg *num.Amount
 	margins := map[int]*decimal.Money{}
 	for _, m := range moves {
 		margins[m.ID] = nil
 		if m.Quantity.IsPositive() {
-			stock = decimal.Add(stock, m.Quantity.Amount)
-			if stock.Compare(m.Quantity.Amount) <= 0 {
-				cost = decimal.Mul(stock, m.Price.Amount)
-			} else {
-				cost = decimal.Add(cost, decimal.Mul(m.Quantity.Amount, m.Price.Amount))
-			}
-			if stock.IsPositive() {
-				a := cost.Upscale(ratioRoom).Divide(stock)
-				avg = &a
-			}
+			stock.receive(m)
 			continue
 		}
-		if avg != nil && m.Price.IsPositive() {
-			gain := decimal.Sub(m.Price.Amount, *avg)
+		if stock.average != nil && m.Price.IsPositive() {
+			gain := decimal.Sub(m.Price.Amount, *stock.average)
 			margins[m.ID] = margin(gain, m.Price.Amount)
 			if len(inPeriod) == 0 || inPeriod[m.ID] {
 				units := m.Quantity.Amount.Abs()
@@ -104,23 +86,9 @@ func Value(opts Options) Valuation {
 				profit = decimal.Add(profit, decimal.Mul(units, gain))
 			}
 		}
-		stock = decimal.Add(stock, m.Quantity.Amount)
-		if avg != nil {
-			cost = decimal.Mul(stock, *avg)
-		}
+		stock.issue(m)
 	}
-	v := Valuation{Quantity: decimal.NewQuantity(stock)}
-	retail := opts.RetailPrice.OrZero().Amount
-	v.SaleValue = SaleValue(v.Quantity, opts.RetailPrice)
-	if avg != nil {
-		v.AverageCost = new(stockAmount(opts.RetailPrice, *avg))
-		v.PurchaseValue = new(stockAmount(opts.RetailPrice, decimal.Mul(stock, *avg)))
-		marginAmount := decimal.Sub(retail, *avg)
-		v.MarginAmount = new(stockAmount(opts.RetailPrice, marginAmount))
-		if retail.IsPositive() {
-			v.Margin = margin(marginAmount, retail)
-		}
-	}
+	v := stock.valuation(opts.RetailPrice)
 	received, issued := num.MakeAmount(0, decimal.QuantityScale), num.MakeAmount(0, decimal.QuantityScale)
 
 	v.Margins = []MoveMargin{}

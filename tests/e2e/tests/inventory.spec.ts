@@ -36,9 +36,11 @@ test.describe("inventory items", () => {
     await page.getByLabel(/^Quantity in stock/).fill("10");
     await page.getByLabel(/^Purchase price per unit/).fill("100");
     await page.getByLabel(/^Sale price per unit/).fill("200");
+    await page.getByLabel(/^Stocktake sale price/).fill("85");
     await page.getByRole("button", { name: "Add item" }).click();
 
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.getByText("CZK 850.00", { exact: true })).toBeVisible();
     await expect(page.getByTestId("stock-quantity")).toHaveText("10 ks");
     const rows = page.getByRole("table", { name: "Stock movements" }).getByRole("row");
     await expect(rows).toHaveCount(2);
@@ -566,6 +568,11 @@ test.describe("inventory on invoices", () => {
       .getByRole("link", { name: `Stock movement from document ${expense.number}` })
       .click();
     await expect(page).toHaveURL(new RegExp(`/expenses/${expense.id}$`));
+    await page.goto(`/expenses/${expense.id}/edit`);
+    await page.getByLabel(/^Additional costs allocated/).fill("40,00");
+    await page.getByRole("button", { name: "Save expense" }).click();
+    await expect(page).toHaveURL(new RegExp(`/expenses/${expense.id}$`));
+    expect((await item(request, stock.id)).average_cost).toBe("120.00");
   });
 
   test("suggests only items offered for invoices", async ({ request }) => {

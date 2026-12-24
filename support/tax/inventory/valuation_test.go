@@ -50,3 +50,63 @@ func TestFullHistoryAfterDepletingStock(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestFreeIssuesReduceStockWithoutReducingTheMarginOfPaidSales(t *testing.T) {
+	t.Parallel()
+	v := Value(Options{PeriodIDs: []int{2, 3}, Moves: []Move{
+		{ID: 1, Quantity: q("5"), Price: m("12")},
+		{ID: 2, Quantity: q("-2"), Price: m("0")},
+		{ID: 3, Quantity: q("-1"), Price: m("20")},
+	}})
+	if v.Quantity.String() != "2.000" || v.Issued.String() != "-3.000" || v.PurchaseValue.String() != "24.00" {
+		t.Fatalf("quantity %s, issued %s, purchase value %v", v.Quantity, v.Issued, v.PurchaseValue)
+	}
+	if v.Margins[1].Margin != nil || v.AverageMargin == nil || v.AverageMargin.String() != "40.0" {
+		t.Fatalf("free issue margin %v, period margin %v", v.Margins[1].Margin, v.AverageMargin)
+	}
+}
+
+func TestOnlyUnitsLeftAfterCoveringAShortageEnterTheNextWeightedAverage(t *testing.T) {
+	t.Parallel()
+	v := Value(Options{RetailPrice: m("25"), Moves: []Move{
+		{ID: 1, Quantity: q("2"), Price: m("10")},
+		{ID: 2, Quantity: q("-5"), Price: m("15")},
+		{ID: 3, Quantity: q("4"), Price: m("20")},
+		{ID: 4, Quantity: q("3"), Price: m("16")},
+	}})
+	if v.Quantity.String() != "4.000" || v.AverageCost.String() != "17.00" || v.PurchaseValue.String() != "68.00" || v.Margin.String() != "32.0" {
+		t.Fatalf("four units after shortage: %+v", v)
+	}
+}
+
+func TestFreightIsAllocatedOnceAcrossTheWholeReceiptIncludingShortages(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ opening, average, value string }{
+		{"2", "120.00", "480.00"}, {"0", "140.00", "280.00"}, {"-1", "140.00", "140.00"},
+	} {
+		v := Value(Options{Moves: []Move{
+			{ID: 1, Quantity: q(tc.opening), Price: m("100")},
+			{ID: 2, Quantity: q("2"), Price: m("125"), AcquisitionCost: m("30")},
+		}})
+		if got := s(v.AverageCost, v.PurchaseValue); got != tc.average+" "+tc.value {
+			t.Errorf("opening %s: %s", tc.opening, got)
+		}
+	}
+}
+
+func TestStocktakeCapsProceedsAtCostAndRoundsAfterMultiplication(t *testing.T) {
+	t.Parallel()
+	if (Valuation{}).StocktakeValue(m("2")) != nil {
+		t.Fatal("no cost basis")
+	}
+	v := Value(Options{Moves: []Move{{ID: 1, Quantity: q("2.5"), Price: m("10")}}})
+	for price, want := range map[string]string{"8.002": "20.01", "12": "25.00", "0": "0.00"} {
+		if got := v.StocktakeValue(m(price)); got == nil || got.String() != want {
+			t.Errorf("net %s: %v, want %s", price, got, want)
+		}
+	}
+	v = Value(Options{Moves: []Move{{ID: 1, Quantity: q("1"), Price: m("10")}, {ID: 2, Quantity: q("-2")}}})
+	if v.StocktakeValue(m("2")) != nil {
+		t.Fatal("negative stock")
+	}
+}

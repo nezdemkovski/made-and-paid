@@ -19,20 +19,21 @@ type MCPInventoryQuery struct {
 }
 
 type MCPInventoryItem struct {
-	ID            int64                    `json:"id"`
-	Kind          models.InventoryItemKind `json:"kind"`
-	Name          string                   `json:"name"`
-	Sku           *string                  `json:"sku,omitempty"`
-	ArticleNumber *string                  `json:"article_number,omitempty"`
-	UnitName      *string                  `json:"unit_name,omitempty"`
-	Currency      string                   `json:"currency"`
-	RetailPrice   string                   `json:"retail_price"`
-	Quantity      string                   `json:"quantity,omitempty"`
-	SaleValue     string                   `json:"sale_value,omitempty"`
-	AverageCost   string                   `json:"average_cost,omitempty"`
-	PurchaseValue string                   `json:"purchase_value,omitempty"`
-	BelowMinimum  bool                     `json:"below_minimum"`
-	Archived      bool                     `json:"archived"`
+	ID             int64                    `json:"id"`
+	Kind           models.InventoryItemKind `json:"kind"`
+	Name           string                   `json:"name"`
+	Sku            *string                  `json:"sku,omitempty"`
+	ArticleNumber  *string                  `json:"article_number,omitempty"`
+	UnitName       *string                  `json:"unit_name,omitempty"`
+	Currency       string                   `json:"currency"`
+	RetailPrice    string                   `json:"retail_price"`
+	Quantity       string                   `json:"quantity,omitempty"`
+	SaleValue      string                   `json:"sale_value,omitempty"`
+	AverageCost    string                   `json:"average_cost,omitempty"`
+	StocktakeValue string                   `json:"stocktake_value,omitempty"`
+	PurchaseValue  string                   `json:"purchase_value,omitempty"`
+	BelowMinimum   bool                     `json:"below_minimum"`
+	Archived       bool                     `json:"archived"`
 }
 
 func MCPInventoryItems(ctx context.Context, accountID int64, input MCPInventoryQuery) (MCPPage[MCPInventoryItem], error) {
@@ -69,6 +70,7 @@ func MCPInventoryItemOf(ctx context.Context, accountID int64, input MCPIDQuery) 
 	detail := valuedInventoryItem(record, valuate(ctx, moves, record.RetailPrice, nil))
 	item := mcpItem(ctx, detail.InventoryItemView)
 	item.AverageCost = stockDecimal(detail.AverageCost)
+	item.StocktakeValue = stockDecimal(detail.StocktakeValue)
 	item.PurchaseValue = stockDecimal(detail.PurchaseValue)
 	return item, nil
 }

@@ -660,3 +660,42 @@ func TestStockImportAndForeignMovementsPreserveUnitPrices(t *testing.T) {
 	assertFlashedError(res, "IMPORT_INVALID")
 	client.AssertDatabaseHas("inventory_items", db.Values{"sku": "PREC", "retail_price": "120.5"})
 }
+
+func TestStockListAndMovementValuationAgreeAfterFractionalIssue(t *testing.T) {
+	client, _ := ownerClient(t)
+	item := addStock(t, client, "SIGNED", map[string]any{"quantity": "2.125", "retail_price": "3.50"})
+	detail := movedStock(t, client, item.ID, map[string]any{"direction": "out", "moved_on": "2026-12-03", "quantity": "0.375"})
+	if str(detail.Quantity) != "1.750" || str(detail.SaleValue) != "6.13" {
+		t.Fatalf("detail quantity %s value %s", str(detail.Quantity), str(detail.SaleValue))
+	}
+	client.Get("/inventory-items").AssertOK().AssertProp("items.data.0.quantity", str(detail.Quantity)).AssertProp("items.data.0.sale_value", str(detail.SaleValue))
+}
+
+func TestAllocatedFreightChangesStockCostWithoutChangingTheSupplierBill(t *testing.T) {
+	client, _ := ownerClient(t)
+	item := addStock(t, client, "FRT", map[string]any{"quantity": "2"})
+	supplier := asseco(t, client)
+	l := line("Stock", "1", "130", "0")
+	l["inventory_item_id"], l["acquisition_cost"] = item.ID, "30"
+	form := expenseForm(supplier.ID, map[string]any{"lines": []any{l, line("Freight", "1", "30", "0")}})
+	expense := recorded(t, client, form).AssertProp("expense.total", "160.00").Prop[expenseView]("expense")
+	if got := str(stockOf(client, item.ID).AverageCost); got != "120.00" {
+		t.Fatal(got)
+	}
+	l["acquisition_cost"] = "15"
+	submit(t, client, http.MethodPut, "/expenses/"+itoa(expense.ID), form)
+	if got := str(stockOf(client, item.ID).PurchaseValue); got != "345.00" {
+		t.Fatal(got)
+	}
+}
+
+func TestStocktakeUsesDeclaredNetProceedsWithoutOverwritingCostOrRetail(t *testing.T) {
+	client, _ := ownerClient(t)
+	item := addStock(t, client, "NET", map[string]any{"quantity": "2", "retail_price": "90", "net_realizable_price": "85"})
+	movedStock(t, client, item.ID, map[string]any{"direction": "in", "quantity": "1", "price": "130", "moved_on": "2026-01-01"})
+	movedStock(t, client, item.ID, map[string]any{"direction": "out", "quantity": "1", "price": "90", "moved_on": "2026-01-02"})
+	path := "/inventory-items/" + itoa(item.ID)
+	client.Get(path).AssertInertia("Inventory/Show").AssertProp("item.purchase_value", "220.00").AssertProp("item.sale_value", "180.00").AssertProp("item.stocktake_value", "170.00")
+	submit(t, client, http.MethodPatch, path, map[string]any{"net_realizable_price": "125"}).AssertProp("item.stocktake_value", "220.00")
+	submit(t, client, http.MethodPatch, path, map[string]any{"net_realizable_price": nil}).AssertProp("item.stocktake_value", nil)
+}

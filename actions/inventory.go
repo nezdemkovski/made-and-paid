@@ -44,11 +44,12 @@ type InventoryItemView struct {
 
 type InventoryItemDetail struct {
 	InventoryItemView
-	AverageCost   *numeric.Decimal    `json:"average_cost"`
-	PurchaseValue *numeric.Decimal    `json:"purchase_value"`
-	Margin        *numeric.Decimal    `json:"margin"`
-	MarginAmount  *numeric.Decimal    `json:"margin_amount"`
-	Moves         []InventoryMoveView `json:"moves"`
+	AverageCost    *numeric.Decimal    `json:"average_cost"`
+	StocktakeValue *numeric.Decimal    `json:"stocktake_value"`
+	PurchaseValue  *numeric.Decimal    `json:"purchase_value"`
+	Margin         *numeric.Decimal    `json:"margin"`
+	MarginAmount   *numeric.Decimal    `json:"margin_amount"`
+	Moves          []InventoryMoveView `json:"moves"`
 }
 
 type InventoryMoveView struct {
@@ -79,22 +80,23 @@ type InventoryRemoved struct {
 }
 
 type InventoryItemForm struct {
-	Kind              models.InventoryItemKind   `json:"kind"`
-	Name              string                     `json:"name"`
-	Quantity          *numeric.Decimal           `json:"quantity,omitempty"`
-	Sku               *string                    `json:"sku,omitempty"`
-	ArticleNumberType models.ArticleNumberType   `json:"article_number_type,omitempty"`
-	ArticleNumber     *string                    `json:"article_number,omitempty"`
-	SuggestFor        models.InventorySuggestFor `json:"suggest_for,omitempty"`
-	UnitName          *string                    `json:"unit_name,omitempty"`
-	MinQuantity       *numeric.Decimal           `json:"min_quantity,omitempty"`
-	MaxQuantity       *numeric.Decimal           `json:"max_quantity,omitempty"`
-	AllowBelowZero    bool                       `json:"allow_below_zero,omitempty"`
-	PurchasePrice     *numeric.Decimal           `json:"purchase_price,omitempty"`
-	RetailPrice       *numeric.Decimal           `json:"retail_price"`
-	RetailPrices      []models.RetailPrice       `json:"retail_prices,omitempty"`
-	SupplyType        models.SupplyType          `json:"supply_type,omitempty"`
-	PrivateNote       *string                    `json:"private_note,omitempty"`
+	Kind               models.InventoryItemKind   `json:"kind"`
+	Name               string                     `json:"name"`
+	Quantity           *numeric.Decimal           `json:"quantity,omitempty"`
+	Sku                *string                    `json:"sku,omitempty"`
+	ArticleNumberType  models.ArticleNumberType   `json:"article_number_type,omitempty"`
+	ArticleNumber      *string                    `json:"article_number,omitempty"`
+	SuggestFor         models.InventorySuggestFor `json:"suggest_for,omitempty"`
+	UnitName           *string                    `json:"unit_name,omitempty"`
+	MinQuantity        *numeric.Decimal           `json:"min_quantity,omitempty"`
+	MaxQuantity        *numeric.Decimal           `json:"max_quantity,omitempty"`
+	AllowBelowZero     bool                       `json:"allow_below_zero,omitempty"`
+	NetRealizablePrice *numeric.Decimal           `json:"net_realizable_price,omitempty"`
+	PurchasePrice      *numeric.Decimal           `json:"purchase_price,omitempty"`
+	RetailPrice        *numeric.Decimal           `json:"retail_price"`
+	RetailPrices       []models.RetailPrice       `json:"retail_prices,omitempty"`
+	SupplyType         models.SupplyType          `json:"supply_type,omitempty"`
+	PrivateNote        *string                    `json:"private_note,omitempty"`
 }
 
 func (f *InventoryItemForm) Rules(r *web.Request) (validation.Rules, error) {
@@ -108,6 +110,7 @@ func (f *InventoryItemForm) Rules(r *web.Request) (validation.Rules, error) {
 		rule.Field(&f.ArticleNumber, rule.Max(255)),
 		rule.Field(&f.SuggestFor, rule.In(models.InventorySuggestFors...)),
 		rule.Field(&f.UnitName, rule.Max(50)),
+		rule.Field(&f.NetRealizablePrice, rule.Min(0), models.InventoryPrice{}),
 		rule.Field(&f.PurchasePrice, rule.When(stock, rule.Required), models.InventoryPrice{}),
 		rule.Field(&f.RetailPrice, rule.Required, models.InventoryPrice{}),
 		rule.Field(&f.RetailPrices, rule.Max(20)),
@@ -117,20 +120,21 @@ func (f *InventoryItemForm) Rules(r *web.Request) (validation.Rules, error) {
 }
 
 type InventoryItemChanges struct {
-	Name              validation.Sometimes[string]                     `json:"name,omitzero"`
-	Sku               validation.Sometimes[*string]                    `json:"sku,omitzero"`
-	ArticleNumberType validation.Sometimes[models.ArticleNumberType]   `json:"article_number_type,omitzero"`
-	ArticleNumber     validation.Sometimes[*string]                    `json:"article_number,omitzero"`
-	SuggestFor        validation.Sometimes[models.InventorySuggestFor] `json:"suggest_for,omitzero"`
-	UnitName          validation.Sometimes[*string]                    `json:"unit_name,omitzero"`
-	MinQuantity       validation.Sometimes[*numeric.Decimal]           `json:"min_quantity,omitzero"`
-	MaxQuantity       validation.Sometimes[*numeric.Decimal]           `json:"max_quantity,omitzero"`
-	AllowBelowZero    validation.Sometimes[bool]                       `json:"allow_below_zero,omitzero"`
-	PurchasePrice     validation.Sometimes[*numeric.Decimal]           `json:"purchase_price,omitzero"`
-	RetailPrice       validation.Sometimes[numeric.Decimal]            `json:"retail_price,omitzero"`
-	RetailPrices      validation.Sometimes[[]models.RetailPrice]       `json:"retail_prices,omitzero"`
-	SupplyType        validation.Sometimes[models.SupplyType]          `json:"supply_type,omitzero"`
-	PrivateNote       validation.Sometimes[*string]                    `json:"private_note,omitzero"`
+	Name               validation.Sometimes[string]                     `json:"name,omitzero"`
+	Sku                validation.Sometimes[*string]                    `json:"sku,omitzero"`
+	ArticleNumberType  validation.Sometimes[models.ArticleNumberType]   `json:"article_number_type,omitzero"`
+	ArticleNumber      validation.Sometimes[*string]                    `json:"article_number,omitzero"`
+	SuggestFor         validation.Sometimes[models.InventorySuggestFor] `json:"suggest_for,omitzero"`
+	UnitName           validation.Sometimes[*string]                    `json:"unit_name,omitzero"`
+	MinQuantity        validation.Sometimes[*numeric.Decimal]           `json:"min_quantity,omitzero"`
+	MaxQuantity        validation.Sometimes[*numeric.Decimal]           `json:"max_quantity,omitzero"`
+	AllowBelowZero     validation.Sometimes[bool]                       `json:"allow_below_zero,omitzero"`
+	NetRealizablePrice validation.Sometimes[*numeric.Decimal]           `json:"net_realizable_price,omitzero"`
+	PurchasePrice      validation.Sometimes[*numeric.Decimal]           `json:"purchase_price,omitzero"`
+	RetailPrice        validation.Sometimes[numeric.Decimal]            `json:"retail_price,omitzero"`
+	RetailPrices       validation.Sometimes[[]models.RetailPrice]       `json:"retail_prices,omitzero"`
+	SupplyType         validation.Sometimes[models.SupplyType]          `json:"supply_type,omitzero"`
+	PrivateNote        validation.Sometimes[*string]                    `json:"private_note,omitzero"`
 }
 
 func (f *InventoryItemChanges) RulesFor(item models.InventoryItem) []validation.FieldRules {
@@ -143,6 +147,7 @@ func (f *InventoryItemChanges) RulesFor(item models.InventoryItem) []validation.
 		rule.Field(&f.ArticleNumber, rule.Max(255)),
 		rule.Field(&f.SuggestFor, rule.Required, rule.In(models.InventorySuggestFors...)),
 		rule.Field(&f.UnitName, rule.Max(50)),
+		rule.Field(&f.NetRealizablePrice, rule.Min(0), models.InventoryPrice{}),
 		rule.Field(&f.PurchasePrice, rule.When(stock, rule.Required), models.InventoryPrice{}),
 		rule.Field(&f.RetailPrice, rule.Required, models.InventoryPrice{}),
 		rule.Field(&f.RetailPrices, rule.Max(20)),
@@ -247,6 +252,9 @@ func valuedInventoryItem(item models.InventoryItem, v inventory.Valuation) Inven
 		quantity, sale := money.FromAmount(v.Quantity.Amount), money.FromAmount(v.SaleValue.Amount)
 		d.Quantity, d.SaleValue = &quantity, &sale
 		d.BelowMinimum = item.MinQuantity != nil && quantity.Cmp(*item.MinQuantity) <= 0
+		if item.NetRealizablePrice != nil {
+			d.StocktakeValue = optionalDecimal(v.StocktakeValue(decimal.NewMoney(money.MustAmount(*item.NetRealizablePrice))))
+		}
 		d.AverageCost, d.PurchaseValue, d.Margin, d.MarginAmount = optionalDecimal(v.AverageCost), optionalDecimal(v.PurchaseValue), optionalDecimal(v.Margin), optionalDecimal(v.MarginAmount)
 	}
 	return d
@@ -257,7 +265,8 @@ func valuate(ctx context.Context, moves []models.InventoryMove, retail numeric.D
 	for _, m := range moves {
 		opts.Moves = append(opts.Moves, inventory.Move{
 			ID: int(m.ID), MovedOn: m.MovedOn.String(), Quantity: decimal.NewQuantity(money.MustAmount(m.Quantity)),
-			Price: decimal.NewMoney(money.MustAmount(m.Price)), Opening: m.Opening,
+			AcquisitionCost: decimal.NewMoney(money.MustAmount(m.AcquisitionCost)),
+			Price:           decimal.NewMoney(money.MustAmount(m.Price)), Opening: m.Opening,
 		})
 	}
 	for _, id := range period {
@@ -291,6 +300,7 @@ func StoreInventoryItem(ctx context.Context, accountID int64, f InventoryItemFor
 		SupplyType: cmp.Or(f.SupplyType, models.SupplyGoods), PrivateNote: f.PrivateNote,
 	}
 	if stock {
+		item.NetRealizablePrice = optionalInventoryPrice(f.NetRealizablePrice, local)
 		item.MinQuantity, item.MaxQuantity, item.AllowBelowZero = f.MinQuantity, f.MaxQuantity, f.AllowBelowZero
 	}
 	err = changeAccountData(ctx, accountID, func(ctx context.Context) error {
@@ -372,6 +382,9 @@ func UpdateInventoryItem(ctx context.Context, accountID, id int64, f InventoryIt
 			values["retail_prices"] = foreignPrices(prices, local)
 		}
 		if item.IsStock() {
+			if price, ok := f.NetRealizablePrice.Get(); ok {
+				values["net_realizable_price"] = optionalInventoryPrice(price, local)
+			}
 			values["min_quantity"], values["max_quantity"], values["allow_below_zero"] = f.MinQuantity, f.MaxQuantity, f.AllowBelowZero
 		}
 		if err := model.Update(ctx, &item, values); err != nil {

@@ -123,26 +123,27 @@ func (p *RetailPrice) Rules() validation.Rules {
 type InventoryItem struct {
 	model.Model
 
-	ID                int64                  `json:"id"`
-	AccountID         int64                  `json:"-"`
-	Kind              InventoryItemKind      `json:"kind"`
-	Name              string                 `json:"name"`
-	Sku               *string                `json:"sku"`
-	ArticleNumberType ArticleNumberType      `json:"article_number_type"`
-	ArticleNumber     *string                `json:"article_number"`
-	SuggestFor        InventorySuggestFor    `json:"suggest_for"`
-	UnitName          *string                `json:"unit_name"`
-	MinQuantity       *numeric.Decimal       `json:"min_quantity"`
-	MaxQuantity       *numeric.Decimal       `json:"max_quantity"`
-	AllowBelowZero    bool                   `json:"allow_below_zero"`
-	PurchasePrice     *numeric.Decimal       `json:"purchase_price"`
-	RetailPrice       numeric.Decimal        `json:"retail_price"`
-	RetailPrices      db.JSON[[]RetailPrice] `json:"retail_prices"`
-	SupplyType        SupplyType             `json:"supply_type"`
-	PrivateNote       *string                `json:"private_note"`
-	ArchivedAt        *time.Time             `json:"-"`
-	CreatedAt         time.Time              `json:"created_at"`
-	UpdatedAt         time.Time              `json:"-"`
+	ID                 int64                  `json:"id"`
+	AccountID          int64                  `json:"-"`
+	Kind               InventoryItemKind      `json:"kind"`
+	Name               string                 `json:"name"`
+	Sku                *string                `json:"sku"`
+	ArticleNumberType  ArticleNumberType      `json:"article_number_type"`
+	ArticleNumber      *string                `json:"article_number"`
+	SuggestFor         InventorySuggestFor    `json:"suggest_for"`
+	UnitName           *string                `json:"unit_name"`
+	MinQuantity        *numeric.Decimal       `json:"min_quantity"`
+	MaxQuantity        *numeric.Decimal       `json:"max_quantity"`
+	AllowBelowZero     bool                   `json:"allow_below_zero"`
+	NetRealizablePrice *numeric.Decimal       `json:"net_realizable_price"`
+	PurchasePrice      *numeric.Decimal       `json:"purchase_price"`
+	RetailPrice        numeric.Decimal        `json:"retail_price"`
+	RetailPrices       db.JSON[[]RetailPrice] `json:"retail_prices"`
+	SupplyType         SupplyType             `json:"supply_type"`
+	PrivateNote        *string                `json:"private_note"`
+	ArchivedAt         *time.Time             `json:"-"`
+	CreatedAt          time.Time              `json:"created_at"`
+	UpdatedAt          time.Time              `json:"-"`
 
 	Account *Account `json:"-" model:"belongs_to"`
 }
@@ -159,6 +160,7 @@ type InventoryMove struct {
 	Quantity        numeric.Decimal  `json:"quantity"`
 	Price           numeric.Decimal  `json:"price"`
 	Currency        string           `json:"currency"`
+	AcquisitionCost numeric.Decimal  `json:"acquisition_cost"`
 	CurrencyPrice   *numeric.Decimal `json:"currency_price"`
 	Opening         bool             `json:"-"`
 	InvoiceID       *int64           `json:"invoice_id"`

@@ -576,6 +576,7 @@ type stockLine struct {
 	InventoryItemID int64           `db:"inventory_item_id"`
 	LinePosition    int             `db:"line_position"`
 	Quantity        numeric.Decimal `db:"quantity"`
+	AcquisitionCost numeric.Decimal `db:"acquisition_cost"`
 	Price           numeric.Decimal `db:"price"`
 	ExchangeRate    numeric.Decimal `db:"exchange_rate"`
 	MovedOn         date.Date       `db:"moved_on"`
@@ -598,6 +599,7 @@ func syncInvoiceStock(ctx context.Context, accountID, invoiceID int64) error {
 func syncExpenseStock(ctx context.Context, accountID, expenseID int64) error {
 	wanted, err := db.Select[stockLine](ctx, `select it.id as inventory_item_id, l.position - 1 as line_position,
 		(l.line->>'quantity')::numeric as quantity,
+		coalesce((l.line->>'acquisition_cost')::numeric,0) as acquisition_cost,
 		(e.line_summaries->(l.position::int - 1)->>'net_unit_price')::numeric as price, e.exchange_rate,
 		e.issued_on as moved_on
 		from expenses e cross join lateral jsonb_array_elements(e.lines) with ordinality as l(line, position)
@@ -638,11 +640,12 @@ func syncStockMoves(ctx context.Context, accountID int64, column string, documen
 		price := reports.LocalUnitPrice(reports.Conversion{Amount: money.MustAmount(w.Price), Rate: money.MustAmount(w.ExchangeRate)})
 		values := db.Values{
 			"inventory_item_id": w.InventoryItemID, "moved_on": w.MovedOn, "quantity": w.Quantity, "price": money.FromAmount(price.Amount),
-			"currency": local, "currency_price": nil, "line_position": w.LinePosition, "updated_at": now,
+			"acquisition_cost": w.AcquisitionCost,
+			"currency":         local, "currency_price": nil, "line_position": w.LinePosition, "updated_at": now,
 		}
 		if i < len(existing) {
 			old := existing[i]
-			if old.InventoryItemID == w.InventoryItemID && old.MovedOn == w.MovedOn && old.Quantity.Cmp(w.Quantity) == 0 && old.Price.Cmp(money.FromAmount(price.Amount)) == 0 && old.Currency == local && old.LinePosition != nil && *old.LinePosition == w.LinePosition {
+			if old.InventoryItemID == w.InventoryItemID && old.MovedOn == w.MovedOn && old.Quantity.Cmp(w.Quantity) == 0 && old.Price.Cmp(money.FromAmount(price.Amount)) == 0 && old.AcquisitionCost.Cmp(w.AcquisitionCost) == 0 && old.Currency == local && old.LinePosition != nil && *old.LinePosition == w.LinePosition {
 				continue
 			}
 			move, err := db.Table("inventory_moves").WhereEq("id", old.ID).UpdateReturning[models.InventoryMove](ctx, values)

@@ -168,6 +168,11 @@ export default function Show({ item }: Props) {
               <Fact label={t("detail.purchaseValue")}>
                 {item.purchase_value !== null && money(item.purchase_value, localCurrency)}
               </Fact>
+              {item.stocktake_value != null && (
+                <Fact label={t("detail.stocktakeValue")}>
+                  {money(item.stocktake_value, localCurrency)}
+                </Fact>
+              )}
             </>
           )}
           <Fact label={t("detail.retailPrice")}>
