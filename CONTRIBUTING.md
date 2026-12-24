@@ -46,6 +46,62 @@ go-licenses report --ignore app --include_tests ./...
 The production image includes Go notices and applicable dependency sources in `/app/LICENSES/go`.
 Vite writes browser bundle notices to `public/build/third-party-licenses.md`.
 
+## Organizing calculations
+
+- Keep a standalone business calculation and its private helpers in a named file inside
+  the package that owns the rule. Use a matching `_test.go` for direct scenarios. Keep
+  cross-rule tests together when the assertion concerns the combined result.
+- Pass amounts, periods and policy inputs explicitly. Keep database selection and row
+  conversion in actions. Test SQL aggregation with PostgreSQL and test the resulting
+  arithmetic independently, as in [payment mapping](actions/report_payments.go) and
+  [cost allocation](support/tax/reports/self_assessed_cost.go).
+- Keep reusable reporting expressions and query builders in [reportquery](support/reportquery).
+  Apply company and access constraints in the calling action. Update the
+  [financial SQL map](docs/calculations/sql.md) when a query changes.
+- Run `scripts/financial-coverage.sh` with the local PostgreSQL test database. CI requires
+  100% statement coverage in the selected calculation packages and checks report
+  queries through PostgreSQL feature tests. The script lists any uncovered blocks.
+- Run the regression scenarios in the [scenario audit](docs/calculations/combination-audit.md#reproduction).
+  Keep each corrected example in the ordinary suite and record the facts it requires.
+- Select country rules through the existing issuer profile. Register supported Czech
+  income tax years in [constants.go](support/tax/countries/cz/incometax/constants.go)
+  and keep each year's parameters in its own file. Share the algorithm across years
+  while the method stays the same.
+- Keep display behavior and form constraints with their controls. Use the server
+  calculation for financial previews. Multiple register IDs may describe distinct
+  branches of one calculation.
+
+## Calculation changes
+
+1. Locate every affected ID in the [calculation register](docs/calculations/README.md).
+   Keep IDs stable. Create one English page per rule under `docs/calculations/shared/<area>/`
+   or `docs/calculations/countries/<code>/<area>/`. Name it `ID-short-title.md` and copy
+   the headings from a nearby rule. Link the source directly under Current implementation.
+   Describe inputs, exclusions, date basis, precision and rounding. Include a worked example,
+   edge cases and links to relevant tests. Update the main and group indexes with the same status.
+2. Recheck the boundary case with an independently derived expectation. For regulated
+   calculations, update the corresponding country review with the applicable period,
+   section, authority and result. Preserve earlier periods. If evidence is incomplete,
+   state exactly what remains open and remove any outdated verification claim.
+3. Append one row per affected ID to [reviews.md](docs/calculations/reviews.md). Use
+   `YYYY-MM-DD` and `verified`, `partial`, `mismatch` or `product`. Include the example or
+   test and a source URL for verified legal or standards claims. For a refactor that
+   leaves the calculation unchanged, record `unchanged` and explain why.
+4. Run `node scripts/calculations.mjs HEAD` for local edits or replace HEAD with the
+   branch point for committed work. Run `node --test tests/release/calculations.test.mjs`
+   after changing the checker.
+
+Run `node scripts/calculations.mjs --inventory` for the file-to-rule index. Link new
+application source files directly from their rule pages. If a file defines no
+independent calculation, add its path and reason separated by a tab to
+[exclusions.tsv](docs/calculations/exclusions.tsv). Remove the exclusion when adding
+a rule. Check existing exclusions when moving or adding logic.
+
+CI compares the pull request or push against its base. It checks linked implementation
+files, Go files under the calculation support packages and GOBL dependency changes.
+The check works at file level. Reviewers still need to identify every affected rule,
+including new calculation paths outside those packages, and evaluate the evidence.
+
 ## Local checks
 
 During development, before the first push and on follow-ups, choose checks for what changed.

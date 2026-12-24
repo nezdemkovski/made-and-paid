@@ -21,6 +21,9 @@ Link to existing instructions instead of repeating them.
 
 ## Financial correctness
 
+- Keep the [calculation register](docs/calculations/README.md) current. Follow the
+  [review procedure](CONTRIBUTING.md#calculation-changes) for every formula change.
+
 - Verify Czech accounting and tax changes against authoritative sources for the applicable
   period. Keep estimates within verified years. An empty report cannot establish that a user
   has no filing obligation.
