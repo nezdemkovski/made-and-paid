@@ -52,7 +52,7 @@ func TestGermanVATUsesCashOrSupplyForSalesAndReceiptForPartialInput(t *testing.T
 		cash    bool
 		balance string
 	}{{11, false, "19.00"}, {11, true, "0.00"}, {12, true, "0.00"}, {12, false, "-9.50"}} {
-		r, err := actions.GermanVAT(c.Context(), a.ID, 2026, x.month, 1, x.cash, false)
+		r, err := actions.GermanVAT(c.Context(), a.ID, 2026, x.month, 1, x.cash)
 		if err != nil || r.Balance != x.balance || x.month == 12 && x.cash && len(r.Sources) != 2 {
 			t.Fatalf("%+v: %+v %v", x, r, err)
 		}
@@ -73,7 +73,7 @@ func TestGermanZMSeparatesGoodsAndServicesForOneVATID(t *testing.T) {
 	issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{good, export}}))
 	issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{good}}))
 	issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "transferred_tax_liability": true, "lines": []any{line("Consulting", "1", "120", "0")}}))
-	r, err := actions.GermanVAT(c.Context(), a.ID, 2026, 10, 3, true, false)
+	r, err := actions.GermanVAT(c.Context(), a.ID, 2026, 10, 3, true)
 	if err != nil || len(r.ZM) != 2 || r.ZM[0].VATID != "ATU12345675" || r.ZM[0].Kind != "L" || r.ZM[0].Base != "203" || r.ZM[1].Kind != "S" || r.ZM[1].Base != "120" || len(r.Sources) != 4 || r.Sources[1].Position != 2 || r.Sources[1].Box != vatreport.Export {
 		t.Fatalf("%+v %v", r, err)
 	}
@@ -93,7 +93,7 @@ func TestGermanEUAcquisitionsAndServicesAccountForOutputAndPartialInput(t *testi
 		assertFlashedError(submit(t, c.From("/expenses/create"), http.MethodPost, "/expenses", form).AssertInvalid("eu_purchase"), "EU_PURCHASE_INVALID")
 	}
 	c.AssertDatabaseCount("expenses", 2)
-	r, err := actions.GermanVAT(c.Context(), a.ID, 2026, 11, 1, false, false)
+	r, err := actions.GermanVAT(c.Context(), a.ID, 2026, 11, 1, false)
 	if err != nil || len(r.Lines) != 4 || r.Lines[1].Box != "46" || r.Lines[1].TaxBox != "47" || r.Lines[1].Tax != "19.00" || r.Balance != "19.00" || len(r.ZM) != 0 || len(r.Issues) != 0 {
 		t.Fatalf("%+v %v", r, err)
 	}
@@ -111,8 +111,38 @@ func TestGermanCashReportUsesAllSameDayReceiptsOnOldInvoices(t *testing.T) {
 	for _, amount := range []string{"23.80", "35.70"} {
 		onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2026-02-12", "amount": amount})
 	}
-	r, err := actions.GermanVAT(c.Context(), a.ID, 2026, 2, 1, true, false)
+	r, err := actions.GermanVAT(c.Context(), a.ID, 2026, 2, 1, true)
 	if err != nil || len(r.Sources) != 2 || r.Sources[0].ID != i.ID || r.Sources[0].Base != "20.00" || r.Sources[1].Base != "30.00" || r.Balance != "9.50" {
 		t.Fatalf("old invoice receipts: %+v %v", r, err)
 	}
+}
+
+func TestGermanCashSalesUseReceiptMonthAndEUServiceAdvancesUsePaymentDate(t *testing.T) {
+	c, a := ownerClient(t)
+	c.TravelTo(day(t, "2026-12-24"))
+	buyer := germanCompany(t, c, a)
+	_, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer})
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := issue(t, c, invoiceForm(buyer.ID, map[string]any{"issued_on": "2026-01-15", "taxable_fulfillment_due": "2026-01-15", "currency": "USD", "lines": []any{line("Design", "1", "1173.80", "19")}}))
+	onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2026-02-12", "amount": "1396.82", "local_amount": "1181.34", "account_amount": "1181.34"}).AssertFlash("toast.code", "PAYMENT_RECORDED")
+	supplier := addContact(t, c, map[string]any{"country": "AT", "name": "Lieferant", "vat_no": "ATU12345675", "city": "Wien", "street": "Ring 2", "zip": "1010"})
+	e := record(t, c, expenseForm(supplier.ID, map[string]any{"issued_on": "2026-01-01", "taxable_fulfillment_due": "2026-03-01", "currency": "EUR", "transferred_tax_liability": true, "eu_purchase": models.EUService, "vat_deduction_percent": 0, "lines": []any{line("Purchase", "1", "100", "19")}}))
+	onExpense(t, c, http.MethodPost, e.ID, "/payments", map[string]any{"paid_on": "2026-01-10", "amount": "100"}, "PAYMENT_RECORDED")
+
+	for _, tc := range []struct {
+		month   int
+		balance string
+	}{{1, "19.00"}, {2, "188.48"}, {3, "0.00"}} {
+		report, err := actions.GermanVAT(c.Context(), a.ID, 2026, tc.month, 1, true)
+		if err != nil || report.Balance != tc.balance || len(report.Issues) > 0 {
+			t.Errorf("month %d: %+v %v", tc.month, report, err)
+		}
+	}
+
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_mode": models.VatModeNonPayer}); err != nil {
+		t.Fatal(err)
+	}
+	c.GetJSON("/reports/accounting/vat?month=2").AssertOK().AssertJSONPath("worksheet.issues.0", "review_status")
 }

@@ -30,9 +30,9 @@ func AnnualTurnover(ctx context.Context, accountID int64, year int) (*AnnualProg
 	if start > year {
 		return nil, nil
 	}
-	turnover, err := GermanTurnover(ctx, accountID, year, year == start)
+	report, err := germanVAT(ctx, accountID, vatreport.Period{Year: year, Month: 1, Months: 12, StartYear: year == start})
 	if err != nil {
 		return nil, err
 	}
-	return &AnnualProgress{Turnover: turnover, Year: year, StartKnown: start != 0}, nil
+	return &AnnualProgress{Turnover: report.Turnover, Year: year, StartKnown: start != 0}, nil
 }

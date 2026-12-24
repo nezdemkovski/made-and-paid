@@ -26,6 +26,14 @@ var monthlyQuotes = func() map[string]publication {
 }()
 
 func MonthlyRate(day date.Date, foreign string) (num.Amount, bool) {
+	quote, ok := MonthlyQuote(day, foreign)
+	if !ok {
+		return num.Amount{}, false
+	}
+	return num.MakeAmount(1, 0).Rescale(16).Divide(quote), true
+}
+
+func MonthlyQuote(day date.Date, foreign string) (num.Amount, bool) {
 	raw, ok := monthlyQuotes[fmt.Sprintf("%04d-%02d", day.Year, day.Month)].Quotes[foreign]
 	if !ok {
 		return num.Amount{}, false
@@ -34,5 +42,5 @@ func MonthlyRate(day date.Date, foreign string) (num.Amount, bool) {
 	if err != nil || !quote.IsPositive() {
 		return num.Amount{}, false
 	}
-	return num.MakeAmount(1, 0).Rescale(16).Divide(quote), true
+	return quote, true
 }

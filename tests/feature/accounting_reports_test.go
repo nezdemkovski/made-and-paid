@@ -29,7 +29,7 @@ func TestAccountingReportUsesTheDeclaredStartYearAcrossDashboardAndAnnualReport(
 	dashboardPage(c, "").AssertProp("annualTurnover.status", "exceeded").AssertProp("annualTurnover.crossing_id", i.ID)
 	reportPage(c, "?year=2026").AssertProp("annualTurnover.current", "25001.00")
 	c.Get("/reports/accounting").AssertOK().AssertInertia("Reports/Accounting").AssertProp("annualTurnover.limit", "25000.00")
-	c.GetJSON("/reports/accounting/vat").AssertStatus(422)
+	c.GetJSON("/reports/accounting/vat").AssertOK().AssertJSONPath("worksheet.balance", "0.00")
 	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
 		t.Fatal(err)
 	}
@@ -38,4 +38,22 @@ func TestAccountingReportUsesTheDeclaredStartYearAcrossDashboardAndAnnualReport(
 	c.TravelTo(day(t, "2027-01-03"))
 	c.Get("/reports/accounting").AssertOK().AssertInertia("Reports/Accounting").AssertProp("period.month", 12).AssertProp("period.year", 2026)
 	c.GetJSON("/reports/accounting/vat?year=2026&month=11&months=3&cash=true").AssertStatus(400).AssertJSONPath("code", "GERMAN_ACCOUNTING_PERIOD")
+}
+
+func TestGermanSmallBusinessOwesEUServiceTaxWithoutInputCredit(t *testing.T) {
+	c, a := ownerClient(t)
+	c.TravelTo(day(t, "2026-12-24"))
+	germanCompany(t, c, a)
+	supplier := addContact(t, c, map[string]any{"country": "AT", "name": "Lieferant", "vat_no": "ATU12345675", "city": "Wien", "street": "Ring 2", "zip": "1010"})
+	form := expenseForm(supplier.ID, map[string]any{"currency": "EUR", "transferred_tax_liability": true, "eu_purchase": models.EUService, "lines": []any{line("Software", "1", "100", "19")}})
+	record(t, c, form)
+	c.Get("/reports/accounting?month=11&cash=true").AssertOK().AssertInertia("Reports/Accounting").AssertProp("payer", false).AssertProp("period.cash", false).AssertProp("vat.balance", "19.00")
+	c.GetJSON("/reports/accounting/vat?month=11&cash=true").AssertOK().AssertJSONPath("period.cash", false).AssertJSONPath("worksheet.lines.0.box", "46").AssertJSONPath("worksheet.lines.0.tax", "19.00").AssertJSONPath("worksheet.balance", "19.00")
+	form["vat_deduction_percent"] = 100
+	submit(t, c.From("/expenses/create"), http.MethodPost, "/expenses", form).AssertRedirectBackWithErrors("vat_deduction_percent")
+	c.AssertDatabaseCount("expenses", 1)
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
+		t.Fatal(err)
+	}
+	c.GetJSON("/reports/accounting/vat?month=11").AssertOK().AssertJSONPath("worksheet.balance", "19.00")
 }

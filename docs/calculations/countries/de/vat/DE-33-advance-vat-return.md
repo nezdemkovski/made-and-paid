@@ -22,7 +22,7 @@ Prepare German UStVA figures for manual review and entry.
 
 ## Formula and rounding
 
-Group EUR bases before dropping fractional euros towards zero. Apply 19% to boxes 81 and 89 and 7% to 86 and 93. For box 46 use the corresponding self-assessed tax in box 47. Report qualifying EU goods in 41, exports in 43, domestic recipient-liability sales in 60, EU B2B services in 21 and other foreign services in 45. Subtract deductible amounts from 66, 61 and 67. Preserve cents for tax. The source list retains the underlying tax amounts, document links and one-based source line numbers. Multiple matching positions describe a single GOBL band, with one combined amount.
+Group EUR bases before dropping fractional euros towards zero. Apply 19% to boxes 81 and 89 and 7% to 86 and 93. For box 46 use the corresponding self-assessed tax in box 47. Report qualifying EU goods in 41, exports in 43, domestic recipient-liability sales in 60, EU B2B services in 21 and other foreign services in 45. Subtract deductible amounts from 66, 61 and 67. Preserve cents for tax. See [recognition dates](DE-32-vat-recognition-dates.md) for foreign receipts and [EU purchases](DE-34-input-vat-and-eu-purchases.md) for service advances. The limited small business worksheet includes self-assessed purchases without input deduction and excludes sales. The source list retains the underlying tax amounts, document links and one-based source line numbers. Multiple matching positions describe a single GOBL band, with one combined amount.
 
 ## Expected calculation and worked example
 
@@ -30,7 +30,7 @@ Two ordinary 19% sales of EUR 100.55 net give a combined EUR 201.10. Box 81 take
 
 ## Edge cases
 
-Select one calendar month or a quarter starting January, April, July or October. Check filing frequency independently. A blank worksheet cannot rule out an obligation. Review unidentified zero rates, foreign place of supply and every flagged item. Additional boxes, special schemes, prepayment offsets, corrections to earlier returns and ELSTER transmission require separate handling. The downloaded JSON is a worksheet.
+Resolve missing payment-month rates and flagged corrections before relying on totals. Select one calendar month or a quarter starting January, April, July or October. Check filing frequency independently. A blank worksheet cannot rule out an obligation. Review unidentified zero rates, foreign place of supply and every flagged item. Additional boxes, special schemes, prepayment offsets, corrections to earlier returns and ELSTER transmission require separate handling. The downloaded JSON is a worksheet.
 
 ## Tests
 

@@ -120,6 +120,8 @@ type Statement struct {
 type Issue string
 
 const (
+	ReviewStatus   Issue = "review_status"
+	ReviewRate     Issue = "review_rate"
 	ReviewSupply   Issue = "review_supply"
 	ReviewPurchase Issue = "review_purchase"
 	ReviewPeriod   Issue = "review_period"
@@ -137,9 +139,9 @@ type Report struct {
 }
 
 type Period struct {
-	AsOf                   date.Date
-	Year, Month, Months    int
-	Cash, StartYear, Payer bool
+	AsOf                                      date.Date
+	Year, Month, Months                       int
+	Cash, StartYear, Worksheet, SmallBusiness bool
 }
 
 func (p Period) Valid() bool {
@@ -156,12 +158,6 @@ type Receipt struct {
 	Amount    num.Amount
 }
 
-type Documents struct {
-	Invoices []models.Invoice
-	Expenses []models.Expense
-	Payments map[int64][]Receipt
-}
-
 type totals struct{ base, tax num.Amount }
 
 type aggregate struct {
@@ -172,19 +168,16 @@ type aggregate struct {
 	receipts   []Receipt
 }
 
-func Calculate(p Period, docs Documents) Report {
-	a := aggregate{period: p, Report: Report{Lines: []Line{}, ZM: []Statement{}, Sources: []Source{}, Issues: []Issue{}, Balance: "0.00"}, boxes: map[Box]totals{}, statements: map[Statement]num.Amount{}}
-	for _, i := range docs.Invoices {
-		a.sale(i, docs.Payments[i.ID])
+func New(p Period) *aggregate {
+	return &aggregate{period: p, Report: Report{Lines: []Line{}, ZM: []Statement{}, Sources: []Source{}, Issues: []Issue{}, Balance: "0.00"}, boxes: map[Box]totals{}, statements: map[Statement]num.Amount{}}
+}
+
+func (a *aggregate) Finish() Report {
+	if !a.period.Worksheet {
+		a.Turnover = Threshold(a.period.Year, a.period.StartYear, a.receipts)
+	} else {
+		a.finish()
 	}
-	if !p.Payer {
-		a.Turnover = Threshold(p.Year, p.StartYear, a.receipts)
-		return a.Report
-	}
-	for _, e := range docs.Expenses {
-		a.purchase(e)
-	}
-	a.finish()
 	return a.Report
 }
 
@@ -238,7 +231,7 @@ func (a *aggregate) issue(code Issue) {
 }
 
 func (a *aggregate) add(s Source, on date.Date, box Box, base, tax num.Amount) {
-	if !a.period.contains(on) || !a.period.Payer {
+	if !a.period.contains(on) || !a.period.Worksheet {
 		return
 	}
 	s.Date = on.String()
@@ -302,14 +295,21 @@ func supplyDate(issued date.Date, d *date.Date) date.Date {
 	return issued
 }
 
-func (a *aggregate) purchase(e models.Expense) {
+func (a *aggregate) AddPurchase(e models.Expense, payments []Receipt) {
 	on := supplyDate(e.IssuedOn, e.TaxableFulfillmentDue)
 	if e.EUPurchase == models.EUGoods {
 		on = goodsDate(on, e.IssuedOn)
+		payments = nil
 	} else if !e.TransferredTaxLiability && e.ReceivedOn != nil && on.Before(*e.ReceivedOn) {
 		on = *e.ReceivedOn
 	}
-	if !a.period.contains(on) {
+	if !a.period.contains(on) && !(e.EUPurchase == models.EUService && slices.ContainsFunc(payments, func(p Receipt) bool { return p.PaidOn.Before(on) && a.period.contains(p.PaidOn) })) {
+		return
+	}
+	if a.period.SmallBusiness && e.VatPayer {
+		a.issue(ReviewStatus)
+	}
+	if a.period.SmallBusiness && !e.TransferredTaxLiability {
 		return
 	}
 	s := Source{ID: e.ID, Kind: Expense, Number: str(e.Number)}.withLines(e.Lines.V, nil)
@@ -318,8 +318,11 @@ func (a *aggregate) purchase(e models.Expense) {
 	if e.VATDeductionPercent != nil {
 		share = *e.VATDeductionPercent
 	}
-	if e.TransferredTaxLiability && e.VatPayer && e.EUPurchase != models.EUUnclassified && len(e.VatRows.V) > 0 {
-		if e.VATDeductionPercent == nil {
+	if e.TransferredTaxLiability && e.EUPurchase != models.EUUnclassified && len(e.VatRows.V) > 0 {
+		if !e.VatPayer || a.period.SmallBusiness {
+			share = 0
+		}
+		if e.VATDeductionPercent == nil && e.VatPayer && !a.period.SmallBusiness {
 			a.issue(ReviewPurchase)
 		}
 		input := InputAcquisition
@@ -327,6 +330,7 @@ func (a *aggregate) purchase(e models.Expense) {
 			input = InputService
 		}
 		deductible := decimal.Zero()
+		var inputOn date.Date
 		for _, r := range e.VatRows.V {
 			base, tax := money.MustAmount(r.BaseLocal), money.MustAmount(r.VatLocal)
 			rate := money.MustAmount(r.Rate)
@@ -342,10 +346,15 @@ func (a *aggregate) purchase(e models.Expense) {
 			if e.EUPurchase == models.EUService {
 				box = ReceivedService
 			}
-			a.add(s.withLines(e.Lines.V, &r.Rate), on, box, base, tax)
-			deductible = decimal.Add(deductible, tax)
+			a.recognize(on, r, money.MustAmount(e.Total), payments, e.Currency, false, func(day date.Date, b, t num.Amount) {
+				a.add(s.withLines(e.Lines.V, &r.Rate), day, box, b, t)
+				inputOn = day
+				deductible = decimal.Add(deductible, t)
+			})
 		}
-		a.add(s, on, input, decimal.Zero(), percent(deductible, share))
+		if !inputOn.IsZero() && share > 0 {
+			a.add(s, inputOn, input, decimal.Zero(), percent(deductible, share))
+		}
 		return
 	}
 	if e.TransferredTaxLiability || !tax.IsZero() && (!e.VatPayer || e.Supplier != nil && str(e.Supplier.V.Country) != "" && str(e.Supplier.V.Country) != l10n.DE.String()) {

@@ -147,7 +147,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		supplier = &s
 	}
 
-	canReverse := company.CanReverseCharge() || existing != nil && !existing.Draft && existing.TransferredTaxLiability
+	canReverse := canSelfAssessExpense(company) || existing != nil && !existing.Draft && existing.TransferredTaxLiability
 	ttl := canReverse && f.TransferredTaxLiability != nil && *f.TransferredTaxLiability
 	currency := cmp.Or(f.Currency, defaults.Currency)
 	exchangeRate, err := documentRateOn(ctx, accountID, currency, local, f.ExchangeRate, ValueOr(f.TaxableFulfillmentDue, f.IssuedOn))
@@ -174,7 +174,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 			return BuiltExpense{}, ErrCountryUnsupported.On("eu_purchase")
 		}
 		day := cal.DateOf(ValueOr(f.TaxableFulfillmentDue, f.IssuedOn).In(time.UTC))
-		if !company.VatPayer() || !ttl || supplier == nil || (f.EUPurchase != models.EUGoods && f.EUPurchase != models.EUService) || !de.ReverseChargeIDsRequired(day, ValueOr(supplier.Country, "")) {
+		if !ttl || supplier == nil || (f.EUPurchase != models.EUGoods && f.EUPurchase != models.EUService) || !de.ReverseChargeIDsRequired(day, ValueOr(supplier.Country, "")) {
 			return BuiltExpense{}, apierr.BadRequest("EU_PURCHASE_INVALID", "Select a reverse-charge purchase from another EU country.").On("eu_purchase")
 		}
 	}

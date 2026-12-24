@@ -51,18 +51,20 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	props := inertia.Props{"payer": company.VatPayer()}
-	if company.VatPayer() && models.Today(r).Year >= vatreport.Year {
+	if models.Today(r).Year >= vatreport.Year {
 		p, err := period(r)
 		if err != nil {
 			return web.Fail(err)
 		}
-		report, err := actions.GermanVAT(r, id, p.Year, p.Month, p.Months, p.Cash, false)
+		p.Cash = p.Cash && company.VatPayer()
+		report, err := actions.GermanVATForCompany(r, company, p.Year, p.Month, p.Months, p.Cash)
 		if err != nil {
 			return web.Fail(err)
 		}
 		props["period"] = p
 		props["vat"] = report
-	} else if !company.VatPayer() {
+	}
+	if !company.VatPayer() {
 		progress, err := actions.AnnualTurnover(r, id, min(vatreport.Year, models.Today(r).Year))
 		if err != nil {
 			return web.Fail(err)
@@ -78,14 +80,12 @@ func VAT(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if !company.VatPayer() {
-		return web.Fail(actions.ErrCountryUnsupported)
-	}
 	p, err := period(r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	report, err := actions.GermanVAT(r, id, p.Year, p.Month, p.Months, p.Cash, false)
+	p.Cash = p.Cash && company.VatPayer()
+	report, err := actions.GermanVATForCompany(r, company, p.Year, p.Month, p.Months, p.Cash)
 	if err != nil {
 		return web.Fail(err)
 	}

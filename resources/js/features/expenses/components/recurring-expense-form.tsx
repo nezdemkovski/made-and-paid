@@ -399,9 +399,9 @@ export function RecurringExpenseForm({
               errors={errors}
               showDeduction={
                 chargesVat &&
-                (supports(CountryFeature.AccountingReports) ||
-                  !v.transferred_tax_liability ||
-                  v.vat_deduction_percent != null)
+                (supports(CountryFeature.AccountingReports)
+                  ? defaults.vat_payer
+                  : !v.transferred_tax_liability || v.vat_deduction_percent != null)
               }
             />
           </FieldGroup>

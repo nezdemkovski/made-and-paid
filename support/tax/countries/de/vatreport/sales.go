@@ -3,15 +3,31 @@ package vatreport
 import (
 	"github.com/invopop/gobl/l10n"
 	"github.com/invopop/gobl/num"
+	"go.laravel.com/date"
 
 	"app/models"
 	"app/support/money"
+	"app/support/tax/countries/de"
 	"app/support/tax/decimal"
 	"app/support/tax/reports"
 )
 
-func (a *aggregate) sale(i models.Invoice, payments []Receipt) {
+func (a *aggregate) AddSale(i models.Invoice, payments []Receipt) {
 	on := supplyDate(i.IssuedOn, i.TaxableFulfillmentDue)
+	if a.period.SmallBusiness {
+		if i.Supplier.V.VatPayer {
+			if a.period.contains(on) || a.period.contains(i.IssuedOn) {
+				a.issue(ReviewStatus)
+			}
+			for _, p := range payments {
+				if a.period.contains(p.PaidOn) {
+					a.issue(ReviewStatus)
+					break
+				}
+			}
+		}
+		return
+	}
 	if i.DocumentType == models.DocumentTypeCorrection {
 		on = i.IssuedOn
 		if a.period.contains(on) && !a.period.Cash {
@@ -24,7 +40,7 @@ func (a *aggregate) sale(i models.Invoice, payments []Receipt) {
 	if i.VatRowsAfterAdvances != nil {
 		rows = nil
 		for _, r := range i.VatRowsAfterAdvances.V {
-			rows = append(rows, models.VatRow{Rate: r.Rate, BaseLocal: r.BaseLocal, VatLocal: r.VatLocal})
+			rows = append(rows, models.VatRow{Rate: r.Rate, Base: r.Base, Vat: r.Vat, BaseLocal: r.BaseLocal, VatLocal: r.VatLocal})
 		}
 	}
 	untaxed := decimal.Zero()
@@ -40,6 +56,8 @@ func (a *aggregate) sale(i models.Invoice, payments []Receipt) {
 		rows = append([]models.VatRow(nil), rows...)
 		gross := decimal.Add(total, untaxed)
 		for j, row := range rows {
+			rows[j].Base = money.FromAmount(fraction(money.MustAmount(row.Base), total, gross))
+			rows[j].Vat = money.FromAmount(fraction(money.MustAmount(row.Vat), total, gross))
 			rows[j].BaseLocal = money.FromAmount(fraction(money.MustAmount(row.BaseLocal), total, gross))
 			rows[j].VatLocal = money.FromAmount(fraction(money.MustAmount(row.VatLocal), total, gross))
 		}
@@ -49,7 +67,7 @@ func (a *aggregate) sale(i models.Invoice, payments []Receipt) {
 	if taxDoc {
 		payments = []Receipt{{InvoiceID: i.ID, PaidOn: on, Amount: total}}
 	}
-	if !a.period.Payer {
+	if !a.period.Worksheet {
 		if i.VATTurnoverClass != nil && *i.VATTurnoverClass != reports.TurnoverIncluded || i.TransferredTaxLiability && str(i.Client.V.Country) != l10n.DE.String() {
 			return
 		}
@@ -65,6 +83,7 @@ func (a *aggregate) sale(i models.Invoice, payments []Receipt) {
 			if !a.period.AsOf.IsZero() && p.PaidOn.After(a.period.AsOf) {
 				return
 			}
+			p.InvoiceID = i.ID
 			p.Amount = part
 			a.receipts = append(a.receipts, p)
 		})
@@ -103,26 +122,16 @@ func (a *aggregate) sale(i models.Invoice, payments []Receipt) {
 			a.add(source, on, box, base, tax)
 			continue
 		}
-		processedBase, processedTax := decimal.Zero(), decimal.Zero()
-		cumulative := decimal.Zero()
-		for _, p := range payments {
-			if !a.period.Cash && !proforma && !p.PaidOn.Before(on) {
-				continue
-			}
-			cumulative = decimal.Add(cumulative, p.Amount)
-			if a.period.contains(p.PaidOn) && a.period.Cash && i.DocumentType == models.DocumentTypeCorrection {
-				a.issue(ReviewPeriod)
-			}
-			if a.period.contains(p.PaidOn) && (total.IsZero() || cumulative.Abs().Compare(total.Abs()) > 0 || proforma) {
+		refund := i.DocumentType == models.DocumentTypeCorrection && total.IsNegative()
+		a.recognize(on, r, total, payments, i.Currency, a.period.Cash || proforma || refund, func(day date.Date, b, t num.Amount) {
+			if proforma {
 				a.issue(ReviewReceipts)
 			}
-			nextBase, nextTax := fraction(base, cumulative, total), fraction(tax, cumulative, total)
-			a.add(source, p.PaidOn, box, decimal.Sub(nextBase, processedBase), decimal.Sub(nextTax, processedTax))
-			processedBase, processedTax = nextBase, nextTax
-		}
-		if !a.period.Cash && !proforma {
-			a.add(source, on, box, decimal.Sub(base, processedBase), decimal.Sub(tax, processedTax))
-		}
+			if i.DocumentType == models.DocumentTypeCorrection {
+				a.issue(ReviewPeriod)
+			}
+			a.add(source, day, box, b, t)
+		})
 	}
 	if !proforma && !zero.IsZero() {
 		source.Position, source.Positions = 0, nil
@@ -147,5 +156,50 @@ func allocate(base, total num.Amount, payments []Receipt, emit func(Receipt, num
 		next := fraction(base, paid, total)
 		emit(p, decimal.Sub(next, previous))
 		previous = next
+	}
+}
+
+func (a *aggregate) recognize(on date.Date, row models.VatRow, total num.Amount, payments []Receipt, currency string, cash bool, emit func(date.Date, num.Amount, num.Amount)) {
+	base, tax := money.MustAmount(row.BaseLocal), money.MustAmount(row.VatLocal)
+	foreign := currency != "" && currency != "EUR"
+	if foreign {
+		base, tax = money.MustAmount(row.Base), money.MustAmount(row.Vat)
+	}
+	processedBase, processedTax, paid := decimal.Zero(), decimal.Zero(), decimal.Zero()
+	for _, p := range payments {
+		if !cash && !p.PaidOn.Before(on) {
+			continue
+		}
+		paid = decimal.Add(paid, p.Amount)
+		nextBase, nextTax := fraction(base, paid, total), fraction(tax, paid, total)
+		part, vat := decimal.Sub(nextBase, processedBase), decimal.Sub(nextTax, processedTax)
+		processedBase, processedTax = nextBase, nextTax
+		if !a.period.contains(p.PaidOn) {
+			continue
+		}
+		if total.IsZero() || paid.Abs().Compare(total.Abs()) > 0 {
+			a.issue(ReviewReceipts)
+		}
+		if foreign {
+			quote, ok := de.MonthlyQuote(p.PaidOn, currency)
+			if !ok {
+				a.issue(ReviewRate)
+				continue
+			}
+			part = decimal.Proportion(decimal.Share{Amount: part, Part: decimal.Int(1), Total: quote})
+			vat = decimal.Proportion(decimal.Share{Amount: vat, Part: decimal.Int(1), Total: quote})
+		}
+		emit(p.PaidOn, part, vat)
+	}
+	if cash || !a.period.contains(on) {
+		return
+	}
+	b, t := money.MustAmount(row.BaseLocal), money.MustAmount(row.VatLocal)
+	if foreign {
+		processedBase = fraction(b, paid, total)
+		processedTax = fraction(t, paid, total)
+	}
+	if b.Compare(processedBase) != 0 || t.Compare(processedTax) != 0 {
+		emit(on, decimal.Sub(b, processedBase), decimal.Sub(t, processedTax))
 	}
 }
