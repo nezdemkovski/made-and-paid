@@ -961,3 +961,26 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-50 | 2026-12-24 | partial | [Keep original receipt metadata during PDF generation](countries/de/accounting/DE-50-datev-postings.md) · [Evidence](../../tests/feature/german_accounting_test.go) |
 | DE-52 | 2026-12-24 | partial | [Select categories with the payment ledger in one database statement](countries/de/accounting/DE-52-eur-fields.md) · [Evidence](../../tests/feature/german_accounting_test.go) |
 | SUP-16 | 2026-12-24 | product | [Stop ambiguous historical CSV overlaps regardless of row order](shared/services/SUP-16-csv-movement-identity.md) · [Evidence](../../tests/feature/bank_international_test.go) |
+
+## German accounting regression review on 24 December 2026
+
+The [financial coverage check](../../scripts/financial-coverage.sh) includes the German country package, accounting, VAT reports, structured invoices and shared bank statements. All five reached 100% Go statement coverage. The PostgreSQL report query check runs separately. Coverage measures execution. Legal status depends on the sources, scope and outstanding evidence in each rule.
+
+The [export tests](../../tests/feature/accounting_reports_test.go) check that a changed or missing company ID stops all three downloads. [Browser scenarios](../../tests/e2e/tests/accounting.spec.ts) cover report access for readers and accountants.
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| BANK-06 | 2026-12-24 | product | [Different batches retain separate identities and conflicting IDs stop import](../../tests/feature/bank_international_test.go) |
+| BANK-08 | 2026-12-24 | product | [Mixed or ambiguous remittance prevents automatic pairing](../../support/statements/electronic_test.go) |
+| DE-42 | 2026-12-24 | product | [Batch detail and document references survive CAMT parsing](../../support/statements/electronic_test.go) |
+| DE-14 | 2026-12-24 | unchanged | [Envelope document selection](../../support/tax/countries/de/xinvoice/mapping_test.go) preserves the invoice-only import boundary. |
+| DE-17 | 2026-12-24 | unchanged | [Supplier identifier precedence](../../support/tax/countries/de/xinvoice/mapping_test.go) remains unchanged. |
+| DE-25 | 2026-12-24 | unchanged | [Invalid monthly quotes](../../support/tax/countries/de/monthly_rates_test.go) remain unavailable. |
+| DE-32 | 2026-12-24 | partial | [Linked foreign advance and remaining supply](../../tests/feature/german_vat_report_test.go) · [UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) |
+| DE-33 | 2026-12-24 | partial | [Prepaid service in box 21](../../tests/feature/german_vat_report_test.go) · [UStG § 18b](https://www.gesetze-im-internet.de/ustg_1980/__18b.html) |
+| DE-34 | 2026-12-24 | partial | [Cumulative deduction and source dates](../../support/tax/countries/de/vatreport/report_test.go) · [UStG § 13b(4)](https://www.gesetze-im-internet.de/ustg_1980/__13b.html) and [§ 15](https://www.gesetze-im-internet.de/ustg_1980/__15.html). Carrying the rounding residual is a product decision. |
+| DE-35 | 2026-12-24 | partial | [Full prepaid supply in ZM](../../tests/feature/german_vat_report_test.go) · [UStG § 18a](https://www.gesetze-im-internet.de/ustg_1980/__18a.html) |
+| DE-50 | 2026-12-24 | partial | [Reconciled bands and atomic posting rejection](../../support/tax/countries/de/accounting/exports_test.go). External DATEV import remains unconfirmed. |
+| DE-51 | 2026-12-24 | unchanged | [Review window and shared ledger allocation](../../support/tax/countries/de/accounting/exports_test.go) preserve the cash date and rounding. |
+| DE-52 | 2026-12-24 | partial | [Field 185 and uncertain supplier tax](../../tests/feature/german_input_vat_test.go) · [UStG § 15](https://www.gesetze-im-internet.de/ustg_1980/__15.html) |
+| DE-53 | 2026-12-24 | product | [Domestic input review](countries/de/accounting/DE-53-domestic-input-review.md) · [Paired EÜR and DATEV downloads](../../tests/feature/german_input_vat_test.go) |

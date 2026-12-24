@@ -13,9 +13,9 @@ These rules describe product behavior and file formats. Test links identify exam
 | [BANK-03](shared/banking/BANK-03-csv-amount-parsing.md) | CSV amount parsing | Product |
 | [BANK-04](shared/banking/BANK-04-credit-and-debit-columns.md) | Credit and debit columns | Product |
 | [BANK-05](shared/banking/BANK-05-gpc-amounts-and-dates.md) | GPC amounts and dates | Product |
-| [BANK-06](shared/banking/BANK-06-statement-import-counts.md) | Statement identity and import counts | Product |
+| [BANK-06](shared/banking/BANK-06-statement-import-counts.md) | Statement identity, batches and import counts | Product |
 | [BANK-07](shared/banking/BANK-07-account-matching-tolerance.md) | Account matching tolerance | Product |
-| [BANK-08](shared/banking/BANK-08-unique-automatic-payment-pairing.md) | Unique references and automatic payment pairing | Product |
+| [BANK-08](shared/banking/BANK-08-unique-automatic-payment-pairing.md) | Unique references and ambiguous payment details | Product |
 
 Examples include [CSV](../../support/statements/csv_test.go), [GPC](../../support/statements/boundaries_test.go#L66), [matching](../../tests/feature/bank_pairing_test.go), [movements](../../tests/feature/bank_test.go).
 
