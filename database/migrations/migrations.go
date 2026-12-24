@@ -26,4 +26,5 @@ var All = []db.Migration{
 	{Name: "2026_12_24_000020_record_car_commissioning", Run: recordCarCommissioning},
 	{Name: "2026_12_24_000021_vat_supplements", Run: vatSupplements},
 	{Name: "2026_12_24_000022_record_vat_adjustment_notification", Run: recordVATAdjustmentNotification},
+	{Name: "2026_12_24_000023_preserve_document_rates", Run: preserveDocumentRates},
 }

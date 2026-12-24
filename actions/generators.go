@@ -445,7 +445,7 @@ func recurringExchangeRate(ctx context.Context, accountID int64, currency string
 	if err != nil {
 		return nil, err
 	}
-	if quote.Rate == nil && !CurrentCapabilities(ctx).DailyExchangeRates {
+	if quote.Rate == nil && !CurrentCapabilities(ctx).DailyExchangeRates && !CurrentCapabilities(ctx).MonthlyExchangeRates {
 		return saved, nil
 	}
 	return quote.Rate, nil

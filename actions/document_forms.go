@@ -19,7 +19,9 @@ import (
 	"app/support/money"
 	"app/support/numbering"
 	"app/support/tax/countries/cz/vat"
+	"app/support/tax/countries/de"
 	"app/support/tax/country"
+	"app/support/tax/decimal"
 )
 
 var errRateCurrency = apierr.BadRequest("CURRENCY_INVALID", "Unknown currency").On("rate_currency")
@@ -224,12 +226,32 @@ func ExchangeRateFor(ctx context.Context, accountID int64, currency string, day 
 	if err != nil {
 		return ExchangeRateLookup{Currency: currency}, err
 	}
-	return exchangeRateIn(ctx, accountID, local, currency, day)
+	return documentQuote(ctx, accountID, local, currency, day)
+}
+
+func documentQuote(ctx context.Context, accountID int64, local, currency string, day *date.Date) (ExchangeRateLookup, error) {
+	out, err := exchangeRateIn(ctx, accountID, local, currency, day)
+	if err == nil && out.Rate == nil && day != nil {
+		out.Rate = monthlyDocumentRate(ctx, local, currency, *day)
+	}
+	return out, err
 }
 
 func fixedRateOn(ctx context.Context, accountID int64, currency string, day date.Date) (models.ExchangeRate, error) {
 	return model.Query[models.ExchangeRate]().WhereEq("account_id", accountID).WhereEq("currency", currency).
 		WhereRaw("valid_from is null or ? between valid_from and valid_until", day).First(ctx)
+}
+
+func monthlyDocumentRate(ctx context.Context, local, currency string, day date.Date) *numeric.Decimal {
+	if local != "EUR" || !CurrentCapabilities(ctx).MonthlyExchangeRates || day.After(models.Today(ctx)) {
+		return nil
+	}
+	rate, ok := de.MonthlyRate(day, currency)
+	if !ok {
+		return nil
+	}
+	value := money.FromAmount(rate)
+	return &value
 }
 
 func exchangeRateIn(ctx context.Context, accountID int64, local, currency string, day *date.Date) (ExchangeRateLookup, error) {
@@ -280,20 +302,37 @@ func initialDocumentRate(ctx context.Context, accountID int64, local, currency s
 }
 
 func documentRate(ctx context.Context, accountID int64, currency, local string, entered *numeric.Decimal) (numeric.Decimal, error) {
-	return documentRateOn(ctx, accountID, currency, local, entered, models.Today(ctx))
+	return resolveDocumentRate(ctx, accountID, currency, local, entered, models.Today(ctx), false)
 }
 
 func documentRateOn(ctx context.Context, accountID int64, currency, local string, entered *numeric.Decimal, day date.Date) (numeric.Decimal, error) {
+	return resolveDocumentRate(ctx, accountID, currency, local, entered, day, true)
+}
+
+func resolveDocumentRate(ctx context.Context, accountID int64, currency, local string, entered *numeric.Decimal, day date.Date, monthly bool) (numeric.Decimal, error) {
 	if currency == local {
-		return numeric.FromInt(1), nil
+		return numeric.FromInt(1).Round(decimal.RateScale), nil
 	}
 	if entered != nil && entered.Sign() > 0 {
-		return *entered, nil
+		if money.Trim(*entered).Scale() <= decimal.RateScale {
+			return entered.Round(decimal.RateScale), nil
+		}
+		if monthly {
+			if quote := monthlyDocumentRate(ctx, local, currency, day); quote != nil && entered.Equal(*quote) {
+				return *quote, nil
+			}
+		}
+		return numeric.Decimal{}, apierr.BadRequest("INVALID_EXCHANGE_RATE", "Use at most six decimal places for the exchange rate").On("exchange_rate")
 	}
 	if entered == nil {
 		fixed, err := fixedRateOn(ctx, accountID, currency, day)
 		if !db.IsNotFound(err) {
 			return fixed.Rate, err
+		}
+		if monthly {
+			if quote := monthlyDocumentRate(ctx, local, currency, day); quote != nil {
+				return *quote, nil
+			}
 		}
 	}
 	return numeric.Decimal{}, apierr.BadRequest("DOCUMENT_EXCHANGE_RATE_REQUIRED", "Enter an exchange rate for this currency.").On("exchange_rate")

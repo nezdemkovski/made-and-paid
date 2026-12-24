@@ -152,7 +152,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 	}
 	rate := f.ExchangeRate
 	if rate == nil && existing != nil && existing.Currency == currency &&
-		(company.Country != l10n.CZ.String() || ValueOr(taxable, issuedOn) == ValueOr(existing.TaxableFulfillmentDue, existing.IssuedOn)) {
+		((company.Country != l10n.CZ.String() && company.Country != l10n.DE.String()) || ValueOr(taxable, issuedOn) == ValueOr(existing.TaxableFulfillmentDue, existing.IssuedOn)) {
 		rate = &existing.ExchangeRate
 	}
 	exchangeRate, err := documentRateOn(ctx, accountID, currency, local, rate, ValueOr(taxable, issuedOn))

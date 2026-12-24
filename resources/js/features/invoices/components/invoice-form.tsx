@@ -157,7 +157,8 @@ export function InvoiceForm<T extends InvoiceValues>({
     const beforeDay = v.taxable_fulfillment_due || v.issued_on;
     const afterDay = after.taxable_fulfillment_due || after.issued_on;
     set(
-      supports(CountryFeature.DailyExchangeRates) &&
+      (supports(CountryFeature.DailyExchangeRates) ||
+        supports(CountryFeature.MonthlyExchangeRates)) &&
         v.currency !== localCurrency &&
         beforeDay !== afterDay
         ? { ...patch, exchange_rate: "" }

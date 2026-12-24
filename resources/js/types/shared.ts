@@ -47,6 +47,7 @@ export const CountryFeature = {
   VatFilings: "vatFilings",
   IncomeTax: "incomeTax",
   VatThreshold: "vatThreshold",
+  MonthlyExchangeRates: "monthlyExchangeRates",
   DailyExchangeRates: "dailyExchangeRates",
   AutomaticPaymentReference: "automaticPaymentReference",
   DomesticBankLookup: "domesticBankLookup",

@@ -353,14 +353,14 @@ func issueTaxDocument(ctx context.Context, company models.Company, p models.Invo
 	if err != nil {
 		return 0, err
 	}
-	rate, err := exchangeRateIn(ctx, p.AccountID, CountryCurrency(company.Country), p.Currency, &payment.PaidOn)
+	rate, err := documentQuote(ctx, p.AccountID, CountryCurrency(company.Country), p.Currency, &payment.PaidOn)
 	if errors.Is(err, errExchangeRateUnavailable) {
 		rate, err = ExchangeRateLookup{}, nil
 	}
 	if err != nil {
 		return 0, err
 	}
-	if rate.Rate == nil && !CapabilitiesFor(company.Country).DailyExchangeRates {
+	if rate.Rate == nil && !CapabilitiesFor(company.Country).DailyExchangeRates && !CapabilitiesFor(company.Country).MonthlyExchangeRates {
 		rate.Rate = &p.ExchangeRate
 	}
 	if rate.Rate == nil {
@@ -412,7 +412,7 @@ func proformaFollowups(ctx context.Context, accountID int64, payment models.Invo
 			}
 			final = finalInvoiceForm(p, models.Today(ctx))
 			final.TaxableFulfillmentDue = sent(supply)
-			quote, err := exchangeRateIn(ctx, accountID, CountryCurrency(company.Country), p.Currency, supply)
+			quote, err := documentQuote(ctx, accountID, CountryCurrency(company.Country), p.Currency, supply)
 			if err != nil {
 				return nil, nil, err
 			}
