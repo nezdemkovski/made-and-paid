@@ -743,6 +743,7 @@
       },
       "ours": {
         "reason": "grossPerLine",
+        "lineTotals": [2479.34, 447.42, 99.9, -82.65],
         "netUnitPrices": [826.4463, 223.70982, 99.9, 82.6446],
         "vatRows": [
           {
@@ -825,6 +826,7 @@
       },
       "ours": {
         "reason": "grossPerLine",
+        "lineTotals": [2479.34, 447.42, 99.9, -82.65],
         "vatRows": [
           {
             "rate": 21,
@@ -971,6 +973,7 @@
       },
       "ours": {
         "reason": "grossPerLine",
+        "lineTotals": [0.04, 0.04, 0.04, 2.08, 0.84],
         "vatRows": [
           {
             "rate": 21,
@@ -1606,6 +1609,7 @@
         },
         "ours": {
           "reason": "grossPerLine",
+          "lineTotals": [2479.34, 447.42, 99.9, -82.65],
           "netUnitPrices": [826.4463, 223.70982, 99.9, 82.6446],
           "vatRows": [
             {

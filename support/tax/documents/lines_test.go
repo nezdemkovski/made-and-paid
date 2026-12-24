@@ -33,11 +33,26 @@ func TestDerivesTheNetLineFromItsGrossTotal(t *testing.T) {
 	}
 }
 
-func TestRoundsAHalfGrossLineBaseAwayFromZero(t *testing.T) {
+func TestGrossVATAtHalfASubunitReconcilesRateLineAndPayable(t *testing.T) {
 	t.Parallel()
-	c := calculate(t, invoice(`, "tax": {"prices_include": "VAT"}`, line("1", "0.14", "12%")), Options{})
-	if l := c.Lines[0]; amounts(l.Sum, l.Total) != "0.13 0.14" {
-		t.Fatalf("net lines %+v", c.Lines)
+	for _, tc := range []struct{ qty, price, base, vat, gross string }{
+		{"1", "0.13", "0.12", "0.01", "0.13"},
+		{"1", "0.14", "0.12", "0.02", "0.14"},
+		{"1", "0.15", "0.13", "0.02", "0.15"},
+		{"-1", "0.14", "-0.12", "-0.02", "-0.14"},
+	} {
+		c := calculate(t, invoice(`, "tax": {"prices_include": "VAT"}`, line(tc.qty, tc.price, "12%")), Options{})
+		r, l, tot := c.VATRates[0], c.Lines[0], c.Invoice.Totals
+		want := tc.base + " " + tc.vat + " " + tc.gross
+		if got := amounts(r.Base, r.Amount, c.RateTotals[0]); got != want {
+			t.Errorf("rate %s, want %s", got, want)
+		}
+		if got := amounts(tot.Total, tot.Tax, tot.Payable); got != want {
+			t.Errorf("totals %s, want %s", got, want)
+		}
+		if got := amounts(l.Sum, l.Total); got != tc.base+" "+tc.gross {
+			t.Errorf("line %s, want %s %s", got, tc.base, tc.gross)
+		}
 	}
 }
 
@@ -60,7 +75,7 @@ func TestNetLinesPreserveTheEnteredGrossRefund(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(lines) != 1 || amounts(lines[0].Sum, lines[0].Total) != "-0.13 -0.14" {
+	if len(lines) != 1 || amounts(lines[0].Sum, lines[0].Total) != "-0.12 -0.14" {
 		t.Fatalf("refund lines %+v", lines)
 	}
 	if inv.Tax.PricesInclude != "VAT" || amounts(*inv.Lines[0].Item.Price, *inv.Lines[0].Sum) != "0.14 -0.14" {
@@ -100,5 +115,15 @@ func TestGrossLineCopyRefusesAnInvalidOperationDate(t *testing.T) {
 	var cause *time.ParseError
 	if calc != nil || !errors.As(err, &refusal) || !errors.As(err, &cause) || cause.Value != "2026-02-29" || err.Error() != "documents: refused: copy invoice: "+cause.Error() {
 		t.Fatalf("calculation %+v, error %v", calc, err)
+	}
+}
+
+func TestGrossLinesShareTheRateRoundingAcrossInterleavedRates(t *testing.T) {
+	t.Parallel()
+	c := calculate(t, invoice(`, "tax": {"prices_include": "VAT"}`, strings.Join([]string{
+		line("1", "0.14", "12%"), line("1", "1.21", "21%"), line("1", "0.14", "12%"),
+	}, ",")), Options{})
+	if got := amounts(c.Lines[0].Sum, c.Lines[1].Sum, c.Lines[2].Sum, c.Invoice.Totals.Total, c.Invoice.Totals.Tax); got != "0.12 1.00 0.13 1.25 0.24" {
+		t.Fatal(got)
 	}
 }

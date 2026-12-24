@@ -143,3 +143,7 @@ func Sum(amounts ...num.Amount) num.Amount {
 	}
 	return total
 }
+
+func IncludedVAT(gross num.Amount, rate num.Percentage) num.Amount {
+	return rate.From(gross.Upscale(4)).Rescale(gross.Exp())
+}

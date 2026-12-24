@@ -55,6 +55,9 @@ func PrepareOwned(inv *bill.Invoice, opts Options) (*bill.Invoice, error) {
 	if inv.Regime.IsEmpty() && inv.Supplier != nil && inv.Supplier.TaxID != nil {
 		inv.SetRegime(inv.Supplier.TaxID.Country)
 	}
+	if inv.Tax != nil && inv.Tax.PricesInclude == tax.CategoryVAT && inv.Tax.Rounding.IsEmpty() {
+		inv.Tax.Rounding = tax.RoundingRuleCurrency
+	}
 	if err := setUnits(inv, opts); err != nil {
 		return nil, err
 	}

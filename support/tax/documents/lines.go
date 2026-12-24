@@ -22,6 +22,7 @@ func NetLines(inv *bill.Invoice) ([]NetLine, error) {
 	if err != nil {
 		return nil, &RefusedError{Err: err}
 	}
+	var gross GrossLines
 	lines := make([]NetLine, 0, len(net.Lines))
 	for i, l := range net.Lines {
 		line := NetLine{
@@ -30,16 +31,37 @@ func NetLines(inv *bill.Invoice) ([]NetLine, error) {
 			Total: lineTotal(inv, lineVersions{entered: inv.Lines[i], net: l}),
 		}
 		if vat := l.Taxes.Get(tax.CategoryVAT); net != inv && vat != nil && vat.Percent != nil {
-			line.Sum = grossLineBase(inv, line.Total, *vat.Percent)
+			line.Sum, line.Total = gross.Add(vat, line.Total, inv.Currency.Def().Rescale)
 		}
 		lines = append(lines, line)
 	}
 	return lines, nil
 }
 
-func grossLineBase(inv *bill.Invoice, total num.Amount, rate num.Percentage) num.Amount {
-	cur := inv.Currency.Def()
-	return cur.Rescale(decimal.Div(total, decimal.Add(decimal.Int(1), rate.Base())))
+type grossGroup struct {
+	rate                     tax.RateTotal
+	document, converted, vat num.Amount
+}
+
+type GrossLines []grossGroup
+
+func (lines *GrossLines) Add(vat *tax.Combo, amount num.Amount, convert func(num.Amount) num.Amount) (num.Amount, num.Amount) {
+	group := tax.RateTotal{Country: vat.Country, Ext: vat.Ext, Percent: vat.Percent}
+	i := 0
+	for i < len(*lines) && !(*lines)[i].rate.Matches(&group) {
+		i++
+	}
+	if i == len(*lines) {
+		*lines = append(*lines, grossGroup{rate: group})
+	}
+	r := &(*lines)[i]
+	r.document = decimal.Add(r.document, amount)
+	after := convert(r.document)
+	taxDue := decimal.IncludedVAT(after, *vat.Percent)
+	gross := decimal.Sub(after, r.converted)
+	base := decimal.Sub(gross, decimal.Sub(taxDue, r.vat))
+	r.converted, r.vat = after, taxDue
+	return base, gross
 }
 
 type lineVersions struct {

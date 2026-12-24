@@ -14,7 +14,6 @@ import (
 	"github.com/invopop/gobl/tax"
 	"github.com/invopop/gobl/uuid"
 
-	"app/support/tax/countries/cz/localcurrency"
 	"app/support/tax/country"
 	"app/support/tax/decimal"
 	"app/support/tax/documents"
@@ -269,6 +268,7 @@ func Write(opts Options) ([]byte, error) {
 		w.close("OriginalDocumentReferences")
 	}
 
+	var localLines documents.GrossLines
 	w.open("InvoiceLines")
 	for i, l := range inv.Lines {
 		n := lines[i]
@@ -301,7 +301,7 @@ func Write(opts Options) ([]byte, error) {
 		w.b.WriteString(`">` + quantity.String() + "</InvoicedQuantity>\n")
 		net, inclusive := amounts.pair(n.Sum), amounts.pair(total)
 		if amounts.foreign && gross && vat != nil && vat.Percent != nil {
-			net.local = decimal.Sub(inclusive.local, localcurrency.GrossVAT(inclusive.local, *vat.Percent, localCode))
+			net.local, inclusive.local = localLines.Add(vat, total, amounts.convert)
 		}
 		amounts.write(w, "LineExtensionAmount", net, false)
 		amounts.write(w, "LineExtensionAmountTaxInclusive", inclusive, false)

@@ -3,6 +3,8 @@ package decimal
 import (
 	"encoding/json"
 	"testing"
+
+	"github.com/invopop/gobl/num"
 )
 
 func TestMoneyJSON(t *testing.T) {
@@ -182,4 +184,14 @@ func TestMustParseRejectsAnAmbiguousDecimalSeparator(t *testing.T) {
 		}
 	}()
 	MustParse("1.2.5")
+}
+
+func TestIncludedVATKeepsHalfASubunitUntilCurrencyRounding(t *testing.T) {
+	t.Parallel()
+	rate := num.MakePercentage(12, 2)
+	for _, tc := range []struct{ gross, want string }{{"0.14", "0.02"}, {"-0.14", "-0.02"}, {"0.28", "0.03"}, {"0.140", "0.015"}} {
+		if got := IncludedVAT(MustParse(tc.gross), rate).String(); got != tc.want {
+			t.Errorf("%s: %s, want %s", tc.gross, got, tc.want)
+		}
+	}
 }

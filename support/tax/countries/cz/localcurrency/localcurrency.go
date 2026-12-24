@@ -136,10 +136,6 @@ func splitVAT(amount num.Amount, rate num.Percentage, to currency.Code, gross bo
 	if !gross {
 		return amount, to.Def().Rescale(rate.Of(amount))
 	}
-	vat := GrossVAT(amount, rate, to)
+	vat := decimal.IncludedVAT(to.Def().Rescale(amount), rate)
 	return decimal.Sub(amount, vat), vat
-}
-
-func GrossVAT(gross num.Amount, rate num.Percentage, to currency.Code) num.Amount {
-	return decimal.ProportionAt(decimal.Share{Amount: gross, Part: rate.Base(), Total: rate.Factor()}, to.Def().Zero().Exp())
 }

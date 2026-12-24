@@ -1,6 +1,7 @@
 package documents_test
 
 import (
+	"bytes"
 	"testing"
 
 	"go.laravel.com/date"
@@ -220,5 +221,42 @@ func TestCzechRateChangePreservesAgreedGrossAndHistoricalRefunds(t *testing.T) {
 				t.Fatalf("due %s, tax %s, export %s, summary %+v", got.Payable, got.VatTotal, xml.Due, got.LineSummaries)
 			}
 		})
+	}
+}
+
+func TestCzechGrossHalfHalerKeepsTheSameBaseInTheLineAndVATGroup(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
+	c := czechInvoice(discountLine("1", "0.14", "12"))
+	c.VatPriceMode = models.VatPriceFromTotalWithVat
+	got, err := documents.Calculate(ctx, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	xml, data := exportedAmounts(t, ctx, c)
+	for _, field := range []string{"<LineExtensionAmount>0.12</LineExtensionAmount>", "<LineExtensionTaxAmount>0.02</LineExtensionTaxAmount>"} {
+		if !bytes.Contains(data, []byte(field)) {
+			t.Errorf("ISDOC missing %s", field)
+		}
+	}
+	row := got.VatRows[0]
+	if row.Base.String() != "0.12" || row.Vat.String() != "0.02" || row.Total.String() != "0.14" || got.LineSummaries[0].Base.Cmp(row.Base) != 0 || xml.Tax != "0.02" || xml.Gross != "0.14" || xml.Due != "0.14" {
+		t.Fatalf("line %s, rate %+v, ISDOC %+v", got.LineSummaries[0].Base, row, xml)
+	}
+}
+
+func TestForeignGrossLinesAllocateTheRoundedLocalVATOnce(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
+	c := czechInvoice(discountLine("1", "0.14", "12"), discountLine("1", "0.14", "12"))
+	c.Currency = "EUR"
+	c.VatPriceMode = models.VatPriceFromTotalWithVat
+	c.ExchangeRate = numeric.FromInt(25)
+	xml, data := exportedAmounts(t, ctx, c)
+	if xml.Tax != "0.75" || xml.Gross != "7.00" {
+		t.Fatal(xml)
+	}
+	for _, field := range []string{"<LineExtensionAmountCurr>0.12</LineExtensionAmountCurr>", "<LineExtensionAmountCurr>0.13</LineExtensionAmountCurr>", "<LineExtensionTaxAmount>0.38</LineExtensionTaxAmount>", "<LineExtensionTaxAmount>0.37</LineExtensionTaxAmount>"} {
+		if !bytes.Contains(data, []byte(field)) {
+			t.Errorf("missing %s", field)
+		}
 	}
 }

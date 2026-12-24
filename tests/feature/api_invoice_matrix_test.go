@@ -62,7 +62,9 @@ func expectedInvoiceAmounts(in matrixInput) invoiceAmounts {
 		amount := matrixRound(quantity.Mul(price), 2)
 		base := amount
 		if gross {
-			base = amount.Mul(matrixHundred).Div(matrixHundred.Add(rate), 2)
+			prior := sums[l.VATRate]
+			increment := matrixIncludedVAT(prior.Add(amount), rate).Sub(matrixIncludedVAT(prior, rate))
+			base = amount.Sub(increment)
 		}
 		want[fmt.Sprintf("line.%d.base", i+1)] = base.String()
 		if _, seen := sums[l.VATRate]; !seen {
@@ -198,4 +200,14 @@ func TestInvoiceAPIMatrix(t *testing.T) {
 			assertInvoiceAmounts(t, got, want)
 		})
 	}
+}
+
+func TestGrossInvoiceLineAndRateShareTheSameHalfHeller(t *testing.T) {
+	api := newInvoicesAPI(t)
+	becomeVatPayer(t, api.web)
+	got := apiInvoiceAmounts(t, api, matrixInput{
+		IssuedOn: "2026-03-10", Currency: "CZK", ExchangeRate: "1", VATPriceMode: string(models.VatPriceFromTotalWithVat),
+		Lines: []matrixLine{{Name: "Gross item", Quantity: "1", UnitPrice: "0.14", VATRate: "12"}},
+	})
+	assertInvoiceAmounts(t, got, invoiceAmounts{"line.1.base": "0.12", "vat.12.base": "0.12", "vat.12.tax": "0.02", "subtotal": "0.12", "total": "0.14", "remaining": "0.14"})
 }
