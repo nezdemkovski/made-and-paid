@@ -118,7 +118,7 @@ See [Germany](de.md) for scope, transition dates and evidence requirements.
 | [DE-19](countries/de/invoices/DE-19-recurring-invoice-validation.md) | Recurring invoice validation | Product |
 | [DE-20](countries/de/vat/DE-20-domestic-vat-rates.md) | Domestic VAT rates | Verified |
 | [DE-21](countries/de/vat/DE-21-vat-cent-rounding.md) | VAT cent rounding | Verified |
-| [DE-22](countries/de/vat/DE-22-intra-community-goods-treatment.md) | Intra-community goods treatment | Partial |
-| [DE-23](countries/de/vat/DE-23-export-goods-treatment.md) | Export goods treatment | Partial |
-| [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Partial |
-| [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Partial |
+| [DE-22](countries/de/vat/DE-22-intra-community-goods-treatment.md) | Intra-community goods treatment | Verified |
+| [DE-23](countries/de/vat/DE-23-export-goods-treatment.md) | Export goods treatment | Verified |
+| [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Verified |
+| [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Verified |

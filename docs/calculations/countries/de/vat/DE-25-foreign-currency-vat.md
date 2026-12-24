@@ -2,9 +2,9 @@
 
 [Register](../../../README.md) · [Germany](../../../de.md)
 
-**Verification status** Partial
+**Verification status** Verified
 
-**Last verified** 24 December 2026 for conversion with a supplied rate
+**Last verified** 24 December 2026 for ordinary EUR conversion with published January–November 2026 quotes
 
 **Code reviewed** 24 December 2026
 
@@ -14,24 +14,28 @@ Reconcile a foreign-currency invoice with its local tax bands for a German issue
 
 ## Legal basis
 
-[UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) generally uses the BMF monthly average for the month of supply or receipt of an advance before supply. The tax office can allow documented daily rates. Special schemes have separate conversion rules. This review covers the arithmetic of an ordinary invoice. The application cannot confirm that a supplied rate is the permitted rate for the tax period.
+[UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) generally uses the BMF monthly average for the month of supply or receipt of an advance before supply. The tax office can allow documented daily rates. Special schemes have separate conversion rules. The [BMF table published on 1 December 2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Umrechnungskurse/2026-12-01-umsatzsteuer-umrechnungskurse-2026.pdf?__blob=publicationFile&v=2) quotes foreign units for one euro. The checked snapshot has 29 currencies and eleven months. December is blank. The application cannot determine whether a manual or fixed rate has been authorised.
 
 ## Current implementation
 
-[Document rate](../../../../../support/documents/calculate.go) · [Currency conversion](../../../../../support/tax/documents/currency.go) · [Local totals](../../../../../support/documents/totals.go) · [Country profile](../../../../../support/tax/countries/de/de.go)
+[Published monthly quotes](../../../../../support/tax/countries/de/monthly_rates.go) · [Quote selection](../../../../../actions/document_forms.go) · [Invoice](../../../../../actions/invoice_build.go) · [Advance](../../../../../actions/invoice_payments.go) · [Recurring issue](../../../../../actions/generators.go) · [Invoice form](../../../../../resources/js/features/invoices/components/invoice-form.tsx) · [Expense form](../../../../../resources/js/features/expenses/components/expense-form.tsx)
+
+[GOBL conversion](../../../../../support/tax/documents/currency.go) · [Document rate storage](../../../../../database/migrations/2026_12_24_000023_preserve_document_rates.go) · [German capability](../../../../../support/tax/countries/de/de.go)
 
 ## Formula and rounding
 
-For USD to EUR, the quote represents EUR per USD. The German module uses the shared GOBL conversion. Take the converted tax bands and totals at EUR precision. Apply a separate payable rounding adjustment only if one was present on the source invoice.
+For a German issuer, use the supply date or, when omitted, the issue date. For a tax document on an advance use the receipt date. EUR returns one. A positive entered rate takes precedence, then an applicable company rate, then the monthly quote. A manually entered rate supports six decimal places. For an automatic quote Q, GOBL divides 1 by Q to 16 decimal places. The document stores this EUR-per-unit value. A submitted value with extra precision must match the published reciprocal. Reopening an invoice does not reinterpret a six-place manual rate as a monthly quote.
+
+GOBL converts the invoice and recomputes tax bands at EUR precision. Convert any separate payable rounding adjustment once. PostgreSQL uses the stored rate for partial settlements. The normal bank payment lookup stays separate from the VAT table.
 
 ## Expected calculation and worked example
 
-With a synthetic rate of 0.9137, the test invoice totals USD 454.67. Its converted bases of EUR 282.00 and 74.62 give EUR 53.58 at 19% and EUR 5.22 at 7%. EUR 356.62 net plus EUR 58.80 tax equals EUR 415.42.
+For a January supply invoiced in December, 1 EUR = 1.1738 USD. USD 117,380 net converts at 0.8519338899301414 to EUR 100,000.00. VAT at 19% is EUR 19,000.00. A payment of USD 58,690 leaves EUR 69,000.00 outstanding. Manually entering 0.851934 instead gives EUR 100,000.01 net. In February the same EUR 100,000.00 base corresponds to USD 118,240.
 
 ## Edge cases
 
-Rounding a converted gross amount alone can differ from recomputing the bands. The configured local currency can also differ from EUR. In that case the stored local totals alone cannot supply German EUR tax values.
+Confirm the actual tax point. A date after today, an unlisted currency or a month outside this snapshot has no automatic quote. Supply a permitted rate or add the next published table. A recurring run cannot silently reuse the previous month's quote. Special schemes, authority approval, live publication updates and the legal suitability of a user override are outside the verified scope. The reciprocal is finite precision. Very large figures at exact half-cent boundaries may differ from direct division.
 
 ## Tests
 
-[USD invoice and both EUR bands](../../../../../tests/feature/international_documents_test.go#L40) · [German VAT rounding](../../../../../support/documents/german_vat_test.go)
+[Published month and currency boundaries](../../../../../support/tax/countries/de/monthly_rates_test.go) · [Supply month, missing quote, partial payment and manual precedence](../../../../../tests/feature/german_rates_test.go) · [Receipt month](../../../../../tests/feature/company_currency_test.go) · [Two converted bands and ordinary payments](../../../../../tests/feature/international_documents_test.go)

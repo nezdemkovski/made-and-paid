@@ -915,3 +915,14 @@ The [German review](de.md) separates statutory checks from format and product de
 | DOC-12 | 2026-12-24 | verified | [Explicit goods selection with unchanged Czech scope](shared/documents/DOC-12-cross-border-zero-rate-classification.md) · [Test](../../support/documents/gobl_test.go) · [Source](https://www.gesetze-im-internet.de/ustg_1980/__6.html) |
 | WEB-02 | 2026-12-24 | product | [Payment amount equality](shared/browser/WEB-02-payment-amount-equality.md) · [Test](../../tests/e2e/tests/company-country.spec.ts) |
 | DE-25 | 2026-12-24 | partial | [Foreign currency VAT](countries/de/vat/DE-25-foreign-currency-vat.md) · [Two converted bands](../../tests/feature/international_documents_test.go) · [UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) |
+
+## German cross-border and currency review on 24 December 2026
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| DE-08 | 2026-12-24 | product | [Delivery without an assumed destination](countries/de/einvoicing/DE-08-electronic-delivery-date-and-receiver.md) · [Test](../../support/documents/german_export_test.go) · [UStG § 14](https://www.gesetze-im-internet.de/ustg_1980/__14.html) |
+| DE-22 | 2026-12-24 | verified | [EU and Northern Ireland goods](countries/de/vat/DE-22-intra-community-goods-treatment.md) · [Test](../../tests/feature/german_eu_test.go) · [UStG § 6a](https://www.gesetze-im-internet.de/ustg_1980/__6a.html) |
+| DE-23 | 2026-12-24 | verified | [Export independent of billing country](countries/de/vat/DE-23-export-goods-treatment.md) · [Test](../../tests/feature/german_export_test.go) · [UStG § 6](https://www.gesetze-im-internet.de/ustg_1980/__6.html) |
+| DE-24 | 2026-12-24 | verified | [Dual VAT IDs and recipient liability](countries/de/vat/DE-24-reverse-charge-precedence.md) · [Test](../../tests/feature/german_reverse_test.go) · [UStG § 14a](https://www.gesetze-im-internet.de/ustg_1980/__14a.html) |
+| DE-25 | 2026-12-24 | verified | [Monthly BMF conversion and stored rate](countries/de/vat/DE-25-foreign-currency-vat.md) · [Test](../../tests/feature/german_rates_test.go) · [UStG § 16](https://www.gesetze-im-internet.de/ustg_1980/__16.html) |
+| DOC-12 | 2026-12-24 | verified | [Country-specific goods declarations](shared/documents/DOC-12-cross-border-zero-rate-classification.md) · [Test](../../support/documents/german_vat_test.go) · [UStG § 6](https://www.gesetze-im-internet.de/ustg_1980/__6.html) |

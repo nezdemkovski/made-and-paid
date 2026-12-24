@@ -6,7 +6,7 @@ The source review on 23 December 2026 at `c569ad6` initially identified **433 en
 
 Each ID has its own page. Start with [tax-inclusive line bases](shared/documents/DOC-14-tax-inclusive-line-bases.md) for a shared formula or [turnover limit progress](countries/cz/vat/REP-22-turnover-limit-progress.md) for a Czech rule.
 
-Across all 591 pages, **121** are verified for their stated scope, **7** are partial, **0** retain a demonstrated mismatch and **463** describe product choices. See the [German evidence requirements](de.md#cases-requiring-transaction-evidence), [Czech open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
+Across all 591 pages, **125** are verified for their stated scope, **3** are partial, **0** retain a demonstrated mismatch and **463** describe product choices. See the [German evidence requirements](de.md#cases-requiring-transaction-evidence), [Czech open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
 
 ## Shared calculations
 
@@ -45,10 +45,10 @@ Run `node scripts/calculations.mjs --inventory` from the repository root for a t
 | Source group | Files screened | Direct links | No separate rule recorded |
 |---|---:|---:|---:|
 | Go application actions | 153 | 122 | 31 |
-| Go support packages | 158 | 147 | 11 |
-| Other Go including migrations and handlers | 428 | 130 | 298 |
+| Go support packages | 160 | 149 | 11 |
+| Other Go including migrations and handlers | 429 | 131 | 298 |
 | Browser JS, TypeScript, templates and CSS | 566 | 224 | 342 |
-| Total | 1,305 | 623 | 682 |
+| Total | 1,308 | 626 | 682 |
 
 The screen covered Go files except those under `tests/` or `.railway/` and those ending in `_test.go`. It also covered JS, TS, TSX, HTML, TXT and CSS in `resources/`. SQL embedded in Go was included. Test helpers and factories within those paths are classified separately from production logic. JSON catalogs, static assets, test data, external libraries, deployment and build tools are outside this source count.
 
@@ -67,7 +67,7 @@ The [Czech index](cz.md) covers 114 country-specific rules across the applicatio
 | [Income tax and insurance](cz-income.md) | 8 | 8 | 2 | 4 |
 | [VAT and registration](cz-vat.md) | 1 | 12 | 5 | 2 |
 | [Currency, formats and EET](cz-formats.md) | 5 | 9 | 1 | 4 |
-| Total | 1,305 | 623 | 682 |
+| Total | 14 | 29 | 8 | 10 |
 
 Start with the [current discrepancies](cz.md#current-discrepancies). Each linked page lists the applicable period and the inputs that determine the result.
 
@@ -680,7 +680,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DE-19](countries/de/invoices/DE-19-recurring-invoice-validation.md) | Recurring invoice validation | Product |
 | [DE-20](countries/de/vat/DE-20-domestic-vat-rates.md) | Domestic VAT rates | Verified |
 | [DE-21](countries/de/vat/DE-21-vat-cent-rounding.md) | VAT cent rounding | Verified |
-| [DE-22](countries/de/vat/DE-22-intra-community-goods-treatment.md) | Intra-community goods treatment | Partial |
-| [DE-23](countries/de/vat/DE-23-export-goods-treatment.md) | Export goods treatment | Partial |
-| [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Partial |
-| [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Partial |
+| [DE-22](countries/de/vat/DE-22-intra-community-goods-treatment.md) | Intra-community goods treatment | Verified |
+| [DE-23](countries/de/vat/DE-23-export-goods-treatment.md) | Export goods treatment | Verified |
+| [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Verified |
+| [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Verified |

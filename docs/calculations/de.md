@@ -4,7 +4,7 @@
 
 ## Scope on 24 December 2026
 
-The issuer's permanent country selects the German module. The 25 rules below cover invoicing, payments that generate documents, import and export. Six checks are verified for the examples stated, four are partial and fifteen describe application choices. This review does not cover German tax returns, bookkeeping retention, submission to a public authority or certification of the generated files.
+The issuer's permanent country selects the German module. The 25 rules below cover invoicing, payments that generate documents, import and export. Ten rules are verified for the stated cases and fifteen describe application choices. External facts still require evidence. This review does not cover German tax returns, bookkeeping retention, submission to a public authority or certification of the generated files.
 
 ## Choosing an invoice format
 
@@ -44,7 +44,7 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-19](countries/de/invoices/DE-19-recurring-invoice-validation.md) | Recurring invoice validation | Product |
 | [DE-20](countries/de/vat/DE-20-domestic-vat-rates.md) | Domestic VAT rates | Verified |
 | [DE-21](countries/de/vat/DE-21-vat-cent-rounding.md) | VAT cent rounding | Verified |
-| [DE-22](countries/de/vat/DE-22-intra-community-goods-treatment.md) | Intra-community goods treatment | Partial |
-| [DE-23](countries/de/vat/DE-23-export-goods-treatment.md) | Export goods treatment | Partial |
-| [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Partial |
-| [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Partial |
+| [DE-22](countries/de/vat/DE-22-intra-community-goods-treatment.md) | Intra-community goods treatment | Verified |
+| [DE-23](countries/de/vat/DE-23-export-goods-treatment.md) | Export goods treatment | Verified |
+| [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Verified |
+| [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Verified |
