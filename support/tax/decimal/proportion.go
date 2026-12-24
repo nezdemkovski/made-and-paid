@@ -62,7 +62,11 @@ func largeProportion(amount, part, total num.Amount) num.Amount {
 		whole = Add(whole, Int(1))
 		remainder = Sub(remainder, total)
 	}
-	term := fraction{whole, remainder}
+	sum := (fraction{whole, remainder}).times(amount, total)
+	return Add(sum.whole, sum.remainder.Divide(total))
+}
+
+func (term fraction) times(amount, total num.Amount) fraction {
 	var sum fraction
 	for multiplier := amount.Value(); multiplier > 0; multiplier >>= 1 {
 		if multiplier&1 != 0 {
@@ -72,5 +76,46 @@ func largeProportion(amount, part, total num.Amount) num.Amount {
 			term = term.plus(term, total)
 		}
 	}
-	return Add(sum.whole, sum.remainder.Divide(total))
+	return sum
+}
+
+type PercentageShare struct {
+	Weight  num.Amount
+	Percent int
+	Limit   num.Amount
+}
+
+func CappedPercentages(amount, total num.Amount, shares []PercentageShare) num.Amount {
+	const scale = MoneyScale + 2
+	units := func(value num.Amount, places uint32) num.Amount {
+		return num.MakeAmount(value.Rescale(places).Value(), 0)
+	}
+	denominator := units(total, MoneyScale)
+	if denominator.IsZero() {
+		return Zero()
+	}
+	available := units(amount, MoneyScale)
+	var sum fraction
+	for _, share := range shares {
+		weight := units(share.Weight, MoneyScale)
+		term := fraction{remainder: weight}.times(available, denominator)
+		limit := units(share.Limit, scale)
+		term.whole = Min(term.whole, limit)
+		term = term.times(Int(share.Percent), denominator)
+		if term.whole.Compare(limit) >= 0 {
+			term = fraction{whole: limit}
+		}
+		sum = sum.plus(term, denominator)
+	}
+	return sum.withGuardDigit(denominator, scale)
+}
+
+func (f fraction) withGuardDigit(denominator num.Amount, scale uint32) num.Amount {
+	const extraPlaces = 8
+	digits := f.times(Int(10_000_000), denominator)
+	value := digits.whole.Multiply(Int(10))
+	if digits.remainder.IsPositive() {
+		value = Add(value, Int(1))
+	}
+	return num.MakeAmount(value.Value(), scale+extraPlaces)
 }

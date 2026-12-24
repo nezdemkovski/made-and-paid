@@ -879,3 +879,5 @@ The original scan identified 5,556 candidates across Go, SQL, browser code and t
 | DOC-18 | 2026-12-24 | unchanged | [Discount allocation](../../support/tax/documents/allocations.go#L87) follows the edited function. |
 | DOC-26 | 2026-12-24 | unchanged | [Deductions](../../support/tax/documents/allocations.go#L116) still use the same balances. |
 | DOC-37 | 2026-12-24 | unchanged | [Covering payment](../../support/tax/documents/allocations.go#L157) retains the completion test. |
+| DOC-05 | 2026-12-24 | product | [Combine capped shares before rounding](../../support/tax/decimal/proportion_test.go) |
+| TAX-03 | 2026-12-24 | verified | [Annual ceilings and fractional shares](countries/cz/income-tax/TAX-03-percentage-expense-allowance.md#tests) · [Financial Administration guidance](https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/fyzicke-osoby/podnikatel-osvc) |

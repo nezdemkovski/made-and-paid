@@ -51,3 +51,34 @@ func TestCurrentExpensesSeparateFromAnnualForecast(t *testing.T) {
 		}
 	}
 }
+
+func TestFlatRateSharesKeepSubunitPrecisionWithoutOverflowingTheProduct(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		current, craft, other, expenses string
+	}{
+		{"2000000", "10000000000000", "0", "1600000.00"},
+		{"2000000", "7500000000000", "2500000000000", "1400000.00"},
+		{"10000000000000", "7500000000000", "2500000000000", "2400000.00"},
+		{"0.01", "1", "2", "0.01"},
+	} {
+		in := baseEstimate()
+		in.Income = []decimal.Money{m(tc.craft), m(tc.other)}
+		in.CurrentIncome = []decimal.Money{m(tc.current)}
+		in.Deductions.RateShares = []RateShare{{Rate: 80, Receipts: m(tc.craft)}, {Rate: 40, Receipts: m(tc.other)}}
+		if got := s(estimate(t, in).Expenses); got != tc.expenses {
+			t.Errorf("current income %s split by %s and %s: expenses %s, want %s", tc.current, tc.craft, tc.other, got, tc.expenses)
+		}
+	}
+}
+
+func TestMixedRatesRoundOnlyAfterCombiningFractionalAllowances(t *testing.T) {
+	t.Parallel()
+	in := baseEstimate()
+	in.Income = []decimal.Money{m("3")}
+	in.CurrentIncome = []decimal.Money{m("0.05")}
+	in.Deductions.RateShares = []RateShare{{Rate: 60, Receipts: m("2")}, {Rate: 30, Receipts: m("1")}}
+	if got := s(estimate(t, in).Expenses); got != "0.03" {
+		t.Fatalf("half of five cents: %s", got)
+	}
+}

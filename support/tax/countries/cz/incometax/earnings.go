@@ -72,11 +72,15 @@ func (e earnings) allowance(c Constants, fallback int, parts []RateShare) num.Am
 	if total.Compare(available) <= 0 {
 		receipts[fallback] = decimal.Add(receipts[fallback], decimal.Sub(available, total))
 	}
+	if total.Compare(available) > 0 {
+		shares := make([]decimal.PercentageShare, 0, len(receipts))
+		for category, amount := range receipts {
+			shares = append(shares, decimal.PercentageShare{Weight: amount, Percent: category, Limit: c.FlatRateCaps[category]})
+		}
+		return decimal.CappedPercentages(available, total, shares)
+	}
 	expenses := decimal.Zero()
 	for category, amount := range receipts {
-		if total.Compare(available) > 0 {
-			amount = decimal.Div(decimal.Mul(amount, available), total)
-		}
 		deduction := decimal.Div(decimal.Mul(amount, decimal.Int(category)), hundred)
 		expenses = decimal.Add(expenses, decimal.Min(deduction, c.FlatRateCaps[category]))
 	}

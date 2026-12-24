@@ -57,3 +57,7 @@ The Income Taxes Act (ITA) is 586/1992 Sb., the social contributions act (SOC) i
 | [TAX-20](countries/cz/income-tax/TAX-20-income-tax-advance-entry.md) | Income tax advance entry | Verified |
 | [TAX-21](countries/cz/income-tax/TAX-21-advances-paid-to-date.md) | Advances paid to date | Product |
 | [TAX-22](countries/cz/income-tax/TAX-22-current-balance-and-annual-shortfall.md) | Current balance and annual shortfall | Product |
+
+## Mixed expense rates, 24 December 2026
+
+For the supported 2025–27 estimates, [TAX-03](countries/cz/income-tax/TAX-03-percentage-expense-allowance.md) keeps the category rates and limits under [Income Taxes Act § 7(7)](https://www.zakonyprolidi.cz/cs/1992-586#p7) and the [Financial Administration guidance](https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/fyzicke-osoby/podnikatel-osvc). The change preserves fractions when the application projects annual category shares onto current receipts. The 80% category reaches its CZK 1,600,000 cap at CZK 2,000,000 of allocated receipts even with a very large annual weight.
