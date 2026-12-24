@@ -64,7 +64,7 @@ func germanVAT(ctx context.Context, accountID int64, p vatreport.Period) (vatrep
 	}
 	const query = `
  with sales as (
- select i.id, i.number, i.document_type, i.issued_on, i.taxable_fulfillment_due, i.currency,
+ select i.id, i.number, i.document_type, i.issued_on, i.taxable_fulfillment_due, i.currency, i.exchange_rate,
  i.supplier, i.client, i.total, i.subtotal_local, i.advances_total, i.advances, i.vat_rows,
  i.vat_rows_after_advances, i.transferred_tax_liability, i.vat_turnover_class, i.lines, i.line_summaries
  from invoices i

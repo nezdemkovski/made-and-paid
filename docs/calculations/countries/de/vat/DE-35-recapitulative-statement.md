@@ -22,11 +22,11 @@ Prepare a ZM breakdown by VAT ID and transaction kind.
 
 ## Formula and rounding
 
-Check both VAT IDs. For goods use the invoice date no earlier than delivery and no later than the end of the following month. For qualifying EU services use supply date. Group by recipient VAT ID and L for goods or S for services. Sum signed EUR bases before dropping fractional euros towards zero. For mixed EUR invoices split the zero-rate bands by source line once. Exclude exports and inbound purchases.
+Check both VAT IDs. For goods use the invoice date no earlier than delivery and no later than the end of the following month. For qualifying EU services use supply date. Use the full qualifying base on the final invoice before subtracting advances. Exclude proformas and advance tax documents from ZM. This applies to both partial and complete prepayments. Group by recipient VAT ID and L for goods or S for services. Sum signed EUR bases before dropping fractional euros towards zero. For mixed EUR invoices split the zero-rate bands by source line once. Exclude exports and inbound purchases.
 
 ## Expected calculation and worked example
 
-Two EUR 101.55 deliveries to one Austrian VAT ID give one L row for EUR 203. A EUR 120 service to the same buyer gives a separate S row. A EUR 12 third-country export appears only in UStVA box 43.
+Two EUR 101.55 deliveries to one Austrian VAT ID give one L row for EUR 203. A EUR 120 service to the same buyer, prepaid in full in November and supplied in December, gives a separate December S row for EUR 120 and the same base in UStVA box 21. A EUR 12 third-country export appears only in UStVA box 43.
 
 ## Edge cases
 

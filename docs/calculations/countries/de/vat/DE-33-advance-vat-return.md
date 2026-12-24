@@ -20,9 +20,11 @@ Prepare German UStVA figures for manual review and entry.
 
 [Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Period and download](../../../../../handlers/accountingreports/accountingreports.go) · [Report](../../../../../resources/js/pages/Reports/Accounting.tsx)
 
+[Purchase tax allocation](../../../../../support/tax/countries/de/vatreport/purchases.go)
+
 ## Formula and rounding
 
-Group EUR bases before dropping fractional euros towards zero. Apply 19% to boxes 81 and 89 and 7% to 86 and 93. For box 46 use the corresponding self-assessed tax in box 47. Report qualifying EU goods in 41, exports in 43, domestic recipient-liability sales in 60, EU B2B services in 21 and other foreign services in 45. Subtract deductible amounts from 66, 61 and 67. Preserve cents for tax. See [recognition dates](DE-32-vat-recognition-dates.md) for foreign receipts and [EU purchases](DE-34-input-vat-and-eu-purchases.md) for service advances. The limited small business worksheet includes self-assessed purchases without input deduction and excludes sales. The source list retains the underlying tax amounts, document links and one-based source line numbers. Multiple matching positions describe a single GOBL band, with one combined amount.
+Group EUR bases before dropping fractional euros towards zero. Apply 19% to boxes 81 and 89 and 7% to 86 and 93. For box 46 use the corresponding self-assessed tax in box 47. Report qualifying EU goods in 41, exports in 43, domestic recipient-liability sales in 60, EU B2B services in 21 and other foreign services in 45. Subtract deductible amounts from 66, 61 and 67. Preserve cents for tax. Box 21 uses the full qualifying service base at supply, including previously collected amounts, under [§ 18b UStG](https://www.gesetze-im-internet.de/ustg_1980/__18b.html). Box 67 takes the difference between successive cumulative rounded deductions for that purchase. See [recognition dates](DE-32-vat-recognition-dates.md) for foreign receipts and [EU purchases](DE-34-input-vat-and-eu-purchases.md) for service advances. The limited small business worksheet includes self-assessed purchases without input deduction and excludes sales. The source list retains the underlying tax amounts, document links and one-based source line numbers. Multiple matching positions describe a single GOBL band, with one combined amount.
 
 ## Expected calculation and worked example
 

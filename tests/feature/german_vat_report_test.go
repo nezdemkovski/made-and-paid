@@ -144,5 +144,47 @@ func TestGermanCashSalesUseReceiptMonthAndEUServiceAdvancesUsePaymentDate(t *tes
 	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_mode": models.VatModeNonPayer}); err != nil {
 		t.Fatal(err)
 	}
-	c.GetJSON("/reports/accounting/vat?month=2").AssertOK().AssertJSONPath("worksheet.issues.0", "review_status")
+	c.WithHeader("X-Account-ID", itoa(a.ID)).GetJSON("/reports/accounting/vat?month=2").AssertOK().AssertJSONPath("worksheet.issues.0", "review_status")
+}
+
+func TestGermanPrepaidServiceAppearsInZMAtSupply(t *testing.T) {
+	c, a := ownerClient(t)
+	c.TravelTo(day(t, "2026-12-24"))
+	germanCompany(t, c, a)
+	_, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer})
+	if err != nil {
+		t.Fatal(err)
+	}
+	buyer := addContact(t, c, map[string]any{"country": "AT", "name": "Kunde", "vat_no": "ATU12345675", "city": "Wien", "street": "Ring 2", "zip": "1010"})
+
+	form := invoiceForm(buyer.ID, map[string]any{"issued_on": "2026-11-02", "currency": "EUR", "transferred_tax_liability": true, "lines": []any{line("Consulting", "1", "120", "0")}, "document_type": "proforma", "proforma_followup": "none"})
+	p := issue(t, c, form)
+	onInvoice(t, c, http.MethodPost, p.ID, "/payments", map[string]any{"paid_on": "2026-11-05", "amount": "120"}).AssertFlash("toast.code", "PAYMENT_RECORDED")
+	issue(t, c, invoiceForm(buyer.ID, map[string]any{"issued_on": "2026-12-06", "currency": "EUR", "transferred_tax_liability": true, "lines": []any{line("Consulting", "1", "120", "0")}, "proforma_id": p.ID}))
+	r, err := actions.GermanVAT(c.Context(), a.ID, 2026, 12, 1, true)
+	if err != nil || len(r.ZM) != 1 || r.ZM[0].Base != "120" || r.ZM[0].Kind != vatreport.B2BService || len(r.Lines) != 1 || r.Lines[0].Box != vatreport.Service || r.Lines[0].Base != "120" {
+		t.Fatalf("%+v %v", r, err)
+	}
+}
+
+func TestGermanLinkedAdvanceConvertsOnlyTheBalanceAtSupply(t *testing.T) {
+	c, a := ownerClient(t)
+	c.TravelTo(day(t, "2026-12-24"))
+	buyer := germanCompany(t, c, a)
+	_, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := issue(t, c, invoiceForm(buyer.ID, map[string]any{"issued_on": "2026-01-05", "currency": "USD", "document_type": "proforma", "proforma_followup": "tax_document", "lines": []any{line("Design", "1", "1173.80", "19")}}))
+	onInvoice(t, c, http.MethodPost, p.ID, "/payments", map[string]any{"paid_on": "2026-01-08", "amount": "1396.82", "local_amount": "1190", "account_amount": "1190"}).AssertFlash("toast.code", "PAYMENT_RECORDED")
+	if len(related(t, c, p.ID, "tax_document")) != 1 {
+		t.Fatal("missing advance tax document")
+	}
+	issue(t, c, invoiceForm(buyer.ID, map[string]any{"issued_on": "2026-02-05", "taxable_fulfillment_due": "2026-02-05", "currency": "USD", "proforma_id": p.ID, "lines": []any{line("Design", "1", "2347.60", "19")}}))
+	for m, want := range []string{"190.00", "188.48"} {
+		r, err := actions.GermanVAT(c.Context(), a.ID, 2026, m+1, 1, false)
+		if err != nil || len(r.Issues) > 0 || r.Balance != want {
+			t.Fatalf("%+v %v", r, err)
+		}
+	}
 }
