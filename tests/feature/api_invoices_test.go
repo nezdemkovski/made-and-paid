@@ -285,7 +285,9 @@ func TestIssuingASettlementDraftClaimsAllOfItsAdvancesOrNone(t *testing.T) {
 	s.api.Get(s.on(ids[0], "")).AssertOK().AssertJSONPath("settled_by_id", nil)
 	s.api.Get(s.on(ids[1], "")).AssertOK().AssertJSONPath("settled_by_id", float64(other.ID))
 	s.api.Delete(s.on(other.ID, "")).AssertNoContent()
-	s.api.PostJSON(s.on(ids[1], "/cancellation"), nil).AssertOK()
+	if _, err := db.Table("invoices").WhereEq("id", ids[1]).Update(s.web.Context(), db.Values{"status": "cancelled"}); err != nil {
+		t.Fatal(err)
+	}
 	assertAPIError(publish(), http.StatusBadRequest, "TAX_DOCUMENT_NOT_FOUND")
 	s.api.Get(s.on(draft.ID, "")).AssertOK().AssertJSONPath("draft", true)
 	for _, id := range ids {

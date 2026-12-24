@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"testing"
 
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 )
 
@@ -361,7 +362,7 @@ func TestTheVatOnlyReportBooksTheAdvanceInTheMonthOfItsTaxDocument(t *testing.T)
 	}
 }
 
-func TestCashSettlementCannotClaimCancelledTaxDocument(t *testing.T) {
+func TestPaidAdvanceKeepsItsTaxDocumentAndReducesTheFinalBalance(t *testing.T) {
 	s := newInvoicesAPI(t)
 	c := s.web
 	becomeVatPayer(t, c)
@@ -369,20 +370,19 @@ func TestCashSettlementCannotClaimCancelledTaxDocument(t *testing.T) {
 	p := proforma(t, c, b, "tax_document", []any{line("Deposit", "1", "100", "21")})
 	onInvoice(t, c, "POST", p.ID, "/payments", map[string]any{"paid_on": "2024-10-15", "amount": "121"})
 	d := related(t, c, p.ID, "tax_document")[0]
-	s.api.PostJSON(s.on(d, "/cancellation"), nil).AssertOK().AssertJSONPath("status", "cancelled")
-	if docs := lookUpOnForm(c, "/invoices/create", "unsettledTaxDocuments", map[string]any{"contact_id": b.ID}).Prop[[]unsettledDoc]("unsettledTaxDocuments"); len(docs) != 0 {
-		t.Fatalf("cancelled document offered: %+v", docs)
+	assertAPIError(s.api.PostJSON(s.on(d, "/cancellation"), nil), 400, "INVOICE_STATE_UNCHANGED")
+	invoicePage(c, d).AssertProp("invoice.actions.cancel", false).AssertProp("invoice.status", "paid")
+	if got := vatPeriods(c, "2024")["10m"].OutputVat; got != "21.00" {
+		t.Errorf("advance changed October VAT to %s", got)
 	}
-	form := invoiceForm(b.ID, map[string]any{"tax_document_ids": []int64{d}, "issued_on": "2024-10-31", "lines": []any{line("Work", "1", "200", "21")}})
-	assertAPIError(s.api.PostJSON(s.path("/invoices"), form), 400, "TAX_DOCUMENT_NOT_FOUND")
-	if got := vatPeriods(c, "2024")["10m"].OutputVat; got != "0.00" {
-		t.Errorf("cancelled advance changed October VAT to %s", got)
+	form := invoiceForm(b.ID, map[string]any{"proforma_id": p.ID, "issued_on": "2024-10-31", "lines": []any{line("Work", "1", "200", "21")}})
+	if _, err := db.Table("invoices").WhereEq("id", d).Update(c.Context(), db.Values{"status": "cancelled"}); err != nil {
+		t.Fatal(err)
 	}
-
-	delete(form, "tax_document_ids")
-	form["proforma_id"] = p.ID
-	s.api.PostJSON(s.path("/invoices"), form).AssertCreated().AssertJSONPath("advances_total", "0.00").AssertJSONPath("vat_total", "42.00")
-	s.api.Get(s.on(d, "")).AssertOK().AssertJSONPath("settled_by_id", nil)
+	assertAPIError(s.api.PostJSON(s.path("/invoices"), form), 400, "ADVANCE_TAX_DOCUMENT_CANCELLED")
+	c.AssertDatabaseCount("invoices", 2)
+	s.api.DeleteJSON(s.on(d, "/cancellation")).AssertOK()
+	s.api.PostJSON(s.path("/invoices"), form).AssertCreated().AssertJSONPath("advances_total", "121.00").AssertJSONPath("vat_rows_after_advances.0.vat", "21.00").AssertJSONPath("payable", "121.00")
 }
 
 func TestIssuingATaxDocumentFromAnExistingPaymentOpensTheNewDocument(t *testing.T) {

@@ -342,7 +342,7 @@ func (i Invoice) Actions(today date.Date, related []RelatedInvoice) InvoiceActio
 		Correct:            canCorrect && !locked,
 		CorrectAfterUnlock: canCorrect && locked,
 		UndoCancel:         !keepsHistory && i.Status == InvoiceCancelled,
-		Cancel:             i.SettledByID == nil && !keepsHistory && i.Status != InvoiceCancelled && !i.Draft,
+		Cancel:             !taxDocument && i.SettledByID == nil && !keepsHistory && i.Status != InvoiceCancelled && !i.Draft,
 		UndoUncollectible:  i.Status == InvoiceUncollectible,
 		Uncollectible:      i.DisplayStatus(today) == DisplayOverdue,
 		Delete:             !locked && !hasCorrection,

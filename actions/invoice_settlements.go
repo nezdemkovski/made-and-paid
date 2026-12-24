@@ -76,8 +76,11 @@ func (s settlement) advancesFromProforma(ctx context.Context, accountID, proform
 		if err := s.check(d); err != nil {
 			return nil, err
 		}
+		if d.Status == models.InvoiceCancelled {
+			return nil, apierr.BadRequest("ADVANCE_TAX_DOCUMENT_CANCELLED", "Restore the cancelled advance tax document before settling this proforma.").On("proforma_id")
+		}
 		deducted = append(deducted, money.MustAmount(d.Total))
-		if d.SettledByID == nil && d.Status != models.InvoiceCancelled {
+		if d.SettledByID == nil {
 			advances = append(advances, taxDocumentAdvance(d))
 		}
 	}
