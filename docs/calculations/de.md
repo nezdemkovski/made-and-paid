@@ -1,0 +1,50 @@
+# Germany
+
+[Calculation register](README.md) · [Shared document calculations](documents.md) · [Review history](reviews.md#germany-on-24-december-2026)
+
+## Scope on 24 December 2026
+
+The issuer's permanent country selects the German module. The 25 rules below cover invoicing, payments that generate documents, import and export. Six checks are verified for the examples stated, four are partial and fifteen describe application choices. This review does not cover German tax returns, bookkeeping retention, submission to a public authority or certification of the generated files.
+
+## Choosing an invoice format
+
+The [Federal Ministry of Finance guidance](https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html) and [UStG § 27(38)](https://www.gesetze-im-internet.de/ustg_1980/__27.html) distinguish receipt from issuance. Domestic businesses need to be able to receive structured invoices from 2025. For in-scope domestic B2B sales in 2026, transitional rules still permit paper or, with consent, other electronic invoices. The turnover-based transition through 2027 uses prior-year turnover up to EUR 800,000. Public procurement can impose separate requirements. Format availability in the app does not decide the legal obligation or the recipient's acceptance.
+
+Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-identifiers.md) before issuance. The app supports a Steuernummer or VAT ID. A separate Kleinunternehmer-ID and automated [§ 19 eligibility](countries/de/invoices/DE-03-small-business-status-selection.md) are outside this module. Selecting small-business mode records the seller's classification.
+
+## Cases requiring transaction evidence
+
+- [Intra-Community goods](countries/de/vat/DE-22-intra-community-goods-treatment.md) require evidence of movement and the recipient's status.
+- [Exports](countries/de/vat/DE-23-export-goods-treatment.md) require evidence of departure. A foreign address alone cannot establish exemption.
+- [Reverse charge](countries/de/vat/DE-24-reverse-charge-precedence.md) depends on the type and place of supply and who owes the tax.
+- [Foreign currency VAT](countries/de/vat/DE-25-foreign-currency-vat.md) requires a permitted rate for the relevant period.
+
+## All German rules
+
+| ID | Calculation | Status |
+|---|---|---|
+| [DE-01](countries/de/invoices/DE-01-german-seller-tax-identifiers.md) | German seller tax identifiers | Verified |
+| [DE-02](countries/de/invoices/DE-02-issue-warning-and-export-refusal.md) | Issue warning and export refusal | Product |
+| [DE-03](countries/de/invoices/DE-03-small-business-status-selection.md) | Small business status selection | Product |
+| [DE-04](countries/de/invoices/DE-04-small-business-invoice-exemption.md) | Small business invoice exemption | Verified |
+| [DE-05](countries/de/invoices/DE-05-low-value-invoice-warnings.md) | Low value invoice warnings | Product |
+| [DE-06](countries/de/einvoicing/DE-06-german-standard-vat-in-structured-invoices.md) | German standard VAT in structured invoices | Verified |
+| [DE-07](countries/de/einvoicing/DE-07-xrechnung-buyer-reference.md) | XRechnung buyer reference | Verified |
+| [DE-08](countries/de/einvoicing/DE-08-electronic-delivery-date-and-receiver.md) | Electronic delivery date and receiver | Product |
+| [DE-09](countries/de/einvoicing/DE-09-electronic-address-and-contact-completion.md) | Electronic address and contact completion | Product |
+| [DE-10](countries/de/einvoicing/DE-10-zugferd-pdf-release-gate.md) | ZUGFeRD PDF release gate | Product |
+| [DE-11](countries/de/einvoicing/DE-11-public-invoice-format-availability.md) | Public invoice format availability | Product |
+| [DE-12](countries/de/einvoicing/DE-12-xrechnung-archive-counts.md) | XRechnung archive counts | Product |
+| [DE-13](countries/de/einvoicing/DE-13-hybrid-invoice-attachment-limits.md) | Hybrid invoice attachment limits | Product |
+| [DE-14](countries/de/einvoicing/DE-14-received-currency-and-control-totals.md) | Received currency and control totals | Product |
+| [DE-15](countries/de/einvoicing/DE-15-received-line-quantities-and-rates.md) | Received line quantities and rates | Product |
+| [DE-16](countries/de/einvoicing/DE-16-received-references-dates-and-payment-instructions.md) | Received references dates and payment instructions | Product |
+| [DE-17](countries/de/einvoicing/DE-17-received-supplier-identity.md) | Received supplier identity | Product |
+| [DE-18](countries/de/invoices/DE-18-payment-and-issuance-warnings.md) | Payment and issuance warnings | Product |
+| [DE-19](countries/de/invoices/DE-19-recurring-invoice-validation.md) | Recurring invoice validation | Product |
+| [DE-20](countries/de/vat/DE-20-domestic-vat-rates.md) | Domestic VAT rates | Verified |
+| [DE-21](countries/de/vat/DE-21-vat-cent-rounding.md) | VAT cent rounding | Verified |
+| [DE-22](countries/de/vat/DE-22-intra-community-goods-treatment.md) | Intra-community goods treatment | Partial |
+| [DE-23](countries/de/vat/DE-23-export-goods-treatment.md) | Export goods treatment | Partial |
+| [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Partial |
+| [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Partial |
