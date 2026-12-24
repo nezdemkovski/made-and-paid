@@ -1,0 +1,37 @@
+# BANK-08 · Unique automatic payment pairing
+
+[Register](../../README.md) · [Shared / banking](../../operations.md)
+
+**Verification status** Product
+
+**Last verified** Not applicable
+
+**Code reviewed** 23 December 2026 at `c569ad6`
+
+## Purpose
+
+Avoid applying a movement to an ambiguous or unrelated document.
+
+## Legal basis
+
+Not applicable. This entry describes an internal product rule.
+
+## Current implementation
+
+[matchTarget](../../../../actions/bank_pairing.go#L279), [autoPair](../../../../actions/bank_pairing.go#L258)
+
+## Formula and rounding
+
+With automatic pairing enabled for the relevant direction, match incoming funds to invoices and outgoing funds to expenses. Exclude drafts and deleted documents. Require exactly one eligible open document in the company and account currency with a positive balance, matching normalized reference and eligible amount. Empty references and ambiguous matches disable automatic pairing.
+
+## Expected calculation and worked example
+
+An incoming EUR 100 movement with reference 00042 matches the only eligible open EUR invoice with reference 42 and 100 remaining.
+
+## Edge cases
+
+Add a second eligible invoice with the same amount and reference and verify no automatic match.
+
+## Tests
+
+See [bank pairing](../../../../tests/feature/bank_pairing_test.go) for the related workflow. Coverage of the exact example and boundary above has not been established.

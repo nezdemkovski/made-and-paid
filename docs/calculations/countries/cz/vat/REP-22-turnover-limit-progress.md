@@ -1,0 +1,37 @@
+# REP-22 · Turnover limit progress
+
+[Register](../../../README.md) · [Czechia / vat](../../../cz.md)
+
+**Verification status** Verified
+
+**Last verified** 24 December 2026 for the stated scope
+
+**Code reviewed** 24 December 2026 · [Scenario corrections](../../../reviews.md#scenario-corrections)
+
+## Purpose
+
+Show the share of the first configured threshold and whether it was exceeded.
+
+## Legal basis
+
+[VAT Act § 6](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p6) and [GFŘ section 1.1.2](https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/11977_25_Informace_ke_zmenam_v_platcovstv2025.pdf#page=3) set thresholds of 2,000,000 and 2,536,500 CZK for 2025–26. The statutory test is strict exceedance.
+
+## Current implementation
+
+[turnoverOf](../../../../../actions/report_turnover.go#L60), [Turnover](../../../../../support/tax/reports/turnover.go#L66), [turnover groups](../../../../../support/reportquery/turnover.go#L17) · [reports.go](../../../../../actions/reports.go) · [2026_12_24_000001_correct_vat_reporting.go](../../../../../database/migrations/2026_12_24_000001_correct_vat_reporting.go) · [Settings.tsx](../../../../../resources/js/pages/Reports/Settings.tsx)
+
+## Formula and rounding
+
+The default second threshold is 2,536,500. Its input accepts whole crowns. The progress gauge caps the first threshold at 100%. Settings are editable and do not determine a registration date.
+
+## Expected calculation and worked example
+
+2,536,100 is 400 below the second default. Entering 2,536,500 passes validation and survives reload.
+
+## Edge cases
+
+The migration changes the database default. A saved 2,536,000 may be an intentional override, so existing settings require review.
+
+## Tests
+
+[cash_records_test.go](../../../../../tests/feature/cash_records_test.go) · [reports_test.go](../../../../../tests/feature/reports_test.go) · [reports.spec.ts](../../../../../tests/e2e/tests/reports.spec.ts)

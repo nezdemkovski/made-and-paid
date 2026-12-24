@@ -1,0 +1,84 @@
+# Documents, exchange rates and payments
+
+Reviewed at `c569ad6`. See the [map](README.md) for test results and [Czech currency and exchange review](cz-formats.md) for specific legal and standards checks. The remaining rules describe code behavior only.
+
+R rounds to the result currency’s precision and R₀ rounds to a whole unit. SQL uses the stored total’s scale. The symbol r denotes a rate as a fraction of one. Third-party library internals were outside this review.
+
+## Precision and inputs
+
+| ID | Calculation | Status |
+|---|---|---|
+| [DOC-01](shared/documents/DOC-01-currency-precision-limits.md) | Currency precision limits | Product |
+| [DOC-02](shared/documents/DOC-02-percentage-point-conversion.md) | Percentage point conversion | Product |
+| [DOC-03](shared/documents/DOC-03-intermediate-decimal-arithmetic.md) | Intermediate decimal arithmetic | Product |
+| [DOC-04](shared/documents/DOC-04-money-and-quantity-serialization.md) | Money and quantity serialization | Product |
+| [DOC-05](shared/documents/DOC-05-proportional-allocation.md) | Proportional allocation | Product |
+| [DOC-06](shared/documents/DOC-06-default-local-currency.md) | Default local currency | Product |
+| [DOC-07](shared/documents/DOC-07-effective-vat-rates.md) | Effective VAT rates | Verified |
+| [DOC-08](shared/documents/DOC-08-exchange-rate-lookup.md) | Exchange rate lookup | Verified |
+| [DOC-09](shared/documents/DOC-09-document-exchange-rate.md) | Document exchange rate | Verified |
+
+## Lines, VAT and totals
+
+| ID | Calculation | Status |
+|---|---|---|
+| [DOC-10](shared/documents/DOC-10-billable-and-free-lines.md) | Billable and free lines | Product |
+| [DOC-11](shared/documents/DOC-11-vat-mode-selection.md) | VAT mode selection | Verified |
+| [DOC-12](shared/documents/DOC-12-cross-border-zero-rate-classification.md) | Cross-border zero-rate classification | Verified |
+| [DOC-13](shared/documents/DOC-13-tax-exclusive-line-totals.md) | Tax-exclusive line totals | Verified |
+| [DOC-14](shared/documents/DOC-14-tax-inclusive-line-bases.md) | Tax-inclusive line bases | Verified |
+| [DOC-15](shared/documents/DOC-15-vat-groups-and-invoice-totals.md) | VAT groups and invoice totals | Verified |
+| [DOC-16](shared/documents/DOC-16-whole-unit-rounding-after-advances.md) | Whole-unit rounding after advances | Verified |
+| [DOC-17](shared/documents/DOC-17-self-assessed-expense-vat.md) | Self-assessed expense VAT | Verified |
+| [DOC-18](shared/documents/DOC-18-discount-by-vat-rate.md) | Discount by VAT rate | Verified |
+| [DOC-19](shared/documents/DOC-19-local-currency-totals.md) | Local currency totals | Verified |
+| [DOC-20](shared/documents/DOC-20-due-and-expiry-dates.md) | Due and expiry dates | Product |
+| [DOC-21](shared/documents/DOC-21-correction-direction.md) | Correction direction | Verified |
+| [DOC-22](shared/documents/DOC-22-cumulative-corrections.md) | Cumulative corrections | Product |
+
+## Advances, payments and balances
+
+| ID | Calculation | Status |
+|---|---|---|
+| [DOC-23](shared/payments/DOC-23-payment-split-across-vat-rates.md) | Payment split across VAT rates | Verified |
+| [DOC-24](shared/payments/DOC-24-tax-document-for-an-advance-payment.md) | Tax document for an advance payment | Verified |
+| [DOC-25](shared/payments/DOC-25-unapplied-proforma-payments.md) | Unapplied proforma payments | Product |
+| [DOC-26](shared/payments/DOC-26-vat-balance-after-advances.md) | VAT balance after advances | Verified |
+| [DOC-27](shared/payments/DOC-27-local-settlement-by-vat-group.md) | Local settlement by VAT group | Verified |
+| [DOC-28](shared/payments/DOC-28-payment-defaults-and-direction.md) | Payment defaults and direction | Product |
+| [DOC-29](shared/payments/DOC-29-bank-movement-amount.md) | Bank movement amount | Product |
+| [DOC-30](shared/payments/DOC-30-local-value-of-a-payment.md) | Local value of a payment | Verified |
+| [DOC-31](shared/payments/DOC-31-payment-matching-tolerance.md) | Payment matching tolerance | Product |
+| [DOC-32](shared/payments/DOC-32-booked-payment-total.md) | Booked payment total | Product |
+| [DOC-33](shared/payments/DOC-33-outstanding-amounts-and-overpayments.md) | Outstanding amounts and overpayments | Product |
+| [DOC-34](shared/payments/DOC-34-local-outstanding-balance.md) | Local outstanding balance | Product |
+| [DOC-35](shared/payments/DOC-35-invoice-payment-percentage.md) | Invoice payment percentage | Product |
+| [DOC-36](shared/payments/DOC-36-paid-status-determination.md) | Paid status determination | Product |
+| [DOC-37](shared/payments/DOC-37-payment-completion-date.md) | Payment completion date | Verified |
+
+## Previews, printing and exchange
+
+| ID | Calculation | Status |
+|---|---|---|
+| [DOC-38](shared/documents/DOC-38-document-previews-and-import-comparison.md) | Document previews and import comparison | Product |
+| [DOC-39](shared/documents/DOC-39-invoice-tab-counts-and-totals.md) | Invoice tab counts and totals | Product |
+| [DOC-40](shared/documents/DOC-40-printed-balances.md) | Printed balances | Product |
+| [DOC-41](shared/documents/DOC-41-printed-monetary-precision.md) | Printed monetary precision | Product |
+| [DOC-42](shared/documents/DOC-42-payment-qr-amount.md) | Payment QR amount | Verified |
+| [DOC-43](shared/documents/DOC-43-electronic-invoice-preparation.md) | Electronic invoice preparation | Verified |
+
+## Additional rules from the coverage review
+
+| ID | Calculation | Status |
+|---|---|---|
+| [DOC-44](shared/payments/DOC-44-payment-removal-and-remaining-coverage.md) | Payment removal and remaining coverage | Product |
+| [DOC-45](shared/payments/DOC-45-clearing-all-booked-payments.md) | Clearing all booked payments | Product |
+| [DOC-46](shared/payments/DOC-46-payment-account-currency-eligibility.md) | Payment account currency eligibility | Product |
+| [DOC-47](shared/payments/DOC-47-expense-payment-quote-inputs.md) | Expense payment quote inputs | Product |
+| [DOC-48](shared/documents/DOC-48-document-currency-after-payment.md) | Document currency after payment | Product |
+| [DOC-49](shared/payments/DOC-49-automatic-final-invoice-date.md) | Automatic final invoice date | Verified |
+| [DOC-50](shared/payments/DOC-50-tax-document-eligibility-per-proforma-payment.md) | Tax document eligibility per proforma payment | Product |
+| [DOC-51](shared/payments/DOC-51-advance-tax-document-edit-limit.md) | Advance tax document edit limit | Product |
+| [DOC-52](shared/payments/DOC-52-rechecking-an-untaxed-advance.md) | Rechecking an untaxed advance | Product |
+| [DOC-53](shared/payments/DOC-53-tax-document-settlement-count.md) | Tax document settlement count | Product |
+| [DOC-54](shared/documents/DOC-54-vat-selection-in-expense-isdoc-exports.md) | VAT selection in expense ISDOC exports | Verified |

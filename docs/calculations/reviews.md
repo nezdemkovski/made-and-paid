@@ -1,0 +1,699 @@
+# Calculation review history
+
+[Register](README.md) · [How to record a change](../../CONTRIBUTING.md#calculation-changes)
+
+The country reviews and the [23 December 2026 audit](audit.md) document the baseline at `c569ad6`. Append dated results here when implementations change. Keep earlier decisions and explain the evidence or remaining uncertainty.
+
+## Baseline decisions for the affected rules
+
+These are the results from the 23 December audit for the rules touched the next day. Follow the worked example for the calculation and the legal basis on the same page for the full list of sources.
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| ACT-39 | 2026-12-23 | product | [Report and export year choices](shared/actions/ACT-39-report-and-export-year-choices.md#expected-calculation-and-worked-example) |
+| DOC-01 | 2026-12-23 | product | [Currency precision limits](shared/documents/DOC-01-currency-precision-limits.md#expected-calculation-and-worked-example) |
+| DOC-09 | 2026-12-23 | mismatch | [Document exchange rate](shared/documents/DOC-09-document-exchange-rate.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p4) |
+| DOC-10 | 2026-12-23 | product | [Billable and free lines](shared/documents/DOC-10-billable-and-free-lines.md#expected-calculation-and-worked-example) |
+| DOC-13 | 2026-12-23 | verified | [Tax-exclusive line totals](shared/documents/DOC-13-tax-exclusive-line-totals.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p36) |
+| DOC-14 | 2026-12-23 | verified | [Tax-inclusive line bases](shared/documents/DOC-14-tax-inclusive-line-bases.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p37) |
+| DOC-15 | 2026-12-23 | verified | [VAT groups and invoice totals](shared/documents/DOC-15-vat-groups-and-invoice-totals.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p37) |
+| DOC-16 | 2026-12-23 | verified | [Whole-unit rounding after advances](shared/documents/DOC-16-whole-unit-rounding-after-advances.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p36) |
+| DOC-17 | 2026-12-23 | verified | [Self-assessed expense VAT](shared/documents/DOC-17-self-assessed-expense-vat.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p92a) |
+| DOC-19 | 2026-12-23 | mismatch | [Local currency totals](shared/documents/DOC-19-local-currency-totals.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p4) |
+| DOC-23 | 2026-12-23 | mismatch | [Payment split across VAT rates](shared/payments/DOC-23-payment-split-across-vat-rates.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p20a) |
+| DOC-26 | 2026-12-23 | mismatch | [VAT balance after advances](shared/payments/DOC-26-vat-balance-after-advances.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p37a) |
+| DOC-27 | 2026-12-23 | mismatch | [Local settlement by VAT group](shared/payments/DOC-27-local-settlement-by-vat-group.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p37a) |
+| DOC-31 | 2026-12-23 | product | [Payment matching tolerance](shared/payments/DOC-31-payment-matching-tolerance.md#expected-calculation-and-worked-example) |
+| DOC-37 | 2026-12-23 | mismatch | [Payment completion date](shared/payments/DOC-37-payment-completion-date.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2012-89#p1957) |
+| REP-01 | 2026-12-23 | product | [Report date and VAT basis](shared/reports/REP-01-report-date-and-vat-basis.md#expected-calculation-and-worked-example) |
+| REP-02 | 2026-12-23 | product | [Invoiced income](shared/reports/REP-02-invoiced-income.md#expected-calculation-and-worked-example) |
+| REP-03 | 2026-12-23 | mismatch | [Reportable expenses](shared/reports/REP-03-reportable-expenses.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p7b) |
+| REP-04 | 2026-12-23 | mismatch | [Expenses after deductible VAT](shared/reports/REP-04-expenses-after-deductible-vat.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p75) |
+| REP-05 | 2026-12-23 | mismatch | [Cash receipts and payments](shared/reports/REP-05-cash-receipts-and-payments.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p38) |
+| REP-06 | 2026-12-23 | product | [VAT allocated to partial payments](shared/reports/REP-06-vat-allocated-to-partial-payments.md#expected-calculation-and-worked-example) |
+| REP-07 | 2026-12-23 | mismatch | [Linked payment tax source](shared/reports/REP-07-linked-payment-tax-source.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p20a) |
+| REP-08 | 2026-12-23 | mismatch | [Paid cost after partial VAT deduction](shared/reports/REP-08-paid-cost-after-partial-vat-deduction.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p73) |
+| REP-10 | 2026-12-23 | product | [Rounded report rows and totals](shared/reports/REP-10-rounded-report-rows-and-totals.md#expected-calculation-and-worked-example) |
+| REP-11 | 2026-12-23 | product | [Year-over-year change](shared/reports/REP-11-year-over-year-change.md#expected-calculation-and-worked-example) |
+| REP-12 | 2026-12-23 | product | [Five-year period detail](shared/reports/REP-12-five-year-period-detail.md#expected-calculation-and-worked-example) |
+| REP-13 | 2026-12-23 | product | [Primary report tag](shared/reports/REP-13-primary-report-tag.md#expected-calculation-and-worked-example) |
+| REP-14 | 2026-12-23 | product | [Positive tag shares](shared/reports/REP-14-positive-tag-shares.md#expected-calculation-and-worked-example) |
+| REP-15 | 2026-12-23 | product | [Tagged document totals](shared/reports/REP-15-tagged-document-totals.md#expected-calculation-and-worked-example) |
+| REP-16 | 2026-12-23 | product | [Suggested monthly plan](shared/reports/REP-16-suggested-monthly-plan.md#expected-calculation-and-worked-example) |
+| REP-17 | 2026-12-23 | product | [Planned and actual profit](shared/reports/REP-17-planned-and-actual-profit.md#expected-calculation-and-worked-example) |
+| REP-18 | 2026-12-23 | product | [Goal difference and fulfilment](shared/reports/REP-18-goal-difference-and-fulfilment.md#expected-calculation-and-worked-example) |
+| REP-20 | 2026-12-23 | mismatch | [Annual VAT turnover source](countries/cz/vat/REP-20-annual-vat-turnover-source.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| REP-21 | 2026-12-23 | mismatch | [Turnover after reverse charge](countries/cz/vat/REP-21-turnover-after-reverse-charge.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| REP-22 | 2026-12-23 | mismatch | [Turnover limit progress](countries/cz/vat/REP-22-turnover-limit-progress.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| REP-23 | 2026-12-23 | product | [Dashboard period and unpaid values](shared/reports/REP-23-dashboard-period-and-unpaid-values.md#expected-calculation-and-worked-example) |
+| REP-24 | 2026-12-23 | product | [Unpaid and overdue cards](shared/reports/REP-24-unpaid-and-overdue-cards.md#expected-calculation-and-worked-example) |
+| REP-26 | 2026-12-23 | product | [Thirty-day cash-flow forecast](shared/reports/REP-26-thirty-day-cash-flow-forecast.md#expected-calculation-and-worked-example) |
+| REP-29 | 2026-12-23 | product | [Contact ranking order](shared/reports/REP-29-contact-ranking-order.md#expected-calculation-and-worked-example) |
+| REP-30 | 2026-12-23 | product | [Customer revenue ranking](shared/reports/REP-30-customer-revenue-ranking.md#expected-calculation-and-worked-example) |
+| REP-32 | 2026-12-23 | product | [Supplier and creditor rankings](shared/reports/REP-32-supplier-and-creditor-rankings.md#expected-calculation-and-worked-example) |
+| REP-40 | 2026-12-23 | product | [Deal currency conversion](shared/reports/REP-40-deal-currency-conversion.md#expected-calculation-and-worked-example) |
+| REP-47 | 2026-12-23 | mismatch | [Moving average acquisition cost](shared/inventory/REP-47-moving-average-acquisition-cost.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1991-563#p25) |
+| REP-48 | 2026-12-23 | mismatch | [Stock valuation after issues](shared/inventory/REP-48-stock-valuation-after-issues.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1991-563#p25) |
+| REP-49 | 2026-12-23 | product | [Unit margin and percentage](shared/inventory/REP-49-unit-margin-and-percentage.md#expected-calculation-and-worked-example) |
+| REP-50 | 2026-12-23 | product | [Monthly movement margin](shared/inventory/REP-50-monthly-movement-margin.md#expected-calculation-and-worked-example) |
+| REP-61 | 2026-12-23 | product | [Monthly stock movement grouping](shared/inventory/REP-61-monthly-stock-movement-grouping.md#expected-calculation-and-worked-example) |
+| REP-62 | 2026-12-23 | product | [Monthly goal storage and precision](shared/reports/REP-62-monthly-goal-storage-and-precision.md#expected-calculation-and-worked-example) |
+| SUP-03 | 2026-12-23 | product | [Pricing regime fallback](shared/services/SUP-03-pricing-regime-fallback.md#expected-calculation-and-worked-example) |
+| SUP-04 | 2026-12-23 | product | [Document unit lookup](shared/services/SUP-04-document-unit-lookup.md#expected-calculation-and-worked-example) |
+| SUP-32 | 2026-12-23 | product | [Current and annual estimate inputs](countries/cz/income-tax/SUP-32-current-and-annual-estimate-inputs.md#expected-calculation-and-worked-example) |
+| SUP-33 | 2026-12-23 | product | [Signed deduction inputs](countries/cz/income-tax/SUP-33-signed-deduction-inputs.md#expected-calculation-and-worked-example) |
+| SUP-34 | 2026-12-23 | verified | [Percentage expense caps](countries/cz/income-tax/SUP-34-percentage-expense-caps.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p7) |
+| SUP-35 | 2026-12-23 | verified | [Flat-tax band amounts](countries/cz/income-tax/SUP-35-flat-tax-band-amounts.md#expected-calculation-and-worked-example) · [Source](https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/pausalni-dan/informace-k-institutu-pausalni-dane-pro-rok) |
+| SUP-36 | 2026-12-23 | verified | [Social advance prefill periods](countries/cz/income-tax/SUP-36-social-advance-prefill-periods.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-589#p14) |
+| SUP-38 | 2026-12-23 | mismatch | [EU VAT grouping key](countries/cz/vat/SUP-38-eu-vat-grouping-key.md#expected-calculation-and-worked-example) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHSHV) |
+| SUP-39 | 2026-12-23 | mismatch | [Proportional purchase reporting](countries/cz/vat/SUP-39-proportional-purchase-reporting.md#expected-calculation-and-worked-example) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHKH1) |
+| SUP-40 | 2026-12-23 | mismatch | [EPO return presence flags](countries/cz/vat/SUP-40-epo-return-presence-flags.md#expected-calculation-and-worked-example) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| SUP-41 | 2026-12-23 | mismatch | [EPO filer field limits](countries/cz/vat/SUP-41-epo-filer-field-limits.md#expected-calculation-and-worked-example) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| SUP-52 | 2026-12-23 | product | [Report query windows](shared/services/SUP-52-report-query-windows.md#expected-calculation-and-worked-example) |
+| SUP-53 | 2026-12-23 | product | [Adjacent payment aggregation](shared/services/SUP-53-adjacent-payment-aggregation.md#expected-calculation-and-worked-example) |
+| SUP-54 | 2026-12-23 | product | [Tag and document order](shared/services/SUP-54-tag-and-document-order.md#expected-calculation-and-worked-example) |
+| SUP-55 | 2026-12-23 | product | [Ranking ties and limits](shared/services/SUP-55-ranking-ties-and-limits.md#expected-calculation-and-worked-example) |
+| SUP-56 | 2026-12-23 | product | [Missing versus zero plan adjustment](shared/services/SUP-56-missing-versus-zero-plan-adjustment.md#expected-calculation-and-worked-example) |
+| SUP-57 | 2026-12-23 | product | [Cash flow interval rounding](shared/services/SUP-57-cash-flow-interval-rounding.md#expected-calculation-and-worked-example) |
+| SUP-58 | 2026-12-23 | product | [Inventory period filters](shared/services/SUP-58-inventory-period-filters.md#expected-calculation-and-worked-example) |
+| TAX-01 | 2026-12-23 | product | [Income tax estimate period](countries/cz/income-tax/TAX-01-income-tax-estimate-period.md#expected-calculation-and-worked-example) |
+| TAX-02 | 2026-12-23 | mismatch | [Income and expense recognition](countries/cz/income-tax/TAX-02-income-and-expense-recognition.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p23) |
+| TAX-03 | 2026-12-23 | mismatch | [Percentage expense allowance](countries/cz/income-tax/TAX-03-percentage-expense-allowance.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p7) |
+| TAX-05 | 2026-12-23 | mismatch | [Gift deduction threshold](countries/cz/income-tax/TAX-05-gift-deduction-threshold.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p15) |
+| TAX-06 | 2026-12-23 | mismatch | [Housing loan interest](countries/cz/income-tax/TAX-06-housing-loan-interest.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p15) |
+| TAX-07 | 2026-12-23 | verified | [Retirement and care deductions](countries/cz/income-tax/TAX-07-retirement-and-care-deductions.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p15) |
+| TAX-08 | 2026-12-23 | verified | [Taxable base rounding](countries/cz/income-tax/TAX-08-taxable-base-rounding.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p16) |
+| TAX-09 | 2026-12-23 | verified | [Progressive personal income tax](countries/cz/income-tax/TAX-09-progressive-personal-income-tax.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p16) |
+| TAX-10 | 2026-12-23 | mismatch | [Personal, spouse and EET credits](countries/cz/income-tax/TAX-10-personal-and-spouse-credits.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p35ba) |
+| TAX-11 | 2026-12-23 | mismatch | [Child credits and bonus](countries/cz/income-tax/TAX-11-child-credits-and-bonus.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p35c) |
+| TAX-12 | 2026-12-23 | verified | [Minimum insurance advances](countries/cz/income-tax/TAX-12-minimum-insurance-advances.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-589#p14) |
+| TAX-13 | 2026-12-23 | verified | [Social advance schedule](countries/cz/income-tax/TAX-13-social-advance-schedule.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-589#p14) |
+| TAX-14 | 2026-12-23 | mismatch | [Insurance month counts](countries/cz/income-tax/TAX-14-insurance-month-counts.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1995-155#p10) |
+| TAX-15 | 2026-12-23 | verified | [Secondary activity participation](countries/cz/income-tax/TAX-15-secondary-activity-participation.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1995-155#p10) |
+| TAX-16 | 2026-12-23 | mismatch | [Social insurance contribution](countries/cz/income-tax/TAX-16-social-insurance-contribution.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-589#p5b) |
+| TAX-17 | 2026-12-23 | verified | [Health insurance contribution](countries/cz/income-tax/TAX-17-health-insurance-contribution.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-592#p2) |
+| TAX-18 | 2026-12-23 | mismatch | [Flat-tax installments](countries/cz/income-tax/TAX-18-flat-tax-installments.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p38lk) |
+| TAX-19 | 2026-12-23 | verified | [EET OFF surcharge](countries/cz/income-tax/TAX-19-eet-off-surcharge.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586/zneni-20270101#p38lk) |
+| TAX-21 | 2026-12-23 | product | [Advances paid to date](countries/cz/income-tax/TAX-21-advances-paid-to-date.md#expected-calculation-and-worked-example) |
+| TAX-22 | 2026-12-23 | product | [Current balance and annual shortfall](countries/cz/income-tax/TAX-22-current-balance-and-annual-shortfall.md#expected-calculation-and-worked-example) |
+| TAX-23 | 2026-12-23 | mismatch | [VAT filing document selection](countries/cz/vat/TAX-23-vat-filing-document-selection.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-24 | 2026-12-23 | mismatch | [Monthly and quarterly VAT periods](countries/cz/vat/TAX-24-monthly-and-quarterly-vat-periods.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-25 | 2026-12-23 | mismatch | [VAT partner region](countries/cz/vat/TAX-25-vat-partner-region.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-26 | 2026-12-23 | verified | [VAT rate bands](countries/cz/vat/TAX-26-vat-rate-bands.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-28 | 2026-12-23 | mismatch | [Partial VAT deduction](countries/cz/vat/TAX-28-partial-vat-deduction.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-29 | 2026-12-23 | mismatch | [Ordinary VAT sales](countries/cz/vat/TAX-29-ordinary-vat-sales.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-30 | 2026-12-23 | mismatch | [Reverse-charge sales](countries/cz/vat/TAX-30-reverse-charge-sales.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-31 | 2026-12-23 | mismatch | [Reverse-charge purchases](countries/cz/vat/TAX-31-reverse-charge-purchases.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-32 | 2026-12-23 | mismatch | [Input VAT return lines](countries/cz/vat/TAX-32-input-vat-return-lines.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-33 | 2026-12-23 | mismatch | [VAT return line rounding](countries/cz/vat/TAX-33-vat-return-line-rounding.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-34 | 2026-12-23 | mismatch | [VAT payable or refundable](countries/cz/vat/TAX-34-vat-payable-or-refundable.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-35 | 2026-12-23 | verified | [Control statement detail threshold](countries/cz/vat/TAX-35-control-statement-detail-threshold.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-36 | 2026-12-23 | mismatch | [Reverse-charge control statement](countries/cz/vat/TAX-36-reverse-charge-control-statement.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-37 | 2026-12-23 | mismatch | [EU recapitulative statement](countries/cz/vat/TAX-37-eu-recapitulative-statement.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-44 | 2026-12-23 | verified | [ISDOC advance allocation](countries/cz/isdoc/TAX-44-isdoc-advance-allocation.md#expected-calculation-and-worked-example) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| TAX-56 | 2026-12-23 | mismatch | [EPO monetary field formatting](countries/cz/vat/TAX-56-epo-monetary-field-formatting.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-66 | 2026-12-23 | product | [Annual secondary activity indicator](countries/cz/income-tax/TAX-66-annual-secondary-activity-indicator.md#expected-calculation-and-worked-example) |
+| TAX-68 | 2026-12-23 | verified | [EPO date formatting](countries/cz/vat/TAX-68-epo-date-formatting.md#expected-calculation-and-worked-example) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| TAX-69 | 2026-12-23 | mismatch | [EPO address fields](countries/cz/vat/TAX-69-epo-address-fields.md#expected-calculation-and-worked-example) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| ACT-19 | 2026-12-23 | product | [Ledger movement amount](shared/actions/ACT-19-ledger-movement-amount.md#expected-calculation-and-worked-example) |
+| ACT-25 | 2026-12-23 | verified | [Spouse deduction months](countries/cz/income-tax/ACT-25-spouse-deduction-months.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p35ba) |
+| DATE-03 | 2026-12-23 | product | [Invoice due and overdue days](shared/schedules/DATE-03-invoice-due-and-overdue-days.md#expected-calculation-and-worked-example) |
+| DOC-29 | 2026-12-23 | product | [Bank movement amount](shared/payments/DOC-29-bank-movement-amount.md#expected-calculation-and-worked-example) |
+| DOC-32 | 2026-12-23 | product | [Booked payment total](shared/payments/DOC-32-booked-payment-total.md#expected-calculation-and-worked-example) |
+| DOC-36 | 2026-12-23 | product | [Paid status determination](shared/payments/DOC-36-paid-status-determination.md#expected-calculation-and-worked-example) |
+| DOC-44 | 2026-12-23 | product | [Payment removal and remaining coverage](shared/payments/DOC-44-payment-removal-and-remaining-coverage.md#expected-calculation-and-worked-example) |
+| DOC-45 | 2026-12-23 | product | [Clearing all booked payments](shared/payments/DOC-45-clearing-all-booked-payments.md#expected-calculation-and-worked-example) |
+| DOC-53 | 2026-12-23 | product | [Tax document settlement count](shared/payments/DOC-53-tax-document-settlement-count.md#expected-calculation-and-worked-example) |
+| MOD-12 | 2026-12-23 | product | [Invoice payment and due flags](shared/models/MOD-12-invoice-payment-and-due-flags.md#expected-calculation-and-worked-example) |
+| MOD-13 | 2026-12-23 | product | [Invoice tab membership](shared/models/MOD-13-invoice-tab-membership.md#expected-calculation-and-worked-example) |
+| MOD-14 | 2026-12-23 | product | [Expense overdue state](shared/models/MOD-14-expense-overdue-state.md#expected-calculation-and-worked-example) |
+| MOD-15 | 2026-12-23 | product | [Expense month window](shared/models/MOD-15-expense-month-window.md#expected-calculation-and-worked-example) |
+| MOD-22 | 2026-12-23 | verified | [Czech expense percentage choices](countries/cz/income-tax/MOD-22-czech-expense-percentage-choices.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p7) |
+| REP-19 | 2026-12-23 | product | [MCP report totals](shared/reports/REP-19-mcp-report-totals.md#expected-calculation-and-worked-example) |
+| REP-25 | 2026-12-23 | product | [Account balance and freshness](shared/reports/REP-25-account-balance-and-freshness.md#expected-calculation-and-worked-example) |
+| REP-27 | 2026-12-23 | product | [Scheduled cash-flow dates](shared/reports/REP-27-scheduled-cash-flow-dates.md#expected-calculation-and-worked-example) |
+| REP-31 | 2026-12-23 | product | [Net debtor ranking](shared/reports/REP-31-net-debtor-ranking.md#expected-calculation-and-worked-example) |
+| REP-63 | 2026-12-23 | product | [MCP report period validation](shared/reports/REP-63-mcp-report-period-validation.md#expected-calculation-and-worked-example) |
+| TAX-04 | 2026-12-23 | product | [Saved deduction amounts](countries/cz/income-tax/TAX-04-saved-deduction-amounts.md#expected-calculation-and-worked-example) |
+| TAX-20 | 2026-12-23 | mismatch | [Income tax advance entry](countries/cz/income-tax/TAX-20-income-tax-advance-entry.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p38a) |
+| ACT-66 | 2026-12-23 | product | [MCP deal amount and rate precision](shared/actions/ACT-66-mcp-deal-amount-and-rate-precision.md#expected-calculation-and-worked-example) |
+| DOC-02 | 2026-12-23 | product | [Percentage point conversion](shared/documents/DOC-02-percentage-point-conversion.md#expected-calculation-and-worked-example) |
+| DOC-18 | 2026-12-23 | verified | [Discount by VAT rate](shared/documents/DOC-18-discount-by-vat-rate.md#expected-calculation-and-worked-example) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p36) |
+
+## Financial calculation refactor · 24 December 2026
+
+The rows below record a source move or direct test review against `c569ad6`. The inputs, formula, order of operations and rounding remain unchanged. The linked pages retain the legal findings from the baseline. In particular, REP-08 still rounds each payment independently. The new signed-share test preserves that behavior for refunds too.
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| ACT-39 | 2026-12-24 | unchanged | [Report and export year choices](shared/actions/ACT-39-report-and-export-year-choices.md) — `reports.go`. |
+| DOC-01 | 2026-12-24 | unchanged | [Currency precision limits](shared/documents/DOC-01-currency-precision-limits.md) — `totals.go`. |
+| DOC-09 | 2026-12-24 | unchanged | [Document exchange rate](shared/documents/DOC-09-document-exchange-rate.md) — `calculate.go`, `faults.go`. |
+| DOC-10 | 2026-12-24 | unchanged | [Billable and free lines](shared/documents/DOC-10-billable-and-free-lines.md) — `calculate.go`. |
+| DOC-13 | 2026-12-24 | unchanged | [Tax-exclusive line totals](shared/documents/DOC-13-tax-exclusive-line-totals.md) — `lines.go`. |
+| DOC-14 | 2026-12-24 | unchanged | [Tax-inclusive line bases](shared/documents/DOC-14-tax-inclusive-line-bases.md) — `lines.go`. |
+| DOC-15 | 2026-12-24 | unchanged | [VAT groups and invoice totals](shared/documents/DOC-15-vat-groups-and-invoice-totals.md) — `totals.go`, `documents.go`. |
+| DOC-16 | 2026-12-24 | unchanged | [Whole-unit rounding after advances](shared/documents/DOC-16-whole-unit-rounding-after-advances.md) — `documents.go`. |
+| DOC-17 | 2026-12-24 | unchanged | [Self-assessed expense VAT](shared/documents/DOC-17-self-assessed-expense-vat.md) — `totals.go`. |
+| DOC-19 | 2026-12-24 | unchanged | [Local currency totals](shared/documents/DOC-19-local-currency-totals.md) — `totals.go`, `currency.go`. |
+| DOC-23 | 2026-12-24 | unchanged | [Payment split across VAT rates](shared/payments/DOC-23-payment-split-across-vat-rates.md) — references to `documents_test.go`. |
+| DOC-26 | 2026-12-24 | unchanged | [VAT balance after advances](shared/payments/DOC-26-vat-balance-after-advances.md) — references to `documents_test.go`. |
+| DOC-27 | 2026-12-24 | unchanged | [Local settlement by VAT group](shared/payments/DOC-27-local-settlement-by-vat-group.md) — `advances.go`. |
+| DOC-31 | 2026-12-24 | unchanged | [Payment matching tolerance](shared/payments/DOC-31-payment-matching-tolerance.md) — references to `documents_test.go`. |
+| DOC-37 | 2026-12-24 | unchanged | [Payment completion date](shared/payments/DOC-37-payment-completion-date.md) — references to `documents_test.go`. |
+| REP-01 | 2026-12-24 | unchanged | [Report date and VAT basis](shared/reports/REP-01-report-date-and-vat-basis.md) — `report_ledger.go`, `reports.go`. |
+| REP-02 | 2026-12-24 | unchanged | [Invoiced income](shared/reports/REP-02-invoiced-income.md) — `report_ledger.go`. |
+| REP-03 | 2026-12-24 | unchanged | [Reportable expenses](shared/reports/REP-03-reportable-expenses.md) — `report_ledger.go`. |
+| REP-04 | 2026-12-24 | unchanged | [Expenses after deductible VAT](shared/reports/REP-04-expenses-after-deductible-vat.md) — `report_ledger.go`. |
+| REP-05 | 2026-12-24 | unchanged | [Cash receipts and payments](shared/reports/REP-05-cash-receipts-and-payments.md) — `report_payments.go`. |
+| REP-06 | 2026-12-24 | unchanged | [VAT allocated to partial payments](shared/reports/REP-06-vat-allocated-to-partial-payments.md) — references to `payments_test.go`. |
+| REP-07 | 2026-12-24 | unchanged | [Linked payment tax source](shared/reports/REP-07-linked-payment-tax-source.md) — `report_payments.go`. |
+| REP-08 | 2026-12-24 | unchanged | [Paid cost after partial VAT deduction](shared/reports/REP-08-paid-cost-after-partial-vat-deduction.md) — `report_payments.go`, `self_assessed_cost.go`. |
+| REP-10 | 2026-12-24 | unchanged | [Rounded report rows and totals](shared/reports/REP-10-rounded-report-rows-and-totals.md) — `reports.go`, `year.go`. |
+| REP-11 | 2026-12-24 | unchanged | [Year-over-year change](shared/reports/REP-11-year-over-year-change.md) — references to `year_test.go`. |
+| REP-12 | 2026-12-24 | unchanged | [Five-year period detail](shared/reports/REP-12-five-year-period-detail.md) — `period_report.go`. |
+| REP-13 | 2026-12-24 | unchanged | [Primary report tag](shared/reports/REP-13-primary-report-tag.md) — `report_ledger.go`. |
+| REP-14 | 2026-12-24 | unchanged | [Positive tag shares](shared/reports/REP-14-positive-tag-shares.md) — `tag_shares.go`. |
+| REP-15 | 2026-12-24 | unchanged | [Tagged document totals](shared/reports/REP-15-tagged-document-totals.md) — `tag_year.go`. |
+| REP-16 | 2026-12-24 | unchanged | [Suggested monthly plan](shared/reports/REP-16-suggested-monthly-plan.md) — `report_goals.go`, `monthly.go`. |
+| REP-17 | 2026-12-24 | unchanged | [Planned and actual profit](shared/reports/REP-17-planned-and-actual-profit.md) — `report_goals.go`. |
+| REP-18 | 2026-12-24 | unchanged | [Goal difference and fulfilment](shared/reports/REP-18-goal-difference-and-fulfilment.md) — `goals.go`. |
+| REP-20 | 2026-12-24 | unchanged | [Annual VAT turnover source](countries/cz/vat/REP-20-annual-vat-turnover-source.md) — `report_turnover.go`, `turnover.go`. |
+| REP-21 | 2026-12-24 | unchanged | [Turnover after reverse charge](countries/cz/vat/REP-21-turnover-after-reverse-charge.md) — `report_turnover.go`, `turnover.go`. |
+| REP-22 | 2026-12-24 | unchanged | [Turnover limit progress](countries/cz/vat/REP-22-turnover-limit-progress.md) — `report_turnover.go`, `turnover.go`. |
+| REP-23 | 2026-12-24 | unchanged | [Dashboard period and unpaid values](shared/reports/REP-23-dashboard-period-and-unpaid-values.md) — `dashboard.go`. |
+| REP-24 | 2026-12-24 | unchanged | [Unpaid and overdue cards](shared/reports/REP-24-unpaid-and-overdue-cards.md) — `unpaid.go`. |
+| REP-26 | 2026-12-24 | unchanged | [Thirty-day cash-flow forecast](shared/reports/REP-26-thirty-day-cash-flow-forecast.md) — `cashflow.go`. |
+| REP-29 | 2026-12-24 | unchanged | [Contact ranking order](shared/reports/REP-29-contact-ranking-order.md) — `ranking_totals.go`. |
+| REP-30 | 2026-12-24 | unchanged | [Customer revenue ranking](shared/reports/REP-30-customer-revenue-ranking.md) — `report_rankings.go`. |
+| REP-32 | 2026-12-24 | unchanged | [Supplier and creditor rankings](shared/reports/REP-32-supplier-and-creditor-rankings.md) — `report_rankings.go`. |
+| REP-40 | 2026-12-24 | unchanged | [Deal currency conversion](shared/reports/REP-40-deal-currency-conversion.md) — references to `conversion_test.go`. |
+| REP-47 | 2026-12-24 | unchanged | [Moving average acquisition cost](shared/inventory/REP-47-moving-average-acquisition-cost.md) — `inventory.go`, `valuation.go`. |
+| REP-48 | 2026-12-24 | unchanged | [Stock valuation after issues](shared/inventory/REP-48-stock-valuation-after-issues.md) — `inventory.go`, `valuation.go`. |
+| REP-49 | 2026-12-24 | unchanged | [Unit margin and percentage](shared/inventory/REP-49-unit-margin-and-percentage.md) — `inventory.go`. |
+| REP-50 | 2026-12-24 | unchanged | [Monthly movement margin](shared/inventory/REP-50-monthly-movement-margin.md) — `inventory.go`. |
+| REP-61 | 2026-12-24 | unchanged | [Monthly stock movement grouping](shared/inventory/REP-61-monthly-stock-movement-grouping.md) — `inventory.go`. |
+| REP-62 | 2026-12-24 | unchanged | [Monthly goal storage and precision](shared/reports/REP-62-monthly-goal-storage-and-precision.md) — `report_goals.go`, `reports.go`. |
+| SUP-03 | 2026-12-24 | unchanged | [Pricing regime fallback](shared/services/SUP-03-pricing-regime-fallback.md) — `calculate.go`. |
+| SUP-04 | 2026-12-24 | unchanged | [Document unit lookup](shared/services/SUP-04-document-unit-lookup.md) — `documents.go`. |
+| SUP-32 | 2026-12-24 | unchanged | [Current and annual estimate inputs](countries/cz/income-tax/SUP-32-current-and-annual-estimate-inputs.md) — `incometax.go`. |
+| SUP-33 | 2026-12-24 | unchanged | [Signed deduction inputs](countries/cz/income-tax/SUP-33-signed-deduction-inputs.md) — `earnings.go`. |
+| SUP-34 | 2026-12-24 | unchanged | [Percentage expense caps](countries/cz/income-tax/SUP-34-percentage-expense-caps.md) — `constants.go`, `earnings.go`. |
+| SUP-35 | 2026-12-24 | unchanged | [Flat-tax band amounts](countries/cz/income-tax/SUP-35-flat-tax-band-amounts.md) — `incometax.go`, `rules_2025.go`, `rules_2026.go`, `rules_2027.go`. |
+| SUP-36 | 2026-12-24 | unchanged | [Social advance prefill periods](countries/cz/income-tax/SUP-36-social-advance-prefill-periods.md) — `rules_2026.go`, `schedule.go`. |
+| SUP-38 | 2026-12-24 | unchanged | [EU VAT grouping key](countries/cz/vat/SUP-38-eu-vat-grouping-key.md) — `documents.go`, `epo_forms.go`, `recapitulative.go`. |
+| SUP-39 | 2026-12-24 | unchanged | [Proportional purchase reporting](countries/cz/vat/SUP-39-proportional-purchase-reporting.md) — `bands.go`, `control_statement.go`, `epo_forms.go`. |
+| SUP-40 | 2026-12-24 | unchanged | [EPO return presence flags](countries/cz/vat/SUP-40-epo-return-presence-flags.md) — `epo_forms.go`, `epo_xml.go`, `return.go`, `return_totals.go`. |
+| SUP-41 | 2026-12-24 | unchanged | [EPO filer field limits](countries/cz/vat/SUP-41-epo-filer-field-limits.md) — `epo_taxpayer.go`. |
+| SUP-52 | 2026-12-24 | unchanged | [Report query windows](shared/services/SUP-52-report-query-windows.md) — references to `windows_test.go`. |
+| SUP-53 | 2026-12-24 | unchanged | [Adjacent payment aggregation](shared/services/SUP-53-adjacent-payment-aggregation.md) — references to `payments_test.go`. |
+| SUP-54 | 2026-12-24 | unchanged | [Tag and document order](shared/services/SUP-54-tag-and-document-order.md) — `tag_shares.go`, `tag_year.go`. |
+| SUP-55 | 2026-12-24 | unchanged | [Ranking ties and limits](shared/services/SUP-55-ranking-ties-and-limits.md) — `ranking_totals.go`. |
+| SUP-56 | 2026-12-24 | unchanged | [Missing versus zero plan adjustment](shared/services/SUP-56-missing-versus-zero-plan-adjustment.md) — `monthly.go`. |
+| SUP-57 | 2026-12-24 | unchanged | [Cash flow interval rounding](shared/services/SUP-57-cash-flow-interval-rounding.md) — `cashflow.go`. |
+| SUP-58 | 2026-12-24 | unchanged | [Inventory period filters](shared/services/SUP-58-inventory-period-filters.md) — `inventory.go`. |
+| TAX-01 | 2026-12-24 | unchanged | [Income tax estimate period](countries/cz/income-tax/TAX-01-income-tax-estimate-period.md) — `constants.go`. |
+| TAX-02 | 2026-12-24 | unchanged | [Income and expense recognition](countries/cz/income-tax/TAX-02-income-and-expense-recognition.md) — references to `report_ledger.go`. |
+| TAX-03 | 2026-12-24 | unchanged | [Percentage expense allowance](countries/cz/income-tax/TAX-03-percentage-expense-allowance.md) — `constants.go`, `earnings.go`. |
+| TAX-05 | 2026-12-24 | unchanged | [Gift deduction threshold](countries/cz/income-tax/TAX-05-gift-deduction-threshold.md) — `deductions.go`, `rules_2025.go`, `rules_2026.go`, `rules_2027.go`. |
+| TAX-06 | 2026-12-24 | unchanged | [Housing loan interest](countries/cz/income-tax/TAX-06-housing-loan-interest.md) — `deductions.go`, `rules_2025.go`, `rules_2026.go`, `rules_2027.go`. |
+| TAX-07 | 2026-12-24 | unchanged | [Retirement and care deductions](countries/cz/income-tax/TAX-07-retirement-and-care-deductions.md) — `deductions.go`, `rules_2025.go`, `rules_2026.go`, `rules_2027.go`. |
+| TAX-08 | 2026-12-24 | unchanged | [Taxable base rounding](countries/cz/income-tax/TAX-08-taxable-base-rounding.md) — `deductions.go`. |
+| TAX-09 | 2026-12-24 | unchanged | [Progressive personal income tax](countries/cz/income-tax/TAX-09-progressive-personal-income-tax.md) — `credits.go`, `rules_2025.go`, `rules_2026.go`, `rules_2027.go`. |
+| TAX-10 | 2026-12-24 | unchanged | [Personal, spouse and EET credits](countries/cz/income-tax/TAX-10-personal-and-spouse-credits.md) — `credits.go`, `rules_2025.go`, `rules_2026.go`, `rules_2027.go`. |
+| TAX-11 | 2026-12-24 | unchanged | [Child credits and bonus](countries/cz/income-tax/TAX-11-child-credits-and-bonus.md) — `credits.go`, `rules_2025.go`, `rules_2026.go`, `rules_2027.go`. |
+| TAX-12 | 2026-12-24 | unchanged | [Minimum insurance advances](countries/cz/income-tax/TAX-12-minimum-insurance-advances.md) — `rules_2025.go`, `rules_2026.go`, `rules_2027.go`, `schedule.go`. |
+| TAX-13 | 2026-12-24 | unchanged | [Social advance schedule](countries/cz/income-tax/TAX-13-social-advance-schedule.md) — `rules_2026.go`, `schedule.go`. |
+| TAX-14 | 2026-12-24 | unchanged | [Insurance month counts](countries/cz/income-tax/TAX-14-insurance-month-counts.md) — `insurance.go`. |
+| TAX-15 | 2026-12-24 | unchanged | [Secondary activity participation](countries/cz/income-tax/TAX-15-secondary-activity-participation.md) — `insurance.go`, `rules_2025.go`, `rules_2026.go`, `rules_2027.go`. |
+| TAX-16 | 2026-12-24 | unchanged | [Social insurance contribution](countries/cz/income-tax/TAX-16-social-insurance-contribution.md) — `insurance.go`, `rules_2025.go`, `rules_2026.go`, `rules_2027.go`. |
+| TAX-17 | 2026-12-24 | unchanged | [Health insurance contribution](countries/cz/income-tax/TAX-17-health-insurance-contribution.md) — `insurance.go`, `rules_2025.go`, `rules_2026.go`, `rules_2027.go`. |
+| TAX-18 | 2026-12-24 | unchanged | [Flat-tax installments](countries/cz/income-tax/TAX-18-flat-tax-installments.md) — `flattax.go`, `incometax.go`, `rules_2025.go`, `rules_2026.go`, `rules_2027.go`. |
+| TAX-19 | 2026-12-24 | unchanged | [EET OFF surcharge](countries/cz/income-tax/TAX-19-eet-off-surcharge.md) — `flattax.go`, `rules_2027.go`. |
+| TAX-21 | 2026-12-24 | unchanged | [Advances paid to date](countries/cz/income-tax/TAX-21-advances-paid-to-date.md) — `advances.go`. |
+| TAX-22 | 2026-12-24 | unchanged | [Current balance and annual shortfall](countries/cz/income-tax/TAX-22-current-balance-and-annual-shortfall.md) — `advances.go`. |
+| TAX-23 | 2026-12-24 | unchanged | [VAT filing document selection](countries/cz/vat/TAX-23-vat-filing-document-selection.md) — `vat.go`. |
+| TAX-24 | 2026-12-24 | unchanged | [Monthly and quarterly VAT periods](countries/cz/vat/TAX-24-monthly-and-quarterly-vat-periods.md) — `epo_xml.go`. |
+| TAX-25 | 2026-12-24 | unchanged | [VAT partner region](countries/cz/vat/TAX-25-vat-partner-region.md) — `documents.go`. |
+| TAX-26 | 2026-12-24 | unchanged | [VAT rate bands](countries/cz/vat/TAX-26-vat-rate-bands.md) — `epo_xml.go`, `rates.go`. |
+| TAX-28 | 2026-12-24 | unchanged | [Partial VAT deduction](countries/cz/vat/TAX-28-partial-vat-deduction.md) — `bands.go`, `return.go`. |
+| TAX-29 | 2026-12-24 | unchanged | [Ordinary VAT sales](countries/cz/vat/TAX-29-ordinary-vat-sales.md) — `return.go`. |
+| TAX-30 | 2026-12-24 | unchanged | [Reverse-charge sales](countries/cz/vat/TAX-30-reverse-charge-sales.md) — `return.go`. |
+| TAX-31 | 2026-12-24 | unchanged | [Reverse-charge purchases](countries/cz/vat/TAX-31-reverse-charge-purchases.md) — `documents.go`, `return.go`. |
+| TAX-32 | 2026-12-24 | unchanged | [Input VAT return lines](countries/cz/vat/TAX-32-input-vat-return-lines.md) — `return.go`, `return_lines.go`. |
+| TAX-33 | 2026-12-24 | unchanged | [VAT return line rounding](countries/cz/vat/TAX-33-vat-return-line-rounding.md) — `epo.go`, `epo_forms.go`, `return_totals.go`. |
+| TAX-34 | 2026-12-24 | unchanged | [VAT payable or refundable](countries/cz/vat/TAX-34-vat-payable-or-refundable.md) — `epo_forms.go`, `return_totals.go`. |
+| TAX-35 | 2026-12-24 | unchanged | [Control statement detail threshold](countries/cz/vat/TAX-35-control-statement-detail-threshold.md) — `control_statement.go`. |
+| TAX-36 | 2026-12-24 | unchanged | [Reverse-charge control statement](countries/cz/vat/TAX-36-reverse-charge-control-statement.md) — `control_statement.go`, `epo_forms.go`. |
+| TAX-37 | 2026-12-24 | unchanged | [EU recapitulative statement](countries/cz/vat/TAX-37-eu-recapitulative-statement.md) — `epo_forms.go`, `recapitulative.go`. |
+| TAX-44 | 2026-12-24 | unchanged | [ISDOC advance allocation](countries/cz/isdoc/TAX-44-isdoc-advance-allocation.md) — references to `advances.go`. |
+| TAX-56 | 2026-12-24 | unchanged | [EPO monetary field formatting](countries/cz/vat/TAX-56-epo-monetary-field-formatting.md) — `epo_forms.go`, `epo_xml.go`. |
+| TAX-66 | 2026-12-24 | unchanged | [Annual secondary activity indicator](countries/cz/income-tax/TAX-66-annual-secondary-activity-indicator.md) — `incometax.go`. |
+| TAX-68 | 2026-12-24 | unchanged | [EPO date formatting](countries/cz/vat/TAX-68-epo-date-formatting.md) — `epo_xml.go`. |
+| TAX-69 | 2026-12-24 | unchanged | [EPO address fields](countries/cz/vat/TAX-69-epo-address-fields.md) — `epo_taxpayer.go`. |
+
+## Report queries and coverage · 24 December 2026
+
+[Financial SQL](sql.md) records the query boundaries and remaining questions. The actions apply the account and live-document filters before calling the query builders. The SQL and Go comparisons retain the distinct rounding points for REP-04 and TAX-28. Other entries below track relocated source or test references.
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| ACT-19 | 2026-12-24 | unchanged | [Ledger movement amount](shared/actions/ACT-19-ledger-movement-amount.md) — source and test reference check. |
+| ACT-25 | 2026-12-24 | unchanged | [Spouse deduction months](countries/cz/income-tax/ACT-25-spouse-deduction-months.md) — source and test reference check. |
+| ACT-39 | 2026-12-24 | unchanged | [Report and export year choices](shared/actions/ACT-39-report-and-export-year-choices.md) — source and test reference check. |
+| DATE-03 | 2026-12-24 | unchanged | [Invoice due and overdue days](shared/schedules/DATE-03-invoice-due-and-overdue-days.md) — source and test reference check. |
+| DOC-01 | 2026-12-24 | unchanged | [Currency precision limits](shared/documents/DOC-01-currency-precision-limits.md) — source and test reference check. |
+| DOC-10 | 2026-12-24 | unchanged | [Billable and free lines](shared/documents/DOC-10-billable-and-free-lines.md) — source and test reference check. |
+| DOC-13 | 2026-12-24 | unchanged | [Tax-exclusive line totals](shared/documents/DOC-13-tax-exclusive-line-totals.md) — source and test reference check. |
+| DOC-14 | 2026-12-24 | unchanged | [Tax-inclusive line bases](shared/documents/DOC-14-tax-inclusive-line-bases.md) — source and test reference check. |
+| DOC-15 | 2026-12-24 | unchanged | [VAT groups and invoice totals](shared/documents/DOC-15-vat-groups-and-invoice-totals.md) — source and test reference check. |
+| DOC-16 | 2026-12-24 | unchanged | [Whole-unit rounding after advances](shared/documents/DOC-16-whole-unit-rounding-after-advances.md) — source and test reference check. |
+| DOC-19 | 2026-12-24 | unchanged | [Local currency totals](shared/documents/DOC-19-local-currency-totals.md) — source and test reference check. |
+| DOC-23 | 2026-12-24 | unchanged | [Payment split across VAT rates](shared/payments/DOC-23-payment-split-across-vat-rates.md) — source and test reference check. |
+| DOC-26 | 2026-12-24 | unchanged | [VAT balance after advances](shared/payments/DOC-26-vat-balance-after-advances.md) — SQL and Go comparison. |
+| DOC-29 | 2026-12-24 | unchanged | [Bank movement amount](shared/payments/DOC-29-bank-movement-amount.md) — source and test reference check. |
+| DOC-31 | 2026-12-24 | unchanged | [Payment matching tolerance](shared/payments/DOC-31-payment-matching-tolerance.md) — source and test reference check. |
+| DOC-32 | 2026-12-24 | unchanged | [Booked payment total](shared/payments/DOC-32-booked-payment-total.md) — source and test reference check. |
+| DOC-36 | 2026-12-24 | unchanged | [Paid status determination](shared/payments/DOC-36-paid-status-determination.md) — source and test reference check. |
+| DOC-37 | 2026-12-24 | unchanged | [Payment completion date](shared/payments/DOC-37-payment-completion-date.md) — source and test reference check. |
+| DOC-44 | 2026-12-24 | unchanged | [Payment removal and remaining coverage](shared/payments/DOC-44-payment-removal-and-remaining-coverage.md) — source and test reference check. |
+| DOC-45 | 2026-12-24 | unchanged | [Clearing all booked payments](shared/payments/DOC-45-clearing-all-booked-payments.md) — source and test reference check. |
+| DOC-53 | 2026-12-24 | unchanged | [Tax document settlement count](shared/payments/DOC-53-tax-document-settlement-count.md) — source and test reference check. |
+| MOD-12 | 2026-12-24 | unchanged | [Invoice payment and due flags](shared/models/MOD-12-invoice-payment-and-due-flags.md) — source and test reference check. |
+| MOD-13 | 2026-12-24 | unchanged | [Invoice tab membership](shared/models/MOD-13-invoice-tab-membership.md) — source and test reference check. |
+| MOD-14 | 2026-12-24 | unchanged | [Expense overdue state](shared/models/MOD-14-expense-overdue-state.md) — source and test reference check. |
+| MOD-15 | 2026-12-24 | unchanged | [Expense month window](shared/models/MOD-15-expense-month-window.md) — source and test reference check. |
+| MOD-22 | 2026-12-24 | unchanged | [Czech expense percentage choices](countries/cz/income-tax/MOD-22-czech-expense-percentage-choices.md) — source and test reference check. |
+| REP-01 | 2026-12-24 | unchanged | [Report date and VAT basis](shared/reports/REP-01-report-date-and-vat-basis.md) — query extraction. |
+| REP-02 | 2026-12-24 | unchanged | [Invoiced income](shared/reports/REP-02-invoiced-income.md) — query extraction. |
+| REP-03 | 2026-12-24 | unchanged | [Reportable expenses](shared/reports/REP-03-reportable-expenses.md) — query extraction. |
+| REP-04 | 2026-12-24 | unchanged | [Expenses after deductible VAT](shared/reports/REP-04-expenses-after-deductible-vat.md) — query extraction. |
+| REP-05 | 2026-12-24 | unchanged | [Cash receipts and payments](shared/reports/REP-05-cash-receipts-and-payments.md) — query extraction. |
+| REP-06 | 2026-12-24 | unchanged | [VAT allocated to partial payments](shared/reports/REP-06-vat-allocated-to-partial-payments.md) — query extraction. |
+| REP-07 | 2026-12-24 | unchanged | [Linked payment tax source](shared/reports/REP-07-linked-payment-tax-source.md) — query extraction. |
+| REP-08 | 2026-12-24 | unchanged | [Paid cost after partial VAT deduction](shared/reports/REP-08-paid-cost-after-partial-vat-deduction.md) — query extraction. |
+| REP-10 | 2026-12-24 | unchanged | [Rounded report rows and totals](shared/reports/REP-10-rounded-report-rows-and-totals.md) — query extraction. |
+| REP-13 | 2026-12-24 | unchanged | [Primary report tag](shared/reports/REP-13-primary-report-tag.md) — query extraction. |
+| REP-16 | 2026-12-24 | unchanged | [Suggested monthly plan](shared/reports/REP-16-suggested-monthly-plan.md) — source and test reference check. |
+| REP-17 | 2026-12-24 | unchanged | [Planned and actual profit](shared/reports/REP-17-planned-and-actual-profit.md) — source and test reference check. |
+| REP-19 | 2026-12-24 | unchanged | [MCP report totals](shared/reports/REP-19-mcp-report-totals.md) — source and test reference check. |
+| REP-20 | 2026-12-24 | unchanged | [Annual VAT turnover source](countries/cz/vat/REP-20-annual-vat-turnover-source.md) — query extraction. |
+| REP-21 | 2026-12-24 | unchanged | [Turnover after reverse charge](countries/cz/vat/REP-21-turnover-after-reverse-charge.md) — query extraction. |
+| REP-22 | 2026-12-24 | unchanged | [Turnover limit progress](countries/cz/vat/REP-22-turnover-limit-progress.md) — query extraction. |
+| REP-23 | 2026-12-24 | unchanged | [Dashboard period and unpaid values](shared/reports/REP-23-dashboard-period-and-unpaid-values.md) — source and test reference check. |
+| REP-24 | 2026-12-24 | unchanged | [Unpaid and overdue cards](shared/reports/REP-24-unpaid-and-overdue-cards.md) — source and test reference check. |
+| REP-25 | 2026-12-24 | unchanged | [Account balance and freshness](shared/reports/REP-25-account-balance-and-freshness.md) — source and test reference check. |
+| REP-26 | 2026-12-24 | unchanged | [Thirty-day cash-flow forecast](shared/reports/REP-26-thirty-day-cash-flow-forecast.md) — source and test reference check. |
+| REP-27 | 2026-12-24 | unchanged | [Scheduled cash-flow dates](shared/reports/REP-27-scheduled-cash-flow-dates.md) — source and test reference check. |
+| REP-29 | 2026-12-24 | unchanged | [Contact ranking order](shared/reports/REP-29-contact-ranking-order.md) — source and test reference check. |
+| REP-30 | 2026-12-24 | unchanged | [Customer revenue ranking](shared/reports/REP-30-customer-revenue-ranking.md) — query extraction. |
+| REP-31 | 2026-12-24 | unchanged | [Net debtor ranking](shared/reports/REP-31-net-debtor-ranking.md) — query extraction. |
+| REP-32 | 2026-12-24 | unchanged | [Supplier and creditor rankings](shared/reports/REP-32-supplier-and-creditor-rankings.md) — query extraction. |
+| REP-42 | 2026-12-24 | unchanged | [Stock level and recent movement](shared/inventory/REP-42-stock-level-and-recent-movement.md) — SQL and Go comparison. |
+| REP-48 | 2026-12-24 | unchanged | [Stock valuation after issues](shared/inventory/REP-48-stock-valuation-after-issues.md) — SQL and Go comparison. |
+| REP-62 | 2026-12-24 | unchanged | [Monthly goal storage and precision](shared/reports/REP-62-monthly-goal-storage-and-precision.md) — source and test reference check. |
+| REP-63 | 2026-12-24 | unchanged | [MCP report period validation](shared/reports/REP-63-mcp-report-period-validation.md) — source and test reference check. |
+| SUP-03 | 2026-12-24 | unchanged | [Pricing regime fallback](shared/services/SUP-03-pricing-regime-fallback.md) — source and test reference check. |
+| SUP-04 | 2026-12-24 | unchanged | [Document unit lookup](shared/services/SUP-04-document-unit-lookup.md) — source and test reference check. |
+| SUP-32 | 2026-12-24 | unchanged | [Current and annual estimate inputs](countries/cz/income-tax/SUP-32-current-and-annual-estimate-inputs.md) — source and test reference check. |
+| SUP-33 | 2026-12-24 | unchanged | [Signed deduction inputs](countries/cz/income-tax/SUP-33-signed-deduction-inputs.md) — source and test reference check. |
+| SUP-34 | 2026-12-24 | unchanged | [Percentage expense caps](countries/cz/income-tax/SUP-34-percentage-expense-caps.md) — source and test reference check. |
+| SUP-38 | 2026-12-24 | unchanged | [EU VAT grouping key](countries/cz/vat/SUP-38-eu-vat-grouping-key.md) — source and test reference check. |
+| SUP-39 | 2026-12-24 | unchanged | [Proportional purchase reporting](countries/cz/vat/SUP-39-proportional-purchase-reporting.md) — source and test reference check. |
+| SUP-40 | 2026-12-24 | unchanged | [EPO return presence flags](countries/cz/vat/SUP-40-epo-return-presence-flags.md) — source and test reference check. |
+| SUP-41 | 2026-12-24 | unchanged | [EPO filer field limits](countries/cz/vat/SUP-41-epo-filer-field-limits.md) — source and test reference check. |
+| TAX-01 | 2026-12-24 | unchanged | [Income tax estimate period](countries/cz/income-tax/TAX-01-income-tax-estimate-period.md) — source and test reference check. |
+| TAX-02 | 2026-12-24 | unchanged | [Income and expense recognition](countries/cz/income-tax/TAX-02-income-and-expense-recognition.md) — query extraction. |
+| TAX-03 | 2026-12-24 | unchanged | [Percentage expense allowance](countries/cz/income-tax/TAX-03-percentage-expense-allowance.md) — source and test reference check. |
+| TAX-04 | 2026-12-24 | unchanged | [Saved deduction amounts](countries/cz/income-tax/TAX-04-saved-deduction-amounts.md) — source and test reference check. |
+| TAX-05 | 2026-12-24 | unchanged | [Gift deduction threshold](countries/cz/income-tax/TAX-05-gift-deduction-threshold.md) — source and test reference check. |
+| TAX-06 | 2026-12-24 | unchanged | [Housing loan interest](countries/cz/income-tax/TAX-06-housing-loan-interest.md) — source and test reference check. |
+| TAX-07 | 2026-12-24 | unchanged | [Retirement and care deductions](countries/cz/income-tax/TAX-07-retirement-and-care-deductions.md) — source and test reference check. |
+| TAX-08 | 2026-12-24 | unchanged | [Taxable base rounding](countries/cz/income-tax/TAX-08-taxable-base-rounding.md) — source and test reference check. |
+| TAX-09 | 2026-12-24 | unchanged | [Progressive personal income tax](countries/cz/income-tax/TAX-09-progressive-personal-income-tax.md) — source and test reference check. |
+| TAX-10 | 2026-12-24 | unchanged | [Personal, spouse and EET credits](countries/cz/income-tax/TAX-10-personal-and-spouse-credits.md) — source and test reference check. |
+| TAX-11 | 2026-12-24 | unchanged | [Child credits and bonus](countries/cz/income-tax/TAX-11-child-credits-and-bonus.md) — source and test reference check. |
+| TAX-12 | 2026-12-24 | unchanged | [Minimum insurance advances](countries/cz/income-tax/TAX-12-minimum-insurance-advances.md) — source and test reference check. |
+| TAX-13 | 2026-12-24 | unchanged | [Social advance schedule](countries/cz/income-tax/TAX-13-social-advance-schedule.md) — source and test reference check. |
+| TAX-14 | 2026-12-24 | unchanged | [Insurance month counts](countries/cz/income-tax/TAX-14-insurance-month-counts.md) — source and test reference check. |
+| TAX-15 | 2026-12-24 | unchanged | [Secondary activity participation](countries/cz/income-tax/TAX-15-secondary-activity-participation.md) — source and test reference check. |
+| TAX-16 | 2026-12-24 | unchanged | [Social insurance contribution](countries/cz/income-tax/TAX-16-social-insurance-contribution.md) — source and test reference check. |
+| TAX-18 | 2026-12-24 | unchanged | [Flat-tax installments](countries/cz/income-tax/TAX-18-flat-tax-installments.md) — source and test reference check. |
+| TAX-19 | 2026-12-24 | unchanged | [EET OFF surcharge](countries/cz/income-tax/TAX-19-eet-off-surcharge.md) — source and test reference check. |
+| TAX-20 | 2026-12-24 | unchanged | [Income tax advance entry](countries/cz/income-tax/TAX-20-income-tax-advance-entry.md) — source and test reference check. |
+| TAX-21 | 2026-12-24 | unchanged | [Advances paid to date](countries/cz/income-tax/TAX-21-advances-paid-to-date.md) — source and test reference check. |
+| TAX-25 | 2026-12-24 | unchanged | [VAT partner region](countries/cz/vat/TAX-25-vat-partner-region.md) — source and test reference check. |
+| TAX-26 | 2026-12-24 | unchanged | [VAT rate bands](countries/cz/vat/TAX-26-vat-rate-bands.md) — source and test reference check. |
+| TAX-27 | 2026-12-24 | unchanged | [VAT filing exclusions](countries/cz/vat/TAX-27-vat-filing-exclusions.md) — source and test reference check. |
+| TAX-28 | 2026-12-24 | unchanged | [Partial VAT deduction](countries/cz/vat/TAX-28-partial-vat-deduction.md) — SQL and Go comparison. |
+| TAX-29 | 2026-12-24 | unchanged | [Ordinary VAT sales](countries/cz/vat/TAX-29-ordinary-vat-sales.md) — source and test reference check. |
+| TAX-32 | 2026-12-24 | unchanged | [Input VAT return lines](countries/cz/vat/TAX-32-input-vat-return-lines.md) — source and test reference check. |
+| TAX-33 | 2026-12-24 | unchanged | [VAT return line rounding](countries/cz/vat/TAX-33-vat-return-line-rounding.md) — source and test reference check. |
+| TAX-34 | 2026-12-24 | unchanged | [VAT payable or refundable](countries/cz/vat/TAX-34-vat-payable-or-refundable.md) — source and test reference check. |
+| TAX-35 | 2026-12-24 | unchanged | [Control statement detail threshold](countries/cz/vat/TAX-35-control-statement-detail-threshold.md) — source and test reference check. |
+| TAX-37 | 2026-12-24 | unchanged | [EU recapitulative statement](countries/cz/vat/TAX-37-eu-recapitulative-statement.md) — source and test reference check. |
+| TAX-38 | 2026-12-24 | unchanged | [VAT overview by rate](countries/cz/vat/TAX-38-vat-overview-by-rate.md) — source and test reference check. |
+| TAX-41 | 2026-12-24 | unchanged | [Advance settlement in local currency](countries/cz/currency/TAX-41-advance-settlement-in-local-currency.md) — source and test reference check. |
+| TAX-56 | 2026-12-24 | unchanged | [EPO monetary field formatting](countries/cz/vat/TAX-56-epo-monetary-field-formatting.md) — source and test reference check. |
+| TAX-66 | 2026-12-24 | unchanged | [Annual secondary activity indicator](countries/cz/income-tax/TAX-66-annual-secondary-activity-indicator.md) — source and test reference check. |
+| TAX-68 | 2026-12-24 | unchanged | [EPO date formatting](countries/cz/vat/TAX-68-epo-date-formatting.md) — source and test reference check. |
+| TAX-69 | 2026-12-24 | unchanged | [EPO address fields](countries/cz/vat/TAX-69-epo-address-fields.md) — source and test reference check. |
+
+## Calculation coverage · 24 December 2026
+
+The [coverage check](../../scripts/financial-coverage.sh) requires every instrumented statement in the nine selected packages to run. This includes PostgreSQL report queries. It does not measure branch coverage or determine legal correctness.
+
+The decimal formatter already omits the sign of zero. Discount calculation uses the same fixed exchange rate of one and rejects invalid percentages. Both invoice builds now share the refusal path. Converted totals still reject rounding without a matching exchange rate. The tests below check these boundaries without changing the registered formulas.
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| ACT-66 | 2026-12-24 | unchanged | [MCP deal amount and rate precision](shared/actions/ACT-66-mcp-deal-amount-and-rate-precision.md#tests) |
+| DOC-01 | 2026-12-24 | unchanged | [Currency precision limits](shared/documents/DOC-01-currency-precision-limits.md#tests) |
+| DOC-02 | 2026-12-24 | unchanged | [Percentage point conversion](shared/documents/DOC-02-percentage-point-conversion.md#tests) |
+| DOC-06 | 2026-12-24 | unchanged | [Default local currency](shared/documents/DOC-06-default-local-currency.md#tests) |
+| DOC-09 | 2026-12-24 | unchanged | [Document exchange rate](shared/documents/DOC-09-document-exchange-rate.md#tests) |
+| DOC-10 | 2026-12-24 | unchanged | [Billable and free lines](shared/documents/DOC-10-billable-and-free-lines.md#tests) |
+| DOC-14 | 2026-12-24 | unchanged | [Tax-inclusive line bases](shared/documents/DOC-14-tax-inclusive-line-bases.md#tests) |
+| DOC-15 | 2026-12-24 | unchanged | [VAT groups and invoice totals](shared/documents/DOC-15-vat-groups-and-invoice-totals.md#tests) |
+| DOC-16 | 2026-12-24 | unchanged | [Whole-unit rounding after advances](shared/documents/DOC-16-whole-unit-rounding-after-advances.md#tests) |
+| DOC-18 | 2026-12-24 | unchanged | [Discount by VAT rate](shared/documents/DOC-18-discount-by-vat-rate.md#tests) |
+| DOC-19 | 2026-12-24 | unchanged | [Local currency totals](shared/documents/DOC-19-local-currency-totals.md#tests) |
+| DOC-23 | 2026-12-24 | unchanged | [Payment split across VAT rates](shared/payments/DOC-23-payment-split-across-vat-rates.md#tests) |
+| REP-62 | 2026-12-24 | unchanged | [Monthly goal storage and precision](shared/reports/REP-62-monthly-goal-storage-and-precision.md#tests) |
+| SUP-04 | 2026-12-24 | unchanged | [Document unit lookup](shared/services/SUP-04-document-unit-lookup.md#tests) |
+| TAX-56 | 2026-12-24 | unchanged | [EPO monetary field formatting](countries/cz/vat/TAX-56-epo-monetary-field-formatting.md#tests) |
+
+## Scenario corrections
+
+24 December 2026. Each link leads to the current implementation, worked example, scope and executable checks. The [scenario audit](combination-audit.md) preserves the initial reproductions. Verification applies to the inputs and periods on the individual pages.
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| ACT-07 | 2026-12-24 | product | [Payment filter boundaries](shared/actions/ACT-07-payment-filter-boundaries.md) |
+| ACT-16 | 2026-12-24 | verified | [Expense cash voucher](shared/actions/ACT-16-expense-cash-voucher.md) · [Source](https://www.zakonyprolidi.cz/cs/1991-563#p11) |
+| ACT-17 | 2026-12-24 | verified | [Invoice cash receipt](shared/actions/ACT-17-invoice-cash-receipt.md) · [Source](https://www.zakonyprolidi.cz/cs/2012-89#p1949) |
+| ACT-22 | 2026-12-24 | product | [Invoice settlement after edits](shared/actions/ACT-22-invoice-settlement-after-edits.md) |
+| ACT-23 | 2026-12-24 | product | [Expense settlement after edits](shared/actions/ACT-23-expense-settlement-after-edits.md) |
+| ACT-32 | 2026-12-24 | product | [Deal reminder cutoff](shared/actions/ACT-32-deal-reminder-cutoff.md) |
+| ACT-33 | 2026-12-24 | product | [Task and movement badges](shared/actions/ACT-33-task-and-movement-badges.md) |
+| ACT-34 | 2026-12-24 | product | [EET waiting tasks](countries/cz/eet/ACT-34-eet-waiting-tasks.md) |
+| ACT-51 | 2026-12-24 | product | [VAT issue counts](countries/cz/vat/ACT-51-vat-issue-counts.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p73) |
+| ACT-65 | 2026-12-24 | product | [Task scan revision](shared/actions/ACT-65-task-scan-revision.md) |
+| ACT-69 | 2026-12-24 | product | [New expense date and quantity defaults](shared/actions/ACT-69-new-expense-date-and-quantity-defaults.md) |
+| BANK-05 | 2026-12-24 | product | [GPC amounts and dates](shared/banking/BANK-05-gpc-amounts-and-dates.md) |
+| CZ-01 | 2026-12-24 | product | [Turnover gauge angle](countries/cz/vat/CZ-01-turnover-gauge-angle.md) |
+| CZ-02 | 2026-12-24 | product | [VAT statement quarter grouping](countries/cz/vat/CZ-02-vat-statement-quarter-grouping.md) |
+| DATE-01 | 2026-12-24 | product | [Document due dates](shared/schedules/DATE-01-document-due-dates.md) |
+| DATE-02 | 2026-12-24 | product | [Quote expiration](shared/schedules/DATE-02-quote-expiration.md) |
+| DATE-10 | 2026-12-24 | product | [Expense reminder date](shared/schedules/DATE-10-expense-reminder-date.md) |
+| DATE-14 | 2026-12-24 | product | [Recurrence interval and payment term bounds](shared/schedules/DATE-14-recurrence-interval-and-payment-term-bounds.md) |
+| DOC-07 | 2026-12-24 | verified | [Effective VAT rates](shared/documents/DOC-07-effective-vat-rates.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p47) |
+| DOC-08 | 2026-12-24 | partial | [Exchange rate lookup](shared/documents/DOC-08-exchange-rate-lookup.md) · [Source](https://www.zakonyprolidi.cz/cs/1991-563#p24c) |
+| DOC-09 | 2026-12-24 | partial | [Document exchange rate](shared/documents/DOC-09-document-exchange-rate.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p4) |
+| DOC-10 | 2026-12-24 | product | [Billable and free lines](shared/documents/DOC-10-billable-and-free-lines.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p29) |
+| DOC-11 | 2026-12-24 | partial | [VAT mode selection](shared/documents/DOC-11-vat-mode-selection.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p92a) |
+| DOC-12 | 2026-12-24 | partial | [Cross-border zero-rate classification](shared/documents/DOC-12-cross-border-zero-rate-classification.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p64) |
+| DOC-19 | 2026-12-24 | verified | [Local currency totals](shared/documents/DOC-19-local-currency-totals.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101) |
+| DOC-20 | 2026-12-24 | product | [Due and expiry dates](shared/documents/DOC-20-due-and-expiry-dates.md) · [Source](https://www.zakonyprolidi.cz/cs/2012-89#p1963) |
+| DOC-21 | 2026-12-24 | verified | [Correction direction](shared/documents/DOC-21-correction-direction.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101) |
+| DOC-23 | 2026-12-24 | partial | [Payment split across VAT rates](shared/payments/DOC-23-payment-split-across-vat-rates.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p20a) |
+| DOC-24 | 2026-12-24 | partial | [Tax document for an advance payment](shared/payments/DOC-24-tax-document-for-an-advance-payment.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p20a) |
+| DOC-25 | 2026-12-24 | product | [Unapplied proforma payments](shared/payments/DOC-25-unapplied-proforma-payments.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p20a) |
+| DOC-26 | 2026-12-24 | partial | [VAT balance after advances](shared/payments/DOC-26-vat-balance-after-advances.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101) |
+| DOC-27 | 2026-12-24 | partial | [Local settlement by VAT group](shared/payments/DOC-27-local-settlement-by-vat-group.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101) |
+| DOC-28 | 2026-12-24 | product | [Payment defaults and direction](shared/payments/DOC-28-payment-defaults-and-direction.md) · [Source](https://www.zakonyprolidi.cz/cs/2012-89#p1930) |
+| DOC-30 | 2026-12-24 | verified | [Local value of a payment](shared/payments/DOC-30-local-value-of-a-payment.md) · [Source](https://www.zakonyprolidi.cz/cs/1991-563#p24c) |
+| DOC-37 | 2026-12-24 | verified | [Payment completion date](shared/payments/DOC-37-payment-completion-date.md) · [Source](https://www.zakonyprolidi.cz/cs/2012-89#p1957) |
+| DOC-43 | 2026-12-24 | verified | [Electronic invoice preparation](shared/documents/DOC-43-electronic-invoice-preparation.md) · [Source](https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/) |
+| DOC-46 | 2026-12-24 | product | [Payment account currency eligibility](shared/payments/DOC-46-payment-account-currency-eligibility.md) |
+| DOC-47 | 2026-12-24 | product | [Expense payment quote inputs](shared/payments/DOC-47-expense-payment-quote-inputs.md) |
+| DOC-48 | 2026-12-24 | product | [Document currency after payment](shared/documents/DOC-48-document-currency-after-payment.md) |
+| DOC-49 | 2026-12-24 | partial | [Automatic final invoice date](shared/payments/DOC-49-automatic-final-invoice-date.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p21) |
+| DOC-50 | 2026-12-24 | product | [Tax document eligibility per proforma payment](shared/payments/DOC-50-tax-document-eligibility-per-proforma-payment.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p20a) |
+| DOC-51 | 2026-12-24 | product | [Advance tax document edit limit](shared/payments/DOC-51-advance-tax-document-edit-limit.md) |
+| DOC-52 | 2026-12-24 | product | [Rechecking an untaxed advance](shared/payments/DOC-52-rechecking-an-untaxed-advance.md) |
+| DOC-54 | 2026-12-24 | verified | [VAT selection in expense ISDOC exports](shared/documents/DOC-54-vat-selection-in-expense-isdoc-exports.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p29) |
+| MOD-01 | 2026-12-24 | product | [Inventory price precision](shared/models/MOD-01-inventory-price-precision.md) |
+| MOD-02 | 2026-12-24 | product | [Inventory movement scale and direction](shared/models/MOD-02-inventory-movement-scale-and-direction.md) |
+| MOD-06 | 2026-12-24 | product | [Tax form boundaries](countries/cz/income-tax/MOD-06-tax-form-boundaries.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p15) |
+| MOD-10 | 2026-12-24 | product | [Report query period bounds](shared/models/MOD-10-report-query-period-bounds.md) |
+| OPS-01 | 2026-12-24 | product | [List page sizes](shared/operations/OPS-01-list-page-sizes.md) |
+| OPS-21 | 2026-12-24 | product | [Exchange feed timeout](countries/cz/currency/OPS-21-exchange-feed-timeout.md) |
+| REP-03 | 2026-12-24 | verified | [Reportable expenses](shared/reports/REP-03-reportable-expenses.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p7b) |
+| REP-04 | 2026-12-24 | partial | [Expenses after deductible VAT](shared/reports/REP-04-expenses-after-deductible-vat.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p72) |
+| REP-05 | 2026-12-24 | partial | [Cash receipts and payments](shared/reports/REP-05-cash-receipts-and-payments.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p38) |
+| REP-07 | 2026-12-24 | partial | [Linked payment tax source](shared/reports/REP-07-linked-payment-tax-source.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p20a) |
+| REP-08 | 2026-12-24 | verified | [Paid cost after partial VAT deduction](shared/reports/REP-08-paid-cost-after-partial-vat-deduction.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p73) |
+| REP-20 | 2026-12-24 | partial | [Annual VAT turnover source](countries/cz/vat/REP-20-annual-vat-turnover-source.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p6) |
+| REP-21 | 2026-12-24 | partial | [VAT turnover by place of supply and eligibility](countries/cz/vat/REP-21-turnover-after-reverse-charge.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p4a) |
+| REP-22 | 2026-12-24 | verified | [Turnover limit progress](countries/cz/vat/REP-22-turnover-limit-progress.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p6) |
+| REP-42 | 2026-12-24 | product | [Stock level and recent movement](shared/inventory/REP-42-stock-level-and-recent-movement.md) |
+| REP-43 | 2026-12-24 | product | [Negative stock guard](shared/inventory/REP-43-negative-stock-guard.md) |
+| REP-45 | 2026-12-24 | product | [Manual inventory movement](shared/inventory/REP-45-manual-inventory-movement.md) |
+| REP-46 | 2026-12-24 | product | [Stock changes from documents](shared/inventory/REP-46-stock-changes-from-documents.md) |
+| REP-47 | 2026-12-24 | verified | [Moving average acquisition cost](shared/inventory/REP-47-moving-average-acquisition-cost.md) · [Source](https://www.zakonyprolidi.cz/cs/1991-563#p25) |
+| REP-48 | 2026-12-24 | verified | [Stock valuation after issues](shared/inventory/REP-48-stock-valuation-after-issues.md) · [Source](https://www.zakonyprolidi.cz/cs/1991-563#p25) |
+| REP-51 | 2026-12-24 | product | [Opening stock movement](shared/inventory/REP-51-opening-stock-movement.md) |
+| REP-52 | 2026-12-24 | product | [Inventory cleanup counts](shared/inventory/REP-52-inventory-cleanup-counts.md) |
+| REP-53 | 2026-12-24 | product | [Stock decreases after document edits](shared/inventory/REP-53-stock-decreases-after-document-edits.md) |
+| REP-54 | 2026-12-24 | product | [Movement quantity and batch bounds](shared/inventory/REP-54-movement-quantity-and-batch-bounds.md) |
+| REP-55 | 2026-12-24 | product | [MCP stock movement precision](shared/inventory/REP-55-mcp-stock-movement-precision.md) |
+| REP-56 | 2026-12-24 | product | [Inventory suggestion prices by document and currency](shared/inventory/REP-56-inventory-suggestion-prices-by-document-and-currency.md) |
+| REP-57 | 2026-12-24 | product | [Catalogue unit price precision and foreign entries](shared/inventory/REP-57-catalogue-unit-price-precision-and-foreign-entries.md) |
+| REP-60 | 2026-12-24 | product | [Stock movement edit and copy defaults](shared/inventory/REP-60-stock-movement-edit-and-copy-defaults.md) |
+| SUP-12 | 2026-12-24 | verified | Existing scope retained for [Payment reference limits](shared/services/SUP-12-payment-reference-limits.md) · [Source](https://qr-platba.cz/pro-vyvojare/specifikace-formatu/) |
+| SUP-17 | 2026-12-24 | product | [GPC movement identity and account](shared/services/SUP-17-gpc-movement-identity-and-account.md) |
+| SUP-34 | 2026-12-24 | verified | [Percentage expense caps](countries/cz/income-tax/SUP-34-percentage-expense-caps.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p7) |
+| SUP-35 | 2026-12-24 | verified | [Flat-tax band amounts](countries/cz/income-tax/SUP-35-flat-tax-band-amounts.md) · [Source](https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/pausalni-dan/informace-k-institutu-pausalni-dane-pro-rok) |
+| SUP-37 | 2026-12-24 | product | [VAT filing issue priority](countries/cz/vat/SUP-37-vat-filing-issue-priority.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p73) |
+| SUP-38 | 2026-12-24 | verified | [EU VAT grouping key](countries/cz/vat/SUP-38-eu-vat-grouping-key.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHSHV) |
+| SUP-39 | 2026-12-24 | verified | [Proportional purchase reporting](countries/cz/vat/SUP-39-proportional-purchase-reporting.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHKH1) |
+| SUP-40 | 2026-12-24 | partial | [EPO return presence flags](countries/cz/vat/SUP-40-epo-return-presence-flags.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| SUP-41 | 2026-12-24 | verified | [EPO filer field limits](countries/cz/vat/SUP-41-epo-filer-field-limits.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| SUP-42 | 2026-12-24 | verified | Existing scope retained for [EET timing boundaries](countries/cz/eet/SUP-42-eet-timing-boundaries.md) · [Source](https://eet.gov.cz/assets/cs/cmsmedia/pro-vyvojare/CAEET_postupy_zadost_certifikat_v2.pdf#page=5) |
+| SUP-43 | 2026-12-24 | verified | Existing scope retained for [ISDOC currency and total selection](countries/cz/isdoc/SUP-43-isdoc-currency-and-total-selection.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| SUP-44 | 2026-12-24 | product | [ISDOC foreign line recovery](countries/cz/isdoc/SUP-44-isdoc-foreign-line-recovery.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| SUP-45 | 2026-12-24 | partial | [ISDOC tax and unit defaults](countries/cz/isdoc/SUP-45-isdoc-tax-and-unit-defaults.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| SUP-46 | 2026-12-24 | verified | [ISDOC export currency fields](countries/cz/isdoc/SUP-46-isdoc-export-currency-fields.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| SUP-47 | 2026-12-24 | verified | [ISDOC document identity](countries/cz/isdoc/SUP-47-isdoc-document-identity.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| SUP-48 | 2026-12-24 | verified | [ISDOC line rates and unit prices](countries/cz/isdoc/SUP-48-isdoc-line-rates-and-unit-prices.md) · [Source](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) |
+| SUP-49 | 2026-12-24 | verified | [ISDOC credit note signs](countries/cz/isdoc/SUP-49-isdoc-credit-note-signs.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| SUP-50 | 2026-12-24 | verified | [ISDOC local totals after advances](countries/cz/isdoc/SUP-50-isdoc-local-totals-after-advances.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| SUP-51 | 2026-12-24 | verified | [ISDOC payment instructions](countries/cz/isdoc/SUP-51-isdoc-payment-instructions.md) · [Source](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) |
+| TAX-01 | 2026-12-24 | product | [Income tax estimate period](countries/cz/income-tax/TAX-01-income-tax-estimate-period.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p16b) |
+| TAX-02 | 2026-12-24 | partial | [Income and expense recognition](countries/cz/income-tax/TAX-02-income-and-expense-recognition.md) · [Source](https://www.zakonyprolidi.cz/cs/1991-563#p3) |
+| TAX-03 | 2026-12-24 | verified | [Percentage expense allowance](countries/cz/income-tax/TAX-03-percentage-expense-allowance.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p7) |
+| TAX-04 | 2026-12-24 | product | [Saved deduction amounts](countries/cz/income-tax/TAX-04-saved-deduction-amounts.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p15) |
+| TAX-05 | 2026-12-24 | verified | [Gift deduction threshold](countries/cz/income-tax/TAX-05-gift-deduction-threshold.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p15) |
+| TAX-06 | 2026-12-24 | partial | [Housing loan interest](countries/cz/income-tax/TAX-06-housing-loan-interest.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p15) |
+| TAX-07 | 2026-12-24 | verified | [Retirement and care deductions](countries/cz/income-tax/TAX-07-retirement-and-care-deductions.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p15) |
+| TAX-08 | 2026-12-24 | verified | [Taxable base rounding](countries/cz/income-tax/TAX-08-taxable-base-rounding.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p16) |
+| TAX-09 | 2026-12-24 | verified | [Progressive personal income tax](countries/cz/income-tax/TAX-09-progressive-personal-income-tax.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p16) |
+| TAX-10 | 2026-12-24 | verified | [Personal, spouse and EET credits](countries/cz/income-tax/TAX-10-personal-and-spouse-credits.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p35ba) |
+| TAX-11 | 2026-12-24 | verified | [Child credits and bonus](countries/cz/income-tax/TAX-11-child-credits-and-bonus.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p35c) |
+| TAX-14 | 2026-12-24 | verified | [Insurance month counts](countries/cz/income-tax/TAX-14-insurance-month-counts.md) · [Source](https://www.zakonyprolidi.cz/cs/1995-155#p10) |
+| TAX-15 | 2026-12-24 | verified | [Secondary activity participation](countries/cz/income-tax/TAX-15-secondary-activity-participation.md) · [Source](https://www.zakonyprolidi.cz/cs/1995-155#p10) |
+| TAX-16 | 2026-12-24 | partial | [Social insurance contribution](countries/cz/income-tax/TAX-16-social-insurance-contribution.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-589#p5b) |
+| TAX-17 | 2026-12-24 | verified | [Health insurance contribution](countries/cz/income-tax/TAX-17-health-insurance-contribution.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-592#p2) |
+| TAX-18 | 2026-12-24 | verified | [Flat-tax installments](countries/cz/income-tax/TAX-18-flat-tax-installments.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p38lk) |
+| TAX-20 | 2026-12-24 | verified | [Income tax advance entry](countries/cz/income-tax/TAX-20-income-tax-advance-entry.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p38a) |
+| TAX-21 | 2026-12-24 | product | [Advances paid to date](countries/cz/income-tax/TAX-21-advances-paid-to-date.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p38a) |
+| TAX-22 | 2026-12-24 | product | [Current balance and annual shortfall](countries/cz/income-tax/TAX-22-current-balance-and-annual-shortfall.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p38ll) |
+| TAX-23 | 2026-12-24 | partial | [VAT filing document selection](countries/cz/vat/TAX-23-vat-filing-document-selection.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p73) |
+| TAX-24 | 2026-12-24 | partial | [Monthly and quarterly VAT periods](countries/cz/vat/TAX-24-monthly-and-quarterly-vat-periods.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-25 | 2026-12-24 | partial | [VAT partner region](countries/cz/vat/TAX-25-vat-partner-region.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p7) |
+| TAX-27 | 2026-12-24 | product | [VAT filing exclusions](countries/cz/vat/TAX-27-vat-filing-exclusions.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-28 | 2026-12-24 | partial | [Partial VAT deduction](countries/cz/vat/TAX-28-partial-vat-deduction.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p72) |
+| TAX-29 | 2026-12-24 | partial | [Ordinary VAT sales](countries/cz/vat/TAX-29-ordinary-vat-sales.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| TAX-30 | 2026-12-24 | partial | [Reverse-charge sales](countries/cz/vat/TAX-30-reverse-charge-sales.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-31 | 2026-12-24 | partial | [Reverse-charge purchases](countries/cz/vat/TAX-31-reverse-charge-purchases.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| TAX-32 | 2026-12-24 | partial | [Input VAT return lines](countries/cz/vat/TAX-32-input-vat-return-lines.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p72) |
+| TAX-33 | 2026-12-24 | partial | [VAT return line rounding](countries/cz/vat/TAX-33-vat-return-line-rounding.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-34 | 2026-12-24 | partial | [VAT payable or refundable](countries/cz/vat/TAX-34-vat-payable-or-refundable.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p84) |
+| TAX-35 | 2026-12-24 | verified | [Control statement detail threshold](countries/cz/vat/TAX-35-control-statement-detail-threshold.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-36 | 2026-12-24 | partial | [Reverse-charge control statement](countries/cz/vat/TAX-36-reverse-charge-control-statement.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHKH1) |
+| TAX-37 | 2026-12-24 | partial | [EU recapitulative statement](countries/cz/vat/TAX-37-eu-recapitulative-statement.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p102) |
+| TAX-38 | 2026-12-24 | product | [VAT overview by rate](countries/cz/vat/TAX-38-vat-overview-by-rate.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-39 | 2026-12-24 | verified | [ČNB rate per currency unit](countries/cz/currency/TAX-39-cnb-rate-per-currency-unit.md) · [Source](https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/) |
+| TAX-40 | 2026-12-24 | verified | [Invoice conversion into local currency](countries/cz/currency/TAX-40-invoice-conversion-into-local-currency.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101) |
+| TAX-41 | 2026-12-24 | verified | [Advance settlement in local currency](countries/cz/currency/TAX-41-advance-settlement-in-local-currency.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101) |
+| TAX-42 | 2026-12-24 | verified | [ISDOC exchange-rate units](countries/cz/isdoc/TAX-42-isdoc-exchange-rate-units.md) · [Source](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) |
+| TAX-43 | 2026-12-24 | product | [ISDOC unit price reconstruction](countries/cz/isdoc/TAX-43-isdoc-unit-price-reconstruction.md) · [Source](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) |
+| TAX-44 | 2026-12-24 | verified | [ISDOC advance allocation](countries/cz/isdoc/TAX-44-isdoc-advance-allocation.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| TAX-45 | 2026-12-24 | verified | [ISDOC amount payable](countries/cz/isdoc/TAX-45-isdoc-amount-payable.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| TAX-46 | 2026-12-24 | verified | [Czech IBAN construction](countries/cz/banking/TAX-46-czech-iban-construction.md) · [Source](https://e-sbirka.gov.cz/sb/2011/169) |
+| TAX-48 | 2026-12-24 | verified | [QR payment amount](countries/cz/banking/TAX-48-qr-payment-amount.md) · [Source](https://qr-platba.cz/pro-vyvojare/specifikace-formatu/) |
+| TAX-49 | 2026-12-24 | partial | [EET sale amount](countries/cz/eet/TAX-49-eet-sale-amount.md) · [Source](https://www.zakonyprolidi.cz/cs/2026-180#p16) |
+| TAX-50 | 2026-12-24 | partial | [EET reversal amount](countries/cz/eet/TAX-50-eet-reversal-amount.md) · [Source](https://www.zakonyprolidi.cz/cs/2026-180#p8) |
+| TAX-51 | 2026-12-24 | verified | [EET receipt amount and time](countries/cz/eet/TAX-51-eet-receipt-amount-and-time.md) · [Source](https://www.zakonyprolidi.cz/cs/2026-180#p17) |
+| TAX-52 | 2026-12-24 | verified | [EET delivery attempts](countries/cz/eet/TAX-52-eet-delivery-attempts.md) · [Source](https://eet.gov.cz/assets/cs/cmsmedia/pro-vyvojare/EET_popis_rozhrani_v1.2b_EN.pdf#page=23) |
+| TAX-55 | 2026-12-24 | product | [Abandoned EET sale cleanup](countries/cz/eet/TAX-55-abandoned-eet-sale-cleanup.md) · [Source](https://www.zakonyprolidi.cz/cs/2026-180#p20) |
+| TAX-56 | 2026-12-24 | verified | [EPO monetary field formatting](countries/cz/vat/TAX-56-epo-monetary-field-formatting.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-57 | 2026-12-24 | product | [ISDOC unit price precision](countries/cz/isdoc/TAX-57-isdoc-unit-price-precision.md) · [Source](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) |
+| TAX-58 | 2026-12-24 | verified | [ISDOC credit note signs](countries/cz/isdoc/TAX-58-isdoc-credit-note-signs.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| TAX-59 | 2026-12-24 | verified | [QR payment message length](countries/cz/banking/TAX-59-qr-payment-message-length.md) · [Source](https://qr-platba.cz/pro-vyvojare/specifikace-formatu/) |
+| TAX-60 | 2026-12-24 | verified | [QR payment account and currency selection](countries/cz/banking/TAX-60-qr-payment-account-and-currency-selection.md) · [Source](https://qr-platba.cz/pro-vyvojare/specifikace-formatu/) |
+| TAX-61 | 2026-12-24 | verified | Existing scope retained for [EET identifier length checks](countries/cz/eet/TAX-61-eet-identifier-length-checks.md) · [Source](https://eet.gov.cz/assets/cs/cmsmedia/pro-vyvojare/EET_popis_rozhrani_v1.2b_EN.pdf#page=23) |
+| TAX-62 | 2026-12-24 | verified | [EET verification payment](countries/cz/eet/TAX-62-eet-verification-payment.md) · [Source](https://eet.gov.cz/assets/cs/cmsmedia/pro-vyvojare/EET_popis_rozhrani_v1.2b_EN.pdf#page=23) |
+| TAX-63 | 2026-12-24 | product | [EET certificate upload limits](countries/cz/eet/TAX-63-eet-certificate-upload-limits.md) · [Source](https://eet.gov.cz/assets/cs/cmsmedia/pro-vyvojare/CAEET_postupy_zadost_certifikat_v2.pdf#page=5) |
+| TAX-64 | 2026-12-24 | verified | [ISDOC calendar date extraction](countries/cz/isdoc/TAX-64-isdoc-calendar-date-extraction.md) · [Source](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) |
+| TAX-65 | 2026-12-24 | product | [ISDOC payment detail selection](countries/cz/isdoc/TAX-65-isdoc-payment-detail-selection.md) · [Source](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) |
+| TAX-67 | 2026-12-24 | product | [Recent EET sales selection](countries/cz/eet/TAX-67-recent-eet-sales-selection.md) · [Source](https://www.zakonyprolidi.cz/cs/2026-180#p17) |
+| TAX-69 | 2026-12-24 | verified | [EPO address fields](countries/cz/vat/TAX-69-epo-address-fields.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| WEB-02 | 2026-12-24 | product | [Payment amount equality](shared/browser/WEB-02-payment-amount-equality.md) |
+| WEB-06 | 2026-12-24 | product | [Invalid line editors](shared/browser/WEB-06-invalid-line-editors.md) |
+| WEB-07 | 2026-12-24 | product | [Document line editing](shared/browser/WEB-07-document-line-editing.md) |
+| WEB-08 | 2026-12-24 | product | [VAT option matching](shared/browser/WEB-08-vat-option-matching.md) |
+| WEB-09 | 2026-12-24 | product | [Rate precision by view](shared/browser/WEB-09-rate-precision-by-view.md) |
+| WEB-13 | 2026-12-24 | product | [Stock fields and display](shared/browser/WEB-13-stock-fields-and-display.md) |
+| WEB-14 | 2026-12-24 | product | [Invoice line detail](shared/browser/WEB-14-invoice-line-detail.md) |
+| WEB-15 | 2026-12-24 | product | [Tax and rounding visibility](shared/browser/WEB-15-tax-and-rounding-visibility.md) |
+| WEB-16 | 2026-12-24 | product | [Remaining payment actions](shared/browser/WEB-16-remaining-payment-actions.md) |
+| WEB-17 | 2026-12-24 | product | [Expense option count](shared/browser/WEB-17-expense-option-count.md) |
+| WEB-23 | 2026-12-24 | product | [Month and quarter choices](shared/browser/WEB-23-month-and-quarter-choices.md) |
+| WEB-24 | 2026-12-24 | product | [Payment term controls](shared/browser/WEB-24-payment-term-controls.md) |
+| WEB-27 | 2026-12-24 | verified | [Advance payment prefill](countries/cz/income-tax/WEB-27-advance-payment-prefill.md) · [Source](https://www.cssz.gov.cz/web/cz/osvc-v-kostce) |
+| WEB-28 | 2026-12-24 | product | [Deduction input limits](countries/cz/income-tax/WEB-28-deduction-input-limits.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p35ba) |
+| WEB-29 | 2026-12-24 | verified | [Turnover threshold controls](countries/cz/vat/WEB-29-turnover-threshold-controls.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p6) |
+| WEB-72 | 2026-12-24 | product | [Validation message grouping](shared/browser/WEB-72-validation-message-grouping.md) |
+| WEB-87 | 2026-12-24 | product | [Advance labels and settlement data](shared/browser/WEB-87-advance-labels-and-settlement-data.md) |
+| WEB-91 | 2026-12-24 | product | [Foreign price fallback in the inventory picker](shared/browser/WEB-91-foreign-price-fallback-in-the-inventory-picker.md) |
+
+## Follow-up verification
+
+24 December 2026. Each link leads to the current implementation, worked example, scope and executable checks. The [scenario audit](combination-audit.md) preserves the initial reproductions. Verification applies to the inputs and periods on the individual pages.
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| ACT-22 | 2026-12-24 | product | [Invoice settlement after edits](shared/actions/ACT-22-invoice-settlement-after-edits.md) |
+| ACT-23 | 2026-12-24 | product | [Expense settlement after edits](shared/actions/ACT-23-expense-settlement-after-edits.md) |
+| ACT-39 | 2026-12-24 | product | [Report and export year choices](shared/actions/ACT-39-report-and-export-year-choices.md) |
+| ACT-45 | 2026-12-24 | product | [VAT workbook zero handling](shared/actions/ACT-45-vat-workbook-zero-handling.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p100) |
+| ACT-51 | 2026-12-24 | product | [VAT issue counts](countries/cz/vat/ACT-51-vat-issue-counts.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p73) |
+| ACT-67 | 2026-12-24 | product | [MCP payment preview amount selection](shared/actions/ACT-67-mcp-payment-preview-amount-selection.md) |
+| ACT-68 | 2026-12-24 | product | [MCP delivery timing preview](shared/actions/ACT-68-mcp-delivery-timing-preview.md) |
+| ACT-69 | 2026-12-24 | product | [New expense date and quantity defaults](shared/actions/ACT-69-new-expense-date-and-quantity-defaults.md) |
+| CZ-02 | 2026-12-24 | product | [VAT statement quarter grouping](countries/cz/vat/CZ-02-vat-statement-quarter-grouping.md) |
+| DATE-01 | 2026-12-24 | product | [Document due dates](shared/schedules/DATE-01-document-due-dates.md) |
+| DATE-03 | 2026-12-24 | product | [Invoice due and overdue days](shared/schedules/DATE-03-invoice-due-and-overdue-days.md) |
+| DATE-14 | 2026-12-24 | product | [Recurrence interval and payment term bounds](shared/schedules/DATE-14-recurrence-interval-and-payment-term-bounds.md) |
+| DOC-08 | 2026-12-24 | verified | [Exchange rate lookup](shared/documents/DOC-08-exchange-rate-lookup.md) · [Source](https://www.zakonyprolidi.cz/cs/1991-563#p24c) |
+| DOC-09 | 2026-12-24 | verified | [Document exchange rate](shared/documents/DOC-09-document-exchange-rate.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p4) |
+| DOC-10 | 2026-12-24 | product | [Billable and free lines](shared/documents/DOC-10-billable-and-free-lines.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p29) |
+| DOC-11 | 2026-12-24 | verified | [VAT mode selection](shared/documents/DOC-11-vat-mode-selection.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p92a) |
+| DOC-12 | 2026-12-24 | verified | [Cross-border zero-rate classification](shared/documents/DOC-12-cross-border-zero-rate-classification.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p64) |
+| DOC-15 | 2026-12-24 | verified | Existing scope retained for [VAT groups and invoice totals](shared/documents/DOC-15-vat-groups-and-invoice-totals.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p37) |
+| DOC-17 | 2026-12-24 | verified | Existing scope retained for [Self-assessed expense VAT](shared/documents/DOC-17-self-assessed-expense-vat.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p92a) |
+| DOC-20 | 2026-12-24 | product | [Due and expiry dates](shared/documents/DOC-20-due-and-expiry-dates.md) · [Source](https://www.zakonyprolidi.cz/cs/2012-89#p1963) |
+| DOC-21 | 2026-12-24 | verified | Existing scope retained for [Correction direction](shared/documents/DOC-21-correction-direction.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101) |
+| DOC-22 | 2026-12-24 | product | [Cumulative corrections](shared/documents/DOC-22-cumulative-corrections.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p45) |
+| DOC-23 | 2026-12-24 | verified | [Payment split across VAT rates](shared/payments/DOC-23-payment-split-across-vat-rates.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p20a) |
+| DOC-24 | 2026-12-24 | verified | [Tax document for an advance payment](shared/payments/DOC-24-tax-document-for-an-advance-payment.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p20a) |
+| DOC-25 | 2026-12-24 | product | [Unapplied proforma payments](shared/payments/DOC-25-unapplied-proforma-payments.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p20a) |
+| DOC-26 | 2026-12-24 | verified | [VAT balance after advances](shared/payments/DOC-26-vat-balance-after-advances.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101) |
+| DOC-27 | 2026-12-24 | verified | [Local settlement by VAT group](shared/payments/DOC-27-local-settlement-by-vat-group.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101) |
+| DOC-28 | 2026-12-24 | product | [Payment defaults and direction](shared/payments/DOC-28-payment-defaults-and-direction.md) · [Source](https://www.zakonyprolidi.cz/cs/2012-89#p1930) |
+| DOC-36 | 2026-12-24 | product | [Paid status determination](shared/payments/DOC-36-paid-status-determination.md) · [Source](https://www.zakonyprolidi.cz/cs/2012-89#p1908) |
+| DOC-44 | 2026-12-24 | product | [Payment removal and remaining coverage](shared/payments/DOC-44-payment-removal-and-remaining-coverage.md) |
+| DOC-45 | 2026-12-24 | product | [Clearing all booked payments](shared/payments/DOC-45-clearing-all-booked-payments.md) |
+| DOC-46 | 2026-12-24 | product | [Payment account currency eligibility](shared/payments/DOC-46-payment-account-currency-eligibility.md) |
+| DOC-48 | 2026-12-24 | product | [Document currency after payment](shared/documents/DOC-48-document-currency-after-payment.md) |
+| DOC-49 | 2026-12-24 | verified | [Automatic final invoice date](shared/payments/DOC-49-automatic-final-invoice-date.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p21) |
+| DOC-50 | 2026-12-24 | product | [Tax document eligibility per proforma payment](shared/payments/DOC-50-tax-document-eligibility-per-proforma-payment.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p20a) |
+| DOC-51 | 2026-12-24 | product | [Advance tax document edit limit](shared/payments/DOC-51-advance-tax-document-edit-limit.md) |
+| DOC-52 | 2026-12-24 | product | [Rechecking an untaxed advance](shared/payments/DOC-52-rechecking-an-untaxed-advance.md) |
+| DOC-53 | 2026-12-24 | product | [Tax document settlement count](shared/payments/DOC-53-tax-document-settlement-count.md) |
+| MOD-06 | 2026-12-24 | product | [Tax form boundaries](countries/cz/income-tax/MOD-06-tax-form-boundaries.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p15) |
+| MOD-12 | 2026-12-24 | product | [Invoice payment and due flags](shared/models/MOD-12-invoice-payment-and-due-flags.md) |
+| MOD-13 | 2026-12-24 | product | [Invoice tab membership](shared/models/MOD-13-invoice-tab-membership.md) |
+| MOD-14 | 2026-12-24 | product | [Expense overdue state](shared/models/MOD-14-expense-overdue-state.md) |
+| MOD-15 | 2026-12-24 | product | [Expense month window](shared/models/MOD-15-expense-month-window.md) |
+| MOD-22 | 2026-12-24 | verified | Existing scope retained for [Czech expense percentage choices](countries/cz/income-tax/MOD-22-czech-expense-percentage-choices.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p7) |
+| REP-01 | 2026-12-24 | product | [Report date and VAT basis](shared/reports/REP-01-report-date-and-vat-basis.md) |
+| REP-02 | 2026-12-24 | product | [Invoiced income](shared/reports/REP-02-invoiced-income.md) |
+| REP-03 | 2026-12-24 | verified | Existing scope retained for [Reportable expenses](shared/reports/REP-03-reportable-expenses.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p7b) |
+| REP-04 | 2026-12-24 | verified | [Expenses after deductible VAT](shared/reports/REP-04-expenses-after-deductible-vat.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p72) |
+| REP-05 | 2026-12-24 | verified | [Cash receipts and payments](shared/reports/REP-05-cash-receipts-and-payments.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p38) |
+| REP-06 | 2026-12-24 | product | [VAT allocated to partial payments](shared/reports/REP-06-vat-allocated-to-partial-payments.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p20a) |
+| REP-07 | 2026-12-24 | verified | [Linked payment tax source](shared/reports/REP-07-linked-payment-tax-source.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p20a) |
+| REP-08 | 2026-12-24 | verified | Existing scope retained for [Paid cost after partial VAT deduction](shared/reports/REP-08-paid-cost-after-partial-vat-deduction.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p73) |
+| REP-20 | 2026-12-24 | verified | [Annual VAT turnover source](countries/cz/vat/REP-20-annual-vat-turnover-source.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p6) |
+| REP-21 | 2026-12-24 | verified | [VAT turnover by place of supply and eligibility](countries/cz/vat/REP-21-turnover-after-reverse-charge.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p4a) |
+| REP-22 | 2026-12-24 | verified | Existing scope retained for [Turnover limit progress](countries/cz/vat/REP-22-turnover-limit-progress.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p6) |
+| REP-47 | 2026-12-24 | verified | Existing scope retained for [Moving average acquisition cost](shared/inventory/REP-47-moving-average-acquisition-cost.md) · [Source](https://www.zakonyprolidi.cz/cs/1991-563#p25) |
+| REP-62 | 2026-12-24 | product | [Monthly goal storage and precision](shared/reports/REP-62-monthly-goal-storage-and-precision.md) |
+| SUP-03 | 2026-12-24 | product | [Pricing regime fallback](shared/services/SUP-03-pricing-regime-fallback.md) |
+| SUP-32 | 2026-12-24 | product | [Current and annual estimate inputs](countries/cz/income-tax/SUP-32-current-and-annual-estimate-inputs.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p16b) |
+| SUP-34 | 2026-12-24 | verified | Existing scope retained for [Percentage expense caps](countries/cz/income-tax/SUP-34-percentage-expense-caps.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p7) |
+| SUP-37 | 2026-12-24 | product | [VAT filing issue priority](countries/cz/vat/SUP-37-vat-filing-issue-priority.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235#p73) |
+| SUP-38 | 2026-12-24 | verified | Existing scope retained for [EU VAT grouping key](countries/cz/vat/SUP-38-eu-vat-grouping-key.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHSHV) |
+| SUP-39 | 2026-12-24 | verified | [Proportional purchase reporting](countries/cz/vat/SUP-39-proportional-purchase-reporting.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHKH1) |
+| SUP-40 | 2026-12-24 | partial | Existing scope retained for [EPO return presence flags](countries/cz/vat/SUP-40-epo-return-presence-flags.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| SUP-41 | 2026-12-24 | verified | Existing scope retained for [EPO filer field limits](countries/cz/vat/SUP-41-epo-filer-field-limits.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| SUP-44 | 2026-12-24 | product | [ISDOC foreign line recovery](countries/cz/isdoc/SUP-44-isdoc-foreign-line-recovery.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| SUP-45 | 2026-12-24 | verified | [ISDOC tax and unit defaults](countries/cz/isdoc/SUP-45-isdoc-tax-and-unit-defaults.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| SUP-47 | 2026-12-24 | verified | Existing scope retained for [ISDOC document identity](countries/cz/isdoc/SUP-47-isdoc-document-identity.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| SUP-51 | 2026-12-24 | verified | Existing scope retained for [ISDOC payment instructions](countries/cz/isdoc/SUP-51-isdoc-payment-instructions.md) · [Source](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) |
+| SUP-53 | 2026-12-24 | product | [Adjacent payment aggregation](shared/services/SUP-53-adjacent-payment-aggregation.md) |
+| TAX-01 | 2026-12-24 | product | [Income tax estimate period](countries/cz/income-tax/TAX-01-income-tax-estimate-period.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p16b) |
+| TAX-02 | 2026-12-24 | verified | [Income and expense recognition](countries/cz/income-tax/TAX-02-income-and-expense-recognition.md) · [Source](https://www.zakonyprolidi.cz/cs/1991-563#p3) |
+| TAX-03 | 2026-12-24 | verified | Existing scope retained for [Percentage expense allowance](countries/cz/income-tax/TAX-03-percentage-expense-allowance.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p7) |
+| TAX-05 | 2026-12-24 | verified | Existing scope retained for [Gift deduction threshold](countries/cz/income-tax/TAX-05-gift-deduction-threshold.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p15) |
+| TAX-06 | 2026-12-24 | verified | [Housing loan interest](countries/cz/income-tax/TAX-06-housing-loan-interest.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p15) |
+| TAX-07 | 2026-12-24 | verified | [Retirement and care deductions](countries/cz/income-tax/TAX-07-retirement-and-care-deductions.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p15) |
+| TAX-08 | 2026-12-24 | verified | Existing scope retained for [Taxable base rounding](countries/cz/income-tax/TAX-08-taxable-base-rounding.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p16) |
+| TAX-16 | 2026-12-24 | verified | [Social insurance contribution](countries/cz/income-tax/TAX-16-social-insurance-contribution.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-589#p5b) |
+| TAX-17 | 2026-12-24 | verified | [Health insurance contribution](countries/cz/income-tax/TAX-17-health-insurance-contribution.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-592#p2) |
+| TAX-23 | 2026-12-24 | verified | [VAT filing document selection](countries/cz/vat/TAX-23-vat-filing-document-selection.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p73) |
+| TAX-24 | 2026-12-24 | verified | [Monthly and quarterly VAT periods](countries/cz/vat/TAX-24-monthly-and-quarterly-vat-periods.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-25 | 2026-12-24 | verified | [VAT partner region](countries/cz/vat/TAX-25-vat-partner-region.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p7) |
+| TAX-27 | 2026-12-24 | product | [VAT filing exclusions](countries/cz/vat/TAX-27-vat-filing-exclusions.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-28 | 2026-12-24 | verified | [Partial VAT deduction](countries/cz/vat/TAX-28-partial-vat-deduction.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p72) |
+| TAX-29 | 2026-12-24 | verified | [Ordinary VAT sales](countries/cz/vat/TAX-29-ordinary-vat-sales.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| TAX-30 | 2026-12-24 | verified | [Reverse-charge sales](countries/cz/vat/TAX-30-reverse-charge-sales.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-31 | 2026-12-24 | verified | [Reverse-charge purchases](countries/cz/vat/TAX-31-reverse-charge-purchases.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| TAX-32 | 2026-12-24 | verified | [Input VAT return lines](countries/cz/vat/TAX-32-input-vat-return-lines.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p72) |
+| TAX-33 | 2026-12-24 | partial | [VAT return line rounding](countries/cz/vat/TAX-33-vat-return-line-rounding.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-34 | 2026-12-24 | verified | [VAT payable or refundable](countries/cz/vat/TAX-34-vat-payable-or-refundable.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p84) |
+| TAX-36 | 2026-12-24 | verified | [Reverse-charge control statement](countries/cz/vat/TAX-36-reverse-charge-control-statement.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHKH1) |
+| TAX-37 | 2026-12-24 | partial | [EU recapitulative statement](countries/cz/vat/TAX-37-eu-recapitulative-statement.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p102) |
+| TAX-38 | 2026-12-24 | product | [VAT overview by rate](countries/cz/vat/TAX-38-vat-overview-by-rate.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-41 | 2026-12-24 | verified | Existing scope retained for [Advance settlement in local currency](countries/cz/currency/TAX-41-advance-settlement-in-local-currency.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101) |
+| TAX-42 | 2026-12-24 | verified | [ISDOC exchange-rate units](countries/cz/isdoc/TAX-42-isdoc-exchange-rate-units.md) · [Source](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) |
+| TAX-43 | 2026-12-24 | product | [ISDOC unit price reconstruction](countries/cz/isdoc/TAX-43-isdoc-unit-price-reconstruction.md) · [Source](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) |
+| TAX-44 | 2026-12-24 | verified | [ISDOC advance allocation](countries/cz/isdoc/TAX-44-isdoc-advance-allocation.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| TAX-49 | 2026-12-24 | verified | [EET sale amount](countries/cz/eet/TAX-49-eet-sale-amount.md) · [Source](https://www.zakonyprolidi.cz/cs/2026-180#p16) |
+| TAX-50 | 2026-12-24 | verified | [EET reversal amount](countries/cz/eet/TAX-50-eet-reversal-amount.md) · [Source](https://www.zakonyprolidi.cz/cs/2026-180#p8) |
+| TAX-52 | 2026-12-24 | verified | Existing scope retained for [EET delivery attempts](countries/cz/eet/TAX-52-eet-delivery-attempts.md) · [Source](https://eet.gov.cz/assets/cs/cmsmedia/pro-vyvojare/EET_popis_rozhrani_v1.2b_EN.pdf#page=23) |
+| TAX-56 | 2026-12-24 | verified | Existing scope retained for [EPO monetary field formatting](countries/cz/vat/TAX-56-epo-monetary-field-formatting.md) · [Source](https://www.zakonyprolidi.cz/cs/2004-235) |
+| TAX-58 | 2026-12-24 | verified | [ISDOC credit note signs](countries/cz/isdoc/TAX-58-isdoc-credit-note-signs.md) · [Source](https://isdoc.cz/6.0.2/doc/isdoc.html) |
+| TAX-64 | 2026-12-24 | verified | Existing scope retained for [ISDOC calendar date extraction](countries/cz/isdoc/TAX-64-isdoc-calendar-date-extraction.md) · [Source](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) |
+| TAX-65 | 2026-12-24 | product | [ISDOC payment detail selection](countries/cz/isdoc/TAX-65-isdoc-payment-detail-selection.md) · [Source](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) |
+| TAX-68 | 2026-12-24 | verified | Existing scope retained for [EPO date formatting](countries/cz/vat/TAX-68-epo-date-formatting.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| WEB-02 | 2026-12-24 | product | [Payment amount equality](shared/browser/WEB-02-payment-amount-equality.md) |
+| WEB-08 | 2026-12-24 | product | [VAT option matching](shared/browser/WEB-08-vat-option-matching.md) |
+| WEB-09 | 2026-12-24 | product | [Rate precision by view](shared/browser/WEB-09-rate-precision-by-view.md) |
+| WEB-15 | 2026-12-24 | product | [Tax and rounding visibility](shared/browser/WEB-15-tax-and-rounding-visibility.md) |
+| WEB-16 | 2026-12-24 | product | [Remaining payment actions](shared/browser/WEB-16-remaining-payment-actions.md) |
+| WEB-17 | 2026-12-24 | product | [Expense option count](shared/browser/WEB-17-expense-option-count.md) |
+| WEB-23 | 2026-12-24 | product | [Month and quarter choices](shared/browser/WEB-23-month-and-quarter-choices.md) |
+| WEB-24 | 2026-12-24 | product | [Payment term controls](shared/browser/WEB-24-payment-term-controls.md) |
+| WEB-28 | 2026-12-24 | product | [Deduction input limits](countries/cz/income-tax/WEB-28-deduction-input-limits.md) · [Source](https://www.zakonyprolidi.cz/cs/1992-586#p35ba) |
+| WEB-84 | 2026-12-24 | product | [Automatic rate date](shared/browser/WEB-84-automatic-rate-date.md) |
+| WEB-87 | 2026-12-24 | product | [Advance labels and settlement data](shared/browser/WEB-87-advance-labels-and-settlement-data.md) |
+
+## EU and Czech filing review
+
+[Open questions and evidence](vat-audit.md#eu-and-czech-filing-review) · [37 EPO test-mode comparisons](vat-audit.md#epo-test-mode) · 24 December 2026
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| SUP-40 | 2026-12-24 | partial | [Section C after rounding and standalone adjustments](countries/cz/vat/SUP-40-epo-return-presence-flags.md) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHDP3) |
+| TAX-33 | 2026-12-24 | partial | [Signed ties after aggregation](countries/cz/vat/TAX-33-vat-return-line-rounding.md) · [Source](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX%3A62007CJ0302) |
+| TAX-37 | 2026-12-24 | partial | [Notification period and statement review](countries/cz/vat/TAX-37-eu-recapitulative-statement.md) · [Source](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02006L0112-20250414) |
+
+## Recapitulative statement row numbering
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| TAX-37 | 2026-12-24 | partial | [Optional two-digit row number](countries/cz/vat/TAX-37-eu-recapitulative-statement.md#edge-cases) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHSHV) |
