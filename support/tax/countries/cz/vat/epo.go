@@ -69,7 +69,11 @@ func EPO(opts EPOOptions) ([]byte, error) {
 		}
 		return []byte(returnXML(r, opts)), nil
 	case FormControlStatement:
-		return []byte(controlStatementXML(ComputeControlStatement(opts.Documents), opts)), nil
+		statement := ComputeControlStatement(opts.Documents)
+		if err := statement.validateAmounts(); err != nil {
+			return nil, err
+		}
+		return []byte(controlStatementXML(statement, opts)), nil
 	default:
 		rows := ComputeRecapitulative(opts.Documents)
 		for _, r := range rows {

@@ -98,15 +98,15 @@ func controlStatementXML(ks ControlStatement, opts EPOOptions) string {
 	vetaD = append(vetaD, attr{"d_poddp", epoDate(opts.FiledOn)})
 	body := []string{el("VetaD", vetaD...), vetaP(opts.Taxpayer)}
 	for i, a := range ks.A1 {
-		body = append(body, el("VetaA1", attr{"c_radku", i + 1}, attr{"dic_odb", a.Dic}, attr{"c_evid_dd", a.Number},
+		body = append(body, el("VetaA1", attr{"c_radku", epoRowNumber(i, sixDigitLastRow)}, attr{"dic_odb", a.Dic}, attr{"c_evid_dd", a.Number},
 			attr{"duzp", epoDate(a.Date)}, attr{"zakl_dane1", a.Base.Rescale(decimal.MoneyScale).String()}, attr{"kod_pred_pl", cmp.Or(a.ReverseChargeCode, opts.RcCode)}))
 	}
 	for i, a := range ks.A2 {
-		attrs := []attr{{"c_radku", i + 1}, {"k_stat", a.Country}, {"vatid_dod", a.VatID}, {"c_evid_dd", a.Number}, {"dppd", epoDate(a.Date)}}
+		attrs := []attr{{"c_radku", epoRowNumber(i, sixDigitLastRow)}, {"k_stat", a.Country}, {"vatid_dod", a.VatID}, {"c_evid_dd", a.Number}, {"dppd", epoDate(a.Date)}}
 		body = append(body, el("VetaA2", append(attrs, bandAttrs(a.Bands)...)...))
 	}
 	for i, a := range ks.A4 {
-		attrs := []attr{{"c_radku", i + 1}, {"dic_odb", a.Dic}, {"c_evid_dd", a.Number}, {"dppd", epoDate(a.Date)}}
+		attrs := []attr{{"c_radku", epoRowNumber(i, nineDigitLastRow)}, {"dic_odb", a.Dic}, {"c_evid_dd", a.Number}, {"dppd", epoDate(a.Date)}}
 		attrs = append(attrs, bandAttrs(a.Bands)...)
 		body = append(body, el("VetaA4", append(attrs, attr{"kod_rezim_pl", ordinarySupply}, attr{"zdph_44", no})...))
 	}
@@ -114,11 +114,11 @@ func controlStatementXML(ks ControlStatement, opts EPOOptions) string {
 		body = append(body, el("VetaA5", bandAttrs(ks.A5)...))
 	}
 	for i, b := range ks.B1 {
-		attrs := []attr{{"c_radku", i + 1}, {"dic_dod", b.Dic}, {"c_evid_dd", b.Number}, {"duzp", epoDate(b.Date)}}
+		attrs := []attr{{"c_radku", epoRowNumber(i, sixDigitLastRow)}, {"dic_dod", b.Dic}, {"c_evid_dd", b.Number}, {"duzp", epoDate(b.Date)}}
 		body = append(body, el("VetaB1", append(append(attrs, bandAttrs(b.Bands)...), attr{"kod_pred_pl", cmp.Or(b.ReverseChargeCode, opts.RcCode)})...))
 	}
 	for i, b := range ks.B2 {
-		attrs := []attr{{"c_radku", i + 1}, {"dic_dod", b.Dic}, {"c_evid_dd", b.Number}, {"dppd", epoDate(b.Date)}}
+		attrs := []attr{{"c_radku", epoRowNumber(i, nineDigitLastRow)}, {"dic_dod", b.Dic}, {"c_evid_dd", b.Number}, {"dppd", epoDate(b.Date)}}
 		attrs = append(attrs, bandAttrs(b.Bands)...)
 		pomer := no
 		if b.Proportional {
@@ -142,10 +142,7 @@ func recapitulativeXML(rows []RecapRow, opts EPOOptions) string {
 	vetaD = append(vetaD, attr{"d_poddp", epoDate(opts.FiledOn)})
 	body := []string{el("VetaD", vetaD...), vetaP(opts.Taxpayer)}
 	for i, r := range rows {
-		number := i + 1
-		if number > 99 {
-			number = 0
-		}
+		number := epoRowNumber(i, recapLastRow)
 		body = append(body, el("VetaR", attr{"c_rad", number}, attr{"k_stat", r.Country}, attr{"c_vat", r.VatID},
 			attr{"k_pln_eu", r.Code}, attr{"pln_pocet", r.Count}, attr{"pln_hodnota", strconv.FormatInt(r.Value, 10)}))
 	}
