@@ -189,7 +189,7 @@ func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 		paymentRest = append(paymentRest, Field{Label: t.PaymentReference, Value: value(inv.PaymentReference)}, Field{Label: t.PaymentMethod, Value: method})
 	}
 	paymentRest = fields(append(paymentRest, Field{Label: t.OrderNumber, Value: value(inv.OrderNumber)})...)
-	if in.Corrects != nil && isCorrection {
+	if in.Corrects != nil && isCorrection && value(s.Country) == l10n.DE.String() {
 		paymentRest = append(paymentRest, Field{Label: t.Invoice, Value: value(in.Corrects.Number) + " (" + FormatDate(in.Corrects.IssuedOn, lang) + ")"})
 	}
 	payment := paymentRest
