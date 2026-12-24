@@ -571,3 +571,20 @@ func TestSweepRecoversClosedAccountDirectoryAfterInterruptedCommit(t *testing.T)
 	client.Disk("local").AssertContents(keep, string(pdf))
 	client.AssertDatabaseCount("storage_deletions", 0)
 }
+
+func TestAppearanceUploadRejectsOneByteOverTheLimitWithoutReplacingTheImage(t *testing.T) {
+	client, _ := inboxOwner(t)
+	image := pngImage(t)
+	image = append(image, make([]byte, (512<<10)-len(image))...)
+	for _, kind := range []string{"logo", "signature"} {
+		path := "/settings/appearance/" + kind
+		file := webtest.File{Field: "file", Name: kind + ".png", Content: image}
+		client.From("/settings/appearance").Upload(path, nil, file).AssertRedirect("/settings/appearance").AssertFlash("toast.code", strings.ToUpper(kind)+"_SAVED")
+		before := client.Get("/settings/appearance").Prop[fileRef](kind)
+		file.Content = append(image, 0)
+		client.From("/settings/appearance").Upload(path, nil, file).AssertRedirectBackWithErrors("file")
+		if after := client.Get("/settings/appearance").Prop[fileRef](kind); after.ID != before.ID || before.ID == 0 {
+			t.Errorf("%s changed from %d to %d", kind, before.ID, after.ID)
+		}
+	}
+}
