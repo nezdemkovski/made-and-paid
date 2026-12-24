@@ -1,5 +1,5 @@
 import { CountryCode } from "@/types/countries";
-import type { TaxYear } from "@/types/taxes";
+import type { FlatTaxBand, TaxYear } from "@/types/taxes";
 
 interface TaxYearConstants {
   min_social: string;
@@ -20,7 +20,11 @@ interface TaxYearConstants {
 
 interface TaxYearDetails {
   constants: TaxYearConstants;
-  social_prefill: { from_month: number; normal: string; reduced: string }[];
+  health_prefill: { with_minimum: string; without_minimum: string | null };
+  student_credit: boolean;
+  registration_credit: boolean;
+  eet_off_bands: FlatTaxBand[];
+  social_prefill: { normal: string; reduced: string }[];
 }
 
 export const taxYearDetails = (data: TaxYear) => data.details as TaxYearDetails;

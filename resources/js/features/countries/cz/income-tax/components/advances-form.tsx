@@ -81,20 +81,20 @@ export function AdvancesForm({ data }: { data: TaxYear }) {
 function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof initialValues> }) {
   const localCurrency = useLocalCurrency();
   const { t } = useTranslation("taxes");
-  const c = taxYearDetails(data).constants;
+  const { constants: c, social_prefill, health_prefill, eet_off_bands } = taxYearDetails(data);
   const canLeave = useCanLeave();
   const form = useForm(values);
   const flat = data.accounting_type === AccountingType.FlatTax;
   const reduced = form.data.reduced_social_insurance;
   const rows = form.data.advances;
   const [socialOverride, setSocialOverride] = useState<string | null>(null);
-  const [prefillHealth, setPrefillHealth] = useState(c.min_health);
+  const [prefillHealth, setPrefillHealth] = useState(health_prefill.with_minimum);
+  const healthPrefill = (r: Row) =>
+    r.health_minimum ? health_prefill.with_minimum : health_prefill.without_minimum;
   const [from, setFrom] = useState("1");
   const socialPrefill = (month: number) => {
-    const period = taxYearDetails(data).social_prefill.findLast((p) => p.from_month <= month);
-    return reduced
-      ? (period?.reduced ?? c.min_reduced_social ?? c.min_social)
-      : (period?.normal ?? c.min_social);
+    const prefill = social_prefill[month - 1]!;
+    return reduced ? prefill.reduced : prefill.normal;
   };
   const set = (month: number, patch: Partial<Row>) =>
     form.setData(
@@ -188,8 +188,7 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
               />
             </Label>
           </div>
-        ) : data.year === 2027 &&
-          (data.flat_tax_band === FlatTaxBand.First || !data.flat_tax_band) ? (
+        ) : eet_off_bands.includes(data.flat_tax_band ?? FlatTaxBand.First) ? (
           <Label>
             <Checkbox
               checked={form.data.eet_off}
@@ -247,7 +246,7 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
                                 ? r.social
                                 : (socialOverride ?? socialPrefill(r.month)),
                               health:
-                                r.health_advance_waived || (data.year >= 2026 && !r.health_minimum)
+                                r.health_advance_waived || healthPrefill(r) === null
                                   ? r.health
                                   : prefillHealth,
                             }
@@ -352,7 +351,7 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
                       />
                       {t("advances.healthMinimum")}
                     </Label>
-                    {(data.year < 2026 || r.health_minimum) && (
+                    {healthPrefill(r) !== null && (
                       <Label>
                         <Checkbox
                           checked={r.health_advance_waived}

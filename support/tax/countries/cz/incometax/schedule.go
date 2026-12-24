@@ -1,6 +1,9 @@
 package incometax
 
 import (
+	"maps"
+	"slices"
+
 	"app/support/tax/decimal"
 )
 
@@ -56,6 +59,9 @@ func socialAdvancePeriods(c Constants, minimum MinimumAdvances) []SocialAdvanceP
 }
 
 type YearInfo struct {
+	EETOffBands          []FlatTaxBand
+	StudentCredit        bool
+	RegistrationCredit   bool
 	SocialAdvancePeriods []SocialAdvancePeriod
 	Minimums             MinimumAdvances
 	BasicDiscount        decimal.Money
@@ -75,6 +81,8 @@ func Year(year int) (YearInfo, bool) {
 		return YearInfo{}, false
 	}
 	info := YearInfo{
+		EETOffBands:   slices.Sorted(maps.Keys(c.EETOffSurcharge)),
+		StudentCredit: c.StudentCredit.IsPositive(), RegistrationCredit: c.RegistrationCredit.IsPositive(),
 		Minimums: minimums(year), BasicDiscount: decimal.NewMoney(c.BasicDiscount), SpouseDiscount: decimal.NewMoney(c.SpouseDiscount),
 		SpouseIncomeLimit: decimal.NewMoney(c.SpouseIncomeLimit), MortgageCap: decimal.NewMoney(c.MortgageCap),
 		MortgageCapAfter2021: decimal.NewMoney(c.MortgageCapAfter2021), SavingsCap: decimal.NewMoney(c.SavingsCap),

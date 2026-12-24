@@ -152,7 +152,7 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
   const localCurrency = useLocalCurrency();
   const { t } = useTranslation("taxes");
   const { t: tc } = useTranslation();
-  const c = taxYearDetails(data).constants;
+  const { constants: c, registration_credit, student_credit } = taxYearDetails(data);
   const form = useForm(values);
   type Data = typeof form.data;
   const setter =
@@ -453,15 +453,17 @@ function Editor({ data, values }: { data: TaxYear; values: ReturnType<typeof ini
         >
           <Switch id="basic" checked={basic} onCheckedChange={setBasic} />
         </FormRow>
-        {data.year === 2027 && (
+        {registration_credit && (
+          <FormRow label={t("deductions.registration")} htmlFor="registration-credit">
+            <Switch
+              id="registration-credit"
+              checked={form.data.registration_credit}
+              onCheckedChange={setter("registration_credit")}
+            />
+          </FormRow>
+        )}
+        {student_credit && (
           <>
-            <FormRow label={t("deductions.registration")} htmlFor="registration-credit">
-              <Switch
-                id="registration-credit"
-                checked={form.data.registration_credit}
-                onCheckedChange={setter("registration_credit")}
-              />
-            </FormRow>
             <FormRow label={t("deductions.student")} htmlFor="student-months">
               {monthSelect(
                 form.data.student_months,

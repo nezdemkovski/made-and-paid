@@ -1,6 +1,8 @@
 package cz
 
 import (
+	"time"
+
 	"go.laravel.com/numeric"
 
 	"app/models"
@@ -26,15 +28,18 @@ type yearConstants struct {
 	ChildBonusIncome     numeric.Decimal   `json:"child_bonus_income"`
 }
 
-type socialPrefill struct {
-	FromMonth int             `json:"from_month"`
-	Normal    numeric.Decimal `json:"normal"`
-	Reduced   numeric.Decimal `json:"reduced"`
+type healthPrefill struct {
+	WithMinimum    numeric.Decimal  `json:"with_minimum"`
+	WithoutMinimum *numeric.Decimal `json:"without_minimum"`
 }
 
 type yearDetails struct {
-	Constants     yearConstants   `json:"constants"`
-	SocialPrefill []socialPrefill `json:"social_prefill"`
+	Constants          yearConstants                `json:"constants"`
+	SocialPrefill      [time.December]socialPrefill `json:"social_prefill"`
+	HealthPrefill      healthPrefill                `json:"health_prefill"`
+	EETOffBands        []incometax.FlatTaxBand      `json:"eet_off_bands"`
+	StudentCredit      bool                         `json:"student_credit"`
+	RegistrationCredit bool                         `json:"registration_credit"`
 }
 
 func (Czechia) IncomeTaxYear(year int) country.TaxYear[any] {
@@ -51,11 +56,10 @@ func (Czechia) IncomeTaxYear(year int) country.TaxYear[any] {
 		SpouseIncomeLimit: d.SpouseIncomeLimit.Numeric(), ChildBenefits: make([]numeric.Decimal, 0, len(d.ChildBenefits)),
 		MortgageCap: d.MortgageCap.Numeric(), MortgageCapAfter2021: d.MortgageCapAfter2021.Numeric(), SavingsCap: d.SavingsCap.Numeric(),
 		PensionThreshold: d.PensionThreshold.Numeric(), ChildBonusIncome: d.ChildBonusIncome.Numeric(),
-	}, SocialPrefill: make([]socialPrefill, 0, len(d.SocialAdvancePeriods))}
-	for _, period := range d.SocialAdvancePeriods {
-		details.SocialPrefill = append(details.SocialPrefill, socialPrefill{
-			FromMonth: period.FromMonth, Normal: period.Normal.Numeric(), Reduced: period.Reduced.Numeric(),
-		})
+	}, SocialPrefill: monthlySocialPrefill(d.SocialAdvancePeriods), HealthPrefill: healthPrefill{WithMinimum: d.Minimums.Health.Numeric()},
+		EETOffBands: append([]incometax.FlatTaxBand{}, d.EETOffBands...), StudentCredit: d.StudentCredit, RegistrationCredit: d.RegistrationCredit}
+	if year < 2026 {
+		details.HealthPrefill.WithoutMinimum = &details.HealthPrefill.WithMinimum
 	}
 	for _, b := range d.ChildBenefits {
 		details.Constants.ChildBenefits = append(details.Constants.ChildBenefits, b.Numeric())

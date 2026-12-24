@@ -15,7 +15,11 @@ export type TaxYear = {
   deductions: { gifts: string[]; [kind: string]: string[] };
   children: { months: number; handicapped: boolean }[];
   details: {
-    social_prefill: { from_month: number; normal: string; reduced: string }[];
+    health_prefill: { with_minimum: string; without_minimum: string | null };
+    student_credit: boolean;
+    registration_credit: boolean;
+    eet_off_bands: string[];
+    social_prefill: { normal: string; reduced: string }[];
     constants: { min_social: string; min_health: string; [key: string]: unknown };
   };
   [key: string]: unknown;

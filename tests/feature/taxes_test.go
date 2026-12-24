@@ -162,6 +162,7 @@ func TestATaxYearCarriesItsMinimumsAndDiscounts(t *testing.T) {
 			AssertProp("taxYear.details.constants.child_benefits", []any{"15204.00", "22320.00", "27840.00"}).
 			AssertProp("taxYear.details.constants.savings_cap", "48000.00").AssertProp("taxYear.details.constants.pension_threshold", "1700.00").
 			AssertProp("taxYear.details.constants.child_bonus_income", tc.bonusIncome).AssertProp("taxYear.income_tax_months", []any{3, 6, 9, 12}).
+			AssertProp("taxYear.details.student_credit", tc.year == "2027").AssertProp("taxYear.details.registration_credit", tc.year == "2027").
 			AssertProp("taxYear.flat_rate", 60).AssertProp("taxYear.apply_basic_discount", true)
 		if advances := page.Prop[[]any]("taxYear.advances"); len(advances) != 12 {
 			t.Fatalf("advances %d", len(advances))
@@ -169,10 +170,13 @@ func TestATaxYearCarriesItsMinimumsAndDiscounts(t *testing.T) {
 	}
 	taxesPage(client, "?year=2026").AssertProp("taxYear.details.constants.min_reduced_social_base", "12242.00").
 		AssertProp("taxYear.details.social_prefill.0.normal", "5720.00").
-		AssertProp("taxYear.details.social_prefill.1.from_month", 7).AssertProp("taxYear.details.social_prefill.1.normal", "5005.00").AssertProp("taxYear.years", []any{2025, 2026, 2027})
+		AssertProp("taxYear.details.social_prefill.5.normal", "5720.00").
+		AssertProp("taxYear.details.social_prefill.6.normal", "5005.00").
+		AssertProp("taxYear.details.social_prefill.6.reduced", "3575.00").
+		AssertProp("taxYear.details.health_prefill.without_minimum", nil).AssertProp("taxYear.details.health_prefill.with_minimum", "3306.00").AssertProp("taxYear.years", []any{2025, 2026, 2027})
 	taxesPage(client, "?year=2025").AssertProp("taxYear.details.constants.min_reduced_social_base", "11640.00").
-		AssertProp("taxYear.details.social_prefill.0.reduced", "3399.00")
-	taxesPage(client, "?year=2027").AssertProp("taxYear.details.social_prefill", []any{map[string]any{"from_month": 1, "normal": "5281.00", "reduced": "3772.00"}})
+		AssertProp("taxYear.details.social_prefill.0.reduced", "3399.00").AssertProp("taxYear.details.health_prefill.without_minimum", "3143.00")
+	taxesPage(client, "?year=2027").AssertProp("taxYear.details.eet_off_bands", []any{"first"}).AssertProp("taxYear.details.social_prefill.11.normal", "5281.00").AssertProp("taxYear.details.social_prefill.11.reduced", "3772.00")
 }
 
 func TestTaxDeductionsKeepOnlyWhatCounts(t *testing.T) {
