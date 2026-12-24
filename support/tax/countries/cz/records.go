@@ -84,6 +84,11 @@ func settingsOf(r models.IncomeTaxRecords) IncomeTaxSettings {
 		EmploymentSocialBase: decimal.FromNumeric(y.EmploymentSocialBase), EETOff: y.EETOff,
 		ApplyBasicDiscount: y.ApplyBasicDiscount, SpouseMonths: y.SpouseMonths, SpouseHandicappedMonths: y.SpouseHandicappedMonths,
 		Deductions: incometax.Deductions{
+			AdjustmentMonth:    d.AdjustmentMonth,
+			ChosenSocialBase:   decimal.FromNumeric(d.ChosenSocialBase),
+			FXIncomeAdjustment: decimal.FromNumeric(d.FXIncomeAdjustment), FXExpenseAdjustment: decimal.FromNumeric(d.FXExpenseAdjustment),
+			EmploymentIncome: decimal.FromNumeric(d.EmploymentIncome), OtherBase: decimal.FromNumeric(d.OtherBase), AccrualAdjustment: decimal.FromNumeric(d.AccrualAdjustment), ExpenseAdjustment: decimal.FromNumeric(d.ExpenseAdjustment),
+			StudentMonths: d.StudentMonths, Preschool: fromNumerics(d.Preschool), RegistrationCredit: d.RegistrationCredit,
 			Gifts: fromNumerics(d.Gifts), Pension: fromNumerics(d.Pension), LifeInsurance: fromNumerics(d.LifeInsurance),
 			LongTermCare: fromNumerics(d.LongTermCare), Investment: fromNumerics(d.Investment),
 			Mortgages: make([]incometax.Mortgage, 0, len(d.Mortgages)),
@@ -92,15 +97,18 @@ func settingsOf(r models.IncomeTaxRecords) IncomeTaxSettings {
 	if s.FlatTaxBand != nil {
 		out.FlatTaxBand = incometax.FlatTaxBand(*s.FlatTaxBand)
 	}
+	for _, share := range d.RateShares {
+		out.Deductions.RateShares = append(out.Deductions.RateShares, incometax.RateShare{Rate: share.Rate, Receipts: decimal.FromNumeric(share.Receipts)})
+	}
 	for _, a := range y.Advances.V {
 		out.Advances = append(out.Advances, incometax.Advance{
 			Month: a.Month, Social: decimal.FromNumeric(a.Social), Health: decimal.FromNumeric(a.Health), IncomeTax: decimal.FromNumeric(a.IncomeTax),
-			SideActivity: a.SideActivity, Inactive: a.Inactive, InsuredLeave: a.InsuredLeave,
+			SideActivity: a.SideActivity, Inactive: a.Inactive, InsuredLeave: a.InsuredLeave, HealthMinimum: a.HealthMinimum, PensionDiscount: a.PensionDiscount, OutsideFlatTax: a.OutsideFlatTax,
 		})
 	}
 	for _, m := range d.Mortgages {
 		out.Deductions.Mortgages = append(out.Deductions.Mortgages, incometax.Mortgage{
-			Amount: decimal.FromNumeric(m.Amount), Months: m.Months, AcquiredAfter2021: m.AcquiredAfter2021,
+			Amount: decimal.FromNumeric(m.Amount), Months: m.Months, AcquiredAfter2021: m.AcquiredAfter2021, PaidMonths: m.PaidMonths,
 		})
 	}
 	for _, c := range y.Children.V {

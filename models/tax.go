@@ -1,6 +1,7 @@
 package models
 
 import (
+	"context"
 	"time"
 
 	"go.laravel.com/db"
@@ -99,51 +100,129 @@ type TaxSettings struct {
 func (TaxSettings) TableName() string { return "tax_settings" }
 
 type TaxAdvance struct {
-	Month        int             `json:"month"`
-	Social       numeric.Decimal `json:"social"`
-	Health       numeric.Decimal `json:"health"`
-	IncomeTax    numeric.Decimal `json:"income_tax"`
-	SideActivity bool            `json:"side_activity"`
-	Inactive     bool            `json:"inactive,omitempty"`
-	InsuredLeave bool            `json:"insured_leave,omitempty"`
+	Month               int             `json:"month"`
+	Social              numeric.Decimal `json:"social"`
+	Health              numeric.Decimal `json:"health"`
+	IncomeTax           numeric.Decimal `json:"income_tax"`
+	SideActivity        bool            `json:"side_activity"`
+	Inactive            bool            `json:"inactive,omitempty"`
+	InsuredLeave        bool            `json:"insured_leave,omitempty"`
+	HealthMinimum       *bool           `json:"health_minimum,omitempty"`
+	HealthAdvanceWaived bool            `json:"health_advance_waived,omitempty"`
+	PensionDiscount     bool            `json:"pension_discount,omitempty"`
+	OutsideFlatTax      bool            `json:"outside_flat_tax,omitempty"`
 }
 
 func (a *TaxAdvance) Rules() validation.Rules {
 	return validation.For(a,
 		rule.Field(&a.Month, rule.Required, rule.Between(1, 12)),
-		rule.Field(&a.Social, rule.Min(0)),
-		rule.Field(&a.Health, rule.Min(0)),
-		rule.Field(&a.IncomeTax, rule.Min(0)),
+		rule.Field(&a.Social, rule.Min(0), rule.DecimalBetween(0, 2)),
+		rule.Field(&a.Health, rule.Min(0), rule.DecimalBetween(0, 2)),
+		rule.Field(&a.IncomeTax, rule.Min(0), rule.DecimalBetween(0, 2)),
 	)
 }
 
 type TaxMortgage struct {
+	PaidMonths        []int           `json:"paid_months,omitempty"`
 	Amount            numeric.Decimal `json:"amount"`
 	Months            int             `json:"months"`
 	AcquiredAfter2021 bool            `json:"acquired_after_2021"`
 }
 
 func (m *TaxMortgage) Rules() validation.Rules {
+	minMonths := 0
+	if m.Amount.Sign() > 0 && len(m.PaidMonths) == 0 {
+		minMonths = 1
+	}
 	return validation.For(m,
-		rule.Field(&m.Amount, rule.Min(0)),
-		rule.Field(&m.Months, rule.Between(0, 12)),
+		rule.Field(&m.Amount, rule.Min(0), rule.DecimalBetween(0, 2)),
+		rule.Field(&m.Months, rule.Between(minMonths, 12)),
+		rule.Field(&m.PaidMonths, rule.Max(12), rule.Each(rule.Between(1, 12), rule.Distinct)),
 	)
 }
 
+type TaxRateShare struct {
+	Rate     int             `json:"rate"`
+	Receipts numeric.Decimal `json:"receipts"`
+}
+
+func (s *TaxRateShare) Rules() validation.Rules {
+	return validation.For(s,
+		rule.Field(&s.Rate, rule.Required, rule.In(FlatRates...)),
+		rule.Field(&s.Receipts, rule.Required, rule.Min(0), rule.DecimalBetween(0, 2)),
+	)
+}
+
+type TaxFXMethod string
+
+const (
+	TaxFXUnspecified TaxFXMethod = ""
+	TaxFXDaily       TaxFXMethod = "daily"
+	TaxFXUniform     TaxFXMethod = "uniform"
+)
+
 type TaxDeductions struct {
-	Gifts         []numeric.Decimal `json:"gifts"`
-	Mortgages     []TaxMortgage     `json:"mortgages"`
-	Pension       []numeric.Decimal `json:"pension"`
-	LifeInsurance []numeric.Decimal `json:"life_insurance"`
-	LongTermCare  []numeric.Decimal `json:"long_term_care"`
-	Investment    []numeric.Decimal `json:"investment"`
+	AdjustmentMonth     int               `json:"adjustment_month"`
+	FXMethod            TaxFXMethod       `json:"fx_method"`
+	ChosenSocialBase    numeric.Decimal   `json:"chosen_social_base"`
+	EmploymentIncome    numeric.Decimal   `json:"employment_income"`
+	OtherBase           numeric.Decimal   `json:"other_base"`
+	FXIncomeAdjustment  numeric.Decimal   `json:"fx_income_adjustment"`
+	FXExpenseAdjustment numeric.Decimal   `json:"fx_expense_adjustment"`
+	ExpenseAdjustment   numeric.Decimal   `json:"expense_adjustment"`
+	AccrualAdjustment   numeric.Decimal   `json:"accrual_adjustment"`
+	RateShares          []TaxRateShare    `json:"rate_shares,omitempty"`
+	StudentMonths       int               `json:"student_months"`
+	Preschool           []numeric.Decimal `json:"preschool,omitempty"`
+	RegistrationCredit  bool              `json:"registration_credit"`
+	Gifts               []numeric.Decimal `json:"gifts"`
+	Mortgages           []TaxMortgage     `json:"mortgages"`
+	Pension             []numeric.Decimal `json:"pension"`
+	LifeInsurance       []numeric.Decimal `json:"life_insurance"`
+	LongTermCare        []numeric.Decimal `json:"long_term_care"`
+	Investment          []numeric.Decimal `json:"investment"`
 }
 
 func (d *TaxDeductions) Rules() validation.Rules {
-	amounts := func() []validation.Rule { return []validation.Rule{rule.Max(20), rule.Each(rule.Min(0))} }
+	amounts := func() []validation.Rule {
+		return []validation.Rule{rule.Max(20), rule.Each(rule.Min(0), rule.DecimalBetween(0, 2))}
+	}
 	return validation.For(d,
+		rule.Field(&d.AdjustmentMonth, rule.Between(0, 12)),
+		rule.Field(&d.FXMethod, rule.When(!d.FXIncomeAdjustment.IsZero() || !d.FXExpenseAdjustment.IsZero(), rule.Required), rule.In(TaxFXUnspecified, TaxFXDaily, TaxFXUniform)),
+		rule.Field(&d.ChosenSocialBase, rule.Min(0), rule.DecimalBetween(0, 0)),
+		rule.Field(&d.EmploymentIncome, rule.Min(0), rule.DecimalBetween(0, 2)),
+		rule.Field(&d.OtherBase, rule.Min(0), rule.DecimalBetween(0, 2)),
+		rule.Field(&d.FXIncomeAdjustment, rule.DecimalBetween(0, 2)),
+		rule.Field(&d.FXExpenseAdjustment, rule.DecimalBetween(0, 2)),
+		rule.Field(&d.ExpenseAdjustment, rule.DecimalBetween(0, 2)),
+		rule.Field(&d.AccrualAdjustment, rule.DecimalBetween(0, 2)),
+		rule.Field(&d.RateShares, rule.Max(len(FlatRates)), rule.Func(func(context.Context, validation.Field) error {
+			seen := map[int]bool{}
+			for _, share := range d.RateShares {
+				if seen[share.Rate] {
+					return &validation.Failure{Rule: "distinct"}
+				}
+				seen[share.Rate] = true
+			}
+			return nil
+		})),
+		rule.Field(&d.StudentMonths, rule.Between(0, 12)),
+		rule.Field(&d.Preschool, amounts()...),
 		rule.Field(&d.Gifts, amounts()...),
-		rule.Field(&d.Mortgages, rule.Max(20)),
+		rule.Field(&d.Mortgages, rule.Max(20), rule.Func(func(context.Context, validation.Field) error {
+			count, incomplete := 0, false
+			for _, m := range d.Mortgages {
+				if m.Amount.Sign() > 0 {
+					count++
+					incomplete = incomplete || len(m.PaidMonths) == 0 && m.Months < 12
+				}
+			}
+			if count > 1 && incomplete {
+				return &validation.Failure{Rule: "required"}
+			}
+			return nil
+		})),
 		rule.Field(&d.Pension, amounts()...),
 		rule.Field(&d.LifeInsurance, amounts()...),
 		rule.Field(&d.LongTermCare, amounts()...),

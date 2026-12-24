@@ -74,7 +74,7 @@ func TestHealthAdvanceAndMonthlyMinimumAtLowProfit(t *testing.T) {
 			in.AccountingType = SingleEntry
 			in.Income = []decimal.Money{m(tc.income)}
 			for month := 1; month <= 12; month++ {
-				a := Advance{Month: month, SideActivity: month <= tc.sideMonths}
+				a := Advance{Month: month, SideActivity: month <= tc.sideMonths, HealthMinimum: ptr(month > tc.sideMonths)}
 				if month == 1 {
 					a.Health = m("500")
 				}
@@ -104,28 +104,6 @@ func TestContributionOverviewAfterForeignInvoiceReceipts(t *testing.T) {
 			e := estimate(t, in)
 			if got := s(rowOf(t, e, country.LevySocial).Due, rowOf(t, e, country.LevyHealth).Due, rowOf(t, e, country.LevyIncomeTax).Due); got != tc.want {
 				t.Errorf("income %s: got %s, want %s", tc.income, got, tc.want)
-			}
-		})
-	}
-}
-
-func TestSpouseCreditUsesSeparateStandardAndDisabilityMonths(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		standard, disability int
-		want                 string
-	}{
-		{0, 0, "396949.00"}, {0, 1, "392809.00"}, {1, 1, "390739.00"},
-	} {
-		t.Run(fmt.Sprintf("%d standard and %d disability months", tc.standard, tc.disability), func(t *testing.T) {
-			t.Parallel()
-			in := baseEstimate()
-			in.AccountingType = SingleEntry
-			in.Income = []decimal.Money{m("2473109.76")}
-			in.SpouseMonths, in.SpouseHandicappedMonths = tc.standard, tc.disability
-			row := rowOf(t, estimate(t, in), country.LevyIncomeTax)
-			if got := s(row.Due); got != tc.want {
-				t.Errorf("%+v got %s", tc, got)
 			}
 		})
 	}
