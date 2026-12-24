@@ -49,7 +49,12 @@ function fixture(t, assessment) {
   mkdirSync(join(cwd, "support/money"), { recursive: true });
   put("support/money/amount.go", "return round(price) * quantity");
   put("support/money/amount_test.go", "check the line total");
-  put("docs/calculations/README.md", index);
+  const indexes = (status) => {
+    const row = index.replace("Product", status);
+    put("docs/calculations/README.md", row);
+    put("docs/calculations/documents.md", row);
+  };
+  indexes("Product");
   docs(assessment ? rule.replace("Internal", assessment) : rule);
   reviews("");
   git("add", ".");
@@ -64,7 +69,7 @@ function fixture(t, assessment) {
     "-qm",
     "base",
   );
-  return { put, docs, reviews, check };
+  return { put, docs, reviews, indexes, check };
 }
 
 test("a changed calculation needs both a linked rule update and a fresh review", (t) => {
@@ -135,6 +140,12 @@ test("an exclusion cannot refer to an unknown rule or a removed file", (t) => {
   assert.equal(check().status, 0);
 });
 
+test("a rule in the register must also appear in a topic index", (t) => {
+  const { put, check } = fixture(t);
+  put("docs/calculations/documents.md", "");
+  assert.match(check().stderr, /DOC-01: missing from topic indexes/);
+});
+
 test("an index cannot misstate the status of an individual rule", (t) => {
   const { put, check } = fixture(t);
   put("docs/calculations/README.md", index.replace("Product", "Verified"));
@@ -150,9 +161,9 @@ test("each rule must have a concrete worked example and a test section", (t) => 
 });
 
 test("legal conclusions require sources and verification needs a date", (t) => {
-  const { docs, put, check } = fixture(t);
+  const { docs, indexes, check } = fixture(t);
   for (const status of ["Partial", "Mismatch", "Verified"]) {
-    put("docs/calculations/README.md", index.replace("Product", status));
+    indexes(status);
     docs(rule.replace("Product", status));
     assert.match(check().stderr, /DOC-01 needs a source/);
   }
