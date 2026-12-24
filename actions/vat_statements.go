@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/invopop/gobl/currency"
 	"github.com/invopop/gobl/num"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -25,6 +26,7 @@ import (
 	"app/support/documents"
 	"app/support/money"
 	"app/support/spreadsheet"
+	"app/support/tax/countries/cz/vat"
 	"app/support/tax/country"
 	"app/support/tax/decimal"
 )
@@ -35,8 +37,10 @@ const (
 )
 
 var (
-	ErrCountryUnsupported = apierr.New(http.StatusUnprocessableEntity, "COUNTRY_UNSUPPORTED", "Not available for this country yet")
-	errVatPeriodInvalid   = apierr.BadRequest("VAT_PERIOD_INVALID", "Invalid period")
+	ErrCountryUnsupported  = apierr.New(http.StatusUnprocessableEntity, "COUNTRY_UNSUPPORTED", "Not available for this country yet")
+	errMixedZeroTreatments = apierr.New(http.StatusUnprocessableEntity, "VAT_TREATMENT_CONFLICT", "This period contains an invoice with multiple zero-rate treatments. Complete the filing manually.")
+	errMixedCoefficients   = apierr.New(http.StatusUnprocessableEntity, "VAT_COEFFICIENT_CONFLICT", "Use the same coefficient for all mixed purchases in this period.")
+	errVatPeriodInvalid    = apierr.BadRequest("VAT_PERIOD_INVALID", "Invalid period")
 
 	vatPeriodCode = regexp.MustCompile(`^(\d{1,2})([mq])$`)
 
@@ -104,18 +108,31 @@ type VatPeriodIssue struct {
 }
 
 type VatPeriodSummary struct {
-	ExcludedCount int              `json:"excluded_count"`
-	Issues        []VatPeriodIssue `json:"issues"`
+	Supplement           *country.VATSupplement `json:"supplement"`
+	CanSupplement        bool                   `json:"can_supplement"`
+	ReviewAdjustmentOnly bool                   `json:"review_adjustment_only"`
+	ReviewEmptyReturn    bool                   `json:"review_empty_return"`
+	ReviewNegativeTie    bool                   `json:"review_negative_tie"`
+	Settlement           *country.VATSettlement `json:"settlement"`
+	SettlementChange     numeric.Decimal        `json:"settlement_change"`
+	CanSettle            bool                   `json:"can_settle"`
+	TravellerRefunds     numeric.Decimal        `json:"traveller_refunds"`
+	RefundLine           numeric.Decimal        `json:"refund_line"`
+	CanRecordRefunds     bool                   `json:"can_record_refunds"`
+	ExcludedCount        int                    `json:"excluded_count"`
+	Issues               []VatPeriodIssue       `json:"issues"`
 	VatPeriod
-	Code              string          `json:"code"`
-	Documents         int             `json:"documents"`
-	OutputVat         numeric.Decimal `json:"output_vat"`
-	Deduction         numeric.Decimal `json:"deduction"`
-	Result            numeric.Decimal `json:"result"`
-	EuServices        numeric.Decimal `json:"eu_services"`
-	OwnTax            numeric.Decimal `json:"own_tax"`
-	ExcessDeduction   numeric.Decimal `json:"excess_deduction"`
-	HasRecapitulative bool            `json:"has_recapitulative"`
+	Code              string                                  `json:"code"`
+	Documents         int                                     `json:"documents"`
+	OutputVat         numeric.Decimal                         `json:"output_vat"`
+	Deduction         numeric.Decimal                         `json:"deduction"`
+	Result            numeric.Decimal                         `json:"result"`
+	EuServices        numeric.Decimal                         `json:"eu_services"`
+	OwnTax            numeric.Decimal                         `json:"own_tax"`
+	ExcessDeduction   numeric.Decimal                         `json:"excess_deduction"`
+	RecapReviews      []country.VATRecapReview                `json:"recap_reviews"`
+	HasRecapitulative bool                                    `json:"has_recapitulative"`
+	Restrictions      map[country.Form]country.VATRestriction `json:"restrictions"`
 }
 
 type VatYear struct {
@@ -161,17 +178,30 @@ func vatFilings(ctx context.Context, accountID int64) (country.VATFilings, model
 }
 
 type vatInvoiceRow struct {
-	VATPayer            bool    `db:"vat_payer"`
-	ID                  int64   `db:"id"`
-	Number              string  `db:"number"`
-	Date                string  `db:"date"`
-	PartyName           string  `db:"party_name"`
-	PartyVatNo          string  `db:"party_vat_no"`
-	PartyCountry        string  `db:"party_country"`
-	ReverseCharge       bool    `db:"reverse_charge"`
-	ReverseChargeCode   *string `db:"reverse_charge_code"`
-	VATDeductionPercent *int    `db:"vat_deduction_percent"`
-	Rows                []byte  `db:"rows"`
+	Correction           bool                 `db:"correction"`
+	AdjustmentNotifiedOn string               `db:"adjustment_notified_on"`
+	CodeBases            []byte               `db:"code_bases"`
+	DomesticRC           bool                 `db:"vat_domestic_rc"`
+	SpecialService       bool                 `db:"vat_special_service"`
+	SupplyCount          int                  `db:"vat_supply_count"`
+	FilingDate           string               `db:"filing_date"`
+	ZeroLines            []byte               `db:"zero_lines"`
+	MixedZeroTreatment   bool                 `db:"mixed_zero_treatment"`
+	ZeroTreatment        country.VATTreatment `db:"zero_treatment"`
+	VATPayer             bool                 `db:"vat_payer"`
+	ID                   int64                `db:"id"`
+	Number               string               `db:"number"`
+	Date                 string               `db:"date"`
+	PartyName            string               `db:"party_name"`
+	PartyVatNo           string               `db:"party_vat_no"`
+	PartyCountry         string               `db:"party_country"`
+	ReverseCharge        bool                 `db:"reverse_charge"`
+	ReverseChargeCode    *string              `db:"reverse_charge_code"`
+	VATDeductionPercent  *int                 `db:"vat_deduction_percent"`
+	CarUseDated          bool                 `db:"car_use_dated"`
+	VATCarLimit          bool                 `db:"vat_car_limit"`
+	VATCoefficient       *int                 `db:"vat_coefficient"`
+	Rows                 []byte               `db:"rows"`
 }
 
 type vatAmountRow struct {
@@ -181,49 +211,98 @@ type vatAmountRow struct {
 }
 
 func vatDocuments(ctx context.Context, accountID int64, from, to string) ([]country.VATDocument, error) {
+	docs, _, err := vatFilingDocuments(ctx, accountID, from, to, false)
+	return docs, err
+}
 
+func vatFilingDocuments(ctx context.Context, accountID int64, from, to string, includeRecap bool) ([]country.VATDocument, []country.VATDocument, error) {
 	invoices, err := db.Select[vatInvoiceRow](ctx, `select i.id, (i.supplier->>'vat_payer')::boolean as vat_payer, coalesce(i.number, i.id::text) as number,
+		case when i.transferred_tax_liability and jsonb_path_exists(i.lines, '$[*].vat_rc_code')
+			then (select jsonb_agg(jsonb_build_object('code', coalesce(nullif(l->>'vat_rc_code',''), i.reverse_charge_code),
+			'base', i.line_summaries->(pos::int - 1)->'base') order by pos)
+			from jsonb_array_elements(i.lines) with ordinality as x(l,pos)) end as code_bases,
+		i.vat_domestic_rc, false as vat_special_service, coalesce(i.vat_supply_count,1) as vat_supply_count,
+		coalesce(i.taxable_fulfillment_due, i.issued_on)::text as filing_date,
+		i.document_type = ? as correction, coalesce(i.vat_adjustment_notified_on::text, '') as adjustment_notified_on,
+		z.treatments > 1 as mixed_zero_treatment,
+ case when z.treatments = 2 and not i.transferred_tax_liability and i.currency = ? and i.advances_total = 0 then (
+ select jsonb_agg(jsonb_build_object('treatment',l->>'vat_treatment','base',i.line_summaries->(pos::int - 1)->'base'))
+ from jsonb_array_elements(i.lines) with ordinality as x(l,pos) where (l->>'vat_rate')::numeric = 0
+ ) end as zero_lines,
+		case when z.treatments = 1 then z.treatment else '' end as zero_treatment,
 		coalesce(i.taxable_fulfillment_due, i.issued_on)::text as date, coalesce(i.client->>'name', '') as party_name,
 		coalesce(i.client->>'vat_no', '') as party_vat_no, coalesce(i.client->>'country', '') as party_country,
-		i.transferred_tax_liability as reverse_charge, i.reverse_charge_code, null::integer as vat_deduction_percent,
+		i.transferred_tax_liability as reverse_charge, i.reverse_charge_code, null::integer as vat_deduction_percent, false as vat_car_limit,false as car_use_dated, null::int as vat_coefficient,
 		coalesce(nullif(i.vat_rows_after_advances, '[]'::jsonb), i.vat_rows) as rows
-		from invoices i where i.account_id = ? and `+liveInvoice+` and i.document_type in (?, ?, ?)
-		and i.status <> ? and coalesce(i.taxable_fulfillment_due, i.issued_on) between ? and ?`,
-		accountID, models.DocumentTypeInvoice, models.DocumentTypeCorrection, models.DocumentTypeTaxDocument, models.InvoiceCancelled, from, to)
+		from invoices i
+		cross join lateral (select count(distinct coalesce(l->>'vat_treatment','')) as treatments,
+			coalesce(max(l->>'vat_treatment'),'') as treatment
+			from jsonb_array_elements(i.lines) l where (l->>'vat_rate')::numeric = 0) z
+		where i.account_id = ? and `+liveInvoice+` and i.document_type in (?, ?, ?)
+		and i.status <> ? and (coalesce(i.taxable_fulfillment_due, i.issued_on) between ? and ?
+			or (? and i.vat_adjustment_notified_on between ? and ?))`,
+		models.DocumentTypeCorrection, currency.CZK.String(), accountID, models.DocumentTypeInvoice, models.DocumentTypeCorrection, models.DocumentTypeTaxDocument, models.InvoiceCancelled, from, to, includeRecap, from, to)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	expenses, err := db.Select[vatInvoiceRow](ctx, `select e.id, e.vat_payer, coalesce(nullif(e.original_number, ''), e.number, '') as number,
+		e.vat_rc_breakdown as code_bases, false as vat_domestic_rc, e.vat_special_service, 0 as vat_supply_count,
+		filing.on_date::text as filing_date, '' as zero_treatment,false as mixed_zero_treatment,
 		coalesce(e.taxable_fulfillment_due, e.issued_on)::text as date, coalesce(e.supplier->>'name', '') as party_name,
 		coalesce(e.supplier->>'vat_no', '') as party_vat_no, coalesce(e.supplier->>'country', '') as party_country,
-		e.transferred_tax_liability as reverse_charge, e.reverse_charge_code, e.vat_deduction_percent,
+		e.transferred_tax_liability as reverse_charge, e.reverse_charge_code, e.vat_deduction_percent, e.vat_car_limit,e.vat_car_used_on is not null as car_use_dated, e.vat_coefficient,
 		e.vat_rows as rows
-		from expenses e where e.account_id = ? and `+liveExpense+`
-		and coalesce(e.taxable_fulfillment_due, e.issued_on) between ? and ? and (e.vat_payer or e.transferred_tax_liability)`, accountID, from, to)
+		from expenses e
+		cross join lateral (select case
+			when not e.transferred_tax_liability and e.vat_total_local > 0 and coalesce(e.supplier->>'country','') in ('','CZ')
+			then greatest(coalesce(e.taxable_fulfillment_due, e.issued_on), e.received_on)
+			else coalesce(e.taxable_fulfillment_due, e.issued_on)
+		end as on_date) filing
+		where e.account_id = ? and `+liveExpense+`
+		and filing.on_date between ? and ? and (e.vat_payer or e.transferred_tax_liability)`, accountID, from, to)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	docs := make([]country.VATDocument, 0, len(invoices)+len(expenses))
+	var recap []country.VATDocument
+	if includeRecap {
+		recap = make([]country.VATDocument, 0, cap(docs))
+	}
 	decoder := vatRowDecoder{rates: make(map[json.Number]num.Percentage)}
 	for kind, list := range map[country.Kind][]vatInvoiceRow{country.Issued: invoices, country.Received: expenses} {
 		for _, r := range list {
 			d, err := decoder.document(r, kind)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
-			docs = append(docs, d)
+			if d.FilingDate >= from && d.FilingDate <= to {
+				docs = append(docs, d)
+			}
+			if includeRecap {
+				if d.AdjustmentNotifiedOn != "" {
+					d.FilingDate = d.AdjustmentNotifiedOn
+				}
+				if d.FilingDate >= from && d.FilingDate <= to {
+					recap = append(recap, d)
+				}
+			}
 		}
 	}
+	sortVATDocuments(docs)
+	sortVATDocuments(recap)
+	return docs, recap, nil
+}
+
+func sortVATDocuments(docs []country.VATDocument) {
 	sort.SliceStable(docs, func(i, j int) bool {
-		if docs[i].Date != docs[j].Date {
-			return docs[i].Date < docs[j].Date
+		if docs[i].FilingDate != docs[j].FilingDate {
+			return docs[i].FilingDate < docs[j].FilingDate
 		}
 		if docs[i].Number != docs[j].Number {
 			return docs[i].Number < docs[j].Number
 		}
 		return docs[i].Kind < docs[j].Kind
 	})
-	return docs, nil
 }
 
 type vatRowDecoder struct {
@@ -237,8 +316,15 @@ func (decoder *vatRowDecoder) document(r vatInvoiceRow, kind country.Kind) (coun
 		return country.VATDocument{}, fmt.Errorf("vat rows of %s %d: %w", kind, r.ID, err)
 	}
 	d := country.VATDocument{
-		VATPayer: r.VATPayer, Kind: kind, ID: int(r.ID), Number: r.Number, Date: r.Date, PartyName: r.PartyName, PartyVatNo: r.PartyVatNo,
+		Correction: r.Correction, AdjustmentNotifiedOn: r.AdjustmentNotifiedOn,
+		DomesticRC: r.DomesticRC, SpecialService: r.SpecialService, SupplyCount: r.SupplyCount,
+		FilingDate: r.FilingDate, MixedZeroTreatment: r.MixedZeroTreatment, ZeroTreatment: r.ZeroTreatment, VATPayer: r.VATPayer, VATCarLimit: r.VATCarLimit, CarUseDated: r.CarUseDated, VATCoefficient: r.VATCoefficient, Kind: kind, ID: int(r.ID), Number: r.Number, Date: r.Date, PartyName: r.PartyName, PartyVatNo: r.PartyVatNo,
 		PartyCountry: r.PartyCountry, ReverseCharge: r.ReverseCharge, ReverseChargeCode: ValueOr(r.ReverseChargeCode, ""), DeductionPercent: r.VATDeductionPercent, Rows: make([]country.VATRow, 0, len(decoder.amounts)),
+	}
+	if len(r.CodeBases) > 0 {
+		if err := json.Unmarshal(r.CodeBases, &d.CodeBases); err != nil {
+			return country.VATDocument{}, fmt.Errorf("VAT supply breakdown of %s %d: %w", kind, r.ID, err)
+		}
 	}
 	if kind == country.Received && !r.VATPayer {
 		d.DeductionPercent = new(0)
@@ -257,6 +343,13 @@ func (decoder *vatRowDecoder) document(r vatInvoiceRow, kind country.Kind) (coun
 			decoder.rates[a.Rate] = rate
 		}
 		d.Rows = append(d.Rows, country.VATRow{Rate: rate, Base: a.Base, VAT: a.Vat})
+	}
+	if len(r.ZeroLines) > 0 {
+		var lines []vat.ZeroLine
+		if err := json.Unmarshal(r.ZeroLines, &lines); err != nil {
+			return country.VATDocument{}, fmt.Errorf("zero-rate lines of %s %d: %w", kind, r.ID, err)
+		}
+		d = vat.AllocateZeroLines(d, lines)
 	}
 	return d, nil
 }
@@ -278,7 +371,11 @@ func VatYearOf(ctx context.Context, accountID int64, year int) (VatYear, error) 
 	if err != nil {
 		return VatYear{}, err
 	}
-	all, err := vatDocuments(ctx, accountID, fmt.Sprintf("%d-01-01", year), fmt.Sprintf("%d-12-31", year))
+	all, recap, err := vatFilingDocuments(ctx, accountID, fmt.Sprintf("%d-01-01", year), fmt.Sprintf("%d-12-31", year), true)
+	if err != nil {
+		return VatYear{}, err
+	}
+	filer, err := filerOf(ctx, accountID, company)
 	if err != nil {
 		return VatYear{}, err
 	}
@@ -291,6 +388,12 @@ func VatYearOf(ctx context.Context, accountID int64, year int) (VatYear, error) 
 		country.Received: models.Can(ctx, models.ViewSection(models.SectionExpenses)),
 	}
 	all, omitted := eligibleVATDocuments(filings, all)
+	recap, _ = eligibleVATDocuments(filings, recap)
+	adjustments, err := vatAdjustmentsOf(ctx, accountID, year)
+	if err != nil {
+		return VatYear{}, err
+	}
+	today := models.Today(ctx).String()
 	for q := 1; q <= quarters; q++ {
 		codes := []string{}
 		for i := range 3 {
@@ -301,7 +404,21 @@ func VatYearOf(ctx context.Context, accountID int64, year int) (VatYear, error) 
 			if err != nil {
 				return VatYear{}, err
 			}
-			out.Periods = append(out.Periods, vatSummary(filings, p, p.documents(all), p.documents(omitted), identifiedPerson(company), visible))
+			opts := p.filingOptions(all, company, filer)
+			recapOpts := p.filingOptions(recap, company, filer)
+			opts.RecapDocuments = recapOpts.Documents
+			adjustments.apply(p, &opts.VATFilingsInput)
+			summary := vatSummary(filings, p, opts.VATFilingsInput, p.documents(omitted), visible)
+			summary.CanSupplement = year == 2026 && company.VatPayer() && !opts.IdentifiedPerson && p.From <= today
+			summary.CanSettle = company.VatPayer() && !opts.IdentifiedPerson && p.yearEnd() && p.From <= today
+			summary.CanRecordRefunds = company.VatPayer() && !opts.IdentifiedPerson && p.Month != nil && p.From <= today
+			summary.Restrictions = filings.VATFilingRestrictions(opts)
+			if reason := filings.VATFilingRestrictions(recapOpts)[country.FormRecapitulative]; reason != "" {
+				summary.Restrictions[country.FormRecapitulative] = reason
+			} else {
+				delete(summary.Restrictions, country.FormRecapitulative)
+			}
+			out.Periods = append(out.Periods, summary)
 		}
 	}
 	return out, nil
@@ -319,9 +436,20 @@ func filingInput(docs []country.VATDocument, identified bool) country.VATFilings
 }
 
 func (p VatPeriod) documents(sorted []country.VATDocument) []country.VATDocument {
-	from := sort.Search(len(sorted), func(i int) bool { return sorted[i].Date >= p.From })
-	to := sort.Search(len(sorted), func(i int) bool { return sorted[i].Date > p.To })
+	from := sort.Search(len(sorted), func(i int) bool { return sorted[i].FilingDate >= p.From })
+	to := sort.Search(len(sorted), func(i int) bool { return sorted[i].FilingDate > p.To })
 	return sorted[from:to]
+}
+
+func (p VatPeriod) filingOptions(sorted []country.VATDocument, company models.Company, filer country.Filer) country.VATFormOptions {
+	opts := country.VATFormOptions{VATFilingsInput: filingInput(p.documents(sorted), identifiedPerson(company)), Period: country.Period{Year: p.Year}, Filer: filer}
+	if p.Quarter != nil {
+		opts.Period.Quarter = *p.Quarter
+		opts.EarlierDocuments = sorted[:sort.Search(len(sorted), func(i int) bool { return sorted[i].FilingDate >= p.From })]
+	} else {
+		opts.Period.Month = *p.Month
+	}
+	return opts
 }
 
 func vatPeriodIssues(filings country.VATFilings, docs []country.VATDocument, visible map[country.Kind]bool) []VatPeriodIssue {
@@ -344,9 +472,14 @@ func vatPeriodIssues(filings country.VATFilings, docs []country.VATDocument, vis
 	return out
 }
 
-func vatSummary(filings country.VATFilings, p VatPeriod, docs, omitted []country.VATDocument, identified bool, visible map[country.Kind]bool) VatPeriodSummary {
-	f := filings.SummarizeVATFilings(filingInput(docs, identified))
+func vatSummary(filings country.VATFilings, p VatPeriod, input country.VATFilingsInput, omitted []country.VATDocument, visible map[country.Kind]bool) VatPeriodSummary {
+	docs := input.Documents
+	f := filings.SummarizeVATFilings(input)
 	return VatPeriodSummary{
+		RecapReviews:         f.RecapReviews,
+		ReviewAdjustmentOnly: f.AdjustmentOnly,
+		ReviewEmptyReturn:    !f.HasRoundedReturnData && (len(docs)+len(omitted) > 0 || !input.TravellerRefunds.IsZero()), ReviewNegativeTie: f.NegativeHalfTie,
+		Supplement: input.Supplement, Settlement: input.Settlement, SettlementChange: fromMoney(f.SettlementChange), TravellerRefunds: fromMoney(input.TravellerRefunds), RefundLine: fromMoney(f.TravellerRefunds),
 		VatPeriod: p, Code: p.Code(), Documents: len(docs), ExcludedCount: len(omitted),
 		Issues:    vatPeriodIssues(filings, slices.Concat(omitted, docs), visible),
 		OutputVat: fromMoney(f.OutputVAT), Deduction: fromMoney(f.Deduction), Result: fromMoney(f.Result),
@@ -428,7 +561,7 @@ type VatFile struct {
 	Data        []byte
 }
 
-func VatFileOf(ctx context.Context, accountID int64, year int, code string, kind models.VatFileKind) (VatFile, error) {
+func VatFileOf(ctx context.Context, accountID int64, year int, code string, kind models.VatFileKind, quarterlyConfirmed bool) (VatFile, error) {
 	period, err := ParseVatPeriod(year, code)
 	if err != nil {
 		return VatFile{}, err
@@ -437,12 +570,36 @@ func VatFileOf(ctx context.Context, accountID int64, year int, code string, kind
 	if err != nil {
 		return VatFile{}, err
 	}
-	docs, err := vatDocuments(ctx, accountID, period.From, period.To)
+	if period.Quarter != nil && kind != models.VatFileOverview && !quarterlyConfirmed {
+		return VatFile{}, apierr.New(http.StatusUnprocessableEntity, "VAT_QUARTER_UNCONFIRMED", "Confirm that the quarterly VAT period applies to this company for the selected quarter.")
+	}
+	from := period.From
+	if kind == models.VatFileRecapitulative && period.Quarter != nil {
+		from = fmt.Sprintf("%d-01-01", year)
+	}
+	docs, recap, err := vatFilingDocuments(ctx, accountID, from, period.To, kind == models.VatFileRecapitulative)
+	if kind == models.VatFileRecapitulative {
+		docs = recap
+	}
 	if err != nil {
 		return VatFile{}, err
 	}
+	var adjustments vatAdjustments
+	if kind == models.VatFileOverview || kind == models.VatFileReturn {
+		adjustments, err = vatAdjustmentsOf(ctx, accountID, year)
+		if err != nil {
+			return VatFile{}, err
+		}
+	}
 	if kind == models.VatFileOverview {
+		if vat.MixedZeroTreatments(docs) {
+			return VatFile{}, errMixedZeroTreatments
+		}
+		if vat.ConflictingCoefficients(docs) {
+			return VatFile{}, errMixedCoefficients
+		}
 		input := filingInput(docs, identifiedPerson(company))
+		adjustments.apply(period, &input)
 		data, err := vatOverviewSheet(filings.VATFilingOverview(input))
 		return VatFile{Name: "DPH-prehled-" + period.suffix() + ".xlsx", ContentType: spreadsheet.XLSXType, Data: data}, err
 	}
@@ -450,22 +607,43 @@ func VatFileOf(ctx context.Context, accountID int64, year int, code string, kind
 	if err != nil {
 		return VatFile{}, err
 	}
-	p := country.Period{Year: period.Year}
-	if period.Month != nil {
-		p.Month = *period.Month
-	} else {
-		p.Quarter = *period.Quarter
-	}
-	file, err := filings.WriteVATFiling(country.VATFormOptions{
-		VATFilingsInput: filingInput(docs, identifiedPerson(company)),
-		Form:            country.Form(kind), Period: p, FiledOn: models.Today(ctx).String(), Filer: filer,
-	})
+	docs, _ = eligibleVATDocuments(filings, docs)
+	opts := period.filingOptions(docs, company, filer)
+	adjustments.apply(period, &opts.VATFilingsInput)
+	opts.Form = country.Form(kind)
+	opts.FiledOn = models.Today(ctx).String()
+	file, err := filings.WriteVATFiling(opts)
 	if err != nil {
 		var input *country.InputError
 		if errors.As(err, &input) {
+			if input.Location == "filing" || input.Location == "filing.amount" {
+				return VatFile{}, apierr.New(http.StatusUnprocessableEntity, "VAT_FILING_UNAVAILABLE", input.Message)
+			}
 			return VatFile{}, apierr.New(http.StatusUnprocessableEntity, "VAT_FILING_PROFILE_INVALID", input.Message)
 		}
 		return VatFile{}, err
 	}
 	return VatFile{Name: vatFileNames[kind] + "-" + period.suffix() + ".xml", ContentType: file.ContentType, Data: file.Data}, nil
+}
+
+func commissionedCars(ctx context.Context, accountID int64, year int) ([]country.VATDocument, error) {
+	rows, err := db.Select[vatInvoiceRow](ctx, `select e.id,e.vat_payer,e.vat_car_limit,e.vat_car_used_on::text as filing_date,
+ coalesce(e.taxable_fulfillment_due,e.issued_on)::text as date,
+ e.vat_deduction_percent,e.vat_coefficient,e.vat_rows as rows
+ from expenses e where e.account_id = ? and `+liveExpense+`
+ and e.vat_payer and e.vat_car_limit and e.vat_car_used_on between ? and ?
+ order by e.vat_car_used_on,e.id`, accountID, fmt.Sprintf("%d-01-01", year), fmt.Sprintf("%d-12-31", year))
+	if err != nil {
+		return nil, err
+	}
+	cars := make([]country.VATDocument, 0, len(rows))
+	decoder := vatRowDecoder{rates: make(map[json.Number]num.Percentage)}
+	for _, row := range rows {
+		car, err := decoder.document(row, country.Received)
+		if err != nil {
+			return nil, err
+		}
+		cars = append(cars, car)
+	}
+	return cars, nil
 }

@@ -12,7 +12,8 @@ import (
 )
 
 type PeriodQuery struct {
-	Period string `json:"period"`
+	QuarterlyConfirmed bool   `json:"quarterly_confirmed"`
+	Period             string `json:"period"`
 }
 
 func Show(r *web.Request) *web.Response {
@@ -28,7 +29,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	file, err := actions.VatFileOf(r, models.CurrentAccountID(r), year, q.Period, kind)
+	file, err := actions.VatFileOf(r, models.CurrentAccountID(r), year, q.Period, kind, q.QuarterlyConfirmed)
 	if err != nil {
 		return web.Fail(err)
 	}

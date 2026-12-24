@@ -39,3 +39,48 @@ func Index(r *web.Request) *web.Response {
 		"taxpayerTypes": models.TaxpayerTypes,
 	})
 }
+
+func UpdateTravellerRefunds(r *web.Request) *web.Response {
+	year, err := actions.YearFromRoute(r, "year")
+	if err != nil {
+		return web.Fail(err)
+	}
+	form, err := r.Validate[actions.TravellerRefundForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := actions.SaveTravellerRefunds(r, models.CurrentAccountID(r), year, form); err != nil {
+		return web.Fail(err)
+	}
+	return web.RedirectRoute("vat-statements.index", "year", year)
+}
+
+func UpdateVATSettlement(r *web.Request) *web.Response {
+	year, err := actions.YearFromRoute(r, "year")
+	if err != nil {
+		return web.Fail(err)
+	}
+	form, err := r.Validate[actions.VATSettlementForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := actions.SaveVATSettlement(r, models.CurrentAccountID(r), year, form); err != nil {
+		return web.Fail(err)
+	}
+	return web.RedirectRoute("vat-statements.index", "year", year)
+}
+
+func UpdateVATSupplement(r *web.Request) *web.Response {
+	year, err := actions.YearFromRoute(r, "year")
+	if err != nil {
+		return web.Fail(err)
+	}
+	form, err := r.Validate[actions.VATSupplementForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := actions.SaveVATSupplement(r, models.CurrentAccountID(r), year, form); err != nil {
+		return web.Fail(err)
+	}
+	return web.RedirectRoute("vat-statements.index", "year", year)
+}

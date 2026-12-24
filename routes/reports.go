@@ -37,6 +37,7 @@ func reportRoutes(route *routing.Router) {
 		route.Get("/settings/reports", reportsettings.Show).Name("report-settings.show")
 		route.Match([]string{http.MethodPut, http.MethodPatch}, "/settings/reports", reportsettings.Update).Name("report-settings.update")
 		route.Get("/reports/vat-threshold", vatthresholds.Show).Middleware(accountaccess.VATThreshold).Name("vat-thresholds.show")
+		route.Put("/reports/vat-threshold", vatthresholds.Update).Middleware(accountaccess.VATThreshold).Name("vat-thresholds.update")
 		route.Get("/reports/tags", tagreports.Show).Name("tag-reports.show")
 
 		route.Get("/vat-statements", vatstatements.Index).Middleware(accountaccess.VATFilings).Name("vat-statements.index")
@@ -59,6 +60,9 @@ func reportRoutes(route *routing.Router) {
 
 func exportRoutes(route *routing.Router) {
 	route.Middleware(accountaccess.Can{Section: models.SectionReports, AccountantWrites: true}).Group(func(route *routing.Router) {
+		route.Put("/vat-statements/{year}/traveller-refunds", vatstatements.UpdateTravellerRefunds).Middleware(accountaccess.VATFilings).Name("vat-statements.traveller-refunds")
+		route.Put("/vat-statements/{year}/settlement", vatstatements.UpdateVATSettlement).Middleware(accountaccess.VATFilings).Name("vat-statements.settlement")
+		route.Put("/vat-statements/{year}/supplement", vatstatements.UpdateVATSupplement).Middleware(accountaccess.VATFilings).Name("vat-statements.supplement")
 		route.Resource("exports", routing.Resource{
 			Index:  exports.Index,
 			Create: exports.Create,

@@ -25,17 +25,20 @@ type vatPeriodIssue struct {
 }
 
 type vatPeriodView struct {
-	ExcludedCount     int              `json:"excluded_count"`
-	Issues            []vatPeriodIssue `json:"issues"`
-	Code              string           `json:"code"`
-	Documents         int              `json:"documents"`
-	OutputVat         string           `json:"output_vat"`
-	Deduction         string           `json:"deduction"`
-	Result            string           `json:"result"`
-	EuServices        string           `json:"eu_services"`
-	OwnTax            string           `json:"own_tax"`
-	ExcessDeduction   string           `json:"excess_deduction"`
-	HasRecapitulative bool             `json:"has_recapitulative"`
+	ReviewEmptyReturn bool              `json:"review_empty_return"`
+	ReviewNegativeTie bool              `json:"review_negative_tie"`
+	ExcludedCount     int               `json:"excluded_count"`
+	Issues            []vatPeriodIssue  `json:"issues"`
+	Code              string            `json:"code"`
+	Documents         int               `json:"documents"`
+	OutputVat         string            `json:"output_vat"`
+	Deduction         string            `json:"deduction"`
+	Result            string            `json:"result"`
+	EuServices        string            `json:"eu_services"`
+	OwnTax            string            `json:"own_tax"`
+	ExcessDeduction   string            `json:"excess_deduction"`
+	HasRecapitulative bool              `json:"has_recapitulative"`
+	Restrictions      map[string]string `json:"restrictions"`
 }
 
 func vatPeriods(client *laraveltest.Client, year string) map[string]vatPeriodView {
@@ -124,6 +127,10 @@ func TestEUInvoicesSeparateSupplyCodesForTheSameBuyer(t *testing.T) {
 		sell(t, client, buyer.ID, "2026-12-13", sale.amount, map[string]any{
 			"transferred_tax_liability": true, "reverse_charge_code": sale.code,
 		})
+	}
+	assertErrorPage(client.Get("/vat-statements/2026/recapitulative-statement?period=4q&quarterly_confirmed=true"), http.StatusUnprocessableEntity)
+	if q := vatPeriods(client, "2026")["4q"]; q.Restrictions["recapitulative-statement"] != "monthlyOnly" {
+		t.Fatal(q)
 	}
 	sh := vatFile(t, client, "/vat-statements/2026/recapitulative-statement?period=12m", "SH-2026-12.xml")
 	for code, amount := range []string{"1101", "2102", "2202", "3303"} {
@@ -233,7 +240,7 @@ func TestTheVatFilingsOfAVatPayersOctober(t *testing.T) {
 
 	for _, code := range []string{"10m", "4q"} {
 		suffix := map[string]string{"10m": "2024-10", "4q": "2024-Q4"}[code]
-		assertContains(t, vatFile(t, client, "/vat-statements/2024/vat-return?period="+code, "DPH-"+suffix+".xml"),
+		assertContains(t, vatFile(t, client, "/vat-statements/2024/vat-return?period="+code+"&quarterly_confirmed=true", "DPH-"+suffix+".xml"),
 			fmt.Sprintf(`dan_zocelk="%s" odp_zocelk="%s" dano_no="%s"`, r.OutputVat, r.Deduction, r.ExcessDeduction))
 	}
 
@@ -287,7 +294,7 @@ func TestTheVatFilingsOfAMonthWithEveryKindOfDocument(t *testing.T) {
 		`<VetaD dokument="DP3" k_uladis="DPH" dapdph_forma="B" typ_platce="P" trans="A" rok="2026" mesic="11" d_poddp="20.12.2026"/>`)
 	assertContains(t, vatFile(t, client, "/vat-statements/2026/control-statement?period=11m", "KH-2026-11.xml"), "<DPHKH1>",
 		`<VetaB2 c_radku="1" dic_dod="25596641" c_evid_dd="FV" dppd="02.11.2026" zakl_dane1="20000.00" dan1="4200.00" pomer="N" zdph_44="N"/>`)
-	assertContains(t, vatFile(t, client, "/vat-statements/2026/recapitulative-statement?period=4q", "SH-2026-Q4.xml"), "<DPHSHV>",
+	assertContains(t, vatFile(t, client, "/vat-statements/2026/recapitulative-statement?period=4q&quarterly_confirmed=true", "SH-2026-Q4.xml"), "<DPHSHV>",
 		`<VetaR c_rad="1" k_stat="DE" c_vat="123456788" k_pln_eu="3" pln_pocet="1" pln_hodnota="501"/>`)
 
 	assertErrorPage(client.Get("/vat-statements/2026/vat-return?period=13m"), http.StatusBadRequest)
@@ -324,6 +331,10 @@ func TestAnIdentifiedPersonFilesOnlyWhatItSelfAssesses(t *testing.T) {
 				t.Errorf("identified person %+v", p)
 			}
 			setFilingTaxOffice(t, client)
+			assertErrorPage(client.Get("/vat-statements/2026/control-statement?period=11m"), http.StatusUnprocessableEntity)
+			if m := vatPeriods(client, "2026")["11m"]; m.Restrictions["control-statement"] != "payersOnly" {
+				t.Fatal(m)
+			}
 			ret := vatFile(t, client, "/vat-statements/2026/vat-return?period=11m", "DPH-2026-11.xml")
 			assertContains(t, ret, `typ_platce="I"`, `p_sl23_e="100"`, `dan_psl23_e="21"`, `dano_da="21"`)
 			if strings.Contains(ret, "odp_tuz23_nar=") || strings.Contains(ret, "od_zdp23=") || strings.Contains(ret, "pln_ost=") {
@@ -458,4 +469,52 @@ func TestRecurringGoodsKeepSupplyCodeZeroInTheEUStatement(t *testing.T) {
 	assertContains(t, sh, `c_vat="123456788" k_pln_eu="0" pln_pocet="1" pln_hodnota="500"`)
 	checkFilingSchema(t, "dphshv.xsd", sh)
 	client.Get("/generators/"+itoa(g.ID)+"/edit").AssertOK().AssertProp("values.reverse_charge_code", "0")
+}
+
+func TestQuarterlyServicesAfterAnEarlierGoodsSaleRequireMonthlyDownloads(t *testing.T) {
+	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-20"))
+	becomeVatPayer(t, client)
+	setFilingTaxOffice(t, client)
+	buyer := addContact(t, client, map[string]any{"name": "Kunde GmbH", "country": "DE", "vat_no": "DE123456788"})
+	sale := func(date, code, amount string) {
+		t.Helper()
+		sell(t, client, buyer.ID, date, amount, map[string]any{"transferred_tax_liability": true, "reverse_charge_code": code})
+	}
+	sale("2026-02-14", "3", "100")
+	sale("2026-06-14", "0", "300")
+	sale("2026-10-14", "3", "500")
+	periods := vatPeriods(client, "2026")
+	if periods["1q"].Restrictions["recapitulative-statement"] != "" || periods["4q"].Restrictions["recapitulative-statement"] != "monthlyOnly" || periods["4q"].Documents != 1 || periods["10m"].Restrictions["recapitulative-statement"] != "" {
+		t.Fatal(periods["1q"], periods["4q"], periods["10m"])
+	}
+	const path = "/vat-statements/2026/recapitulative-statement?period="
+	assertErrorPage(client.Get(path+"1q"), http.StatusUnprocessableEntity)
+	assertContains(t, vatFile(t, client, path+"1q&quarterly_confirmed=true", "SH-2026-Q1.xml"), `pln_hodnota="100"`)
+	assertErrorPage(client.Get(path+"4q&quarterly_confirmed=true"), http.StatusUnprocessableEntity)
+	assertContains(t, vatFile(t, client, path+"10m", "SH-2026-10.xml"), `pln_hodnota="500"`)
+}
+
+func TestVATReviewFlagsFollowRoundedLinesAndKeepTheXMLConsistent(t *testing.T) {
+	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-31"))
+	becomeVatPayer(t, client)
+	setFilingTaxOffice(t, client)
+	buyer := asseco(t, client)
+	for _, sale := range []struct{ on, base string }{{"2026-01-02", "0.40"}, {"2026-02-02", "-20.50"}, {"2026-03-02", "20.50"}, {"2026-04-02", "23"}, {"2026-04-03", "-23"}} {
+		sell(t, client, buyer.ID, sale.on, sale.base, map[string]any{"lines": []any{line("Parts", "1", sale.base, "21")}})
+	}
+	periods := vatPeriods(client, "2026")
+	for _, code := range []string{"1m", "4m", "1q", "2q"} {
+		if !periods[code].ReviewEmptyReturn {
+			t.Errorf("%s missing empty return review: %+v", code, periods[code])
+		}
+	}
+	if !periods["2m"].ReviewNegativeTie || periods["3m"].ReviewNegativeTie || periods["2m"].ReviewEmptyReturn || periods["5m"].ReviewEmptyReturn {
+		t.Fatalf("review flags: February %+v March %+v May %+v", periods["2m"], periods["3m"], periods["5m"])
+	}
+	assertContains(t, vatFile(t, client, "/vat-statements/2026/vat-return?period=2m", "DPH-2026-02.xml"), `trans="A"`, `obrat23="-21"`)
+	assertContains(t, vatFile(t, client, "/vat-statements/2026/vat-return?period=1m", "DPH-2026-01.xml"), `trans="N"`, `<Veta1/>`)
+	assertContains(t, vatFile(t, client, "/vat-statements/2026/vat-return?period=4m", "DPH-2026-04.xml"), `trans="N"`, `<Veta1/>`)
+	assertContains(t, vatFile(t, client, "/vat-statements/2026/vat-return?period=5m", "DPH-2026-05.xml"), `trans="N"`)
 }

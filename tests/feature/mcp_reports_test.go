@@ -28,6 +28,8 @@ func TestMCPReportFiguresUseTheCompanyLedgerAndLeaveSettingsUntouched(t *testing
 	mcpCall(t, reader, "get_report_rankings", map[string]any{"year": 2026, "kind": "customers"}).
 		AssertJSONCount("result.structuredContent.rows", 1).AssertJSONPath("result.structuredContent.rows.0.name", s.buyer.Name).AssertDontSee(*s.buyer.Email).AssertDontSee("contact_id")
 	mcpCall(t, reader, "get_vat_threshold", year).
+		AssertJSONPath("result.structuredContent.confirmed", "0.00").AssertJSONPath("result.structuredContent.unreviewed_count", 1).
+		AssertJSONPath("result.structuredContent.provisional", "100.00").AssertJSONPath("result.structuredContent.unreviewed", "100.00").
 		AssertJSONPath("result.structuredContent.limit", "2000000.00").AssertJSONPath("result.structuredContent.amount", "100.00")
 	mcpCall(t, reader, "get_income_tax_estimate", year).
 		AssertJSONPath("result.structuredContent.income", "100.00").AssertJSONPath("result.structuredContent.profit", "40.00").

@@ -16,7 +16,7 @@ type filingContact struct {
 	name, phone, email string
 }
 
-func TestMissingEUSupplyCodeStaysEmptyAndFailsTheFilingSchema(t *testing.T) {
+func TestMissingEUSupplyCodeBlocksAmbiguousVATAndRecapitulativeExports(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-13"))
 	becomeVatPayer(t, client)
@@ -24,12 +24,8 @@ func TestMissingEUSupplyCodeStaysEmptyAndFailsTheFilingSchema(t *testing.T) {
 	buyer := addContact(t, client, map[string]any{"name": "D GmbH", "country": "DE", "vat_no": "DE123456788"})
 	sell(t, client, buyer.ID, "2026-12-13", "100.15", map[string]any{"transferred_tax_liability": true})
 	sell(t, client, buyer.ID, "2026-12-13", "3303", map[string]any{"transferred_tax_liability": true, "reverse_charge_code": "3"})
-	sh := vatFile(t, client, "/vat-statements/2026/recapitulative-statement?period=12m", "SH-2026-12.xml")
-	assertContains(t, sh, `k_pln_eu="" pln_pocet="1" pln_hodnota="101"`, `k_pln_eu="3" pln_pocet="1" pln_hodnota="3303"`)
-	cmd := exec.Command("xmllint", "--nonet", "--noout", "--schema", filepath.Join("testdata", "epo", "dphshv.xsd"), "-")
-	cmd.Stdin = strings.NewReader(sh)
-	if out, err := cmd.CombinedOutput(); err == nil || !strings.Contains(string(out), "k_pln_eu") {
-		t.Fatalf("expected a missing supply code error, got %v: %s", err, out)
+	for _, kind := range []string{"recapitulative-statement", "vat-return"} {
+		assertErrorPage(client.Get("/vat-statements/2026/"+kind+"?period=12m"), http.StatusUnprocessableEntity)
 	}
 }
 
@@ -79,6 +75,9 @@ func checkVatDownloads(t *testing.T, period filingPeriod, person string, contact
 	}
 	check := func(kind, code, schema string, want ...string) {
 		t.Helper()
+		if strings.HasSuffix(code, "q") {
+			code += "&quarterly_confirmed=true"
+		}
 		response := client.Get("/vat-statements/" + period.year + "/" + kind + "?period=" + code)
 		if contact.name == "no-office" {
 			assertErrorPage(response, http.StatusUnprocessableEntity)
@@ -101,6 +100,10 @@ func checkVatDownloads(t *testing.T, period filingPeriod, person string, contact
 	check("recapitulative-statement", period.euQuarter, "dphshv.xsd", `pln_hodnota="1001"`)
 	controlStatementDocuments(t, client, party.ID, domestic+"02")
 	for _, code := range []string{strings.TrimPrefix(period.domestic, "0") + "m", period.quarter} {
+		if person == "legal_person" && code == period.quarter {
+			assertErrorPage(client.Get("/vat-statements/"+period.year+"/control-statement?period="+code+"&quarterly_confirmed=true"), http.StatusUnprocessableEntity)
+			continue
+		}
 		check("control-statement", code, "dphkh1.xsd", `kod_pred_pl="4"`, `kod_pred_pl="12"`, `zakl_dane1="6000.00" dan1="1260.00" pomer="A"`)
 	}
 }

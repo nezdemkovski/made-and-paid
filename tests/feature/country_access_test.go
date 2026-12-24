@@ -16,6 +16,8 @@ func TestCountryFeaturesRequireTheCompanyCountry(t *testing.T) {
 	for _, path := range []string{"/settings/taxes/profile", "/settings/taxes/2026/deductions", "/settings/vat-filing-profile", "/settings/eet"} {
 		assertFlashedError(submit(t, client, http.MethodPut, path, map[string]any{}), "COUNTRY_UNSUPPORTED")
 	}
+	assertFlashedError(submit(t, client, http.MethodPut, "/reports/vat-threshold", map[string]any{"year": 2026, "amount": "28", "note": "Unsupported"}), "COUNTRY_UNSUPPORTED")
+	client.AssertDatabaseMissing("vat_turnover_adjustments", db.Values{"account_id": account.ID})
 	client.AssertDatabaseMissing("eet_settings", db.Values{"account_id": account.ID})
 	client.AssertDatabaseMissing("tax_years", db.Values{"account_id": account.ID})
 	client.Get("/reports").AssertOK().AssertPropMissing("report.turnover")

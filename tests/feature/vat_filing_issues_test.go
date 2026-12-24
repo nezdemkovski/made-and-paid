@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -48,7 +49,6 @@ func TestVatPeriodsFlagDocumentsTheFilingsDoNotModel(t *testing.T) {
 				buyer := addContact(t, client, map[string]any{"name": "D GmbH", "country": "DE", "vat_no": "DE123456788"})
 				return *sell(t, client, buyer.ID, "2026-12-13", "4000", map[string]any{"transferred_tax_liability": true}).Number
 			},
-			returnXML: []string{`pln_sluzby="4000"`},
 		},
 		{
 			name: "rate valid until 2023", issue: "rate_before_change", kind: "issued",
@@ -85,6 +85,12 @@ func TestVatPeriodsFlagDocumentsTheFilingsDoNotModel(t *testing.T) {
 				if excluded := map[bool]int{true: 1}[tc.omitted]; p.ExcludedCount != excluded || p.Documents != 1-excluded {
 					t.Errorf("%s summary %+v", code, p)
 				}
+			}
+			if tc.issue == "eu_supply_code_missing" {
+				for _, kind := range []string{"vat-return", "recapitulative-statement"} {
+					assertErrorPage(client.Get("/vat-statements/2026/"+kind+"?period=12m"), http.StatusUnprocessableEntity)
+				}
+				return
 			}
 			ret := vatFile(t, client, "/vat-statements/2026/vat-return?period=12m", "DPH-2026-12.xml")
 			assertContains(t, ret, tc.returnXML...)
