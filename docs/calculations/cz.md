@@ -179,6 +179,7 @@ Three questions remain after the [EU and Czech filing review](vat-audit.md#eu-an
 | [TAX-67](countries/cz/eet/TAX-67-recent-eet-sales-selection.md) | Recent EET sales selection | Product |
 | [TAX-68](countries/cz/vat/TAX-68-epo-date-formatting.md) | EPO date formatting | Verified |
 | [TAX-69](countries/cz/vat/TAX-69-epo-address-fields.md) | EPO address fields | Verified |
+| [TAX-70](countries/cz/vat/TAX-70-eu-invoice-notes.md) | EU invoice notes | Verified |
 | [WEB-27](countries/cz/income-tax/WEB-27-advance-payment-prefill.md) | Advance payment prefill | Verified |
 | [WEB-28](countries/cz/income-tax/WEB-28-deduction-input-limits.md) | Deduction input limits | Product |
 | [WEB-29](countries/cz/vat/WEB-29-turnover-threshold-controls.md) | Turnover threshold controls | Verified |

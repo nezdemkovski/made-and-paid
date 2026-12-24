@@ -107,3 +107,4 @@ The [annual schedule](../../support/tax/countries/cz/incometax/constants.go#L64)
 | [TAX-67](countries/cz/eet/TAX-67-recent-eet-sales-selection.md) | Recent EET sales selection | Product |
 | [TAX-68](countries/cz/vat/TAX-68-epo-date-formatting.md) | EPO date formatting | Verified |
 | [TAX-69](countries/cz/vat/TAX-69-epo-address-fields.md) | EPO address fields | Verified |
+| [TAX-70](countries/cz/vat/TAX-70-eu-invoice-notes.md) | EU invoice notes | Verified |

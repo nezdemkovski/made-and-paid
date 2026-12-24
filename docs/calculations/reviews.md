@@ -697,3 +697,30 @@ The decimal formatter already omits the sign of zero. Discount calculation uses 
 | ID | Date | Result | Evidence |
 |---|---|---|---|
 | TAX-37 | 2026-12-24 | partial | [Optional two-digit row number](countries/cz/vat/TAX-37-eu-recapitulative-statement.md#edge-cases) · [Source](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPHSHV) |
+| DOC-14 | 2026-12-24 | verified | [Signed 0.14 gross at 12% gives 0.02 VAT and 0.12 residual net under our tie rule](document-audit.md#confirmed-combinations) · [§ 37(b)](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p37) |
+| DOC-15 | 2026-12-24 | verified | [Gross VAT defaults to currency rounding and matches the invoice and ISDOC at 0.14](document-audit.md#confirmed-combinations) · [§ 37(b)](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p37) |
+
+## Report scope, contact balances and deal precision · 24 December 2026
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| REP-03 | 2026-12-24 | product | [An expense marked non-deductible is excluded for CZ and included for DE and US](shared/reports/REP-03-reportable-expenses.md#tests) |
+| REP-10 | 2026-12-24 | product | [Income of 800 in 2025 and 1,000.30 in 2026 gives a 2026 headline of 1,000.30 and a multi-year footer of 1,800.30](shared/reports/REP-10-rounded-report-rows-and-totals.md#tests) |
+| REP-32 | 2026-12-24 | product | [Supplier rankings include 17.25 for DE and US and exclude the same flagged expense for CZ](shared/reports/REP-32-supplier-and-creditor-rankings.md#tests) |
+| REP-33 | 2026-12-24 | product | [A credit of 30 reduces monthly and annual sales of 1,000 to 970](shared/reports/REP-33-contact-revenue-and-spending-history.md#tests) |
+| REP-36 | 2026-12-24 | product | [Partial supplier payments and customer refunds remain separate from gross invoice balances](shared/reports/REP-36-contact-section-totals.md#tests) |
+| REP-40 | 2026-12-24 | product | [Reject EUR 33.334, JPY 100.4 and a seven-place rate while preserving existing values](shared/reports/REP-40-deal-currency-conversion.md#tests) |
+| WEB-21 | 2026-12-24 | product | [Quarterly and annual views preserve the selected year in the headline](shared/browser/WEB-21-report-period-navigation.md#tests) |
+| DOC-25 | 2026-12-24 | product | [Reject cancellation, restore a legacy document and deduct 121 once](shared/payments/DOC-25-unapplied-proforma-payments.md) · [VAT Act § 37a](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p37a) |
+| TAX-49 | 2026-12-24 | verified | [Report the 363 advance and 726 balance at separate instants](countries/cz/eet/TAX-49-eet-sale-amount.md) · [GFŘ p. 14](https://eet.gov.cz/assets/cs/cmsmedia/Metodicky_pokyn_EET_2-0_verze_1-0.pdf#page=14) |
+
+## Mixed activity, invoice disclosures and dashboard availability
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| TAX-01 | 2026-12-24 | product | [Keep verified years available](countries/cz/income-tax/TAX-01-income-tax-estimate-period.md) even when the current estimate is unavailable. |
+| TAX-16 | 2026-12-24 | verified | [Mixed activity](countries/cz/income-tax/TAX-16-social-insurance-contribution.md) follows [ČSSZ rows 24–27](https://www.cssz.gov.cz/documents/20143/3378110/OSVC26%2BZad%C3%A1n%C3%AD%2Bpro%2Bprogram%C3%A1tory.pdf/06e942bc-e09d-486a-5e66-6af5525162f3#page=7). |
+| TAX-37 | 2026-12-24 | partial | [Signed statement value](countries/cz/vat/TAX-37-eu-recapitulative-statement.md) tested at −200.50. Count and zero-group qualifications still apply. |
+| TAX-70 | 2026-12-24 | verified | [Supply disclosures](countries/cz/vat/TAX-70-eu-invoice-notes.md) follow [VAT Act § 29](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p29). |
+| WEB-53 | 2026-12-24 | unchanged | Cancelling stale requests leaves the catch-up interval unchanged. [Concurrent saves](../../tests/e2e/tests/live-accounts.spec.ts) |
+| TAX-40 | 2026-12-24 | verified | [Converted gross and ISDOC line allocation](countries/cz/currency/TAX-40-invoice-conversion-into-local-currency.md) · [VAT Act § 37](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p37) |

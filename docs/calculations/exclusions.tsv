@@ -485,7 +485,6 @@ resources/js/features/home/feature-poster.tsx	No independent numerical rule foun
 resources/js/features/home/showcase.tsx	No independent numerical rule found in source scan
 resources/js/features/home/studio-art.tsx	No independent numerical rule found in source scan
 resources/js/features/income-tax/components/tax-header.tsx	No independent numerical rule found in source scan
-resources/js/features/income-tax/components/tax-overview-widget.tsx	Decorative repeated path and border only
 resources/js/features/income-tax/components/tax-overview.tsx	No independent numerical rule found in source scan
 resources/js/features/income-tax/lib/links.ts	No independent numerical rule found in source scan
 resources/js/features/integrations/components/delivery-status.tsx	No independent numerical rule found in source scan
@@ -610,7 +609,6 @@ resources/js/pages/Preferences/Show.tsx	No independent numerical rule found in s
 resources/js/pages/Reports/Ranking.tsx	Presence, visibility, selection or routing only, no separate arithmetic
 resources/js/pages/Reports/Rankings.tsx	Ranking filter serialization only
 resources/js/pages/ScheduledEmails/Index.tsx	Presence, visibility, selection or routing only, no separate arithmetic
-resources/js/pages/Taxes/Index.tsx	Tax year identifier coercion only
 resources/js/pages/Todos/Index.tsx	Presence, visibility, selection or routing only, no separate arithmetic
 resources/js/pages/TrashedEstimates/Index.tsx	No independent numerical rule found in source scan
 resources/js/pages/TrashedExpenses/Index.tsx	No independent numerical rule found in source scan
@@ -715,7 +713,6 @@ support/apierr/api.go	API route and response status selection only
 support/apierr/apierr.go	HTTP error mapping and field error serialization
 support/dispatch/job.go	chooses queue transport only
 support/documents/covers.go	fixed print artwork lookup
-support/documents/texts.go	translated labels, date strings and references only
 support/eet/eettest/eettest.go	EET test certificate fixture
 support/emails/templates.go	placeholder substitution and localized template defaults
 support/feeds/rss.go	RSS serialization and XML character filtering
