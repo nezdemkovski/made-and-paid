@@ -66,12 +66,14 @@
     "emailTexts": "Eigene E-Mail-Texte",
     "invoices": {
       "unpaid": "Offene Rechnungen",
+      "refunds": "Offene Erstattungen",
       "paid": "Bezahlte Rechnungen",
       "tax_documents": "Steuerbelege zu Zahlungen",
       "cancelled": "Stornierte Rechnungen"
     },
     "moreInvoices": {
       "unpaid": "Weitere offene Rechnungen",
+      "refunds": "Weitere offene Erstattungen",
       "paid": "Weitere bezahlte Rechnungen",
       "tax_documents": "Weitere Steuerbelege",
       "cancelled": "Weitere stornierte Rechnungen"

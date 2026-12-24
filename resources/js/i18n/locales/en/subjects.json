@@ -66,12 +66,14 @@
     "emailTexts": "Custom email messages",
     "invoices": {
       "unpaid": "Unpaid invoices",
+      "refunds": "Outstanding refunds",
       "paid": "Paid invoices",
       "tax_documents": "Tax documents for payments",
       "cancelled": "Cancelled invoices"
     },
     "moreInvoices": {
       "unpaid": "More unpaid invoices",
+      "refunds": "More outstanding refunds",
       "paid": "More paid invoices",
       "tax_documents": "More tax documents",
       "cancelled": "More cancelled invoices"

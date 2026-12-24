@@ -76,7 +76,7 @@ func TestLatelyUninvoicedContactsWereInvoicedRegularlyButNotLately(t *testing.T)
 	}
 }
 
-func TestContactInvoiceSummariesExcludeVat(t *testing.T) {
+func TestContactAveragesExcludeVatAndOutstandingBalancesIncludeIt(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-03"))
 	becomeVatPayer(t, client)
@@ -89,7 +89,7 @@ func TestContactInvoiceSummariesExcludeVat(t *testing.T) {
 		t.Fatalf("listed %+v", rows)
 	}
 	contactDetail(client, buyer.ID, "").LoadDeferredProps().
-		AssertProp("invoiceSections.0.scope", "unpaid").AssertProp("invoiceSections.0.total", "300.00")
+		AssertProp("invoiceSections.0.scope", "unpaid").AssertProp("invoiceSections.0.total", "363.00")
 }
 
 func TestLatelyUninvoicedContactsStayInTheirAccount(t *testing.T) {

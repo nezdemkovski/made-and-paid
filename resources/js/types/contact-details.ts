@@ -15,6 +15,7 @@ export const ContactDetailBasis = {
 export type ContactDetailBasis = (typeof ContactDetailBasis)[keyof typeof ContactDetailBasis];
 export const ContactInvoiceScope = {
   Unpaid: "unpaid",
+  Refunds: "refunds",
   Paid: "paid",
   TaxDocuments: "tax_documents",
   Cancelled: "cancelled",

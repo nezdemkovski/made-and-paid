@@ -28,12 +28,13 @@ type ContactInvoiceScope string
 
 const (
 	ContactInvoicesUnpaid       ContactInvoiceScope = "unpaid"
+	ContactInvoicesRefunds      ContactInvoiceScope = "refunds"
 	ContactInvoicesPaid         ContactInvoiceScope = "paid"
 	ContactInvoicesTaxDocuments ContactInvoiceScope = "tax_documents"
 	ContactInvoicesCancelled    ContactInvoiceScope = "cancelled"
 )
 
-var ContactInvoiceScopes = []ContactInvoiceScope{ContactInvoicesUnpaid, ContactInvoicesPaid, ContactInvoicesTaxDocuments, ContactInvoicesCancelled}
+var ContactInvoiceScopes = []ContactInvoiceScope{ContactInvoicesUnpaid, ContactInvoicesRefunds, ContactInvoicesPaid, ContactInvoicesTaxDocuments, ContactInvoicesCancelled}
 
 type ContactExpenseScope string
 
@@ -106,7 +107,7 @@ func ContactOverviewOf(ctx context.Context, c models.Contact, year int) (Contact
 	}
 	out := ContactOverview{Year: year, Basis: ContactDetailInvoices, WithVat: company.VatPayer(), Chart: make([]ContactMonth, 0, 12)}
 	query := `select i.issued_on::text as issued_on, i.subtotal_local::text as subtotal, i.total_local::text as total
-		from invoices i where i.account_id = ? and i.contact_id = ? and ` + liveInvoice + ` and i.status <> ? and i.document_type = ?`
+		from invoices i where i.account_id = ? and i.contact_id = ? and ` + liveInvoice + ` and i.status <> ? and i.document_type in (?, ?)`
 	delay := `select round(avg(i.paid_on - i.due_on))::int from invoices i where i.account_id = ? and i.contact_id = ? and not i.draft
 		and i.deleted_at is null and i.status <> ? and i.document_type = ? and i.paid_on is not null`
 	args := []any{c.AccountID, c.ID, models.InvoiceCancelled, models.DocumentTypeInvoice}
@@ -118,7 +119,11 @@ func ContactOverviewOf(ctx context.Context, c models.Contact, year int) (Contact
 			and e.contact_id = ? and ` + liveExpense + ` and e.paid_on is not null`
 		args = args[:2]
 	}
-	documents, err := db.Select[contactDocument](ctx, query, args...)
+	documentArgs := args
+	if out.Basis == ContactDetailInvoices {
+		documentArgs = append(args, models.DocumentTypeCorrection)
+	}
+	documents, err := db.Select[contactDocument](ctx, query, documentArgs...)
 	if err != nil {
 		return ContactOverview{}, err
 	}
@@ -149,8 +154,12 @@ func ContactOverviewOf(ctx context.Context, c models.Contact, year int) (Contact
 func contactInvoices(c models.Contact, scope ContactInvoiceScope) *model.Builder[models.Invoice] {
 	q := model.Query[models.Invoice]().WhereEq("account_id", c.AccountID).WhereEq("contact_id", c.ID).Scope(models.Issued[models.Invoice])
 	switch scope {
-	case ContactInvoicesUnpaid:
-		return q.WhereIn("status", models.UnpaidInvoiceStatuses).WhereNe("document_type", models.DocumentTypeTaxDocument)
+	case ContactInvoicesUnpaid, ContactInvoicesRefunds:
+		q = q.WhereIn("status", models.UnpaidInvoiceStatuses).WhereNe("document_type", models.DocumentTypeTaxDocument)
+		if scope == ContactInvoicesRefunds {
+			return q.WhereLt("remaining_local", 0)
+		}
+		return q.WhereGe("remaining_local", 0)
 	case ContactInvoicesPaid:
 		return q.WhereEq("status", models.InvoicePaid).WhereNe("document_type", models.DocumentTypeTaxDocument).WhereRaw(
 			models.WithoutInvoicedProformas,
@@ -162,11 +171,18 @@ func contactInvoices(c models.Contact, scope ContactInvoiceScope) *model.Builder
 }
 
 func ContactInvoiceSectionOf(ctx context.Context, c models.Contact, scope ContactInvoiceScope, limit int) (ContactInvoiceSection, error) {
-	totals, err := countAndSum(ctx, contactInvoices(c, scope), "subtotal_local")
+	column := "subtotal_local"
+	if scope == ContactInvoicesUnpaid || scope == ContactInvoicesRefunds {
+		column = "remaining_local"
+	}
+	totals, err := countAndSum(ctx, contactInvoices(c, scope), column)
 	if err != nil {
 		return ContactInvoiceSection{}, err
 	}
 	s := ContactInvoiceSection{Scope: scope, Count: totals.Count, Items: []models.InvoiceListItem{}}
+	if scope == ContactInvoicesRefunds {
+		s.Total = new(totals.Amount.Neg())
+	}
 	if scope == ContactInvoicesUnpaid || scope == ContactInvoicesPaid {
 		s.Total = &totals.Amount
 	}
@@ -211,7 +227,11 @@ func contactExpenses(c models.Contact, scope ContactExpenseScope) *model.Builder
 }
 
 func ContactExpenseSectionOf(ctx context.Context, c models.Contact, scope ContactExpenseScope, limit int) (ContactExpenseSection, error) {
-	totals, err := countAndSum(ctx, contactExpenses(c, scope), "total_local")
+	column := "total_local"
+	if scope == ContactExpensesUnpaid {
+		column = "remaining_local"
+	}
+	totals, err := countAndSum(ctx, contactExpenses(c, scope), column)
 	if err != nil {
 		return ContactExpenseSection{}, err
 	}

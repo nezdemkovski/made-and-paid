@@ -66,13 +66,14 @@ func TestASuppliersPageCountsExpenses(t *testing.T) {
 	client, account := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-03"))
 	supplier := addContact(t, client, map[string]any{"name": "Dodavatel s.r.o.", "type": "supplier"})
-	record(t, client, expenseForm(supplier.ID, map[string]any{"issued_on": "2026-02-01", "due_on": "2026-02-15", "lines": []any{line("Nájem", "1", "400", "0")}}))
+	partial := record(t, client, expenseForm(supplier.ID, map[string]any{"issued_on": "2026-02-01", "due_on": "2026-02-15", "lines": []any{line("Nájem", "1", "400", "0")}}))
+	onExpense(t, client, http.MethodPost, partial.ID, "/payments", map[string]any{"paid_on": "2026-02-03", "amount": "150"}, "PAYMENT_RECORDED")
 	paid := record(t, client, expenseForm(supplier.ID, map[string]any{"issued_on": "2026-03-01", "due_on": "2026-03-10", "lines": []any{line("Nájem", "1", "600", "0")}}))
 	submit(t, client, http.MethodPost, "/expenses/"+itoa(paid.ID)+"/paid", map[string]any{"paid_on": "2026-03-20"})
 
 	contactDetail(client, supplier.ID, "").LoadDeferredProps().
 		AssertProp("overview.basis", "expenses").AssertProp("overview.year_total", "1000.00").AssertProp("overview.average_payment_delay", 10).
-		AssertProp("expenseSections.0.scope", "unpaid").AssertProp("expenseSections.0.count", 1).AssertProp("expenseSections.0.total", "400.00").
+		AssertProp("expenseSections.0.scope", "unpaid").AssertProp("expenseSections.0.count", 1).AssertProp("expenseSections.0.total", "250.00").
 		AssertProp("expenseSections.1.scope", "all").AssertProp("expenseSections.1.count", 2).AssertProp("expenseSections.1.total", "1000.00").
 		AssertProp("invoiceSections", []any{})
 	contactDetail(client, supplier.ID, "?expense_scope=all").ReloadOnly("expenses").AssertProp("expenses.count", 2).AssertProp("expenses.items.0.id", paid.ID)
@@ -107,4 +108,15 @@ func TestContactFiguresRespectTheMembersDocumentSections(t *testing.T) {
 	contactDetail(invoices, buyer.ID, "").LoadDeferredProps().AssertProp("overview.year_total", "500.00")
 	contactDetail(invoices, both.ID, "?year=2026").ReloadOnly("overview").AssertProp("overview.year_total", "250.00")
 	contactDetail(invoices, supplier.ID, "").LoadDeferredProps().AssertPropMissing("overview")
+}
+
+func TestContactRevenueIncludesCorrectionsAndSeparatesRefundsFromUnpaidBalances(t *testing.T) {
+	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-03"))
+	becomeVatPayer(t, client)
+	buyer := asseco(t, client)
+	original := sell(t, client, buyer.ID, "2026-11-02", "1000", nil)
+	onInvoice(t, client, http.MethodPost, original.ID, "/payments", map[string]any{"paid_on": "2026-11-03", "amount": "900"})
+	sell(t, client, buyer.ID, "2026-11-25", "-30", map[string]any{"document_type": "correction", "corrected_invoice_id": original.ID, "note": "Refund", "due": 1})
+	contactDetail(client, buyer.ID, "").LoadDeferredProps().AssertProp("overview.year_subtotal", "970.00").AssertProp("overview.chart.10.amount", "970.00").AssertProp("invoiceSections.0.total", "100.00").AssertProp("invoiceSections.1.scope", "refunds").AssertProp("invoiceSections.1.total", "30.00")
 }

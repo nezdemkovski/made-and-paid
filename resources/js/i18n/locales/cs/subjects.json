@@ -66,12 +66,14 @@
     "emailTexts": "Texty emailů",
     "invoices": {
       "unpaid": "Nezaplacené faktury",
+      "refunds": "Částky k vrácení",
       "paid": "Zaplacené faktury",
       "tax_documents": "Daňové doklady k platbě",
       "cancelled": "Stornované faktury"
     },
     "moreInvoices": {
       "unpaid": "Další nezaplacené faktury",
+      "refunds": "Další částky k vrácení",
       "paid": "Další zaplacené faktury",
       "tax_documents": "Další daňové doklady",
       "cancelled": "Další stornované faktury"
