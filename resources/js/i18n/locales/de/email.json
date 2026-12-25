@@ -4,6 +4,8 @@
     "sending": "Versand",
     "senderName": "Absender",
     "replyTo": "Antwortadresse",
+    "ozg": "OZG-RE-E-Mail-Adresse",
+    "ozgHint": "Fügen Sie die Versandadresse aus dem OZG-RE-Konto Ihres Unternehmens ein. Halten Sie sie geheim.",
     "replyToHint": "Antworten Ihrer Kunden gehen an diese Adresse.",
     "transportNotice": "Empfänger erhalten diese Nachrichten nicht. Der Server {{mode}}.",
     "transportMode": {
@@ -83,6 +85,9 @@
     "body": "Nachricht",
     "attachmentPreferenceHint": "Aktivieren Sie für den automatischen Versand Rechnungsanhänge in den Versandeinstellungen und erlauben Sie sie für diesen Kontakt. Bei einem nicht erreichbaren Link wird die Rechnung immer angehängt.",
     "federal": "Auftrag des Bundes",
+    "ozgConfirm": "Wir senden nur die XML-Datei der Rechnung. Prüfen Sie anschließend in der OZG-RE, ob die Rechnung angenommen wurde.",
+    "ozgSend": "An OZG-RE senden",
+    "ozgSetup": "Wenn der Server OZG-RE unterstützt, kann der Kontoinhaber die Adresse in den Versandeinstellungen hinterlegen. Sie können die XRechnung auch im Portal hochladen.",
     "portal": "Exportieren Sie die XRechnung und reichen Sie sie über das vereinbarte Bundesportal ein. Geben Sie die Leitweg-ID als Bestellnummer ein.",
     "extraReferences": "Separate Lieferanten- oder Bestellnummer erforderlich",
     "referencesHint": "Erfassen Sie die zusätzlichen Angaben im Portalformular.",

@@ -44,6 +44,9 @@ func archiveInvoiceEmail(ctx context.Context, m models.EmailMessage, i models.In
 		return errInvoiceRefused
 	}
 	evidence := db.Values{}
+	if m.OZGRe {
+		evidence["channel"] = ozgReChannel
+	}
 	if m.AttachmentFormat == mailPDF && i.DocumentType != models.DocumentTypeProforma {
 		evidence["pdf_basis"] = m.PDFBasis
 		evidence["pdf_consent"] = m.PDFConsent

@@ -425,7 +425,6 @@ resources/js/features/documents/lib/header-divider.ts	No independent numerical r
 resources/js/features/drafts/components/drafts-link.tsx	No independent numerical rule found in source scan
 resources/js/features/drafts/hooks/use-document-save.ts	No independent numerical rule found in source scan
 resources/js/features/drafts/lib/drafts.ts	No independent numerical rule found in source scan
-resources/js/features/email/components/document-email-dialog.tsx	No independent numerical rule found in source scan
 resources/js/features/email/components/template-workspace.tsx	Language label concatenation only
 resources/js/features/estimates/components/deal-estimates.tsx	Presence, visibility, selection or routing only, no separate arithmetic
 resources/js/features/estimates/components/estimate-row.tsx	Presence, visibility, selection or routing only, no separate arithmetic

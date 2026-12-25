@@ -4,6 +4,8 @@
     "sending": "Sending",
     "senderName": "Sender",
     "replyTo": "Reply-to email",
+    "ozg": "OZG-RE email address",
+    "ozgHint": "Paste the submission address from your company’s OZG-RE account. Keep it private.",
     "replyToHint": "Replies from clients go to this address.",
     "transportNotice": "Recipients won’t get these messages. The server only {{mode}}.",
     "transportMode": {
@@ -83,6 +85,9 @@
     "body": "Message",
     "attachmentPreferenceHint": "For automatic sends, enable invoice attachments in email settings and allow them for this contact. A message with an unavailable link always includes a file.",
     "federal": "German federal contract",
+    "ozgConfirm": "Only the invoice XML will be sent. Check acceptance in OZG-RE afterwards.",
+    "ozgSend": "Send to OZG-RE",
+    "ozgSetup": "The company owner can set up OZG-RE in sending preferences if enabled on this server. You can also upload the XRechnung in the portal.",
     "portal": "Export XRechnung and submit it through the agreed federal portal. Enter the Leitweg-ID as the order number.",
     "extraReferences": "Separate supplier or order number required",
     "referencesHint": "Use the portal form to include those additional references.",

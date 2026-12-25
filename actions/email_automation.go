@@ -117,6 +117,7 @@ func SendReminders(ctx context.Context, accountID int64, today date.Date) (int, 
 
 func DueEmails(ctx context.Context) *db.Query {
 	return model.Query[models.EmailMessage]().Select("id", "account_id").WhereEq("status", models.EmailScheduled).
+		WhereRaw("not ("+ozgReUnconfirmed+")").
 		WhereRaw(`(scheduled_for <= ? or (scheduled_for is null and exists
         (select 1 from mail_deliveries where email_message_id = email_messages.id and accepted_at is not null)))`, date.Now(ctx))
 }

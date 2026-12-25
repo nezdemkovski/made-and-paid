@@ -4,6 +4,8 @@
     "sending": "Odesílání",
     "senderName": "Odesílatel",
     "replyTo": "Email pro odpovědi",
+    "ozg": "E-mailová adresa OZG-RE",
+    "ozgHint": "Vložte adresu pro zasílání faktur z firemního účtu OZG-RE. Nikomu ji nesdělujte.",
     "replyToHint": "Sem vám přijdou odpovědi klientů.",
     "transportNotice": "Zprávy se příjemcům nedoručí. Server je pouze {{mode}}.",
     "transportMode": {
@@ -83,6 +85,9 @@
     "body": "Text zprávy",
     "attachmentPreferenceHint": "Pro automatické odesílání povolte přílohy faktur v nastavení emailů i u tohoto kontaktu. Pokud odkaz není dostupný, fakturu přiložíme vždy.",
     "federal": "Zakázka německé spolkové správy",
+    "ozgConfirm": "Odešleme pouze fakturu ve formátu XML. Přijetí pak ověřte v OZG-RE.",
+    "ozgSend": "Odeslat do OZG-RE",
+    "ozgSetup": "Pokud server podporuje OZG-RE, může vlastník firmy přidat adresu v nastavení odesílání. XRechnung můžete také nahrát přímo do portálu.",
     "portal": "Exportujte XRechnung a odešlete ji přes sjednaný spolkový portál. Jako číslo objednávky zadejte Leitweg-ID.",
     "extraReferences": "Je potřeba samostatné číslo dodavatele nebo objednávky",
     "referencesHint": "Další údaje vyplňte ve formuláři portálu.",

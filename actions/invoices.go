@@ -348,6 +348,13 @@ func UnlockInvoice(ctx context.Context, accountID, id int64) error {
 
 func MarkInvoiceSent(ctx context.Context, accountID, id int64) error {
 	return changeInvoice(ctx, accountID, id, models.EventInvoiceSent, func(a models.InvoiceActions) bool { return a.Email }, func(ctx context.Context, i models.Invoice) (db.Values, error) {
+		pending, err := pendingOZGRe(ctx, i)
+		if err != nil {
+			return nil, err
+		}
+		if pending {
+			return nil, errOZGRePending
+		}
 		values := db.Values{"sent_at": date.Now(ctx)}
 		if i.Status == models.InvoiceOpen {
 			values["status"] = models.InvoiceSent

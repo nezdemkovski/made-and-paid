@@ -17,6 +17,7 @@ interface Props {
 
 export default function Index({ emails }: Props) {
   const { t } = useTranslation("email");
+  const { t: tc } = useTranslation();
   const { dateTime } = useCompanyClock();
   const form = useForm({});
   return (
@@ -49,7 +50,7 @@ export default function Index({ emails }: Props) {
       ) : (
         <ul className="border-b">
           {emails.map((m) => {
-            const at = m.scheduled_for ? dateTime(m.scheduled_for) : null;
+            const at = !m.ozg_re_unconfirmed && m.scheduled_for ? dateTime(m.scheduled_for) : null;
             return (
               <li
                 key={m.id}
@@ -85,28 +86,34 @@ export default function Index({ emails }: Props) {
                     {at && ` · ${t("scheduled.sendAt", { at: `${at.date} ${at.time}` })}`}
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={form.processing}
-                    onClick={() =>
-                      form.post(`/scheduled-emails/${m.id}/delivery`, { preserveScroll: true })
-                    }
-                  >
-                    {t("scheduled.sendNow")}
-                  </Button>
-                  <Button
-                    variant="link-muted"
-                    size="sm"
-                    disabled={form.processing}
-                    onClick={() =>
-                      form.delete(`/scheduled-emails/${m.id}`, { preserveScroll: true })
-                    }
-                  >
-                    {t("scheduled.cancel")}
-                  </Button>
-                </div>
+                {m.ozg_re_unconfirmed ? (
+                  <p role="status" className="max-w-sm text-sm font-semibold">
+                    {tc("errors.OZG_RE_UNCONFIRMED")}
+                  </p>
+                ) : (
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={form.processing}
+                      onClick={() =>
+                        form.post(`/scheduled-emails/${m.id}/delivery`, { preserveScroll: true })
+                      }
+                    >
+                      {t("scheduled.sendNow")}
+                    </Button>
+                    <Button
+                      variant="link-muted"
+                      size="sm"
+                      disabled={form.processing}
+                      onClick={() =>
+                        form.delete(`/scheduled-emails/${m.id}`, { preserveScroll: true })
+                      }
+                    >
+                      {t("scheduled.cancel")}
+                    </Button>
+                  </div>
+                )}
               </li>
             );
           })}

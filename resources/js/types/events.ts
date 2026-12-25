@@ -1,5 +1,6 @@
 export const EventName = {
   InvoiceCreated: "invoice_created",
+  InvoiceEmailed: "invoice_emailed",
   InvoiceCreatedFromTemplate: "invoice_created_from_template",
   InvoiceUpdated: "invoice_updated",
   InvoiceSent: "invoice_sent",

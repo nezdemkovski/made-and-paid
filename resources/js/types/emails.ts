@@ -65,6 +65,8 @@ export const EmailTrigger = {
 export type EmailTrigger = (typeof EmailTrigger)[keyof typeof EmailTrigger];
 
 export interface EmailSettings {
+  ozg_re_enabled?: boolean;
+  ozg_re_address?: string | null;
   sender_name: string | null;
   reply_to: string | null;
   smtp_host: string | null;
@@ -144,11 +146,21 @@ export interface EmailMessage {
 }
 
 export interface ScheduledEmail extends EmailMessage {
+  ozg_re_unconfirmed?: boolean;
   invoice_number: string | null;
   estimate_number: string | null;
 }
 
 export interface EmailDraft {
+  ozg_re_pending?: boolean;
+  ozg_re_route?: boolean;
+  ozg_re_enabled?: boolean;
+  ozg_re_invoice?: Pick<
+    import("@/types/invoices").InvoiceListItem,
+    "number" | "client_name" | "total" | "currency"
+  > & { reference: string };
+  ozg_re_confirmation?: string;
+  ozg_re_configured?: boolean;
   federal_recipient?: boolean;
   pdf_consent?: boolean;
   pdf_basis?: PDFBasis;
