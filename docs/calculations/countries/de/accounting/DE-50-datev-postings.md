@@ -6,7 +6,7 @@
 
 **Last verified** 24 December 2026 for the EXTF structure and local reconciliation
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 25 December 2026
 
 ## Purpose
 
@@ -22,7 +22,7 @@ This is an interchange format. See the [DATEV header](https://developer.datev.de
 
 [Invoice appearance](../../../../../actions/appearance.go) · [Company numbering](../../../../../database/migrations/2026_12_24_000030_datev_accounts.go) · [Issuer and document selection, evidence and ZIP](../../../../../actions/german_accounting.go) · [Posting rules and EXTF writer](../../../../../support/tax/countries/de/accounting/datev.go) · [Download](../../../../../handlers/accountingreports/accountingreports.go)
 
-The export takes a repeatable-read snapshot of the monthly documents, correction references, company numbering, registration note, appearance and receipt metadata before requesting PDFs. The database transaction ends before rendering. If attachment content becomes unavailable, retry the export after checking the source. A new receipt added during rendering belongs to the next export.
+The export takes a repeatable-read snapshot of the monthly documents, correction references, company numbering, registration note, appearance and receipt metadata before requesting PDFs. The EXTF posting and correction PDF use the same original invoice number from this snapshot. The PDF also uses the original issue date captured there. The database transaction ends before rendering. If attachment content becomes unavailable, retry the export after checking the source. A new receipt added during rendering belongs to the next export.
 
 ## Formula and rounding
 
@@ -41,11 +41,15 @@ A credit reducing two gross bands by EUR 119 and EUR 107 credits customer 10015 
 
 ## Edge cases
 
+A batch containing a 5% sale or a gross amount of EUR 0.001 fails even when the sum of all bands matches the document total. The batch retains no rows from the rejected document.
+
 For a payer with nonzero charged tax, a foreign or missing supplier country stops the download for review under [DE-53](DE-53-domestic-input-review.md).
 
 Personal account numbers use 10000 or 70000 plus a company-specific ordinal (1–29999). The migration numbers existing contacts by ascending ID per German company. Each new contact receives the next number under a transaction lock. Deleting a contact leaves its number reserved. Verify any contacts merged since the original posting. Verify against the client's ledger before import. All expenses use a general expense proposal. Reclassify specific costs. Foreign currencies, unsupported taxes, advance settlements, partial deductions, invalid references, missing personal accounts and unreconciled amounts stop export. Source files are limited to 128 MiB per batch. A missing expense attachment leaves an empty file list. Reconcile all manifest amounts, names and evidence including separately retained original electronic invoices. PDF renders reflect current application output. The draft file creates no DATEV connection, import acknowledgement or evidence of submission.
 
 ## Tests
+
+[Correction reference during concurrent edits](../../../../../tests/feature/datev_snapshot_test.go)
 
 [Accounting boundaries](../../../../../support/tax/countries/de/accounting/exports_test.go)
 

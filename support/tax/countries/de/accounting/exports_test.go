@@ -24,8 +24,14 @@ func TestPostingFailuresLeaveNoPartialEntriesOrTotals(t *testing.T) {
 		func(d *Document) { d.Date = "2026-02-01" },
 		func(d *Document) { d.Small = true },
 		func(d *Document) { d.Total = a("118.99") },
-		func(d *Document) { d.Splits = append(d.Splits, Split{"5", a("105"), a("5")}) },
-		func(d *Document) { d.Splits = append(d.Splits, Split{"19", a("0.001"), a("0")}) },
+		func(d *Document) {
+			d.Total = a("224")
+			d.Splits = append(d.Splits, Split{"5", a("105"), a("5")})
+		},
+		func(d *Document) {
+			d.Total = a("119.001")
+			d.Splits = append(d.Splits, Split{"19", a("0.001"), a("0")})
+		},
 	} {
 		d := base
 		change(&d)

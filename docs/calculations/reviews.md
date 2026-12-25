@@ -986,3 +986,4 @@ The [export tests](../../tests/feature/accounting_reports_test.go) check that a 
 | DE-53 | 2026-12-24 | product | [Domestic input review](countries/de/accounting/DE-53-domestic-input-review.md) · [Paired EÜR and DATEV downloads](../../tests/feature/german_input_vat_test.go) |
 | BANK-06 | 2026-12-25 | product | [Independent transaction identities and replay conflicts](../../tests/feature/bank_international_test.go) |
 | DE-42 | 2026-12-25 | product | [Single transactions retain their identifiers separately from the invoice reference](../../tests/feature/bank_international_test.go) |
+| DE-50 | 2026-12-25 | unchanged | [Snapshot for EXTF and correction PDF](../../tests/feature/datev_snapshot_test.go) · [Unsupported rates and sub-cent amounts are checked with reconciled totals](../../support/tax/countries/de/accounting/exports_test.go). The posting rules are unchanged. |

@@ -74,7 +74,7 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 transaction identity, batches and ambiguous references | Product |
 | [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances and bank IDs | Product |
 | [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |
-| [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings and tax keys | Partial |
+| [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings, tax keys and precision | Partial |
 | [DE-51](countries/de/accounting/DE-51-eur-cash-timing.md) | EÜR cash timing | Partial |
 | [DE-52](countries/de/accounting/DE-52-eur-fields.md) | EÜR field assignment and input VAT | Partial |
 | [DE-53](countries/de/accounting/DE-53-domestic-input-review.md) | Domestic input VAT review | Product |

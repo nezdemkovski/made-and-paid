@@ -84,11 +84,16 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 		}
 		d := accounting.Document{ID: i.ID, Contact: snapshot.accounts[ValueOr(i.ContactID, 0)], Number: ValueOr(i.Number, ""), Date: i.IssuedOn.String(), Party: i.Client.V.Name, Small: i.Supplier.V.SmallBusiness, Total: money.MustAmount(i.Total), Splits: accounting.PostingSplits(i.VatRows.V, i.Total, i.VatTotal)}
 		review := errGermanReview.With("kind", vatreport.Invoice).With("id", i.ID)
+		page := documents.PageInput{Invoice: i, Appearance: invoiceRenderLook(i, snapshot.look)}
 		if i.DocumentType == models.DocumentTypeCorrection {
 			if i.CorrectedInvoiceID == nil {
 				return nil, review
 			}
-			d.Original = snapshot.originals[*i.CorrectedInvoiceID]
+			page.Corrects = snapshot.originals[*i.CorrectedInvoiceID]
+			if page.Corrects == nil {
+				return nil, review
+			}
+			d.Original = ValueOr(page.Corrects.Number, "")
 			if d.Original == "" {
 				return nil, review
 			}
@@ -96,7 +101,7 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 		if i.Currency != "EUR" || i.DocumentType == models.DocumentTypeTaxDocument || !i.AdvancesTotal.IsZero() || i.TransferredTaxLiability || !batch.Add(d) {
 			return nil, review
 		}
-		html, err := renderDocumentPage(ctx, snapshot.company, documents.PageInput{Invoice: i, Appearance: invoiceRenderLook(i, snapshot.look)})
+		html, err := renderDocumentPage(ctx, snapshot.company, page)
 		if err != nil {
 			return nil, err
 		}
@@ -171,7 +176,7 @@ type datevSnapshot struct {
 	invoices  []models.Invoice
 	expenses  []models.Expense
 	accounts  map[int64]int64
-	originals map[int64]string
+	originals map[int64]*documents.Corrected
 	files     map[int64][]models.File
 }
 
@@ -232,13 +237,13 @@ func readDATEVDocuments(ctx context.Context, accountID int64, from, to string) (
 		}
 	}
 	if len(originals) > 0 {
-		rows, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereIn("id", originals).Select("id", "number").Get[models.Invoice](ctx)
+		rows, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereIn("id", originals).Select("id", "number", "issued_on").Get[models.Invoice](ctx)
 		if err != nil {
 			return s, err
 		}
-		s.originals = make(map[int64]string, len(rows))
+		s.originals = make(map[int64]*documents.Corrected, len(rows))
 		for _, r := range rows {
-			s.originals[r.ID] = ValueOr(r.Number, "")
+			s.originals[r.ID] = &documents.Corrected{Number: r.Number, IssuedOn: r.IssuedOn}
 		}
 	}
 	if len(ids) > 0 {
