@@ -4,7 +4,21 @@
 
 ## Scope on 24 December 2026
 
-The issuer's permanent country selects the German module. The 25 rules below cover invoicing, payments that generate documents, import and export. Ten rules are verified for the stated cases and fifteen describe application choices. External facts still require evidence. This review does not cover German tax returns, bookkeeping retention, submission to a public authority or certification of the generated files.
+The issuer's permanent country selects the German module. Of 41 rules, 11 are verified for their stated scope, eight are partial and 22 describe product choices. Check the source evidence before applying a classification.
+
+## Accounting and banking
+
+Open **Reports → German accounting** or use Exports. Members need access to reports, invoices and expenses to download source data. The download must identify the company displayed on the page. A changed company requires a refresh before retrying. Members with report write access can set the start year. Accountants and readers can inspect the saved value.
+
+| Task | Supported scope | Review before use |
+|---|---|---|
+| Small business monitoring | 2025 and 2026, actual receipts and the start year in report settings | Check prior-year history, off-platform cash, excluded supplies and any waiver. A warning does not change VAT status. |
+| UStVA and ZM | Monthly or quarterly 2026 working figures, payment-month FX, service advances and JSON download. Small businesses see a purchase-only worksheet without input deduction. | Review flagged sales, input deductions and EU transaction classifications. Confirm the filing period for each return separately. Submission and acceptance take place outside the app. |
+| DATEV | Monthly 2025 and 2026 EXTF files, SKR03 or SKR04, invoice copies and available expense attachments | Reconcile the manifest, check personal accounts and tax keys and perform a trial import with the adviser. Direct DATEV connectivity and a verified import remain open. |
+| Anlage EÜR | Selected 2025 and 2026 fields, recorded payments, category tags and a payment ledger | Verify § 11 timing and complete all unrepresented categories before filing. |
+| Banking | German IBAN lookup, statement files, reference matching and ECB reference quotes on payments | Review grouped or ambiguous transactions, missing rates and overlapping imports. Bank feeds require a separate provider. |
+
+The operating business determines the legal treatment. Reports are drafts. No filing receipt, statutory audit or certification is implied.
 
 ## Choosing an invoice format
 
@@ -48,3 +62,19 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-23](countries/de/vat/DE-23-export-goods-treatment.md) | Export goods treatment | Verified |
 | [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Verified |
 | [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Verified |
+| [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business thresholds and current turnover gauge | Verified |
+| [DE-38](countries/de/vat/DE-38-qualifying-receipts.md) | Qualifying receipts and saved exclusions | Partial |
+| [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates, linked advances and refunds | Partial |
+| [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return and prepaid supplies | Partial |
+| [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT, saved deductions and EU self-assessment | Partial |
+| [DE-35](countries/de/vat/DE-35-recapitulative-statement.md) | Recapitulative statement and prepaid services | Partial |
+| [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
+| [DE-40](countries/de/banking/DE-40-payment-reference.md) | International references and legacy CSV overlap | Product |
+| [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
+| [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 transaction identity, batches and ambiguous references | Product |
+| [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances and bank IDs | Product |
+| [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |
+| [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings, tax keys and precision | Partial |
+| [DE-51](countries/de/accounting/DE-51-eur-cash-timing.md) | EÜR cash timing and overpayment review | Partial |
+| [DE-52](countries/de/accounting/DE-52-eur-fields.md) | EÜR field assignment and input VAT | Partial |
+| [DE-53](countries/de/accounting/DE-53-domestic-input-review.md) | Domestic input VAT review | Product |

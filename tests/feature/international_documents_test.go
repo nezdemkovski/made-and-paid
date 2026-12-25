@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/httpclienttest"
 )
 
 func TestCompaniesCanIssueAndPayDocumentsWithoutLocalFilings(t *testing.T) {
@@ -15,6 +16,12 @@ func TestCompaniesCanIssueAndPayDocumentsWithoutLocalFilings(t *testing.T) {
 	} {
 		t.Run(tc.country, func(t *testing.T) {
 			client, _ := ownerClient(t)
+			localPayment := tc.local
+			fx := httpclienttest.New(client).PreventStrayRequests()
+			if tc.country == "DE" {
+				localPayment = "80.00"
+				fx.Respond("https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml", httpclienttest.Text(`<Envelope xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref"><Cube><Cube time="2026-11-03"><Cube currency="USD" rate="1.25"/></Cube></Cube></Envelope>`))
+			}
 			submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"country": tc.country, "name": "Seller"}).AssertRedirect("/dashboard").AssertProp("account.country", tc.country)
 			buyer := addContact(t, client, map[string]any{"country": tc.country, "name": "Customer"})
 			supplier := addContact(t, client, map[string]any{"country": tc.country, "name": "Supplier", "type": "supplier"})
@@ -31,8 +38,8 @@ func TestCompaniesCanIssueAndPayDocumentsWithoutLocalFilings(t *testing.T) {
 			client.AssertDatabaseHas("expenses", db.Values{"id": cost.ID, "total": "100", "total_local": tc.local})
 			onExpense(t, client, http.MethodPost, cost.ID, "/payments", payment, "PAYMENT_RECORDED").AssertProp("expense.status", "paid")
 			if tc.currency != "USD" {
-				client.AssertDatabaseHas("invoice_payments", db.Values{"invoice_id": inv.ID, "local_amount": tc.local})
-				client.AssertDatabaseHas("expense_payments", db.Values{"expense_id": cost.ID, "local_amount": tc.local})
+				client.AssertDatabaseHas("invoice_payments", db.Values{"invoice_id": inv.ID, "local_amount": localPayment})
+				client.AssertDatabaseHas("expense_payments", db.Values{"expense_id": cost.ID, "local_amount": localPayment})
 			}
 		})
 	}

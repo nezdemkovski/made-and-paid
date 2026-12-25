@@ -181,6 +181,9 @@ type InvoicePayment struct {
 	PaidOn           date.Date        `json:"paid_on"`
 	Amount           numeric.Decimal  `json:"amount"`
 	LocalAmount      *numeric.Decimal `json:"local_amount,omitempty"`
+	RateProvider     *string          `json:"rate_provider,omitempty"`
+	RatePublishedOn  *date.Date       `json:"rate_published_on,omitempty"`
+	UnitsPerEuro     *numeric.Decimal `json:"units_per_euro,omitempty"`
 	PaymentReference *string          `json:"payment_reference"`
 	BankAccountID    *int64           `json:"bank_account_id"`
 	TaxDocumentID    *int64           `json:"tax_document_id"`

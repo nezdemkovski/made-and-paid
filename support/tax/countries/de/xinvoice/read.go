@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/invopop/gobl"
 	goblxinvoice "github.com/invopop/gobl.de.xinvoice"
 	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/currency"
@@ -36,7 +37,11 @@ func Read(raw []byte) (*country.ReceivedInvoice, bool) {
 	if err != nil {
 		return nil, false
 	}
-	inv, ok := parsed.Envelope.Extract().(*bill.Invoice)
+	return receivedInvoice(parsed.Envelope)
+}
+
+func receivedInvoice(env *gobl.Envelope) (*country.ReceivedInvoice, bool) {
+	inv, ok := env.Extract().(*bill.Invoice)
 	if !ok {
 		return nil, false
 	}

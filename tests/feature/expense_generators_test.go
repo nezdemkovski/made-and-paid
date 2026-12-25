@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"testing"
 
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/webtest"
@@ -342,4 +343,23 @@ func TestExpensesRoundTheGrossOnceAcrossVATBands(t *testing.T) {
 		assertContains(t, xml.Body, "<PayableRoundingAmount>-0.24</PayableRoundingAmount>", "<PayableAmount>233.00</PayableAmount>")
 	}
 	s.api.PatchJSON(path, map[string]any{"round_total": false}).AssertOK().AssertJSONPath("total", "233.24").AssertJSONPath("rounding", "0.00")
+}
+
+func TestRecurringGermanServiceKeepsClassificationAndPartialDeductionAfterEditing(t *testing.T) {
+	c, a := ownerClient(t)
+	c.TravelTo(day(t, "2026-12-03"))
+	germanCompany(t, c, a)
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
+		t.Fatal(err)
+	}
+	supplier := addContact(t, c, map[string]any{"country": "AT", "name": "Lieferant", "vat_no": "ATU12345675", "city": "Wien", "street": "Ring 2", "zip": "1010"})
+	form := expenseGeneratorForm(supplier.ID, map[string]any{"currency": "EUR", "start_on": "2026-12-04", "draft": false, "transferred_tax_liability": true, "eu_purchase": "service", "vat_deduction_percent": 50, "lines": []any{line("Purchase", "1", "100", "19")}})
+	g := saveExpenseGenerator(t, c, form)
+	path := "/expense-generators/" + itoa(g.ID)
+	c.Get(path+"/edit").AssertOK().AssertInertia("ExpenseGenerators/Edit").AssertProp("values.eu_purchase", "service")
+	form["name"] = "Cloud"
+	form["start_on"] = "2026-12-03"
+	submit(t, c, http.MethodPut, path, form).AssertRedirect(path).AssertFlash("toast.code", "EXPENSE_GENERATOR_SAVED")
+	c.AssertDatabaseHas("expense_generators", db.Values{"id": g.ID, "eu_purchase": "service", "name": "Cloud"})
+	c.AssertDatabaseHas("expenses", db.Values{"generator_id": g.ID, "eu_purchase": "service", "vat_deduction_percent": 50})
 }

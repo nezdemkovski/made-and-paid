@@ -294,6 +294,7 @@
     "INVOICE_STATE_UNCHANGED": "Fakturu takto změnit nelze.",
     "INCOME_TAX_COST_INVALID": "Zadejte podnikatelskou část do výše nákladu po odpočtu DPH. U dlouhodobého majetku zadejte nulu.",
     "VAT_COEFFICIENT_INVALID": "U plátce DPH zadejte celé procento od 0 do 100.",
+    "EU_PURCHASE_INVALID": "Vyberte nákup z jiné země EU s přenesením daňové povinnosti.",
     "VAT_SERVICE_INVALID": "Vyberte službu ze zahraničí v režimu přenesené daňové povinnosti. Kód plnění nechte prázdný nebo zadejte 3.",
     "VAT_BREAKDOWN_INVALID": "Zkontrolujte české DIČ a vyplňte kód každého plnění nebo výchozí kód. Použijte Kč bez záloh. Základy a DPH podle kódů musí odpovídat součtům za každou sazbu na dokladu.",
     "VAT_CAR_LIMIT_INVALID": "Zadejte jeden vybraný automobil s kladnou cenou a 21% DPH uvedený do užívání v letech 2024–2026. Zkontrolujte DIČ dodavatele a svou registraci k DPH.",
@@ -377,6 +378,9 @@
     "PAYMENT_PRECISION_INVALID": "Zadejte částku s počtem desetinných míst, který měna platby podporuje.",
     "PAIR_CURRENCY": "Doklad je v jiné měně.",
     "STATEMENT_MAPPING": "Vyberte sloupec s datem a sloupec s částkou.",
+    "STATEMENT_INVALID_BANK_FILE": "Zkontrolujte formát výpisu, účet, měnu a zaúčtované položky.",
+    "STATEMENT_ID_CONFLICT": "ID transakce se opakuje. Před importem zkontrolujte výpis.",
+    "STATEMENT_LEGACY_OVERLAP": "Některé řádky už mohly být importovány. Zkontrolujte účet a importujte jen nové řádky s bankovním ID transakce.",
     "STATEMENT_INVALID_CSV": "Zkontrolujte uvozovky v souboru CSV.",
     "STATEMENT_EMPTY": "Ve výpisu nejsou žádné pohyby.",
     "NOT_A_BANK_ACCOUNT": "Výpis jde nahrát jen k bankovnímu účtu.",
@@ -429,7 +433,11 @@
     "EET_UNAVAILABLE": "Systém EET na ověřovací zprávu neodpověděl. Zkuste to později.",
     "EET_NUMBER_FORMAT": "Čísla faktur musí pro EET mít nejvýše 25 znaků: písmena bez diakritiky, číslice, mezery a . , : ; / # - _. Upravte formát číselné řady.",
     "EET_REFUND_TIME_INVALID": "Zadejte čas vrácení peněz včetně posunu vůči UTC od evidované tržby do současnosti.",
-    "EET_SALE_RECORDED": "Fakturu evidovanou v EET nelze smazat ani u ní změnit částku, číslo, měnu nebo DPH."
+    "EET_SALE_RECORDED": "Fakturu evidovanou v EET nelze smazat ani u ní změnit částku, číslo, měnu nebo DPH.",
+    "GERMAN_ACCOUNTING_PERIOD": "Vyberte podporované období.",
+    "GERMAN_ACCOUNTING_EMPTY": "Za toto období nebyly nalezeny vhodné doklady.",
+    "GERMAN_ACCOUNTING_REVIEW": "Zkontrolujte doklad a zaúčtování.",
+    "GERMAN_DATEV_SETTINGS": "Ověřte čísla DATEV a účtovou osnovu."
   },
   "attachments": {
     "label": "Přílohy",

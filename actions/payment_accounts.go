@@ -11,7 +11,9 @@ import (
 
 	"app/models"
 	"app/support/apierr"
+	"app/support/documents"
 	"app/support/money"
+	"app/support/tax/country"
 	"app/support/tax/reports"
 )
 
@@ -79,8 +81,9 @@ type paymentInput struct {
 }
 
 type paymentAmounts struct {
-	Document    numeric.Decimal
-	Bank, Local *numeric.Decimal
+	Document numeric.Decimal
+	Bank     *numeric.Decimal
+	paymentConversion
 }
 
 func paymentAmountsOf(ctx context.Context, accountID int64, in paymentInput) (paymentAmounts, error) {
@@ -138,30 +141,60 @@ func paymentAmountsOf(ctx context.Context, accountID int64, in paymentInput) (pa
 		return out, nil
 	}
 	in.Amount = out.Document
-	out.Local, err = localPaymentAmount(ctx, accountID, local, in)
+	out.paymentConversion, err = localPaymentAmount(ctx, accountID, local, in)
 	return out, err
 }
 
-func localPaymentAmount(ctx context.Context, accountID int64, local string, in paymentInput) (*numeric.Decimal, error) {
+type paymentConversion struct {
+	Local           *numeric.Decimal
+	RateProvider    *string
+	RatePublishedOn *date.Date
+	UnitsPerEuro    *numeric.Decimal
+}
+
+func localPaymentAmount(ctx context.Context, accountID int64, local string, in paymentInput) (paymentConversion, error) {
+	var out paymentConversion
 	amount, err := money.ToAmount(in.Amount)
 	if err != nil {
-		return nil, err
+		return out, err
 	}
 	day := in.PaidOn
 	lookup, err := exchangeRateIn(ctx, accountID, local, in.Currency, &day)
 	if errors.Is(err, errExchangeRateUnavailable) {
-		return nil, errExchangeRateUnavailable.On("local_amount")
+		return out, errExchangeRateUnavailable.On("local_amount")
 	}
 	if err != nil {
-		return nil, err
+		return out, err
+	}
+	if provider, ok := country.Capability[country.PaymentExchangeRates](documents.Registry(), currentCountry(ctx)); ok && local == "EUR" && lookup.Rate == nil {
+		quote, err := provider.PaymentRateOn(ctx, in.Currency, day)
+		if errors.Is(err, country.ErrNoExchangeRate) {
+			return out, errPaymentLocalAmountRequired
+		}
+		if err != nil {
+			return out, errExchangeRateUnavailable.On("local_amount")
+		}
+		out.RateProvider = &quote.Provider
+		out.RatePublishedOn = &quote.PublishedOn
+		out.UnitsPerEuro = new(money.FromAmount(quote.UnitsPerEuro))
+		if money.Trim(in.Amount).Scale() > int(money.Precision(local)) {
+			return paymentConversion{}, errPaymentLocalAmountRequired
+		}
+		converted := amount.Rescale(uint32(money.Precision(local))).Divide(quote.UnitsPerEuro)
+		out.Local = new(money.FromAmount(converted))
+		if !money.FitsCurrency(*out.Local, local) {
+			return paymentConversion{}, errPaymentLocalAmountRequired
+		}
+		return out, nil
 	}
 	rate := in.Rate
 	switch {
 	case lookup.Rate != nil:
 		rate = *lookup.Rate
 	case !lookup.currencyUnlisted && CurrentCapabilities(ctx).DailyExchangeRates:
-		return nil, errPaymentLocalAmountRequired
+		return out, errPaymentLocalAmountRequired
 	}
 	converted := reports.LocalAmount(reports.Conversion{Amount: amount, Rate: money.MustAmount(rate), Currency: currency.Code(local)})
-	return new(money.FromAmount(converted.Amount)), nil
+	out.Local = new(money.FromAmount(converted.Amount))
+	return out, nil
 }

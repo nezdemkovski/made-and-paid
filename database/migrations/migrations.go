@@ -27,4 +27,9 @@ var All = []db.Migration{
 	{Name: "2026_12_24_000021_vat_supplements", Run: vatSupplements},
 	{Name: "2026_12_24_000022_record_vat_adjustment_notification", Run: recordVATAdjustmentNotification},
 	{Name: "2026_12_24_000023_preserve_document_rates", Run: preserveDocumentRates},
+	{Name: "2026_12_24_000026_report_start_year", Run: reportStartYear},
+	{Name: "2026_12_24_000027_classify_eu_purchases", Run: classifyEUPurchases},
+	{Name: "2026_12_24_000028_classify_recurring_eu_purchases", Run: classifyRecurringEUPurchases},
+	{Name: "2026_12_24_000029_payment_rate_evidence", Run: paymentRateEvidence},
+	{Name: "2026_12_24_000030_datev_accounts", Run: datevAccounts},
 }

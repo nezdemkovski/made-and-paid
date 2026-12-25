@@ -1,0 +1,39 @@
+# DE-33 · Advance VAT return
+
+[Register](../../../README.md) · [Germany](../../../de.md)
+
+**Verification status** Partial
+
+**Last verified** 24 December 2026 for the selected 2026 USt 1 A boxes
+
+**Code reviewed** 24 December 2026
+
+## Purpose
+
+Prepare German UStVA figures for manual review and entry.
+
+## Legal basis
+
+[BMF 2026 USt 1 A and instructions](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2025-12-29-vordruckmuster-USt-voranmeldung-2026.pdf?__blob=publicationFile&v=2) define the box numbers and full-euro bases. [UStG § 18](https://www.gesetze-im-internet.de/ustg_1980/__18.html) governs reporting periods.
+
+## Current implementation
+
+[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Period and download](../../../../../handlers/accountingreports/accountingreports.go) · [Report](../../../../../resources/js/pages/Reports/Accounting.tsx)
+
+[Purchase tax allocation](../../../../../support/tax/countries/de/vatreport/purchases.go)
+
+## Formula and rounding
+
+Group EUR bases before dropping fractional euros towards zero. Apply 19% to boxes 81 and 89 and 7% to 86 and 93. For box 46 use the corresponding self-assessed tax in box 47. Report qualifying EU goods in 41, exports in 43, domestic recipient-liability sales in 60, EU B2B services in 21 and other foreign services in 45. Subtract deductible amounts from 66, 61 and 67. Preserve cents for tax. Box 21 uses the full qualifying service base at supply, including previously collected amounts, under [§ 18b UStG](https://www.gesetze-im-internet.de/ustg_1980/__18b.html). Box 67 takes the difference between successive cumulative rounded deductions for that purchase. See [recognition dates](DE-39-vat-recognition-dates.md) for foreign receipts and [EU purchases](DE-34-input-vat-and-eu-purchases.md) for service advances. The limited small business worksheet includes self-assessed purchases without input deduction and excludes sales. The source list retains the underlying tax amounts, document links and one-based source line numbers. Multiple matching positions describe a single GOBL band, with one combined amount.
+
+## Expected calculation and worked example
+
+Two ordinary 19% sales of EUR 100.55 net give a combined EUR 201.10. Box 81 takes EUR 201, yielding EUR 38.19. With EUR 9.50 deductible tax the draft balance is EUR 28.69.
+
+## Edge cases
+
+Resolve missing payment-month rates and flagged corrections before relying on totals. Select one calendar month or a quarter starting January, April, July or October. Check filing frequency independently. A blank worksheet cannot rule out an obligation. Review unidentified zero rates, foreign place of supply and every flagged item. Additional boxes, special schemes, prepayment offsets, corrections to earlier returns and ELSTER transmission require separate handling. The downloaded JSON is a worksheet.
+
+## Tests
+
+[PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)

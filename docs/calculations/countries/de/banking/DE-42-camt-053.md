@@ -1,0 +1,47 @@
+# DE-42 · CAMT.053 booked entries and ambiguous references
+
+[Register](../../../README.md) · [Germany](../../../de.md)
+
+**Verification status** Product
+
+**Last verified** Not applicable
+
+**Code reviewed** 25 December 2026
+
+## Purpose
+
+Preview and import account statement entries into a selected bank ledger.
+
+## Legal basis
+
+See [Bundesbank technical specifications](https://www.bundesbank.de/resource/blob/762808/9d5a8253401970b6b1a1a01d5f5f07c6/mL/anlage-technische-spezifikation-bbk-abruf-elektronischen-kontoinformationen-version-1-2-data.pdf). The importer handles a subset of statement messages.
+
+## Current implementation
+
+[Remittance and batch identity](../../../../../support/statements/camt.go) · [Parser](../../../../../support/statements/electronic.go) · [Pairing and import](../../../../../actions/bank_pairing.go) · [Preview](../../../../../resources/js/features/bank/components/statement-import.tsx) · [Format](../../../../../models/bank_movement.go) · [Browser format](../../../../../resources/js/types/bank.ts)
+
+## Formula and rounding
+
+Read a single statement in a camt.053.001 namespace. Require booked entries in account currency. Match the IBAN when configured. Credit is positive, debit negative. Use booking date, including the local calendar date in a timestamp. Reject excess precision. Keep one movement per entry. Prefer the account servicer reference for duplicate detection. For an entry with one transaction, use its `TxId` when the servicer reference is unavailable. Skip empty IDs, `NONREF` and `NOTPROVIDED`. Without a usable ID, use a content fingerprint and occurrence index within the account and format.
+
+## Expected calculation and worked example
+
+Two EUR 100 batches on the same day without a bank identifier cover INV-1 and INV-2, then INV-1 and INV-4. Both are imported as separate movements. Repeating the first file adds none. Reusing the same servicer ID with a changed recipient or remittance causes a conflict.
+
+A EUR 100 credit refers to INV-1 and INV-2 through `RfrdDocInf/Nb`. Even if `EndToEndId` names the only open EUR 100 invoice INV-3, it stays unpaid.
+
+## Edge cases
+
+For a single transaction keep the entry note, messages, transaction ID and end-to-end ID for replay comparison. A transaction ID never supplies an invoice pairing key. If the servicer reference stays the same and the transaction ID changes, the import stops for review.
+
+Mixed structured and unstructured remittance goes to manual reconciliation even when one creditor reference is present. Both messages remain available in the movement note.
+
+Only one structured block with one creditor reference and no other structured fields supplies a pairing key. Referred documents, additional structured information and unrecognized structured blocks require manual review. Preserve the document numbers and other remittance details in the movement note. Only when structured data is absent can one unstructured message supply a key. Only when both are absent can an end-to-end ID supply it. Repeated servicer IDs within one file or conflicts with earlier bookings fail preview and import under [BANK-06](../../../shared/banking/BANK-06-statement-import-counts.md).
+
+Reversals and multi-transaction batches omit the pairing key. A batch note records the available counterparty name and IBAN, transaction amount, transaction and end-to-end identifiers and remittance details for each transaction in order. The note participates in both fingerprinting and stored movement comparison. Identical observations without a bank identifier remain indistinguishable across files. Reconcile grouped payments, fees and refunds manually. Never mix overlapping file formats for the same period.
+
+Connected feeds require a separate provider decision. Compare a regulated account information provider with direct EBICS onboarding. Review consent, revocation, available accounts, booking identifiers, backfill, outage recovery and bank coverage before connecting. See the [Bundesbank PSD2 glossary](https://www.bundesbank.de/en/tasks/payment-systems/psd2/psd2-glossary-775962). This workflow imports files only.
+
+## Tests
+
+[Format boundaries](../../../../../support/statements/electronic_test.go) · [International statement scenarios](../../../../../tests/feature/bank_international_test.go)

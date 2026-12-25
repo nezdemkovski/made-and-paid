@@ -85,7 +85,8 @@
     "recurringExpenses": "Wiederkehrende Ausgaben exportieren",
     "inventory": "Gesamten Bestand exportieren",
     "stocktake": "Inventur",
-    "past": "Suchen Sie <history>frühere Exporte</history>?"
+    "past": "Suchen Sie <history>frühere Exporte</history>?",
+    "accounting": "Deutsche Buchhaltung"
   },
   "documents_one": "{{count}} Beleg",
   "documents_other": "{{count}} Belege"

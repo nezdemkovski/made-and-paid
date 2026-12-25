@@ -1,4 +1,8 @@
 {
+  "euPurchase": "EU purchase",
+  "unclassified": "Review manually",
+  "euGoods": "Intra-Community acquisition",
+  "euService": "EU B2B service (§ 13b(1))",
   "title": "Expenses",
   "new": "New expense",
   "edit": "Edit expense {{number}}",

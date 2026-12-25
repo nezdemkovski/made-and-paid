@@ -286,6 +286,7 @@
     "INVOICE_STATE_UNCHANGED": "Diese Änderung ist bei der Rechnung nicht möglich.",
     "INCOME_TAX_COST_INVALID": "Geben Sie höchstens die betrieblichen Kosten nach Vorsteuerabzug ein. Tragen Sie für Anlagevermögen null ein.",
     "VAT_COEFFICIENT_INVALID": "Geben Sie für Umsatzsteuerpflichtige eine ganze Zahl zwischen 0 und 100 ein.",
+    "EU_PURCHASE_INVALID": "Wählen Sie einen Einkauf mit Steuerschuldnerschaft des Leistungsempfängers aus einem anderen EU-Land.",
     "VAT_SERVICE_INVALID": "Wählen Sie eine ausländische Leistung mit Reverse Charge. Lassen Sie den Leistungscode leer oder geben Sie 3 ein.",
     "VAT_BREAKDOWN_INVALID": "Prüfen Sie die tschechische USt-IdNr. und geben Sie je Leistung einen Code oder einen Standardcode ein. Verwenden Sie CZK ohne Anzahlungen. Die Bemessungsgrundlagen und Steuerbeträge je Code müssen pro Steuersatz mit dem Beleg übereinstimmen.",
     "VAT_CAR_LIMIT_INVALID": "Geben Sie einen berechtigten Pkw mit positivem Preis und 21 % MwSt. ein, der 2024–2026 in Betrieb genommen wurde. Prüfen Sie die USt-IdNr. des Lieferanten und Ihre Umsatzsteuerregistrierung.",
@@ -369,6 +370,9 @@
     "PAYMENT_PRECISION_INVALID": "Verwenden Sie die Anzahl an Nachkommastellen der Zahlungswährung.",
     "PAIR_CURRENCY": "Der Beleg lautet auf eine andere Währung.",
     "STATEMENT_MAPPING": "Wählen Sie die Spalten für Datum und Betrag des Kontoauszugs.",
+    "STATEMENT_INVALID_BANK_FILE": "Prüfen Sie Format, Konto, Währung und gebuchte Umsätze des Kontoauszugs.",
+    "STATEMENT_ID_CONFLICT": "Eine Transaktions-ID kommt mehrfach vor. Prüfen Sie den Kontoauszug vor dem Import.",
+    "STATEMENT_LEGACY_OVERLAP": "Einige Zeilen könnten bereits importiert sein. Prüfen Sie das Konto und importieren Sie nur neue Umsätze mit der Transaktions-ID der Bank.",
     "STATEMENT_INVALID_CSV": "Prüfen Sie die Anführungszeichen in der CSV-Datei.",
     "STATEMENT_EMPTY": "Dieser Kontoauszug enthält keine Transaktionen.",
     "NOT_A_BANK_ACCOUNT": "Ein Kontoauszug kann nur in ein Bankkonto importiert werden.",
@@ -421,7 +425,11 @@
     "EET_UNAVAILABLE": "EET hat auf die Testnachricht nicht geantwortet. Versuchen Sie es später erneut.",
     "EET_NUMBER_FORMAT": "Rechnungsnummern dürfen für EET höchstens 25 Zeichen haben: Buchstaben ohne Diakritika, Ziffern, Leerzeichen und . , : ; / # - _. Ändern Sie das Format des Nummernkreises.",
     "EET_REFUND_TIME_INVALID": "Geben Sie den Erstattungszeitpunkt mit UTC-Abweichung zwischen dem erfassten Umsatz und jetzt ein.",
-    "EET_SALE_RECORDED": "Eine in EET erfasste Rechnung können Sie nicht löschen. Auch Betrag, Nummer, Währung und USt. lassen sich nicht mehr ändern."
+    "EET_SALE_RECORDED": "Eine in EET erfasste Rechnung können Sie nicht löschen. Auch Betrag, Nummer, Währung und USt. lassen sich nicht mehr ändern.",
+    "GERMAN_ACCOUNTING_PERIOD": "Wählen Sie einen unterstützten Zeitraum.",
+    "GERMAN_ACCOUNTING_EMPTY": "Keine passenden Belege in diesem Zeitraum.",
+    "GERMAN_ACCOUNTING_REVIEW": "Prüfen Sie den Beleg und die Buchung.",
+    "GERMAN_DATEV_SETTINGS": "Prüfen Sie Ihre DATEV-Nummern und den Kontenrahmen."
   },
   "attachments": {
     "label": "Anhänge",

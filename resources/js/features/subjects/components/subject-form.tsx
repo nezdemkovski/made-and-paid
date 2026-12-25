@@ -398,10 +398,11 @@ export function SubjectForm({
                 }
                 className="max-w-64"
               />
-              <BankSuggestion number={v.bank_account} apply={set} />
+              <BankSuggestion number={v.bank_account} apply={(values) => set(values)} />
             </FormRow>
             <FormRow label="IBAN" htmlFor="s-iban">
               <Input {...text("iban")} onBlur={() => form.validate("iban")} className="max-w-sm" />
+              <BankSuggestion iban number={v.iban} apply={(values) => set(values)} />
             </FormRow>
             <FormRow label="SWIFT/BIC" htmlFor="s-swift_bic">
               <Input

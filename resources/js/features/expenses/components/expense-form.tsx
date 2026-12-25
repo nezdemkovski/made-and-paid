@@ -1,3 +1,4 @@
+import { EUPurchase } from "@/types/expenses";
 import { CountryFeature } from "@/types/shared";
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
 import { VatRateSelect } from "@/components/common/vat-rate-select";
@@ -86,6 +87,7 @@ const MORE_FIELDS = [
   "vat_car_limit",
   "vat_car_used_on",
   "vat_coefficient",
+  "eu_purchase",
   "vat_special_service",
 ];
 const SHOWN_FIELDS = new Set([
@@ -499,7 +501,11 @@ export function ExpenseForm({
                   id="reverseCharge"
                   checked={v.transferred_tax_liability}
                   onCheckedChange={(c) =>
-                    set({ transferred_tax_liability: c, vat_special_service: false })
+                    set({
+                      transferred_tax_liability: c,
+                      vat_special_service: false,
+                      eu_purchase: EUPurchase.Unclassified,
+                    })
                   }
                 />
                 {reverseCharge && (
@@ -523,7 +529,10 @@ export function ExpenseForm({
               values={v}
               set={set}
               errors={errors}
-              showDeduction={defaults.charges_vat}
+              showDeduction={
+                defaults.charges_vat &&
+                (!supports(CountryFeature.AccountingReports) || defaults.vat_payer)
+              }
               showCoefficient
               carPeriod={
                 carPeriod &&

@@ -1,6 +1,7 @@
 package de
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -9,9 +10,12 @@ import (
 )
 
 func TestPublishedMonthlyRatesKeepForeignUnitsPerEuro(t *testing.T) {
-	for code, months := range bmf2026 {
-		for i, raw := range months {
-			day := date.Date{Year: 2026, Month: time.Month(i + 1), Day: 1}
+	for month, publication := range monthlyQuotes {
+		day, err := date.Parse(month + "-01")
+		if err != nil || !strings.HasPrefix(publication.Source, "https://www.bundesfinanzministerium.de/") || len(publication.Quotes) < 25 {
+			t.Fatalf("invalid publication for %s", month)
+		}
+		for code, raw := range publication.Quotes {
 			rate, ok := MonthlyRate(day, code)
 			foreign, err := num.AmountFromString(raw)
 			if !ok || err != nil || !foreign.Multiply(rate).Rescale(8).Equals(num.MakeAmount(1, 0)) {
@@ -22,9 +26,27 @@ func TestPublishedMonthlyRatesKeepForeignUnitsPerEuro(t *testing.T) {
 	for _, tc := range []struct {
 		year, month int
 		code        string
-	}{{2025, 1, "USD"}, {2026, 12, "USD"}, {2026, 1, "RUB"}, {2027, 1, "CZK"}} {
+	}{{2025, 1, "USD"}, {2026, 13, "USD"}, {2026, 1, "RUB"}, {2026, 0, "CZK"}} {
 		if _, ok := MonthlyRate(date.Date{Year: tc.year, Month: time.Month(tc.month), Day: 1}, tc.code); ok {
 			t.Errorf("unpublished quote for %v", tc)
+		}
+	}
+}
+
+func TestMalformedMonthlyPublicationStopsLoading(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("accepted a numeric quote in a string-valued publication")
+		}
+	}()
+	mustLoadMonthlyQuotes([]byte(`{"2026-01":{"quotes":{"USD":1.25}}}`))
+}
+
+func TestMonthlyPublicationRejectsInvalidQuotes(t *testing.T) {
+	for _, raw := range []string{"bad", "0", "-1.25"} {
+		p := publication{Quotes: map[string]string{"USD": raw}}
+		if amount, ok := p.quote("USD"); ok || !amount.IsZero() {
+			t.Errorf("quote %q returned %v, %v", raw, amount, ok)
 		}
 	}
 }
