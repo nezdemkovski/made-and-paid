@@ -984,3 +984,5 @@ The [export tests](../../tests/feature/accounting_reports_test.go) check that a 
 | DE-51 | 2026-12-24 | unchanged | [Review window and shared ledger allocation](../../support/tax/countries/de/accounting/exports_test.go) preserve the cash date and rounding. |
 | DE-52 | 2026-12-24 | partial | [Field 185 and uncertain supplier tax](../../tests/feature/german_input_vat_test.go) · [UStG § 15](https://www.gesetze-im-internet.de/ustg_1980/__15.html) |
 | DE-53 | 2026-12-24 | product | [Domestic input review](countries/de/accounting/DE-53-domestic-input-review.md) · [Paired EÜR and DATEV downloads](../../tests/feature/german_input_vat_test.go) |
+| BANK-06 | 2026-12-25 | product | [Independent transaction identities and replay conflicts](../../tests/feature/bank_international_test.go) |
+| DE-42 | 2026-12-25 | product | [Single transactions retain their identifiers separately from the invoice reference](../../tests/feature/bank_international_test.go) |

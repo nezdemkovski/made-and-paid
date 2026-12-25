@@ -71,7 +71,7 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
 | [DE-40](countries/de/banking/DE-40-payment-reference.md) | International references and legacy CSV overlap | Product |
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
-| [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 batches and ambiguous references | Product |
+| [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 transaction identity, batches and ambiguous references | Product |
 | [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances and bank IDs | Product |
 | [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |
 | [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings and tax keys | Partial |

@@ -62,13 +62,18 @@ func (e camtEntry) applyDetails(line *StatementLine) {
 		name, iban := d.party(e.Direction)
 		line.Counterparty = optional(name)
 		line.CounterpartyAccount = optional(iban)
-		if len(d.Messages) > 0 {
-			line.Note = optional(strings.Join(d.Messages, " "))
-		}
 		ref := d.reference()
+		notes := []string{e.Note}
+		notes = append(notes, d.Messages...)
 		if len(d.Structured) > 0 && ref == "" {
-			line.Note = optional(strings.TrimSpace(strValue(line.Note) + "\n" + strings.Join(d.remittance(), "\n")))
+			notes = append(notes, d.remittance()...)
 		}
+		for _, field := range [][2]string{{"TxId", d.Transaction}, {"EndToEndId", d.EndToEnd}} {
+			if field[1] != "" {
+				notes = append(notes, fmt.Sprintf("%s=%q", field[0], field[1]))
+			}
+		}
+		line.Note = optional(strings.TrimSpace(strings.Join(notes, "\n")))
 		if !e.Reversal && len([]rune(FullReference(ref))) <= country.PaymentReferenceMaxLength {
 			line.PaymentReference = optional(strings.TrimSpace(ref))
 		}

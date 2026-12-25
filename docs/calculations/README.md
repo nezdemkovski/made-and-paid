@@ -198,7 +198,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [BANK-03](shared/banking/BANK-03-csv-amount-parsing.md) | CSV amount parsing | Product |
 | [BANK-04](shared/banking/BANK-04-credit-and-debit-columns.md) | Credit and debit columns | Product |
 | [BANK-05](shared/banking/BANK-05-gpc-amounts-and-dates.md) | GPC amounts and dates | Product |
-| [BANK-06](shared/banking/BANK-06-statement-import-counts.md) | Statement identity, batches and import counts | Product |
+| [BANK-06](shared/banking/BANK-06-statement-import-counts.md) | Statement identifiers, replay checks and import counts | Product |
 | [BANK-07](shared/banking/BANK-07-account-matching-tolerance.md) | Account matching tolerance | Product |
 | [BANK-08](shared/banking/BANK-08-unique-automatic-payment-pairing.md) | Unique references and ambiguous payment details | Product |
 | [BANK-09](shared/banking/BANK-09-account-usage-checks.md) | Account usage checks | Product |
@@ -693,7 +693,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
 | [DE-40](countries/de/banking/DE-40-payment-reference.md) | International references and legacy CSV overlap | Product |
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
-| [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 batches and ambiguous references | Product |
+| [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 transaction identity, batches and ambiguous references | Product |
 | [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances and bank IDs | Product |
 | [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |
 | [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings and tax keys | Partial |

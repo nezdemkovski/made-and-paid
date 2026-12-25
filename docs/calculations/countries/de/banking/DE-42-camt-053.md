@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 25 December 2026
 
 ## Purpose
 
@@ -22,7 +22,7 @@ See [Bundesbank technical specifications](https://www.bundesbank.de/resource/blo
 
 ## Formula and rounding
 
-Read a single statement in a camt.053.001 namespace. Require booked entries in account currency. Match the IBAN when configured. Credit is positive, debit negative. Use booking date, including the local calendar date in a timestamp. Reject excess precision. Keep one movement per entry. Use the account servicer reference for duplicate detection or a content fingerprint and occurrence index within the account and format.
+Read a single statement in a camt.053.001 namespace. Require booked entries in account currency. Match the IBAN when configured. Credit is positive, debit negative. Use booking date, including the local calendar date in a timestamp. Reject excess precision. Keep one movement per entry. Prefer the account servicer reference for duplicate detection. For an entry with one transaction, use its `TxId` when the servicer reference is unavailable. Skip empty IDs, `NONREF` and `NOTPROVIDED`. Without a usable ID, use a content fingerprint and occurrence index within the account and format.
 
 ## Expected calculation and worked example
 
@@ -31,6 +31,8 @@ Two EUR 100 batches on the same day without a bank identifier cover INV-1 and IN
 A EUR 100 credit refers to INV-1 and INV-2 through `RfrdDocInf/Nb`. Even if `EndToEndId` names the only open EUR 100 invoice INV-3, it stays unpaid.
 
 ## Edge cases
+
+For a single transaction keep the entry note, messages, transaction ID and end-to-end ID for replay comparison. A transaction ID never supplies an invoice pairing key. If the servicer reference stays the same and the transaction ID changes, the import stops for review.
 
 Mixed structured and unstructured remittance goes to manual reconciliation even when one creditor reference is present. Both messages remain available in the movement note.
 

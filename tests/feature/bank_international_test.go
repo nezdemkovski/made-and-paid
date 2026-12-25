@@ -174,3 +174,35 @@ func TestCAMTBatchIdentityAndReferredInvoicesStayDistinctAcrossUploads(t *testin
 	}
 	c.AssertDatabaseCount("bank_movements", 4)
 }
+
+func TestCAMTSingleTransactionIDsSeparateEqualBookingsAndDetectConflicts(t *testing.T) {
+	c, a := ownerClient(t)
+	companyIn(t, c, a, "DE")
+	bank := newBankAccount(c, "EUR")
+	const body = `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="EUR">100.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2026-12-01</Dt></BookgDt><NtryDtls><TxDtls><Refs><TxId>TX-A</TxId><EndToEndId>ORDER</EndToEndId></Refs><RmtInf><Ustrd>Invoice</Ustrd></RmtInf></TxDtls></NtryDtls><AddtlNtryInf>Details</AddtlNtryInf></Ntry></Stmt></BkToCstmrStmt></Document>`
+	second := strings.Replace(body, "TX-A", "TX-B", 1)
+	for _, input := range []string{body, second} {
+		if got := imported(t, c, bank.ID, "statement.xml", input, nil); got.Imported != 1 || got.Duplicates != 0 {
+			t.Fatal(got)
+		}
+	}
+	if got := imported(t, c, bank.ID, "repeat.xml", second, nil); got.Duplicates != 1 || got.Imported != 0 {
+		t.Fatal(got)
+	}
+	for _, value := range []string{"ORDER", "Invoice", "Details", "100.00"} {
+		changed := strings.Replace(second, value, "101.00", 1)
+		assertFlashedError(importStatement(c, bank.ID, "changed.xml", changed, nil).AssertInvalid("file"), "STATEMENT_ID_CONFLICT")
+	}
+	c.AssertDatabaseCount("bank_movements", 2)
+	c.AssertDatabaseCount("bank_statements", 3)
+	c.AssertDatabaseHas("bank_movements", db.Values{"payment_reference": "Invoice"})
+	third := strings.Replace(body, "TX-A", "TX-C", 1)
+	withReference := strings.Replace(third, "<NtryDtls>", "<AcctSvcrRef>TX-A</AcctSvcrRef><NtryDtls>", 1)
+	if got := imported(t, c, bank.ID, "referenced.xml", withReference, nil); got.Imported != 1 {
+		t.Fatal(got)
+	}
+	changed := strings.Replace(withReference, "<TxId>TX-C", "<TxId>TX-D", 1)
+	assertFlashedError(importStatement(c, bank.ID, "changed.xml", changed, nil).AssertInvalid("file"), "STATEMENT_ID_CONFLICT")
+	c.AssertDatabaseCount("bank_movements", 3)
+	c.AssertDatabaseCount("bank_statements", 4)
+}

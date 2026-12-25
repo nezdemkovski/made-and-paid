@@ -32,11 +32,15 @@ type entries struct {
 	seen  map[string]int
 }
 
+func hasBankID(id string) bool {
+	return id != "" && id != "NONREF" && id != "NOTPROVIDED"
+}
+
 func (e *entries) add(format, id string, line StatementLine) {
 	if e.seen == nil {
 		e.seen = map[string]int{}
 	}
-	if id != "" && id != "NONREF" && id != "NOTPROVIDED" {
+	if hasBankID(id) {
 		line.ExternalID = fmt.Sprintf("%s:%x", format, sha256.Sum256([]byte(id)))
 	} else {
 		key := fmt.Sprintf("%s-row:%x", format, sha256.Sum256([]byte(fmt.Sprintf("%s|%s|%q|%q|%q|%q", line.PaidOn, money.Plain(line.Amount), FullReference(valueOfReference(line)), strValue(line.Counterparty), strValue(line.CounterpartyAccount), strValue(line.Note)))))
@@ -143,7 +147,11 @@ func ParseCAMT(text string, account Destination) ([]StatementLine, error) {
 		}
 		line := StatementLine{PaidOn: on, Amount: amount, Note: optional(entry.Note)}
 		entry.applyDetails(&line)
-		out.add("camt", entry.Reference, line)
+		if !hasBankID(entry.Reference) && len(entry.Details) == 1 && hasBankID(entry.Details[0].Transaction) {
+			out.add("camt-tx", entry.Details[0].Transaction, line)
+		} else {
+			out.add("camt", entry.Reference, line)
+		}
 	}
 	return out.lines, nil
 }
