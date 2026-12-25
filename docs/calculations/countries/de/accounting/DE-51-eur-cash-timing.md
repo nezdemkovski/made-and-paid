@@ -6,7 +6,7 @@
 
 **Last verified** 24 December 2026 for the ordinary payment-date rule
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 25 December 2026
 
 ## Purpose
 
@@ -29,6 +29,8 @@ For each German company's EUR document, order payments by payment date and ID. I
 A EUR 0.06 invoice includes EUR 0.01 VAT. Two EUR 0.03 receipts on consecutive sides of New Year carry EUR 0.01 then EUR 0.00 VAT. Rounding each independent proportion would double the tax.
 
 ## Edge cases
+
+Before allocating VAT, require a nonzero document total. Both cumulative payments before and after each payment must lie between zero and the signed document total, including the endpoints. This also covers negative corrections. A EUR 119 invoice paid EUR 60 in December and EUR 59 in January allocates EUR 9.42 of its EUR 19 VAT to January. EUR 59.01 in January instead stops the whole download and identifies the invoice for review. Excess cash requires separate reconciliation.
 
 The payment ledger and worksheet use the same split.
 

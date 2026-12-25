@@ -79,11 +79,14 @@ func GermanEUR(ctx context.Context, accountID int64, year int) ([]byte, error) {
 		} else if r.Tax.IsZero() {
 			field = accounting.Exempt
 		}
-		if !r.Supported || r.Gross.IsZero() {
+		if !r.Supported {
 			return nil, errGermanReview.With("kind", kind).With("id", r.ID)
 		}
 		c := accounting.Cash{Field: field, Gross: money.MustAmount(r.Gross), VAT: money.MustAmount(r.Tax), Before: money.MustAmount(r.Before), Paid: money.MustAmount(r.Paid)}
-		net, vat := statement.Add(c, r.Expense)
+		net, vat, ok := statement.Add(c, r.Expense)
+		if !ok {
+			return nil, errGermanReview.With("kind", kind).With("id", r.ID)
+		}
 		review := ""
 		if accounting.ReviewPaymentDate(r.PaidOn) {
 			review = "§ 11 EStG"

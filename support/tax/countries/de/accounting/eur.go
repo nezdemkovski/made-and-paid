@@ -71,12 +71,20 @@ type Cash struct {
 	Gross, VAT, Before, Paid num.Amount
 }
 
-func (c Cash) Split() (num.Amount, num.Amount) {
+func (c Cash) split() (num.Amount, num.Amount, bool) {
+	after := decimal.Add(c.Before, c.Paid)
+	low, high := decimal.Min(c.Gross, decimal.Zero()), decimal.Max(c.Gross, decimal.Zero())
+	within := func(paid num.Amount) bool {
+		return low.Compare(paid) <= 0 && paid.Compare(high) <= 0
+	}
+	if c.Gross.IsZero() || !within(c.Before) || !within(after) {
+		return num.Amount{}, num.Amount{}, false
+	}
 	share := func(value num.Amount) num.Amount {
 		return decimal.Proportion(decimal.Share{Amount: c.VAT, Part: value, Total: c.Gross})
 	}
-	vat := decimal.Sub(share(decimal.Add(c.Before, c.Paid)), share(c.Before))
-	return decimal.Sub(c.Paid, vat), vat
+	vat := decimal.Sub(share(after), share(c.Before))
+	return decimal.Sub(c.Paid, vat), vat, true
 }
 
 type Statement struct {
@@ -89,11 +97,14 @@ func ReviewPaymentDate(day date.Date) bool {
 	return day.Month == 1 && day.Day <= 10 || day.Month == 12 && day.Day >= 22
 }
 
-func (s *Statement) Add(c Cash, expense bool) (num.Amount, num.Amount) {
+func (s *Statement) Add(c Cash, expense bool) (num.Amount, num.Amount, bool) {
+	net, vat, ok := c.split()
+	if !ok {
+		return net, vat, false
+	}
 	if s.totals == nil {
 		s.totals = make(map[Field]num.Amount)
 	}
-	net, vat := c.Split()
 	tax := OutputVAT
 	if expense {
 		tax = InputVAT
@@ -106,7 +117,7 @@ func (s *Statement) Add(c Cash, expense bool) (num.Amount, num.Amount) {
 	}
 	s.totals[c.Field] = decimal.Add(s.totals[c.Field], net)
 	s.totals[tax] = decimal.Add(s.totals[tax], vat)
-	return net, vat
+	return net, vat, true
 }
 
 func (s *Statement) Worksheet(year int) string {

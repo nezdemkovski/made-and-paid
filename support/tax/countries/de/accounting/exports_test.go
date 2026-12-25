@@ -106,3 +106,24 @@ func TestOnlyDomesticNonzeroVATCanBypassSupplierReview(t *testing.T) {
 		}
 	}
 }
+
+func TestCashRejectsUnreconciledPaymentsWithoutChangingWorksheet(t *testing.T) {
+	a := decimal.MustParse
+	var statement Statement
+	credit := Cash{Field: Taxable, Gross: a("-119"), VAT: a("-19"), Paid: a("-119")}
+	net, tax, ok := statement.Add(credit, false)
+	if !ok || net.Compare(a("-100")) != 0 || tax.Compare(a("-19")) != 0 {
+		t.Fatal(net, tax, ok)
+	}
+	before := statement.Worksheet(2026)
+	for _, c := range []Cash{
+		{Gross: a("-119"), Paid: a("-119.01")},
+		{Gross: a("119"), Before: a("120"), Paid: a("-1")},
+		{Gross: a("119"), Paid: a("-1")},
+		{Gross: a("0"), Paid: a("0")},
+	} {
+		if _, _, ok := statement.Add(c, true); ok || statement.Worksheet(2026) != before {
+			t.Fatal(c)
+		}
+	}
+}

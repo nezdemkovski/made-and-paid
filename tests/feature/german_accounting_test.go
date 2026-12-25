@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"app/models"
+
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 )
@@ -71,4 +73,30 @@ func TestGermanReceiptsExcludeOnlyDeclaredRefunds(t *testing.T) {
 		onInvoice(t, c, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-11-06", "amount": x.amount}).AssertFlash("toast.code", "PAYMENT_RECORDED")
 	}
 	dashboardPage(c, "").AssertProp("annualTurnover.current", "270.00")
+}
+
+func TestGermanCashExportStopsAtAnOverpaymentIncludingEarlierYears(t *testing.T) {
+	for _, tc := range []struct{ first, last string }{{"0", "238"}, {"60", "59.01"}, {"60", "59"}} {
+		t.Run(tc.first+"+"+tc.last, func(t *testing.T) {
+			c, a := ownerClient(t)
+			buyer := germanCompany(t, c, a)
+			if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
+				t.Fatal(err)
+			}
+			i := issue(t, c, invoiceForm(buyer.ID, map[string]any{"issued_on": "2025-12-01", "currency": "EUR", "lines": []any{line("Design", "1", "100", "19")}}))
+			if tc.first != "0" {
+				onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2025-12-31", "amount": tc.first}).AssertFlash("toast.code", "PAYMENT_RECORDED")
+			}
+			onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2026-01-03", "amount": tc.last}).AssertFlash("toast.code", "PAYMENT_RECORDED")
+			export := c.WithHeader("X-Account-ID", itoa(a.ID)).GetJSON("/reports/accounting/eur?year=2026")
+			if tc.last == "59" {
+				files := zipped(t, export.AssertOK().Body)
+				if !strings.Contains(files["Anlage-EUER.csv"], "140;Vereinnahmte Umsatzsteuer;9,42") || !strings.Contains(files["Zahlungen.csv"], ";49,58;9,42;59,00;") {
+					t.Fatal(files)
+				}
+				return
+			}
+			export.AssertStatus(422).AssertJSONPath("code", "GERMAN_ACCOUNTING_REVIEW").AssertJSONPath("kind", "invoice").AssertJSONPath("id", i.ID).AssertHeaderMissing("Content-Disposition")
+		})
+	}
 }
