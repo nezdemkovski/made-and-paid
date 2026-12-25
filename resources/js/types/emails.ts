@@ -146,11 +146,13 @@ export interface EmailMessage {
 }
 
 export interface ScheduledEmail extends EmailMessage {
+  ozg_re_unconfirmed?: boolean;
   invoice_number: string | null;
   estimate_number: string | null;
 }
 
 export interface EmailDraft {
+  ozg_re_pending?: boolean;
   ozg_re_route?: boolean;
   ozg_re_enabled?: boolean;
   ozg_re_invoice?: Pick<

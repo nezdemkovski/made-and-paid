@@ -265,6 +265,8 @@
     "OZG_RE_UNAVAILABLE": "Versand an die OZG-RE nicht möglich. Prüfen Sie Einstellungen und Leitweg-ID.",
     "OZG_RE_STALE": "Die Rechnung oder die OZG-RE-Adresse hat sich geändert. Öffnen Sie den Dialog erneut und prüfen Sie die Angaben vor dem Versand.",
     "OZG_RE_MARKED_SENT": "Die Rechnung ist bereits als versendet markiert. Prüfen Sie vor dem manuellen Hochladen den Status in der OZG-RE.",
+    "OZG_RE_PENDING": "Der Versand an die OZG-RE steht noch aus. Prüfen Sie die geplanten E-Mails, bevor Sie die Rechnung als versendet markieren.",
+    "OZG_RE_UNCONFIRMED": "Die Bestätigung des Mailservers fehlt. Prüfen Sie vor dem erneuten Versand die OZG-RE und lassen Sie das E-Mail-Protokoll von der Administration prüfen.",
     "OZG_RE_DUPLICATE": "Diese Rechnung wurde bereits an die OZG-RE gesendet oder dafür eingeplant.",
     "DE_FEDERAL_PORTAL": "Exportieren Sie die XRechnung und reichen Sie sie über das Bundesportal ein.",
     "EMAIL_FAILED": "Die E-Mail konnte nicht versendet werden",

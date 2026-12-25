@@ -273,6 +273,8 @@
     "OZG_RE_UNAVAILABLE": "Odeslání do OZG-RE není dostupné. Zkontrolujte nastavení a Leitweg-ID.",
     "OZG_RE_STALE": "Faktura nebo adresa OZG-RE se změnila. Otevřete dialog znovu a před odesláním zkontrolujte údaje.",
     "OZG_RE_MARKED_SENT": "Faktura je už označená jako odeslaná. Před ručním nahráním ověřte její stav v OZG-RE.",
+    "OZG_RE_PENDING": "Odeslání do OZG-RE zatím není dokončené. Než fakturu označíte jako odeslanou, zkontrolujte naplánované e-maily.",
+    "OZG_RE_UNCONFIRMED": "Poštovní server nepotvrdil odeslání. Před dalším pokusem zkontrolujte stav v OZG-RE a požádejte správce o kontrolu záznamů poštovního serveru.",
     "OZG_RE_DUPLICATE": "Tato faktura už byla odeslána do OZG-RE nebo čeká na odeslání.",
     "DE_FEDERAL_PORTAL": "Exportujte XRechnung a odešlete ji přes spolkový portál.",
     "EMAIL_FAILED": "Email se nepodařilo odeslat",

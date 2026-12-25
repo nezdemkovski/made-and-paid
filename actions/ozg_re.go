@@ -9,6 +9,7 @@ import (
 
 	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/config"
+	"go.laravel.com/db"
 	"go.laravel.com/mail"
 
 	"app/models"
@@ -19,6 +20,8 @@ import (
 )
 
 var (
+	ErrOZGReUnconfirmed = apierr.Conflict("OZG_RE_UNCONFIRMED", "The mail server has not confirmed this submission. Check OZG-RE before taking further action.")
+	errOZGRePending     = apierr.Conflict("OZG_RE_PENDING", "An OZG-RE submission is pending. Check scheduled emails before marking the invoice as sent.")
 	errOZGReStale       = apierr.Conflict("OZG_RE_STALE", "Reopen the invoice to review the current submission")
 	errOZGReMarked      = apierr.Conflict("OZG_RE_MARKED_SENT", "This invoice is marked as sent")
 	errOZGReUnavailable = apierr.BadRequest("OZG_RE_UNAVAILABLE", "Check the OZG-RE address, federal recipient and invoice before submitting")
@@ -26,6 +29,14 @@ var (
 )
 
 const ozgReChannel = "OZG-RE"
+
+const ozgReUnconfirmed = `email_messages.ozg_re and exists
+	(select 1 from mail_deliveries where email_message_id = email_messages.id and accepted_at is null)`
+
+func pendingOZGRe(ctx context.Context, i models.Invoice) (bool, error) {
+	return db.Table("email_messages").WhereEq("account_id", i.AccountID).WhereEq("invoice_id", i.ID).
+		WhereEq("ozg_re", true).WhereEq("status", models.EmailScheduled).Exists(ctx)
+}
 
 type OZGReSubmission struct {
 	Confirmation string `json:"ozg_re_confirmation"`

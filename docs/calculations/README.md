@@ -690,4 +690,4 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DE-29](countries/de/einvoicing/DE-29-invoice-retention-window.md) | Invoice retention window | Product |
 | [DE-30](countries/de/einvoicing/DE-30-ordinary-pdf-delivery.md) | Ordinary PDF delivery | Verified |
 | [DE-31](countries/de/einvoicing/DE-31-federal-invoice-routing.md) | Federal invoice routing | Verified |
-| [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission | Product |
+| [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission and unconfirmed delivery | Product |

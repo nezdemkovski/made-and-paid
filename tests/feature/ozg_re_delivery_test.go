@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/mailtest"
 
+	"app/actions"
 	"app/support/smtp/smtptest"
 )
 
@@ -156,6 +157,10 @@ func TestOZGReQueueHidesTheMailboxAndDeliversOnceWhenTheWindowOpens(t *testing.T
 	inv := federalBill(t, client, buyer, "992-AZ-85")
 	onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", portalForm(client, inv.ID)).AssertFlash("toast.code", "OZG_RE_SCHEDULED")
 	client.Get("/scheduled-emails").AssertOK().AssertProp("emails.0.to", "OZG-RE")
+	invoicePage(client, inv.ID).ReloadOnly("emailDraft").AssertProp("emailDraft.ozg_re_pending", true)
+	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/sent", nil), "OZG_RE_PENDING")
+	invoicePage(client, inv.ID).AssertProp("invoice.sent_at", nil)
+	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": "scheduled", "attempts": 0})
 	emails.AssertNothingSent()
 	now := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
 	deliverScheduled(client, now).AssertSucceeded()
@@ -204,7 +209,7 @@ func TestOZGReMissingSMTPReplyBlocksASecondSubmission(t *testing.T) {
 	inv := federalBill(t, client, buyer, "991-12345-73")
 	form := portalForm(client, inv.ID)
 	stub.DisconnectAfterData(false)
-	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", form), "EMAIL_IN_PROGRESS")
+	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", form), "OZG_RE_UNCONFIRMED")
 	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", form), "OZG_RE_DUPLICATE")
 	if len(stub.Messages()) != 1 {
 		t.Fatal("expected only the original SMTP attempt")
@@ -212,4 +217,62 @@ func TestOZGReMissingSMTPReplyBlocksASecondSubmission(t *testing.T) {
 	client.AssertDatabaseHas("mail_deliveries", db.Values{"accepted_at": nil})
 	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": "scheduled", "attempts": 1})
 	client.AssertDatabaseMissing("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+}
+
+func TestOZGReUnconfirmedSubmissionWaitsForReconciliationWithoutRetrying(t *testing.T) {
+	client, buyer := federalSeller(t, map[string]any{"ozg_re_address": "seller@ozg.example", "scheduled_emails_enabled": true, "send_emails_since": "08:00", "send_emails_until": "18:00"})
+	client.TravelTo(time.Date(2026, 12, 3, 22, 10, 0, 0, time.UTC))
+	stub := smtptest.Start(t, "tajne-heslo")
+	confirmPassword(t, client)
+	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
+	inv := federalBill(t, client, buyer, "991-12345-73")
+	form := portalForm(client, inv.ID)
+	onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", form).AssertFlash("toast.code", "OZG_RE_SCHEDULED")
+	stub.DisconnectAfterData(false)
+	now := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
+	deliverScheduled(client, now).AssertSucceeded()
+	deliverScheduled(client, now.Add(time.Hour)).AssertSucceeded()
+	ctx := client.Context()
+	if due, err := actions.DueEmails(ctx).Exists(ctx); err != nil || due {
+		t.Fatalf("unconfirmed submission still due: %v, %v", due, err)
+	}
+	id := client.Get("/scheduled-emails").AssertOK().AssertProp("emails.0.ozg_re_unconfirmed", true).Prop[int64]("emails.0.id")
+	path := "/scheduled-emails/" + itoa(id)
+	assertFlashedError(submit(t, client.From("/scheduled-emails"), http.MethodPost, path+"/delivery", nil), "OZG_RE_UNCONFIRMED")
+	assertFlashedError(submit(t, client.From("/scheduled-emails"), http.MethodDelete, path, nil), "OZG_RE_UNCONFIRMED")
+	invoicePage(client, inv.ID).ReloadOnly("emailDraft").AssertProp("emailDraft.ozg_re_pending", true)
+	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", form), "OZG_RE_DUPLICATE")
+	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/sent", nil), "OZG_RE_PENDING")
+	client.AssertDatabaseHas("email_messages", db.Values{"id": id, "attempts": 1, "status": "scheduled"})
+	client.AssertDatabaseMissing("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+	if _, err := db.Table("mail_deliveries").WhereEq("email_message_id", id).Update(ctx, db.Values{"accepted_at": now}); err != nil {
+		t.Fatal(err)
+	}
+	deliverScheduled(client, now.Add(2*time.Hour)).AssertSucceeded()
+	client.AssertDatabaseHas("email_messages", db.Values{"id": id, "attempts": 1, "status": "sent", "sent_at": now})
+	client.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+	if len(stub.Messages()) != 1 {
+		t.Fatal("expected only the original SMTP attempt")
+	}
+}
+
+func TestOZGReRefusedMailboxStaysPrivateOnImmediateAndScheduledSends(t *testing.T) {
+	const address = "private@ozg.example"
+	client, buyer := federalSeller(t, map[string]any{"ozg_re_address": address, "scheduled_emails_enabled": true, "send_emails_since": "08:00", "send_emails_until": "18:00"})
+	stub := smtptest.Start(t, "tajne-heslo")
+	confirmPassword(t, client)
+	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
+	stub.RejectRecipient(address)
+	inv := federalBill(t, client, buyer, "991-12345-73")
+	form := portalForm(client, inv.ID)
+	client.PostJSON("/invoices/"+itoa(inv.ID)+"/ozg-re", form).AssertBadRequest().AssertJSONPath("code", "EMAIL_FAILED").AssertJSONMissingPath("reason").AssertDontSee(address)
+	client.TravelTo(time.Date(2026, 12, 3, 22, 10, 0, 0, time.UTC))
+	onInvoice(t, client, http.MethodPost, inv.ID, "/ozg-re", form).AssertFlash("toast.code", "OZG_RE_SCHEDULED")
+	id := client.Get("/scheduled-emails").AssertOK().Prop[int64]("emails.0.id")
+	client.PostJSON("/scheduled-emails/"+itoa(id)+"/delivery", nil).AssertBadRequest().AssertJSONPath("code", "EMAIL_FAILED").AssertJSONMissingPath("reason").AssertDontSee(address)
+	client.AssertDatabaseHas("email_messages", db.Values{"id": id, "status": "failed"})
+	client.AssertDatabaseMissing("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+	if len(stub.Messages()) != 0 {
+		t.Fatal("a refused portal address received an invoice")
+	}
 }

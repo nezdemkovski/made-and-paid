@@ -264,6 +264,8 @@
     "OZG_RE_UNAVAILABLE": "OZG-RE email submission is unavailable. Check the settings and Leitweg-ID.",
     "OZG_RE_STALE": "The invoice or OZG-RE address changed. Reopen the dialog to check the details before sending.",
     "OZG_RE_MARKED_SENT": "This invoice is already marked as sent. Check its status in OZG-RE before uploading it manually.",
+    "OZG_RE_PENDING": "An OZG-RE submission is pending. Check Scheduled emails before marking the invoice as sent.",
+    "OZG_RE_UNCONFIRMED": "The mail server hasn’t confirmed this submission. Check OZG-RE and ask your administrator to verify the mail logs before resubmitting.",
     "OZG_RE_DUPLICATE": "This invoice was already submitted or scheduled for OZG-RE.",
     "DE_FEDERAL_PORTAL": "Export XRechnung and submit it through the federal portal.",
     "EMAIL_FAILED": "The email could not be sent",

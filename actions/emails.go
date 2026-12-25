@@ -81,6 +81,7 @@ type portalInvoiceSummary struct {
 }
 
 type EmailDraft struct {
+	OZGRePending         bool                  `json:"ozg_re_pending,omitempty"`
 	OZGReEnabled         bool                  `json:"ozg_re_enabled,omitempty"`
 	OZGReInvoice         *portalInvoiceSummary `json:"ozg_re_invoice,omitempty"`
 	OZGReConfirmation    string                `json:"ozg_re_confirmation,omitempty"`
@@ -100,6 +101,7 @@ type EmailDraft struct {
 }
 
 type ScheduledEmail struct {
+	OZGReUnconfirmed bool `json:"ozg_re_unconfirmed,omitempty"`
 	models.EmailMessage
 	InvoiceNumber  *string `json:"invoice_number"`
 	EstimateNumber *string `json:"estimate_number"`
@@ -127,6 +129,12 @@ func InvoiceEmailDraftOf(ctx context.Context, accountID, id int64, kind models.E
 	draft, err := emailDraft(ctx, accountID, kind, i.Language, i.ContactID, i.Client.V.Email)
 	if err != nil {
 		return EmailDraft{}, err
+	}
+	if kind == models.EmailInvoice {
+		draft.OZGRePending, err = pendingOZGRe(ctx, i)
+		if err != nil || draft.OZGRePending {
+			return draft, err
+		}
 	}
 	draft.OZGReRoute = draft.FederalRecipient && ozgReRoute(i)
 	if draft.OZGReRoute && draft.OZGReConfigured && kind == models.EmailInvoice {
@@ -269,6 +277,7 @@ func ScheduledEmailsOf(ctx context.Context, accountID int64) ([]ScheduledEmail, 
 		LeftJoin("invoices", "invoices.id", "=", "email_messages.invoice_id").
 		LeftJoin("estimates", "estimates.id", "=", "email_messages.estimate_id").
 		Select("email_messages.*").
+		SelectRaw(ozgReUnconfirmed+" as ozg_re_unconfirmed").
 		SelectRaw("invoices.number as invoice_number, estimates.number as estimate_number").
 		WhereEq("email_messages.account_id", accountID).WhereEq("email_messages.status", models.EmailScheduled).
 		OrderBy("email_messages.scheduled_for").OrderBy("email_messages.id").
@@ -311,6 +320,15 @@ func changeScheduledEmail(ctx context.Context, accountID, id int64, change func(
 		}
 		if err != nil {
 			return err
+		}
+		if m.OZGRe {
+			unconfirmed, err := db.Table("mail_deliveries").WhereEq("email_message_id", id).WhereNull("accepted_at").Exists(ctx)
+			if err != nil {
+				return err
+			}
+			if unconfirmed {
+				return ErrOZGReUnconfirmed
+			}
 		}
 		return change(ctx, m)
 	})
@@ -484,6 +502,12 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 		}
 		if err := sendEmail(ctx, m, s, doc); err != nil {
 			if errors.Is(err, smtp.ErrDeliveryUnknown) {
+				if m.OZGRe {
+					if failure := announceChange(ctx, m.AccountID); failure != nil {
+						laravel.Report(ctx, failure)
+					}
+					return errors.Join(ErrOZGReUnconfirmed, smtp.ErrDeliveryUnknown)
+				}
 				return errors.Join(errEmailInProgress, err)
 			}
 			if refusal, ok := errors.AsType[*apierr.Error](err); m.Automatic && ok && refusal.Code == documents.ErrDocumentInvalid.Code {
@@ -497,6 +521,9 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 			}
 			if failure := failEmail(ctx, m, s, err); failure != nil {
 				return errors.Join(err, failure)
+			}
+			if m.OZGRe {
+				return errEmailFailed
 			}
 			return errEmailFailed.With("reason", err.Error())
 		}

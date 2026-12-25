@@ -119,6 +119,27 @@ function EmailForm({
     if (!flash.error) onClose();
   };
 
+  if (draft.ozg_re_pending) {
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle className="mr-8">
+            {t("send.title.invoice", { number: d.number })}
+          </DialogTitle>
+        </DialogHeader>
+        <Alert>
+          <AlertDescription>{tc("errors.OZG_RE_PENDING")}</AlertDescription>
+        </Alert>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            {tc("actions.cancel")}
+          </Button>
+          <ButtonLink href="/scheduled-emails">{t("scheduled.title")}</ButtonLink>
+        </DialogFooter>
+      </>
+    );
+  }
+
   return (
     <form
       className="grid gap-4"

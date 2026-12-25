@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 25 December 2026
 
 ## Purpose
 
@@ -35,7 +35,11 @@ A scheduled invoice with a 992 route keeps its archived XML. A changed destinati
 
 ## Edge cases
 
-Only one scheduled or sent portal message can exist per company and invoice. An invoice already marked as sent is blocked separately. Check the portal history before uploading it manually. A manual mark does not establish a submission. Check transport evidence before retrying an ambiguous attempt. A sent event records mail transport acceptance. If SMTP disconnects after the data transfer without an acknowledgement, the pending receipt blocks another attempt. The app cannot determine portal validation, pickup, rejection or payment from that event. If the portal rejects a submission, check its report and agree the correction or resubmission process with the buyer. Keep the original and the response. No automated portal status import or resubmission is provided.
+Only one scheduled or sent portal message can exist per company and invoice. An invoice already marked as sent is blocked separately. Check the portal history before uploading it manually. A manual mark does not establish a submission. While a submission is pending, the invoice dialog links to Scheduled emails and manual marking is blocked. Cancel an unsent scheduled submission there before marking the invoice as sent.
+
+If SMTP disconnects after the data transfer without an acknowledgement, Scheduled emails shows an unconfirmed submission. The pending receipt blocks cancellation, duplicate submission and automatic retries. Check the portal and ask the operator to compare the mail logs with the archived XML and submission time. Keep the receipt while the outcome is uncertain. When an operator records verified transport acceptance on the receipt, the next sweep records the sent event without sending another email. SMTP rejection details stay in the server record because they may include the private mailbox.
+
+A sent event records mail transport acceptance. The app cannot determine portal validation, pickup, rejection or payment from that event. If the portal rejects a submission, check its report and agree the correction or resubmission process with the buyer. Keep the original and the response. No automated portal status import or resubmission is provided.
 
 ## Tests
 
