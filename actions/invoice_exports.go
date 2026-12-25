@@ -29,23 +29,51 @@ type ExportedDocument struct {
 	ContentType string
 }
 
-func InvoiceExport(ctx context.Context, i models.Invoice, key country.FormatKey) (ExportedDocument, error) {
-	format, file, err := invoiceDocument(ctx, i, key)
-	if err != nil {
-		return ExportedDocument{}, err
-	}
-	source := file.Data
-	if format.EmbedInPDF {
-		html, err := InvoiceHTML(ctx, i)
+type documentSource struct {
+	name, contentType string
+	data, html        []byte
+}
+
+func (s documentSource) render(ctx context.Context, invoice *models.Invoice) (ExportedDocument, error) {
+	file := ExportedDocument{Data: s.data, Name: s.name, ContentType: s.contentType}
+	source := s.data
+	if s.html != nil {
+		var err error
+		if s.data == nil {
+			source = s.html
+			file.Data, err = services.From(ctx).Pdf.Convert(ctx, s.html)
+		} else {
+			source = append(append([]byte(nil), s.data...), s.html...)
+			file.Data, err = services.From(ctx).Pdf.ConvertFacturX(ctx, s.html, s.data)
+		}
 		if err != nil {
 			return ExportedDocument{}, err
 		}
-		source = append(append([]byte(nil), file.Data...), html...)
-		if file.Data, err = services.From(ctx).Pdf.ConvertFacturX(ctx, html, file.Data); err != nil {
-			return ExportedDocument{}, err
-		}
 	}
-	return retainRendered(ctx, i, ExportedDocument{Data: file.Data, Name: format.FileName(numberOr(i.Number, i.ID)), ContentType: format.ContentType}, source)
+	if invoice == nil {
+		return file, nil
+	}
+	return retainRendered(ctx, *invoice, file, source)
+}
+
+func InvoiceExport(ctx context.Context, i models.Invoice, key country.FormatKey) (ExportedDocument, error) {
+	source, err := invoiceExportSource(ctx, i, key)
+	if err != nil {
+		return ExportedDocument{}, err
+	}
+	return source.render(ctx, &i)
+}
+
+func invoiceExportSource(ctx context.Context, i models.Invoice, key country.FormatKey) (documentSource, error) {
+	format, file, err := invoiceDocument(ctx, i, key)
+	if err != nil {
+		return documentSource{}, err
+	}
+	source := documentSource{name: format.FileName(numberOr(i.Number, i.ID)), contentType: format.ContentType, data: file.Data}
+	if format.EmbedInPDF {
+		source.html, err = InvoiceHTML(ctx, i)
+	}
+	return source, err
 }
 
 func InvoiceExportFormats(ctx context.Context, i models.Invoice) ([]country.FormatKey, error) {

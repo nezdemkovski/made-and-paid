@@ -34,6 +34,8 @@ const (
 )
 
 type MCPChange struct {
+	approvedContentHash string
+
 	Operation        mcpscope.Tool
 	Key              string
 	Input            json.RawMessage
@@ -167,12 +169,17 @@ func ApplyMCPChange(ctx context.Context, change MCPChange) (MCPResult, error) {
 		if err != nil {
 			return MCPResult{}, err
 		}
+		if change.approvedContentHash != "" {
+			if _, err = db.Table("email_messages").WhereEq("account_id", m.AccountID).WhereEq("id", id).Update(ctx, db.Values{"approved_content_hash": change.approvedContentHash}); err != nil {
+				return MCPResult{}, err
+			}
+		}
 		_, err = q.Update(ctx, db.Values{"result_id": id, "review": nil})
 		return MCPResult{ID: id}, err
 	})
 }
 
-func (change MCPChange) review(ctx context.Context, accountID int64) (string, []byte, bool, error) {
+func (change *MCPChange) review(ctx context.Context, accountID int64) (string, []byte, bool, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(change.Input, &fields); err != nil {
 		return "", nil, false, err
@@ -219,6 +226,10 @@ func (change MCPChange) review(ctx context.Context, accountID int64) (string, []
 	}{change.Input, preview})
 	if err != nil {
 		return "", nil, false, err
+	}
+	if mail, ok := preview.(MCPMailEffect); ok {
+		change.approvedContentHash = mail.contentHash
+		hash.Write([]byte(mail.contentHash))
 	}
 	hash.Write(review)
 	hash.Write([]byte(models.Today(ctx).String()))
