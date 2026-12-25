@@ -32,7 +32,7 @@ Download one XRechnung twice, receive that XML as an incoming invoice and then e
 
 ## Edge cases
 
-Ordinary drafts have no issued snapshot. A recognised structured invoice is retained on inbox receipt. Other expense evidence is retained on attachment. A file that fails parsing needs operator review. Only the owner of the current German company can download the archive. A scheduled email with a failed first attempt has no acceptance record until the transport accepts it.
+Ordinary drafts have no issued snapshot. A recognised structured invoice is retained on inbox receipt. Other expense evidence is retained on attachment. A file that fails parsing needs operator review. Only the owner of the current German company can download the archive. The download link identifies the company shown on the exports page. A different active company or missing ID stops the request before streaming. A scheduled email with a failed first attempt has no acceptance record until the transport accepts it.
 
 ## Tests
 

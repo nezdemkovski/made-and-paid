@@ -942,4 +942,5 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-30 | 2026-12-24 | verified | [Ordinary PDF delivery](countries/de/einvoicing/DE-30-ordinary-pdf-delivery.md) · [Boundary cases](../../support/tax/countries/de/ordinary_pdf_test.go) · [Delivery](../../tests/feature/german_delivery_test.go) · [UStG § 27(38)](https://www.gesetze-im-internet.de/ustg_1980/__27.html) |
 | DE-31 | 2026-12-24 | verified | [Federal routing](countries/de/einvoicing/DE-31-federal-invoice-routing.md) · [Federal export](../../tests/feature/einvoices_test.go) · [ERechV § 5](https://www.gesetze-im-internet.de/erechv/__5.html) |
 | DATE-08 | 2026-12-25 | product | [Federal reminder eligibility](../../tests/feature/german_delivery_test.go) · [Sent count during retries](../../tests/feature/email_retries_test.go) |
+| DE-28 | 2026-12-25 | product | [Refuse stale and missing archive company IDs before streaming](../../tests/feature/german_archive_test.go) |
 | DE-27 | 2026-12-25 | product | [Invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) · [Approval and sender checks](../../tests/feature/mcp_email_test.go) |
