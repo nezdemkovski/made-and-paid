@@ -58,7 +58,7 @@ We searched for arithmetic, aggregations, date offsets, precision, quantity and 
 
 The issuer's permanent country determines which local rules apply. Keep shared arithmetic in the tables above. Record local inputs, exceptions, effective periods and sources in the country review.
 
-See [invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) for attachment precedence and validation failures. The [German index](de.md) covers 32 rules for German invoicing, including XRechnung, ZUGFeRD, supply classification and VAT.
+See [invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) for attachment precedence, MCP approval of document and file content, sender checks and validation failures. The [German index](de.md) covers 32 rules for German invoicing, including XRechnung, ZUGFeRD, supply classification and VAT.
 
 The [Czech index](cz.md) covers 114 country-specific rules across the application. The original review below covered 58 tax and exchange rules plus three registration turnover rules. These historical figures precede the [follow-up audit](audit.md). For later reviews use the status on each linked page. [Shared formulas applied to Czech transactions](cz-shared.md) are reviewed separately to avoid counting the same rule twice.
 
@@ -212,7 +212,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DATE-05](shared/schedules/DATE-05-resuming-a-schedule.md) | Resuming a schedule | Product |
 | [DATE-06](shared/schedules/DATE-06-overlapping-forecast-windows.md) | Overlapping forecast windows | Product |
 | [DATE-07](shared/schedules/DATE-07-date-tokens-in-templates.md) | Date tokens in templates | Product |
-| [DATE-08](shared/schedules/DATE-08-invoice-reminder-eligibility.md) | Invoice reminder eligibility | Product |
+| [DATE-08](shared/schedules/DATE-08-invoice-reminder-eligibility.md) | Invoice reminder eligibility and sent count | Product |
 | [DATE-09](shared/schedules/DATE-09-repeat-reminder-spacing.md) | Repeat reminder spacing | Product |
 | [DATE-10](shared/schedules/DATE-10-expense-reminder-date.md) | Expense reminder date | Product |
 | [DATE-11](shared/schedules/DATE-11-list-period-boundaries.md) | List period boundaries | Product |

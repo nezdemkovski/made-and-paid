@@ -26,7 +26,8 @@ func TestGermanArchiveKeepsIssuedAndIncomingOriginalsBeyondTrash(t *testing.T) {
 	onInbox(t, client, http.MethodDelete, "/inbox/files/"+itoa(file.ID), nil, "INBOX_FILE_DELETED")
 	submit(t, client, http.MethodDelete, path, nil).AssertRedirect("/invoices")
 	submit(t, client.From("/trashed-invoices"), http.MethodDelete, "/trashed-invoices/"+itoa(inv.ID), nil).AssertRedirect("/trashed-invoices")
-	const archive = "/settings/document-archive"
+	const endpoint = "/settings/document-archive"
+	archive := endpoint + "?account_id=" + itoa(account.ID)
 	if _, err := db.Exec(client.Context(), "insert into document_retention(account_id,decision,reason) values(?,'hold','audit 33'),(?,'release','audit closed')", account.ID, account.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +71,10 @@ func TestGermanArchiveKeepsIssuedAndIncomingOriginalsBeyondTrash(t *testing.T) {
 	other, another := strangerWithAccount(client.NewBrowser())
 	assertErrorPage(other.Get(archive), http.StatusUnprocessableEntity)
 	companyIn(t, other, another, "DE")
-	foreign := zipped(t, other.Get(archive).AssertOK().Body)
+	for _, stale := range []string{archive, endpoint} {
+		other.Get(stale).AssertStatus(http.StatusConflict).AssertJSONPath("code", "ACCOUNT_CHANGED").AssertHeaderMissing("Content-Disposition")
+	}
+	foreign := zipped(t, other.Get(endpoint+"?account_id="+itoa(another.ID)).AssertOK().Body)
 	if err := json.Unmarshal([]byte(foreign["retention.json"]), &log); err != nil {
 		t.Fatal(err)
 	}

@@ -21,12 +21,15 @@ func emailFormatSupported(c CountryCapabilities, key country.FormatKey) bool {
 	}
 }
 
-func invoiceEmailAttachment(ctx context.Context, m models.EmailMessage, i models.Invoice) (ExportedDocument, error) {
-	key := m.AttachmentFormat
-	if key == "" {
-		key = mailPDF
+func invoiceEmailSource(ctx context.Context, m models.EmailMessage, i models.Invoice) (documentSource, error) {
+	if m.AttachmentFormat == mailPDF {
+		return invoicePDFSource(ctx, i)
 	}
-	if !emailFormatSupported(CapabilitiesFor(ValueOr(i.Supplier.V.Country, "")), key) {
+	return invoiceExportSource(ctx, i, m.AttachmentFormat)
+}
+
+func invoiceEmailAttachment(ctx context.Context, m models.EmailMessage, i models.Invoice, approved *documentSource) (ExportedDocument, error) {
+	if !emailFormatSupported(CapabilitiesFor(ValueOr(i.Supplier.V.Country, "")), m.AttachmentFormat) {
 		return ExportedDocument{}, ErrCountryUnsupported.On("attachment_format")
 	}
 	archived, err := archivedInvoiceEmail(ctx, m)
@@ -36,13 +39,14 @@ func invoiceEmailAttachment(ctx context.Context, m models.EmailMessage, i models
 	if archived != nil {
 		return *archived, nil
 	}
-	var file ExportedDocument
-	if key == mailPDF {
-		file.Data, file.Name, err = InvoicePDF(ctx, i)
-		file.ContentType = "application/pdf"
-	} else {
-		file, err = InvoiceExport(ctx, i, key)
+	if approved == nil {
+		source, err := invoiceEmailSource(ctx, m, i)
+		if err != nil {
+			return ExportedDocument{}, err
+		}
+		approved = &source
 	}
+	file, err := approved.render(ctx, &i)
 	if err != nil {
 		return ExportedDocument{}, err
 	}

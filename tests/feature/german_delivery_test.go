@@ -8,6 +8,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/mailtest"
+
+	"app/actions"
 )
 
 func TestGermanPDFRequiresConsentAndRechecksTheDeliveryYear(t *testing.T) {
@@ -76,4 +78,23 @@ func TestGermanFederalEmailCannotBypassPortalWithLinkOnly(t *testing.T) {
 	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/emails", form), "DE_FEDERAL_PORTAL")
 	client.AssertDatabaseCount("email_messages", 0)
 	emails.AssertNothingSent()
+}
+
+func TestFederalRecipientSkipsRepeatedOverdueReminders(t *testing.T) {
+	client, buyer := germanSeller(t)
+	emails := mailtest.New(client)
+	saveEmailSettings(t, client, map[string]any{"overdue_reminders": "send", "overdue_reminder_days": 3, "repeated_reminders": true})
+	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "due": 7, "order_number": "991-12345-73", "lines": []any{line("Design", "1", "180", "0")}}))
+	if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"federal_recipient": true}); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []string{"2026-12-03", "2026-12-10"} {
+		client.TravelTo(day(t, d))
+		n, err := actions.SendAllReminders(client.Context(), nil)
+		if err != nil || n != 0 {
+			t.Fatalf("sent %d reminders on %s: %v", n, d, err)
+		}
+	}
+	emails.AssertNothingSent()
+	client.AssertDatabaseMissing("email_messages", db.Values{"invoice_id": inv.ID})
 }

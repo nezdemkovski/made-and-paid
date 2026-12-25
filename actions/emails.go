@@ -2,6 +2,8 @@ package actions
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -488,6 +490,16 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 		if err != nil {
 			return err
 		}
+		if due && m.ApprovedContentHash != "" {
+			digest, err := doc.prepareApprovedEmail(ctx, m)
+			if refusal, ok := errors.AsType[*apierr.Error](err); ok && refusal.Code == documents.ErrDocumentInvalid.Code {
+				due = false
+			} else if err != nil {
+				return err
+			} else {
+				due = digest == m.ApprovedContentHash
+			}
+		}
 		if !due {
 			if err := model.Update(ctx, &m, db.Values{"status": models.EmailCancelled}); err != nil {
 				return err
@@ -641,9 +653,14 @@ func smtpPort(s models.EmailSettings) int {
 type emailDocument struct {
 	invoice  *models.Invoice
 	estimate *models.Estimate
+	primary  *documentSource
+	files    []emailFile
 }
 
 func emailDocumentFor(ctx context.Context, m models.EmailMessage, s models.EmailSettings) (emailDocument, bool, error) {
+	if !m.Automatic && m.SenderMembershipID == nil {
+		return emailDocument{}, false, nil
+	}
 	if m.SenderMembershipID != nil {
 		sender, err := model.Query[models.Membership]().WhereEq("account_id", m.AccountID).WhereEq("id", *m.SenderMembershipID).WhereNotNull("accepted_at").WhereNotNull("user_id").First(ctx)
 		if db.IsNotFound(err) {
@@ -686,35 +703,93 @@ func emailDocumentFor(ctx context.Context, m models.EmailMessage, s models.Email
 	return emailDocument{}, false, nil
 }
 
+type emailFile struct {
+	ref  models.FileRef
+	data []byte
+}
+
+func (doc emailDocument) loadFiles(ctx context.Context) ([]emailFile, error) {
+	var owner FileOwner
+	if doc.invoice != nil {
+		owner = InvoiceFiles(doc.invoice.ID)
+	} else {
+		owner = EstimateFiles(doc.estimate.ID)
+	}
+	files, err := model.Query[models.File]().WhereEq(owner.column(), owner.id).Oldest().OrderBy("id").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]emailFile, 0, len(files))
+	for _, f := range files {
+		raw, err := storage.GetWithLimit(ctx, f.Path, attachmentsMaxBytes)
+		if err != nil {
+			return nil, fmt.Errorf("read attachment %d: %w", f.ID, err)
+		}
+		out = append(out, emailFile{ref: f.Ref(), data: raw})
+	}
+	return out, nil
+}
+
+func (doc *emailDocument) prepareApprovedEmail(ctx context.Context, m models.EmailMessage) (string, error) {
+	hash := sha256.New()
+	encoder := json.NewEncoder(hash)
+	if err := encoder.Encode([]any{m.Kind, m.To, m.Cc, m.Subject, m.Body, m.AttachPdf, m.AttachmentFormat, m.PDFBasis, m.PDFConsent, doc.invoice, doc.estimate}); err != nil {
+		return "", err
+	}
+	if m.AttachPdf {
+		var source documentSource
+		var err error
+		if doc.invoice != nil {
+			source, err = invoiceEmailSource(ctx, m, *doc.invoice)
+		} else {
+			source, err = estimatePDFSource(ctx, *doc.estimate)
+		}
+		if err != nil {
+			return "", err
+		}
+		doc.primary = &source
+		fmt.Fprintf(hash, "%q%q%x%x", source.name, source.contentType, sha256.Sum256(source.data), sha256.Sum256(source.html))
+		doc.files, err = doc.loadFiles(ctx)
+		if err != nil {
+			return "", err
+		}
+		for _, f := range doc.files {
+			if err := encoder.Encode(f.ref); err != nil {
+				return "", err
+			}
+			sum := sha256.Sum256(f.data)
+			hash.Write(sum[:])
+		}
+	}
+	return fmt.Sprintf("%x", hash.Sum(nil)), nil
+}
+
 func emailAttachments(ctx context.Context, m models.EmailMessage, doc emailDocument) ([]mail.Attachment, error) {
 	var file ExportedDocument
-	file.ContentType = "application/pdf"
-	var owner FileOwner
 	var err error
 	switch {
 	case doc.invoice != nil:
-		file, err = invoiceEmailAttachment(ctx, m, *doc.invoice)
-		owner = InvoiceFiles(doc.invoice.ID)
+		file, err = invoiceEmailAttachment(ctx, m, *doc.invoice, doc.primary)
+	case doc.primary != nil:
+		file, err = doc.primary.render(ctx, nil)
 	case doc.estimate != nil:
 		file.Data, file.Name, err = EstimatePDF(ctx, *doc.estimate)
-		owner = EstimateFiles(doc.estimate.ID)
+		file.ContentType = "application/pdf"
 	default:
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	out := []mail.Attachment{mail.AttachData(file.Data, file.Name).WithMime(file.ContentType)}
-	files, err := model.Query[models.File]().WhereEq(owner.column(), owner.id).Oldest().OrderBy("id").Get(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for _, f := range files {
-		raw, err := storage.GetWithLimit(ctx, f.Path, attachmentsMaxBytes)
+	if doc.primary == nil {
+		doc.files, err = doc.loadFiles(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("read attachment %d: %w", f.ID, err)
+			return nil, err
 		}
-		out = append(out, mail.AttachData(raw, f.Name).WithMime(f.MimeType))
+	}
+	out := []mail.Attachment{mail.AttachData(file.Data, file.Name).WithMime(file.ContentType)}
+	for _, f := range doc.files {
+		out = append(out, mail.AttachData(f.data, f.ref.Name).WithMime(f.ref.MimeType))
 	}
 	return out, nil
 }

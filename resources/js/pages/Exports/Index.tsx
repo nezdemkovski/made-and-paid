@@ -23,7 +23,7 @@ import { inner, PageHeader, Panel } from "@/components/layout/page";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { exportDownloadUrl } from "@/features/exports/lib/exports";
-import { useAccess } from "@/features/navigation/lib/shell-props";
+import { useAccess, useShellProps } from "@/features/navigation/lib/shell-props";
 import { fileSize } from "@/lib/format";
 import { useCatchUp } from "@/lib/live";
 import { cn } from "cn";
@@ -37,14 +37,15 @@ interface Props {
 export default function Index({ exports, invoiceBundles = false }: Props) {
   const { t } = useTranslation("exports");
   const { relativeDateTime } = useCompanyClock();
+  const { account } = useShellProps();
   const { owner, supports } = useAccess();
   const vatFilings = supports(CountryFeature.VatFilings);
   const options = [
-    ...(owner && supports(CountryFeature.DocumentArchive)
+    ...(account && owner && supports(CountryFeature.DocumentArchive)
       ? [
           {
             label: t("hub.documentArchive"),
-            href: "/settings/document-archive",
+            href: `/settings/document-archive?account_id=${account.id}`,
             icon: ArrowDownToLineIcon,
             download: true,
           },
