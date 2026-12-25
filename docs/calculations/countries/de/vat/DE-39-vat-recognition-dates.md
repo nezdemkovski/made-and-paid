@@ -1,4 +1,4 @@
-# DE-32 · VAT recognition dates
+# DE-39 · VAT recognition dates
 
 [Register](../../../README.md) · [Germany](../../../de.md)
 

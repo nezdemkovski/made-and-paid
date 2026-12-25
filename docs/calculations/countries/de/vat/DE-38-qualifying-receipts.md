@@ -1,4 +1,4 @@
-# DE-31 · Qualifying receipts
+# DE-38 · Qualifying receipts
 
 [Register](../../../README.md) · [Germany](../../../de.md)
 

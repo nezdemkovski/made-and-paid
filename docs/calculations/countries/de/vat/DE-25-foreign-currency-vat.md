@@ -28,7 +28,7 @@ Reconcile a foreign-currency invoice with its local tax bands for a German issue
 
 For a German issuer, use the supply date or, when omitted, the issue date. For a tax document on an advance use the receipt date. EUR returns one. A positive entered rate takes precedence, then an applicable company rate, then the monthly quote. A manually entered rate supports six decimal places. For an automatic quote Q, GOBL divides 1 by Q to 16 decimal places. The document stores this EUR-per-unit value. A submitted value with extra precision must match the published reciprocal. Reopening an invoice does not reinterpret a six-place manual rate as a monthly quote.
 
-GOBL converts the invoice and recomputes tax bands at EUR precision. Convert any separate payable rounding adjustment once. PostgreSQL uses the stored rate for partial settlements. The normal bank payment lookup stays separate from the VAT table. For receipts under Ist and advances under Soll, the [return worksheet](DE-32-vat-recognition-dates.md) converts the allocated foreign amounts using the payment month.
+GOBL converts the invoice and recomputes tax bands at EUR precision. Convert any separate payable rounding adjustment once. PostgreSQL uses the stored rate for partial settlements. The normal bank payment lookup stays separate from the VAT table. For receipts under Ist and advances under Soll, the [return worksheet](DE-39-vat-recognition-dates.md) converts the allocated foreign amounts using the payment month.
 
 ## Expected calculation and worked example
 

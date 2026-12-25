@@ -122,9 +122,9 @@ See [Germany](de.md) for scope, transition dates and evidence requirements.
 | [DE-23](countries/de/vat/DE-23-export-goods-treatment.md) | Export goods treatment | Verified |
 | [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Verified |
 | [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Verified |
-| [DE-30](countries/de/vat/DE-30-small-business-turnover-thresholds.md) | Small business turnover thresholds | Verified |
-| [DE-31](countries/de/vat/DE-31-qualifying-receipts.md) | Qualifying receipts | Partial |
-| [DE-32](countries/de/vat/DE-32-vat-recognition-dates.md) | VAT recognition dates | Partial |
+| [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business turnover thresholds | Verified |
+| [DE-38](countries/de/vat/DE-38-qualifying-receipts.md) | Qualifying receipts | Partial |
+| [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates | Partial |
 | [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return | Partial |
 | [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT and EU purchases | Partial |
 | [DE-35](countries/de/vat/DE-35-recapitulative-statement.md) | Recapitulative statement | Partial |
