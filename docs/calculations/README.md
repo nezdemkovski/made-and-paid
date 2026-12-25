@@ -212,7 +212,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DATE-05](shared/schedules/DATE-05-resuming-a-schedule.md) | Resuming a schedule | Product |
 | [DATE-06](shared/schedules/DATE-06-overlapping-forecast-windows.md) | Overlapping forecast windows | Product |
 | [DATE-07](shared/schedules/DATE-07-date-tokens-in-templates.md) | Date tokens in templates | Product |
-| [DATE-08](shared/schedules/DATE-08-invoice-reminder-eligibility.md) | Invoice reminder eligibility | Product |
+| [DATE-08](shared/schedules/DATE-08-invoice-reminder-eligibility.md) | Invoice reminder eligibility and sent count | Product |
 | [DATE-09](shared/schedules/DATE-09-repeat-reminder-spacing.md) | Repeat reminder spacing | Product |
 | [DATE-10](shared/schedules/DATE-10-expense-reminder-date.md) | Expense reminder date | Product |
 | [DATE-11](shared/schedules/DATE-11-list-period-boundaries.md) | List period boundaries | Product |
