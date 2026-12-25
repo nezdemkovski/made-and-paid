@@ -65,6 +65,19 @@ func TestCAMTSingleDebitUsesCreditorAndUnambiguousReference(t *testing.T) {
 			t.Errorf("%s: %+v %v", xml, lines, err)
 		}
 	}
+	withoutRef := strings.NewReplacer("<AcctSvcrRef>A</AcctSvcrRef>", "", "<Refs>", "<Refs><TxId>TX-A</TxId>", "%s", "").Replace(content)
+	a, err := ParseCAMT(withoutRef, Destination{Currency: "EUR"})
+	if err != nil || len(a) != 1 {
+		t.Fatalf("first transaction: %+v %v", a, err)
+	}
+	b, err := ParseCAMT(strings.Replace(withoutRef, "TX-A", "TX-B", 1), Destination{Currency: "EUR"})
+	if err != nil || len(b) != 1 || a[0].ExternalID == b[0].ExternalID || strValue(b[0].PaymentReference) != "INV-3" {
+		t.Fatalf("different transactions with the same reference: %+v %+v %v", a, b, err)
+	}
+	changed, err := ParseCAMT(strings.Replace(withoutRef, ">15<", ">17<", 1), Destination{Currency: "EUR"})
+	if err != nil || len(changed) != 1 || a[0].ExternalID != changed[0].ExternalID {
+		t.Fatalf("changed amount hid a conflicting transaction: %+v %v", changed, err)
+	}
 }
 
 func TestMT940ChecksOverdraftPrecisionAndPriorYearBooking(t *testing.T) {
