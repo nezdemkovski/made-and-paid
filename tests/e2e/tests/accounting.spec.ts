@@ -1,4 +1,6 @@
 import { expect, test } from "../fixtures/test";
+import { createContact } from "../fixtures/contacts";
+import { createInvoice, recordInvoicePayment } from "../fixtures/invoices";
 import { createExpense, recordExpensePayment } from "../fixtures/expenses";
 import { createBankAccount } from "../fixtures/bank";
 import { line } from "../fixtures/documents";
@@ -152,6 +154,22 @@ test("German turnover stays provisional until the business start year is set", a
     await expect(page.getByText("Report settings saved")).toBeVisible();
     await page.goto("/reports/accounting");
     await expect(page.locator("strong[role=status]")).toContainText("within the limit");
+    const contact = await createContact(company.request, { country: "DE" });
+    const invoice = await createInvoice(company.request, {
+      contact_id: contact.id,
+      currency: "EUR",
+      issued_on: "2025-11-02",
+      lines: [line("25001", "Design", { vat_rate: "0" })],
+    });
+    await recordInvoicePayment(company.request, invoice.id, {
+      paid_on: "2025-11-10",
+      amount: "25001",
+    });
+    await page.goto("/reports/accounting");
+    await expect(page.locator("strong[role=status]")).toContainText(
+      "Previous year exceeded the limit",
+    );
+    await expect(page.getByText(/^0(?:[.,]00)?%$/)).toBeVisible();
   } finally {
     await page.context().close();
     await company.request.dispose();

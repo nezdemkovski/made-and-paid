@@ -17,16 +17,22 @@ func TestPriorYearAndStartupThresholdsStayInclusiveUntilFirstCentAbove(t *testin
 		start      bool
 		status     Status
 		share      string
+		aboveLimit bool
 	}{
-		{"25000", "100000", false, Warning, "100.00"}, {"25000.01", "0", false, Ineligible, "0.00"}, {"0", "25000", true, Warning, "100.00"}, {"0", "25000.01", true, Exceeded, "100.00"}, {"0", "22500", true, Warning, "90.00"}, {"0", "-1", false, Normal, "0.00"},
+		{"25000", "100000", false, Warning, "100.00", false},
+		{"25000.01", "0", false, Ineligible, "0.00", false},
+		{"0", "25000", true, Warning, "100.00", false},
+		{"0", "25000.01", true, Exceeded, "100.00", true},
+		{"0", "22500", true, Warning, "90.00", false},
+		{"0", "-1", false, Normal, "0.00", false},
 	} {
 		r := Threshold(2026, x.start, []Receipt{{1, date.Date{Year: 2025, Month: 12, Day: 31}, decimal.MustParse(x.prior)}, {2, date.Date{Year: 2026, Month: 1, Day: 1}, decimal.MustParse(x.now)}})
-		if r.Status != x.status || r.Share != x.share {
+		if r.Status != x.status || r.Share != x.share || r.AboveLimit != x.aboveLimit {
 			t.Fatalf("%+v => %+v", x, r)
 		}
 	}
 	got := Threshold(2026, false, []Receipt{{2, date.Date{Year: 2026, Month: 1, Day: 3}, decimal.Int(-20000)}, {1, date.Date{Year: 2026, Month: 1, Day: 2}, decimal.Int(100001)}})
-	if got.CrossingID != 1 || got.Status != Exceeded || got.Current != "80001.00" {
+	if got.CrossingID != 1 || got.Status != Exceeded || got.Current != "80001.00" || got.AboveLimit {
 		t.Fatal(got)
 	}
 }

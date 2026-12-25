@@ -14,15 +14,22 @@ func TestAccountingReportUsesTheDeclaredStartYearAcrossDashboardAndAnnualReport(
 	c, a := ownerClient(t)
 	downloads := c.WithHeader("X-Account-ID", itoa(a.ID))
 	c.TravelTo(day(t, "2026-12-24"))
-	for _, path := range []string{"/reports/accounting", "/reports/accounting/vat", "/reports/accounting/eur?year=2026", "/reports/accounting/datev?year=2026&month=1"} {
-		c.GetJSON(path).AssertStatus(422)
+	paths := []string{"/reports/accounting", "/reports/accounting/vat", "/reports/accounting/eur?year=2026", "/reports/accounting/datev?year=2026&month=1&chart=SKR03&advisor=1234&client=1"}
+	for _, path := range paths {
+		downloads.GetJSON(path).AssertStatus(422)
 	}
 	buyer := germanCompany(t, c, a)
-	user := c.Create(factories.User)
-	c.Create(factories.Invitation.For(&a).State(factories.Member(user, models.RoleRead)).State(onlySections(models.SectionReports)))
-	limited := c.ActingAs(&user)
-	for _, path := range []string{"/reports/accounting", "/reports/accounting/vat", "/reports/accounting/eur?year=2026", "/reports/accounting/datev?year=2026&month=1"} {
-		limited.Get(path).AssertForbidden()
+	for _, sections := range [][]models.Section{
+		{models.SectionReports, models.SectionInvoices},
+		{models.SectionReports, models.SectionExpenses},
+		{models.SectionInvoices, models.SectionExpenses},
+	} {
+		user := c.Create(factories.User)
+		c.Create(factories.Invitation.For(&a).State(factories.Member(user, models.RoleRead)).State(onlySections(sections...)))
+		limited := c.ActingAs(&user).WithHeader("X-Account-ID", itoa(a.ID))
+		for _, path := range paths {
+			limited.Get(path).AssertForbidden().AssertHeaderMissing("Content-Disposition")
+		}
 	}
 	i := issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "25001", "0")}}))
 	onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2026-11-06", "amount": "25001"})

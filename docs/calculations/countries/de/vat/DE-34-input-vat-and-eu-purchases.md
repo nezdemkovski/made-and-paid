@@ -6,7 +6,7 @@
 
 **Last verified** 24 December 2026 for ordinary domestic and declared intra-EU purchases in 2026
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 25 December 2026
 
 ## Purpose
 
@@ -33,6 +33,8 @@ For charged tax, require a German supplier country and recorded payer status for
 An acquisition and a service, each EUR 100 at 19%, create EUR 38 output tax. A declared 50% deduction contributes EUR 9.50 in each of 61 and 67. Net liability is EUR 19. A EUR 40 January advance on a EUR 100 February service at 19% creates EUR 7.60 and EUR 11.40 tax due respectively. For a small business both amounts remain payable. A EUR 10 service with a EUR 5 January advance, February supply and 50% deductible share yields EUR 0.95 tax on each date. January deducts EUR 0.48. February deducts EUR 0.95 less EUR 0.48, or EUR 0.47. The quarter deducts EUR 0.95.
 
 ## Edge cases
+
+A recorded expense keeps the VAT status saved with the purchase. An owner who stops charging VAT can still edit the description of an earlier purchase with a 50% deduction. New expenses and drafts use the current VAT status.
 
 A later change to VAT payer status cannot create an input credit on an expense captured under the small business regime. The purchase-only view warns when regular VAT documents are present. Review those periods separately, including sales and deductions. Recurring expenses retain the selected EU classification and deduction percentage. Existing templates start unclassified. Review them before the next run. Changes apply to subsequent expenses. Review missing receipt dates or deductions. For normal VAT payers a missing percentage previews 100%. Enter zero for ineligible input. Verify the supplier invoice, entitlement, business use and relevant tax point. Unclassified reverse charge and foreign charged tax need manual review. Advance input, special goods and subsequent adjustments require separate assessment.
 

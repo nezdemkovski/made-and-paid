@@ -107,6 +107,10 @@ func BuildExpense(ctx context.Context, accountID int64, f ExpenseForm) (BuiltExp
 
 func buildExpense(ctx context.Context, dc documentContext, accountID int64, f ExpenseForm, existing *models.Expense) (BuiltExpense, error) {
 	company, defaults, local := dc.company, dc.settings, dc.local
+	payer := company.VatPayer()
+	if existing != nil && !existing.Draft {
+		payer = existing.VatPayer
+	}
 	if !CapabilitiesFor(company.Country).VATReportingFields {
 		if f.VATSpecialService {
 			return BuiltExpense{}, ErrCountryUnsupported.On("vat_special_service")
@@ -114,7 +118,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		if f.ReverseChargeCode != nil {
 			return BuiltExpense{}, ErrCountryUnsupported.On("reverse_charge_code")
 		}
-		if f.VATDeductionPercent != nil && (!CapabilitiesFor(company.Country).VATDeduction || !company.VatPayer()) {
+		if f.VATDeductionPercent != nil && (!CapabilitiesFor(company.Country).VATDeduction || !payer) {
 			return BuiltExpense{}, ErrCountryUnsupported.On("vat_deduction_percent")
 		}
 	}
@@ -267,7 +271,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		"vat_rc_breakdown":          breakdown,
 		"custom_id":                 f.CustomID,
 		"private_note":              f.PrivateNote,
-		"vat_payer":                 company.VatPayer(),
+		"vat_payer":                 payer,
 	}
 	if existing == nil || existing.Currency != currency {
 		values["paid_amount"] = zeroBalance(currency)
@@ -381,9 +385,6 @@ func updateExpense(ctx context.Context, accountID, id int64, formOf func(models.
 		}
 		if finalize {
 			b.values["draft"] = false
-		}
-		if !existing.Draft {
-			b.values["vat_payer"] = existing.VatPayer
 		}
 		if existing.Status == models.ExpensePaid && b.Total.Cmp(existing.Total) != 0 && existing.PaidAmount.Cmp(b.Total) < 0 {
 			b.values["status"], b.values["paid_on"] = models.ExpenseOpen, nil

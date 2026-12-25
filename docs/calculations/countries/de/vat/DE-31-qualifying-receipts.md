@@ -6,7 +6,7 @@
 
 **Last verified** 24 December 2026 for ordinary 2025 and 2026 receipts
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 25 December 2026
 
 ## Purpose
 
@@ -31,6 +31,8 @@ For each live invoice allocate the stored EUR net base to cumulative receipts as
 Collect EUR 90,000, sell a fixed asset for EUR 20,000 marked excluded, then collect EUR 10,001. Qualifying turnover is EUR 100,001. The last receipt identifies the crossing.
 
 ## Edge cases
+
+Use the supplier VAT status saved when an invoice was issued to validate its turnover exclusion during edits. A later registration leaves an excluded sale outside turnover when the owner edits its note.
 
 A negative receipt on a negative invoice reduces turnover unless that document is explicitly excluded. A refund for an excluded sale needs its own exclusion. The existing [correction workflow](../../../../../actions/invoice_settlements.go) requires VAT payer status. Determine the legally appropriate document separately. Classify fixed assets, exempt activities, place of supply and mixed invoices before relying on the estimate. The exclusion applies to a whole document. Separate mixed activities. The app cannot verify same-day cash order, off-platform receipts or margin schemes. The two-year comparison depends on complete history.
 

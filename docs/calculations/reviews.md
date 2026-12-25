@@ -984,7 +984,17 @@ The [export tests](../../tests/feature/accounting_reports_test.go) check that a 
 | DE-51 | 2026-12-24 | unchanged | [Review window and shared ledger allocation](../../support/tax/countries/de/accounting/exports_test.go) preserve the cash date and rounding. |
 | DE-52 | 2026-12-24 | partial | [Field 185 and uncertain supplier tax](../../tests/feature/german_input_vat_test.go) · [UStG § 15](https://www.gesetze-im-internet.de/ustg_1980/__15.html) |
 | DE-53 | 2026-12-24 | product | [Domestic input review](countries/de/accounting/DE-53-domestic-input-review.md) · [Paired EÜR and DATEV downloads](../../tests/feature/german_input_vat_test.go) |
+
+## German accounting and bank imports on 25 December 2026
+
+[Report access checks](../../tests/feature/accounting_reports_test.go) exercise each missing section independently with the displayed company ID. The 2025 and 2026 worksheet checks below cover application behaviour. The legal periods and sources in the previous review remain unchanged.
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
 | BANK-06 | 2026-12-25 | product | [Independent transaction identities and replay conflicts](../../tests/feature/bank_international_test.go) |
+| DE-30 | 2026-12-25 | unchanged | [The gauge follows the current total](../../tests/e2e/tests/accounting.spec.ts). [First crossing and prior-year eligibility](../../support/tax/countries/de/vatreport/report_test.go) retain the same thresholds. |
+| DE-31 | 2026-12-25 | unchanged | [An edited invoice keeps its original exclusion after VAT registration](../../tests/feature/german_vat_report_test.go). The receipt calculation is unchanged. |
+| DE-34 | 2026-12-25 | unchanged | [An edited purchase keeps its deduction after a VAT status change](../../tests/feature/german_vat_report_test.go). The allocation still uses the stored percentage. |
 | DE-42 | 2026-12-25 | product | [Single transactions retain their identifiers separately from the invoice reference](../../tests/feature/bank_international_test.go) |
 | DE-50 | 2026-12-25 | unchanged | [Snapshot for EXTF and correction PDF](../../tests/feature/datev_snapshot_test.go) · [Unsupported rates and sub-cent amounts are checked with reconciled totals](../../support/tax/countries/de/accounting/exports_test.go). The posting rules are unchanged. |
 | DE-51 | 2026-12-25 | product | [Overpayments stop both cash files, including payments across years](../../tests/feature/german_accounting_test.go). [Signed corrections and invalid carry-in](../../support/tax/countries/de/accounting/exports_test.go) use the same bounds. |

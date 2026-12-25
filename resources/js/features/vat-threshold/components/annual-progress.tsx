@@ -19,6 +19,7 @@ export interface AnnualProgress {
   current: string;
   limit: string;
   share: string;
+  above_limit: boolean;
   status: (typeof TurnoverStatus)[keyof typeof TurnoverStatus];
   crossing_id: number;
   start_known: boolean;
@@ -58,7 +59,7 @@ export function AnnualTurnover({ progress: p }: { progress: AnnualProgress }) {
       </div>
       {p.start_known && (
         <div className="w-40 pb-4">
-          <Gauge share={p.share} exceeded={exceeded} />
+          <Gauge share={p.share} exceeded={p.above_limit} />
         </div>
       )}
     </Panel>

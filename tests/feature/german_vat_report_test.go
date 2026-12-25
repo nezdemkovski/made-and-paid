@@ -188,3 +188,23 @@ func TestGermanLinkedAdvanceConvertsOnlyTheBalanceAtSupply(t *testing.T) {
 		}
 	}
 }
+
+func TestGermanIssuedDocumentsKeepVATFieldsAcrossAChangeOfPayerStatus(t *testing.T) {
+	c, a := ownerClient(t)
+	buyer := germanCompany(t, c, a)
+	sale := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "vat_turnover_class": "domestic_excluded", "lines": []any{line("Asset", "1", "100", "0")}})
+	i := issue(t, c, sale)
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
+		t.Fatal(err)
+	}
+	expense := expenseForm(buyer.ID, map[string]any{"currency": "EUR", "received_on": "2026-12-02", "vat_deduction_percent": 50, "lines": []any{line("Equipment", "1", "100", "19")}})
+	e := record(t, c, expense)
+	sale["note"] = "Updated sale"
+	onInvoice(t, c, http.MethodPut, i.ID, "", sale).AssertValid()
+	c.AssertDatabaseHas("invoices", db.Values{"id": i.ID, "note": "Updated sale", "vat_turnover_class": "domestic_excluded"})
+	companyIn(t, c, a, "DE")
+	expense["description"] = "Updated expense"
+	path := "/expenses/" + itoa(e.ID)
+	submit(t, c, http.MethodPut, path, expense).AssertRedirect(path).AssertValid()
+	c.AssertDatabaseHas("expenses", db.Values{"id": e.ID, "description": "Updated expense", "vat_payer": true, "vat_deduction_percent": 50})
+}

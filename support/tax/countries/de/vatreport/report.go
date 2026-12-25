@@ -33,6 +33,7 @@ type Turnover struct {
 	Previous   string `json:"previous"`
 	Current    string `json:"current"`
 	Limit      string `json:"limit"`
+	AboveLimit bool   `json:"above_limit"`
 	Status     Status `json:"status"`
 	CrossingID int64  `json:"crossing_id"`
 }
@@ -213,7 +214,7 @@ func Threshold(year int, start bool, payments []Receipt) Turnover {
 		status = Warning
 	}
 	share := decimal.Proportion(decimal.Share{Amount: decimal.Int(100), Part: decimal.Min(limit, decimal.Max(current, decimal.Zero())), Total: limit})
-	return Turnover{euros(share), euros(previous), euros(current), euros(limit), status, crossing}
+	return Turnover{euros(share), euros(previous), euros(current), euros(limit), current.Compare(limit) > 0, status, crossing}
 }
 
 func euros(n num.Amount) string { return n.Rescale(2).String() }
