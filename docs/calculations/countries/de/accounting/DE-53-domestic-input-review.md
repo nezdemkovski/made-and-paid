@@ -18,7 +18,7 @@ Keep an uncertain supplier charge out of automatic German input VAT deductions a
 
 ## Current implementation
 
-[Shared eligibility check](../../../../../support/tax/countries/de/accounting/input_vat.go) · [UStVA](../../../../../support/tax/countries/de/vatreport/purchases.go)
+[Shared eligibility check](../../../../../support/tax/countries/de/accounting/input_vat.go) · [UStVA](../../../../../support/tax/countries/de/vatreport/purchases.go) · [DATEV](../../../../../actions/german_accounting.go) · [EÜR](../../../../../actions/german_accounting_eur.go)
 
 ## Formula and rounding
 
@@ -34,4 +34,4 @@ Credits follow the same rule. A zero charge needs no input tax classification. N
 
 ## Tests
 
-[Missing country and signed tax](../../../../../support/tax/countries/de/accounting/exports_test.go) · [Purchase review and deduction timing](../../../../../support/tax/countries/de/vatreport/report_test.go)
+[Missing country and signed tax](../../../../../support/tax/countries/de/accounting/exports_test.go) · [Domestic and foreign expense downloads](../../../../../tests/feature/german_input_vat_test.go) · [Purchase review and deduction timing](../../../../../support/tax/countries/de/vatreport/report_test.go)

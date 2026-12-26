@@ -18,7 +18,7 @@ Prepare an annual cash worksheet for manual review and entry in ELSTER.
 
 ## Current implementation
 
-[Cash split and worksheet](../../../../../support/tax/countries/de/accounting/eur.go) · [Cumulative proportional allocation](../../../../../support/tax/decimal/proportion.go)
+[Payment window and source file](../../../../../actions/german_accounting_eur.go) · [Cash split and worksheet](../../../../../support/tax/countries/de/accounting/eur.go) · [Cumulative proportional allocation](../../../../../support/tax/decimal/proportion.go)
 
 ## Formula and rounding
 

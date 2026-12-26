@@ -440,7 +440,10 @@
     "EET_NUMBER_FORMAT": "Invoice numbers must have at most 25 characters for EET: letters without diacritics, digits, spaces and . , : ; / # - _. Change the number series format.",
     "EET_REFUND_TIME_INVALID": "Enter a refund time with a UTC offset between the recorded sale and now.",
     "EET_SALE_RECORDED": "You can’t delete an invoice recorded in EET or change its amount, number, currency or VAT.",
-    "GERMAN_ACCOUNTING_PERIOD": "Select a supported reporting period."
+    "GERMAN_ACCOUNTING_PERIOD": "Select a supported reporting period.",
+    "GERMAN_ACCOUNTING_EMPTY": "No eligible records in this period.",
+    "GERMAN_ACCOUNTING_REVIEW": "Check the document and posting details.",
+    "GERMAN_DATEV_SETTINGS": "Check your DATEV numbers and chart of accounts."
   },
   "attachments": {
     "label": "Attachments",

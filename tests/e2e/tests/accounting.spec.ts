@@ -1,7 +1,7 @@
 import { expect, test } from "../fixtures/test";
 import { createContact } from "../fixtures/contacts";
 import { createInvoice, recordInvoicePayment } from "../fixtures/invoices";
-import { createExpense } from "../fixtures/expenses";
+import { createExpense, recordExpensePayment } from "../fixtures/expenses";
 import { createBankAccount } from "../fixtures/bank";
 import { line } from "../fixtures/documents";
 import {
@@ -24,6 +24,10 @@ test("German VAT payer can change the reporting basis and download the same work
   try {
     await page.goto("/exports");
     await page.locator('a[href="/reports/accounting"]').click();
+    const datev = page.locator('form[action$="/datev"]');
+    const advisor = datev.locator('input[name="advisor"]');
+    await advisor.fill("1234");
+    await datev.locator('input[name="client"]').fill("567");
     const pending = page.waitForRequest("**/reports/accounting?*");
     const release = Promise.withResolvers<void>();
     await page.route("**/reports/accounting?*", async (route) => {
@@ -60,6 +64,73 @@ test("German VAT payer can change the reporting basis and download the same work
     let body = "";
     for await (const part of stream) body += part;
     expect(JSON.parse(body).period.cash).toBe(true);
+    await expect(advisor).toHaveValue("1234");
+  } finally {
+    await page.context().close();
+    await company.request.dispose();
+  }
+});
+
+test("Empty DATEV and EÜR exports explain the refusal without losing the form", async ({
+  browser,
+}) => {
+  const company = await createAccount("Export", { country: "DE" });
+  const page = await pageFor(browser, company);
+  try {
+    await page.goto("/reports/accounting");
+    const datev = page.locator('form[action$="/datev"]');
+    const advisor = datev.locator('input[name="advisor"]');
+    await advisor.fill("1000");
+    await datev.getByRole("button").click();
+    await expect(advisor).toBeFocused();
+    await expect(advisor).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByText(/The number 1000 is reserved/)).toBeVisible();
+    await advisor.fill("1234");
+    await expect(advisor).not.toHaveAttribute("aria-invalid", "true");
+    await datev.locator('input[name="client"]').fill("567");
+    const pending = page.waitForRequest("**/reports/accounting/datev?*");
+    const release = Promise.withResolvers<void>();
+    await page.route("**/reports/accounting/datev?*", async (route) => {
+      await release.promise;
+      await route.continue();
+    });
+    await datev.getByRole("button").click();
+    await pending;
+    try {
+      expect(await advisor.isDisabled()).toBe(true);
+      expect(await datev.locator('select[name="year"]').isDisabled()).toBe(true);
+    } finally {
+      release.resolve();
+    }
+    await expect(datev.getByRole("alert")).toContainText("No eligible records in this period.");
+    await expect(advisor).toBeEnabled();
+    await expect(advisor).toHaveValue("1234");
+    await expect(page).toHaveURL(/accounting$/);
+    const eur = page.locator('form[action$="/eur"]');
+    await eur.getByRole("button").click();
+    await expect(eur.getByRole("alert")).toContainText("No eligible records in this period.");
+    const paidExpense = async (tags: string[]) => {
+      const expense = await createExpense(company.request, {
+        issued_on: "2026-01-03",
+        currency: "EUR",
+        tags,
+      });
+      return recordExpensePayment(company.request, expense.id, {
+        paid_on: "2026-01-04",
+        amount: expense.total,
+      });
+    };
+    await paidExpense(["EUR-229"]);
+    const saved = page.waitForEvent("download", { timeout: 5000 });
+    await eur.getByRole("button").click();
+    expect((await saved).suggestedFilename()).toBe("Anlage-EUER-2026.zip");
+    await expect(eur.getByRole("alert")).toHaveCount(0);
+    const conflict = await paidExpense(["EUR-229", "EUR-280"]);
+    await eur.getByRole("button").click();
+    await expect(eur.getByRole("alert").getByRole("link")).toHaveAttribute(
+      "href",
+      `/expenses/${conflict.id}`,
+    );
   } finally {
     await page.context().close();
     await company.request.dispose();
@@ -150,8 +221,15 @@ test("Mobile VAT source lines scroll within the panel and the bank action wraps"
     await expect(page.locator("#ba-swift")).toHaveValue("COBADEFFXXX");
     await page.evaluate(() => localStorage.setItem("language", "de-DE"));
     await page.goto("/reports/accounting");
+    const heading = page.getByRole("heading", { name: /Einnahmen und Ausgaben/ });
+    await expect(heading).toBeVisible();
     const tax = page.getByRole("columnheader", { name: "USt", exact: true }).first();
     await expect(tax).toBeInViewport();
+    expect(
+      await heading.evaluate(
+        (el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= 320,
+      ),
+    ).toBe(true);
   } finally {
     await page.context().close();
     await company.request.dispose();

@@ -991,6 +991,8 @@ The [export tests](../../tests/feature/accounting_reports_test.go) check that a 
 | BANK-06 | 2026-12-24 | product | [Different batches retain separate identities and conflicting IDs stop import](../../tests/feature/bank_international_test.go) |
 | BANK-08 | 2026-12-24 | product | [Mixed or ambiguous remittance prevents automatic pairing](../../support/statements/electronic_test.go) |
 | DE-42 | 2026-12-24 | product | [Batch detail and document references survive CAMT parsing](../../support/statements/electronic_test.go) |
+| DE-14 | 2026-12-24 | unchanged | [Envelope document selection](../../support/tax/countries/de/xinvoice/mapping_test.go) preserves the invoice-only import boundary. |
+| DE-17 | 2026-12-24 | unchanged | [Supplier identifier precedence](../../support/tax/countries/de/xinvoice/mapping_test.go) remains unchanged. |
 | DE-25 | 2026-12-24 | unchanged | [Invalid monthly quotes](../../support/tax/countries/de/monthly_rates_test.go) remain unavailable. |
 | DE-39 | 2026-12-24 | partial | [Linked foreign advance and remaining supply](../../tests/feature/german_vat_report_test.go) · [UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) |
 | DE-33 | 2026-12-24 | partial | [Prepaid service in box 21](../../tests/feature/german_vat_report_test.go) · [UStG § 18b](https://www.gesetze-im-internet.de/ustg_1980/__18b.html) |
@@ -998,7 +1000,8 @@ The [export tests](../../tests/feature/accounting_reports_test.go) check that a 
 | DE-35 | 2026-12-24 | partial | [Full prepaid supply in ZM](../../tests/feature/german_vat_report_test.go) · [UStG § 18a](https://www.gesetze-im-internet.de/ustg_1980/__18a.html) |
 | DE-50 | 2026-12-24 | partial | [Reconciled bands and atomic posting rejection](../../support/tax/countries/de/accounting/exports_test.go). External DATEV import remains unconfirmed. |
 | DE-51 | 2026-12-24 | unchanged | [Review window and shared ledger allocation](../../support/tax/countries/de/accounting/exports_test.go) preserve the cash date and rounding. |
-| DE-53 | 2026-12-24 | product | [Domestic input review](countries/de/accounting/DE-53-domestic-input-review.md)
+| DE-52 | 2026-12-24 | partial | [Field 185 and uncertain supplier tax](../../tests/feature/german_input_vat_test.go) · [UStG § 15](https://www.gesetze-im-internet.de/ustg_1980/__15.html) |
+| DE-53 | 2026-12-24 | product | [Domestic input review](countries/de/accounting/DE-53-domestic-input-review.md) · [Paired EÜR and DATEV downloads](../../tests/feature/german_input_vat_test.go) |
 
 ## German accounting and bank imports on 25 December 2026
 
@@ -1011,6 +1014,7 @@ The [export tests](../../tests/feature/accounting_reports_test.go) check that a 
 | DE-38 | 2026-12-25 | unchanged | [An edited invoice keeps its original exclusion after VAT registration](../../tests/feature/german_vat_report_test.go). The receipt calculation is unchanged. |
 | DE-34 | 2026-12-25 | unchanged | [An edited purchase keeps its deduction after a VAT status change](../../tests/feature/german_vat_report_test.go). The allocation still uses the stored percentage. |
 | DE-42 | 2026-12-25 | product | [Single transactions retain their identifiers separately from the invoice reference](../../tests/feature/bank_international_test.go) |
+| DE-50 | 2026-12-25 | unchanged | [Snapshot for EXTF and correction PDF](../../tests/feature/datev_snapshot_test.go) · [Unsupported rates and sub-cent amounts are checked with reconciled totals](../../support/tax/countries/de/accounting/exports_test.go). The posting rules are unchanged. |
 | DE-51 | 2026-12-25 | product | [Overpayments stop both cash files, including payments across years](../../tests/feature/german_accounting_test.go). [Signed corrections and invalid carry-in](../../support/tax/countries/de/accounting/exports_test.go) use the same bounds. |
 | DE-42 | 2026-12-26 | product | [Reimport of two EUR 100 movements](../../tests/feature/bank_international_test.go). Read the servicer reference from the entry first, then from its single transaction. Keep structured reversal references for duplicate detection and leave them out of automatic pairing. |
 | DE-43 | 2026-12-26 | product | [Reimport of two EUR 100 movements](../../tests/feature/bank_international_test.go). Keep the original reference of a reversal in the movement note for duplicate detection. Leave the pairing key empty even when the reference matches an open invoice. |
