@@ -18,7 +18,7 @@ Prepare a ZM breakdown by VAT ID and transaction kind.
 
 ## Current implementation
 
-[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Identifier checks](../../../../../support/tax/countries/de/cross_border.go)
+[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Identifier checks](../../../../../support/tax/countries/de/cross_border.go)
 
 ## Formula and rounding
 
