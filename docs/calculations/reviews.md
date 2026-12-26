@@ -359,9 +359,7 @@ The rows below record a source move or direct test review against `c569ad6`. The
 | TAX-68 | 2026-12-24 | unchanged | [EPO date formatting](countries/cz/vat/TAX-68-epo-date-formatting.md) — source and test reference check. |
 | TAX-69 | 2026-12-24 | unchanged | [EPO address fields](countries/cz/vat/TAX-69-epo-address-fields.md) — source and test reference check. |
 
-## Calculation coverage · 24 December 2026
-
-The [coverage check](../../scripts/financial-coverage.sh) requires every instrumented statement in the nine selected packages to run. This includes PostgreSQL report queries. It does not measure branch coverage or determine legal correctness.
+## Calculation boundary cases · 24 December 2026
 
 The decimal formatter already omits the sign of zero. Discount calculation uses the same fixed exchange rate of one and rejects invalid percentages. Both invoice builds now share the refusal path. Converted totals still reject rounding without a matching exchange rate. The tests below check these boundaries without changing the registered formulas.
 

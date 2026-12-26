@@ -58,9 +58,8 @@ Vite writes browser bundle notices to `public/build/third-party-licenses.md`.
 - Keep reusable reporting expressions and query builders in [reportquery](support/reportquery).
   Apply company and access constraints in the calling action. Update the
   [financial SQL map](docs/calculations/sql.md) when a query changes.
-- Run `scripts/financial-coverage.sh` with the local PostgreSQL test database. CI requires
-  100% statement coverage in the selected calculation packages and checks report
-  queries through PostgreSQL feature tests. The script lists any uncovered blocks.
+- Aim to cover every financial rule. Use coverage to find missing scenarios and test
+  the expected amounts, errors and side effects. Exercise report queries against PostgreSQL.
 - Run the regression scenarios in the [scenario audit](docs/calculations/combination-audit.md#reproduction).
   Keep each corrected example in the ordinary suite and record the facts it requires.
 - Select country rules through the existing issuer profile. Register supported Czech
