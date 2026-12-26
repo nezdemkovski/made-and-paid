@@ -15,6 +15,9 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	settings := map[string]any{"goal_basis": s.GoalBasis}
+	if actions.CurrentCapabilities(r).AccountingReports {
+		settings["business_start_year"] = s.BusinessStartYear
+	}
 	if actions.CurrentCapabilities(r).VATThreshold {
 		settings["vat_turnover_limit"] = s.VatTurnoverLimit
 		settings["vat_turnover_hard_limit"] = s.VatTurnoverHardLimit

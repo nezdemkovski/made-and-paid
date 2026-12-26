@@ -207,6 +207,7 @@ func (m *GoalPlanForm) Rules() validation.Rules {
 }
 
 type ReportSettingsForm struct {
+	BusinessStartYear    validation.Sometimes[*int]             `json:"business_start_year,omitzero"`
 	GoalBasis            validation.Sometimes[models.GoalBasis] `json:"goal_basis,omitzero"`
 	VatTurnoverLimit     validation.Sometimes[numeric.Decimal]  `json:"vat_turnover_limit,omitzero"`
 	VatTurnoverHardLimit validation.Sometimes[numeric.Decimal]  `json:"vat_turnover_hard_limit,omitzero"`
@@ -214,6 +215,7 @@ type ReportSettingsForm struct {
 
 func (f *ReportSettingsForm) Rules() validation.Rules {
 	return validation.For(f,
+		rule.Field(&f.BusinessStartYear, rule.Between(1800, models.MaxYear)),
 		rule.Field(&f.GoalBasis, rule.Required, rule.In(models.GoalBases...)),
 		rule.Field(&f.VatTurnoverLimit, rule.Required, rule.Min(0)),
 		rule.Field(&f.VatTurnoverHardLimit, rule.Required, rule.Min(0)),
@@ -237,6 +239,9 @@ func reportPreferences(ctx context.Context, accountID int64) (models.ReportSetti
 }
 
 func UpdateReportSettings(ctx context.Context, accountID int64, f ReportSettingsForm) error {
+	if f.BusinessStartYear.Present && !CurrentCapabilities(ctx).AccountingReports {
+		return ErrCountryUnsupported
+	}
 	stored, err := ReportSettingsOf(ctx, accountID)
 	if err != nil {
 		return err
@@ -249,7 +254,7 @@ func UpdateReportSettings(ctx context.Context, accountID int64, f ReportSettings
 		return errVatLimitsOrder
 	}
 	_, err = model.Query[models.ReportSettings]().WhereEq("account_id", accountID).Update(ctx, db.Values{
-		"goal_basis": f.GoalBasis, "vat_turnover_limit": f.VatTurnoverLimit, "vat_turnover_hard_limit": f.VatTurnoverHardLimit,
+		"business_start_year": f.BusinessStartYear, "goal_basis": f.GoalBasis, "vat_turnover_limit": f.VatTurnoverLimit, "vat_turnover_hard_limit": f.VatTurnoverHardLimit,
 	})
 	return err
 }
