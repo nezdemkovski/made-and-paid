@@ -48,6 +48,7 @@ type PageLabels struct {
 
 type PageRaw struct {
 	BankAccount, PaymentReference, PaymentMethod, IssuedOn, TaxableOn, DueOn string
+	OriginalInvoice                                                          *Field
 }
 
 type PageNote struct {
@@ -189,8 +190,10 @@ func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 		paymentRest = append(paymentRest, Field{Label: t.PaymentReference, Value: value(inv.PaymentReference)}, Field{Label: t.PaymentMethod, Value: method})
 	}
 	paymentRest = fields(append(paymentRest, Field{Label: t.OrderNumber, Value: value(inv.OrderNumber)})...)
+	var originalInvoice *Field
 	if in.Corrects != nil && isCorrection && value(s.Country) == l10n.DE.String() {
-		paymentRest = append(paymentRest, Field{Label: t.Invoice, Value: value(in.Corrects.Number) + " (" + FormatDate(in.Corrects.IssuedOn, lang) + ")"})
+		originalInvoice = &Field{Label: t.Invoice, Value: value(in.Corrects.Number) + " (" + FormatDate(in.Corrects.IssuedOn, lang) + ")"}
+		paymentRest = append(paymentRest, *originalInvoice)
 	}
 	payment := paymentRest
 	if showBank {
@@ -215,6 +218,7 @@ func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 	}
 
 	raw := PageRaw{
+		OriginalInvoice:  originalInvoice,
 		PaymentReference: value(inv.PaymentReference), PaymentMethod: method,
 		IssuedOn: FormatDate(inv.IssuedOn, lang), DueOn: FormatDate(inv.DueOn, lang),
 	}

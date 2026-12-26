@@ -21,6 +21,11 @@
 {{with .Raw.PaymentReference}}<div><span class="gray small">{{$.Labels.PaymentReference}}</span><div><strong>{{.}}</strong></div></div>{{end}}
 <div><span class="gray small">{{.Labels.PaymentMethod}}</span><div>{{.Raw.PaymentMethod}}</div></div>
 </div>
+{{with .Raw.OriginalInvoice}}
+<div class="ly-row">{{template "documents.icon" (dict "Kind" "receipt" "Color" $.Color "Size" "")}}
+<div><span class="gray small">{{.Label}}</span><div>{{.Value}}</div></div>
+</div>
+{{end}}
 {{template "documents.note" .}}
 {{template "documents.lines" .Lines}}
 <div class="bottom">
