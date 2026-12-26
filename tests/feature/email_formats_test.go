@@ -232,7 +232,7 @@ func TestGermanEmailRecordsInvalidRecurringAttachment(t *testing.T) {
 }
 
 func TestEditedInvoiceCancelsPreparedRetry(t *testing.T) {
-	for _, change := range []string{"edit", "payment", "added", "removed", "replaced", "unchanged", "storage restored", "added during outage"} {
+	for _, change := range []string{"edit", "payment", "added", "removed", "replaced", "unchanged", "storage restored", "added during outage", "edit during outage"} {
 		t.Run(change, func(t *testing.T) {
 			c, a := ownerClient(t, laraveltest.FakeDisk())
 			germanCompany(t, c, a)
@@ -245,7 +245,7 @@ func TestEditedInvoiceCancelsPreparedRetry(t *testing.T) {
 			body := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "order_number": "DE-111", "lines": []any{line("Design", "1", "180", "0")}})
 			inv := issue(t, c, body)
 			path := "/invoices/" + itoa(inv.ID)
-			outage := change == "storage restored" || change == "added during outage"
+			outage := change == "storage restored" || change == "added during outage" || change == "edit during outage"
 			if change == "removed" || change == "replaced" || change == "unchanged" || outage {
 				attach(c, path+"/attachments", "terms.pdf", pdf).AssertRedirect(path)
 			}
@@ -286,7 +286,7 @@ func TestEditedInvoiceCancelsPreparedRetry(t *testing.T) {
 			case "payment":
 				onInvoice(t, c, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-12-03", "amount": "30", "mark_as_paid": false}).AssertValid()
 				c.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "paid_amount": 30})
-			case "edit":
+			case "edit", "edit during outage":
 				body["order_number"] = "DE-222"
 				body["lines"] = []any{line("Design", "1", "360", "0")}
 				onInvoice(t, c, http.MethodPut, inv.ID, "", body).AssertValid()

@@ -397,14 +397,14 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 				due = digest == m.ApprovedContentHash
 			}
 		}
-		var retryFiles []models.RetryFile
-		var filesErr error
+		var retry *models.RetryAttachments
+		var preparationErr error
 		if due && m.Automatic && m.AttachPdf {
-			doc.files, filesErr = doc.loadFiles(ctx)
-			if doc.files == nil {
-				return filesErr
+			retry, preparationErr = doc.prepareRetryAttachments(ctx, m)
+			if retry == nil && preparationErr != nil {
+				return preparationErr
 			}
-			retryFiles, due = checkedRetryFiles(m, doc.files)
+			due = retry != nil
 		}
 		if !due {
 			if err := model.Update(ctx, &m, db.Values{"status": models.EmailCancelled}); err != nil {
@@ -415,10 +415,10 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 			}
 			return errEmailCancelled
 		}
-		if err := recordEmailAttempt(ctx, &m, retryFiles); err != nil {
+		if err := recordEmailAttempt(ctx, &m, retry); err != nil {
 			return err
 		}
-		err = filesErr
+		err = preparationErr
 		if err == nil {
 			err = sendEmail(ctx, m, s, doc, from)
 		}
@@ -579,7 +579,7 @@ func emailDocumentFor(ctx context.Context, m models.EmailMessage, s models.Email
 				}
 			}
 		}
-		if m.Attempts > 0 {
+		if !m.Automatic && m.Attempts > 0 {
 			current, err := preparedVersionMatches(ctx, m, i)
 			if err != nil || !current {
 				return emailDocument{}, false, err
@@ -675,29 +675,58 @@ func (doc *emailDocument) prepareApprovedEmail(ctx context.Context, m models.Ema
 	return fmt.Sprintf("%x", hash.Sum(nil)), nil
 }
 
-func checkedRetryFiles(m models.EmailMessage, files []emailFile) ([]models.RetryFile, bool) {
-	if m.Attempts > 0 && (m.RetryFiles == nil || len(m.RetryFiles.V) != len(files)) {
-		return nil, false
+func (doc *emailDocument) prepareRetryAttachments(ctx context.Context, m models.EmailMessage) (*models.RetryAttachments, error) {
+	var previous *models.RetryAttachments
+	if m.Attempts > 0 {
+		if m.RetryAttachments == nil {
+			return nil, nil
+		}
+		previous = &m.RetryAttachments.V
 	}
-	next := make([]models.RetryFile, len(files))
+	next := &models.RetryAttachments{}
+	var sourceErr error
+	if doc.invoice != nil {
+		source, err := invoiceEmailSource(ctx, m, *doc.invoice)
+		if err == nil {
+			doc.primary = &source
+			next.Source = source.fingerprint()
+			if previous != nil && previous.Source != next.Source {
+				return nil, nil
+			}
+		} else {
+			if previous != nil {
+				next.Source = previous.Source
+			}
+			sourceErr = err
+		}
+	}
+	files, err := doc.loadFiles(ctx)
+	if files == nil {
+		return nil, err
+	}
+	if previous != nil && len(previous.Files) != len(files) {
+		return nil, nil
+	}
+	next.Files = make([]models.RetryFile, len(files))
 	for i, file := range files {
 		saved := models.RetryFile{FileRef: file.ref}
-		if m.Attempts > 0 {
-			saved = m.RetryFiles.V[i]
+		if previous != nil {
+			saved = previous.Files[i]
 			if file.ref != saved.FileRef {
-				return nil, false
+				return nil, nil
 			}
 		}
 		if file.data != nil {
 			digest := fmt.Sprintf("%x", sha256.Sum256(file.data))
 			if saved.Digest != "" && saved.Digest != digest {
-				return nil, false
+				return nil, nil
 			}
 			saved.Digest = digest
 		}
-		next[i] = saved
+		next.Files[i] = saved
 	}
-	return next, true
+	doc.files = files
+	return next, errors.Join(sourceErr, err)
 }
 
 func emailAttachments(ctx context.Context, m models.EmailMessage, doc emailDocument) ([]mail.Attachment, error) {
@@ -730,11 +759,11 @@ func emailAttachments(ctx context.Context, m models.EmailMessage, doc emailDocum
 	return out, nil
 }
 
-func recordEmailAttempt(ctx context.Context, m *models.EmailMessage, retryFiles []models.RetryFile) error {
+func recordEmailAttempt(ctx context.Context, m *models.EmailMessage, retry *models.RetryAttachments) error {
 	attempts := m.Attempts + 1
 	values := db.Values{"attempts": attempts}
-	if retryFiles != nil {
-		values["retry_files"] = new(db.NewJSON(retryFiles))
+	if retry != nil {
+		values["retry_attachments"] = new(db.NewJSON(*retry))
 	}
 	if pause, again := emails.Retries(attempts); m.Automatic && again {
 		values["scheduled_for"] = date.Now(ctx).Add(pause)

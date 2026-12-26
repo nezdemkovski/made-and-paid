@@ -203,6 +203,11 @@ type EmailTemplate struct {
 	UpdatedAt time.Time `json:"-"`
 }
 
+type RetryAttachments struct {
+	Source string      `json:"source"`
+	Files  []RetryFile `json:"files"`
+}
+
 type RetryFile struct {
 	FileRef
 	Digest string `json:"digest"`
@@ -211,8 +216,8 @@ type RetryFile struct {
 type EmailMessage struct {
 	model.Model
 
-	ApprovedContentHash string                `json:"-"`
-	RetryFiles          *db.JSON[[]RetryFile] `json:"-"`
+	ApprovedContentHash string                     `json:"-"`
+	RetryAttachments    *db.JSON[RetryAttachments] `json:"-"`
 
 	SenderMembershipID *int64            `json:"-"`
 	RecipientContactID *int64            `json:"-"`
