@@ -916,6 +916,13 @@ The [German review](de.md) separates statutory checks from format and product de
 | WEB-02 | 2026-12-24 | product | [Payment amount equality](shared/browser/WEB-02-payment-amount-equality.md) · [Test](../../tests/e2e/tests/company-country.spec.ts) |
 | DE-25 | 2026-12-24 | partial | [Foreign currency VAT](countries/de/vat/DE-25-foreign-currency-vat.md) · [Two converted bands](../../tests/feature/international_documents_test.go) · [UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) |
 
+## Correction checks on 26 December 2026
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| DOC-43 | 2026-12-26 | product | [Credit sign at zero gross](shared/documents/DOC-43-electronic-invoice-preparation.md) · [EUR 12 net and −12 VAT after import](../../support/documents/german_completeness_test.go) |
+| DE-26 | 2026-12-26 | product | [German corrections](countries/de/einvoicing/DE-26-german-correction-direction.md) · [Original number and date after attempted edits](../../tests/feature/german_completeness_test.go) · [Mixed rates](../../support/documents/german_completeness_test.go) |
+
 ## German cross-border and currency review on 24 December 2026
 
 | ID | Date | Result | Evidence |

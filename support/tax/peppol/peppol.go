@@ -22,7 +22,7 @@ var Format = country.Format{
 }
 
 func NormalizeCreditOwned(inv *bill.Invoice) error {
-	if inv.Type != bill.InvoiceTypeCreditNote || inv.Totals == nil || !inv.Totals.TotalWithTax.IsNegative() {
+	if inv.Type != bill.InvoiceTypeCreditNote || inv.Totals == nil || inv.Totals.TotalWithTax.IsPositive() {
 		return nil
 	}
 	rounding := inv.Totals.Rounding
