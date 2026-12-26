@@ -19,11 +19,10 @@ The first corrections verified 39 of 72 discrepancies. The follow-up verified 30
 
 The original 24 failing checks have moved into the ordinary suite. The table counts those original checks by package. New examples exercise adjacent boundaries. Some scenarios require an explicit classification or date that the original input lacked. Passing the fixture establishes only the specified facts and period.
 
-Run these commands from the repository root with the PostgreSQL test environment.
+Run the suite from the repository root with the PostgreSQL test environment.
 
 ```sh
 go test -count=1 -exec "$PWD/scripts/parallel-feature-tests.sh" ./...
-scripts/financial-coverage.sh
 ```
 
 | Audit package | Original regressions | Evidence |
