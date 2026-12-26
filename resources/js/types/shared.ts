@@ -51,6 +51,7 @@ export const CountryFeature = {
   MonthlyExchangeRates: "monthlyExchangeRates",
   DailyExchangeRates: "dailyExchangeRates",
   AutomaticPaymentReference: "automaticPaymentReference",
+  IBANBankLookup: "ibanBankLookup",
   DomesticBankLookup: "domesticBankLookup",
   PaymentQRCode: "paymentQRCode",
   CrossBorderGoods: "crossBorderGoods",

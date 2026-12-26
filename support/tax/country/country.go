@@ -373,6 +373,7 @@ type ExchangeRates interface {
 }
 
 type BankAccount struct {
+	Name   string `json:"name,omitempty"`
 	Number string `json:"number"`
 	IBAN   string `json:"iban"`
 	BIC    string `json:"swift_bic"`
@@ -381,7 +382,7 @@ type BankAccount struct {
 
 type BankDirectory interface {
 	Country
-	DomesticBankAccount(number string) (BankAccount, bool)
+	DomesticBankAccount(number string, today date.Date) (BankAccount, bool)
 }
 
 type VATSupplement struct {

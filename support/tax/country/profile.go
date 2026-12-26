@@ -19,6 +19,7 @@ type Capabilities struct {
 	MonthlyExchangeRates      bool                  `json:"monthlyExchangeRates"`
 	DailyExchangeRates        bool                  `json:"dailyExchangeRates"`
 	AutomaticPaymentReference bool                  `json:"automaticPaymentReference"`
+	IBANBankLookup            bool                  `json:"ibanBankLookup"`
 	DomesticBankLookup        bool                  `json:"domesticBankLookup"`
 	PaymentQRCode             bool                  `json:"paymentQRCode"`
 	CrossBorderGoods          bool                  `json:"crossBorderGoods"`
@@ -81,7 +82,8 @@ func (r *Registry) Profile(code string) Profile {
 		}
 	}
 	_, p.Capabilities.DailyExchangeRates = Capability[ExchangeRates](r, code)
-	_, p.Capabilities.DomesticBankLookup = Capability[BankDirectory](r, code)
+	_, directory := Capability[BankDirectory](r, code)
+	p.Capabilities.DomesticBankLookup = directory && !p.Capabilities.IBANBankLookup
 	p.Capabilities.Fiscalization = cmp.Or(p.Capabilities.Fiscalization, FiscalizationNone)
 	p.Defaults.DocumentLanguage = cmp.Or(p.Defaults.DocumentLanguage, "en")
 	p.Defaults.CashRegisterName = cmp.Or(p.Defaults.CashRegisterName, "Cash register")
