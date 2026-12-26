@@ -4,6 +4,8 @@
     "sending": "Versand",
     "senderName": "Absender",
     "replyTo": "Antwortadresse",
+    "ozg": "OZG-RE-E-Mail-Adresse",
+    "ozgHint": "Fügen Sie die Versandadresse aus dem OZG-RE-Konto Ihres Unternehmens ein. Halten Sie sie geheim.",
     "replyToHint": "Antworten Ihrer Kunden gehen an diese Adresse.",
     "transportNotice": "Empfänger erhalten diese Nachrichten nicht. Der Server {{mode}}.",
     "transportMode": {

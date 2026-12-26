@@ -59,6 +59,8 @@ database/factories/user_event.go	Synthetic data factory
 database/migrations/2026_12_18_224303_index_document_payments_and_contacts.go	Schema, indexes or migration wiring
 database/migrations/2026_12_18_225000_add_live_revision_to_accounts.go	Schema, indexes or migration wiring
 database/migrations/2026_12_20_000002_require_direct_write_consent.go	Schema, indexes or migration wiring
+database/migrations/2026_12_24_000028_ozg_re_messages.go	Schema, indexes or migration wiring
+database/migrations/2026_12_24_000029_ozg_re_address.go	Schema, indexes or migration wiring
 database/migrations/migrations.go	Schema, indexes or migration wiring
 database/migrations/schema_activity.go	Schema, indexes or migration wiring
 database/migrations/schema_files.go	Schema, indexes or migration wiring

@@ -4,6 +4,8 @@
     "sending": "Sending",
     "senderName": "Sender",
     "replyTo": "Reply-to email",
+    "ozg": "OZG-RE email address",
+    "ozgHint": "Paste the submission address from your company’s OZG-RE account. Keep it private.",
     "replyToHint": "Replies from clients go to this address.",
     "transportNotice": "Recipients won’t get these messages. The server only {{mode}}.",
     "transportMode": {
