@@ -382,6 +382,7 @@
     "USER_OWNS_ACCOUNTS": "Übergeben oder schließen Sie zuerst die Konten, deren Inhaber Sie sind.",
     "OWNER_CANNOT_LEAVE": "Als Inhaber müssen Sie das Konto übertragen oder schließen, bevor Sie es verlassen.",
     "ACCOUNT_REGISTRATION_NUMBER_EXISTS": "Sie haben bereits ein Konto mit dieser Registernummer.",
+    "DOCUMENT_ARCHIVE_PROTECTED": "Exportieren Sie das Belegarchiv und kontaktieren Sie vor der Kontoschließung den Betreiber.",
     "ACCOUNT_LIMIT": "Es können keine weiteren Konten hinzugefügt werden.",
     "TWO_FACTOR_ALREADY_ENABLED": "Die Zwei-Faktor-Authentifizierung ist bereits aktiviert.",
     "TWO_FACTOR_NOT_PENDING": "Starten Sie zuerst die Einrichtung der Zwei-Faktor-Authentifizierung.",

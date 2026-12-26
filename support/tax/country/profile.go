@@ -15,6 +15,7 @@ type Capabilities struct {
 	VATFilings                bool                  `json:"vatFilings"`
 	IncomeTax                 bool                  `json:"incomeTax"`
 	VATThreshold              bool                  `json:"vatThreshold"`
+	DocumentArchive           bool                  `json:"documentArchive"`
 	MonthlyExchangeRates      bool                  `json:"monthlyExchangeRates"`
 	DailyExchangeRates        bool                  `json:"dailyExchangeRates"`
 	AutomaticPaymentReference bool                  `json:"automaticPaymentReference"`

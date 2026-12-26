@@ -324,6 +324,13 @@ func CloseAccount(ctx context.Context, accountID, userID int64) (signedOut bool,
 		}) {
 			return ErrAccountNotFound
 		}
+		protected, err := db.Table("document_archive").WhereEq("account_id", accountID).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if protected {
+			return apierr.Conflict("DOCUMENT_ARCHIVE_PROTECTED", "Export retained documents and contact the operator before closing this account.")
+		}
 		logins := make([]int64, 0, len(members))
 		for _, m := range members {
 			if m.UserID == nil {

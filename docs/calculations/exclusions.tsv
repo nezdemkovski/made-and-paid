@@ -663,7 +663,6 @@ routes/web_bank.go	Route and middleware registration
 routes/web_contacts.go	Route and middleware registration
 routes/web_expenses.go	Route and middleware registration
 routes/web_invoices.go	Route and middleware registration
-routes/web_settings.go	Route and middleware registration
 routes/web_workspace.go	Route and middleware registration
 services/mcp.go	Service configuration and wiring
 services/services.go	Service configuration and wiring

@@ -82,6 +82,7 @@
     "text": "Přiznání k DPH, kontrolní hlášení a souhrnné hlášení"
   },
   "hub": {
+    "documentArchive": "Archiv dokladů a historie změn (ZIP)",
     "choose": "Co chcete exportovat?",
     "contacts": "Export kontaktů",
     "recurringExpenses": "Export pravidelných nákladů",

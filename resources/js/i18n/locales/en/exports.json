@@ -80,6 +80,7 @@
     "text": "VAT return, control statement and recapitulative statement"
   },
   "hub": {
+    "documentArchive": "Document archive and history (ZIP)",
     "choose": "What would you like to export?",
     "contacts": "Export contacts",
     "recurringExpenses": "Export recurring expenses",

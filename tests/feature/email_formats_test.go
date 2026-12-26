@@ -11,8 +11,11 @@ import (
 	"go.laravel.com/mailtest"
 	"go.laravel.com/queuetest"
 
+	"app/actions"
+	"app/jobs"
 	"app/listeners"
 	"app/models"
+	"app/support/smtp/smtptest"
 )
 
 func TestInvoiceEmailKeepsTheChosenFormatThroughScheduling(t *testing.T) {
@@ -37,6 +40,8 @@ func TestInvoiceEmailKeepsTheChosenFormatThroughScheduling(t *testing.T) {
 	if err != nil || !strings.HasSuffix(file.Name(), "-xrechnung.xml") || file.ContentType() != "application/xml; charset=utf-8" || !strings.Contains(string(data), "<cbc:BuyerReference>991-12345-67</cbc:BuyerReference>") {
 		t.Fatalf("file %s %s %v", file.Name(), file.ContentType(), err)
 	}
+	client.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "message_id": scheduled[0].ID, "kind": "prepared", "payload": data, "filename": file.Name(), "content_type": file.ContentType()})
+	client.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "message_id": scheduled[0].ID, "kind": "sent"})
 	client.TravelTo(time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC))
 	httpclienttest.New(client).Respond(gotenbergConvert, httpclienttest.Text("%PDF-hybrid").WithHeader("Gotenberg-Remediation-Residual", "0")).PreventStrayRequests()
 	form["attachment_format"] = "zugferd"
@@ -60,7 +65,41 @@ func TestGermanEmailRejectsMissingReferenceBeforeQueueingAndNeverFallsBackToPDF(
 	httpclienttest.New(client).Respond(gotenbergConvert, httpclienttest.Text("%PDF-bad").WithHeader("Gotenberg-Remediation-Residual", "1")).PreventStrayRequests()
 	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/emails", form), "EMAIL_FAILED")
 	emails.AssertNothingSent()
+	client.AssertDatabaseMissing("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
 	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attachment_format": "zugferd", "status": "failed"})
+}
+
+func TestGermanEmailRetriesThePreparedRecurringAttachmentWithoutRebuildingIt(t *testing.T) {
+	client, _ := germanSeller(t)
+	client.TravelTo(retriesStart)
+	saveEmailSettings(t, client, map[string]any{"invoice_pdf_attachments": "attach"})
+	stub := smtptest.Start(t, "tajne-heslo")
+	confirmPassword(t, client)
+	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
+	buyer := addContact(t, client, map[string]any{"name": "Kunde", "country": "DE", "street": "Ring 2", "city": "Berlin", "zip": "10119", "email": "kunde@example.org", "invoice_email_format": "zugferd"})
+	queued := queuetest.New(client)
+	g := saveGenerator(t, client, recurringForm(buyer.ID, map[string]any{"start_on": "2026-12-04", "currency": "EUR", "send_email": true, "order_number": "DE-2", "lines": []any{line("Design", "1", "180", "0")}}))
+	start := retriesStart.Add(24 * time.Hour)
+	client.TravelTo(start)
+	client.Command("invoices:issue-recurring").AssertSuccessful()
+	inv := issuedFrom(t, client, g.ID)[0]
+	client.Get("/invoices/"+itoa(inv.ID)).ReloadOnly("emailDraft").AssertProp("emailDraft.attachment_format", "zugferd")
+	stub.Refuse(1)
+	httpclienttest.New(client).Respond(gotenbergConvert, httpclienttest.NewSequence(httpclienttest.Text("%PDF-original").WithHeader("Gotenberg-Remediation-Residual", "0"))).PreventStrayRequests()
+	queued.AssertPushedTimes[listeners.EmailRecurringInvoice](1)
+	client.Attempt(queued.Pushed[listeners.EmailRecurringInvoice]()[0].Job).AssertSucceeded()
+	client.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "prepared", "payload": []byte("%PDF-original")})
+	client.AssertDatabaseMissing("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attachment_format": "zugferd", "status": "scheduled"})
+	deliverScheduled(client, start.Add(5*time.Minute)).AssertSucceeded()
+	queued.AssertPushedTimes[jobs.DeliverScheduledEmail](1)
+	retry := queued.Pushed[jobs.DeliverScheduledEmail]()[0].Job
+	client.Attempt(retry).AssertSucceeded()
+	client.Attempt(retry, queuetest.Number(2)).AssertSucceeded()
+	if got := stub.Messages(); len(got) != 1 || !strings.Contains(got[0].Data, "JVBERi1vcmlnaW5hbA==") {
+		t.Fatalf("expected one original hybrid PDF, got %d messages", len(got))
+	}
+	client.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
 }
 
 func TestGermanEmailCannotUseAnotherIssuersFormat(t *testing.T) {
@@ -119,4 +158,43 @@ func TestGermanEmailRecordsInvalidRecurringAttachment(t *testing.T) {
 	client.AssertDatabaseCount("email_messages", 1)
 	client.AssertDatabaseHas("events", db.Values{"invoice_id": inv.ID, "name": models.EventInvoiceEmailFailed})
 	emails.AssertNothingSent()
+}
+
+func TestEditedInvoiceCancelsPreparedRetry(t *testing.T) {
+	for _, change := range []string{"edit", "payment"} {
+		t.Run(change, func(t *testing.T) {
+			c, a := ownerClient(t)
+			germanCompany(t, c, a)
+			c.TravelTo(retriesStart)
+			stub := smtptest.Start(t, "tajne-heslo")
+			confirmPassword(t, c)
+			submit(t, c, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
+			saveEmailSettings(t, c, map[string]any{"invoice_pdf_attachments": "attach"})
+			buyer := addContact(t, c, map[string]any{"name": "Kunde", "country": "DE", "street": "Ring 2", "city": "Berlin", "zip": "10119", "email": "kunde@example.org", "invoice_email_format": "xrechnung"})
+			body := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "order_number": "DE-111", "lines": []any{line("Design", "1", "180", "0")}})
+			inv := issue(t, c, body)
+			stub.Refuse(1)
+			if err := actions.EmailIssuedInvoice(c.Context(), a.ID, inv.ID); err != nil {
+				t.Fatal(err)
+			}
+			c.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attempts": 1, "status": "scheduled"})
+			c.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "prepared"})
+			if change == "payment" {
+				onInvoice(t, c, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-12-03", "amount": "30", "mark_as_paid": false}).AssertValid()
+				c.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "paid_amount": 30})
+			} else {
+				body["order_number"] = "DE-222"
+				body["lines"] = []any{line("Design", "1", "360", "0")}
+				onInvoice(t, c, http.MethodPut, inv.ID, "", body).AssertValid()
+				c.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "order_number": "DE-222", "total": 360})
+			}
+			deliverScheduled(c, retriesStart.Add(6*time.Minute)).AssertSucceeded()
+			if len(stub.Messages()) != 0 {
+				t.Fatal("sent a superseded invoice")
+			}
+			c.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": models.EmailCancelled, "attempts": 1})
+			c.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "sent_at": nil})
+			c.AssertDatabaseMissing("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+		})
+	}
 }
