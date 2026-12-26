@@ -24,13 +24,13 @@ var errTooManyCopies = apierr.New(http.StatusUnprocessableEntity, "EMAIL_COPY_TO
 type ContactForm struct {
 	EditVersion string `json:"edit_version,omitempty"`
 
-	CustomID validation.Sometimes[*string] `json:"custom_id,omitzero"`
+	CustomID           validation.Sometimes[*string]            `json:"custom_id,omitzero"`
+	InvoiceEmailFormat validation.Sometimes[*country.FormatKey] `json:"invoice_email_format,omitzero"`
 
 	Type                         models.ContactType        `json:"type"`
 	Name                         string                    `json:"name"`
 	FullName                     *string                   `json:"full_name,omitempty"`
 	Email                        *string                   `json:"email,omitempty"`
-	InvoiceEmailFormat           *country.FormatKey        `json:"invoice_email_format"`
 	EmailCopy                    *string                   `json:"email_copy,omitempty"`
 	Phone                        *string                   `json:"phone,omitempty"`
 	Web                          *string                   `json:"web,omitempty"`
@@ -110,7 +110,7 @@ func emailCopies(_ context.Context, field validation.Field) error {
 func (f *ContactForm) changes() ContactChanges {
 	return ContactChanges{
 		Type: sent(f.Type), Name: sent(f.Name), FullName: sent(f.FullName), Email: sent(f.Email),
-		InvoiceEmailFormat: sent(f.InvoiceEmailFormat), EmailCopy: sent(f.EmailCopy), Phone: sent(f.Phone), Web: sent(f.Web), Street: sent(f.Street),
+		InvoiceEmailFormat: f.InvoiceEmailFormat, EmailCopy: sent(f.EmailCopy), Phone: sent(f.Phone), Web: sent(f.Web), Street: sent(f.Street),
 		City: sent(f.City), Zip: sent(f.Zip), Country: sent(f.Country),
 		Identities: sent(f.Identities), VatNo: sent(f.VatNo),
 		PaymentReference: sent(f.PaymentReference), Due: sent(f.Due), Currency: sent(f.Currency),
