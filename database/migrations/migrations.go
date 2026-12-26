@@ -29,5 +29,7 @@ var All = []db.Migration{
 	{Name: "2026_12_24_000023_preserve_document_rates", Run: preserveDocumentRates},
 	{Name: "2026_12_24_000024_invoice_email_formats", Run: invoiceEmailFormats},
 	{Name: "2026_12_24_000025_document_archive", Run: documentArchive},
+	{Name: "2026_12_24_000026_contact_invoice_delivery", Run: contactInvoiceDelivery},
+	{Name: "2026_12_24_000027_pdf_delivery_evidence", Run: pdfDeliveryEvidence},
 	{Name: "2026_12_24_000031_approved_email_content", Run: approvedEmailContent},
 }

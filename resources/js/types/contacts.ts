@@ -26,6 +26,9 @@ export interface Contact {
   name: string;
   full_name: string | null;
   email: string | null;
+  federal_recipient: boolean;
+  federal_references_required: boolean;
+  pdf_consent: boolean;
   invoice_email_format: InvoiceAttachmentFormat | null;
   email_copy: string | null;
   phone: string | null;
