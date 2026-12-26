@@ -65,6 +65,12 @@ def mustang(file, invalid=None, expected_error=None):
             f"{file}: veraPDF did not confirm PDF/A-3")
 
 
+def printed_total_matches(text, amount, symbol):
+    visible = re.findall(r"([-−]?[\d.]+,\d{2})\s*" + re.escape(symbol), text)
+    return visible and Decimal(visible[-1].replace("−", "-").replace(".", "")
+                               .replace(",", ".")) == amount
+
+
 def compare(name, expected):
     pdf = Path(f"files/{name}.pdf")
     mustang(pdf)
@@ -108,9 +114,11 @@ def compare(name, expected):
     if name == "foreign":
         require(ubl.findtext("./{*}TaxTotal/{*}TaxAmount[@currencyID='EUR']") == "17.10"
                 and "17,10€" in compact, "missing local tax")
-    visible = re.findall(r"([-−]?[\d.]+,\d{2})\s*" + re.escape(symbol), text)
-    require(visible and Decimal(visible[-1].replace("−", "-").replace(".", "")
-                               .replace(",", ".")) == amount,
+        wrong_total = "\n".join(
+            "999,00 $" if line.strip() == "119,00 $" else line for line in text.splitlines()
+        )
+        require(not printed_total_matches(wrong_total, amount, symbol), "conversion masks incorrect USD total")
+    require(printed_total_matches(text, amount, symbol),
             f"{name}: printed amount differs from {amount} {currency}")
 
 
