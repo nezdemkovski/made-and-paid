@@ -2,6 +2,8 @@
 
 [Calculation register](README.md) · [Shared document calculations](documents.md) · [Review history](reviews.md#germany-on-24-december-2026)
 
+See [independent validation](../german-invoice-validation.md) for evidence and limitations.
+
 ## Scope on 24 December 2026
 
 The issuer's permanent country selects the German module. The 26 rules below cover invoicing, payments that generate documents, import and export. Ten rules are verified for the stated cases and sixteen describe application choices. External facts still require evidence. This review does not cover German tax returns, submission to a public authority or certification of the generated files.
