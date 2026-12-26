@@ -17,6 +17,7 @@ type StatementLine struct {
 	Counterparty        *string         `json:"counterparty"`
 	CounterpartyAccount *string         `json:"counterparty_account"`
 	Note                *string         `json:"note"`
+	LegacyFirstID       string          `json:"-"`
 	ExternalID          string          `json:"-"`
 }
 
@@ -26,11 +27,12 @@ func Decode(content []byte) string {
 	if utf8.Valid(content) {
 		return strings.TrimPrefix(string(content), "\ufeff")
 	}
-	text, err := charmap.Windows1250.NewDecoder().Bytes(content)
-	if err != nil {
-		return string(content)
+	var text strings.Builder
+	text.Grow(len(content))
+	for _, b := range content {
+		text.WriteRune(charmap.Windows1250.DecodeByte(b))
 	}
-	return string(text)
+	return text.String()
 }
 
 func PaymentReference(raw string) string {
@@ -61,4 +63,15 @@ func decimal(sign, integer, fraction string) (numeric.Decimal, bool) {
 		d, err = numeric.Parse("-" + text)
 	}
 	return d, err == nil
+}
+
+func FullReference(raw string) string {
+	return strings.ToUpper(strings.Join(strings.Fields(raw), ""))
+}
+
+func valueOfReference(line StatementLine) string {
+	if line.PaymentReference == nil {
+		return ""
+	}
+	return *line.PaymentReference
 }

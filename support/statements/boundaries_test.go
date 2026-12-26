@@ -95,3 +95,31 @@ func TestGPCSkipsZeroMovementsOfEitherSignButKeepsOneHeller(t *testing.T) {
 		}
 	}
 }
+
+func TestCSVRejectsBrokenQuotingAndSkipsRowsWithoutBookingDates(t *testing.T) {
+	if _, _, err := ParseCSV("Date;Amount\n2026-12-01;\"10"); err == nil {
+		t.Fatal("truncated amount accepted")
+	}
+	if h, r, err := ParseCSV(" ; ; "); err != nil || len(h)+len(r) != 0 {
+		t.Fatal(h, r, err)
+	}
+	h, r, err := ParseCSV("Date;Amount;Payment Reference\nTotal;12;\n2026-12-01;12;INV-03\n2026-12-01;12;ORDER-03")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err := CSVWithReferences(r, SuggestColumns(h), FullReference)
+	if err != nil || len(lines) != 2 || lines[0].ExternalID == lines[1].ExternalID || lines[0].LegacyFirstID == "" || lines[0].LegacyFirstID != lines[1].LegacyFirstID {
+		t.Fatalf("%+v %v", lines, err)
+	}
+}
+
+func TestGPCBlankDocumentAndMalformedFields(t *testing.T) {
+	raw := "075" + strings.Repeat("0", 32) + strings.Repeat(" ", 13) + "000000012345" + "1" + strings.Repeat("0", 30) + "010226"
+	lines := ParseGPC(raw + "\n" + strings.Replace(raw, "12345", "1234X", 1) + "\n" + strings.Replace(raw, "010226", "310226", 1))
+	if len(lines) != 1 || lines[0].ExternalID != "gpc:-:2026-02-01:-12345:" {
+		t.Fatalf("%+v", lines)
+	}
+	if _, ok := gpcDate("01226"); ok {
+		t.Fatal("truncated date accepted")
+	}
+}
