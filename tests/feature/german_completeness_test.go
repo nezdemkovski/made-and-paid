@@ -16,7 +16,7 @@ func TestGermanCorrectionReferencesTheOriginalInPrintAndStructuredOutput(t *test
 		t.Fatal(err)
 	}
 	original := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "issued_on": "2026-11-18", "lines": []any{line("Beratung", "10", "180", "19")}}))
-	correction := issue(t, client, invoiceForm(buyer.ID, map[string]any{"document_type": "correction", "corrected_invoice_id": original.ID, "currency": "EUR", "issued_on": "2026-12-01", "language": "de", "note": "Preisnachlass", "order_number": "PO-1", "lines": []any{line("Beratung", "-1", "180", "19")}}))
+	correction := issue(t, client, invoiceForm(buyer.ID, map[string]any{"document_type": "correction", "corrected_invoice_id": original.ID, "currency": "EUR", "issued_on": "2026-12-01", "language": "de", "theme": models.ThemeFern, "note": "Preisnachlass", "order_number": "PO-1", "lines": []any{line("Beratung", "-1", "180", "19")}}))
 	path := "/invoices/" + itoa(correction.ID)
 	html := client.Get(path + "/html").AssertOK().Body
 	for _, part := range []string{*original.Number, "18.11.2026", "Preisnachlass"} {
