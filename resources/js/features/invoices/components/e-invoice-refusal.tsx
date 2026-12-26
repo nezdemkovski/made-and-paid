@@ -48,6 +48,7 @@ const missing = {
   DOCUMENT_BUYER_REFERENCE_REQUIRED: { icon: HashIcon, group: Group.Invoice },
   DOCUMENT_DUE_DATE_REQUIRED: { icon: CalendarIcon, group: Group.Invoice },
   BANK_ACCOUNT_INVALID: { icon: LandmarkIcon, group: Group.Invoice },
+  DOCUMENT_SPLIT_EXPORT_REQUIRED: { icon: FileTextIcon, group: Group.Invoice },
   DOCUMENT_LINES_INVALID: { icon: FileTextIcon, group: Group.Invoice },
   EXCHANGE_RATE_INVALID: { icon: CoinsIcon, group: Group.Invoice },
 } as const satisfies Record<string, { icon: IconComponent; group: FixGroup }>;
