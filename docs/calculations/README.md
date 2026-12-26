@@ -1,12 +1,12 @@
 # Made & Paid calculation register
 
-The source review on 23 December 2026 at `c569ad6` initially identified **433 entries**. The first pass described 183. A second pass added 250, including individual branches of existing formulas, input limits, counters, display logic and background job timing. Several entries can describe one workflow. The coverage review added 55 more. The file-by-file review added three more. The [follow-up source review](reviews.md#follow-up-source-review-on-24-december-2026) separated nine more rules. The [calculation and output trace](reviews.md#calculation-and-output-trace-on-24-december-2026) added 31. The [expression review](reviews.md#expression-review-and-corrections-on-24-december-2026) added 34. The register now contains **598 rules**, including 452 shared, 114 Czech and 32 German rules.
+The source review on 23 December 2026 at `c569ad6` initially identified **433 entries**. The first pass described 183. A second pass added 250, including individual branches of existing formulas, input limits, counters, display logic and background job timing. Several entries can describe one workflow. The coverage review added 55 more. The file-by-file review added three more. The [follow-up source review](reviews.md#follow-up-source-review-on-24-december-2026) separated nine more rules. The [calculation and output trace](reviews.md#calculation-and-output-trace-on-24-december-2026) added 31. The [expression review](reviews.md#expression-review-and-corrections-on-24-december-2026) added 34. The register now contains **599 rules**, including 452 shared, 114 Czech and 33 German rules.
 
 [All rules by ID](#all-rules) · [Czechia](cz.md) · [Germany](de.md) · [Financial SQL](sql.md) · [Scenario audit](combination-audit.md) · [Audit findings](audit.md) · [File-by-file review](recheck.md) · [Review history](reviews.md)
 
 Each ID has its own page. Start with [tax-inclusive line bases](shared/documents/DOC-14-tax-inclusive-line-bases.md) for a shared formula or [turnover limit progress](countries/cz/vat/REP-22-turnover-limit-progress.md) for a Czech rule.
 
-Across all 598 pages, **127** are verified for their stated scope, **3** are partial, **0** retain a demonstrated mismatch and **468** describe product choices. See the [German evidence requirements](de.md#cases-requiring-transaction-evidence), [Czech open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
+Across all 599 pages, **127** are verified for their stated scope, **3** are partial, **0** retain a demonstrated mismatch and **469** describe product choices. See the [German evidence requirements](de.md#cases-requiring-transaction-evidence), [Czech open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
 
 ## Shared calculations
 
@@ -58,7 +58,7 @@ We searched for arithmetic, aggregations, date offsets, precision, quantity and 
 
 The issuer's permanent country determines which local rules apply. Keep shared arithmetic in the tables above. Record local inputs, exceptions, effective periods and sources in the country review.
 
-See [invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) for attachment precedence, MCP approval of document and file content, sender checks and validation failures. The [German index](de.md) covers 32 rules for German invoicing, including XRechnung, ZUGFeRD, supply classification and VAT.
+See [invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) for attachment precedence, MCP approval of document and file content, sender checks and validation failures. The [German index](de.md) covers 33 rules for German invoicing, VAT and payments.
 
 The [Czech index](cz.md) covers 114 country-specific rules across the application. The original review below covered 58 tax and exchange rules plus three registration turnover rules. These historical figures precede the [follow-up audit](audit.md). For later reviews use the status on each linked page. [Shared formulas applied to Czech transactions](cz-shared.md) are reviewed separately to avoid counting the same rule twice.
 
@@ -212,7 +212,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DATE-05](shared/schedules/DATE-05-resuming-a-schedule.md) | Resuming a schedule | Product |
 | [DATE-06](shared/schedules/DATE-06-overlapping-forecast-windows.md) | Overlapping forecast windows | Product |
 | [DATE-07](shared/schedules/DATE-07-date-tokens-in-templates.md) | Date tokens in templates | Product |
-| [DATE-08](shared/schedules/DATE-08-invoice-reminder-eligibility.md) | Invoice reminder eligibility and sent count | Product |
+| [DATE-08](shared/schedules/DATE-08-invoice-reminder-eligibility.md) | Invoice reminder eligibility | Product |
 | [DATE-09](shared/schedules/DATE-09-repeat-reminder-spacing.md) | Repeat reminder spacing | Product |
 | [DATE-10](shared/schedules/DATE-10-expense-reminder-date.md) | Expense reminder date | Product |
 | [DATE-11](shared/schedules/DATE-11-list-period-boundaries.md) | List period boundaries | Product |
@@ -691,3 +691,4 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DE-30](countries/de/einvoicing/DE-30-ordinary-pdf-delivery.md) | Ordinary PDF delivery | Verified |
 | [DE-31](countries/de/einvoicing/DE-31-federal-invoice-routing.md) | Federal invoice routing | Verified |
 | [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission and unconfirmed delivery | Product |
+| [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |

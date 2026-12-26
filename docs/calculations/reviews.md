@@ -945,3 +945,16 @@ The [German review](de.md) separates statutory checks from format and product de
 | DATE-08 | 2026-12-25 | product | [Federal reminder eligibility](../../tests/feature/german_delivery_test.go) · [Sent count during retries](../../tests/feature/email_retries_test.go) |
 | DE-28 | 2026-12-25 | product | [Refuse stale and missing archive company IDs before streaming](../../tests/feature/german_archive_test.go) |
 | DE-27 | 2026-12-25 | product | [Invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) · [Approval and sender checks](../../tests/feature/mcp_email_test.go) |
+| DE-36 | 2026-12-24 | product | [Monthly quote publication checks](countries/de/vat/DE-36-monthly-quote-publications.md) · [Test](../../scripts/test_bmf.py) |
+| DE-25 | 2026-12-24 | verified | [Monthly quote evidence, large values and exact half cents](countries/de/vat/DE-25-foreign-currency-vat.md) · [Evidence](../../tests/feature/german_rates_test.go) |
+
+
+
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+
+
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
