@@ -6,7 +6,7 @@ See [independent validation](../german-invoice-validation.md) and [operating pro
 
 ## Scope on 24 December 2026
 
-The issuer's permanent country selects the German module. Of 33 rules, 12 are verified for their stated scope, 0 are partial and 21 describe product choices. Check the source evidence before applying a classification.
+The issuer's permanent country selects the German module. Of 34 rules, 12 are verified for their stated scope, 0 are partial and 22 describe product choices. Check the source evidence before applying a classification.
 
 ## Choosing an invoice format
 
@@ -58,3 +58,4 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-31](countries/de/einvoicing/DE-31-federal-invoice-routing.md) | Federal invoice routing | Verified |
 | [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission | Product |
 | [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
+| [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |

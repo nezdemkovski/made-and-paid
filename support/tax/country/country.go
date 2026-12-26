@@ -373,6 +373,7 @@ type ExchangeRates interface {
 }
 
 type BankAccount struct {
+	Name   string `json:"name,omitempty"`
 	Number string `json:"number"`
 	IBAN   string `json:"iban"`
 	BIC    string `json:"swift_bic"`

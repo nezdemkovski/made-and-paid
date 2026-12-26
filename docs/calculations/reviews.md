@@ -946,6 +946,7 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-28 | 2026-12-25 | product | [Refuse stale and missing archive company IDs before streaming](../../tests/feature/german_archive_test.go) |
 | DE-27 | 2026-12-25 | product | [Invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) · [Approval and sender checks](../../tests/feature/mcp_email_test.go) |
 | DE-36 | 2026-12-24 | product | [Monthly quote publication checks](countries/de/vat/DE-36-monthly-quote-publications.md) · [Test](../../scripts/test_bmf.py) |
+| DE-41 | 2026-12-24 | product | [German IBAN bank lookup](countries/de/banking/DE-41-bank-directory.md) · [Test](../../support/tax/countries/de/de_test.go) |
 | DE-25 | 2026-12-24 | verified | [Monthly quote evidence, large values and exact half cents](countries/de/vat/DE-25-foreign-currency-vat.md) · [Evidence](../../tests/feature/german_rates_test.go) |
 
 
