@@ -193,8 +193,12 @@ func TestForeignInvoicePreservesHoursAndLeavesExchangeRateUnset(t *testing.T) {
 	}
 	doc = strings.ReplaceAll(strings.ReplaceAll(doc, "EUR", "USD"), `unitCode="C62"`, `unitCode="HUR"`)
 	got, ok := xinvoice.Read([]byte(doc))
-	if !ok || got.Currency != "USD" || !got.ExchangeRate.IsZero() || len(got.Lines) != 1 || got.Lines[0].UnitName != "h" {
+	if !ok || got.Currency != "USD" || !got.ExchangeRate.IsZero() ||
+		got.Total == nil || got.Total.String() != "2142.00" || got.VatTotal == nil || got.VatTotal.String() != "342.00" {
 		t.Fatalf("foreign invoice: %+v", got)
+	}
+	if len(got.Lines) != 1 || got.Lines[0].UnitName != "h" || got.Lines[0].Quantity.String() != "10" || got.Lines[0].UnitPrice.String() != "180.00" {
+		t.Errorf("foreign invoice lines: %+v", got.Lines)
 	}
 }
 

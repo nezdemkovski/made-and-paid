@@ -41,10 +41,10 @@ func TestCompressedInvoiceCanBeLargerThanItsPDF(t *testing.T) {
 		}
 		return hybrid.Bytes()
 	}
-	xml = strings.Replace(xml, "</rsm:CrossIndustryInvoice>", strings.Repeat(" ", 128<<10)+"</rsm:CrossIndustryInvoice>", 1)
 	if got, ok := xinvoice.Read(attach("supporting.xml", xml)); ok || got != nil {
 		t.Fatalf("imported unrelated attachment: %+v", got)
 	}
+	xml = strings.Replace(xml, "</rsm:CrossIndustryInvoice>", strings.Repeat(" ", (16<<20)-len(xml))+"</rsm:CrossIndustryInvoice>", 1)
 	hybrid := attach("factur-x.xml", xml)
 	if len(xml) <= len(hybrid) {
 		t.Fatalf("expected compressed attachment, XML %d, PDF %d", len(xml), len(hybrid))
@@ -54,7 +54,7 @@ func TestCompressedInvoiceCanBeLargerThanItsPDF(t *testing.T) {
 		t.Fatalf("lost compressed invoice: %+v", got)
 	}
 
-	oversized := attach("factur-x.xml", xml+strings.Repeat(" ", (16<<20)+1-len(xml)))
+	oversized := attach("factur-x.xml", xml+" ")
 	if got, ok := xinvoice.Read(oversized); ok || got != nil {
 		t.Fatalf("imported oversized XML: %+v", got)
 	}
