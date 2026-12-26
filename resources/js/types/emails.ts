@@ -1,7 +1,15 @@
 import type { ExportFormat } from "@/types/exports";
 import type { DocumentLanguage } from "@/types/documents";
 
-export const ElectronicEmailFormats = ["xrechnung", "zugferd"] as const;
+export const ElectronicEmailFormat = { XRechnung: "xrechnung", Zugferd: "zugferd" } as const;
+export const ElectronicEmailFormats = Object.values(ElectronicEmailFormat);
+export const PDFBasis = {
+  Standard: "",
+  Turnover: "turnover_2026",
+  Outside: "outside_mandate",
+  Exception: "exception",
+} as const;
+export type PDFBasis = (typeof PDFBasis)[keyof typeof PDFBasis];
 
 export type InvoiceAttachmentFormat =
   | typeof ExportFormat.Pdf
@@ -141,6 +149,10 @@ export interface ScheduledEmail extends EmailMessage {
 }
 
 export interface EmailDraft {
+  federal_recipient?: boolean;
+  pdf_consent?: boolean;
+  pdf_basis?: PDFBasis;
+  consent_address?: string;
   link_attachment_format?: InvoiceAttachmentFormat;
   attachment_format?: InvoiceAttachmentFormat;
   kind: EmailKind;

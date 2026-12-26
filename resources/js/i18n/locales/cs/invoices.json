@@ -420,6 +420,26 @@
         "title": "Bankovní účet",
         "hint": "Vyberte bankovní účet s IBAN."
       },
+      "DE_FEDERAL_LEITWEG_ID": {
+        "title": "Leitweg-ID",
+        "hint": "Jako číslo objednávky zadejte úplnou Leitweg-ID včetně kontrolních číslic."
+      },
+      "DE_FEDERAL_REFERENCES": {
+        "title": "Další údaje",
+        "hint": "Samostatné číslo dodavatele nebo objednávky vyplňte ve spolkovém portálu."
+      },
+      "DE_FEDERAL_FORMAT": {
+        "title": "Spolková faktura",
+        "hint": "Běžnou fakturu exportujte jako XRechnung. V ostatních případech použijte portál."
+      },
+      "DE_FEDERAL_PAYMENT": {
+        "title": "Platba",
+        "hint": "Zvolte bankovní převod a zkontrolujte IBAN a splatnost."
+      },
+      "DE_FEDERAL_EMAIL": {
+        "title": "Email dodavatele",
+        "hint": "Vyplňte platnou firemní emailovou adresu."
+      },
       "DOCUMENT_SPLIT_EXPORT_REQUIRED": {
         "title": "Různá místa dodání",
         "hint": "Pro vývoz a dodání do EU vystavte samostatné elektronické faktury. Každá potřebuje vlastní místo dodání."
