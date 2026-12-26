@@ -59,8 +59,6 @@ database/factories/user_event.go	Synthetic data factory
 database/migrations/2026_12_18_224303_index_document_payments_and_contacts.go	Schema, indexes or migration wiring
 database/migrations/2026_12_18_225000_add_live_revision_to_accounts.go	Schema, indexes or migration wiring
 database/migrations/2026_12_20_000002_require_direct_write_consent.go	Schema, indexes or migration wiring
-database/migrations/2026_12_24_000028_ozg_re_messages.go	Schema, indexes or migration wiring
-database/migrations/2026_12_24_000029_ozg_re_address.go	Schema, indexes or migration wiring
 database/migrations/migrations.go	Schema, indexes or migration wiring
 database/migrations/schema_activity.go	Schema, indexes or migration wiring
 database/migrations/schema_files.go	Schema, indexes or migration wiring
@@ -427,7 +425,6 @@ resources/js/features/documents/lib/header-divider.ts	No independent numerical r
 resources/js/features/drafts/components/drafts-link.tsx	No independent numerical rule found in source scan
 resources/js/features/drafts/hooks/use-document-save.ts	No independent numerical rule found in source scan
 resources/js/features/drafts/lib/drafts.ts	No independent numerical rule found in source scan
-resources/js/features/email/components/document-email-dialog.tsx	No independent numerical rule found in source scan
 resources/js/features/email/components/template-workspace.tsx	Language label concatenation only
 resources/js/features/estimates/components/deal-estimates.tsx	Presence, visibility, selection or routing only, no separate arithmetic
 resources/js/features/estimates/components/estimate-row.tsx	Presence, visibility, selection or routing only, no separate arithmetic

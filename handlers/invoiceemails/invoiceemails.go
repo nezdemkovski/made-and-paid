@@ -14,6 +14,35 @@ import (
 	"app/support/toast"
 )
 
+func StoreOZGRe(r *web.Request) *web.Response {
+	invoice, err := actions.FromRoute[models.Invoice](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	form, err := r.Bind[actions.OZGReSubmission]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	m, err := actions.SendOZGRe(r, models.CurrentAccountID(r), invoice.ID, form)
+	if err != nil {
+		if refusal, ok := errors.AsType[*apierr.Error](err); ok && !r.ExpectsJSON() && refusal.Code == documents.ErrDocumentInvalid.Code {
+			codes, _ := refusal.Extra["faults"].([]string)
+			if len(codes) > 0 {
+				return web.Back().WithError("attachment_format", strings.Join(codes, ",")).WithInput().WithStatus(http.StatusSeeOther)
+			}
+		}
+		return web.Fail(err)
+	}
+	if m.Status == models.EmailScheduled {
+		toast.FlashWith(r, "OZG_RE_SCHEDULED", map[string]any{"scheduled_for": m.ScheduledFor})
+	} else if m.Status == models.EmailSent {
+		toast.Flash(r, "OZG_RE_SENT")
+	} else {
+		return web.Fail(actions.ErrEmailNotFound)
+	}
+	return web.RedirectRoute("invoices.show", &invoice)
+}
+
 func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[actions.EmailForm]()
 	if err != nil {
