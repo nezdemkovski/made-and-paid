@@ -10,7 +10,7 @@
 
 ## Purpose
 
-Send the invoice in the recipient's selected format, keep an explicit one-off override local to that send and retain the selected format while the message is queued.
+Send the invoice in the recipient's selected format, keep an explicit one-off override local to that send and preserve the rendered invoice across delivery retries.
 
 ## Legal basis
 
@@ -22,7 +22,7 @@ For covered domestic B2B sales, check [UStG § 27(38)](https://www.gesetze-im-in
 
 [Contact defaults](../../../../../actions/contact_forms.go) · [Partial contact updates](../../../../../actions/contact_changes.go) · [Contact editor](../../../../../resources/js/features/subjects/components/subject-form.tsx) · [Format picker](../../../../../resources/js/features/email/components/invoice-attachment-select.tsx) · [Email form](../../../../../resources/js/features/email/components/email-fields.tsx)
 
-[Stored choice](../../../../../database/migrations/2026_12_24_000024_invoice_email_formats.go) · [Approved content and legacy PDF migration](../../../../../database/migrations/2026_12_24_000031_approved_email_content.go) · [Queue and delivery](../../../../../actions/emails.go) · [Automatic](../../../../../actions/email_automation.go) · [Bulk](../../../../../actions/bulk.go) · [API](../../../../../actions/document_messages.go) · [MCP preview](../../../../../actions/mcp_delivery.go) · [Attachment rendering](../../../../../actions/invoice_email_formats.go)
+[Stored choice](../../../../../database/migrations/2026_12_24_000024_invoice_email_formats.go) · [Approved content and legacy PDF migration](../../../../../database/migrations/2026_12_24_000031_approved_email_content.go) · [Queue and delivery](../../../../../actions/emails.go) · [Automatic](../../../../../actions/email_automation.go) · [Bulk](../../../../../actions/bulk.go) · [API](../../../../../actions/document_messages.go) · [MCP preview](../../../../../actions/mcp_delivery.go) · [Attachment rendering](../../../../../actions/invoice_email_formats.go) · [Archive](../../../../../actions/document_archive.go)
 
 ## Formula and rounding
 
@@ -32,12 +32,12 @@ A manual `attachment_format` takes precedence for one email. The API can suppres
 
 ## Expected calculation and worked example
 
-A recipient requests XRechnung. A sender selects PDF once. The recipient gets a PDF for that email and the next invoice draft still offers XRechnung. A recurring invoice for a ZUGFeRD recipient prepares a hybrid PDF.
+A recipient requests XRechnung. A sender selects PDF once. The recipient gets a PDF for that email and the next invoice draft still offers XRechnung. A recurring invoice for a ZUGFeRD recipient prepares a hybrid PDF. If SMTP refuses the first attempt, a retry reuses the archived primary document when the filename, media type, XML and HTML still match. A partial payment that changes the XML cancels the retry.
 
 ## Edge cases
 
-Manual sends reject unavailable formats and missing buyer references before queueing. The [send dialog handler](../../../../../handlers/invoiceemails/invoiceemails.go) groups multiple missing fields under the attachment selector. Automatic sends validate at delivery and record a permanent document refusal as a failed message and invoice event without retrying SMTP. Resolve queued messages within their company. Recheck the invoice at delivery. A conversion failure cannot substitute a plain PDF. Other user-uploaded attachments follow the existing storage lookup.
+Manual sends reject unavailable formats and missing buyer references before queueing. The [send dialog handler](../../../../../handlers/invoiceemails/invoiceemails.go) groups multiple missing fields under the attachment selector. Automatic sends validate at delivery and record a permanent document refusal as a failed message and invoice event without retrying SMTP. Resolve queued messages within their company. Recheck the invoice at delivery. A conversion failure cannot substitute a plain PDF. A prepared file alone is not evidence that the mail server accepted it. The sent entry records mail server acceptance, not delivery to the recipient's inbox. Other user-uploaded attachments follow the existing storage lookup.
 
 ## Tests
 
-[Legacy PDF messages](../../../../../tests/feature/mcp_email_test.go) · [Scheduled XML, hybrid PDF and invalid exports](../../../../../tests/feature/email_formats_test.go) · [Recipient setting and manual override](../../../../../tests/e2e/tests/invoice-email-formats.spec.ts) · [Existing PDF and estimate defaults](../../../../../tests/feature/contact_email_test.go)
+[Legacy PDF messages](../../../../../tests/feature/mcp_email_test.go) · [Scheduled XML, hybrid PDF, invalid exports and SMTP retry](../../../../../tests/feature/email_formats_test.go) · [Recipient setting and manual override](../../../../../tests/e2e/tests/invoice-email-formats.spec.ts) · [Existing PDF and estimate defaults](../../../../../tests/feature/contact_email_test.go)

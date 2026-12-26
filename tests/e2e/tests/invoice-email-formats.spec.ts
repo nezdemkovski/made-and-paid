@@ -37,6 +37,7 @@ test("a German invoice can override a recipient's XRechnung preference for one e
     await page.goto(`/invoices/${inv.id}?dialog=email`);
     await expect(attachment).toHaveValue("xrechnung");
     await attachment.selectOption("pdf");
+    await page.getByLabel("Basis for PDF delivery").selectOption("exception");
     await page.getByRole("button", { name: "Send email", exact: true }).click();
     await expect(page.getByText("Sent by email")).toBeVisible();
     const mails = await settledMails(email, (items) => items.length > 0);
@@ -77,6 +78,26 @@ test("the email draft shows both missing XRechnung fields without losing the rec
     await page.getByRole("button", { name: "Send email", exact: true }).click();
     await expect(attachment).toHaveAccessibleDescription(/Customer’s email.*Buyer reference/);
     await expect(recipient).toHaveValue(email);
+  } finally {
+    await page.context().close();
+    await company.request.dispose();
+  }
+});
+
+test("the German owner downloads the archive for the company on the exports page", async ({
+  browser,
+}) => {
+  const company = await createAccount("Berlin", { country: "DE" });
+  const page = await pageFor(browser, company);
+  try {
+    await page.goto("/dashboard");
+    await page.evaluate(() => localStorage.setItem("language", "en"));
+    await page.goto("/exports");
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Document archive and history (ZIP)" }).click();
+    const file = await downloading;
+    expect(file.suggestedFilename()).toBe("document-archive.zip");
+    expect(await file.failure()).toBeNull();
   } finally {
     await page.context().close();
     await company.request.dispose();

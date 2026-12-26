@@ -123,6 +123,11 @@ func deleteFiles(ctx context.Context, files []models.File) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		jobs := make([]cleanup.Delete, len(files))
 		for i, file := range files {
+			if file.ExpenseID != nil || file.InboxStatus != nil {
+				if err := retainIncoming(ctx, file, file.ExpenseID); err != nil {
+					return err
+				}
+			}
 			if err := model.Delete(ctx, &file); err != nil {
 				return err
 			}
@@ -292,6 +297,15 @@ func setAttachments(ctx context.Context, accountID int64, owner FileOwner, ids *
 		if err := assertAttachmentsFit(claimable, "attachment_ids"); err != nil {
 			return err
 		}
+		if owner.key == expenseColumn {
+			for _, file := range claimable {
+				if file.ExpenseID == nil {
+					if err := retainIncoming(ctx, file, &owner.id); err != nil {
+						return err
+					}
+				}
+			}
+		}
 		if _, err := model.Query[models.File]().WhereIn("id", wanted).Update(ctx, db.Values{owner.column(): owner.id, "inbox_status": nil}); err != nil {
 			return err
 		}
@@ -301,6 +315,17 @@ func setAttachments(ctx context.Context, accountID int64, owner FileOwner, ids *
 		dropped = dropped.WhereNotIn("id", wanted)
 	}
 	if owner.key == expenseColumn {
+		if CurrentCapabilities(ctx).DocumentArchive {
+			legacy, err := dropped.LockForUpdate().Get(ctx)
+			if err != nil {
+				return err
+			}
+			for _, file := range legacy {
+				if err := retainIncoming(ctx, file, &owner.id); err != nil {
+					return err
+				}
+			}
+		}
 		n, err := dropped.WhereNotNull("inbox_status").Count(ctx)
 		if err != nil {
 			return err
@@ -414,7 +439,11 @@ func storeStream(ctx context.Context, accountID int64, f models.File, src io.Rea
 	if err := cleanup.WriteUpload(ctx, f.Path, src); err != nil {
 		return models.File{}, fmt.Errorf("store file: %w", err)
 	}
-	return model.Find[models.File](ctx, id)
+	stored, err := model.Find[models.File](ctx, id)
+	if err == nil && (stored.InboxStatus != nil || stored.ExpenseID != nil) {
+		err = retainIncoming(ctx, stored, stored.ExpenseID)
+	}
+	return stored, err
 }
 
 func heldElsewhere(ctx context.Context, fileID int64) (bool, error) {

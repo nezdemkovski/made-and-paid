@@ -7,7 +7,6 @@ import (
 	"go.laravel.com/view"
 
 	"app/models"
-	"app/services"
 	"app/support/documents"
 )
 
@@ -61,29 +60,34 @@ func withAppearanceImages(ctx context.Context, page *documents.InvoicePage, look
 }
 
 func InvoicePDF(ctx context.Context, i models.Invoice) ([]byte, string, error) {
-	look, err := IssuedLookOf(ctx, i)
+	source, err := invoicePDFSource(ctx, i)
 	if err != nil {
 		return nil, "", err
 	}
+	file, err := source.render(ctx, &i)
+	return file.Data, file.Name, err
+}
+
+func invoicePDFSource(ctx context.Context, i models.Invoice) (documentSource, error) {
+	look, err := IssuedLookOf(ctx, i)
+	if err != nil {
+		return documentSource{}, err
+	}
 	html, err := invoiceHTMLWith(ctx, i, look)
 	if err != nil {
-		return nil, "", err
+		return documentSource{}, err
 	}
 	number := ValueOr(i.Number, "")
 	if number == "" {
 		number = documents.Slug(documents.TextsFor(ctx, i.Language).Draft)
 	}
-	return documentPDF(ctx, html, i.AccountID, number, look)
+	return documentPDFSource(ctx, html, i.AccountID, number, look)
 }
 
-func documentPDF(ctx context.Context, html []byte, accountID int64, number string, look models.Appearance) ([]byte, string, error) {
+func documentPDFSource(ctx context.Context, html []byte, accountID int64, number string, look models.Appearance) (documentSource, error) {
 	account, err := model.Find[models.Account](ctx, accountID)
 	if err != nil {
-		return nil, "", err
+		return documentSource{}, err
 	}
-	pdf, err := services.From(ctx).Pdf.Convert(ctx, html)
-	if err != nil {
-		return nil, "", err
-	}
-	return pdf, documents.PdfFileName(number, account.Name, look.PdfNameWithSlug), nil
+	return documentSource{name: documents.PdfFileName(number, account.Name, look.PdfNameWithSlug), contentType: "application/pdf", html: html}, nil
 }

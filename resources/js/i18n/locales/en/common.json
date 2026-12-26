@@ -381,6 +381,7 @@
     "USER_OWNS_ACCOUNTS": "Hand over or close the accounts you own first.",
     "OWNER_CANNOT_LEAVE": "As the owner, you need to transfer or close the account before leaving.",
     "ACCOUNT_REGISTRATION_NUMBER_EXISTS": "You already have an account with this registration number.",
+    "DOCUMENT_ARCHIVE_PROTECTED": "Export retained documents and contact the operator before closing this account.",
     "ACCOUNT_LIMIT": "No more accounts can be added.",
     "TWO_FACTOR_ALREADY_ENABLED": "Two-factor authentication is already on.",
     "TWO_FACTOR_NOT_PENDING": "Start two-factor authentication setup first.",

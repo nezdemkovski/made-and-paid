@@ -937,3 +937,6 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-23 | 2026-12-24 | verified | [Export goods treatment](countries/de/vat/DE-23-export-goods-treatment.md) · [Test](../../tests/feature/german_validation_test.go) · [BR-IC-12](https://docs.peppol.eu/poac/eu/pint-eu/trn-invoice/rule/BR-IC-12/) |
 | DE-26 | 2026-12-24 | product | [German correction direction](countries/de/einvoicing/DE-26-german-correction-direction.md) · [Test](../../tests/feature/german_completeness_test.go) |
 | DE-27 | 2026-12-24 | product | [Invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) · [Test](../../tests/feature/email_formats_test.go) |
+| DE-28 | 2026-12-24 | product | [Document archive and history](countries/de/einvoicing/DE-28-document-archive.md) · [Test](../../tests/feature/german_archive_test.go) |
+| DE-29 | 2026-12-24 | product | [Invoice retention window](countries/de/einvoicing/DE-29-invoice-retention-window.md) · [Test](../../tests/feature/german_archive_test.go) |
+| DE-28 | 2026-12-25 | product | [Refuse stale and missing archive company IDs before streaming](../../tests/feature/german_archive_test.go) |
