@@ -148,7 +148,7 @@ func (s *Server) session(conn net.Conn) {
 			rejected := address == s.rejectedRecipient
 			s.mu.Unlock()
 			if rejected {
-				reply("550 5.1.1 Mailbox unavailable")
+				reply("550 5.1.1 Mailbox unavailable: " + address)
 				continue
 			}
 			current.To = append(current.To, address)

@@ -62,6 +62,7 @@ func purgeExpired[T any](ctx context.Context, cutoff time.Time, column fileOwner
 			q := model.Query[T]().WhereLe("deleted_at", cutoff)
 			if column == invoiceColumn {
 				q = q.WhereNotExists(pendingInvoiceDeliveries().WhereColumn("email_messages.invoice_id", "=", "invoices.id"))
+				q = q.WhereRaw("not exists (select 1 from email_messages where invoice_id = invoices.id and "+scheduledOZGRe+")", models.EmailScheduled)
 			}
 			ids, err := q.OrderBy("id").Limit(trashBatchSize).LockForUpdate().Pluck[int64](ctx, "id")
 			if err != nil {

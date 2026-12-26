@@ -141,16 +141,25 @@ func MCPDocumentDrafts(ctx context.Context, accountID int64, input MCPPageQuery)
 }
 
 type MCPScheduledEmail struct {
-	ID           int64            `json:"id"`
-	Kind         models.EmailKind `json:"kind"`
-	InvoiceID    *int64           `json:"invoice_id,omitempty"`
-	EstimateID   *int64           `json:"estimate_id,omitempty"`
-	ScheduledFor *time.Time       `json:"scheduled_for,omitempty"`
-	Automatic    bool             `json:"automatic"`
+	OZGRe            bool             `json:"ozg_re,omitempty"`
+	OZGReUnconfirmed bool             `json:"ozg_re_unconfirmed,omitempty"`
+	ID               int64            `json:"id"`
+	Kind             models.EmailKind `json:"kind"`
+	InvoiceID        *int64           `json:"invoice_id,omitempty"`
+	EstimateID       *int64           `json:"estimate_id,omitempty"`
+	ScheduledFor     *time.Time       `json:"scheduled_for,omitempty"`
+	Automatic        bool             `json:"automatic"`
 }
 
 func MCPScheduledEmails(ctx context.Context, accountID int64, input MCPPageQuery) (MCPPage[MCPScheduledEmail], error) {
 	q := db.Table("email_messages").WhereEq("account_id", accountID).WhereEq("status", models.EmailScheduled).
-		Select("id", "kind", "invoice_id", "estimate_id", "scheduled_for", "automatic").OrderBy("scheduled_for").OrderBy("id")
-	return mcpRows[MCPScheduledEmail](ctx, q, input.Page)
+		Select("id", "kind", "invoice_id", "estimate_id", "scheduled_for", "automatic", "ozg_re").
+		SelectRaw(ozgReUnconfirmed + " as ozg_re_unconfirmed").OrderBy("scheduled_for").OrderBy("id")
+	page, err := mcpRows[MCPScheduledEmail](ctx, q, input.Page)
+	for idx := range page.Items {
+		if page.Items[idx].OZGReUnconfirmed {
+			page.Items[idx].ScheduledFor = nil
+		}
+	}
+	return page, err
 }

@@ -34,7 +34,7 @@ For 991-12345, 9911234500 divided by 97 leaves 25. The check digits are 73. The 
 
 Merging duplicates keeps the federal requirements of either contact. PDF consent stays with the retained address. The check cannot confirm assignment. Verify the identifier and transmission channel with the authority. The supported subset covers standard invoices payable by bank transfer. Mark any separately required supplier or order number on the contact to block export until you can use a workflow supporting those fields. Ordinary buyers retain [DE-07](DE-07-xrechnung-buyer-reference.md).
 
-Made & Paid supports XRechnung download for this workflow. Submit the file through the designated portal and check its response there. Direct invoice email, including reminders with invoice links, is disabled for federal recipients. Estimates and proformas remain available. The app does not register senders, submit files or establish acceptance.
+Made & Paid supports XRechnung download for this workflow. For 991 and 992 routes, [OZG-RE email submission](DE-32-ozg-re-email.md) is also available when configured. Check the portal response separately. Direct invoice email, including reminders with invoice links, is disabled for federal recipients. Estimates and proformas remain available. The app does not register senders or establish acceptance.
 
 ## Tests
 

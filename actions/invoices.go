@@ -230,6 +230,9 @@ func TrashInvoice(ctx context.Context, accountID, id int64) error {
 		if i.DeletedAt != nil {
 			return errInvoiceDeleted
 		}
+		if err := requireNoPendingOZGRe(ctx, i); err != nil {
+			return err
+		}
 		if err := assertInvoiceAllows(ctx, i, func(a models.InvoiceActions) bool { return a.Delete }); err != nil {
 			return err
 		}
@@ -300,6 +303,9 @@ func DeleteInvoice(ctx context.Context, accountID, id int64) error {
 		if err != nil {
 			return err
 		}
+		if err := requireNoPendingOZGRe(ctx, i); err != nil {
+			return err
+		}
 		return purge[models.Invoice](ctx, i.ID, InvoiceFiles(i.ID))
 	})
 }
@@ -348,6 +354,9 @@ func UnlockInvoice(ctx context.Context, accountID, id int64) error {
 
 func MarkInvoiceSent(ctx context.Context, accountID, id int64) error {
 	return changeInvoice(ctx, accountID, id, models.EventInvoiceSent, func(a models.InvoiceActions) bool { return a.Email }, func(ctx context.Context, i models.Invoice) (db.Values, error) {
+		if err := requireNoPendingOZGRe(ctx, i); err != nil {
+			return nil, err
+		}
 		values := db.Values{"sent_at": date.Now(ctx)}
 		if i.Status == models.InvoiceOpen {
 			values["status"] = models.InvoiceSent
