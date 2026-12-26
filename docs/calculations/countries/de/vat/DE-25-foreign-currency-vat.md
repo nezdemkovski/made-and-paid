@@ -20,7 +20,7 @@ Reconcile a foreign-currency invoice with its local tax bands for a German issue
 
 [Published monthly quotes](../../../../../support/tax/countries/de/monthly_rates.go) · [Quote selection](../../../../../actions/document_forms.go) · [Recurring issue](../../../../../actions/generators.go)
 
-[GOBL conversion](../../../../../support/tax/documents/currency.go) · [Document rate storage](../../../../../database/migrations/2026_12_24_000023_preserve_document_rates.go)
+[GOBL conversion](../../../../../support/tax/documents/currency.go) · [Document rate storage](../../../../../database/migrations/2026_12_24_000023_preserve_document_rates.go) · [German capability](../../../../../support/tax/countries/de/de.go)
 
 [Publication checks](DE-36-monthly-quote-publications.md) · [Monthly ledger](../../../../../support/tax/countries/de/bmf.json)
 
