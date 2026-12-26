@@ -32,6 +32,10 @@ func TestGermanReceiptsCrossLimitOnceAndExcludeAssetSales(t *testing.T) {
 			t.Fatalf("%+v %v", r, err)
 		}
 	}
+	c.TravelTo(day(t, "2026-11-05"))
+	dashboardPage(c, "").AssertProp("annualTurnover.current", "0.00").AssertProp("annualTurnover.status", "normal")
+	c.TravelTo(day(t, "2026-11-06"))
+	dashboardPage(c, "").AssertProp("annualTurnover.current", "100001.00").AssertProp("annualTurnover.status", "exceeded")
 }
 
 func TestGermanVATUsesCashOrSupplyForSalesAndReceiptForPartialInput(t *testing.T) {
@@ -135,6 +139,10 @@ func TestGermanCashSalesUseReceiptMonthAndEUServiceAdvancesUsePaymentDate(t *tes
 		if err != nil || report.Balance != tc.balance || len(report.Issues) > 0 {
 			t.Errorf("month %d: %+v %v", tc.month, report, err)
 		}
+	}
+
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_mode": models.VatModeNonPayer}); err != nil {
+		t.Fatal(err)
 	}
 }
 

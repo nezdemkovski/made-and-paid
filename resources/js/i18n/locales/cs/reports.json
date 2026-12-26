@@ -196,6 +196,16 @@
     "title": "Nastavení statistik"
   },
   "accounting": {
-    "startYear": "Rok zahájení podnikání"
+    "provisional": "Předběžný obrat. Limit závisí na roce zahájení podnikání.",
+    "startYear": "Rok zahájení podnikání",
+    "turnover": "Obrat malého podnikatele · § 19",
+    "previous": "Předchozí rok",
+    "normal": "Evidované příjmy jsou v limitu.",
+    "warning": "Blížíte se k limitu obratu.",
+    "exceeded": "Limit byl překročen. Ověřte DPH od plnění, které překročilo limit.",
+    "ineligible": "Překročili jste loňský limit. Ověřte DPH od ledna.",
+    "askYear": "Požádejte někoho s oprávněním upravovat přehledy o zadání roku zahájení podnikání.",
+    "setYear": "Nastavte rok zahájení pro kontrolu nižšího limitu v prvním roce.",
+    "crossing": "Zobrazit fakturu, která překročila limit"
   }
 }
