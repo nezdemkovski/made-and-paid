@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 25 December 2026
+**Code reviewed** 26 December 2026
 
 ## Purpose
 
@@ -20,7 +20,7 @@ For covered domestic B2B sales, check [UStG § 27(38)](https://www.gesetze-im-in
 
 ## Current implementation
 
-[Contact defaults](../../../../../actions/contact_forms.go) · [Partial contact updates](../../../../../actions/contact_changes.go) · [Contact editor](../../../../../resources/js/features/subjects/components/subject-form.tsx) · [Email form](../../../../../resources/js/features/email/components/email-fields.tsx)
+[Contact defaults](../../../../../actions/contact_forms.go) · [Partial contact updates](../../../../../actions/contact_changes.go) · [Contact editor](../../../../../resources/js/features/subjects/components/subject-form.tsx) · [Format picker](../../../../../resources/js/features/email/components/invoice-attachment-select.tsx) · [Email form](../../../../../resources/js/features/email/components/email-fields.tsx)
 
 [Stored choice](../../../../../database/migrations/2026_12_24_000024_invoice_email_formats.go) · [Approved content and legacy PDF migration](../../../../../database/migrations/2026_12_24_000031_approved_email_content.go) · [Queue and delivery](../../../../../actions/emails.go) · [Automatic](../../../../../actions/email_automation.go) · [Bulk](../../../../../actions/bulk.go) · [API](../../../../../actions/document_messages.go) · [MCP preview](../../../../../actions/mcp_delivery.go) · [Attachment rendering](../../../../../actions/invoice_email_formats.go)
 
@@ -29,6 +29,10 @@ For covered domestic B2B sales, check [UStG § 27(38)](https://www.gesetze-im-in
 The company determines which structured formats are available. An invoice contact can request `pdf`, `xrechnung` or `zugferd` via `invoice_email_format`. Clearing the setting restores the ordinary PDF attachment rules. A format preference requests an attachment for invoice, final-invoice and tax-document emails. Company attachment mode Off or an explicit contact opt-out suppresses that default. If a link placeholder cannot resolve to a public page, the required attachment retains the chosen format. Reminders, thanks, estimates and proformas keep their existing defaults.
 
 A manual `attachment_format` takes precedence for one email. The API can suppress an inherited preference with `attach_pdf: false` and no explicit format. An unavailable public link still requires an attachment when the template contains the link placeholder. MCP sends record the requested format in the approval preview. The queue stores the resolved format. Rendering uses the existing export path without changing amounts or rounding. The migration records `pdf` for older messages that had `attach_pdf` enabled and no stored format.
+
+MCP approval covers the resolved message and document, the selected attachment name and type, the XML or PDF rendering inputs, and the identity, metadata and contents of each extra file. A change before queueing requires a fresh approval. The queue retains a SHA-256 digest of the approved content. The worker checks the original grant, client permission and content before SMTP. A public view preserves approval. Revocation or changed content cancels the queued send. It renders from the checked XML and HTML and attaches the same file bytes it checked.
+
+Manual delivery requires an active sender membership with invoice editing rights. Queued manual messages without an identifiable sender are cancelled. Automatic messages can run without a manual sender.
 
 ## Expected calculation and worked example
 
@@ -40,4 +44,4 @@ Manual sends reject unavailable formats and missing buyer references before queu
 
 ## Tests
 
-[Legacy PDF messages](../../../../../tests/feature/mcp_email_test.go) · [Scheduled XML, hybrid PDF and invalid exports](../../../../../tests/feature/email_formats_test.go) · [Existing PDF and estimate defaults](../../../../../tests/feature/contact_email_test.go)
+[MCP content checks and legacy senders](../../../../../tests/feature/mcp_email_test.go) · [Scheduled XML, hybrid PDF and invalid exports](../../../../../tests/feature/email_formats_test.go) · [Recipient setting and manual override](../../../../../tests/e2e/tests/invoice-email-formats.spec.ts) · [Existing PDF and estimate defaults](../../../../../tests/feature/contact_email_test.go)

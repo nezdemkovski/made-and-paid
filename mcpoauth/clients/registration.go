@@ -173,6 +173,20 @@ func (r Registry) Lookup(ctx context.Context, id, resource string) (oauth2.Clien
 	return &publicClient{c.client(resource), c.Name, false}, nil
 }
 
+func (r Registry) AllowsScope(ctx context.Context, id, resource, scope string) (bool, error) {
+	c, err := r.Lookup(ctx, id, resource)
+	if errors.Is(err, oauth2.ErrNotFound) && ValidMetadataURL(id) {
+		c, err = r.Document(ctx, id, resource)
+	}
+	if errors.Is(err, oauth2.ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return slices.Contains(c.GetScopes(), scope), nil
+}
+
 func (r Registry) DisplayName(c oauth2.Client) string {
 	if client, ok := c.(*publicClient); ok {
 		return client.name

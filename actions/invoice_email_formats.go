@@ -21,24 +21,16 @@ func emailFormatSupported(c CountryCapabilities, key country.FormatKey) bool {
 	}
 }
 
-func invoiceEmailAttachment(ctx context.Context, m models.EmailMessage, i models.Invoice) (ExportedDocument, error) {
+func invoiceEmailSource(ctx context.Context, m models.EmailMessage, i models.Invoice) (documentSource, error) {
 	key := m.AttachmentFormat
 	if key == "" {
 		key = mailPDF
 	}
 	if !emailFormatSupported(CapabilitiesFor(ValueOr(i.Supplier.V.Country, "")), key) {
-		return ExportedDocument{}, ErrCountryUnsupported.On("attachment_format")
+		return documentSource{}, ErrCountryUnsupported.On("attachment_format")
 	}
-	var err error
-	var file ExportedDocument
 	if key == mailPDF {
-		file.Data, file.Name, err = InvoicePDF(ctx, i)
-		file.ContentType = "application/pdf"
-	} else {
-		file, err = InvoiceExport(ctx, i, key)
+		return invoicePDFSource(ctx, i)
 	}
-	if err != nil {
-		return ExportedDocument{}, err
-	}
-	return file, nil
+	return invoiceExportSource(ctx, i, key)
 }

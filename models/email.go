@@ -205,6 +205,8 @@ type EmailTemplate struct {
 type EmailMessage struct {
 	model.Model
 
+	ApprovedContentHash string `json:"-"`
+
 	SenderMembershipID *int64            `json:"-"`
 	RecipientContactID *int64            `json:"-"`
 	SourceID           *int64            `json:"-"`

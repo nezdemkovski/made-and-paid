@@ -47,8 +47,8 @@ Run `node scripts/calculations.mjs --inventory` from the repository root for a t
 | Go application actions | 154 | 124 | 30 |
 | Go support packages | 160 | 149 | 11 |
 | Other Go including migrations and handlers | 431 | 133 | 298 |
-| Browser JS, TypeScript, templates and CSS | 566 | 225 | 341 |
-| Total | 1,311 | 631 | 680 |
+| Browser JS, TypeScript, templates and CSS | 567 | 226 | 341 |
+| Total | 1,312 | 632 | 680 |
 
 The screen covered Go files except those under `tests/` or `.railway/` and those ending in `_test.go`. It also covered JS, TS, TSX, HTML, TXT and CSS in `resources/`. SQL embedded in Go was included. Test helpers and factories within those paths are classified separately from production logic. JSON catalogs, static assets, test data, external libraries, deployment and build tools are outside this source count.
 
@@ -58,7 +58,7 @@ We searched for arithmetic, aggregations, date offsets, precision, quantity and 
 
 The issuer's permanent country determines which local rules apply. Keep shared arithmetic in the tables above. Record local inputs, exceptions, effective periods and sources in the country review.
 
-See [invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) for attachment precedence and validation failures. The [German index](de.md) covers 27 rules for German invoicing, including XRechnung, ZUGFeRD, supply classification and VAT.
+See [invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) for attachment precedence, MCP approval of document and file content, sender checks and validation failures. The [German index](de.md) covers 27 rules for German invoicing, including XRechnung, ZUGFeRD, supply classification and VAT.
 
 The [Czech index](cz.md) covers 114 country-specific rules across the application. The original review below covered 58 tax and exchange rules plus three registration turnover rules. These historical figures precede the [follow-up audit](audit.md). For later reviews use the status on each linked page. [Shared formulas applied to Czech transactions](cz-shared.md) are reviewed separately to avoid counting the same rule twice.
 
