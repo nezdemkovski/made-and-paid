@@ -52,6 +52,7 @@ export const appEnv = (): Record<string, string> => ({
   CACHE_STORE: "discard",
   QUEUE_CONNECTION: "database",
   MAIL_MAILER: "smtp",
+  OZG_RE_EMAIL_DOMAIN: "ozg.example",
   MAIL_SMTP_URL: E2E.smtpUrl,
   PDF_SERVICE_URL: E2E.pdfUrl,
   LANDING_ENABLED: "true",

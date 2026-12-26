@@ -52,7 +52,9 @@ export function EventList({
               {at.time}
             </time>
             <div className="min-w-0 flex-1 wrap-anywhere">
-              {eventLabel(e.name)}
+              {e.name === EventName.InvoiceEmailed && e.detail === "OZG-RE"
+                ? t("event.ozgHistory")
+                : eventLabel(e.name)}
               {e.name === EventName.InvoiceCreatedFromTemplate && e.detail && ` ${e.detail}`}
               {e.name === EventName.InvoicePaymentAdded &&
                 e.detail &&
