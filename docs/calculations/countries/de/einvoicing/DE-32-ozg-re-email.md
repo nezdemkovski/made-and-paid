@@ -23,7 +23,7 @@ Send one XRechnung to the German federal portal from an issued invoice after the
 1. Register the seller in OZG-RE. Copy the account-specific submission mailbox from the external invoice email option. Check that the buyer uses OZG-RE and confirm its Leitweg-ID.
 2. Apply migrations 000028 and 000029 with scheduled work paused. Deploy matching web and worker builds. Set `OZG_RE_EMAIL_DOMAIN` on both to the exact domain after the @ in the verified submission address. Leave it empty to disable setup and sending. This domain is reserved for portal delivery across the installation. Keep test and production environments separate. Use a monitored sender and company or system SMTP. Other mail transports are disabled for portal submission because a lost acknowledgement can lead to duplicate delivery.
 3. The German company owner saves the complete address under Sending preferences. Protect the mailbox and archived recipient data. Domain validation cannot establish ownership. Mark the contact as a federal contract and enter the Leitweg-ID in the invoice order field.
-4. The submission endpoint requires the confirmation returned with the invoice email draft. Keep the domain disabled until the confirmation dialog and pending status are deployed. The usual sending window applies. Each invoice requires an explicit submission. The confirmation covers a fingerprint of the destination, filename and XML. The server regenerates the file under an invoice lock, verifies the fingerprint and archives the exact XML in the same transaction as the message. Review the portal processing log and retain the response with the invoice. Enable portal notifications for failures or all changes.
+4. The submission endpoint requires the confirmation returned with the invoice email draft. The [confirmation dialog](../../../../../resources/js/features/email/components/document-email-dialog.tsx) shows the invoice, customer, amount and Leitweg-ID from that draft. Pending submissions link to Scheduled emails. The usual sending window applies. Each invoice requires an explicit submission. The confirmation covers a fingerprint of the destination, filename and XML. The server regenerates the file under an invoice lock, verifies the fingerprint and archives the exact XML in the same transaction as the message. Review the portal processing log and retain the response with the invoice. Enable portal notifications for failures or all changes.
 
 ## Formula and rounding
 
@@ -43,4 +43,4 @@ A sent event records mail transport acceptance. The app cannot determine portal 
 
 ## Tests
 
-[Company configuration](../../../../../tests/feature/email_settings_test.go) · [Submission and queue](../../../../../tests/feature/ozg_re_delivery_test.go)
+[Company configuration](../../../../../tests/feature/email_settings_test.go) · [Submission and queue](../../../../../tests/feature/ozg_re_delivery_test.go) · [Browser and local SMTP](../../../../../tests/e2e/tests/ozg-re.spec.ts)
