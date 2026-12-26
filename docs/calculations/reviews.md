@@ -982,8 +982,6 @@ The [German review](de.md) separates statutory checks from format and product de
 
 ## German accounting regression review on 24 December 2026
 
-The [financial coverage check](../../scripts/financial-coverage.sh) includes the German country package, accounting, VAT reports, structured invoices and shared bank statements. All five reached 100% Go statement coverage. The PostgreSQL report query check runs separately. Coverage measures execution. Legal status depends on the sources, scope and outstanding evidence in each rule.
-
 The [export tests](../../tests/feature/accounting_reports_test.go) check that a changed or missing company ID stops all three downloads. [Browser scenarios](../../tests/e2e/tests/accounting.spec.ts) cover report access for readers and accountants.
 
 | ID | Date | Result | Evidence |
