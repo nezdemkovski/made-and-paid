@@ -74,6 +74,12 @@ def printed_total_matches(text, amount, symbol):
     return printed_symbol == symbol and Decimal(normalized) == amount
 
 
+def printed_number(text):
+    heading = text.strip().partition("\n\n")[0]
+    words = re.sub(r"-\s*\n\s*", "-", heading).split()
+    return words[-1] if words else None
+
+
 def compare(name, expected):
     pdf = Path(f"files/{name}.pdf")
     mustang(pdf)
@@ -97,8 +103,8 @@ def compare(name, expected):
     ) == expected, f"{name}: unexpected UBL type, net, VAT or payable")
     text = subprocess.check_output(["pdftotext", "-layout", pdf, "-"], text=True)
     compact = "".join(text.split())
-    number = document.findtext("{*}ID")
-    require(number and number == ubl.findtext("{*}ID") and number in compact,
+    number = pdf.with_suffix(".number").read_text()
+    require(number == document.findtext("{*}ID") == ubl.findtext("{*}ID") == printed_number(text),
             f"{name}: invoice number differs")
     currency, symbol = ("USD", "$") if name == "foreign" else ("EUR", "€")
     require(ubl.findtext("{*}DocumentCurrencyCode") == currency and
@@ -126,6 +132,11 @@ def compare(name, expected):
 
 
 def controls():
+    text = subprocess.check_output(["pdftotext", "-layout", "files/credit.pdf", "-"], text=True)
+    number = Path("files/credit.number").read_text()
+    heading, body = text.strip().split("\n\n", 1)
+    wrong = f"{heading}9\n\n{body}\nRechnung {number}"
+    require(printed_number(wrong) != number, "reference masks incorrect printed invoice number")
     print("Negative controls follow. Expect KoSIT rejection BR-DE-15.", flush=True)
     ubl = Path("files/mixed-rates.xml").read_bytes()
     missing = Path("missing-reference.xml")

@@ -22,6 +22,13 @@ func TestGermanInvoiceValidationFiles(t *testing.T) {
 	buyer := germanCompany(t, client, account)
 	save := func(name string, id int64) {
 		t.Helper()
+		number := invoicePage(client, id).Prop[string]("invoice.number")
+		if number == "" {
+			t.Fatalf("%s: missing issued number", name)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name+".number"), []byte(number), 0600); err != nil {
+			t.Fatal(err)
+		}
 		for format, ext := range map[country.FormatKey]string{xinvoice.FormatXRechnung: ".xml", xinvoice.FormatZUGFeRD: ".pdf"} {
 			response := client.Get("/invoices/" + itoa(id) + "/exports/" + string(format)).AssertOK()
 			if err := os.WriteFile(filepath.Join(dir, name+ext), []byte(response.Body), 0600); err != nil {
