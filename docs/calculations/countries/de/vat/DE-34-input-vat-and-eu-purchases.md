@@ -40,4 +40,4 @@ A later change to VAT payer status cannot create an input credit on an expense c
 
 ## Tests
 
-[Recurring service after editing](../../../../../tests/feature/expense_generators_test.go) · [PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)
+[Small business worksheet](../../../../../tests/feature/accounting_reports_test.go) · [Expense and mobile workflows](../../../../../tests/e2e/tests/accounting.spec.ts) · [Recurring service after editing](../../../../../tests/feature/expense_generators_test.go) · [PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)

@@ -1,3 +1,4 @@
+import { Section } from "@/types/shared";
 import { CountryFeature } from "@/types/shared";
 import { useCompanyClock } from "@/features/navigation/lib/use-company-clock";
 import { ExportKind, ExportStatus } from "@/types/exports";
@@ -38,8 +39,10 @@ export default function Index({ exports, invoiceBundles = false }: Props) {
   const { t } = useTranslation("exports");
   const { relativeDateTime } = useCompanyClock();
   const { account } = useShellProps();
-  const { owner, supports } = useAccess();
+  const { owner, supports, sees } = useAccess();
   const vatFilings = supports(CountryFeature.VatFilings);
+  const accounting =
+    supports(CountryFeature.AccountingReports) && sees(Section.Invoices) && sees(Section.Expenses);
   const options = [
     ...(account && owner && supports(CountryFeature.DocumentArchive)
       ? [
@@ -48,6 +51,16 @@ export default function Index({ exports, invoiceBundles = false }: Props) {
             href: `/settings/document-archive?account_id=${account.id}`,
             icon: ArrowDownToLineIcon,
             download: true,
+          },
+        ]
+      : []),
+    ...(accounting
+      ? [
+          {
+            label: t("hub.accounting"),
+            href: "/reports/accounting",
+            icon: LandmarkIcon,
+            download: false,
           },
         ]
       : []),

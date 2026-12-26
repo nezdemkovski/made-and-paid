@@ -144,6 +144,7 @@ func TestGermanCashSalesUseReceiptMonthAndEUServiceAdvancesUsePaymentDate(t *tes
 	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_mode": models.VatModeNonPayer}); err != nil {
 		t.Fatal(err)
 	}
+	c.WithHeader("X-Account-ID", itoa(a.ID)).GetJSON("/reports/accounting/vat?month=2").AssertOK().AssertJSONPath("worksheet.issues.0", "review_status")
 }
 
 func TestGermanPrepaidServiceAppearsInZMAtSupply(t *testing.T) {

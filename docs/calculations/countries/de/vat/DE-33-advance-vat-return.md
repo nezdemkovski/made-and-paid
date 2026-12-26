@@ -18,7 +18,7 @@ Prepare German UStVA figures for manual review and entry.
 
 ## Current implementation
 
-[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go)
+[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Period and download](../../../../../handlers/accountingreports/accountingreports.go) · [Report](../../../../../resources/js/pages/Reports/Accounting.tsx)
 
 [Purchase tax allocation](../../../../../support/tax/countries/de/vatreport/purchases.go)
 

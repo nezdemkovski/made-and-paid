@@ -38,4 +38,4 @@ The owner supplies the actual start year. An unknown start year uses the establi
 
 ## Tests
 
-[PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)
+[Current gauge and prior-year warning](../../../../../tests/e2e/tests/accounting.spec.ts) · [PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)

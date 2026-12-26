@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/routing"
 
 	"app/accountaccess"
+	"app/handlers/accountingreports"
 	"app/handlers/exports"
 	"app/handlers/goals"
 	"app/handlers/rankings"
@@ -27,6 +28,10 @@ import (
 
 func reportRoutes(route *routing.Router) {
 	route.Middleware(accountaccess.Can{Section: models.SectionReports}).Group(func(route *routing.Router) {
+		route.Middleware(accountaccess.AccountingReports, accountaccess.Can{Section: models.SectionInvoices}, accountaccess.Can{Section: models.SectionExpenses}).Group(func(route *routing.Router) {
+			route.Get("/reports/accounting", accountingreports.Index).Name("accounting.index")
+			route.Get("/reports/accounting/vat", accountingreports.VAT).Middleware(accountaccess.PinnedAccount{}).Name("accounting.vat")
+		})
 		route.Get("/reports", reports.Index).Name("reports.index")
 		route.Get("/reports/period", reportperiods.Show).Name("report-periods.show")
 		route.Get("/reports/sheet", reportsheets.Show).Name("report-sheets.show")

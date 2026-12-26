@@ -1,3 +1,4 @@
+import { Section } from "@/types/shared";
 import {
   AnnualTurnover,
   type AnnualProgress,
@@ -206,6 +207,13 @@ export default function Index({ annualTurnover, report, filters, periods, bases,
         <p className="mt-2 text-sm text-muted-foreground">{t("currencyNote", { localCurrency })}</p>
 
         {annualTurnover && <AnnualTurnover progress={annualTurnover} />}
+        {account?.capabilities.accountingReports &&
+          account.sections.includes(Section.Invoices) &&
+          account.sections.includes(Section.Expenses) && (
+            <Link href="/reports/accounting" className="font-semibold underline">
+              {t("accounting.title")}
+            </Link>
+          )}
         {account?.capabilities.vatThreshold && report.turnover && !report.vat_payer && (
           <TurnoverBox turnover={report.turnover} year={filters.year} />
         )}

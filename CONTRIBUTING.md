@@ -95,6 +95,14 @@ independent calculation, add its path and reason separated by a tab to
 [exclusions.tsv](docs/calculations/exclusions.tsv). Remove the exclusion when adding
 a rule. Check existing exclusions when moving or adding logic.
 
+## Accounting report access
+
+German UStVA downloads send the displayed company’s ID in `X-Account-ID`.
+[The account guard](accountaccess/middleware.go) rejects a missing or stale ID with
+`409 ACCOUNT_CHANGED` before generating a file. Members who can view reports can read
+the start year. Editing it requires write access to reports.
+Verify [account isolation](tests/feature/accounting_reports_test.go) and [browser behaviour](tests/e2e/tests/accounting.spec.ts).
+
 ## Local checks
 
 During development, before the first push and on follow-ups, choose checks for what changed.

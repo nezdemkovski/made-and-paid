@@ -970,6 +970,8 @@ The [German review](de.md) separates statutory checks from format and product de
 | BANK-06 | 2026-12-24 | product | [Statement identity and import counts](shared/banking/BANK-06-statement-import-counts.md) · [Regression](../../tests/feature/bank_international_test.go) |
 | BANK-08 | 2026-12-24 | product | [Unique references and automatic payment pairing](shared/banking/BANK-08-unique-automatic-payment-pairing.md) · [Regression](../../support/statements/electronic_test.go) |
 | DE-39 | 2026-12-24 | partial | [Receipt-month conversion and signed refunds](countries/de/vat/DE-39-vat-recognition-dates.md) · [Evidence](../../tests/feature/german_vat_report_test.go) |
+| DE-33 | 2026-12-24 | partial | [Period changes, worksheet scope and mobile source lines](countries/de/vat/DE-33-advance-vat-return.md) · [Evidence](../../tests/e2e/tests/accounting.spec.ts) |
+| DE-34 | 2026-12-24 | partial | [Service advances and small business liability with no input deduction](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) · [Evidence](../../tests/feature/accounting_reports_test.go) |
 | DE-36 | 2026-12-24 | product | [Published monthly quotes reused for receipt conversion](countries/de/vat/DE-36-monthly-quote-publications.md) · [Evidence](../../support/tax/countries/de/vatreport/report_test.go) |
 | SUP-16 | 2026-12-24 | product | [Stop ambiguous historical CSV overlaps regardless of row order](shared/services/SUP-16-csv-movement-identity.md) · [Evidence](../../tests/feature/bank_international_test.go) |
 
