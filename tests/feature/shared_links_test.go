@@ -94,7 +94,14 @@ func TestDocumentsAreAttachedWhenCustomersCannotOpenLinks(t *testing.T) {
 			}
 			draft.AttachPdf = false
 			client.Get("/settings/emails/edit").AssertOK().AssertProp("linksWork", false)
-			emailInvoice(t, client, inv.ID, draftForm(draft), "EMAIL_SENT")
+			form := draftForm(draft)
+			if tc.country == "DE" {
+				client.Get("/invoices/" + itoa(inv.ID)).AssertOK()
+				assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/emails", form), "DE_PDF_CONSENT")
+				client.AssertDatabaseCount("email_messages", 0)
+				form["pdf_consent"] = true
+			}
+			emailInvoice(t, client, inv.ID, form, "EMAIL_SENT")
 			client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attach_pdf": true})
 			path := "/estimates/" + itoa(quote.ID)
 			submit(t, client, http.MethodPost, path+"/emails", draftForm(emailDraftOf(client, path))).AssertFlash("toast.code", "EMAIL_SENT")

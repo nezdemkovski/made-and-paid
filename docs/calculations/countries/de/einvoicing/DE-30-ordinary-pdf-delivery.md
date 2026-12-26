@@ -18,11 +18,13 @@ Check whether a German supplier can send an ordinary PDF as the invoice under th
 
 ## Current implementation
 
-[Ordinary PDF decision](../../../../../support/tax/countries/de/ordinary_pdf.go)
+[Ordinary PDF decision](../../../../../support/tax/countries/de/ordinary_pdf.go) · [Delivery checks](../../../../../actions/invoice_delivery_policy.go) · [Message lifecycle](../../../../../actions/emails.go) · [Recipient evidence](../../../../../database/migrations/2026_12_24_000026_contact_invoice_delivery.go) · [Message evidence](../../../../../database/migrations/2026_12_24_000027_pdf_delivery_evidence.go) · [Email fields](../../../../../resources/js/features/email/components/email-fields.tsx) · [Contact settings](../../../../../resources/js/features/subjects/components/subject-form.tsx) · [Archive](../../../../../actions/document_archive.go)
 
-`AssessOrdinaryPDF` evaluates one set of supplied facts. It returns a decision without reading contacts, queueing mail or recording consent. Email delivery does not yet call this function.
+For German issuers the app applies the domestic timetable conservatively unless the sender confirms an exception or a transaction outside the mandate. It uses the invoice supply date, falling back to the date of issue as on the printed document. Verify the actual supply date before sending. Proformas, individual file downloads and links without an attachment are outside this PDF email check. A link alone gives no assurance that a structured invoice reached the customer.
 
-The caller supplies the scope, dates and recipient consent. An exact turnover amount takes precedence over a threshold declaration, even when they disagree. An invalid amount leaves turnover unresolved. The function does not verify declarations against a tax return.
+Manual senders can declare consent for all recipients on this message. Saved contact consent applies only to its single matching address without a copy recipient. Automatic sends rely on the current contact record and the general transition. They cannot infer a 2027 turnover declaration or an exemption. Use structured delivery or a manual send with evidence when needed. The 2027 option records the sender’s threshold declaration without storing annual revenue. The app does not verify that declaration against a return.
+
+Manual requests are checked before queueing. Every delivery attempt checks the current Berlin date and saved contact consent again. A refusal stops transmission and records the failure for queued mail. The prepared record distinguishes a one-off declaration from a match on the contact. Retain the underlying consent and tax evidence separately.
 
 ## Formula and rounding
 
@@ -48,3 +50,5 @@ Missing consent or refusal prevents ordinary PDF delivery. Unconfirmed scope, mi
 ## Tests
 
 [Berlin boundaries, consent, exceptions and turnover precedence](../../../../../support/tax/countries/de/ordinary_pdf_test.go)
+
+[Recipient matching, turnover declaration, year rollover and federal portal refusal](../../../../../tests/feature/german_delivery_test.go)

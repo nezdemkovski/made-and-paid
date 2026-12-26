@@ -10,6 +10,15 @@ import (
 	"app/support/tax/country"
 )
 
+type PDFBasis string
+
+const (
+	PDFStandard     PDFBasis = ""
+	PDFTurnover2026 PDFBasis = "turnover_2026"
+	PDFExempt       PDFBasis = "exception"
+	PDFOutside      PDFBasis = "outside_mandate"
+)
+
 type EmailKind string
 
 const (
@@ -215,6 +224,9 @@ type RetryFile struct {
 }
 
 type EmailMessage struct {
+	PDFBasis   PDFBasis `json:"pdf_basis,omitempty"`
+	PDFConsent bool     `json:"pdf_consent,omitempty"`
+
 	model.Model
 
 	ApprovedContentHash string                     `json:"-"`

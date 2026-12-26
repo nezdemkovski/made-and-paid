@@ -342,6 +342,9 @@ func TestAutomaticInvoiceRetryAfterLogoStorageRecovery(t *testing.T) {
 		t.Run(change, func(t *testing.T) {
 			c, a := ownerClient(t, laraveltest.FakeDisk())
 			buyer := germanCompany(t, c, a)
+			if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(c.Context(), db.Values{"pdf_consent": true}); err != nil {
+				t.Fatal(err)
+			}
 			c.TravelTo(retriesStart)
 			saveEmailSettings(t, c, map[string]any{"invoice_pdf_attachments": "attach"})
 			emails := mailtest.New(c)
@@ -386,6 +389,57 @@ func TestAutomaticInvoiceRetryAfterLogoStorageRecovery(t *testing.T) {
 				t.Fatal("expected one recovered invoice PDF")
 			}
 			c.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+		})
+	}
+}
+
+func TestGermanPDFRetryRechecksContactAfterSMTPRefusal(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		update db.Values
+	}{
+		{"consent revoked", db.Values{"pdf_consent": false}},
+		{"federal buyer", db.Values{"federal_recipient": true}},
+		{"unrelated update", db.Values{"private_note": "Customer called"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, a := ownerClient(t)
+			buyer := germanCompany(t, c, a)
+			c.TravelTo(retriesStart)
+			stub := smtptest.Start(t, "tajne-heslo")
+			confirmPassword(t, c)
+			submit(t, c, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
+			saveEmailSettings(t, c, map[string]any{"invoice_pdf_attachments": "attach"})
+			httpclienttest.New(c).Respond(gotenbergConvert, httpclienttest.Text("%PDF-approved"))
+			update := func(values db.Values) {
+				t.Helper()
+				if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(c.Context(), values); err != nil {
+					t.Fatal(err)
+				}
+			}
+			update(db.Values{"pdf_consent": true})
+			inv := issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "180", "0")}}))
+			stub.Refuse(1)
+			if err := actions.EmailIssuedInvoice(c.Context(), a.ID, inv.ID); err != nil {
+				t.Fatal(err)
+			}
+			c.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attempts": 1, "status": models.EmailScheduled})
+			c.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "prepared"})
+			update(tc.update)
+			deliverScheduled(c, retriesStart.Add(6*time.Minute)).AssertSucceeded()
+			if tc.name == "unrelated update" {
+				if len(stub.Messages()) != 1 {
+					t.Fatal("expected one accepted retry")
+				}
+				c.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+				return
+			}
+			if len(stub.Messages()) != 0 {
+				t.Fatal("sent a prepared PDF after the delivery basis changed")
+			}
+			c.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": models.EmailFailed, "attempts": 2})
+			c.AssertDatabaseMissing("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+			c.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "sent_at": nil})
 		})
 	}
 }
