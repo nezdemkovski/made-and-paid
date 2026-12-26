@@ -11,11 +11,17 @@ import (
 	"app/models"
 	"app/support/apierr"
 	"app/support/documents"
+	"app/support/tax/country"
 	"app/support/toast"
 )
 
+type sendForm struct {
+	actions.EmailForm
+	LinkAttachmentFormat country.FormatKey `json:"link_attachment_format,omitempty"`
+}
+
 func Store(r *web.Request) *web.Response {
-	form, err := r.Validate[actions.EmailForm]()
+	form, err := r.Validate[sendForm]()
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -23,11 +29,15 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	accountID := models.CurrentAccountID(r)
 	hasLink := strings.Contains(form.Subject, "#link#") || strings.Contains(form.Body, "#link#")
-	if !form.AttachPdf && (!hasLink || actions.LinksWork(r)) {
+	replaceLink := hasLink && !actions.LinksWork(r)
+	if replaceLink && form.AttachmentFormat == "" {
+		form.AttachmentFormat = form.LinkAttachmentFormat
+	} else if !replaceLink && !form.AttachPdf {
 		form.AttachmentFormat = ""
 	}
-	m, err := actions.SendInvoiceEmail(r, models.CurrentAccountID(r), invoice.ID, form)
+	m, err := actions.SendInvoiceEmail(r, accountID, invoice.ID, form.EmailForm)
 	if err != nil {
 		if refusal, ok := errors.AsType[*apierr.Error](err); ok && !r.ExpectsJSON() && refusal.Code == documents.ErrDocumentInvalid.Code && refusal.Extra["fault"] == nil {
 			codes, _ := refusal.Extra["faults"].([]string)
