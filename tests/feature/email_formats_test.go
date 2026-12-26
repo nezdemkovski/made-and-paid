@@ -338,7 +338,7 @@ func TestPendingDeliverySurvivesManualAndScheduledInvoicePurge(t *testing.T) {
 }
 
 func TestAutomaticInvoiceRetryAfterLogoStorageRecovery(t *testing.T) {
-	for _, change := range []string{"unchanged", "edited"} {
+	for _, change := range []string{"unchanged", "edited", "registration note"} {
 		t.Run(change, func(t *testing.T) {
 			c, a := ownerClient(t, laraveltest.FakeDisk())
 			buyer := germanCompany(t, c, a)
@@ -350,7 +350,7 @@ func TestAutomaticInvoiceRetryAfterLogoStorageRecovery(t *testing.T) {
 			c.From("/settings/appearance").Upload("/settings/appearance/logo", nil, webtest.File{Field: "file", Name: "logo.png", Content: image}).AssertRedirect("/settings/appearance")
 			logo := c.Get("/settings/appearance").Prop[fileRef]("logo")
 			path := storedFile(t, c, logo.ID).Path
-			body := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "180", "0")}})
+			body := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "theme": models.ThemeFlux, "lines": []any{line("Design", "1", "180", "0")}})
 			inv := issue(t, c, body)
 			ctx := c.Context()
 			if err := storage.Put(ctx, path, make([]byte, (actions.AppearanceImageKilobytes<<10)+1)); err != nil {
@@ -368,8 +368,16 @@ func TestAutomaticInvoiceRetryAfterLogoStorageRecovery(t *testing.T) {
 				body["lines"] = []any{line("Design", "1", "360", "0")}
 				onInvoice(t, c, http.MethodPut, inv.ID, "", body).AssertValid()
 			}
+			if change == "registration note" {
+				if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(ctx, db.Values{"registration_note": "New registration note"}); err != nil {
+					t.Fatal(err)
+				}
+				if !strings.Contains(htmlOf(c, inv.ID), "New registration note") {
+					t.Fatal("missing updated registration note")
+				}
+			}
 			deliverScheduled(c, retriesStart.Add(6*time.Minute)).AssertSucceeded()
-			if change == "edited" {
+			if change != "unchanged" {
 				emails.AssertNothingSent()
 				c.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attempts": 1, "status": models.EmailCancelled})
 				return

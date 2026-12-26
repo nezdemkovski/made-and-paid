@@ -204,9 +204,9 @@ type EmailTemplate struct {
 }
 
 type RetryAttachments struct {
-	Invoice string      `json:"invoice"`
-	Source  string      `json:"source"`
-	Files   []RetryFile `json:"files"`
+	Inputs string      `json:"inputs"`
+	Source string      `json:"source"`
+	Files  []RetryFile `json:"files"`
 }
 
 type RetryFile struct {

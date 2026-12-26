@@ -25,8 +25,8 @@ type ExportedDocument struct {
 }
 
 type documentSource struct {
-	name, contentType string
-	data, html        []byte
+	name, contentType, inputs string
+	data, html                []byte
 }
 
 func (s documentSource) render(ctx context.Context, invoice *models.Invoice) (ExportedDocument, error) {
@@ -66,7 +66,12 @@ func invoiceExportSource(ctx context.Context, i models.Invoice, key country.Form
 	}
 	source := documentSource{name: format.FileName(numberOr(i.Number, i.ID)), contentType: format.ContentType, data: file.Data}
 	if format.EmbedInPDF {
-		source.html, err = InvoiceHTML(ctx, i)
+		look, err := IssuedLookOf(ctx, i)
+		if err != nil {
+			return documentSource{}, err
+		}
+		source.html, err = invoiceHTMLWith(ctx, i, look, &source)
+		return source, err
 	}
 	return source, err
 }
