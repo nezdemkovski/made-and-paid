@@ -48,8 +48,8 @@ func TestCompanySettingsExcludeUnsupportedRegistryUpdates(t *testing.T) {
 func TestReportSettingsOnlySendApplicableLimits(t *testing.T) {
 	client, account := ownerClient(t)
 	companyIn(t, client, account, "DE")
-	client.Get("/settings/reports").AssertOK().AssertProp("settings", map[string]any{"goal_basis": "issued"})
-	submit(t, client.From("/settings/reports"), http.MethodPatch, "/settings/reports", map[string]any{"goal_basis": "paid"}).AssertProp("settings", map[string]any{"goal_basis": "paid"})
+	client.Get("/settings/reports").AssertOK().AssertProp("settings", map[string]any{"goal_basis": "issued", "business_start_year": nil})
+	submit(t, client.From("/settings/reports"), http.MethodPatch, "/settings/reports", map[string]any{"goal_basis": "paid"}).AssertProp("settings", map[string]any{"goal_basis": "paid", "business_start_year": nil})
 }
 
 func TestAPIUsesIssuerCapabilitiesEvenWithACzechCounterparty(t *testing.T) {

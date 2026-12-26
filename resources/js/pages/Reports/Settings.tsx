@@ -1,4 +1,4 @@
-import { CountryFeature } from "@/types/shared";
+import { CountryFeature, Section } from "@/types/shared";
 import { useAccess } from "@/features/navigation/lib/shell-props";
 import { useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
@@ -18,7 +18,9 @@ interface Props {
 
 export default function Settings({ settings, bases }: Props) {
   const { t } = useTranslation("reports");
-  const showLimits = useAccess().supports(CountryFeature.VatThreshold);
+  const access = useAccess();
+  const canEdit = access.writes(Section.Reports);
+  const showLimits = access.supports(CountryFeature.VatThreshold);
   const form = useForm({ ...settings });
   const { data, errors } = form;
   return (
@@ -26,11 +28,13 @@ export default function Settings({ settings, bases }: Props) {
       <PageHeader title={t("settings.title")} />
       <SettingsForm
         form={form}
+        disabled={!canEdit}
         onSave={(done) => form.put("/settings/reports", { preserveScroll: true, onSuccess: done })}
       >
         <FieldGroup className="gap-4">
           <FormRow label={t("goals.basis")} htmlFor="goal_basis" hint={t("goals.basisHint")}>
             <NativeSelect
+              disabled={!canEdit}
               id="goal_basis"
               name="goal_basis"
               value={data.goal_basis}
@@ -44,6 +48,25 @@ export default function Settings({ settings, bases }: Props) {
             </NativeSelect>
             {errors.goal_basis && <FieldError className="w-full">{errors.goal_basis}</FieldError>}
           </FormRow>
+          {data.business_start_year !== undefined && (
+            <FormRow label={t("accounting.startYear")} htmlFor="business_start_year">
+              <Input
+                disabled={!canEdit}
+                id="business_start_year"
+                type="number"
+                min={1800}
+                max={2100}
+                value={data.business_start_year ?? ""}
+                onChange={(e) =>
+                  form.setData(
+                    "business_start_year",
+                    e.target.value ? e.target.valueAsNumber : null,
+                  )
+                }
+              />
+              {errors.business_start_year && <FieldError>{errors.business_start_year}</FieldError>}
+            </FormRow>
+          )}
           {showLimits && (
             <>
               <FormRow
@@ -52,6 +75,7 @@ export default function Settings({ settings, bases }: Props) {
                 hint={t("vat.limitsHint")}
               >
                 <Input
+                  disabled={!canEdit}
                   id="vat_turnover_limit"
                   name="vat_turnover_limit"
                   type="number"
@@ -69,6 +93,7 @@ export default function Settings({ settings, bases }: Props) {
               </FormRow>
               <FormRow label={t("vat.hardLimitLabel")} htmlFor="vat_turnover_hard_limit">
                 <Input
+                  disabled={!canEdit}
                   id="vat_turnover_hard_limit"
                   name="vat_turnover_hard_limit"
                   type="number"
