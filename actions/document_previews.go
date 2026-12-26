@@ -85,8 +85,8 @@ func EstimatePreviewOf(ctx context.Context, accountID int64, f EstimateForm, exi
 	}, nil
 }
 
-func ExpensePreviewOf(ctx context.Context, accountID int64, f ExpenseForm) (*ExpensePreview, error) {
-	b, err := BuildExpense(ctx, accountID, f)
+func ExpensePreviewOf(ctx context.Context, accountID int64, f ExpenseForm, existing *models.Expense) (*ExpensePreview, error) {
+	b, err := buildExpenseFor(ctx, accountID, f, existing)
 	if err != nil {
 		return nil, err
 	}

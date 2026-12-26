@@ -34,6 +34,8 @@ EUR 90,000 triggers a warning in an established business. EUR 100,000 remains at
 
 The gauge marks an excess only when the current total is strictly above its limit. A business with EUR 25,001 in the previous year and no current receipts sees the prior-year warning and a 0% gauge. After a refund brings EUR 100,001 down to EUR 80,001, the first crossing stays visible while the gauge returns below 100%.
 
-The owner supplies the actual start year. An unknown start year uses the established-business scenario. Review any earlier or external business activity and waivers. A refund after a crossing leaves the crossing visible. Check receipt classification separately.
+The owner supplies the actual start year. An unknown start year uses the established-business scenario. Review any earlier or external business activity and waivers. A refund after a crossing leaves the crossing visible. Check [receipt classification](DE-38-qualifying-receipts.md) separately.
 
 ## Tests
+
+[PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go)

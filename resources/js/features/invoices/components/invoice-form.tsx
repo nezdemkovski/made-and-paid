@@ -621,6 +621,25 @@ export function InvoiceForm<T extends InvoiceValues>({
               </FormRow>
             )}
             {!template &&
+              !vatPayer &&
+              supports(CountryFeature.AccountingReports) &&
+              (v.document_type === DocumentType.Invoice ||
+                v.document_type === DocumentType.Correction) && (
+                <FormRow
+                  label={t("form.excludeSmallBusinessTurnover")}
+                  htmlFor="exclude-small-business-turnover"
+                >
+                  <Switch
+                    id="exclude-small-business-turnover"
+                    checked={v.vat_turnover_class === VATTurnoverClass.Excluded}
+                    onCheckedChange={(exclude) =>
+                      set({ vat_turnover_class: exclude ? VATTurnoverClass.Excluded : null })
+                    }
+                  />
+                  {fieldError("vat_turnover_class")}
+                </FormRow>
+              )}
+            {!template &&
               supports(CountryFeature.VatThreshold) &&
               (v.document_type === DocumentType.Invoice ||
                 v.document_type === DocumentType.Correction) && (

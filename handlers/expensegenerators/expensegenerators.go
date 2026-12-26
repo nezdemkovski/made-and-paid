@@ -84,7 +84,11 @@ func Edit(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return form(r, "ExpenseGenerators/Edit", inertia.Props{"generator": g, "values": actions.ExpenseGeneratorValuesOf(g.ExpenseGenerator)})
+	company, err := actions.CompanyOf(r, models.CurrentAccountID(r))
+	if err != nil {
+		return web.Fail(err)
+	}
+	return form(r, "ExpenseGenerators/Edit", inertia.Props{"generator": g, "values": actions.ExpenseGeneratorValuesOf(g.ExpenseGenerator, company)})
 }
 
 func Update(r *web.Request) *web.Response {
@@ -132,7 +136,7 @@ func form(r *web.Request, component string, props inertia.Props) *web.Response {
 		if in.StartOn != nil {
 			f.IssuedOn = *in.StartOn
 		}
-		return actions.ExpensePreviewOf(ctx, accountID, f)
+		return actions.ExpensePreviewOf(ctx, accountID, f, nil)
 	})
 	return expenseGeneratorForm.Render(r, component, props)
 }

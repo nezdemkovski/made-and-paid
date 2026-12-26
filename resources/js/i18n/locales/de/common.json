@@ -300,6 +300,7 @@
     "INVOICE_STATE_UNCHANGED": "Diese Änderung ist bei der Rechnung nicht möglich.",
     "INCOME_TAX_COST_INVALID": "Geben Sie höchstens die betrieblichen Kosten nach Vorsteuerabzug ein. Tragen Sie für Anlagevermögen null ein.",
     "VAT_COEFFICIENT_INVALID": "Geben Sie für Umsatzsteuerpflichtige eine ganze Zahl zwischen 0 und 100 ein.",
+    "EU_PURCHASE_INVALID": "Wählen Sie einen Einkauf mit Steuerschuldnerschaft des Leistungsempfängers aus einem anderen EU-Land.",
     "VAT_SERVICE_INVALID": "Wählen Sie eine ausländische Leistung mit Reverse Charge. Lassen Sie den Leistungscode leer oder geben Sie 3 ein.",
     "VAT_BREAKDOWN_INVALID": "Prüfen Sie die tschechische USt-IdNr. und geben Sie je Leistung einen Code oder einen Standardcode ein. Verwenden Sie CZK ohne Anzahlungen. Die Bemessungsgrundlagen und Steuerbeträge je Code müssen pro Steuersatz mit dem Beleg übereinstimmen.",
     "VAT_CAR_LIMIT_INVALID": "Geben Sie einen berechtigten Pkw mit positivem Preis und 21 % MwSt. ein, der 2024–2026 in Betrieb genommen wurde. Prüfen Sie die USt-IdNr. des Lieferanten und Ihre Umsatzsteuerregistrierung.",

@@ -52,6 +52,7 @@ type ExpenseGeneratorForm struct {
 	VatPriceMode            models.VatPriceMode           `json:"vat_price_mode,omitempty"`
 	TransferredTaxLiability *bool                         `json:"transferred_tax_liability,omitempty"`
 	ReverseChargeCode       *string                       `json:"reverse_charge_code"`
+	EUPurchase              models.EUPurchase             `json:"eu_purchase,omitzero"`
 	VATDeductionPercent     *int                          `json:"vat_deduction_percent"`
 	Active                  *bool                         `json:"active,omitempty"`
 	Tags                    []string                      `json:"tags,omitempty"`
@@ -81,7 +82,7 @@ func expenseGeneratorFormOf(g models.ExpenseGenerator) ExpenseGeneratorForm {
 		RemindDueDate: &g.RemindDueDate, TaxDeductible: &g.TaxDeductible, PaymentMethod: g.PaymentMethod,
 		CustomPaymentMethod: sent(g.CustomPaymentMethod), BankAccountNumber: sent(g.BankAccountNumber), IBAN: sent(g.IBAN),
 		SwiftBIC: sent(g.SwiftBIC), Currency: g.Currency, ExchangeRate: &g.ExchangeRate, RoundTotal: g.RoundTotal, VatPriceMode: g.VatPriceMode,
-		TransferredTaxLiability: &g.TransferredTaxLiability, ReverseChargeCode: g.ReverseChargeCode, VATDeductionPercent: g.VATDeductionPercent,
+		TransferredTaxLiability: &g.TransferredTaxLiability, ReverseChargeCode: g.ReverseChargeCode, VATDeductionPercent: g.VATDeductionPercent, EUPurchase: g.EUPurchase,
 		Active: &g.Active, Tags: g.Tags.V,
 	}
 	if g.ContactID != nil {
@@ -128,7 +129,11 @@ func StoreExpenseGenerator(ctx context.Context, accountID int64, f ExpenseGenera
 		if f.StartOn.Before(today) {
 			return errStartInPast
 		}
-		values, err := expenseGeneratorValues(ctx, accountID, f)
+		dc, err := documentContextOf(ctx, accountID)
+		if err != nil {
+			return err
+		}
+		values, err := expenseGeneratorValues(ctx, dc, accountID, f)
 		if err != nil {
 			return err
 		}
@@ -153,11 +158,16 @@ func updateExpenseGenerator(ctx context.Context, accountID, id int64, formOf fun
 		if err != nil {
 			return err
 		}
+		dc, err := documentContextOf(ctx, accountID)
+		if err != nil {
+			return err
+		}
+		existing.VATDeductionPercent = copiedDeduction(dc.company, existing.VATDeductionPercent)
 		f, err := formOf(existing)
 		if err != nil {
 			return err
 		}
-		values, err := expenseGeneratorValues(ctx, accountID, f)
+		values, err := expenseGeneratorValues(ctx, dc, accountID, f)
 		if err != nil {
 			return err
 		}
@@ -250,20 +260,16 @@ func RecurringExpenseStatsOf(ctx context.Context, accountID int64) (RecurringExp
 	return stats, nil
 }
 
-func expenseGeneratorValues(ctx context.Context, accountID int64, f ExpenseGeneratorForm) (db.Values, error) {
+func expenseGeneratorValues(ctx context.Context, dc documentContext, accountID int64, f ExpenseGeneratorForm) (db.Values, error) {
 	if f.EndOn != nil && f.EndOn.Before(f.StartOn) {
 		return nil, errEndBeforeStart
-	}
-	dc, err := documentContextOf(ctx, accountID)
-	if err != nil {
-		return nil, err
 	}
 	defaults := dc.settings
 	b, err := buildExpense(ctx, dc, accountID, ExpenseForm{
 		Lines: f.Lines, IssuedOn: f.StartOn, ContactID: &f.ContactID, DocumentType: f.DocumentType,
 		PaymentMethod: f.PaymentMethod, CustomPaymentMethod: f.CustomPaymentMethod, Currency: f.Currency,
 		ExchangeRate: f.ExchangeRate, RoundTotal: f.RoundTotal, VatPriceMode: f.VatPriceMode, TransferredTaxLiability: f.TransferredTaxLiability,
-		ReverseChargeCode: f.ReverseChargeCode, VATDeductionPercent: f.VATDeductionPercent,
+		ReverseChargeCode: f.ReverseChargeCode, VATDeductionPercent: f.VATDeductionPercent, EUPurchase: f.EUPurchase,
 	}, nil)
 	if err != nil {
 		return nil, err
@@ -289,7 +295,7 @@ func expenseGeneratorValues(ctx context.Context, accountID int64, f ExpenseGener
 		"tags":                db.NewJSON(CleanTagNames(f.Tags)),
 	}
 	for _, c := range []string{"document_type", "payment_method", "custom_payment_method", "currency", "exchange_rate",
-		"round_total", "rounding", "vat_price_mode", "transferred_tax_liability", "reverse_charge_code", "vat_deduction_percent",
+		"round_total", "rounding", "vat_price_mode", "transferred_tax_liability", "reverse_charge_code", "vat_deduction_percent", "eu_purchase",
 		"lines", "line_summaries", "vat_rows", "subtotal", "total"} {
 		values[c] = b.values[c]
 	}
@@ -366,9 +372,9 @@ func createFromExpenseGenerator(ctx context.Context, g models.ExpenseGenerator, 
 		TaxableFulfillmentDue: &on, DueOn: &dueOn, PaymentMethod: g.PaymentMethod, CustomPaymentMethod: sent(g.CustomPaymentMethod),
 		RemindDueDate: &g.RemindDueDate, TaxDeductible: &g.TaxDeductible, BankAccountNumber: sent(g.BankAccountNumber),
 		IBAN: sent(g.IBAN), SwiftBIC: sent(g.SwiftBIC), Currency: g.Currency, ExchangeRate: rate, RoundTotal: g.RoundTotal, VatPriceMode: g.VatPriceMode,
-		TransferredTaxLiability: &g.TransferredTaxLiability, ReverseChargeCode: g.ReverseChargeCode, VATDeductionPercent: g.VATDeductionPercent,
+		TransferredTaxLiability: &g.TransferredTaxLiability, ReverseChargeCode: g.ReverseChargeCode, VATDeductionPercent: g.VATDeductionPercent, EUPurchase: g.EUPurchase,
 		Tags: &tags,
-	}, db.Values{"generator_id": g.ID})
+	}, &g.ID)
 	if err != nil {
 		return 0, err
 	}
