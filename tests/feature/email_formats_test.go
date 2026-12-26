@@ -18,24 +18,33 @@ import (
 func TestInvoiceEmailOmitsUncheckedAttachmentsUnlessReplacingALink(t *testing.T) {
 	for _, tc := range []struct {
 		name, address, subject, body string
+		mode                         models.PdfAttachmentMode
 		required                     bool
 	}{
-		{"public link", "https://billing.example", "Invoice", "#link#", false},
-		{"no link", "http://umbrel.local", "Invoice", "Thank you", false},
-		{"link in body", "http://umbrel.local", "Invoice", "#link#", true},
-		{"link in subject", "http://umbrel.local", "Invoice #link#", "Thank you", true},
+		{"public link", "https://billing.example", "Invoice", "#link#", models.PdfAttachmentsAttach, false},
+		{"no link", "http://umbrel.local", "Invoice", "Thank you", models.PdfAttachmentsAttach, false},
+		{"link in body", "http://umbrel.local", "Invoice", "#link#", models.PdfAttachmentsAttach, true},
+		{"link in subject", "http://umbrel.local", "Invoice #link#", "Thank you", models.PdfAttachmentsAttach, true},
+		{"link with default attachments disabled", "http://umbrel.local", "Invoice", "#link#", models.PdfAttachmentsDisabled, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			client, account := ownerClient(t, servedAt(tc.address))
 			buyer := germanCompany(t, client, account)
-			saveEmailSettings(t, client, map[string]any{"invoice_pdf_attachments": "attach"})
+			saveEmailSettings(t, client, map[string]any{"invoice_pdf_attachments": tc.mode})
 			if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"invoice_email_format": "xrechnung"}); err != nil {
 				t.Fatal(err)
 			}
 			inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "order_number": "ABC-123", "lines": []any{line("Design", "1", "180", "0")}}))
-			form := client.Get("/invoices/"+itoa(inv.ID)).ReloadOnly("emailDraft").
-				AssertProp("emailDraft.attachment_format", "xrechnung").AssertProp("emailDraft.attach_pdf", true).
-				Prop[map[string]any]("emailDraft")
+			draft := client.Get("/invoices/" + itoa(inv.ID)).ReloadOnly("emailDraft")
+			if tc.mode == models.PdfAttachmentsDisabled {
+				draft.AssertProp("emailDraft.link_attachment_format", "xrechnung").AssertProp("emailDraft.attach_pdf", false)
+				if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"invoice_email_format": "pdf"}); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				draft.AssertProp("emailDraft.attachment_format", "xrechnung").AssertProp("emailDraft.attach_pdf", true)
+			}
+			form := draft.Prop[map[string]any]("emailDraft")
 			form["cc"] = nil
 			form["subject"], form["body"] = tc.subject, tc.body
 			form["attach_pdf"] = false
