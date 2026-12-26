@@ -36,4 +36,4 @@ Missing references, multiple eligible matches and unmatched partial amounts requ
 
 ## Tests
 
-[Ambiguity and manual review](../../../../../tests/feature/bank_pairing_test.go)
+[International statement scenarios](../../../../../tests/feature/bank_international_test.go) · [Ambiguity and manual review](../../../../../tests/feature/bank_pairing_test.go)

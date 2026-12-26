@@ -131,7 +131,7 @@ export function StatementImport({
               ref={input}
               id="statement"
               type="file"
-              accept=".gpc,.abo,.csv,.txt"
+              accept=".gpc,.abo,.csv,.txt,.xml,.camt,.sta,.mt940,.940"
               hidden
               disabled={reading.processing || importing.processing}
               aria-label={t("import.file")}
@@ -171,7 +171,10 @@ export function StatementImport({
             <FormRow label="">
               <span className="text-sm text-muted-foreground">
                 {t("import.detected", {
-                  format: preview.format === StatementFormat.Gpc ? "ABO/GPC" : "CSV",
+                  format:
+                    preview.format === StatementFormat.Gpc
+                      ? "ABO/GPC"
+                      : preview.format.toUpperCase(),
                 })}
                 {" · "}
                 {t("import.lineCount", { count: preview.line_count })}
@@ -243,7 +246,7 @@ export function StatementImport({
         </section>
       )}
 
-      {preview?.format === StatementFormat.Gpc && (
+      {preview && !csv && (
         <section className={cn(inner, "border-t py-6")}>
           <h3 className="mb-2 text-sm tracking-wide uppercase">{t("import.preview")}</h3>
           <Table>
