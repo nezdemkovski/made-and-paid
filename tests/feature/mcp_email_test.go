@@ -26,7 +26,7 @@ import (
 )
 
 func TestMCPEmailDeliversOnlyTheApprovedInvoiceAndFiles(t *testing.T) {
-	for _, change := range []string{"unchanged", "view before execution", "view after queueing", "revoke", "client removed", "client restricted", "remove scope", "disable MCP", "new file", "replaced file", "invoice changed", "contact changed after queueing", "file replaced before execution", "contact changed before execution"} {
+	for _, change := range []string{"unchanged", "sender changed before execution", "reply address changed", "view before execution", "view after queueing", "revoke", "client removed", "client restricted", "remove scope", "disable MCP", "new file", "replaced file", "invoice changed", "contact changed after queueing", "file replaced before execution", "contact changed before execution"} {
 		t.Run(change, func(t *testing.T) {
 			c, a := ownerClient(t, laraveltest.FakeDisk())
 			buyer := germanCompany(t, c, a)
@@ -65,6 +65,8 @@ func TestMCPEmailDeliversOnlyTheApprovedInvoiceAndFiles(t *testing.T) {
 				}
 			}
 			switch change {
+			case "sender changed before execution":
+				saveEmailSettings(t, c, map[string]any{"sender_name": "Other sender"})
 			case "view before execution":
 				publicInvoice(stranger(c), tokenOf(t, c, i.ID))
 			case "file replaced before execution":
@@ -73,7 +75,7 @@ func TestMCPEmailDeliversOnlyTheApprovedInvoiceAndFiles(t *testing.T) {
 				changeEmail()
 			}
 			result := mcpCall(t, api, "send_document_email", req)
-			if change == "file replaced before execution" || change == "contact changed before execution" {
+			if change == "sender changed before execution" || change == "file replaced before execution" || change == "contact changed before execution" {
 				result.AssertJSONPath("result.content.0.text", "APPROVAL_EXPIRED")
 				c.AssertDatabaseCount("email_messages", 0)
 				emails.AssertNothingSent()
@@ -82,6 +84,8 @@ func TestMCPEmailDeliversOnlyTheApprovedInvoiceAndFiles(t *testing.T) {
 			id := mcpResult(result.AssertJSONMissingPath("result.isError")).ID
 			c.AssertDatabaseHas("email_messages", db.Values{"id": id, "status": models.EmailScheduled})
 			switch change {
+			case "reply address changed":
+				saveEmailSettings(t, c, map[string]any{"reply_to": "other@example.com"})
 			case "view after queueing":
 				publicInvoice(stranger(c), tokenOf(t, c, i.ID))
 			case "revoke":
