@@ -185,3 +185,28 @@ func TestReadTheInvoiceInsideAZUGFeRDPDF(t *testing.T) {
 		t.Error("a PDF without an invoice was read")
 	}
 }
+
+func TestForeignInvoicePreservesHoursAndLeavesExchangeRateUnset(t *testing.T) {
+	doc, err := write(t, xinvoice.FormatXRechnung, invoice)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc = strings.ReplaceAll(strings.ReplaceAll(doc, "EUR", "USD"), `unitCode="C62"`, `unitCode="HUR"`)
+	got, ok := xinvoice.Read([]byte(doc))
+	if !ok || got.Currency != "USD" || !got.ExchangeRate.IsZero() || len(got.Lines) != 1 || got.Lines[0].UnitName != "h" {
+		t.Fatalf("foreign invoice: %+v", got)
+	}
+}
+
+func TestInvalidTaxRateRefusesTheEnvelope(t *testing.T) {
+	inv, err := documents.Prepare(json.RawMessage(invoice), documents.Options{UnitKey: tax.NewRegistry().UnitKey})
+	if err != nil {
+		t.Fatal(err)
+	}
+	inv.Lines[0].Taxes[0].Rate = "invalid"
+	file, err := xinvoice.XRechnung.Write(inv, country.FormatOptions{})
+	var refused *documents.RefusedError
+	if len(file.Data) != 0 || !errors.As(err, &refused) || err.Error() != "documents: refused: xinvoice: envelope: calculation: invalid: 'invalid' rate not defined for key 'standard' in category 'VAT'" {
+		t.Fatalf("got %v", err)
+	}
+}
