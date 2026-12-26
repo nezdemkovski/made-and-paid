@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash"
 	"slices"
 	"strconv"
 	"strings"
@@ -397,6 +398,19 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 				due = digest == m.ApprovedContentHash
 			}
 		}
+		var filesHash string
+		var filesErr error
+		if due && m.Automatic && m.AttachPdf {
+			doc.files, filesErr = doc.loadFiles(ctx)
+			if filesErr == nil {
+				digest := sha256.New()
+				if err := hashEmailFiles(digest, doc.files); err != nil {
+					return err
+				}
+				filesHash = fmt.Sprintf("%x", digest.Sum(nil))
+				due = m.Attempts == 0 || filesHash == m.RetryFilesHash
+			}
+		}
 		if !due {
 			if err := model.Update(ctx, &m, db.Values{"status": models.EmailCancelled}); err != nil {
 				return err
@@ -406,10 +420,14 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 			}
 			return errEmailCancelled
 		}
-		if err := recordEmailAttempt(ctx, &m); err != nil {
+		if err := recordEmailAttempt(ctx, &m, filesHash); err != nil {
 			return err
 		}
-		if err := sendEmail(ctx, m, s, doc, from); err != nil {
+		err = filesErr
+		if err == nil {
+			err = sendEmail(ctx, m, s, doc, from)
+		}
+		if err != nil {
 			if errors.Is(err, smtp.ErrDeliveryUnknown) {
 				return errors.Join(errEmailInProgress, err)
 			}
@@ -648,15 +666,23 @@ func (doc *emailDocument) prepareApprovedEmail(ctx context.Context, m models.Ema
 		if err != nil {
 			return "", err
 		}
-		for _, f := range doc.files {
-			if err := encoder.Encode(f.ref); err != nil {
-				return "", err
-			}
-			sum := sha256.Sum256(f.data)
-			hash.Write(sum[:])
+		if err := hashEmailFiles(hash, doc.files); err != nil {
+			return "", err
 		}
 	}
 	return fmt.Sprintf("%x", hash.Sum(nil)), nil
+}
+
+func hashEmailFiles(h hash.Hash, files []emailFile) error {
+	encoder := json.NewEncoder(h)
+	for _, f := range files {
+		if err := encoder.Encode(f.ref); err != nil {
+			return err
+		}
+		sum := sha256.Sum256(f.data)
+		h.Write(sum[:])
+	}
+	return nil
 }
 
 func emailAttachments(ctx context.Context, m models.EmailMessage, doc emailDocument) ([]mail.Attachment, error) {
@@ -676,7 +702,7 @@ func emailAttachments(ctx context.Context, m models.EmailMessage, doc emailDocum
 	if err != nil {
 		return nil, err
 	}
-	if doc.primary == nil {
+	if doc.files == nil {
 		doc.files, err = doc.loadFiles(ctx)
 		if err != nil {
 			return nil, err
@@ -689,9 +715,12 @@ func emailAttachments(ctx context.Context, m models.EmailMessage, doc emailDocum
 	return out, nil
 }
 
-func recordEmailAttempt(ctx context.Context, m *models.EmailMessage) error {
+func recordEmailAttempt(ctx context.Context, m *models.EmailMessage, filesHash string) error {
 	attempts := m.Attempts + 1
 	values := db.Values{"attempts": attempts}
+	if attempts == 1 && filesHash != "" {
+		values["retry_files_hash"] = filesHash
+	}
 	if pause, again := emails.Retries(attempts); m.Automatic && again {
 		values["scheduled_for"] = date.Now(ctx).Add(pause)
 	}
