@@ -20,6 +20,7 @@ import (
 )
 
 const (
+	ResourcePath      = "/mcp"
 	AccessLifetime    = 15 * time.Minute
 	ClaudeID          = "claude-code"
 	ClaudeCallback    = "http://localhost:39877/callback"
