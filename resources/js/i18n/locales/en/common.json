@@ -462,7 +462,7 @@
     "exemptExportGoods": "VAT-exempt export of goods",
     "exemptExportGoodsIssued": "Keep proof that the goods left the EU.",
     "exemptMixedGoods": "Intra-Community supplies and exports",
-    "exemptMixedGoodsIssued": "Keep proof of delivery in the EU and proof of export for the respective items.",
+    "exemptMixedGoodsIssued": "Keep proof of delivery in the EU and proof of export for the respective items. Issue separate e-invoices for exports and intra-Community supplies.",
     "exemptEuGoods": "Exempt supply of goods to the EU",
     "exemptEuGoodsIssued": "No VAT charged. The customer declares the purchase in their country.",
     "triangulation": "Triangular trade",
