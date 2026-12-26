@@ -1,0 +1,138 @@
+package statements
+
+import (
+	"encoding/xml"
+	"fmt"
+	"strings"
+
+	"app/support/tax/country"
+)
+
+type camtStructured struct {
+	CreditorRefs []string `xml:"CdtrRefInf>Ref"`
+	Other        []struct {
+		XMLName xml.Name
+		Number  string `xml:"Nb"`
+		Content string `xml:",innerxml"`
+	} `xml:",any"`
+}
+
+func (d camtDetails) reference() string {
+	if len(d.Structured) > 0 {
+		if len(d.Messages) == 0 && len(d.Structured) == 1 && len(d.Structured[0].CreditorRefs) == 1 && len(d.Structured[0].Other) == 0 {
+			return d.Structured[0].CreditorRefs[0]
+		}
+		return ""
+	}
+	if len(d.Messages) == 1 {
+		return d.Messages[0]
+	}
+	if len(d.Messages) == 0 && d.EndToEnd != "NOTPROVIDED" {
+		return d.EndToEnd
+	}
+	return ""
+}
+
+func (d camtDetails) party(direction camtDirection) (string, string) {
+	party, iban := d.Debtor, d.From
+	if direction == camtDebit {
+		party, iban = d.Creditor, d.To
+	}
+	return party.Name + party.PartyName, iban
+}
+
+func (d camtDetails) remittance() []string {
+	var parts []string
+	for _, block := range d.Structured {
+		parts = append(parts, block.CreditorRefs...)
+		for _, other := range block.Other {
+			value := other.Content
+			if other.Number != "" {
+				value = other.Number
+			}
+			parts = append(parts, other.XMLName.Local+" "+value)
+		}
+	}
+	return parts
+}
+
+type camtGroup struct {
+	Batch *struct {
+		Count   string `xml:"NbOfTxs"`
+		Message string `xml:"MsgId"`
+		Payment string `xml:"PmtInfId"`
+	} `xml:"Btch"`
+	Details []camtDetails `xml:"TxDtls"`
+}
+
+func (e camtEntry) singleTransaction(line *StatementLine) *camtDetails {
+	if len(e.Groups) != 1 || len(e.Groups[0].Details) != 1 || e.Groups[0].Batch != nil {
+		return nil
+	}
+	d := &e.Groups[0].Details[0]
+	if d.Direction != "" && d.Direction != e.Direction {
+		return nil
+	}
+	for _, a := range []camtAmount{d.Booked, d.Amount} {
+		if a.Value == "" {
+			continue
+		}
+		amount, err := a.signed(e.Amount.Currency, e.Direction)
+		if err != nil || !amount.Equal(line.Amount) {
+			return nil
+		}
+	}
+	return d
+}
+
+func (e camtEntry) applyDetails(line *StatementLine) *camtDetails {
+	if d := e.singleTransaction(line); d != nil {
+		name, iban := d.party(e.Direction)
+		line.Counterparty = optional(name)
+		line.CounterpartyAccount = optional(iban)
+		ref := d.reference()
+		notes := []string{e.Note}
+		notes = append(notes, d.Messages...)
+		fits := hasBankID(ref) && len([]rune(FullReference(ref))) <= country.PaymentReferenceMaxLength
+		if len(d.Structured) > 0 && (ref == "" || !fits) {
+			notes = append(notes, d.remittance()...)
+		}
+		if hasBankID(e.Reference) && hasBankID(d.BankReference) && e.Reference != d.BankReference {
+			notes = append(notes, fmt.Sprintf("AcctSvcrRef=%q", d.BankReference))
+		}
+		for _, field := range [][2]string{{"TxId", d.Transaction}, {"EndToEndId", d.EndToEnd}} {
+			if field[1] != "" {
+				notes = append(notes, fmt.Sprintf("%s=%q", field[0], field[1]))
+			}
+		}
+		line.Note = optional(strings.TrimSpace(strings.Join(notes, "\n")))
+		if fits {
+			line.PaymentReference = optional(strings.TrimSpace(ref))
+		}
+		return d
+	}
+	var note strings.Builder
+	note.WriteString(e.Note)
+	for _, group := range e.Groups {
+		if batch := group.Batch; batch != nil {
+			fmt.Fprintf(&note, "\nBatch count=%q MsgId=%q PmtInfId=%q", batch.Count, batch.Message, batch.Payment)
+		}
+		for i, d := range group.Details {
+			name, iban := d.party(e.Direction)
+			fmt.Fprintf(&note, "\n%d.", i+1)
+			for _, field := range [][2]string{{"AcctSvcrRef", d.BankReference}, {"Nm", name}, {"IBAN", iban}, {"Amt", d.Booked.Value}, {"Ccy", d.Booked.Currency}, {"TxAmt", d.Amount.Value}, {"TxCcy", d.Amount.Currency}, {"CdtDbtInd", string(d.Direction)}, {"TxId", d.Transaction}, {"EndToEndId", d.EndToEnd}} {
+				if field[1] != "" {
+					fmt.Fprintf(&note, " %s=%q", field[0], field[1])
+				}
+			}
+			for _, message := range d.Messages {
+				fmt.Fprintf(&note, " Ustrd=%q", message)
+			}
+			for _, structured := range d.remittance() {
+				fmt.Fprintf(&note, " Strd=%q", structured)
+			}
+		}
+	}
+	line.Note = optional(strings.TrimSpace(note.String()))
+	return nil
+}

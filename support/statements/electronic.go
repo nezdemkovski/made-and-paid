@@ -1,0 +1,370 @@
+package statements
+
+import (
+	"crypto/sha256"
+	"encoding/xml"
+	"errors"
+	"fmt"
+	"io"
+	"regexp"
+	"strings"
+	"time"
+
+	"app/support/money"
+	exact "app/support/tax/decimal"
+	"go.laravel.com/date"
+	"go.laravel.com/numeric"
+)
+
+var (
+	errInvalid     = errors.New("invalid or incompatible statement")
+	camtNamespace  = regexp.MustCompile(`^urn:iso:std:iso:20022:tech:xsd:camt\.053\.001\.[0-9]{2}$`)
+	unsignedAmount = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)?$`)
+	mtBalance      = regexp.MustCompile(`^([CD])([0-9]{6})([A-Z]{3})([0-9]+,[0-9]*)$`)
+	mtEntry        = regexp.MustCompile(`^([0-9]{6})([0-9]{4})?(R?[CD])[A-Z]?([0-9]+,[0-9]*)[A-Z][A-Z0-9]{3}(.+)$`)
+)
+
+type Destination struct {
+	Currency, IBAN string
+}
+
+type entries struct {
+	lines []StatementLine
+	seen  map[string]int
+}
+
+func hasBankID(id string) bool {
+	id = FullReference(id)
+	return id != "" && id != "NONREF" && id != "NOTPROVIDED"
+}
+
+func (e *entries) add(format, id string, line StatementLine, reversal bool) {
+	if reversal {
+		line.Note = optional(strings.TrimSpace(fmt.Sprintf("%s\nReversal=%q", strValue(line.Note), strValue(line.PaymentReference))))
+		line.PaymentReference = nil
+	}
+	if e.seen == nil {
+		e.seen = map[string]int{}
+	}
+	id = strings.TrimSpace(id)
+	if hasBankID(id) {
+		line.ExternalID = fmt.Sprintf("%s:%x", format, sha256.Sum256([]byte(id)))
+	} else {
+		key := fmt.Sprintf("%s-row:%x", format, sha256.Sum256([]byte(fmt.Sprintf("%s|%s|%q|%q|%q|%q", line.PaidOn, money.Plain(line.Amount), FullReference(valueOfReference(line)), strValue(line.Counterparty), strValue(line.CounterpartyAccount), strValue(line.Note)))))
+		e.seen[key]++
+		line.ExternalID = fmt.Sprintf("%s:%d", key, e.seen[key])
+	}
+	e.lines = append(e.lines, line)
+}
+
+func strValue(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+type camtDetails struct {
+	Structured    []camtStructured `xml:"RmtInf>Strd"`
+	BankReference string           `xml:"Refs>AcctSvcrRef"`
+	Transaction   string           `xml:"Refs>TxId"`
+	Amount        camtAmount       `xml:"AmtDtls>TxAmt>Amt"`
+	Booked        camtAmount       `xml:"Amt"`
+	Direction     camtDirection    `xml:"CdtDbtInd"`
+	Messages      []string         `xml:"RmtInf>Ustrd"`
+	EndToEnd      string           `xml:"Refs>EndToEndId"`
+	Debtor        camtParty        `xml:"RltdPties>Dbtr"`
+	Creditor      camtParty        `xml:"RltdPties>Cdtr"`
+	From          string           `xml:"RltdPties>DbtrAcct>Id>IBAN"`
+	To            string           `xml:"RltdPties>CdtrAcct>Id>IBAN"`
+}
+type camtParty struct {
+	Name      string `xml:"Nm"`
+	PartyName string `xml:"Pty>Nm"`
+}
+type camtDirection string
+
+const (
+	camtCredit camtDirection = "CRDT"
+	camtDebit  camtDirection = "DBIT"
+)
+
+type camtAmount struct {
+	Value    string `xml:",chardata"`
+	Currency string `xml:"Ccy,attr"`
+}
+
+type camtEntry struct {
+	Amount    camtAmount    `xml:"Amt"`
+	Direction camtDirection `xml:"CdtDbtInd"`
+	Reversal  bool          `xml:"RvslInd"`
+	Status    struct {
+		Code  string `xml:"Cd"`
+		Value string `xml:",chardata"`
+	} `xml:"Sts"`
+	Day       string      `xml:"BookgDt>Dt"`
+	Timestamp string      `xml:"BookgDt>DtTm"`
+	Reference string      `xml:"AcctSvcrRef"`
+	Groups    []camtGroup `xml:"NtryDtls"`
+	Note      string      `xml:"AddtlNtryInf"`
+}
+
+func ParseCAMT(text string, account Destination) ([]StatementLine, error) {
+	var doc struct {
+		XMLName    xml.Name `xml:"Document"`
+		Statements []struct {
+			IBAN     string        `xml:"Acct>Id>IBAN"`
+			Currency string        `xml:"Acct>Ccy"`
+			Balances []camtBalance `xml:"Bal"`
+			Entries  []camtEntry   `xml:"Ntry"`
+		} `xml:"BkToCstmrStmt>Stmt"`
+	}
+	decoder := xml.NewDecoder(strings.NewReader(text))
+	if decoder.Decode(&doc) != nil || !camtNamespace.MatchString(doc.XMLName.Space) || len(doc.Statements) != 1 {
+		return nil, errInvalid
+	}
+	for {
+		token, err := decoder.Token()
+		if err == io.EOF {
+			break
+		}
+		data, ok := token.(xml.CharData)
+		if err != nil || !ok || strings.TrimSpace(string(data)) != "" {
+			return nil, errInvalid
+		}
+	}
+	stmt := doc.Statements[0]
+	if stmt.Currency != "" && stmt.Currency != account.Currency || account.IBAN != "" && FullReference(stmt.IBAN) != FullReference(account.IBAN) {
+		return nil, errInvalid
+	}
+	var out entries
+	opening, closing, err := bookedBalances(stmt.Balances, account.Currency)
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range stmt.Entries {
+		status := strings.TrimSpace(entry.Status.Code + entry.Status.Value)
+		amount, err := entry.Amount.signed(account.Currency, entry.Direction)
+		if status != "BOOK" || err != nil || amount.IsZero() {
+			return nil, errInvalid
+		}
+		if opening != nil {
+			sum := money.FromAmount(exact.Add(money.MustAmount(*opening), money.MustAmount(amount)))
+			if !money.FitsCurrency(sum, account.Currency) {
+				return nil, errInvalid
+			}
+			opening = &sum
+		}
+		on, err := entry.bookingDate()
+		if err != nil {
+			return nil, errInvalid
+		}
+		line := StatementLine{PaidOn: on, Amount: amount, Note: optional(entry.Note)}
+		detail := entry.applyDetails(&line)
+		format, id := "camt", entry.Reference
+		if !hasBankID(id) && detail != nil {
+			if hasBankID(detail.BankReference) {
+				id = detail.BankReference
+			} else if hasBankID(detail.Transaction) {
+				format, id = "camt-tx", detail.Transaction
+			}
+		}
+		out.add(format, id, line, entry.Reversal)
+	}
+	if opening != nil && !opening.Equal(*closing) {
+		return nil, errInvalid
+	}
+	return out.lines, nil
+}
+
+func IsMT940(text string) bool {
+	return strings.HasPrefix(strings.TrimSpace(text), ":20:") || strings.Contains(text, "\n:60F:") || strings.Contains(text, "\n:60M:")
+}
+
+func mtAmount(raw string) (numeric.Decimal, error) {
+	return numeric.Parse(strings.Replace(strings.TrimSuffix(raw, ","), ",", ".", 1))
+}
+
+func ParseMT940(text string, account Destination) ([]StatementLine, error) {
+	var out entries
+	var iban string
+	var opened, closed bool
+	var balance numeric.Decimal
+	var current *StatementLine
+	var reference string
+	var reversal, continuing bool
+	var notes strings.Builder
+	flush := func() {
+		if current != nil {
+			current.Note = optional(strings.TrimSpace(notes.String()))
+			notes.Reset()
+			out.add("mt940", reference, *current, reversal)
+			current = nil
+		}
+	}
+	for _, raw := range lineBreak.Split(text, -1) {
+		tag, value, ok := strings.Cut(strings.TrimPrefix(raw, ":"), ":")
+		if !ok || !strings.HasPrefix(raw, ":") {
+			if continuing && raw != "" && raw != "-" {
+				notes.WriteByte('\n')
+				notes.WriteString(raw)
+			}
+			continue
+		}
+		continuing = false
+		switch tag {
+		case "25":
+			if iban != "" || opened {
+				return nil, errInvalid
+			}
+			iban = FullReference(value)
+		case "60F", "60M", "62F", "62M":
+			b := mtBalance.FindStringSubmatch(value)
+			if b == nil || b[3] != account.Currency || iban == "" || account.IBAN != "" && FullReference(account.IBAN) != iban || closed {
+				return nil, errInvalid
+			}
+			if _, err := time.Parse("060102", b[2]); err != nil {
+				return nil, errInvalid
+			}
+			amount, err := mtAmount(b[4])
+			if err != nil || !fitsStatement(amount, account.Currency) {
+				return nil, errInvalid
+			}
+			if b[1] == "D" {
+				amount = amount.Neg()
+			}
+			if strings.HasPrefix(tag, "60") {
+				if opened {
+					return nil, errInvalid
+				}
+				balance = amount
+				opened = true
+			} else {
+				if !opened || !balance.Equal(amount) {
+					return nil, errInvalid
+				}
+				flush()
+				closed = true
+			}
+		case "61":
+			flush()
+			m := mtEntry.FindStringSubmatch(value)
+			if !opened || closed || m == nil {
+				return nil, errInvalid
+			}
+			valueDay, err := time.Parse("060102", m[1])
+			if err != nil {
+				return nil, errInvalid
+			}
+			if m[2] != "" {
+				year := valueDay.Year()
+				if m[1][2:4] == "12" && m[2][:2] == "01" {
+					year++
+				}
+				if m[1][2:4] == "01" && m[2][:2] == "12" {
+					year--
+				}
+				valueDay, err = time.Parse("20060102", fmt.Sprint(year)+m[2])
+				if err != nil {
+					return nil, errInvalid
+				}
+			}
+			on, ok := ParseDate(valueDay.Format("2006-01-02"))
+			amount, err := mtAmount(m[4])
+			if !ok || err != nil || amount.IsZero() || !fitsStatement(amount, account.Currency) {
+				return nil, errInvalid
+			}
+			if m[3] == "D" || m[3] == "RC" {
+				amount = amount.Neg()
+			}
+			balance = money.FromAmount(exact.Add(money.MustAmount(balance), money.MustAmount(amount)))
+			if !money.FitsCurrency(balance, account.Currency) {
+				return nil, errInvalid
+			}
+			ref, id, _ := strings.Cut(m[5], "//")
+			reference = id
+			reversal = strings.HasPrefix(m[3], "R")
+			if !hasBankID(ref) {
+				ref = ""
+			}
+			current = &StatementLine{PaidOn: on, Amount: amount, PaymentReference: optional(strings.TrimSpace(ref))}
+		case "86":
+			if current != nil {
+				continuing = true
+				notes.WriteByte('\n')
+				notes.WriteString(value)
+			}
+		}
+	}
+	if !closed {
+		return nil, errInvalid
+	}
+	return out.lines, nil
+}
+
+func fitsStatement(amount numeric.Decimal, currency string) bool {
+	return amount.Scale() <= int(money.Precision(currency)) && money.FitsCurrency(amount, currency)
+}
+
+func (a camtAmount) signed(currency string, direction camtDirection) (numeric.Decimal, error) {
+	if a.Currency != currency || !unsignedAmount.MatchString(a.Value) || direction != camtCredit && direction != camtDebit {
+		return numeric.Decimal{}, errInvalid
+	}
+	amount, err := numeric.Parse(a.Value)
+	if err != nil || !fitsStatement(amount, currency) {
+		return numeric.Decimal{}, errInvalid
+	}
+	if direction == camtDebit {
+		amount = amount.Neg()
+	}
+	return amount, nil
+}
+
+type camtBalance struct {
+	Code      string        `xml:"Tp>CdOrPrtry>Cd"`
+	Amount    camtAmount    `xml:"Amt"`
+	Direction camtDirection `xml:"CdtDbtInd"`
+}
+
+func bookedBalances(balances []camtBalance, currency string) (*numeric.Decimal, *numeric.Decimal, error) {
+	var opening, closing *numeric.Decimal
+	for _, b := range balances {
+		if b.Code != "OPBD" && b.Code != "CLBD" {
+			continue
+		}
+		amount, err := b.Amount.signed(currency, b.Direction)
+		if err != nil {
+			return nil, nil, err
+		}
+		switch b.Code {
+		case "OPBD":
+			if opening != nil {
+				return nil, nil, errInvalid
+			}
+			opening = &amount
+		case "CLBD":
+			if closing != nil {
+				return nil, nil, errInvalid
+			}
+			closing = &amount
+		}
+	}
+	if (opening == nil) != (closing == nil) {
+		return nil, nil, errInvalid
+	}
+	return opening, closing, nil
+}
+
+func (e camtEntry) bookingDate() (date.Date, error) {
+	if e.Timestamp == "" {
+		return date.Parse(e.Day)
+	}
+	if e.Day != "" {
+		return date.Date{}, errInvalid
+	}
+	t, err := time.Parse(time.RFC3339, e.Timestamp)
+	if err != nil {
+		t, err = time.Parse("2006-01-02T15:04:05", e.Timestamp)
+	}
+	return date.Of(t), err
+}

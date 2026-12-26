@@ -1,0 +1,100 @@
+package statements
+
+import (
+	"strings"
+	"testing"
+)
+
+const bookedCredit = `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="EUR">100.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt><Dt>2026-12-01</Dt></BookgDt><NtryDtls><TxDtls><Refs><TxId>TX-A</TxId></Refs><RltdPties><Dbtr><Pty><Nm>Buyer</Nm></Pty></Dbtr></RltdPties><RmtInf><Ustrd>INV-42</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`
+
+func TestCAMTPartialBatchDoesNotAssignEntryToTheOnlyVisibleTransaction(t *testing.T) {
+	for _, prefix := range []string{
+		"<Btch><NbOfTxs>2</NbOfTxs></Btch>",
+		"<Btch><PmtInfId>PART-A</PmtInfId></Btch></NtryDtls><NtryDtls>",
+	} {
+		raw := strings.Replace(bookedCredit, "<TxDtls>", prefix+"<TxDtls>", 1)
+		var first string
+		for _, ref := range []string{"INV-42", "INV-43", "INV-42"} {
+			lines, err := ParseCAMT(strings.Replace(raw, "INV-42", ref, 1), Destination{Currency: "EUR"})
+			if err != nil || len(lines) != 1 {
+				t.Fatalf("%v %v", lines, err)
+			}
+			line := lines[0]
+			if line.PaymentReference != nil || line.Counterparty != nil || !strings.Contains(strValue(line.Note), ref) || !strings.Contains(strValue(line.Note), "TX-A") || !strings.HasPrefix(line.ExternalID, "camt-row:") {
+				t.Errorf("partial batch: %+v", line)
+			}
+			if first == "" {
+				first = line.ExternalID
+			} else if (line.ExternalID == first) != (ref == "INV-42") {
+				t.Errorf("unstable batch identity for %s", ref)
+			}
+		}
+	}
+}
+
+func TestCAMTReversalPreservesIdentityWithoutMatching(t *testing.T) {
+	raw := strings.Replace(bookedCredit, "<Sts>", "<RvslInd>true</RvslInd><Sts>", 1)
+	raw = strings.Replace(raw, "<TxId>TX-A</TxId>", "", 1)
+	var previous string
+	for _, ref := range []string{"INV-42", "INV-43"} {
+		lines, err := ParseCAMT(strings.Replace(raw, "INV-42", ref, 1), Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || lines[0].Amount.String() != "100.00" || lines[0].PaymentReference != nil || !strings.Contains(strValue(lines[0].Note), ref) || lines[0].ExternalID == previous {
+			t.Fatalf("%+v %v", lines, err)
+		}
+		previous = lines[0].ExternalID
+	}
+}
+
+func TestMT940ContinuationDistinguishesUnreferencedReversals(t *testing.T) {
+	const raw = ":25:DE89\n:60F:C261201EUR0,00\n:61:261201RD100,00NTRFINV-42\n:86:Payment\nDetails A\n:62F:C261201EUR100,00"
+	var previous string
+	for _, note := range []string{"Details A", "Details B"} {
+		lines, err := ParseMT940(strings.Replace(raw, "Details A", note, 1), Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || !strings.Contains(strValue(lines[0].Note), note) || lines[0].ExternalID == previous {
+			t.Fatalf("%+v %v", lines, err)
+		}
+		previous = lines[0].ExternalID
+	}
+}
+
+func TestMT940RejectsInvalidBalanceDatesAndExcessPrecision(t *testing.T) {
+	const raw = ":25:DE89\n:60F:C261201EUR0,00\n:61:261201C100,00NTRFREF\n:62F:C261201EUR100,00"
+	for _, bad := range []string{strings.Replace(raw, "C261201", "C261332", 1), strings.Replace(raw, "C100,00", "C100,00000000000000000000000", 1)} {
+		if lines, err := ParseMT940(bad, Destination{Currency: "EUR"}); err != errInvalid || lines != nil {
+			t.Errorf("accepted %s", bad)
+		}
+	}
+}
+
+func TestCAMTRejectsBrokenDatesAndUnbalancedBookedAmounts(t *testing.T) {
+	const balances = `<Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">10</Amt><CdtDbtInd>DBIT</CdtDbtInd></Bal><Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">90</Amt><CdtDbtInd>CRDT</CdtDbtInd></Bal>`
+	raw := strings.Replace(bookedCredit, "<Ntry>", balances+"<Ntry>", 1)
+	if lines, err := ParseCAMT(raw, Destination{Currency: "EUR"}); err != nil || len(lines) != 1 {
+		t.Fatal(lines, err)
+	}
+	for _, change := range [][2]string{{">90<", ">91<"}, {"2026-12-01", "2026-12-011"}, {"<Dt>2026-12-01</Dt>", "<DtTm>2026-12-01T90:00:00Z</DtTm>"}, {"100.00", "100.00000000000000000000000"}, {"EUR", "USD"}} {
+		if lines, err := ParseCAMT(strings.Replace(raw, change[0], change[1], 1), Destination{Currency: "EUR"}); err != errInvalid || lines != nil {
+			t.Errorf("accepted %v", change)
+		}
+	}
+}
+
+func TestCAMTConflictingTransactionAmountCannotMatchTheWholeEntry(t *testing.T) {
+	for _, detail := range []string{`<Amt Ccy="EUR">40</Amt>`, `<AmtDtls><TxAmt><Amt Ccy="EUR">40</Amt></TxAmt></AmtDtls>`, `<CdtDbtInd>DBIT</CdtDbtInd>`} {
+		lines, err := ParseCAMT(strings.Replace(bookedCredit, "<TxDtls>", "<TxDtls>"+detail, 1), Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || lines[0].Counterparty != nil || !strings.Contains(strValue(lines[0].Note), "INV-42") {
+			t.Errorf("matched inconsistent detail %s: %+v %v", detail, lines, err)
+		}
+	}
+}
+
+func TestStatementPlaceholdersAreNeverMatchingKeys(t *testing.T) {
+	lines, err := ParseCAMT(strings.Replace(bookedCredit, "INV-42", " NOTPROVIDED ", 1), Destination{Currency: "EUR"})
+	if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil {
+		t.Errorf("%+v %v", lines, err)
+	}
+	lines, err = ParseMT940(":25:DE89\n:60F:C261201EUR0,00\n:61:261201C100,00NTRFNONREF   //NONREF  \n:62F:C261201EUR100,00", Destination{Currency: "EUR"})
+	if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || !strings.HasPrefix(lines[0].ExternalID, "mt940-row:") {
+		t.Errorf("%+v %v", lines, err)
+	}
+}
