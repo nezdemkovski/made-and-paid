@@ -34,3 +34,25 @@ func invoiceEmailSource(ctx context.Context, m models.EmailMessage, i models.Inv
 	}
 	return invoiceExportSource(ctx, i, key)
 }
+
+func invoiceEmailAttachment(ctx context.Context, m models.EmailMessage, i models.Invoice, approved *documentSource) (ExportedDocument, error) {
+	archived, err := archivedInvoiceEmail(ctx, m)
+	if err != nil {
+		return ExportedDocument{}, err
+	}
+	if archived != nil {
+		return *archived, nil
+	}
+	if approved == nil {
+		source, err := invoiceEmailSource(ctx, m, i)
+		if err != nil {
+			return ExportedDocument{}, err
+		}
+		approved = &source
+	}
+	file, err := approved.render(ctx, &i)
+	if err != nil {
+		return ExportedDocument{}, err
+	}
+	return file, archiveInvoiceEmail(ctx, m, i, file, *approved)
+}

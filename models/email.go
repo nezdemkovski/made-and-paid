@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"go.laravel.com/crypt"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	"app/support/tax/country"
@@ -202,10 +203,22 @@ type EmailTemplate struct {
 	UpdatedAt time.Time `json:"-"`
 }
 
+type RetryAttachments struct {
+	Inputs string      `json:"inputs"`
+	Source string      `json:"source"`
+	Files  []RetryFile `json:"files"`
+}
+
+type RetryFile struct {
+	FileRef
+	Digest string `json:"digest"`
+}
+
 type EmailMessage struct {
 	model.Model
 
-	ApprovedContentHash string `json:"-"`
+	ApprovedContentHash string                     `json:"-"`
+	RetryAttachments    *db.JSON[RetryAttachments] `json:"-"`
 
 	SenderMembershipID *int64            `json:"-"`
 	RecipientContactID *int64            `json:"-"`

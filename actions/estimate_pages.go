@@ -43,7 +43,7 @@ func estimateHTMLWith(ctx context.Context, e models.Estimate, stored models.Appe
 	return renderDocumentPage(ctx, company, documents.PageInput{
 		Invoice: estimateAsInvoice(e, look.Theme), Appearance: look,
 		Estimate: &documents.PageEstimate{ExpiresOn: e.ExpiresOn, Quote: e.DocumentType == models.EstimateTypeQuote},
-	})
+	}, nil)
 }
 
 func EstimatePDF(ctx context.Context, e models.Estimate) ([]byte, string, error) {
@@ -51,7 +51,7 @@ func EstimatePDF(ctx context.Context, e models.Estimate) ([]byte, string, error)
 	if err != nil {
 		return nil, "", err
 	}
-	file, err := source.render(ctx)
+	file, err := source.render(ctx, nil)
 	return file.Data, file.Name, err
 }
 

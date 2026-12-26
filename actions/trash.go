@@ -22,7 +22,20 @@ func restoreFromTrash[T any](ctx context.Context, id int64) error {
 	return err
 }
 
+func pendingInvoiceDeliveries() *db.Query {
+	return db.Table("email_messages").Join("mail_deliveries", "mail_deliveries.email_message_id", "=", "email_messages.id")
+}
+
 func purge[T any](ctx context.Context, id int64, files FileOwner) error {
+	if files.key == invoiceColumn {
+		pending, err := pendingInvoiceDeliveries().WhereEq("email_messages.invoice_id", id).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if pending {
+			return errEmailInProgress
+		}
+	}
 	return deleteDocuments[T](ctx, []int64{id}, files.key)
 }
 
@@ -46,7 +59,11 @@ func purgeExpired[T any](ctx context.Context, cutoff time.Time, column fileOwner
 	for {
 		var count int
 		err := db.Transaction(ctx, func(ctx context.Context) error {
-			ids, err := model.Query[T]().WhereLe("deleted_at", cutoff).OrderBy("id").Limit(trashBatchSize).LockForUpdate().Pluck[int64](ctx, "id")
+			q := model.Query[T]().WhereLe("deleted_at", cutoff)
+			if column == invoiceColumn {
+				q = q.WhereNotExists(pendingInvoiceDeliveries().WhereColumn("email_messages.invoice_id", "=", "invoices.id"))
+			}
+			ids, err := q.OrderBy("id").Limit(trashBatchSize).LockForUpdate().Pluck[int64](ctx, "id")
 			if err != nil {
 				return err
 			}
