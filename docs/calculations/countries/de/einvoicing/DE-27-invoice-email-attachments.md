@@ -20,7 +20,7 @@ For covered domestic B2B sales, check [UStG § 27(38)](https://www.gesetze-im-in
 
 ## Current implementation
 
-[Contact defaults](../../../../../actions/contact_forms.go) · [Partial contact updates](../../../../../actions/contact_changes.go) · [Contact editor](../../../../../resources/js/features/subjects/components/subject-form.tsx) · [Email form](../../../../../resources/js/features/email/components/email-fields.tsx)
+[Contact defaults](../../../../../actions/contact_forms.go) · [Partial contact updates](../../../../../actions/contact_changes.go) · [Contact editor](../../../../../resources/js/features/subjects/components/subject-form.tsx) · [Format picker](../../../../../resources/js/features/email/components/invoice-attachment-select.tsx) · [Email form](../../../../../resources/js/features/email/components/email-fields.tsx)
 
 [Stored choice](../../../../../database/migrations/2026_12_24_000024_invoice_email_formats.go) · [Approved content and legacy PDF migration](../../../../../database/migrations/2026_12_24_000031_approved_email_content.go) · [Queue and delivery](../../../../../actions/emails.go) · [Automatic](../../../../../actions/email_automation.go) · [Bulk](../../../../../actions/bulk.go) · [API](../../../../../actions/document_messages.go) · [MCP preview](../../../../../actions/mcp_delivery.go) · [Attachment rendering](../../../../../actions/invoice_email_formats.go)
 
@@ -40,4 +40,4 @@ Manual sends reject unavailable formats and missing buyer references before queu
 
 ## Tests
 
-[Legacy PDF messages](../../../../../tests/feature/mcp_email_test.go) · [Scheduled XML, hybrid PDF and invalid exports](../../../../../tests/feature/email_formats_test.go) · [Existing PDF and estimate defaults](../../../../../tests/feature/contact_email_test.go)
+[Legacy PDF messages](../../../../../tests/feature/mcp_email_test.go) · [Scheduled XML, hybrid PDF and invalid exports](../../../../../tests/feature/email_formats_test.go) · [Recipient setting and manual override](../../../../../tests/e2e/tests/invoice-email-formats.spec.ts) · [Existing PDF and estimate defaults](../../../../../tests/feature/contact_email_test.go)
