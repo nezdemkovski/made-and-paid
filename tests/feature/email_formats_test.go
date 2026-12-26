@@ -8,8 +8,10 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/mailtest"
 	"go.laravel.com/queuetest"
+	"go.laravel.com/storage"
 
 	"app/actions"
 	"app/jobs"
@@ -230,9 +232,9 @@ func TestGermanEmailRecordsInvalidRecurringAttachment(t *testing.T) {
 }
 
 func TestEditedInvoiceCancelsPreparedRetry(t *testing.T) {
-	for _, change := range []string{"edit", "payment"} {
+	for _, change := range []string{"edit", "payment", "added", "removed", "replaced", "unchanged"} {
 		t.Run(change, func(t *testing.T) {
-			c, a := ownerClient(t)
+			c, a := ownerClient(t, laraveltest.FakeDisk())
 			germanCompany(t, c, a)
 			c.TravelTo(retriesStart)
 			stub := smtptest.Start(t, "tajne-heslo")
@@ -242,24 +244,48 @@ func TestEditedInvoiceCancelsPreparedRetry(t *testing.T) {
 			buyer := addContact(t, c, map[string]any{"name": "Kunde", "country": "DE", "street": "Ring 2", "city": "Berlin", "zip": "10119", "email": "kunde@example.org", "invoice_email_format": "xrechnung"})
 			body := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "order_number": "DE-111", "lines": []any{line("Design", "1", "180", "0")}})
 			inv := issue(t, c, body)
+			path := "/invoices/" + itoa(inv.ID)
+			if change == "removed" || change == "replaced" || change == "unchanged" {
+				attach(c, path+"/attachments", "terms.pdf", pdf).AssertRedirect(path)
+			}
 			stub.Refuse(1)
 			if err := actions.EmailIssuedInvoice(c.Context(), a.ID, inv.ID); err != nil {
 				t.Fatal(err)
 			}
 			c.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attempts": 1, "status": "scheduled"})
 			c.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "prepared"})
-			if change == "payment" {
+			switch change {
+			case "added":
+				attach(c, path+"/attachments", "internal.pdf", pdf).AssertRedirect(path)
+			case "removed", "replaced":
+				file, err := db.Table("files").WhereEq("invoice_id", inv.ID).First[models.File](c.Context())
+				if err != nil {
+					t.Fatal(err)
+				}
+				if change == "removed" {
+					submit(t, c, http.MethodDelete, path+"/attachments/"+itoa(file.ID), nil).AssertRedirect(path)
+				} else if err := storage.Put(c.Context(), file.Path, []byte(strings.Repeat("X", len(pdf)))); err != nil {
+					t.Fatal(err)
+				}
+			case "payment":
 				onInvoice(t, c, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-12-03", "amount": "30", "mark_as_paid": false}).AssertValid()
 				c.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "paid_amount": 30})
-			} else {
+			case "edit":
 				body["order_number"] = "DE-222"
 				body["lines"] = []any{line("Design", "1", "360", "0")}
 				onInvoice(t, c, http.MethodPut, inv.ID, "", body).AssertValid()
 				c.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "order_number": "DE-222", "total": 360})
 			}
 			deliverScheduled(c, retriesStart.Add(6*time.Minute)).AssertSucceeded()
+			if change == "unchanged" {
+				if got := stub.Messages(); len(got) != 1 || !strings.Contains(got[0].Data, "terms.pdf") {
+					t.Fatal("missing original attachment on retry")
+				}
+				c.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+				return
+			}
 			if len(stub.Messages()) != 0 {
-				t.Fatal("sent a superseded invoice")
+				t.Fatal("sent a superseded invoice or attachment")
 			}
 			c.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": models.EmailCancelled, "attempts": 1})
 			c.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "sent_at": nil})
