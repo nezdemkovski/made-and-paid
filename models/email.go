@@ -114,6 +114,8 @@ var EmailTriggers = []EmailTrigger{EmailAutomatic, EmailManual}
 type EmailSettings struct {
 	model.Model
 
+	OZGReAddress *string `db:"ozg_re_address" json:"ozg_re_address,omitempty"`
+
 	ID                       int64                    `json:"-"`
 	AccountID                int64                    `json:"-"`
 	SenderName               *string                  `json:"sender_name"`
@@ -224,6 +226,7 @@ type RetryFile struct {
 }
 
 type EmailMessage struct {
+	OZGRe      bool     `db:"ozg_re" json:"ozg_re,omitempty"`
 	PDFBasis   PDFBasis `json:"pdf_basis,omitempty"`
 	PDFConsent bool     `json:"pdf_consent,omitempty"`
 

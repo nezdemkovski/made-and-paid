@@ -62,6 +62,9 @@ export default function Show({ settings: data, templates }: Props) {
           <dl className="grid gap-x-6 md:grid-cols-2">
             <Row label={t("overview.sender")}>{data.sender}</Row>
             <Row label={t("overview.replyTo")}>{data.reply_to_address ?? "—"}</Row>
+            {access.owner && data.ozg_re_address && (
+              <Row label={t("settings.ozg")}>{data.ozg_re_address}</Row>
+            )}
             <Row label={t("overview.invoicePdf")}>
               {pdf(data.invoice_pdf_attachments, EmailDocument.Invoice)}
             </Row>
