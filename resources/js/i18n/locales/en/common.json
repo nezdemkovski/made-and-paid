@@ -299,6 +299,7 @@
     "INVOICE_STATE_UNCHANGED": "The invoice does not allow this change.",
     "INCOME_TAX_COST_INVALID": "Enter a business expense within the cost after recoverable VAT. Use zero for a capital asset.",
     "VAT_COEFFICIENT_INVALID": "Enter a whole percentage from 0 to 100 for a VAT payer.",
+    "EU_PURCHASE_INVALID": "Select a reverse-charge purchase from another EU country.",
     "VAT_SERVICE_INVALID": "Choose a foreign reverse-charge service. Leave the supply code blank or use 3.",
     "VAT_BREAKDOWN_INVALID": "Check the Czech VAT ID and enter a code for each supply or a default code. Use CZK without advances. The bases and VAT by code must add up to the document totals for each rate.",
     "VAT_CAR_LIMIT_INVALID": "Enter one eligible car at a positive price and 21% VAT, put into use in 2024–2026. Check the supplier’s VAT ID and your VAT registration.",

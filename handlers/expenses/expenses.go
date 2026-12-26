@@ -173,6 +173,13 @@ func Edit(r *web.Request) *web.Response {
 		refused.Flash(r)
 		return web.RedirectRoute("expenses.show", &expense)
 	}
+	if expense.Draft {
+		company, err := actions.CompanyOf(r, expense.AccountID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		expense = actions.ExpenseForEdit(expense, company)
+	}
 	props := documentforms.EditProps("expense", expense, actions.ExpenseDetailFrom, actions.ExpenseValuesOf)
 	props["editVersion"] = expense.EditVersion.String()
 	return form(r, "Expenses/Edit", props, &expense)

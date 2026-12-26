@@ -5,7 +5,9 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"time"
 
+	"github.com/invopop/gobl/cal"
 	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -18,6 +20,7 @@ import (
 	"app/support/documents"
 	"app/support/money"
 	"app/support/tax/countries/cz/vat"
+	"app/support/tax/countries/de"
 	"app/support/tax/decimal"
 	"app/support/tax/reports"
 )
@@ -61,6 +64,7 @@ type ExpenseForm struct {
 	VatPriceMode            models.VatPriceMode              `json:"vat_price_mode,omitempty"`
 	TransferredTaxLiability *bool                            `json:"transferred_tax_liability,omitempty"`
 	ReverseChargeCode       *string                          `json:"reverse_charge_code,omitempty"`
+	EUPurchase              models.EUPurchase                `json:"eu_purchase,omitzero"`
 	VATSpecialService       bool                             `json:"vat_special_service,omitempty"`
 	VATCarLimit             bool                             `json:"vat_car_limit,omitempty"`
 	VATCarUsedOn            *date.Date                       `json:"vat_car_used_on,omitempty"`
@@ -93,16 +97,20 @@ type ExpenseDetail struct {
 	Attachments          []models.FileRef `json:"attachments"`
 }
 
-func BuildExpense(ctx context.Context, accountID int64, f ExpenseForm) (BuiltExpense, error) {
+func buildExpenseFor(ctx context.Context, accountID int64, f ExpenseForm, existing *models.Expense) (BuiltExpense, error) {
 	dc, err := documentContextOf(ctx, accountID)
 	if err != nil {
 		return BuiltExpense{}, err
 	}
-	return buildExpense(ctx, dc, accountID, f, nil)
+	return buildExpense(ctx, dc, accountID, f, existing)
 }
 
 func buildExpense(ctx context.Context, dc documentContext, accountID int64, f ExpenseForm, existing *models.Expense) (BuiltExpense, error) {
 	company, defaults, local := dc.company, dc.settings, dc.local
+	payer := company.VatPayer()
+	if existing != nil && !existing.Draft {
+		payer = existing.VatPayer
+	}
 	if !CapabilitiesFor(company.Country).VATReportingFields {
 		if f.VATSpecialService {
 			return BuiltExpense{}, ErrCountryUnsupported.On("vat_special_service")
@@ -110,7 +118,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		if f.ReverseChargeCode != nil {
 			return BuiltExpense{}, ErrCountryUnsupported.On("reverse_charge_code")
 		}
-		if f.VATDeductionPercent != nil {
+		if f.VATDeductionPercent != nil && (!CapabilitiesFor(company.Country).VATDeduction || !payer) {
 			return BuiltExpense{}, ErrCountryUnsupported.On("vat_deduction_percent")
 		}
 	}
@@ -143,7 +151,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		supplier = &s
 	}
 
-	canReverse := company.CanReverseCharge() || existing != nil && !existing.Draft && existing.TransferredTaxLiability
+	canReverse := canSelfAssessExpense(company) || existing != nil && !existing.Draft && existing.TransferredTaxLiability
 	ttl := canReverse && f.TransferredTaxLiability != nil && *f.TransferredTaxLiability
 	currency := cmp.Or(f.Currency, defaults.Currency)
 	exchangeRate, err := documentRateOn(ctx, accountID, currency, local, f.ExchangeRate, ValueOr(f.TaxableFulfillmentDue, f.IssuedOn))
@@ -165,6 +173,15 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		}
 	}
 	lines := documents.CleanLines(f.Lines, true)
+	if f.EUPurchase != models.EUUnclassified {
+		if !CapabilitiesFor(company.Country).AccountingReports {
+			return BuiltExpense{}, ErrCountryUnsupported.On("eu_purchase")
+		}
+		day := cal.DateOf(ValueOr(f.TaxableFulfillmentDue, f.IssuedOn).In(time.UTC))
+		if !ttl || supplier == nil || (f.EUPurchase != models.EUGoods && f.EUPurchase != models.EUService) || !de.ReverseChargeIDsRequired(day, ValueOr(supplier.Country, "")) {
+			return BuiltExpense{}, apierr.BadRequest("EU_PURCHASE_INVALID", "Select a reverse-charge purchase from another EU country.").On("eu_purchase")
+		}
+	}
 	if f.VATSpecialService && (!ttl || supplier == nil || !vat.SpecialServiceAllowed(ValueOr(supplier.Country, ""), ValueOr(f.ReverseChargeCode, ""), ValueOr(f.TaxableFulfillmentDue, f.IssuedOn).String())) {
 		return BuiltExpense{}, apierr.BadRequest("VAT_SERVICE_INVALID", "Choose a foreign reverse-charge service.").On("vat_special_service")
 	}
@@ -240,6 +257,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		"vat_coefficient":           f.VATCoefficient,
 		"vat_car_limit":             f.VATCarLimit,
 		"vat_car_used_on":           f.VATCarUsedOn,
+		"eu_purchase":               f.EUPurchase,
 		"vat_special_service":       f.VATSpecialService,
 		"lines":                     storedLines(lines),
 		"line_summaries":            db.NewJSON(totals.LineSummaries),
@@ -253,7 +271,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		"vat_rc_breakdown":          breakdown,
 		"custom_id":                 f.CustomID,
 		"private_note":              f.PrivateNote,
-		"vat_payer":                 company.VatPayer(),
+		"vat_payer":                 payer,
 	}
 	if existing == nil || existing.Currency != currency {
 		values["paid_amount"] = zeroBalance(currency)
@@ -276,10 +294,17 @@ func StoreExpense(ctx context.Context, accountID int64, createdBy *int64, f Expe
 	return storeExpense(ctx, accountID, createdBy, f, nil)
 }
 
-func storeExpense(ctx context.Context, accountID int64, createdBy *int64, f ExpenseForm, set db.Values) (int64, error) {
+func storeExpense(ctx context.Context, accountID int64, createdBy *int64, f ExpenseForm, generatorID *int64) (int64, error) {
 	var id int64
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		b, err := BuildExpense(ctx, accountID, f)
+		dc, err := documentContextOf(ctx, accountID)
+		if err != nil {
+			return err
+		}
+		if generatorID != nil {
+			f.VATDeductionPercent = copiedDeduction(dc.company, f.VATDeductionPercent)
+		}
+		b, err := buildExpense(ctx, dc, accountID, f, nil)
 		if err != nil {
 			return err
 		}
@@ -294,8 +319,8 @@ func storeExpense(ctx context.Context, accountID int64, createdBy *int64, f Expe
 		now := date.Now(ctx)
 		b.values["account_id"], b.values["draft"], b.values["status"], b.values["created_by_id"] = accountID, draft, models.ExpenseOpen, createdBy
 		b.values["created_at"], b.values["updated_at"] = now, now
-		for k, v := range set {
-			b.values[k] = v
+		if generatorID != nil {
+			b.values["generator_id"] = *generatorID
 		}
 		if id, err = db.Table("expenses").InsertGetID(ctx, b.values); err != nil {
 			return fmt.Errorf("insert expense: %w", err)
@@ -335,7 +360,11 @@ func updateExpense(ctx context.Context, accountID, id int64, formOf func(models.
 		if err := AssertExpenseUnlocked(existing); err != nil {
 			return err
 		}
-		f, err := formOf(existing)
+		dc, err := documentContextOf(ctx, accountID)
+		if err != nil {
+			return err
+		}
+		f, err := formOf(ExpenseForEdit(existing, dc.company))
 		if err != nil {
 			return err
 		}
@@ -344,10 +373,6 @@ func updateExpense(ctx context.Context, accountID, id int64, formOf func(models.
 		}
 		if f.Currency != "" && f.Currency != existing.Currency && existing.PaidAmount.Sign() != 0 {
 			return errExpenseRefused.On("currency")
-		}
-		dc, err := documentContextOf(ctx, accountID)
-		if err != nil {
-			return err
 		}
 		b, err := buildExpense(ctx, dc, accountID, f, &existing)
 		if err != nil {
@@ -367,9 +392,6 @@ func updateExpense(ctx context.Context, accountID, id int64, formOf func(models.
 		}
 		if finalize {
 			b.values["draft"] = false
-		}
-		if !existing.Draft {
-			b.values["vat_payer"] = existing.VatPayer
 		}
 		if existing.Status == models.ExpensePaid && b.Total.Cmp(existing.Total) != 0 && existing.PaidAmount.Cmp(b.Total) < 0 {
 			b.values["status"], b.values["paid_on"] = models.ExpenseOpen, nil

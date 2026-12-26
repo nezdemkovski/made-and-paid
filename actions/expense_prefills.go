@@ -45,6 +45,7 @@ type ExpenseValues struct {
 	VatPriceMode            models.VatPriceMode        `json:"vat_price_mode"`
 	TransferredTaxLiability bool                       `json:"transferred_tax_liability"`
 	ReverseChargeCode       *string                    `json:"reverse_charge_code,omitempty"`
+	EUPurchase              models.EUPurchase          `json:"eu_purchase,omitzero"`
 	VATSpecialService       bool                       `json:"vat_special_service,omitempty"`
 	VATCarLimit             bool                       `json:"vat_car_limit,omitempty"`
 	VATCarUsedOn            *date.Date                 `json:"vat_car_used_on,omitempty"`
@@ -71,6 +72,21 @@ type ExpensePrefill struct {
 	Isdoc           *IsdocTotals      `json:"isdoc"`
 }
 
+func copiedDeduction(company models.Company, percent *int) *int {
+	if !company.VatPayer() {
+		return nil
+	}
+	return percent
+}
+
+func ExpenseForEdit(e models.Expense, company models.Company) models.Expense {
+	if e.Draft {
+		e.VATDeductionPercent = copiedDeduction(company, e.VATDeductionPercent)
+		e.VATCoefficient = copiedDeduction(company, e.VATCoefficient)
+	}
+	return e
+}
+
 func ExpensePrefillOf(ctx context.Context, accountID int64, q ExpensePrefillQuery) (ExpensePrefill, error) {
 	if q.DuplicateOf != 0 {
 		src, err := Find[models.Expense](ctx, accountID, q.DuplicateOf)
@@ -78,6 +94,15 @@ func ExpensePrefillOf(ctx context.Context, accountID int64, q ExpensePrefillQuer
 			return ExpensePrefill{}, err
 		}
 		v := expenseValuesOf(src)
+		v.EUPurchase = models.EUUnclassified
+		if v.VATDeductionPercent != nil || v.VATCoefficient != nil {
+			company, err := CompanyOf(ctx, accountID)
+			if err != nil {
+				return ExpensePrefill{}, err
+			}
+			v.VATDeductionPercent = copiedDeduction(company, v.VATDeductionPercent)
+			v.VATCoefficient = copiedDeduction(company, v.VATCoefficient)
+		}
 		v.VATSpecialService = false
 		v.VATCarUsedOn = nil
 		v.VATCarLimit = false
@@ -199,6 +224,6 @@ func expenseValuesOf(e models.Expense) ExpenseValues {
 		PaymentMethod: e.PaymentMethod, CustomPaymentMethod: e.CustomPaymentMethod, RemindDueDate: e.RemindDueDate,
 		TaxDeductible: e.TaxDeductible, IncomeTaxCost: e.IncomeTaxCost, BankAccountNumber: e.BankAccountNumber, IBAN: e.IBAN, SwiftBIC: e.SwiftBIC,
 		Currency: e.Currency, ExchangeRate: e.ExchangeRate, RoundTotal: e.RoundTotal, VatPriceMode: e.VatPriceMode,
-		TransferredTaxLiability: e.TransferredTaxLiability, ReverseChargeCode: e.ReverseChargeCode, VATDeductionPercent: e.VATDeductionPercent, VATCarLimit: e.VATCarLimit, VATCarUsedOn: e.VATCarUsedOn, VATCoefficient: e.VATCoefficient, VATSpecialService: e.VATSpecialService, PrivateNote: e.PrivateNote, Lines: e.Lines.V, Tags: []string{},
+		TransferredTaxLiability: e.TransferredTaxLiability, ReverseChargeCode: e.ReverseChargeCode, VATDeductionPercent: e.VATDeductionPercent, VATCarLimit: e.VATCarLimit, VATCarUsedOn: e.VATCarUsedOn, VATCoefficient: e.VATCoefficient, EUPurchase: e.EUPurchase, VATSpecialService: e.VATSpecialService, PrivateNote: e.PrivateNote, Lines: e.Lines.V, Tags: []string{},
 	}
 }

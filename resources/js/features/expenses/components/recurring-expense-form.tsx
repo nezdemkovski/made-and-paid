@@ -1,3 +1,6 @@
+import { EUPurchase } from "@/types/expenses";
+import { CountryFeature } from "@/types/shared";
+import { useAccess } from "@/features/navigation/lib/shell-props";
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
 import { usePreview } from "@/features/documents/lib/preview";
 import { SelectChoice } from "@/lib/select-choice";
@@ -60,6 +63,7 @@ const MORE_FIELDS = [
   "custom_payment_method",
   "transferred_tax_liability",
   "reverse_charge_code",
+  "eu_purchase",
   "vat_deduction_percent",
 ];
 const SHOWN_FIELDS = new Set([
@@ -92,6 +96,7 @@ export function RecurringExpenseForm({
   onSubmit: (otherAccount: boolean, wantEnd: boolean) => void;
 }) {
   const today = useToday();
+  const { supports } = useAccess();
   const { t } = useTranslation("expenses");
   const { t: tc } = useTranslation();
   const { t: tt } = useTranslation("tags");
@@ -380,6 +385,7 @@ export function RecurringExpenseForm({
                   onCheckedChange={(checked) =>
                     set({
                       transferred_tax_liability: checked,
+                      eu_purchase: EUPurchase.Unclassified,
                       reverse_charge_code: null,
                       vat_deduction_percent: null,
                     })
@@ -392,7 +398,10 @@ export function RecurringExpenseForm({
               set={set}
               errors={errors}
               showDeduction={
-                chargesVat && (!v.transferred_tax_liability || v.vat_deduction_percent != null)
+                chargesVat &&
+                (supports(CountryFeature.AccountingReports)
+                  ? defaults.vat_payer
+                  : !v.transferred_tax_liability || v.vat_deduction_percent != null)
               }
             />
           </FieldGroup>

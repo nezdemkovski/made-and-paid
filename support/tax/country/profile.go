@@ -24,6 +24,7 @@ type Capabilities struct {
 	DomesticBankLookup        bool                  `json:"domesticBankLookup"`
 	PaymentQRCode             bool                  `json:"paymentQRCode"`
 	CrossBorderGoods          bool                  `json:"crossBorderGoods"`
+	VATDeduction              bool                  `json:"vatDeduction"`
 	VATReportingFields        bool                  `json:"vatReportingFields"`
 	RegistrationGuidance      bool                  `json:"registrationGuidance"`
 	InvoiceFormats            []FormatKey           `json:"invoiceFormats"`

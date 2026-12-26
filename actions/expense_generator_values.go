@@ -41,6 +41,7 @@ type ExpenseGeneratorValues struct {
 	VatPriceMode            models.VatPriceMode        `json:"vat_price_mode"`
 	TransferredTaxLiability bool                       `json:"transferred_tax_liability"`
 	ReverseChargeCode       *string                    `json:"reverse_charge_code"`
+	EUPurchase              models.EUPurchase          `json:"eu_purchase,omitzero"`
 	VATDeductionPercent     *int                       `json:"vat_deduction_percent"`
 	Lines                   []models.DocumentLine      `json:"lines"`
 	Active                  bool                       `json:"active"`
@@ -49,12 +50,16 @@ type ExpenseGeneratorValues struct {
 
 func ExpenseGeneratorPrefillOf(ctx context.Context, accountID int64, q ExpenseGeneratorPrefillQuery) (ExpenseGeneratorValues, error) {
 	today := models.Today(ctx)
+	dc, err := documentContextOf(ctx, accountID)
+	if err != nil {
+		return ExpenseGeneratorValues{}, err
+	}
 	if q.DuplicateOf != 0 {
 		g, err := Find[models.ExpenseGenerator](ctx, accountID, q.DuplicateOf)
 		if err != nil {
 			return ExpenseGeneratorValues{}, err
 		}
-		v := ExpenseGeneratorValuesOf(g)
+		v := ExpenseGeneratorValuesOf(g, dc.company)
 		if v.StartOn.Before(today) {
 			v.StartOn = today
 		}
@@ -63,10 +68,6 @@ func ExpenseGeneratorPrefillOf(ctx context.Context, accountID int64, q ExpenseGe
 		}
 		v.Active = true
 		return v, nil
-	}
-	dc, err := documentContextOf(ctx, accountID)
-	if err != nil {
-		return ExpenseGeneratorValues{}, err
 	}
 	defaults := dc.settings
 	rate, err := initialDocumentRate(ctx, accountID, dc.local, defaults.Currency)
@@ -95,12 +96,13 @@ func ExpenseGeneratorPrefillOf(ctx context.Context, accountID int64, q ExpenseGe
 	p.BankAccountNumber, p.IBAN, p.SwiftBIC, p.Currency, p.ExchangeRate = e.BankAccountNumber, e.IBAN, e.SwiftBIC, e.Currency, e.ExchangeRate
 	p.RoundTotal = e.RoundTotal
 	p.VatPriceMode, p.TransferredTaxLiability, p.Lines = e.VatPriceMode, e.TransferredTaxLiability, e.Lines.V
-	p.ReverseChargeCode, p.VATDeductionPercent = e.ReverseChargeCode, e.VATDeductionPercent
+	p.EUPurchase = e.EUPurchase
+	p.ReverseChargeCode, p.VATDeductionPercent = e.ReverseChargeCode, copiedDeduction(dc.company, e.VATDeductionPercent)
 	p.Tags, err = expenseTagNames(ctx, e.ID)
 	return p, err
 }
 
-func ExpenseGeneratorValuesOf(g models.ExpenseGenerator) ExpenseGeneratorValues {
+func ExpenseGeneratorValuesOf(g models.ExpenseGenerator, company models.Company) ExpenseGeneratorValues {
 	v := ExpenseGeneratorValues{
 		Name: g.Name, ContactID: g.ContactID, StartOn: g.StartOn, Draft: g.Draft, DocumentType: g.DocumentType,
 		OriginalNumber: g.OriginalNumber, PaymentReference: g.PaymentReference, Description: g.Description,
@@ -109,7 +111,7 @@ func ExpenseGeneratorValuesOf(g models.ExpenseGenerator) ExpenseGeneratorValues 
 		CustomPaymentMethod: g.CustomPaymentMethod, BankAccountNumber: g.BankAccountNumber, IBAN: g.IBAN, SwiftBIC: g.SwiftBIC,
 		Currency: g.Currency, ExchangeRate: g.ExchangeRate, RoundTotal: g.RoundTotal, VatPriceMode: g.VatPriceMode,
 		TransferredTaxLiability: g.TransferredTaxLiability, Lines: g.Lines.V, Active: g.Active, Tags: g.Tags.V,
-		ReverseChargeCode: g.ReverseChargeCode, VATDeductionPercent: g.VATDeductionPercent,
+		ReverseChargeCode: g.ReverseChargeCode, VATDeductionPercent: copiedDeduction(company, g.VATDeductionPercent), EUPurchase: g.EUPurchase,
 	}
 	if v.Tags == nil {
 		v.Tags = []string{}

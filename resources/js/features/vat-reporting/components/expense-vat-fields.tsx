@@ -1,3 +1,5 @@
+import { EUPurchase } from "@/types/expenses";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { CountryFeature } from "@/types/shared";
 import { useTranslation } from "react-i18next";
 
@@ -14,6 +16,7 @@ type VatFields = Pick<
   ExpenseValues,
   | "transferred_tax_liability"
   | "reverse_charge_code"
+  | "eu_purchase"
   | "vat_deduction_percent"
   | "vat_car_limit"
   | "vat_car_used_on"
@@ -63,10 +66,29 @@ export function ExpenseVatFields({
   set: (patch: Partial<VatFields>) => void;
 }) {
   const { t } = useTranslation();
-  if (!useAccess().supports(CountryFeature.VatReportingFields)) return null;
+  const { t: te } = useTranslation("expenses");
+  const access = useAccess();
+  const reporting = access.supports(CountryFeature.VatReportingFields);
+  if (!reporting && !access.supports(CountryFeature.VatDeduction)) return null;
   return (
     <>
-      {v.transferred_tax_liability && (
+      {access.supports(CountryFeature.AccountingReports) && v.transferred_tax_liability && (
+        <FormRow label={te("euPurchase")} htmlFor="eu-purchase">
+          <NativeSelect
+            id="eu-purchase"
+            value={v.eu_purchase ?? EUPurchase.Unclassified}
+            onChange={(event) => set({ eu_purchase: event.target.value as EUPurchase })}
+          >
+            <NativeSelectOption value={EUPurchase.Unclassified}>
+              {te("unclassified")}
+            </NativeSelectOption>
+            <NativeSelectOption value={EUPurchase.Goods}>{te("euGoods")}</NativeSelectOption>
+            <NativeSelectOption value={EUPurchase.Service}>{te("euService")}</NativeSelectOption>
+          </NativeSelect>
+          {errors.eu_purchase && <FieldError className="w-full">{errors.eu_purchase}</FieldError>}
+        </FormRow>
+      )}
+      {reporting && v.transferred_tax_liability && (
         <SupplyCode
           value={v.reverse_charge_code}
           error={errors.reverse_charge_code}
@@ -101,7 +123,7 @@ export function ExpenseVatFields({
           )}
         </FormRow>
       )}
-      {showDeduction && showCoefficient && (
+      {reporting && showDeduction && showCoefficient && (
         <FormRow
           label={t("vat.coefficient")}
           hint={t("vat.coefficientHint")}

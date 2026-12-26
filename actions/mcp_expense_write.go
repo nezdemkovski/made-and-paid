@@ -72,7 +72,7 @@ func MCPPreviewExpense(ctx context.Context, accountID int64, input MCPExpenseFie
 		if err != nil {
 			return MCPExpenseCalculation{}, err
 		}
-		built, err := BuildExpense(ctx, accountID, form)
+		built, err := buildExpenseFor(ctx, accountID, form, nil)
 		if err != nil {
 			return MCPExpenseCalculation{}, err
 		}
@@ -93,11 +93,11 @@ func MCPPreviewExpenseUpdate(ctx context.Context, accountID int64, input MCPExpe
 		if err := AssertExpenseUnlocked(existing); err != nil {
 			return MCPExpenseCalculation{}, err
 		}
-		form, err := changes.over(existing)
+		dc, err := documentContextOf(ctx, accountID)
 		if err != nil {
 			return MCPExpenseCalculation{}, err
 		}
-		dc, err := documentContextOf(ctx, accountID)
+		form, err := changes.over(ExpenseForEdit(existing, dc.company))
 		if err != nil {
 			return MCPExpenseCalculation{}, err
 		}
