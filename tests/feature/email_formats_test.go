@@ -120,6 +120,22 @@ func TestGermanEmailCannotUseAnotherIssuersFormat(t *testing.T) {
 	}
 }
 
+func TestScheduledEmailStopsWhenTheOriginalSenderLosesWriteAccess(t *testing.T) {
+	client, account := ownerClient(t)
+	emails := mailtest.New(client)
+	client.TravelTo(time.Date(2026, 12, 3, 22, 10, 0, 0, time.UTC))
+	saveEmailSettings(t, client, map[string]any{"scheduled_emails_enabled": true, "send_emails_since": "08:00", "send_emails_until": "18:00"})
+	inv := issue(t, client, invoiceForm(emailedCustomer(t, client).ID, nil))
+	writer := joined(client.NewBrowser(), account, models.RoleWrite)
+	emailInvoice(t, writer, inv.ID, draftForm(emailDraftOf(writer, "/invoices/"+itoa(inv.ID))), "EMAIL_SCHEDULED")
+	if _, err := db.Table("memberships").WhereEq("account_id", account.ID).WhereEq("role", models.RoleWrite).Update(client.Context(), db.Values{"role": models.RoleRead}); err != nil {
+		t.Fatal(err)
+	}
+	deliverScheduled(client, time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)).AssertSucceeded()
+	emails.AssertNothingSent()
+	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": "cancelled", "attempts": 0})
+}
+
 func TestGermanEmailHonoursDisabledAutomaticAttachments(t *testing.T) {
 	client, buyer := germanSeller(t)
 	if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"invoice_email_format": "pdf"}); err != nil {
