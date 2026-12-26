@@ -68,6 +68,8 @@ Link to existing instructions instead of repeating them.
 
 ## Tests and verification
 
+- For every frontend change, publish and verify the [PR screenshot artifact](CONTRIBUTING.md#sending-a-change).
+
 - Name the concrete regression a test would catch. Extend a neighbouring scenario where possible.
   Skip trivial getters, framework internals, source-text checks, test counts and assertions
   about imaginary or removed features.

@@ -25,7 +25,11 @@ Follow [Run it locally](README.md#run-it-locally) in your fork. Create a branch 
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for commit subjects.
   Describe the change in plain English, for example `fix(invoices): keep the due date when editing a note`.
 - Explain the problem, link the relevant issue and list the checks you ran.
-- Include before and after screenshots for visual changes.
+- For every frontend change, publish **UI screenshots** in the pull request’s
+  [Artifacts tab](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/adding-artifacts-to-a-pull-request).
+  Show each affected screen before and after with matching synthetic data and viewport.
+  Attach the PNGs to a Markdown report, refresh the same artifact when the UI changes,
+  and verify the published images against the reviewed commit.
 - Include a regression test for fixes. Keep money calculations in GOBL and translations in language resources.
 - List third-party sources and licenses. Never submit production data, private documents or credentials.
 
