@@ -36,5 +36,6 @@ var All = []db.Migration{
 	{Name: "2026_12_24_000028_classify_recurring_eu_purchases", Run: classifyRecurringEUPurchases},
 	{Name: "2026_12_24_000028_ozg_re_messages", Run: ozgReMessages},
 	{Name: "2026_12_24_000029_ozg_re_address", Run: ozgReAddress},
+	{Name: "2026_12_24_000029_payment_rate_evidence", Run: paymentRateEvidence},
 	{Name: "2026_12_24_000031_approved_email_content", Run: approvedEmailContent},
 }

@@ -39,6 +39,9 @@ var (
 
 type PaymentSnapshot struct {
 	LocalAmount      *numeric.Decimal `json:"local_amount,omitempty"`
+	RateProvider     *string          `json:"rate_provider,omitempty"`
+	RatePublishedOn  *date.Date       `json:"rate_published_on,omitempty"`
+	UnitsPerEuro     *numeric.Decimal `json:"units_per_euro,omitempty"`
 	ID               int64            `json:"id"`
 	PaidOn           date.Date        `json:"paid_on"`
 	Amount           numeric.Decimal  `json:"amount"`
@@ -56,7 +59,7 @@ func paymentsOf(k paymentKind, documentID int64) *db.Query {
 	p := k.payments
 	return db.Table(p).
 		LeftJoin("bank_accounts", "bank_accounts.id", "=", p+".bank_account_id").
-		Select(p+".id", p+".paid_on", p+".amount", p+".local_amount", p+".payment_reference", p+".bank_account_id").
+		Select(p+".id", p+".paid_on", p+".amount", p+".local_amount", p+".rate_provider", p+".rate_published_on", p+".units_per_euro", p+".payment_reference", p+".bank_account_id").
 		SelectRaw("bank_accounts.name as bank_account_name, coalesce(bank_accounts.kind = ?, false) as cash", models.BankAccountKindCash).
 		WhereEq(p+"."+k.documentID, documentID).OrderBy(p + ".paid_on").OrderBy(p + ".id")
 }
