@@ -1,3 +1,4 @@
+import { InvoiceAttachmentErrors } from "@/features/invoices/components/e-invoice-refusal";
 import { useTranslation } from "react-i18next";
 
 import { FormRow } from "@/components/common/form-row";
@@ -6,22 +7,36 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { EmailDraft } from "@/types/emails";
+import { InvoiceAttachmentSelect } from "./invoice-attachment-select";
+import { DocumentType } from "@/types/invoices";
+import type { EstimateDocumentType } from "@/types/estimates";
+import { ExportFormat } from "@/types/exports";
+import { EmailKind, ElectronicEmailFormats, type EmailDraft } from "@/types/emails";
+import { useAccess } from "@/features/navigation/lib/shell-props";
 
 export function EmailFields({
   v,
   set,
   errors = {},
   linkMissing,
+  linkRequired,
+  documentType,
 }: {
   v: EmailDraft;
   set: (patch: Partial<EmailDraft>) => void;
   errors?: Partial<Record<keyof EmailDraft, string>>;
   linkMissing?: string;
+  linkRequired: boolean;
+  documentType: DocumentType | EstimateDocumentType;
 }) {
   const { t } = useTranslation("email");
+  const { invoiceFormats } = useAccess();
+  const chooseFormat =
+    ElectronicEmailFormats.some((format) => invoiceFormats.includes(format)) &&
+    v.kind !== EmailKind.Estimate &&
+    documentType !== DocumentType.Proforma &&
+    v.kind !== EmailKind.Proforma;
   const hasLink = v.body.includes("#link#");
-  const pdfInstead = !v.links_work && `${v.subject}\n${v.body}`.includes("#link#");
   const fieldError = (key: keyof EmailDraft) =>
     errors[key] && <FieldError className="w-full">{errors[key]}</FieldError>;
   return (
@@ -63,23 +78,36 @@ export function EmailFields({
         />
         {fieldError("body")}
       </FormRow>
-      {(pdfInstead || (!hasLink && v.links_work)) && (
+      {((linkRequired && !chooseFormat) || (!hasLink && v.links_work && !v.attachment_format)) && (
         <FormRow label="">
           <Alert>
             <AlertDescription>
-              {pdfInstead ? t("send.pdfInstead") : (linkMissing ?? t("send.linkMissing"))}
+              {linkRequired ? t("send.pdfInstead") : (linkMissing ?? t("send.linkMissing"))}
             </AlertDescription>
           </Alert>
         </FormRow>
       )}
-      <FormRow label={t("send.attachPdf")} htmlFor="attachPdf">
-        <Checkbox
-          id="attachPdf"
-          checked={pdfInstead || v.attach_pdf}
-          disabled={pdfInstead}
-          onCheckedChange={(c) => set({ attach_pdf: !!c })}
+      {chooseFormat ? (
+        <InvoiceAttachmentSelect
+          required={linkRequired}
+          value={v.attachment_format || (v.attach_pdf || linkRequired ? ExportFormat.Pdf : null)}
+          onChange={(format) =>
+            set({ attachment_format: format || undefined, attach_pdf: !!format })
+          }
+          error={
+            errors.attachment_format && <InvoiceAttachmentErrors codes={errors.attachment_format} />
+          }
         />
-      </FormRow>
+      ) : (
+        <FormRow label={t("send.attachPdf")} htmlFor="attachPdf">
+          <Checkbox
+            id="attachPdf"
+            checked={linkRequired || v.attach_pdf}
+            disabled={linkRequired}
+            onCheckedChange={(c) => set({ attach_pdf: !!c, attachment_format: undefined })}
+          />
+        </FormRow>
+      )}
     </>
   );
 }

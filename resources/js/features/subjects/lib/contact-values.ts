@@ -1,4 +1,5 @@
 import { useShellProps } from "@/features/navigation/lib/shell-props";
+import type { InvoiceAttachmentFormat } from "@/types/emails";
 import type { Contact, RegistryCompany, WebinvoiceHistory } from "@/types/contacts";
 import { ContactType } from "@/types/contacts";
 import type { Identity } from "@/lib/identities";
@@ -8,6 +9,7 @@ export type ContactValues = {
   name: string;
   full_name: string | null;
   email: string | null;
+  invoice_email_format: InvoiceAttachmentFormat | null;
   email_copy: string | null;
   phone: string | null;
   web: string | null;
@@ -52,6 +54,7 @@ const KEYS: (keyof ContactValues)[] = [
   "name",
   "full_name",
   "email",
+  "invoice_email_format",
   "email_copy",
   "phone",
   "web",

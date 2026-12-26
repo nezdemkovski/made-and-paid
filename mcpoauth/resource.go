@@ -18,11 +18,12 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/mcpoauth/clients"
 	"app/mcpscope"
 	"app/models"
 )
 
-const ResourcePath = "/mcp"
+const ResourcePath = clients.ResourcePath
 const MetadataPath = "/.well-known/oauth-protected-resource" + ResourcePath
 
 func (s *Server) Metadata(*web.Request) *web.Response {

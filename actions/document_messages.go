@@ -2,20 +2,23 @@ package actions
 
 import (
 	"context"
+	"strings"
 
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
 	"app/models"
+	"app/support/tax/country"
 )
 
 type MessageForm struct {
-	Kind      models.EmailKind `json:"kind,omitempty"`
-	To        *string          `json:"to,omitempty"`
-	Cc        *string          `json:"cc,omitempty"`
-	Subject   *string          `json:"subject,omitempty"`
-	Body      *string          `json:"body,omitempty"`
-	AttachPdf *bool            `json:"attach_pdf,omitempty"`
+	AttachmentFormat country.FormatKey `json:"attachment_format,omitempty"`
+	Kind             models.EmailKind  `json:"kind,omitempty"`
+	To               *string           `json:"to,omitempty"`
+	Cc               *string           `json:"cc,omitempty"`
+	Subject          *string           `json:"subject,omitempty"`
+	Body             *string           `json:"body,omitempty"`
+	AttachPdf        *bool             `json:"attach_pdf,omitempty"`
 }
 
 func (f *MessageForm) Rules() validation.Rules {
@@ -45,8 +48,21 @@ func (f MessageForm) over(d EmailDraft) EmailForm {
 	if f.Body != nil {
 		e.Body = *f.Body
 	}
+	e.AttachmentFormat = d.AttachmentFormat
+	if f.AttachPdf != nil && !*f.AttachPdf {
+		e.AttachmentFormat = ""
+	}
+	if f.AttachmentFormat != "" {
+		e.AttachmentFormat = f.AttachmentFormat
+	}
 	if f.AttachPdf != nil {
 		e.AttachPdf = *f.AttachPdf
+	}
+	if e.AttachmentFormat == "" && !d.LinksWork && (strings.Contains(e.Subject, "#link#") || strings.Contains(e.Body, "#link#")) {
+		e.AttachmentFormat = d.LinkAttachmentFormat
+		if e.AttachmentFormat == "" && !ValueOr(f.AttachPdf, true) {
+			e.AttachmentFormat = d.AttachmentFormat
+		}
 	}
 	return e
 }

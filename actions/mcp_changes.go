@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 
+	"go.laravel.com/config"
 	"go.laravel.com/crypt"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -16,6 +18,7 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
+	"app/mcpoauth/clients"
 	"app/mcpscope"
 	"app/models"
 	"app/services"
@@ -34,6 +37,8 @@ const (
 )
 
 type MCPChange struct {
+	approvedContentHash string
+
 	Operation        mcpscope.Tool
 	Key              string
 	Input            json.RawMessage
@@ -81,6 +86,30 @@ func activeMCPGrants(ctx context.Context, membershipID int64) *db.Query {
 		WhereEq("kind", models.MCPSessionAccess).WhereEq("active", true)
 }
 
+func mcpOperationGrants(ctx context.Context, membershipID, userID int64, operation mcpscope.Tool) *db.Query {
+	return activeMCPGrants(ctx, membershipID).WhereEq("mcp_grants.user_id", userID).
+		WhereRaw("(direct_writes or ?)", operation == mcpscope.SendDocumentEmail).
+		WhereRaw("jsonb_exists(scopes, ?)", mcpscope.Required(operation))
+}
+
+func approvedMailAllowed(ctx context.Context, m models.EmailMessage, sender models.Membership) (bool, error) {
+	if !mcpWriter(sender) || sender.UserID == nil {
+		return false, nil
+	}
+	clientID, err := mcpOperationGrants(ctx, sender.ID, *sender.UserID, mcpscope.SendDocumentEmail).
+		WhereRaw(`exists (select 1 from mcp_requests r join accounts a on a.id = r.account_id
+   where r.grant_id = mcp_grants.id and r.membership_id = mcp_grant_companies.membership_id
+    and r.account_id = ? and not a.mcp_disabled and r.operation = ? and r.approved and r.result_id = ?)`, m.AccountID, mcpscope.SendDocumentEmail, m.ID).Value[string](ctx, "mcp_grants.client_id")
+	if db.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	resource := strings.TrimSuffix(config.From(ctx).App.URL, "/") + clients.ResourcePath
+	return services.From(ctx).MCPClients.AllowsScope(ctx, clientID, resource, string(mcpscope.Required(mcpscope.SendDocumentEmail)))
+}
+
 func ApplyMCPChange(ctx context.Context, change MCPChange) (MCPResult, error) {
 	m, ok := models.CurrentMembership(ctx)
 	u := models.CurrentUser(ctx)
@@ -108,9 +137,7 @@ func ApplyMCPChange(ctx context.Context, change MCPChange) (MCPResult, error) {
 		if err != nil {
 			return MCPResult{}, err
 		}
-		_, err = activeMCPGrants(ctx, m.ID).WhereEq("mcp_grants.id", grant).WhereEq("mcp_grants.user_id", u.ID).
-			WhereRaw("(direct_writes or ?)", change.Operation == mcpscope.SendDocumentEmail).
-			WhereRaw("jsonb_exists(scopes, ?)", mcpscope.Required(change.Operation)).SharedLock().Value[string](ctx, "mcp_grants.id")
+		_, err = mcpOperationGrants(ctx, m.ID, u.ID, change.Operation).WhereEq("mcp_grants.id", grant).SharedLock().Value[string](ctx, "mcp_grants.id")
 		if db.IsNotFound(err) {
 			return MCPResult{}, errMCPUnavailable
 		}
@@ -167,12 +194,17 @@ func ApplyMCPChange(ctx context.Context, change MCPChange) (MCPResult, error) {
 		if err != nil {
 			return MCPResult{}, err
 		}
+		if change.approvedContentHash != "" {
+			if _, err = db.Table("email_messages").WhereEq("account_id", m.AccountID).WhereEq("id", id).Update(ctx, db.Values{"approved_content_hash": change.approvedContentHash}); err != nil {
+				return MCPResult{}, err
+			}
+		}
 		_, err = q.Update(ctx, db.Values{"result_id": id, "review": nil})
 		return MCPResult{ID: id}, err
 	})
 }
 
-func (change MCPChange) review(ctx context.Context, accountID int64) (string, []byte, bool, error) {
+func (change *MCPChange) review(ctx context.Context, accountID int64) (string, []byte, bool, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(change.Input, &fields); err != nil {
 		return "", nil, false, err
@@ -195,7 +227,9 @@ func (change MCPChange) review(ctx context.Context, accountID int64) (string, []
 		if err != nil {
 			return "", nil, false, err
 		}
-		hash.Write([]byte(row.Snapshot))
+		if change.Operation != mcpscope.SendDocumentEmail || (ref.field != "invoice_id" && ref.field != "estimate_id") {
+			hash.Write([]byte(row.Snapshot))
+		}
 	}
 	preview, err := change.Preview(ctx)
 	if err != nil {
@@ -219,6 +253,10 @@ func (change MCPChange) review(ctx context.Context, accountID int64) (string, []
 	}{change.Input, preview})
 	if err != nil {
 		return "", nil, false, err
+	}
+	if mail, ok := preview.(MCPMailEffect); ok {
+		change.approvedContentHash = mail.contentHash
+		hash.Write([]byte(mail.contentHash))
 	}
 	hash.Write(review)
 	hash.Write([]byte(models.Today(ctx).String()))

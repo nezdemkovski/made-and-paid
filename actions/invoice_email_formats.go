@@ -1,0 +1,36 @@
+package actions
+
+import (
+	"context"
+
+	"app/models"
+	"app/support/tax/countries/de/xinvoice"
+	"app/support/tax/country"
+)
+
+const mailPDF = country.FormatKey(models.ExportPdf)
+
+func emailFormatSupported(c CountryCapabilities, key country.FormatKey) bool {
+	switch key {
+	case mailPDF:
+		return true
+	case xinvoice.FormatXRechnung, xinvoice.FormatZUGFeRD:
+		return c.SupportsFormat(key)
+	default:
+		return false
+	}
+}
+
+func invoiceEmailSource(ctx context.Context, m models.EmailMessage, i models.Invoice) (documentSource, error) {
+	key := m.AttachmentFormat
+	if key == "" {
+		key = mailPDF
+	}
+	if !emailFormatSupported(CapabilitiesFor(ValueOr(i.Supplier.V.Country, "")), key) {
+		return documentSource{}, ErrCountryUnsupported.On("attachment_format")
+	}
+	if key == mailPDF {
+		return invoicePDFSource(ctx, i)
+	}
+	return invoiceExportSource(ctx, i, key)
+}

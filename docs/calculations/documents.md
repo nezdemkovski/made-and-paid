@@ -123,3 +123,4 @@ See [Germany](de.md) for scope, transition dates and evidence requirements.
 | [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Verified |
 | [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Verified |
 | [DE-26](countries/de/einvoicing/DE-26-german-correction-direction.md) | German correction direction | Product |
+| [DE-27](countries/de/einvoicing/DE-27-invoice-email-attachments.md) | Invoice email attachments | Product |

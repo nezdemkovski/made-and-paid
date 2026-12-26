@@ -66,6 +66,7 @@
   "documents.vatIn": "DPH v :currency",
   "documents.vatNo": "IČ DPH",
   "documents.vatRate": "DPH",
+  "emails.attached_xrechnung": "XRechnung v prílohe",
   "emails.attached_pdf": "PDF v prílohe",
   "emails.due_date_reminder.body": "Dobrý deň,\n\nprosíme o úhradu faktúry č. #no# do #due#.\n\n#link#\n\nĎakujeme.\n:name",
   "emails.due_date_reminder.subject": "Blíži sa splatnosť faktúry č. #no#",

@@ -14,11 +14,14 @@ import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { money } from "@/lib/format";
+import type { DocumentType } from "@/types/invoices";
+import type { EstimateDocumentType } from "@/types/estimates";
 import type { EmailDraft } from "@/types/emails";
 import { EmailKind } from "@/types/emails";
 import type { Lookup } from "@/types/shared";
 
 export interface EmailedDocument {
+  document_type: DocumentType | EstimateDocumentType;
   number: string | null;
   client_name: string;
   total: string;
@@ -95,7 +98,13 @@ function EmailForm({
   const { t: tc } = useTranslation();
   const form = useForm<EmailDraft>(draft);
   const marking = useForm({});
-  const v = form.data;
+  const data = form.data;
+  const linkRequired = !data.links_work && `${data.subject}\n${data.body}`.includes("#link#");
+  const linkFormat = draft.link_attachment_format ?? draft.attachment_format;
+  const v =
+    linkRequired && !data.attachment_format && linkFormat
+      ? { ...data, attachment_format: linkFormat }
+      : data;
   const set = (patch: Partial<EmailDraft>) => form.setData((p) => ({ ...p, ...patch }));
   const closeUnlessRefused = (flash: FlashData) => {
     if (!flash.error) onClose();
@@ -106,7 +115,7 @@ function EmailForm({
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        form.transform((data) => ({ ...data, cc: data.cc || null }));
+        form.transform(() => ({ ...v, cc: v.cc || null }));
         form.post(`${path}/emails`, {
           preserveScroll: true,
           onSuccess: (page) => closeUnlessRefused(page.flash),
@@ -133,7 +142,14 @@ function EmailForm({
           </FormRow>
         )}
         <FieldSeparator />
-        <EmailFields v={v} set={set} errors={form.errors} linkMissing={linkMissing} />
+        <EmailFields
+          v={v}
+          set={set}
+          errors={form.errors}
+          linkMissing={linkMissing}
+          linkRequired={linkRequired}
+          documentType={d.document_type}
+        />
         {note}
       </FieldGroup>
       <DialogFooter className="mt-2">
