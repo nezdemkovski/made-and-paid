@@ -29,20 +29,26 @@ type documentSource struct {
 	data, html        []byte
 }
 
-func (s documentSource) render(ctx context.Context) (ExportedDocument, error) {
+func (s documentSource) render(ctx context.Context, invoice *models.Invoice) (ExportedDocument, error) {
 	file := ExportedDocument{Data: s.data, Name: s.name, ContentType: s.contentType}
+	source := s.data
 	if s.html != nil {
 		var err error
 		if s.data == nil {
+			source = s.html
 			file.Data, err = services.From(ctx).Pdf.Convert(ctx, s.html)
 		} else {
+			source = append(append([]byte(nil), s.data...), s.html...)
 			file.Data, err = services.From(ctx).Pdf.ConvertFacturX(ctx, s.html, s.data)
 		}
 		if err != nil {
 			return ExportedDocument{}, err
 		}
 	}
-	return file, nil
+	if invoice == nil {
+		return file, nil
+	}
+	return retainRendered(ctx, *invoice, file, source)
 }
 
 func InvoiceExport(ctx context.Context, i models.Invoice, key country.FormatKey) (ExportedDocument, error) {
@@ -50,7 +56,7 @@ func InvoiceExport(ctx context.Context, i models.Invoice, key country.FormatKey)
 	if err != nil {
 		return ExportedDocument{}, err
 	}
-	return source.render(ctx)
+	return source.render(ctx, &i)
 }
 
 func invoiceExportSource(ctx context.Context, i models.Invoice, key country.FormatKey) (documentSource, error) {

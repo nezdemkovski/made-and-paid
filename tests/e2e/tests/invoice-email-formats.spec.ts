@@ -176,3 +176,23 @@ test("German proforma reminders and thank-you emails only offer PDF", async ({ b
     await company.request.dispose();
   }
 });
+
+test("the German owner downloads the archive for the company on the exports page", async ({
+  browser,
+}) => {
+  const company = await createAccount("Berlin", { country: "DE" });
+  const page = await pageFor(browser, company);
+  try {
+    await page.goto("/dashboard");
+    await page.evaluate(() => localStorage.setItem("language", "en"));
+    await page.goto("/exports");
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Document archive and history (ZIP)" }).click();
+    const file = await downloading;
+    expect(file.suggestedFilename()).toBe("document-archive.zip");
+    expect(await file.failure()).toBeNull();
+  } finally {
+    await page.context().close();
+    await company.request.dispose();
+  }
+});

@@ -64,7 +64,7 @@ func InvoicePDF(ctx context.Context, i models.Invoice) ([]byte, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	file, err := source.render(ctx)
+	file, err := source.render(ctx, &i)
 	return file.Data, file.Name, err
 }
 

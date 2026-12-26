@@ -51,7 +51,7 @@ func EstimatePDF(ctx context.Context, e models.Estimate) ([]byte, string, error)
 	if err != nil {
 		return nil, "", err
 	}
-	file, err := source.render(ctx)
+	file, err := source.render(ctx, nil)
 	return file.Data, file.Name, err
 }
 

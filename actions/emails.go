@@ -445,6 +445,15 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 		if err != nil {
 			return err
 		}
+		if m.AttachPdf {
+			if err := markInvoiceEmailSent(ctx, m, now); err != nil {
+				return err
+			}
+			current, err := preparedVersionMatches(ctx, m, i)
+			if err != nil || !current {
+				return err
+			}
+		}
 		if m.Kind.DeliversDocument() {
 			values := db.Values{"sent_at": now}
 			if i.Status == models.InvoiceOpen {
@@ -557,6 +566,12 @@ func emailDocumentFor(ctx context.Context, m models.EmailMessage, s models.Email
 				}
 			}
 		}
+		if m.Attempts > 0 {
+			current, err := preparedVersionMatches(ctx, m, i)
+			if err != nil || !current {
+				return emailDocument{}, false, err
+			}
+		}
 		due, err := automaticEmailDue(ctx, m, s)
 		return emailDocument{invoice: &i}, due, err
 	}
@@ -648,14 +663,10 @@ func emailAttachments(ctx context.Context, m models.EmailMessage, doc emailDocum
 	var file ExportedDocument
 	var err error
 	switch {
-	case doc.primary != nil:
-		file, err = doc.primary.render(ctx)
 	case doc.invoice != nil:
-		var source documentSource
-		source, err = invoiceEmailSource(ctx, m, *doc.invoice)
-		if err == nil {
-			file, err = source.render(ctx)
-		}
+		file, err = invoiceEmailAttachment(ctx, m, *doc.invoice, doc.primary)
+	case doc.primary != nil:
+		file, err = doc.primary.render(ctx, nil)
 	case doc.estimate != nil:
 		file.Data, file.Name, err = EstimatePDF(ctx, *doc.estimate)
 		file.ContentType = "application/pdf"
