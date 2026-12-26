@@ -92,6 +92,7 @@
   "documents.vatIn": "VAT in :currency",
   "documents.vatNo": "VAT ID",
   "documents.vatRate": "VAT",
+  "emails.attached_xrechnung": "XRechnung attached",
   "emails.attached_pdf": "PDF attached",
   "emails.due_date_reminder.body": "Hello,\n\nPlease pay invoice #no# by #due#.\n\n#link#\n\nThank you,\n:name",
   "emails.due_date_reminder.subject": "Invoice No. #no# is due soon",
