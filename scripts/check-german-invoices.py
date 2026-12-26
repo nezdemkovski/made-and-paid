@@ -66,9 +66,12 @@ def mustang(file, invalid=None, expected_error=None):
 
 
 def printed_total_matches(text, amount, symbol):
-    visible = re.findall(r"([-−]?[\d.]+,\d{2})\s*" + re.escape(symbol), text)
-    return visible and Decimal(visible[-1].replace("−", "-").replace(".", "")
-                               .replace(",", ".")) == amount
+    totals = re.findall(r"(?m)^[ \t]*([-−]?\d+(?:\.\d{3})*,\d{2})[ \t]*([$€])[ \t]*$", text)
+    if len(totals) != 1:
+        return False
+    value, printed_symbol = totals[0]
+    normalized = value.replace("−", "-").replace(".", "").replace(",", ".")
+    return printed_symbol == symbol and Decimal(normalized) == amount
 
 
 def compare(name, expected):
