@@ -44,11 +44,11 @@ Run `node scripts/calculations.mjs --inventory` from the repository root for a t
 
 | Source group | Files screened | Direct links | No separate rule recorded |
 |---|---:|---:|---:|
-| Go application actions | 158 | 129 | 29 |
+| Go application actions | 159 | 130 | 29 |
 | Go support packages | 171 | 160 | 11 |
-| Other Go including migrations and handlers | 441 | 145 | 296 |
-| Browser JS, TypeScript, templates and CSS | 567 | 230 | 337 |
-| Total | 1,337 | 664 | 673 |
+| Other Go including migrations and handlers | 441 | 146 | 295 |
+| Browser JS, TypeScript, templates and CSS | 568 | 231 | 337 |
+| Total | 1,339 | 667 | 672 |
 
 The screen covered Go files except those under `tests/` or `.railway/` and those ending in `_test.go`. It also covered JS, TS, TSX, HTML, TXT and CSS in `resources/`. SQL embedded in Go was included. Test helpers and factories within those paths are classified separately from production logic. JSON catalogs, static assets, test data, external libraries, deployment and build tools are outside this source count.
 

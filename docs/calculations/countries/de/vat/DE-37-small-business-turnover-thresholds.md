@@ -18,9 +18,9 @@ Compare qualifying cash turnover with the German small business limits.
 
 ## Current implementation
 
-[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Start year](../../../../../database/migrations/2026_12_24_000026_report_start_year.go)
+[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Annual progress](../../../../../actions/annual_turnover.go) · [Start year](../../../../../database/migrations/2026_12_24_000026_report_start_year.go)
 
-[Settings](../../../../../actions/reports.go) · [Year entry](../../../../../resources/js/pages/Reports/Settings.tsx)
+[Settings](../../../../../actions/reports.go) · [Annual report](../../../../../handlers/reports/reports.go) · [Dashboard](../../../../../handlers/dashboardprops/dashboardprops.go) · [Progress display](../../../../../resources/js/features/vat-threshold/components/annual-progress.tsx) · [Year entry](../../../../../resources/js/pages/Reports/Settings.tsx)
 
 ## Formula and rounding
 

@@ -192,6 +192,16 @@
     "title": "Report settings"
   },
   "accounting": {
-    "startYear": "First year in business"
+    "provisional": "Provisional turnover. Your limit depends on when you started trading.",
+    "startYear": "First year in business",
+    "turnover": "Small business turnover · § 19",
+    "previous": "Previous year",
+    "normal": "Recorded receipts are within the limit.",
+    "warning": "You are approaching the turnover limit.",
+    "exceeded": "Limit exceeded. Check VAT from the crossing transaction onward.",
+    "ineligible": "Previous year exceeded the limit. Check VAT from January.",
+    "askYear": "Ask someone who can edit reports to set the business start year.",
+    "setYear": "Set your start year to check the lower first-year limit.",
+    "crossing": "View the crossing invoice"
   }
 }

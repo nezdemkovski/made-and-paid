@@ -192,6 +192,16 @@
     "title": "Einstellungen für Auswertungen"
   },
   "accounting": {
-    "startYear": "Jahr der Geschäftsaufnahme"
+    "provisional": "Vorläufiger Umsatz. Die Grenze hängt vom Gründungsjahr ab.",
+    "startYear": "Jahr der Geschäftsaufnahme",
+    "turnover": "Kleinunternehmerumsatz · § 19",
+    "previous": "Vorjahr",
+    "normal": "Die erfassten Einnahmen liegen innerhalb der Grenze.",
+    "warning": "Sie nähern sich der Umsatzgrenze.",
+    "exceeded": "Grenze überschritten. Prüfen Sie die Umsatzsteuer ab dem auslösenden Umsatz.",
+    "ineligible": "Vorjahresgrenze überschritten. Prüfen Sie die Umsatzsteuer ab Januar.",
+    "askYear": "Bitten Sie jemanden mit Bearbeitungsrechten für Berichte, das Gründungsjahr einzutragen.",
+    "setYear": "Startjahr für die niedrigere Gründungsgrenze eintragen",
+    "crossing": "Auslösende Rechnung ansehen"
   }
 }

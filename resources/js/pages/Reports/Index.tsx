@@ -1,3 +1,7 @@
+import {
+  AnnualTurnover,
+  type AnnualProgress,
+} from "@/features/vat-threshold/components/annual-progress";
 import { Link, router } from "@inertiajs/react";
 import { DownloadIcon } from "@/components/icons";
 import { useTranslation } from "react-i18next";
@@ -26,6 +30,7 @@ import type { ReportBasis, ReportFilters, ReportRow, ReportVat, YearReport } fro
 import { ReportPeriod } from "@/types/reports";
 
 interface Props {
+  annualTurnover?: AnnualProgress;
   report: YearReport;
   filters: ReportFilters;
   periods: ReportPeriod[];
@@ -76,7 +81,7 @@ function Amounts({ r }: { r: ReportRow }) {
   );
 }
 
-export default function Index({ report, filters, periods, bases, vats }: Props) {
+export default function Index({ annualTurnover, report, filters, periods, bases, vats }: Props) {
   const { t } = useTranslation("reports");
   const { minYear, maxYear, account } = useShellProps();
   const rows = report.rows.map((row) => {
@@ -200,6 +205,7 @@ export default function Index({ report, filters, periods, bases, vats }: Props) 
         </div>
         <p className="mt-2 text-sm text-muted-foreground">{t("currencyNote", { localCurrency })}</p>
 
+        {annualTurnover && <AnnualTurnover progress={annualTurnover} />}
         {account?.capabilities.vatThreshold && report.turnover && !report.vat_payer && (
           <TurnoverBox turnover={report.turnover} year={filters.year} />
         )}
