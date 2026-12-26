@@ -263,7 +263,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DOC-40](shared/documents/DOC-40-printed-balances.md) | Printed balances | Product |
 | [DOC-41](shared/documents/DOC-41-printed-monetary-precision.md) | Printed monetary precision | Product |
 | [DOC-42](shared/documents/DOC-42-payment-qr-amount.md) | Payment QR amount | Verified |
-| [DOC-43](shared/documents/DOC-43-electronic-invoice-preparation.md) | Electronic invoice preparation | Verified |
+| [DOC-43](shared/documents/DOC-43-electronic-invoice-preparation.md) | Electronic invoice preparation and credit signs | Verified |
 | [DOC-44](shared/payments/DOC-44-payment-removal-and-remaining-coverage.md) | Payment removal and remaining coverage | Product |
 | [DOC-45](shared/payments/DOC-45-clearing-all-booked-payments.md) | Clearing all booked payments | Product |
 | [DOC-46](shared/payments/DOC-46-payment-account-currency-eligibility.md) | Payment account currency eligibility | Product |

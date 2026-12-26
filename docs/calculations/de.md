@@ -12,6 +12,8 @@ The [Federal Ministry of Finance guidance](https://www.bundesfinanzministerium.d
 
 Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-identifiers.md) before issuance. The app supports a Steuernummer or VAT ID. A separate Kleinunternehmer-ID and automated [§ 19 eligibility](countries/de/invoices/DE-03-small-business-status-selection.md) are outside this module. Selecting small-business mode records the seller's classification.
 
+[German corrections](countries/de/einvoicing/DE-26-german-correction-direction.md) keep the original invoice number and date. The worked example covers a VAT change with a zero balance.
+
 ## Cases requiring transaction evidence
 
 - [Intra-Community goods](countries/de/vat/DE-22-intra-community-goods-treatment.md) require evidence of movement and the recipient's status.
