@@ -16,6 +16,8 @@ import (
 	"app/models"
 	"app/support/apierr"
 	"app/support/emails"
+	"app/support/tax/countries/de/xinvoice"
+	"app/support/tax/country"
 )
 
 var errTooManyCopies = apierr.New(http.StatusUnprocessableEntity, "EMAIL_COPY_TOO_MANY", "Copies go to at most three addresses").On("email_copy")
@@ -23,12 +25,16 @@ var errTooManyCopies = apierr.New(http.StatusUnprocessableEntity, "EMAIL_COPY_TO
 type ContactForm struct {
 	EditVersion string `json:"edit_version,omitempty"`
 
-	CustomID validation.Sometimes[*string] `json:"custom_id,omitzero"`
+	CustomID                  validation.Sometimes[*string] `json:"custom_id,omitzero"`
+	FederalRecipient          validation.Sometimes[bool]    `json:"federal_recipient"`
+	FederalReferencesRequired validation.Sometimes[bool]    `json:"federal_references_required"`
+	PDFConsent                validation.Sometimes[bool]    `json:"pdf_consent"`
 
 	Type                         models.ContactType        `json:"type"`
 	Name                         string                    `json:"name"`
 	FullName                     *string                   `json:"full_name,omitempty"`
 	Email                        *string                   `json:"email,omitempty"`
+	InvoiceEmailFormat           *country.FormatKey        `json:"invoice_email_format"`
 	EmailCopy                    *string                   `json:"email_copy,omitempty"`
 	Phone                        *string                   `json:"phone,omitempty"`
 	Web                          *string                   `json:"web,omitempty"`
@@ -108,7 +114,10 @@ func emailCopies(_ context.Context, field validation.Field) error {
 func (f *ContactForm) changes() ContactChanges {
 	return ContactChanges{
 		Type: sent(f.Type), Name: sent(f.Name), FullName: sent(f.FullName), Email: sent(f.Email),
-		EmailCopy: sent(f.EmailCopy), Phone: sent(f.Phone), Web: sent(f.Web), Street: sent(f.Street),
+		FederalRecipient:          f.FederalRecipient,
+		FederalReferencesRequired: f.FederalReferencesRequired,
+		PDFConsent:                f.PDFConsent,
+		InvoiceEmailFormat:        sent(f.InvoiceEmailFormat), EmailCopy: sent(f.EmailCopy), Phone: sent(f.Phone), Web: sent(f.Web), Street: sent(f.Street),
 		City: sent(f.City), Zip: sent(f.Zip), Country: sent(f.Country),
 		Identities: sent(f.Identities), VatNo: sent(f.VatNo),
 		PaymentReference: sent(f.PaymentReference), Due: sent(f.Due), Currency: sent(f.Currency),
@@ -132,8 +141,26 @@ func (f *ContactForm) changes() ContactChanges {
 }
 
 func (f ContactChanges) values(ctx context.Context, country string) (db.Values, error) {
+	if !CurrentCapabilities(ctx).SupportsFormat(xinvoice.FormatXRechnung) {
+		if f.FederalRecipient.Value {
+			return nil, ErrCountryUnsupported.On("federal_recipient")
+		}
+		if f.FederalReferencesRequired.Value {
+			return nil, ErrCountryUnsupported.On("federal_references_required")
+		}
+		if f.PDFConsent.Value {
+			return nil, ErrCountryUnsupported.On("pdf_consent")
+		}
+	}
+	if key := f.InvoiceEmailFormat.Value; key != nil && !emailFormatSupported(CurrentCapabilities(ctx), *key) {
+		return nil, ErrCountryUnsupported.On("invoice_email_format")
+	}
 	v := db.Values{
-		"type": f.Type, "name": f.Name, "full_name": f.FullName, "email": f.Email,
+		"federal_recipient":           f.FederalRecipient,
+		"federal_references_required": f.FederalReferencesRequired,
+		"pdf_consent":                 f.PDFConsent,
+		"invoice_email_format":        f.InvoiceEmailFormat,
+		"type":                        f.Type, "name": f.Name, "full_name": f.FullName, "email": f.Email,
 		"email_copy": f.EmailCopy, "phone": f.Phone, "web": f.Web, "street": f.Street, "city": f.City,
 		"zip": f.Zip, "country": f.Country, "vat_no": f.VatNo,
 		"payment_reference": f.PaymentReference, "due": f.Due,

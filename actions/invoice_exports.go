@@ -4,15 +4,20 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
+	"github.com/invopop/gobl/pay"
 	"go.laravel.com/db"
 
 	"app/models"
 	"app/services"
 	"app/support/apierr"
 	"app/support/documents"
+	"app/support/emails"
+	"app/support/tax/countries/de/xinvoice"
 	"app/support/tax/country"
 )
 
@@ -24,21 +29,51 @@ type ExportedDocument struct {
 	ContentType string
 }
 
-func InvoiceExport(ctx context.Context, i models.Invoice, key country.FormatKey) (ExportedDocument, error) {
-	format, file, err := invoiceDocument(ctx, i, key)
-	if err != nil {
-		return ExportedDocument{}, err
-	}
-	if format.EmbedInPDF {
-		html, err := InvoiceHTML(ctx, i)
+type documentSource struct {
+	name, contentType string
+	data, html        []byte
+}
+
+func (s documentSource) render(ctx context.Context, invoice *models.Invoice) (ExportedDocument, error) {
+	file := ExportedDocument{Data: s.data, Name: s.name, ContentType: s.contentType}
+	source := s.data
+	if s.html != nil {
+		var err error
+		if s.data == nil {
+			source = s.html
+			file.Data, err = services.From(ctx).Pdf.Convert(ctx, s.html)
+		} else {
+			source = append(append([]byte(nil), s.data...), s.html...)
+			file.Data, err = services.From(ctx).Pdf.ConvertFacturX(ctx, s.html, s.data)
+		}
 		if err != nil {
 			return ExportedDocument{}, err
 		}
-		if file.Data, err = services.From(ctx).Pdf.ConvertFacturX(ctx, html, file.Data); err != nil {
-			return ExportedDocument{}, err
-		}
 	}
-	return ExportedDocument{Data: file.Data, Name: format.FileName(numberOr(i.Number, i.ID)), ContentType: format.ContentType}, nil
+	if invoice == nil {
+		return file, nil
+	}
+	return retainRendered(ctx, *invoice, file, source)
+}
+
+func InvoiceExport(ctx context.Context, i models.Invoice, key country.FormatKey) (ExportedDocument, error) {
+	source, err := invoiceExportSource(ctx, i, key)
+	if err != nil {
+		return ExportedDocument{}, err
+	}
+	return source.render(ctx, &i)
+}
+
+func invoiceExportSource(ctx context.Context, i models.Invoice, key country.FormatKey) (documentSource, error) {
+	format, file, err := invoiceDocument(ctx, i, key)
+	if err != nil {
+		return documentSource{}, err
+	}
+	source := documentSource{name: format.FileName(numberOr(i.Number, i.ID)), contentType: format.ContentType, data: file.Data}
+	if format.EmbedInPDF {
+		source.html, err = InvoiceHTML(ctx, i)
+	}
+	return source, err
 }
 
 func InvoiceExportFormats(ctx context.Context, i models.Invoice) ([]country.FormatKey, error) {
@@ -77,7 +112,7 @@ func invoiceDocument(ctx context.Context, i models.Invoice, key country.FormatKe
 		}
 		corrected = &original
 	}
-	if err := withCurrentContacts(ctx, &i); err != nil {
+	if err := withCurrentContacts(ctx, &i, key); err != nil {
 		return format, country.File{}, err
 	}
 	calc := invoiceCalculation(i, corrected)
@@ -116,7 +151,7 @@ func InvoiceEInvoiceBlocked(i models.Invoice) *EInvoiceBlock {
 	return &EInvoiceBlock{Context: documents.TaxNumberDueContext(code, supplier.VatMode)}
 }
 
-func withCurrentContacts(ctx context.Context, i *models.Invoice) error {
+func withCurrentContacts(ctx context.Context, i *models.Invoice, key country.FormatKey) error {
 	company, err := CompanyOf(ctx, i.AccountID)
 	if err != nil {
 		return err
@@ -141,6 +176,9 @@ func withCurrentContacts(ctx context.Context, i *models.Invoice) error {
 		completeAddress(&client, contact.Street, contact.City, contact.Zip)
 	}
 	i.Client = db.NewJSON(client)
+	if contact.FederalRecipient && CapabilitiesFor(ValueOr(supplier.Country, "")).SupportsFormat(xinvoice.FormatXRechnung) {
+		return federalInvoice(*i, contact, key)
+	}
 	return nil
 }
 
@@ -184,4 +222,46 @@ func knownExportFormats() []models.ExportFormat {
 		}
 	}
 	return formats
+}
+
+var federalRouting = regexp.MustCompile(`^(99[123][0-9]{0,9})(?:-([a-zA-Z0-9]{1,30}))?-([0-9]{2})$`)
+
+func validFederalRouting(reference string) bool {
+	parts := federalRouting.FindStringSubmatch(strings.TrimSpace(reference))
+	if parts == nil {
+		return false
+	}
+	remainder := 0
+	for _, c := range strings.ToUpper(parts[1] + parts[2]) {
+		if c >= 'A' {
+			remainder = (remainder*100 + int(c-'A') + 10) % 97
+		} else {
+			remainder = (remainder*10 + int(c-'0')) % 97
+		}
+	}
+	check, _ := strconv.Atoi(parts[3])
+	return check == 98-(remainder*100)%97
+}
+
+func federalInvoice(i models.Invoice, contact models.Contact, key country.FormatKey) error {
+	invalid := func(field, code string) error {
+		return documents.ErrDocumentInvalid.With("fault", code).With("faults", []string{code}).With("errors", map[string][]string{field: {code}})
+	}
+	if key != xinvoice.FormatXRechnung || i.DocumentType != models.DocumentTypeInvoice {
+		return invalid("invoice_email_format", "DE_FEDERAL_FORMAT")
+	}
+	if contact.FederalReferencesRequired {
+		return invalid("federal_references_required", "DE_FEDERAL_REFERENCES")
+	}
+	if !validFederalRouting(ValueOr(i.OrderNumber, "")) {
+		return invalid("order_number", "DE_FEDERAL_LEITWEG_ID")
+	}
+	if i.PaymentMethod != models.PaymentMethodBank || i.DueOn.IsZero() || !pay.IsIBAN.Check(strings.Join(strings.Fields(ValueOr(i.IBAN, "")), "")) {
+		return invalid("iban", "DE_FEDERAL_PAYMENT")
+	}
+	email := strings.TrimSpace(ValueOr(i.Supplier.V.Email, ""))
+	if addresses, err := emails.ParseAddresses(email, 1); err != nil || len(addresses) != 1 || addresses[0] != email {
+		return invalid("email", "DE_FEDERAL_EMAIL")
+	}
+	return nil
 }

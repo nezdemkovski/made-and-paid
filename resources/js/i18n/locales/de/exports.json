@@ -80,6 +80,7 @@
     "text": "USt-Erklärung, Kontrollmeldung und Zusammenfassende Meldung"
   },
   "hub": {
+    "documentArchive": "Belegarchiv und Änderungsverlauf (ZIP)",
     "choose": "Was möchten Sie exportieren?",
     "contacts": "Kontakte exportieren",
     "recurringExpenses": "Wiederkehrende Ausgaben exportieren",

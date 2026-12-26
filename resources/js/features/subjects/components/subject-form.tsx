@@ -1,9 +1,10 @@
+import { InvoiceAttachmentSelect } from "@/features/email/components/invoice-attachment-select";
 import { CountryFeature } from "@/types/shared";
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
 import { useAccess } from "@/features/navigation/lib/shell-props";
 import { BankSuggestion } from "@/features/bank-lookup/components/bank-suggestion";
 import { SelectChoice } from "@/lib/select-choice";
-import { EmailDocument, EmailPlaceholder } from "@/types/emails";
+import { EmailDocument, EmailPlaceholder, ElectronicEmailFormat } from "@/types/emails";
 import { useState } from "react";
 import type { InertiaPrecognitiveFormProps } from "@inertiajs/react";
 import { flushSync } from "react-dom";
@@ -110,7 +111,8 @@ export function SubjectForm({
   const { t } = useTranslation("subjects");
   const { t: tc } = useTranslation();
   const reference = usePaymentReference();
-  const { supports } = useAccess();
+  const { supports, invoiceFormats } = useAccess();
+  const { t: mail } = useTranslation("email");
   const { countries } = useWorkspacePage<ContactFormProps>().props;
   const v = form.data;
   const registry = useContactRegistry(v.country);
@@ -132,7 +134,12 @@ export function SubjectForm({
     v.due != null && !PRESET_DUES.has(String(v.due) as never),
   );
   const [emailText, setEmailText] = useState<EmailTextKey>("custom_email_text");
-  const set = (patch: Partial<ContactValues>) => form.setData((prev) => ({ ...prev, ...patch }));
+  const set = (patch: Partial<ContactValues>) =>
+    form.setData((prev) => ({
+      ...prev,
+      ...patch,
+      ...("email" in patch && patch.email !== prev.email ? { pdf_consent: false } : {}),
+    }));
   const text = (k: keyof ContactValues) => ({
     id: `s-${String(k)}`,
     value: (v[k] as string | null | undefined) ?? "",
@@ -313,6 +320,62 @@ export function SubjectForm({
                 ))}
               </NativeSelect>
             </FormRow>
+            {invoiceFormats.includes(ElectronicEmailFormat.XRechnung) && (
+              <>
+                <FormRow
+                  label={mail("send.federal")}
+                  htmlFor="federal-recipient"
+                  hint={v.federal_recipient ? mail("send.portal") : undefined}
+                >
+                  <Checkbox
+                    id="federal-recipient"
+                    checked={v.federal_recipient}
+                    onCheckedChange={(checked) =>
+                      set({
+                        federal_recipient: !!checked,
+                        federal_references_required: false,
+                        pdf_consent: false,
+                        invoice_email_format: null,
+                      })
+                    }
+                  />
+                </FormRow>
+                {v.federal_recipient ? (
+                  <FormRow
+                    label={mail("send.extraReferences")}
+                    htmlFor="federal-references"
+                    hint={v.federal_references_required ? mail("send.referencesHint") : undefined}
+                  >
+                    <Checkbox
+                      id="federal-references"
+                      checked={v.federal_references_required}
+                      onCheckedChange={(checked) => set({ federal_references_required: !!checked })}
+                    />
+                  </FormRow>
+                ) : (
+                  <FormRow
+                    label={mail("send.savedConsent")}
+                    htmlFor="pdf-consent"
+                    hint={mail("send.savedConsentHint")}
+                  >
+                    <Checkbox
+                      id="pdf-consent"
+                      checked={v.pdf_consent}
+                      disabled={!v.email}
+                      onCheckedChange={(checked) => set({ pdf_consent: !!checked })}
+                    />
+                  </FormRow>
+                )}
+              </>
+            )}
+            {!v.federal_recipient && (
+              <InvoiceAttachmentSelect
+                inherit
+                value={v.invoice_email_format}
+                error={errors.invoice_email_format}
+                onChange={(format) => set({ invoice_email_format: format || null })}
+              />
+            )}
             {EMAIL_TOGGLES.map((key) => (
               <FormRow
                 key={key}

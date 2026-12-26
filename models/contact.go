@@ -6,6 +6,8 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+
+	"app/support/tax/country"
 )
 
 type ContactType string
@@ -29,6 +31,10 @@ type Contact struct {
 	Name                         string              `json:"name"`
 	FullName                     *string             `json:"full_name"`
 	Email                        *string             `json:"email"`
+	FederalRecipient             bool                `json:"federal_recipient"`
+	FederalReferencesRequired    bool                `json:"federal_references_required"`
+	PDFConsent                   bool                `json:"pdf_consent"`
+	InvoiceEmailFormat           *country.FormatKey  `json:"invoice_email_format"`
 	EmailCopy                    *string             `json:"email_copy"`
 	Phone                        *string             `json:"phone"`
 	Web                          *string             `json:"web"`

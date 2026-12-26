@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/mailtest"
 	"go.laravel.com/queuetest"
 
+	"app/actions"
 	"app/jobs"
 	"app/mails"
 	"app/support/smtp/smtptest"
@@ -259,7 +260,9 @@ func TestReminderSweepDoesNotRestartExhaustedRetries(t *testing.T) {
 	client, stub, id := thankingThroughOwnSmtp(t)
 	saveEmailSettings(t, client, map[string]any{"overdue_reminders": "send"})
 	stub.Refuse(3)
-	client.Command("emails:send-reminders").AssertSuccessful()
+	if n, err := actions.SendAllReminders(client.Context(), nil); err != nil || n != 0 {
+		t.Fatalf("sent %d reminders during SMTP refusal: %v", n, err)
+	}
 	deliverScheduled(client, retriesStart.Add(5*time.Minute)).AssertSucceeded()
 	deliverScheduled(client, retriesStart.Add(35*time.Minute)).AssertFailed()
 	client.TravelTo(retriesStart.Add(time.Hour))

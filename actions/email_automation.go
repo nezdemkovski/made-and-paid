@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -36,7 +37,8 @@ func reminderInvoices(s models.EmailSettings, kind models.EmailKind, today date.
 		LeftJoinOn("contacts as c", func(q *db.Query) *db.Query {
 			return q.WhereColumn("c.id", "=", "i.contact_id").WhereColumn("c.account_id", "=", "i.account_id")
 		}).
-		WhereEq("i.account_id", s.AccountID).WhereRaw(liveInvoice)
+		WhereEq("i.account_id", s.AccountID).WhereRaw(liveInvoice).
+		WhereRaw("c.federal_recipient is not true or i.supplier->>'country' is distinct from ? or i.document_type = ?", l10n.DE.String(), models.DocumentTypeProforma)
 	if kind == models.EmailDueDateReminder {
 		return issued.WhereEq("i.status", models.InvoiceSent).
 			WhereRaw("coalesce(c.due_reminders, ?)", s.DueDateReminders == models.AutomationSend).
@@ -58,10 +60,10 @@ func SendReminders(ctx context.Context, accountID int64, today date.Date) (int, 
 	sent := 0
 	var failures []error
 	send := func(i models.Invoice, kind models.EmailKind, previousID int64) {
-		created, err := sendAutomatic(ctx, i, kind, &previousID)
+		delivered, err := sendAutomatic(ctx, i, kind, &previousID)
 		if err != nil {
 			failures = append(failures, fmt.Errorf("automatic %s email of invoice %d: %w", kind, i.ID, err))
-		} else if created {
+		} else if delivered {
 			sent++
 		}
 	}
@@ -203,9 +205,9 @@ func sendAutomatic(ctx context.Context, i models.Invoice, kind models.EmailKind,
 	if err != nil || draft.To == "" {
 		return false, err
 	}
-	form := EmailForm{Kind: kind, To: draft.To, Cc: &draft.Cc, Subject: draft.Subject, Body: draft.Body, AttachPdf: draft.AttachPdf}
+	form := MessageForm{}.over(draft)
 	message, err := sendInvoiceEmail(ctx, i, form, emailSource{automatic: true, id: sourceID})
-	return message.ID != 0, err
+	return message.Status == models.EmailSent, err
 }
 
 func remindersExhausted(ctx context.Context, i models.Invoice, candidates *db.Query) error {

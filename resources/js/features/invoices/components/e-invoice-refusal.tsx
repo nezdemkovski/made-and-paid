@@ -48,12 +48,34 @@ const missing = {
   DOCUMENT_BUYER_REFERENCE_REQUIRED: { icon: HashIcon, group: Group.Invoice },
   DOCUMENT_DUE_DATE_REQUIRED: { icon: CalendarIcon, group: Group.Invoice },
   BANK_ACCOUNT_INVALID: { icon: LandmarkIcon, group: Group.Invoice },
+  DE_FEDERAL_LEITWEG_ID: { icon: HashIcon, group: Group.Invoice },
+  DE_FEDERAL_REFERENCES: { icon: ContactRoundIcon, group: Group.Contact },
+  DE_FEDERAL_FORMAT: { icon: FileTextIcon, group: Group.Invoice },
+  DE_FEDERAL_PAYMENT: { icon: LandmarkIcon, group: Group.Invoice },
+  DE_FEDERAL_EMAIL: { icon: MailIcon, group: Group.Company },
+  DOCUMENT_SPLIT_EXPORT_REQUIRED: { icon: FileTextIcon, group: Group.Invoice },
   DOCUMENT_LINES_INVALID: { icon: FileTextIcon, group: Group.Invoice },
   EXCHANGE_RATE_INVALID: { icon: CoinsIcon, group: Group.Invoice },
 } as const satisfies Record<string, { icon: IconComponent; group: FixGroup }>;
 type Missing = keyof typeof missing;
 
 const isMissing = (code: string): code is Missing => code in missing;
+
+export function InvoiceAttachmentErrors({ codes }: { codes: string }) {
+  const { t } = useTranslation("invoices");
+  return (
+    <>
+      {codes
+        .split(",")
+        .map((code) =>
+          isMissing(code)
+            ? t(`eInvoice.missing.${code}.title`) + ". " + t(`eInvoice.missing.${code}.hint`)
+            : t("eInvoice.otherHint"),
+        )
+        .join(" ")}
+    </>
+  );
+}
 
 const VatFault = {
   Supplier: "SUPPLIER_VAT_ID_INVALID",

@@ -47,19 +47,28 @@ func estimateHTMLWith(ctx context.Context, e models.Estimate, stored models.Appe
 }
 
 func EstimatePDF(ctx context.Context, e models.Estimate) ([]byte, string, error) {
-	stored, err := AppearanceOf(ctx, e.AccountID)
+	source, err := estimatePDFSource(ctx, e)
 	if err != nil {
 		return nil, "", err
 	}
+	file, err := source.render(ctx, nil)
+	return file.Data, file.Name, err
+}
+
+func estimatePDFSource(ctx context.Context, e models.Estimate) (documentSource, error) {
+	stored, err := AppearanceOf(ctx, e.AccountID)
+	if err != nil {
+		return documentSource{}, err
+	}
 	html, err := estimateHTMLWith(ctx, e, stored)
 	if err != nil {
-		return nil, "", err
+		return documentSource{}, err
 	}
 	number := ValueOr(e.Number, "")
 	if number == "" {
 		number = documents.Slug(documents.TextsFor(ctx, e.Language).Estimate)
 	}
-	return documentPDF(ctx, html, e.AccountID, number, stored)
+	return documentPDFSource(ctx, html, e.AccountID, number, stored)
 }
 
 func EstimateByToken(ctx context.Context, token string) (models.Estimate, error) {

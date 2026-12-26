@@ -10,6 +10,7 @@ import (
 
 	"app/models"
 	"app/support/apierr"
+	"app/support/tax/country"
 )
 
 type MCPInvoicePayment struct {
@@ -167,12 +168,16 @@ func MCPSetEstimateOutcome(ctx context.Context, accountID int64, in MCPEstimateO
 }
 
 type MCPDocumentEmail struct {
+	PDFBasis   models.PDFBasis `json:"pdf_basis,omitempty"`
+	PDFConsent bool            `json:"pdf_consent,omitempty"`
+
+	AttachmentFormat country.FormatKey `json:"attachment_format,omitempty" jsonschema:"Attach the invoice in this exact format: pdf, xrechnung or zugferd. Electronic formats require issuer support."`
 	MCPDeliveryTarget
 	To        string `json:"to"`
 	Cc        string `json:"cc,omitempty"`
 	Subject   string `json:"subject"`
-	Body      string `json:"body" jsonschema:"Write #link# where the link to the document belongs. Without a public address the customer gets the PDF instead."`
-	AttachPDF bool   `json:"attach_pdf" jsonschema:"Include the PDF and the document's attachments."`
+	Body      string `json:"body" jsonschema:"Write #link# where the link to the document belongs. Without a public address the customer gets the selected attachment, defaulting to PDF."`
+	AttachPDF bool   `json:"attach_pdf" jsonschema:"Attach a PDF unless attachment_format selects a different document format. Document attachments are included."`
 }
 
 func (in MCPDocumentEmail) schedule(ctx context.Context, accountID int64) (models.EmailMessage, error) {
@@ -191,14 +196,19 @@ func (in MCPDocumentEmail) schedule(ctx context.Context, accountID int64) (model
 }
 
 type MCPMailEffect struct {
-	To           string           `json:"to"`
-	Cc           *string          `json:"cc,omitempty"`
-	Subject      string           `json:"subject"`
-	Body         string           `json:"body"`
-	ScheduledFor *time.Time       `json:"scheduled_for,omitempty"`
-	NextDelivery bool             `json:"next_delivery"`
-	AttachPDF    bool             `json:"attach_pdf"`
-	Attachments  []models.FileRef `json:"attachments,omitempty"`
+	contentHash string
+	PDFBasis    models.PDFBasis `json:"pdf_basis,omitempty"`
+	PDFConsent  bool            `json:"pdf_consent,omitempty"`
+
+	AttachmentFormat country.FormatKey `json:"attachment_format,omitempty"`
+	To               string            `json:"to"`
+	Cc               *string           `json:"cc,omitempty"`
+	Subject          string            `json:"subject"`
+	Body             string            `json:"body"`
+	ScheduledFor     *time.Time        `json:"scheduled_for,omitempty"`
+	NextDelivery     bool              `json:"next_delivery"`
+	AttachPDF        bool              `json:"attach_pdf"`
+	Attachments      []models.FileRef  `json:"attachments,omitempty"`
 }
 
 func MCPMailPreview(ctx context.Context, accountID int64, in MCPDocumentEmail) (MCPMailEffect, error) {
@@ -207,17 +217,21 @@ func MCPMailPreview(ctx context.Context, accountID int64, in MCPDocumentEmail) (
 		if err != nil {
 			return MCPMailEffect{}, err
 		}
-		out := MCPMailEffect{To: m.To, Cc: m.Cc, Subject: m.Subject, Body: m.Body, AttachPDF: m.AttachPdf, NextDelivery: true}
+		out := MCPMailEffect{PDFConsent: m.PDFConsent, PDFBasis: m.PDFBasis, AttachmentFormat: m.AttachmentFormat, To: m.To, Cc: m.Cc, Subject: m.Subject, Body: m.Body, AttachPDF: m.AttachPdf, NextDelivery: true}
 		if m.ScheduledFor != nil && m.ScheduledFor.After(date.Now(ctx)) {
 			out.ScheduledFor = m.ScheduledFor
 			out.NextDelivery = false
 		}
-		if m.AttachPdf {
-			owner := InvoiceFiles(in.InvoiceID)
-			if in.EstimateID > 0 {
-				owner = EstimateFiles(in.EstimateID)
-			}
-			out.Attachments, err = AttachmentsOf(ctx, owner)
+		doc, due, err := emailDocumentFor(ctx, m, models.EmailSettings{})
+		if err != nil {
+			return MCPMailEffect{}, err
+		}
+		if !due {
+			return MCPMailEffect{}, errMCPUnavailable
+		}
+		out.contentHash, err = doc.prepareApprovedEmail(ctx, m)
+		for _, file := range doc.files {
+			out.Attachments = append(out.Attachments, file.ref)
 		}
 		return out, err
 	})

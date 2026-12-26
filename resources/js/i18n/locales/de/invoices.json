@@ -420,6 +420,30 @@
         "title": "Bankkonto",
         "hint": "Wählen Sie ein Bankkonto mit IBAN."
       },
+      "DE_FEDERAL_LEITWEG_ID": {
+        "title": "Leitweg-ID",
+        "hint": "Geben Sie die vollständige Leitweg-ID mit Prüfziffern als Bestellnummer ein."
+      },
+      "DE_FEDERAL_REFERENCES": {
+        "title": "Zusätzliche Angaben",
+        "hint": "Erfassen Sie die separate Lieferanten- oder Bestellnummer im Bundesportal."
+      },
+      "DE_FEDERAL_FORMAT": {
+        "title": "Rechnung an den Bund",
+        "hint": "Exportieren Sie eine reguläre Rechnung als XRechnung. Nutzen Sie sonst das Portal."
+      },
+      "DE_FEDERAL_PAYMENT": {
+        "title": "Zahlungsangaben",
+        "hint": "Wählen Sie Überweisung und prüfen Sie IBAN und Fälligkeit."
+      },
+      "DE_FEDERAL_EMAIL": {
+        "title": "E-Mail des Lieferanten",
+        "hint": "Geben Sie eine gültige E-Mail-Adresse Ihres Unternehmens an."
+      },
+      "DOCUMENT_SPLIT_EXPORT_REQUIRED": {
+        "title": "Getrennte Lieferorte",
+        "hint": "Stellen Sie für Ausfuhren und innergemeinschaftliche Lieferungen getrennte E-Rechnungen aus. Für jede Rechnung ist ein eigener Lieferort erforderlich."
+      },
       "DOCUMENT_LINES_INVALID": {
         "title": "Rechnungspositionen",
         "hint": "Prüfen Sie Mengen, Preise und Steuersätze."

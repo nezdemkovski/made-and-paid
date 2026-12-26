@@ -95,7 +95,12 @@ function EmailForm({
   const { t: tc } = useTranslation();
   const form = useForm<EmailDraft>(draft);
   const marking = useForm({});
-  const v = form.data;
+  const data = form.data;
+  const linkRequired = !data.links_work && `${data.subject}\n${data.body}`.includes("#link#");
+  const v =
+    linkRequired && !data.attachment_format && data.link_attachment_format
+      ? { ...data, attachment_format: data.link_attachment_format }
+      : data;
   const set = (patch: Partial<EmailDraft>) => form.setData((p) => ({ ...p, ...patch }));
   const closeUnlessRefused = (flash: FlashData) => {
     if (!flash.error) onClose();
@@ -106,7 +111,7 @@ function EmailForm({
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        form.transform((data) => ({ ...data, cc: data.cc || null }));
+        form.transform(() => ({ ...v, cc: v.cc || null }));
         form.post(`${path}/emails`, {
           preserveScroll: true,
           onSuccess: (page) => closeUnlessRefused(page.flash),
@@ -155,7 +160,7 @@ function EmailForm({
             {t("send.markOnly")}
           </Button>
         )}
-        <Button type="submit" variant="secondary" disabled={form.processing}>
+        <Button type="submit" variant="secondary" disabled={form.processing || v.federal_recipient}>
           {form.processing && <Spinner data-icon="inline-start" />}
           {t(`send.submit.${v.kind}`)}
         </Button>

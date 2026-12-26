@@ -1,4 +1,5 @@
 import { useShellProps } from "@/features/navigation/lib/shell-props";
+import type { InvoiceAttachmentFormat } from "@/types/emails";
 import type { Contact, RegistryCompany, WebinvoiceHistory } from "@/types/contacts";
 import { ContactType } from "@/types/contacts";
 import type { Identity } from "@/lib/identities";
@@ -8,6 +9,10 @@ export type ContactValues = {
   name: string;
   full_name: string | null;
   email: string | null;
+  federal_recipient: boolean;
+  federal_references_required: boolean;
+  pdf_consent: boolean;
+  invoice_email_format: InvoiceAttachmentFormat | null;
   email_copy: string | null;
   phone: string | null;
   web: string | null;
@@ -52,6 +57,10 @@ const KEYS: (keyof ContactValues)[] = [
   "name",
   "full_name",
   "email",
+  "federal_recipient",
+  "federal_references_required",
+  "pdf_consent",
+  "invoice_email_format",
   "email_copy",
   "phone",
   "web",
@@ -101,6 +110,9 @@ export function useContactValues(contact?: Contact): ContactValues {
   const empty = Object.fromEntries(KEYS.map((k) => [k, null])) as unknown as ContactValues;
   const base: ContactValues = {
     ...empty,
+    federal_recipient: false,
+    federal_references_required: false,
+    pdf_consent: false,
     type: ContactType.Customer,
     name: "",
     country: account?.country ?? "",

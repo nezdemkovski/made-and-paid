@@ -1,3 +1,4 @@
+import type { InvoiceAttachmentFormat } from "@/types/emails";
 import type { EmailDocument, EmailPlaceholder } from "@/types/emails";
 import type { Lookup } from "@/types/shared";
 import type { Identity } from "@/lib/identities";
@@ -25,6 +26,10 @@ export interface Contact {
   name: string;
   full_name: string | null;
   email: string | null;
+  federal_recipient: boolean;
+  federal_references_required: boolean;
+  pdf_consent: boolean;
+  invoice_email_format: InvoiceAttachmentFormat | null;
   email_copy: string | null;
   phone: string | null;
   web: string | null;

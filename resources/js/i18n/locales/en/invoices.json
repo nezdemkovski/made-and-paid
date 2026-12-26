@@ -420,6 +420,30 @@
         "title": "Bank account",
         "hint": "Choose a bank account with an IBAN."
       },
+      "DE_FEDERAL_LEITWEG_ID": {
+        "title": "Leitweg-ID",
+        "hint": "Enter the complete federal routing ID including its check digits as the order number."
+      },
+      "DE_FEDERAL_REFERENCES": {
+        "title": "Additional references",
+        "hint": "Enter the separate supplier or purchase order number in the federal portal."
+      },
+      "DE_FEDERAL_FORMAT": {
+        "title": "Federal invoice",
+        "hint": "Export an ordinary invoice as XRechnung. Use the portal for other cases."
+      },
+      "DE_FEDERAL_PAYMENT": {
+        "title": "Payment details",
+        "hint": "Choose bank transfer and check the IBAN and due date."
+      },
+      "DE_FEDERAL_EMAIL": {
+        "title": "Supplier email",
+        "hint": "Enter a valid company email address."
+      },
+      "DOCUMENT_SPLIT_EXPORT_REQUIRED": {
+        "title": "Separate delivery destinations",
+        "hint": "Issue separate e-invoices for exports and intra-Community supplies. Each needs its own delivery destination."
+      },
       "DOCUMENT_LINES_INVALID": {
         "title": "Invoice lines",
         "hint": "Check the quantities, prices and VAT rates."
