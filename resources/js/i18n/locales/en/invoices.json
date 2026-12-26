@@ -420,6 +420,10 @@
         "title": "Bank account",
         "hint": "Choose a bank account with an IBAN."
       },
+      "DOCUMENT_SPLIT_EXPORT_REQUIRED": {
+        "title": "Separate delivery destinations",
+        "hint": "Issue separate e-invoices for exports and intra-Community supplies. Each needs its own delivery destination."
+      },
       "DOCUMENT_LINES_INVALID": {
         "title": "Invoice lines",
         "hint": "Check the quantities, prices and VAT rates."

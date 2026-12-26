@@ -32,6 +32,13 @@ func renderDocumentPage(ctx context.Context, company models.Company, in document
 	if c := in.Invoice.Supplier.V.Country; c != nil && *c != "" {
 		country = *c
 	}
+	if in.Corrects == nil && in.Invoice.DocumentType == models.DocumentTypeCorrection && in.Invoice.CorrectedInvoiceID != nil {
+		original, err := Find[models.Invoice](ctx, in.Invoice.AccountID, *in.Invoice.CorrectedInvoiceID)
+		if err != nil {
+			return nil, err
+		}
+		in.Corrects = &documents.Corrected{Number: original.Number, IssuedOn: original.IssuedOn}
+	}
 	in.RegistrationNote, in.LocalCurrency = company.RegistrationNote, CountryCurrency(country)
 	page, err := documents.NewInvoicePage(ctx, in)
 	if err != nil {

@@ -420,6 +420,10 @@
         "title": "Bankkonto",
         "hint": "Wählen Sie ein Bankkonto mit IBAN."
       },
+      "DOCUMENT_SPLIT_EXPORT_REQUIRED": {
+        "title": "Getrennte Lieferorte",
+        "hint": "Stellen Sie für Ausfuhren und innergemeinschaftliche Lieferungen getrennte E-Rechnungen aus. Für jede Rechnung ist ein eigener Lieferort erforderlich."
+      },
       "DOCUMENT_LINES_INVALID": {
         "title": "Rechnungspositionen",
         "hint": "Prüfen Sie Mengen, Preise und Steuersätze."

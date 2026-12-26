@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/invopop/gobl"
 	goblxinvoice "github.com/invopop/gobl.de.xinvoice"
 	"github.com/invopop/gobl/bill"
 	"github.com/invopop/gobl/currency"
@@ -36,7 +37,11 @@ func Read(raw []byte) (*country.ReceivedInvoice, bool) {
 	if err != nil {
 		return nil, false
 	}
-	inv, ok := parsed.Envelope.Extract().(*bill.Invoice)
+	return receivedInvoice(parsed.Envelope)
+}
+
+func receivedInvoice(env *gobl.Envelope) (*country.ReceivedInvoice, bool) {
+	inv, ok := env.Extract().(*bill.Invoice)
 	if !ok {
 		return nil, false
 	}
@@ -49,11 +54,24 @@ func Read(raw []byte) (*country.ReceivedInvoice, bool) {
 		Supplier:              received(inv.Supplier),
 		Lines:                 make([]country.ReceivedLine, 0, len(inv.Lines)),
 	}
+	if out.TaxableFulfillmentDue == nil && inv.Delivery != nil {
+		out.TaxableFulfillmentDue = inv.Delivery.Date
+	}
+	if out.TaxableFulfillmentDue == nil && inv.Ordering != nil && inv.Ordering.Period != nil {
+		period := inv.Ordering.Period
+		if period.Start != nil && period.End != nil && *period.Start == *period.End {
+			out.TaxableFulfillmentDue = period.Start
+		}
+	}
+	credit := inv.GetType().Has(bill.InvoiceTypeCreditNote)
 	if inv.Currency != currency.EUR {
 		out.ExchangeRate = decimal.Zero()
 	}
 	if t := inv.Totals; t != nil {
 		total, vat := t.TotalWithTax, t.Tax
+		if credit {
+			total, vat = total.Negate(), vat.Negate()
+		}
 		out.Total, out.VatTotal = &total, &vat
 		out.VatApplicable = !t.Tax.IsZero()
 	}
@@ -70,7 +88,11 @@ func Read(raw []byte) (*country.ReceivedInvoice, bool) {
 		}
 	}
 	for _, l := range inv.Lines {
-		out.Lines = append(out.Lines, receivedLine(l))
+		line := receivedLine(l)
+		if credit {
+			line.Quantity = line.Quantity.Negate()
+		}
+		out.Lines = append(out.Lines, line)
 	}
 	return out, true
 }

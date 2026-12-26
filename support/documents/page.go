@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 	"golang.org/x/text/language"
@@ -47,6 +48,7 @@ type PageLabels struct {
 
 type PageRaw struct {
 	BankAccount, PaymentReference, PaymentMethod, IssuedOn, TaxableOn, DueOn string
+	OriginalInvoice                                                          *Field
 }
 
 type PageNote struct {
@@ -128,6 +130,7 @@ type PageInput struct {
 	RegistrationNote *string
 	LocalCurrency    string
 	Estimate         *PageEstimate
+	Corrects         *Corrected
 }
 
 type PageEstimate struct {
@@ -187,14 +190,23 @@ func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 		paymentRest = append(paymentRest, Field{Label: t.PaymentReference, Value: value(inv.PaymentReference)}, Field{Label: t.PaymentMethod, Value: method})
 	}
 	paymentRest = fields(append(paymentRest, Field{Label: t.OrderNumber, Value: value(inv.OrderNumber)})...)
+	var originalInvoice *Field
+	if in.Corrects != nil && isCorrection && value(s.Country) == l10n.DE.String() {
+		originalInvoice = &Field{Label: t.Invoice, Value: value(in.Corrects.Number) + " (" + FormatDate(in.Corrects.IssuedOn, lang) + ")"}
+		paymentRest = append(paymentRest, *originalInvoice)
+	}
 	payment := paymentRest
 	if showBank {
 		payment = append(fields(Field{Label: t.BankAccount, Value: value(inv.BankAccountNumber)}), paymentRest...)
 	}
 
+	taxPoint := inv.TaxableFulfillmentDue
+	if taxPoint == nil && value(s.Country) == l10n.DE.String() && estimate == nil && (inv.DocumentType == models.DocumentTypeInvoice || isCorrection) {
+		taxPoint = &inv.IssuedOn
+	}
 	dates := []Field{{Label: t.IssuedOn, Value: FormatDate(inv.IssuedOn, lang), Wide: true}}
 	if vatPayer && !isProforma && estimate == nil {
-		dates = append(dates, Field{Label: t.TaxableOn, Value: formatDatePtr(inv.TaxableFulfillmentDue, lang), Wide: true})
+		dates = append(dates, Field{Label: t.TaxableOn, Value: formatDatePtr(taxPoint, lang), Wide: true})
 	}
 	switch {
 	case estimate != nil:
@@ -206,6 +218,7 @@ func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 	}
 
 	raw := PageRaw{
+		OriginalInvoice:  originalInvoice,
 		PaymentReference: value(inv.PaymentReference), PaymentMethod: method,
 		IssuedOn: FormatDate(inv.IssuedOn, lang), DueOn: FormatDate(inv.DueOn, lang),
 	}
@@ -216,7 +229,7 @@ func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 		}
 	}
 	if vatPayer && !isProforma {
-		raw.TaxableOn = formatDatePtr(inv.TaxableFulfillmentDue, lang)
+		raw.TaxableOn = formatDatePtr(taxPoint, lang)
 	}
 	title, amountDue := titleOf(t, inv.DocumentType), inv.Remaining
 	if estimate != nil {
