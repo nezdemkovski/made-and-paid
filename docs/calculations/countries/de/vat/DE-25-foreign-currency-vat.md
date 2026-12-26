@@ -18,7 +18,7 @@ Reconcile a foreign-currency invoice with its local tax bands for a German issue
 
 ## Current implementation
 
-[Published monthly quotes](../../../../../support/tax/countries/de/monthly_rates.go) · [Quote selection](../../../../../actions/document_forms.go) · [Invoice](../../../../../actions/invoice_build.go) · [Recurring issue](../../../../../actions/generators.go) · [Invoice form](../../../../../resources/js/features/invoices/components/invoice-form.tsx) · [Expense form](../../../../../resources/js/features/expenses/components/expense-form.tsx)
+[Published monthly quotes](../../../../../support/tax/countries/de/monthly_rates.go) · [Quote selection](../../../../../actions/document_forms.go) · [Invoice](../../../../../actions/invoice_build.go) · [Advance](../../../../../actions/invoice_payments.go) · [Recurring issue](../../../../../actions/generators.go) · [Invoice form](../../../../../resources/js/features/invoices/components/invoice-form.tsx) · [Expense form](../../../../../resources/js/features/expenses/components/expense-form.tsx)
 
 [GOBL conversion](../../../../../support/tax/documents/currency.go) · [Document rate storage](../../../../../database/migrations/2026_12_24_000023_preserve_document_rates.go) · [German capability](../../../../../support/tax/countries/de/de.go)
 
@@ -40,4 +40,4 @@ Confirm the actual tax point. The current month, a future date, an unlisted curr
 
 ## Tests
 
-[Published month and currency boundaries](../../../../../support/tax/countries/de/monthly_rates_test.go) · [Supply month, missing quote, partial payment and manual precedence](../../../../../tests/feature/german_rates_test.go) · [Receipt month](../../../../../tests/feature/company_currency_test.go)
+[Published month and currency boundaries](../../../../../support/tax/countries/de/monthly_rates_test.go) · [Supply month, missing quote, partial payment and manual precedence](../../../../../tests/feature/german_rates_test.go) · [Receipt month](../../../../../tests/feature/company_currency_test.go) · [Two converted bands and ordinary payments](../../../../../tests/feature/international_documents_test.go)

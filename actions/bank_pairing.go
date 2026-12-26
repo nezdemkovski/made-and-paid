@@ -15,8 +15,10 @@ import (
 
 	"app/models"
 	"app/support/apierr"
+	registry "app/support/documents"
 	"app/support/money"
 	"app/support/statements"
+	"app/support/tax/country"
 	"app/support/tax/decimal"
 	"app/support/tax/documents"
 
@@ -267,8 +269,16 @@ func autoPair(ctx context.Context, accountID int64, m models.BankMovement, accou
 	if err != nil {
 		return "", err
 	}
+	if _, usesPaymentQuotes := country.Capability[country.PaymentExchangeRates](registry.Registry(), currentCountry(ctx)); target != nil && usesPaymentQuotes && account.Currency != CountryCurrency(currentCountry(ctx)) {
+		_, err := model.Query[models.ExchangeRate]().WhereEq("account_id", accountID).WhereEq("currency", account.Currency).WhereRaw("valid_from is null or ? between valid_from and valid_until", m.PaidOn).SharedLock().First(ctx)
+		if db.IsNotFound(err) {
+			target = nil
+		} else if err != nil {
+			return "", err
+		}
+	}
 	if target != nil {
-		return models.PairingPaired, applyPairing(ctx, accountID, m, account, target.ID)
+		return models.PairingPaired, applyPairing(ctx, accountID, m, account, target.ID, nil)
 	}
 	if err = model.Update(ctx, &m, db.Values{"pairing_state": models.PairingUnpaired}); err != nil {
 		return "", err
@@ -337,7 +347,7 @@ func openSideOf(m models.BankMovement) openDocuments {
 	return openExpenses
 }
 
-func applyPairing(ctx context.Context, accountID int64, m models.BankMovement, account models.BankAccount, id int64) error {
+func applyPairing(ctx context.Context, accountID int64, m models.BankMovement, account models.BankAccount, id int64, localAmount *numeric.Decimal) error {
 	limit, err := paymentAdjustmentLimit(ctx, account)
 	if err != nil {
 		return err
@@ -357,7 +367,7 @@ func applyPairing(ctx context.Context, accountID int64, m models.BankMovement, a
 		full := payment.Covers()
 		return recordPayment(ctx, i, InvoicePaymentForm{
 			PaidOn: sent(m.PaidOn), Amount: sent(money.FromAmount(payment.Amount.Abs())), MarkAsPaid: &full, PaymentReference: m.PaymentReference,
-			BankAccountID: &m.BankAccountID, BankMovementID: &m.ID,
+			BankAccountID: &m.BankAccountID, BankMovementID: &m.ID, LocalAmount: localAmount,
 		})
 	}
 	e, err := findForUpdate[models.Expense](ctx, accountID, id)
@@ -374,7 +384,7 @@ func applyPairing(ctx context.Context, accountID int64, m models.BankMovement, a
 	full := payment.Covers()
 	_, err = addExpensePayment(ctx, e, ExpensePaymentForm{
 		PaidOn: sent(m.PaidOn), Amount: sent(money.FromAmount(payment.Amount.Abs())), MarkAsPaid: &full, PaymentReference: m.PaymentReference,
-		BankAccountID: &m.BankAccountID, BankMovementID: &m.ID,
+		BankAccountID: &m.BankAccountID, BankMovementID: &m.ID, LocalAmount: localAmount,
 	})
 	return err
 }
@@ -463,8 +473,9 @@ func PairingCandidates(ctx context.Context, accountID, id int64, q string) ([]Pa
 }
 
 type PairingForm struct {
-	InvoiceID *int64 `json:"invoice_id,omitempty"`
-	ExpenseID *int64 `json:"expense_id,omitempty"`
+	LocalAmount *numeric.Decimal `json:"local_amount,omitempty"`
+	InvoiceID   *int64           `json:"invoice_id,omitempty"`
+	ExpenseID   *int64           `json:"expense_id,omitempty"`
 }
 
 func PairMovement(ctx context.Context, accountID, id int64, f PairingForm) error {
@@ -480,7 +491,7 @@ func PairMovement(ctx context.Context, accountID, id int64, f PairingForm) error
 		if target == nil {
 			return errPairTargetRequired.On(field)
 		}
-		if err := applyPairing(ctx, accountID, m, account, *target); err != nil {
+		if err := applyPairing(ctx, accountID, m, account, *target, f.LocalAmount); err != nil {
 			return err
 		}
 		return resolveMovementTodos(ctx, m.ID)

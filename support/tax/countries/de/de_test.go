@@ -3,10 +3,15 @@ package de_test
 import (
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/invopop/gobl/cal"
 	"github.com/invopop/gobl/org"
 	goblde "github.com/invopop/gobl/regimes/de"
+	"go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/httpclienttest"
+	"go.laravel.com/laraveltest"
 
 	"app/models"
 	"app/support/tax"
@@ -128,5 +133,22 @@ func TestGermanSupplyNoteDistinguishesMixedGoodsFromSingleExemptions(t *testing.
 		if got := germany.IssuedSupplyNote(tc.doc); got != tc.want {
 			t.Errorf("%+v: got %v, want %v", tc.doc, got, tc.want)
 		}
+	}
+}
+
+func TestGermanWeekendPaymentUsesFridayECBQuoteAndRejectsFutureDates(t *testing.T) {
+	client := laraveltest.New(t, laravel.Options{Env: config.NewEnv(map[string]string{"APP_ENV": "testing"})})
+	client.TravelTo(time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC))
+	httpclienttest.New(client).Respond("www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml", httpclienttest.Text(`<Cube xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref" time="2026-12-11"><Cube currency="USD" rate="1.25"/></Cube>`))
+	ctx := client.Context()
+	today := models.Today(ctx)
+	germany := de.Germany{}
+	got, err := germany.PaymentRateOn(ctx, "USD", today)
+	if err != nil || got.Provider != "ECB" || got.PublishedOn.String() != "2026-12-11" || got.UnitsPerEuro.String() != "1.25" {
+		t.Fatalf("weekend payment: %+v, %v", got, err)
+	}
+	got, err = germany.PaymentRateOn(ctx, "USD", today.AddDays(1))
+	if err != country.ErrNoExchangeRate || !reflect.DeepEqual(got, country.PaymentRate{}) {
+		t.Fatalf("future payment: %+v, %v", got, err)
 	}
 }
