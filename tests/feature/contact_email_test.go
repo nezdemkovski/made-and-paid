@@ -5,9 +5,32 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/mailtest"
+
+	"app/support/tax/countries/de/xinvoice"
 )
+
+func TestContactPhoneEditKeepsInvoiceEmailFormatUntilExplicitlyCleared(t *testing.T) {
+	client, account := ownerClient(t)
+	companyIn(t, client, account, "DE")
+	form := map[string]any{
+		"type": "customer", "name": "Kunde AG", "country": "DE", "email": "buchhaltung@kunde.example",
+		"street": "Leopoldstraße 50", "city": "München", "zip": "80802", "invoice_email_format": xinvoice.FormatXRechnung,
+	}
+	buyer := addContact(t, client, form)
+	path := "/contacts/" + itoa(buyer.ID)
+
+	delete(form, "invoice_email_format")
+	form["phone"] = "+49 30 54321"
+	submit(t, client, http.MethodPut, path, form).AssertRedirect(path)
+	client.AssertDatabaseHas("contacts", db.Values{"id": buyer.ID, "phone": "+49 30 54321", "invoice_email_format": xinvoice.FormatXRechnung})
+
+	form["invoice_email_format"] = nil
+	submit(t, client, http.MethodPut, path, form).AssertRedirect(path)
+	client.AssertDatabaseHas("contacts", db.Values{"id": buyer.ID, "phone": "+49 30 54321", "invoice_email_format": nil})
+}
 
 func TestContactEmailDraftsUseTheMatchingBodyAndAttachmentPreference(t *testing.T) {
 	client, _ := ownerClient(t)

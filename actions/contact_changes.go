@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
+	"app/support/tax/country"
 )
 
 type ContactChanges struct {
@@ -17,6 +18,7 @@ type ContactChanges struct {
 	Name                         validation.Sometimes[string]                    `json:"name"`
 	FullName                     validation.Sometimes[*string]                   `json:"full_name"`
 	Email                        validation.Sometimes[*string]                   `json:"email"`
+	InvoiceEmailFormat           validation.Sometimes[*country.FormatKey]        `json:"invoice_email_format"`
 	EmailCopy                    validation.Sometimes[*string]                   `json:"email_copy"`
 	Phone                        validation.Sometimes[*string]                   `json:"phone"`
 	Web                          validation.Sometimes[*string]                   `json:"web"`

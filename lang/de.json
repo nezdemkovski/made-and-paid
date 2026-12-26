@@ -92,6 +92,7 @@
   "documents.vatIn": "MwSt. in :currency",
   "documents.vatNo": "USt-IdNr.",
   "documents.vatRate": "MwSt.",
+  "emails.attached_xrechnung": "XRechnung im Anhang",
   "emails.attached_pdf": "PDF im Anhang",
   "emails.due_date_reminder.body": "Guten Tag,\n\nbitte begleichen Sie die Rechnung Nr. #no# bis zum #due#.\n\n#link#\n\nVielen Dank\n:name",
   "emails.due_date_reminder.subject": "Die Rechnung Nr. #no# wird bald fällig",

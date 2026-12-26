@@ -1,0 +1,175 @@
+package feature_test
+
+import (
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"go.laravel.com/db"
+	"go.laravel.com/httpclienttest"
+	"go.laravel.com/mailtest"
+	"go.laravel.com/queuetest"
+
+	"app/listeners"
+	"app/models"
+)
+
+func TestInvoiceEmailOmitsUncheckedAttachmentsUnlessReplacingALink(t *testing.T) {
+	for _, tc := range []struct {
+		name, address, subject, body string
+		mode                         models.PdfAttachmentMode
+		required                     bool
+	}{
+		{"public link", "https://billing.example", "Invoice", "#link#", models.PdfAttachmentsAttach, false},
+		{"no link", "http://umbrel.local", "Invoice", "Thank you", models.PdfAttachmentsAttach, false},
+		{"link in body", "http://umbrel.local", "Invoice", "#link#", models.PdfAttachmentsAttach, true},
+		{"link in subject", "http://umbrel.local", "Invoice #link#", "Thank you", models.PdfAttachmentsAttach, true},
+		{"link with default attachments disabled", "http://umbrel.local", "Invoice", "#link#", models.PdfAttachmentsDisabled, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client, account := ownerClient(t, servedAt(tc.address))
+			buyer := germanCompany(t, client, account)
+			saveEmailSettings(t, client, map[string]any{"invoice_pdf_attachments": tc.mode})
+			if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"invoice_email_format": "xrechnung"}); err != nil {
+				t.Fatal(err)
+			}
+			inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "order_number": "ABC-123", "lines": []any{line("Design", "1", "180", "0")}}))
+			draft := client.Get("/invoices/" + itoa(inv.ID)).ReloadOnly("emailDraft")
+			if tc.mode == models.PdfAttachmentsDisabled {
+				draft.AssertProp("emailDraft.link_attachment_format", "xrechnung").AssertProp("emailDraft.attach_pdf", false)
+				if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"invoice_email_format": "pdf"}); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				draft.AssertProp("emailDraft.attachment_format", "xrechnung").AssertProp("emailDraft.attach_pdf", true)
+			}
+			form := draft.Prop[map[string]any]("emailDraft")
+			form["cc"] = nil
+			form["subject"], form["body"] = tc.subject, tc.body
+			form["attach_pdf"] = false
+			emails := mailtest.New(client)
+			emailInvoice(t, client, inv.ID, form, "EMAIL_SENT")
+			sent := sentDocuments(emails)
+			if len(sent) != 1 {
+				t.Fatalf("sent %d messages", len(sent))
+			}
+			files := sent[0].Attachments
+			if tc.required {
+				if len(files) != 1 || !strings.HasSuffix(files[0].Name(), "-xrechnung.xml") {
+					t.Fatal("expected XRechnung in place of the unavailable link")
+				}
+			} else if len(files) != 0 {
+				t.Fatalf("unchecked attachment %q was sent", files[0].Name())
+			}
+		})
+	}
+}
+
+func TestInvoiceEmailKeepsTheChosenFormatThroughScheduling(t *testing.T) {
+	client, buyer := germanSeller(t)
+	emails := mailtest.New(client)
+	client.TravelTo(time.Date(2026, 12, 3, 22, 10, 0, 0, time.UTC))
+	saveEmailSettings(t, client, map[string]any{"scheduled_emails_enabled": true, "send_emails_since": "08:00", "send_emails_until": "18:00"})
+	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "order_number": "991-12345-67", "lines": []any{line("Design", "1", "180", "0")}}))
+	path := "/invoices/" + itoa(inv.ID)
+	form := draftForm(emailDraftOf(client, path))
+	form["attach_pdf"] = true
+	form["attachment_format"] = "xrechnung"
+	emailInvoice(t, client, inv.ID, form, "EMAIL_SCHEDULED")
+	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attachment_format": "xrechnung"})
+	scheduled := client.Get("/scheduled-emails").AssertOK().Prop[[]emailView]("emails")
+	submit(t, client, http.MethodPost, "/scheduled-emails/"+itoa(scheduled[0].ID)+"/delivery", nil).AssertFlash("toast.code", "EMAIL_SENT")
+	sent := sentDocuments(emails)
+	if len(sent) != 1 || len(sent[0].Attachments) != 1 {
+		t.Fatal("missing scheduled XRechnung")
+	}
+	file := sent[0].Attachments[0]
+	data, err := file.Read(client.Context())
+	if err != nil || !strings.HasSuffix(file.Name(), "-xrechnung.xml") || file.ContentType() != "application/xml; charset=utf-8" || !strings.Contains(string(data), "<cbc:BuyerReference>991-12345-67</cbc:BuyerReference>") {
+		t.Fatalf("file %s %s %v", file.Name(), file.ContentType(), err)
+	}
+	client.TravelTo(time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC))
+	httpclienttest.New(client).Respond(gotenbergConvert, httpclienttest.Text("%PDF-hybrid").WithHeader("Gotenberg-Remediation-Residual", "0")).PreventStrayRequests()
+	form["attachment_format"] = "zugferd"
+	emailInvoice(t, client, inv.ID, form, "EMAIL_SENT")
+	file = sentDocuments(emails)[1].Attachments[0]
+	data, err = file.Read(client.Context())
+	if err != nil || !strings.HasSuffix(file.Name(), ".pdf") || file.ContentType() != "application/pdf" || string(data) != "%PDF-hybrid" {
+		t.Fatalf("file %s %s %v", file.Name(), file.ContentType(), err)
+	}
+}
+
+func TestGermanEmailRejectsMissingReferenceBeforeQueueingAndNeverFallsBackToPDF(t *testing.T) {
+	client, buyer := germanSeller(t)
+	emails := mailtest.New(client)
+	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "180", "0")}}))
+	form := draftForm(emailDraftOf(client, "/invoices/"+itoa(inv.ID)))
+	form["attach_pdf"] = true
+	form["attachment_format"] = "xrechnung"
+	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/emails", form), "DOCUMENT_BUYER_REFERENCE_REQUIRED")
+	client.AssertDatabaseCount("email_messages", 0)
+	form["attachment_format"] = "zugferd"
+	httpclienttest.New(client).Respond(gotenbergConvert, httpclienttest.Text("%PDF-bad").WithHeader("Gotenberg-Remediation-Residual", "1")).PreventStrayRequests()
+	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/emails", form), "EMAIL_FAILED")
+	emails.AssertNothingSent()
+	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attachment_format": "zugferd", "status": "failed"})
+}
+
+func TestGermanEmailCannotUseAnotherIssuersFormat(t *testing.T) {
+	for _, tc := range []struct{ country, currency string }{{"CZ", "CZK"}, {"US", "USD"}} {
+		t.Run(tc.country, func(t *testing.T) {
+			s := newInvoicesAPI(t)
+			if tc.country == "US" {
+				companyIn(t, s.web, s.account, tc.country)
+			}
+			emails := mailtest.New(s.guest)
+			inv := s.create(t, map[string]any{"currency": tc.currency, "lines": []any{line("Design", "1", "180", "0")}})
+			assertAPIError(s.api.PatchJSON(s.path("/contacts/"+itoa(s.buyer.ID)), map[string]any{"invoice_email_format": "xrechnung"}), http.StatusUnprocessableEntity, "COUNTRY_UNSUPPORTED")
+			s.guest.AssertDatabaseHas("contacts", db.Values{"id": s.buyer.ID, "invoice_email_format": nil})
+			assertAPIError(s.api.PostJSON(s.on(inv.ID, "/emails"), map[string]any{"attachment_format": "xrechnung"}), http.StatusUnprocessableEntity, "COUNTRY_UNSUPPORTED")
+			emails.AssertNothingSent()
+			s.guest.AssertDatabaseCount("email_messages", 0)
+		})
+	}
+}
+
+func TestGermanEmailHonoursDisabledAutomaticAttachments(t *testing.T) {
+	client, buyer := germanSeller(t)
+	if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"invoice_email_format": "pdf"}); err != nil {
+		t.Fatal(err)
+	}
+	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "180", "0")}}))
+	if d := emailDraftOf(client, "/invoices/"+itoa(inv.ID)); !d.LinksWork || d.AttachPdf {
+		t.Fatalf("expected link without attachment: %+v", d)
+	}
+	saveEmailSettings(t, client, map[string]any{"invoice_pdf_attachments": "attach"})
+	if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"pdf_attachments": false}); err != nil {
+		t.Fatal(err)
+	}
+	if d := emailDraftOf(client, "/invoices/"+itoa(inv.ID)); d.AttachPdf {
+		t.Fatal("the contact declined attachments")
+	}
+}
+
+func TestGermanEmailRecordsInvalidRecurringAttachment(t *testing.T) {
+	client, _ := germanSeller(t)
+	client.TravelTo(retriesStart)
+	emails := mailtest.New(client)
+	saveEmailSettings(t, client, map[string]any{"invoice_pdf_attachments": "attach"})
+	buyer := addContact(t, client, map[string]any{"name": "Kunde", "country": "DE", "street": "Ring 2", "city": "Berlin", "zip": "10119", "email": "kunde@example.org", "invoice_email_format": "xrechnung"})
+	queued := queuetest.New(client)
+	g := saveGenerator(t, client, recurringForm(buyer.ID, map[string]any{"start_on": "2026-12-04", "currency": "EUR", "send_email": true, "lines": []any{line("Design", "1", "180", "0")}}))
+	start := retriesStart.Add(24 * time.Hour)
+	client.TravelTo(start)
+	client.Command("invoices:issue-recurring").AssertSuccessful()
+	inv := issuedFrom(t, client, g.ID)[0]
+	client.Get("/invoices/"+itoa(inv.ID)).ReloadOnly("emailDraft").AssertProp("emailDraft.attachment_format", "xrechnung")
+	job := queued.Pushed[listeners.EmailRecurringInvoice]()[0].Job
+	client.Attempt(job).AssertSucceeded()
+	client.Attempt(job, queuetest.Number(2)).AssertSucceeded()
+	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": "failed", "attachment_format": "xrechnung"})
+	client.AssertDatabaseCount("email_messages", 1)
+	client.AssertDatabaseHas("events", db.Values{"invoice_id": inv.ID, "name": models.EventInvoiceEmailFailed})
+	emails.AssertNothingSent()
+}

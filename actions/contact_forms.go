@@ -16,6 +16,7 @@ import (
 	"app/models"
 	"app/support/apierr"
 	"app/support/emails"
+	"app/support/tax/country"
 )
 
 var errTooManyCopies = apierr.New(http.StatusUnprocessableEntity, "EMAIL_COPY_TOO_MANY", "Copies go to at most three addresses").On("email_copy")
@@ -23,7 +24,8 @@ var errTooManyCopies = apierr.New(http.StatusUnprocessableEntity, "EMAIL_COPY_TO
 type ContactForm struct {
 	EditVersion string `json:"edit_version,omitempty"`
 
-	CustomID validation.Sometimes[*string] `json:"custom_id,omitzero"`
+	CustomID           validation.Sometimes[*string]            `json:"custom_id,omitzero"`
+	InvoiceEmailFormat validation.Sometimes[*country.FormatKey] `json:"invoice_email_format,omitzero"`
 
 	Type                         models.ContactType        `json:"type"`
 	Name                         string                    `json:"name"`
@@ -108,7 +110,7 @@ func emailCopies(_ context.Context, field validation.Field) error {
 func (f *ContactForm) changes() ContactChanges {
 	return ContactChanges{
 		Type: sent(f.Type), Name: sent(f.Name), FullName: sent(f.FullName), Email: sent(f.Email),
-		EmailCopy: sent(f.EmailCopy), Phone: sent(f.Phone), Web: sent(f.Web), Street: sent(f.Street),
+		InvoiceEmailFormat: f.InvoiceEmailFormat, EmailCopy: sent(f.EmailCopy), Phone: sent(f.Phone), Web: sent(f.Web), Street: sent(f.Street),
 		City: sent(f.City), Zip: sent(f.Zip), Country: sent(f.Country),
 		Identities: sent(f.Identities), VatNo: sent(f.VatNo),
 		PaymentReference: sent(f.PaymentReference), Due: sent(f.Due), Currency: sent(f.Currency),
@@ -132,8 +134,12 @@ func (f *ContactForm) changes() ContactChanges {
 }
 
 func (f ContactChanges) values(ctx context.Context, country string) (db.Values, error) {
+	if key := f.InvoiceEmailFormat.Value; key != nil && !emailFormatSupported(CurrentCapabilities(ctx), *key) {
+		return nil, ErrCountryUnsupported.On("invoice_email_format")
+	}
 	v := db.Values{
-		"type": f.Type, "name": f.Name, "full_name": f.FullName, "email": f.Email,
+		"invoice_email_format": f.InvoiceEmailFormat,
+		"type":                 f.Type, "name": f.Name, "full_name": f.FullName, "email": f.Email,
 		"email_copy": f.EmailCopy, "phone": f.Phone, "web": f.Web, "street": f.Street, "city": f.City,
 		"zip": f.Zip, "country": f.Country, "vat_no": f.VatNo,
 		"payment_reference": f.PaymentReference, "due": f.Due,

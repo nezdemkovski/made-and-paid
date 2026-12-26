@@ -5,6 +5,8 @@ import (
 
 	"go.laravel.com/crypt"
 	"go.laravel.com/model"
+
+	"app/support/tax/country"
 )
 
 type EmailKind string
@@ -203,26 +205,28 @@ type EmailTemplate struct {
 type EmailMessage struct {
 	model.Model
 
-	RecipientContactID *int64      `json:"-"`
-	SourceID           *int64      `json:"-"`
-	ID                 int64       `json:"id"`
-	AccountID          int64       `json:"-"`
-	InvoiceID          *int64      `json:"invoice_id"`
-	EstimateID         *int64      `json:"estimate_id"`
-	Kind               EmailKind   `json:"kind"`
-	Status             EmailStatus `json:"status"`
-	To                 string      `json:"to"`
-	Cc                 *string     `json:"cc"`
-	Subject            string      `json:"subject"`
-	Body               string      `json:"body"`
-	AttachPdf          bool        `json:"attach_pdf"`
-	Automatic          bool        `json:"automatic"`
-	ScheduledFor       *time.Time  `json:"scheduled_for"`
-	SentAt             *time.Time  `json:"sent_at"`
-	Error              *string     `json:"error"`
-	Attempts           int         `json:"attempts"`
-	CreatedAt          time.Time   `json:"created_at"`
-	UpdatedAt          time.Time   `json:"-"`
+	SenderMembershipID *int64            `json:"-"`
+	RecipientContactID *int64            `json:"-"`
+	SourceID           *int64            `json:"-"`
+	ID                 int64             `json:"id"`
+	AccountID          int64             `json:"-"`
+	InvoiceID          *int64            `json:"invoice_id"`
+	EstimateID         *int64            `json:"estimate_id"`
+	Kind               EmailKind         `json:"kind"`
+	Status             EmailStatus       `json:"status"`
+	To                 string            `json:"to"`
+	Cc                 *string           `json:"cc"`
+	Subject            string            `json:"subject"`
+	Body               string            `json:"body"`
+	AttachmentFormat   country.FormatKey `json:"attachment_format,omitempty"`
+	AttachPdf          bool              `json:"attach_pdf"`
+	Automatic          bool              `json:"automatic"`
+	ScheduledFor       *time.Time        `json:"scheduled_for"`
+	SentAt             *time.Time        `json:"sent_at"`
+	Error              *string           `json:"error"`
+	Attempts           int               `json:"attempts"`
+	CreatedAt          time.Time         `json:"created_at"`
+	UpdatedAt          time.Time         `json:"-"`
 }
 
 func (m EmailMessage) SentToast() (string, map[string]any) {

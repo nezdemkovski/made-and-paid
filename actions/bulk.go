@@ -161,7 +161,7 @@ func bulkInvoice(ctx context.Context, accountID int64, i models.Invoice, f BulkF
 		if err != nil {
 			return err
 		}
-		_, err = sendInvoiceEmail(ctx, i, EmailForm{Kind: draft.Kind, To: draft.To, Cc: &draft.Cc, Subject: draft.Subject, Body: draft.Body, AttachPdf: draft.AttachPdf}, emailSource{})
+		_, err = sendInvoiceEmail(ctx, i, MessageForm{}.over(draft), emailSource{})
 		return err
 	case BulkPay:
 		if !i.Unpaid() || i.DocumentType == models.DocumentTypeTaxDocument {

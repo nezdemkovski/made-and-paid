@@ -936,3 +936,4 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-22 | 2026-12-24 | verified | [Intra-community goods treatment](countries/de/vat/DE-22-intra-community-goods-treatment.md) · [Test](../../tests/feature/german_validation_test.go) · [BR-IC-12](https://docs.peppol.eu/poac/eu/pint-eu/trn-invoice/rule/BR-IC-12/) |
 | DE-23 | 2026-12-24 | verified | [Export goods treatment](countries/de/vat/DE-23-export-goods-treatment.md) · [Test](../../tests/feature/german_validation_test.go) · [BR-IC-12](https://docs.peppol.eu/poac/eu/pint-eu/trn-invoice/rule/BR-IC-12/) |
 | DE-26 | 2026-12-24 | product | [German correction direction](countries/de/einvoicing/DE-26-german-correction-direction.md) · [Test](../../tests/feature/german_completeness_test.go) |
+| DE-27 | 2026-12-24 | product | [Invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) · [Test](../../tests/feature/email_formats_test.go) |

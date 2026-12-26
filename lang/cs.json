@@ -93,6 +93,7 @@
   "documents.vatNo": "ID pro DPH",
   "documents.vatNo_CZ": "DIČ",
   "documents.vatRate": "DPH",
+  "emails.attached_xrechnung": "XRechnung v příloze",
   "emails.attached_pdf": "PDF v příloze",
   "emails.due_date_reminder.body": "Dobrý den,\n\nprosíme o úhradu faktury č. #no# do #due#.\n\n#link#\n\nDěkujeme.\n:name",
   "emails.due_date_reminder.subject": "Blíží se splatnost faktury č. #no#",

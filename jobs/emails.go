@@ -50,5 +50,5 @@ func (j DeliverScheduledEmail) Handle(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return actions.DeliverEmail(ctx, j.MessageID)
+	return actions.DeliverEmail(ctx, j.AccountID, j.MessageID)
 }
