@@ -232,7 +232,7 @@ func TestGermanEmailRecordsInvalidRecurringAttachment(t *testing.T) {
 }
 
 func TestEditedInvoiceCancelsPreparedRetry(t *testing.T) {
-	for _, change := range []string{"edit", "payment", "added", "removed", "replaced", "unchanged"} {
+	for _, change := range []string{"edit", "payment", "added", "removed", "replaced", "unchanged", "storage restored", "added during outage"} {
 		t.Run(change, func(t *testing.T) {
 			c, a := ownerClient(t, laraveltest.FakeDisk())
 			germanCompany(t, c, a)
@@ -245,17 +245,33 @@ func TestEditedInvoiceCancelsPreparedRetry(t *testing.T) {
 			body := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "order_number": "DE-111", "lines": []any{line("Design", "1", "180", "0")}})
 			inv := issue(t, c, body)
 			path := "/invoices/" + itoa(inv.ID)
-			if change == "removed" || change == "replaced" || change == "unchanged" {
+			outage := change == "storage restored" || change == "added during outage"
+			if change == "removed" || change == "replaced" || change == "unchanged" || outage {
 				attach(c, path+"/attachments", "terms.pdf", pdf).AssertRedirect(path)
 			}
-			stub.Refuse(1)
+			var missing string
+			if outage {
+				missing = storedFile(t, c, attachmentsOf(c, path, "invoice")[0].ID).Path
+				if err := storage.Delete(c.Context(), missing); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				stub.Refuse(1)
+			}
 			if err := actions.EmailIssuedInvoice(c.Context(), a.ID, inv.ID); err != nil {
 				t.Fatal(err)
 			}
 			c.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attempts": 1, "status": "scheduled"})
-			c.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "prepared"})
+			if outage {
+				c.AssertDatabaseMissing("document_archive", db.Values{"invoice_id": inv.ID, "kind": "prepared"})
+				if err := storage.Put(c.Context(), missing, pdf); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				c.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "prepared"})
+			}
 			switch change {
-			case "added":
+			case "added", "added during outage":
 				attach(c, path+"/attachments", "internal.pdf", pdf).AssertRedirect(path)
 			case "removed", "replaced":
 				file, err := db.Table("files").WhereEq("invoice_id", inv.ID).First[models.File](c.Context())
@@ -277,7 +293,7 @@ func TestEditedInvoiceCancelsPreparedRetry(t *testing.T) {
 				c.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "order_number": "DE-222", "total": 360})
 			}
 			deliverScheduled(c, retriesStart.Add(6*time.Minute)).AssertSucceeded()
-			if change == "unchanged" {
+			if change == "unchanged" || change == "storage restored" {
 				if got := stub.Messages(); len(got) != 1 || !strings.Contains(got[0].Data, "terms.pdf") {
 					t.Fatal("missing original attachment on retry")
 				}
@@ -291,5 +307,31 @@ func TestEditedInvoiceCancelsPreparedRetry(t *testing.T) {
 			c.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "sent_at": nil})
 			c.AssertDatabaseMissing("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
 		})
+	}
+}
+
+func TestPendingDeliverySurvivesManualAndScheduledInvoicePurge(t *testing.T) {
+	c, buyer := germanSeller(t)
+	emails := mailtest.New(c)
+	inv := issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "order_number": "DE-221", "lines": []any{line("Design", "1", "180", "0")}}))
+	path := "/invoices/" + itoa(inv.ID)
+	form := draftForm(emailDraftOf(c, path))
+	form["attach_pdf"], form["attachment_format"] = true, "xrechnung"
+	restore := rejectDeliveryUpdate(t, c, "email_messages", "status")
+	emailInvoice(t, c, inv.ID, form, "EMAIL_SENT")
+	restore()
+	c.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "prepared"})
+	submit(t, c, http.MethodDelete, path, nil).AssertRedirect("/invoices")
+	trash := "/trashed-invoices/" + itoa(inv.ID)
+	assertFlashedError(submit(t, c.From("/trashed-invoices"), http.MethodDelete, trash, nil), "EMAIL_IN_PROGRESS")
+	c.Travel(121 * 24 * time.Hour)
+	c.Attempt(jobs.PurgeTrash{}).AssertSucceeded()
+	c.AssertDatabaseHas("invoices", db.Values{"id": inv.ID})
+	c.Attempt(jobs.DeliverScheduledEmails{}).AssertSucceeded()
+	c.Attempt(jobs.PurgeTrash{}).AssertSucceeded()
+	c.AssertDatabaseMissing("invoices", db.Values{"id": inv.ID})
+	c.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+	if len(sentDocuments(emails)) != 1 {
+		t.Fatal("expected one accepted message")
 	}
 }
