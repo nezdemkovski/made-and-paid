@@ -6,7 +6,7 @@ See [independent validation](../german-invoice-validation.md) for evidence and l
 
 ## Scope on 24 December 2026
 
-The issuer's permanent country selects the German module. The 26 rules below cover invoicing, payments that generate documents, import and export. Ten rules are verified for the stated cases and sixteen describe application choices. External facts still require evidence. This review does not cover German tax returns, submission to a public authority or certification of the generated files.
+The issuer's permanent country selects the German module. The 27 rules below cover invoicing, payments that generate documents, import and export. Ten rules are verified for the stated cases and seventeen describe application choices. External facts still require evidence. This review does not cover German tax returns, submission to a public authority or certification of the generated files.
 
 ## Choosing an invoice format
 
@@ -51,3 +51,4 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Verified |
 | [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Verified |
 | [DE-26](countries/de/einvoicing/DE-26-german-correction-direction.md) | German correction direction | Product |
+| [DE-27](countries/de/einvoicing/DE-27-invoice-email-attachments.md) | Invoice email attachments | Product |
