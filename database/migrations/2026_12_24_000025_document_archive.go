@@ -8,7 +8,7 @@ import (
 
 func documentArchive(ctx context.Context) error {
 	_, err := db.Exec(ctx, `
- alter table email_messages add column retry_files_hash text not null default '';
+ alter table email_messages add column retry_files jsonb;
  create table document_archive (
  id bigint generated always as identity primary key,
  account_id bigint not null references accounts(id) on delete restrict,

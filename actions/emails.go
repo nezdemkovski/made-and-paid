@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"hash"
 	"slices"
 	"strconv"
 	"strings"
@@ -398,18 +397,14 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 				due = digest == m.ApprovedContentHash
 			}
 		}
-		var filesHash string
+		var retryFiles []models.RetryFile
 		var filesErr error
 		if due && m.Automatic && m.AttachPdf {
 			doc.files, filesErr = doc.loadFiles(ctx)
-			if filesErr == nil {
-				digest := sha256.New()
-				if err := hashEmailFiles(digest, doc.files); err != nil {
-					return err
-				}
-				filesHash = fmt.Sprintf("%x", digest.Sum(nil))
-				due = m.Attempts == 0 || filesHash == m.RetryFilesHash
+			if doc.files == nil {
+				return filesErr
 			}
+			retryFiles, due = checkedRetryFiles(m, doc.files)
 		}
 		if !due {
 			if err := model.Update(ctx, &m, db.Values{"status": models.EmailCancelled}); err != nil {
@@ -420,7 +415,7 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 			}
 			return errEmailCancelled
 		}
-		if err := recordEmailAttempt(ctx, &m, filesHash); err != nil {
+		if err := recordEmailAttempt(ctx, &m, retryFiles); err != nil {
 			return err
 		}
 		err = filesErr
@@ -619,15 +614,18 @@ func (doc emailDocument) loadFiles(ctx context.Context) ([]emailFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := make([]emailFile, 0, len(files))
-	for _, f := range files {
+	out := make([]emailFile, len(files))
+	var readErr error
+	for i, f := range files {
+		out[i].ref = f.Ref()
 		raw, err := storage.GetWithLimit(ctx, f.Path, attachmentsMaxBytes)
 		if err != nil {
-			return nil, fmt.Errorf("read attachment %d: %w", f.ID, err)
+			readErr = errors.Join(readErr, fmt.Errorf("read attachment %d: %w", f.ID, err))
+			continue
 		}
-		out = append(out, emailFile{ref: f.Ref(), data: raw})
+		out[i].data = raw
 	}
-	return out, nil
+	return out, readErr
 }
 
 func (doc *emailDocument) approvalDocument() any {
@@ -666,23 +664,40 @@ func (doc *emailDocument) prepareApprovedEmail(ctx context.Context, m models.Ema
 		if err != nil {
 			return "", err
 		}
-		if err := hashEmailFiles(hash, doc.files); err != nil {
-			return "", err
+		for _, f := range doc.files {
+			if err := encoder.Encode(f.ref); err != nil {
+				return "", err
+			}
+			sum := sha256.Sum256(f.data)
+			hash.Write(sum[:])
 		}
 	}
 	return fmt.Sprintf("%x", hash.Sum(nil)), nil
 }
 
-func hashEmailFiles(h hash.Hash, files []emailFile) error {
-	encoder := json.NewEncoder(h)
-	for _, f := range files {
-		if err := encoder.Encode(f.ref); err != nil {
-			return err
-		}
-		sum := sha256.Sum256(f.data)
-		h.Write(sum[:])
+func checkedRetryFiles(m models.EmailMessage, files []emailFile) ([]models.RetryFile, bool) {
+	if m.Attempts > 0 && (m.RetryFiles == nil || len(m.RetryFiles.V) != len(files)) {
+		return nil, false
 	}
-	return nil
+	next := make([]models.RetryFile, len(files))
+	for i, file := range files {
+		saved := models.RetryFile{FileRef: file.ref}
+		if m.Attempts > 0 {
+			saved = m.RetryFiles.V[i]
+			if file.ref != saved.FileRef {
+				return nil, false
+			}
+		}
+		if file.data != nil {
+			digest := fmt.Sprintf("%x", sha256.Sum256(file.data))
+			if saved.Digest != "" && saved.Digest != digest {
+				return nil, false
+			}
+			saved.Digest = digest
+		}
+		next[i] = saved
+	}
+	return next, true
 }
 
 func emailAttachments(ctx context.Context, m models.EmailMessage, doc emailDocument) ([]mail.Attachment, error) {
@@ -715,11 +730,11 @@ func emailAttachments(ctx context.Context, m models.EmailMessage, doc emailDocum
 	return out, nil
 }
 
-func recordEmailAttempt(ctx context.Context, m *models.EmailMessage, filesHash string) error {
+func recordEmailAttempt(ctx context.Context, m *models.EmailMessage, retryFiles []models.RetryFile) error {
 	attempts := m.Attempts + 1
 	values := db.Values{"attempts": attempts}
-	if attempts == 1 && filesHash != "" {
-		values["retry_files_hash"] = filesHash
+	if retryFiles != nil {
+		values["retry_files"] = new(db.NewJSON(retryFiles))
 	}
 	if pause, again := emails.Retries(attempts); m.Automatic && again {
 		values["scheduled_for"] = date.Now(ctx).Add(pause)
