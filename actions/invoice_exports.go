@@ -229,7 +229,7 @@ func knownExportFormats() []models.ExportFormat {
 	return formats
 }
 
-var federalRouting = regexp.MustCompile(`^(99[123][0-9]{0,9})(?:-([a-zA-Z0-9]{1,30}))?-([0-9]{2})$`)
+var federalRouting = regexp.MustCompile(`^(99[123](?:[0-9]{2}(?:[0-9]{3,4}|[0-9]{7})?)?)(?:-([a-zA-Z0-9]{1,30}))?-([0-9]{2})$`)
 
 func validFederalRouting(reference string) bool {
 	parts := federalRouting.FindStringSubmatch(strings.TrimSpace(reference))
