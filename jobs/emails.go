@@ -50,5 +50,9 @@ func (j DeliverScheduledEmail) Handle(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return actions.DeliverEmail(ctx, j.AccountID, j.MessageID)
+	err = actions.DeliverEmail(ctx, j.AccountID, j.MessageID)
+	if errors.Is(err, actions.ErrOZGReUnconfirmed) {
+		return nil
+	}
+	return err
 }

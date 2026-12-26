@@ -22,6 +22,10 @@ func emailFormatSupported(c CountryCapabilities, key country.FormatKey) bool {
 }
 
 func invoiceEmailSource(ctx context.Context, m models.EmailMessage, i models.Invoice) (documentSource, error) {
+	if m.OZGRe {
+		file, err := ozgReFile(ctx, i, m.To)
+		return documentSource{name: file.Name, contentType: file.ContentType, data: file.Data}, err
+	}
 	if m.AttachmentFormat == mailPDF {
 		return invoicePDFSource(ctx, i)
 	}
