@@ -41,6 +41,16 @@ func TestGermanPrintKeepsTheSupplyDateWhenItMatchesIssueOrFallsEarlier(t *testin
 	}
 }
 
+func germanCorrection(original date.Date) Calculation {
+	c := germanInvoice(models.PartySnapshot{VatNo: new("DE111111125"), VatPayer: true, VatMode: models.VatModeVatPayer, FullName: new("Anna Muster"), Phone: new("+49 30 1234567"), Email: new("anna@muster.example")}, true)
+	c.Client.Email = new("kunde@example.org")
+	c.Details.OrderNumber = new("PO-1")
+	c.Details.TaxPointDate = &original
+	c.Type = models.DocumentTypeCorrection
+	c.Corrects = &Corrected{Number: new("2026-ORIGINAL"), IssuedOn: original, Reason: new("Price")}
+	return c
+}
+
 func TestGermanCreditAndDebitNotesKeepTheOriginalAndRoundTripTheAdjustmentSign(t *testing.T) {
 	ctx := languagestest.Context(t, languages.English)
 	original, _ := date.Parse("2026-11-18")
@@ -64,12 +74,7 @@ func TestGermanCreditAndDebitNotesKeepTheOriginalAndRoundTripTheAdjustmentSign(t
 		{false, "383", "10", "2142.00", "342.00"},
 	} {
 		for _, key := range []country.FormatKey{xinvoice.FormatXRechnung, xinvoice.FormatZUGFeRD} {
-			c := germanInvoice(models.PartySnapshot{VatNo: new("DE111111125"), VatPayer: true, VatMode: models.VatModeVatPayer, FullName: new("Anna Muster"), Phone: new("+49 30 1234567"), Email: new("anna@muster.example")}, true)
-			c.Client.Email = new("kunde@example.org")
-			c.Details.OrderNumber = new("PO-1")
-			c.Details.TaxPointDate = &original
-			c.Type = models.DocumentTypeCorrection
-			c.Corrects = &Corrected{Number: new("2026-ORIGINAL"), IssuedOn: original, Reason: new("Price")}
+			c := germanCorrection(original)
 			if tc.credit {
 				c.Lines[0].UnitPrice = c.Lines[0].UnitPrice.Neg()
 			}
@@ -89,6 +94,29 @@ func TestGermanCreditAndDebitNotesKeepTheOriginalAndRoundTripTheAdjustmentSign(t
 			if ok && (imp.TaxableFulfillmentDue == nil || imp.TaxableFulfillmentDue.String() != original.String()) {
 				t.Errorf("%s %s delivery date %v", key, tc.code, imp.TaxableFulfillmentDue)
 			}
+		}
+	}
+}
+
+func TestGermanCorrectionWithZeroGrossKeepsVATAndQuantitySigns(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
+	original, _ := date.Parse("2026-11-18")
+	for _, key := range []country.FormatKey{xinvoice.FormatXRechnung, xinvoice.FormatZUGFeRD} {
+		c := germanCorrection(original)
+		c.Lines = []models.DocumentLine{
+			{Name: "Return", Quantity: numeric.FromInt(-1), UnitPrice: numeric.FromInt(107), VatRate: numeric.FromInt(19)},
+			{Name: "Replacement", Quantity: numeric.FromInt(1), UnitPrice: numeric.FromInt(119), VatRate: numeric.FromInt(7)},
+		}
+		f, err := Export(ctx, c, key)
+		if err != nil {
+			t.Fatalf("%s: %v", key, err)
+		}
+		imp, ok := xinvoice.Read(f.Data)
+		if !ok || imp.Total == nil || imp.VatTotal == nil || len(imp.Lines) != 2 {
+			t.Fatalf("%s incomplete import %+v", key, imp)
+		}
+		if imp.Total.String() != "0.00" || imp.VatTotal.String() != "-12.00" || imp.Lines[0].Quantity.String() != "-1" || imp.Lines[1].Quantity.String() != "1" {
+			t.Errorf("%s gross=%s VAT=%s quantities=%s,%s", key, imp.Total, imp.VatTotal, imp.Lines[0].Quantity, imp.Lines[1].Quantity)
 		}
 	}
 }
