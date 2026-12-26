@@ -1,0 +1,41 @@
+name: German e-invoices
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: german-invoices-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: KoSIT, EN 16931 and PDF/A-3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgres://made_and_paid:made_and_paid@127.0.0.1:5452/laravel?sslmode=disable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - name: Install PDF utilities
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils
+      - name: Start Postgres and Gotenberg
+        run: |
+          docker compose -f compose.dev.yaml up -d --wait postgres pdf
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:3041/health
+      - name: Validate issued files and negative controls
+        run: PATH="$JAVA_HOME_21_X64/bin:$PATH" scripts/validate-german-invoices.sh
+      - name: Remove test services
+        if: always()
+        run: docker compose -f compose.dev.yaml down -v postgres pdf
