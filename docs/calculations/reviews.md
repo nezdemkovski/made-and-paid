@@ -946,8 +946,20 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-28 | 2026-12-25 | product | [Refuse stale and missing archive company IDs before streaming](../../tests/feature/german_archive_test.go) |
 | DE-27 | 2026-12-25 | product | [Invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) · [Approval and sender checks](../../tests/feature/mcp_email_test.go) |
 | DE-36 | 2026-12-24 | product | [Monthly quote publication checks](countries/de/vat/DE-36-monthly-quote-publications.md) · [Test](../../scripts/test_bmf.py) |
+| DE-40 | 2026-12-24 | product | [International payment references](countries/de/banking/DE-40-payment-reference.md)
 | DE-41 | 2026-12-24 | product | [German IBAN bank lookup](countries/de/banking/DE-41-bank-directory.md) · [Test](../../support/tax/countries/de/de_test.go) |
+| DE-42 | 2026-12-24 | product | [CAMT.053 booked entries](countries/de/banking/DE-42-camt-053.md)
+| DE-43 | 2026-12-24 | product | [MT940 balance reconciliation](countries/de/banking/DE-43-mt940.md)
+| ACT-21 | 2026-12-24 | product | [Profile-aware statement references](shared/actions/ACT-21-statement-preview-and-candidate-order.md)
+| BANK-06 | 2026-12-24 | product | [Reimport across CSV identity versions](shared/banking/BANK-06-statement-import-counts.md)
+| SUP-16 | 2026-12-24 | product | [Full references and earlier numeric fingerprints](shared/services/SUP-16-csv-movement-identity.md)
 | DE-25 | 2026-12-24 | verified | [Monthly quote evidence, large values and exact half cents](countries/de/vat/DE-25-foreign-currency-vat.md) · [Evidence](../../tests/feature/german_rates_test.go) |
+| DE-40 | 2026-12-24 | product | [International references and legacy CSV overlap](countries/de/banking/DE-40-payment-reference.md)
+| DE-42 | 2026-12-24 | product | [CAMT.053 booked entries and ambiguous references](countries/de/banking/DE-42-camt-053.md) · [Regression](../../support/statements/electronic_test.go) |
+| DE-43 | 2026-12-24 | product | [MT940 balances and bank IDs](countries/de/banking/DE-43-mt940.md)
+| BANK-06 | 2026-12-24 | product | [Statement identity and import counts](shared/banking/BANK-06-statement-import-counts.md)
+| BANK-08 | 2026-12-24 | product | [Unique references and automatic payment pairing](shared/banking/BANK-08-unique-automatic-payment-pairing.md) · [Regression](../../support/statements/electronic_test.go) |
+| SUP-16 | 2026-12-24 | product | [Stop ambiguous historical CSV overlaps regardless of row order](shared/services/SUP-16-csv-movement-identity.md)
 
 
 

@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 24 December 2026
 
 ## Purpose
 
@@ -22,7 +22,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Formula and rounding
 
-Statement preview returns up to ten rows but reports the full parsed row count. Manual pairing ranks eligible same-currency candidates first by matching nonempty normalized reference, then by absolute difference between remaining and absolute movement, due date with missing dates last, then ID. Return up to 30.
+Statement preview returns up to ten rows but reports the full parsed row count. Manual pairing ranks eligible same-currency candidates first by matching nonempty [normalized reference](../../countries/de/banking/DE-40-payment-reference.md), then by absolute difference between remaining and absolute movement, due date with missing dates last, then ID. Return up to 30.
 
 ## Expected calculation and worked example
 

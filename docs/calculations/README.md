@@ -1,12 +1,12 @@
 # Made & Paid calculation register
 
-The source review on 23 December 2026 at `c569ad6` initially identified **433 entries**. The first pass described 183. A second pass added 250, including individual branches of existing formulas, input limits, counters, display logic and background job timing. Several entries can describe one workflow. The coverage review added 55 more. The file-by-file review added three more. The [follow-up source review](reviews.md#follow-up-source-review-on-24-december-2026) separated nine more rules. The [calculation and output trace](reviews.md#calculation-and-output-trace-on-24-december-2026) added 31. The [expression review](reviews.md#expression-review-and-corrections-on-24-december-2026) added 34. The register now contains **600 rules**, including 452 shared, 114 Czech and 34 German rules.
+The source review on 23 December 2026 at `c569ad6` initially identified **433 entries**. The first pass described 183. A second pass added 250, including individual branches of existing formulas, input limits, counters, display logic and background job timing. Several entries can describe one workflow. The coverage review added 55 more. The file-by-file review added three more. The [follow-up source review](reviews.md#follow-up-source-review-on-24-december-2026) separated nine more rules. The [calculation and output trace](reviews.md#calculation-and-output-trace-on-24-december-2026) added 31. The [expression review](reviews.md#expression-review-and-corrections-on-24-december-2026) added 34. The register now contains **603 rules**, including 452 shared, 114 Czech and 37 German rules.
 
 [All rules by ID](#all-rules) · [Czechia](cz.md) · [Germany](de.md) · [Financial SQL](sql.md) · [Scenario audit](combination-audit.md) · [Audit findings](audit.md) · [File-by-file review](recheck.md) · [Review history](reviews.md)
 
 Each ID has its own page. Start with [tax-inclusive line bases](shared/documents/DOC-14-tax-inclusive-line-bases.md) for a shared formula or [turnover limit progress](countries/cz/vat/REP-22-turnover-limit-progress.md) for a Czech rule.
 
-Across all 600 pages, **127** are verified for their stated scope, **3** are partial, **0** retain a demonstrated mismatch and **470** describe product choices. See the [German evidence requirements](de.md#cases-requiring-transaction-evidence), [Czech open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
+Across all 603 pages, **127** are verified for their stated scope, **3** are partial, **0** retain a demonstrated mismatch and **473** describe product choices. See the [German evidence requirements](de.md#cases-requiring-transaction-evidence), [Czech open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
 
 ## Shared calculations
 
@@ -45,10 +45,10 @@ Run `node scripts/calculations.mjs --inventory` from the repository root for a t
 | Source group | Files screened | Direct links | No separate rule recorded |
 |---|---:|---:|---:|
 | Go application actions | 157 | 127 | 30 |
-| Go support packages | 162 | 151 | 11 |
+| Go support packages | 164 | 153 | 11 |
 | Other Go including migrations and handlers | 437 | 140 | 297 |
-| Browser JS, TypeScript, templates and CSS | 567 | 227 | 340 |
-| Total | 1,323 | 645 | 678 |
+| Browser JS, TypeScript, templates and CSS | 567 | 228 | 339 |
+| Total | 1,325 | 648 | 677 |
 
 The screen covered Go files except those under `tests/` or `.railway/` and those ending in `_test.go`. It also covered JS, TS, TSX, HTML, TXT and CSS in `resources/`. SQL embedded in Go was included. Test helpers and factories within those paths are classified separately from production logic. JSON catalogs, static assets, test data, external libraries, deployment and build tools are outside this source count.
 
@@ -58,7 +58,7 @@ We searched for arithmetic, aggregations, date offsets, precision, quantity and 
 
 The issuer's permanent country determines which local rules apply. Keep shared arithmetic in the tables above. Record local inputs, exceptions, effective periods and sources in the country review.
 
-See [invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) for attachment precedence, MCP approval of document and file content, sender checks and validation failures. The [German index](de.md) covers 34 rules for German invoicing, VAT and payments.
+See [invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) for attachment precedence, MCP approval of document and file content, sender checks and validation failures. The [German index](de.md) covers 37 rules for German invoicing, VAT and payments.
 
 The [Czech index](cz.md) covers 114 country-specific rules across the application. The original review below covered 58 tax and exchange rules plus three registration turnover rules. These historical figures precede the [follow-up audit](audit.md). For later reviews use the status on each linked page. [Shared formulas applied to Czech transactions](cz-shared.md) are reviewed separately to avoid counting the same rule twice.
 
@@ -198,9 +198,9 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [BANK-03](shared/banking/BANK-03-csv-amount-parsing.md) | CSV amount parsing | Product |
 | [BANK-04](shared/banking/BANK-04-credit-and-debit-columns.md) | Credit and debit columns | Product |
 | [BANK-05](shared/banking/BANK-05-gpc-amounts-and-dates.md) | GPC amounts and dates | Product |
-| [BANK-06](shared/banking/BANK-06-statement-import-counts.md) | Statement import counts | Product |
+| [BANK-06](shared/banking/BANK-06-statement-import-counts.md) | Statement identifiers, replay checks and import counts | Product |
 | [BANK-07](shared/banking/BANK-07-account-matching-tolerance.md) | Account matching tolerance | Product |
-| [BANK-08](shared/banking/BANK-08-unique-automatic-payment-pairing.md) | Unique automatic payment pairing | Product |
+| [BANK-08](shared/banking/BANK-08-unique-automatic-payment-pairing.md) | Unique references and ambiguous payment details | Product |
 | [BANK-09](shared/banking/BANK-09-account-usage-checks.md) | Account usage checks | Product |
 | [BANK-10](shared/banking/BANK-10-bank-account-selection-by-currency.md) | Bank account selection by currency | Product |
 | [CZ-01](countries/cz/vat/CZ-01-turnover-gauge-angle.md) | Turnover gauge angle | Product |
@@ -692,4 +692,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DE-31](countries/de/einvoicing/DE-31-federal-invoice-routing.md) | Federal invoice routing | Verified |
 | [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission and unconfirmed delivery | Product |
 | [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
+| [DE-40](countries/de/banking/DE-40-payment-reference.md) | International references and legacy CSV overlap | Product |
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
+| [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 transaction identity, batches and ambiguous references and reversal identity | Product |
+| [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances and bank IDs and reversal identity | Product |
