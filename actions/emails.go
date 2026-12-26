@@ -111,7 +111,7 @@ func InvoiceEmailDraftOf(ctx context.Context, accountID, id int64, kind models.E
 	if !slices.Contains(models.InvoiceEmailKinds, kind) || i.DocumentType == models.DocumentTypeProforma && kind.DeliversDocument() {
 		kind = models.DocumentEmailKind(i.DocumentType)
 	}
-	return emailDraft(ctx, accountID, kind, i.Language, i.ContactID, i.Client.V.Email)
+	return emailDraft(ctx, accountID, kind, i.Language, i.ContactID, i.Client.V.Email, germanInvoiceDelivery(i))
 }
 
 func EstimateEmailDraftOf(ctx context.Context, accountID, id int64) (EmailDraft, error) {
@@ -119,10 +119,10 @@ func EstimateEmailDraftOf(ctx context.Context, accountID, id int64) (EmailDraft,
 	if err != nil {
 		return EmailDraft{}, err
 	}
-	return emailDraft(ctx, accountID, models.EmailEstimate, e.Language, e.ContactID, e.Client.V.Email)
+	return emailDraft(ctx, accountID, models.EmailEstimate, e.Language, e.ContactID, e.Client.V.Email, false)
 }
 
-func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, language models.Language, contactID *int64, snapshotEmail *string) (EmailDraft, error) {
+func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, language models.Language, contactID *int64, snapshotEmail *string, germanInvoice bool) (EmailDraft, error) {
 	t, err := EmailTemplateOf(ctx, accountID, kind, language)
 	if err != nil {
 		return EmailDraft{}, err
@@ -153,7 +153,7 @@ func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, lan
 		consentAddress = ValueOr(c.Email, "")
 	}
 	return EmailDraft{
-		FederalRecipient: c.FederalRecipient && kind != models.EmailProforma && kind != models.EmailEstimate,
+		FederalRecipient: c.FederalRecipient && germanInvoice,
 		ConsentAddress:   consentAddress,
 		AttachmentFormat: format, LinkAttachmentFormat: linkFormat,
 		Kind: kind, To: ValueOr(c.Email, ValueOr(snapshotEmail, "")), Cc: ValueOr(c.EmailCopy, ""),

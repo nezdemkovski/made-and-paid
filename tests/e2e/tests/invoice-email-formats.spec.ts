@@ -142,6 +142,7 @@ test("German proforma reminders and thank-you emails only offer PDF", async ({ b
       zip: "10115",
       city: "Berlin",
       invoice_email_format: "xrechnung",
+      federal_recipient: true,
     });
     const proforma = await createInvoice(company.request, {
       contact_id: customer.id,
@@ -158,11 +159,14 @@ test("German proforma reminders and thank-you emails only offer PDF", async ({ b
     const picker = page.getByLabel("Invoice attachment", { exact: true });
     await page.goto(path);
     await page.getByRole("button", { name: "Overdue reminder" }).click();
-    await expect(page.getByRole("button", { name: "Send reminder" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Send reminder" })).toBeEnabled();
     await expect(picker).toHaveCount(0);
     await expect(pdf).toBeVisible();
+    await page.goto(`${path}?dialog=email&email_kind=due_date_reminder`);
+    await expect(page.getByRole("button", { name: "Send reminder" })).toBeEnabled();
+    await expect(pdf).toBeVisible();
     await page.goto(`${path}?dialog=email&email_kind=thank_you`);
-    await expect(page.getByRole("button", { name: "Send thanks" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Send thanks" })).toBeEnabled();
     await expect(pdf).toBeVisible();
     await expect(picker).toHaveCount(0);
     await page.goto(`${path}?dialog=email&email_kind=invoice`);
