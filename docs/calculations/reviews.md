@@ -914,6 +914,13 @@ The [German review](de.md) separates statutory checks from format and product de
 | WEB-02 | 2026-12-24 | product | [Payment amount equality](shared/browser/WEB-02-payment-amount-equality.md) · [Test](../../tests/e2e/tests/company-country.spec.ts) |
 | DE-25 | 2026-12-24 | partial | [Foreign currency VAT](countries/de/vat/DE-25-foreign-currency-vat.md) · [Two converted bands](../../tests/feature/international_documents_test.go) · [UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) |
 
+## Correction checks on 26 December 2026
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| DOC-43 | 2026-12-26 | product | [Credit sign at zero gross](shared/documents/DOC-43-electronic-invoice-preparation.md) · [EUR 12 net and −12 VAT after import](../../support/documents/german_completeness_test.go) |
+| DE-26 | 2026-12-26 | product | [German corrections](countries/de/einvoicing/DE-26-german-correction-direction.md) · [Original number and date after attempted edits](../../tests/feature/german_completeness_test.go) · [Mixed rates](../../support/documents/german_completeness_test.go) |
+
 ## German cross-border and currency review on 24 December 2026
 
 | ID | Date | Result | Evidence |
@@ -925,3 +932,12 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-25 | 2026-12-24 | verified | [Monthly BMF conversion and stored rate](countries/de/vat/DE-25-foreign-currency-vat.md) · [Test](../../tests/feature/german_rates_test.go) · [UStG § 16](https://www.gesetze-im-internet.de/ustg_1980/__16.html) |
 | DOC-12 | 2026-12-24 | verified | [Country-specific goods declarations](shared/documents/DOC-12-cross-border-zero-rate-classification.md) · [Test](../../support/documents/german_vat_test.go) · [UStG § 6](https://www.gesetze-im-internet.de/ustg_1980/__6.html) |
 | DE-23 | 2026-12-24 | verified | [Both exemption notices on a mixed invoice](countries/de/vat/DE-23-export-goods-treatment.md) · [Print order](../../support/documents/german_vat_test.go) · [UStG § 14(4)](https://www.gesetze-im-internet.de/ustg_1980/__14.html) |
+| DE-05 | 2026-12-24 | product | [Low value invoice warnings](countries/de/invoices/DE-05-low-value-invoice-warnings.md) · [Test](../../tests/feature/german_completeness_test.go) |
+| DE-07 | 2026-12-24 | verified | [XRechnung buyer reference](countries/de/einvoicing/DE-07-xrechnung-buyer-reference.md) · [Test](../../tests/feature/german_completeness_test.go) · [ERechV § 5](https://www.gesetze-im-internet.de/erechv/__5.html) |
+| DE-08 | 2026-12-24 | product | [Electronic delivery date and receiver](countries/de/einvoicing/DE-08-electronic-delivery-date-and-receiver.md) · [Test](../../support/documents/german_completeness_test.go) |
+| DE-14 | 2026-12-24 | product | [Received currency and control totals](countries/de/einvoicing/DE-14-received-currency-and-control-totals.md) · [Test](../../support/documents/german_completeness_test.go) |
+| DE-15 | 2026-12-24 | product | [Received line quantities and rates](countries/de/einvoicing/DE-15-received-line-quantities-and-rates.md) · [Test](../../support/documents/german_completeness_test.go) |
+| DE-16 | 2026-12-24 | product | [Received references dates and payment instructions](countries/de/einvoicing/DE-16-received-references-dates-and-payment-instructions.md) · [Test](../../support/documents/german_completeness_test.go) |
+| DE-22 | 2026-12-24 | verified | [Intra-community goods treatment](countries/de/vat/DE-22-intra-community-goods-treatment.md) · [Test](../../support/documents/german_completeness_test.go) · [BR-IC-12](https://docs.peppol.eu/poac/eu/pint-eu/trn-invoice/rule/BR-IC-12/) |
+| DE-23 | 2026-12-24 | verified | [Export goods treatment](countries/de/vat/DE-23-export-goods-treatment.md) · [Test](../../support/documents/german_completeness_test.go) · [BR-IC-12](https://docs.peppol.eu/poac/eu/pint-eu/trn-invoice/rule/BR-IC-12/) |
+| DE-26 | 2026-12-24 | product | [German correction direction](countries/de/einvoicing/DE-26-german-correction-direction.md) · [Test](../../tests/feature/german_completeness_test.go) |

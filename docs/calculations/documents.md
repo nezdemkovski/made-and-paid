@@ -66,7 +66,7 @@ R rounds to the result currency’s precision and R₀ rounds to a whole unit. S
 | [DOC-40](shared/documents/DOC-40-printed-balances.md) | Printed balances | Product |
 | [DOC-41](shared/documents/DOC-41-printed-monetary-precision.md) | Printed monetary precision | Product |
 | [DOC-42](shared/documents/DOC-42-payment-qr-amount.md) | Payment QR amount | Verified |
-| [DOC-43](shared/documents/DOC-43-electronic-invoice-preparation.md) | Electronic invoice preparation | Verified |
+| [DOC-43](shared/documents/DOC-43-electronic-invoice-preparation.md) | Electronic invoice preparation and credit signs | Verified |
 
 ## Additional rules from the coverage review
 
@@ -122,3 +122,4 @@ See [Germany](de.md) for scope, transition dates and evidence requirements.
 | [DE-23](countries/de/vat/DE-23-export-goods-treatment.md) | Export goods treatment | Verified |
 | [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Verified |
 | [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Verified |
+| [DE-26](countries/de/einvoicing/DE-26-german-correction-direction.md) | German correction direction | Product |

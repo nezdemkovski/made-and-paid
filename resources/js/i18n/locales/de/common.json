@@ -463,7 +463,7 @@
     "exemptExportGoods": "Steuerfreie Ausfuhrlieferung",
     "exemptExportGoodsIssued": "Bewahren Sie den Nachweis über die Ausfuhr aus der EU auf.",
     "exemptMixedGoods": "Innergemeinschaftliche Lieferungen und Ausfuhren",
-    "exemptMixedGoodsIssued": "Bewahren Sie für die jeweiligen Positionen den Gelangensnachweis oder den Ausfuhrnachweis auf.",
+    "exemptMixedGoodsIssued": "Bewahren Sie für die jeweiligen Positionen den Gelangensnachweis oder den Ausfuhrnachweis auf. Stellen Sie für Ausfuhren und innergemeinschaftliche Lieferungen getrennte E-Rechnungen aus.",
     "exemptEuGoods": "Steuerfreie innergemeinschaftliche Lieferung",
     "exemptEuGoodsIssued": "Ohne Umsatzsteuer. Der Kunde versteuert den Erwerb in seinem Land.",
     "triangulation": "Dreiecksgeschäft",

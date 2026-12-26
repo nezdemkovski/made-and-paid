@@ -4,13 +4,15 @@
 
 ## Scope on 24 December 2026
 
-The issuer's permanent country selects the German module. The 25 rules below cover invoicing, payments that generate documents, import and export. Ten rules are verified for the stated cases and fifteen describe application choices. External facts still require evidence. This review does not cover German tax returns, bookkeeping retention, submission to a public authority or certification of the generated files.
+The issuer's permanent country selects the German module. The 26 rules below cover invoicing, payments that generate documents, import and export. Ten rules are verified for the stated cases and sixteen describe application choices. External facts still require evidence. This review does not cover German tax returns, submission to a public authority or certification of the generated files.
 
 ## Choosing an invoice format
 
 The [Federal Ministry of Finance guidance](https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html) and [UStG § 27(38)](https://www.gesetze-im-internet.de/ustg_1980/__27.html) distinguish receipt from issuance. Domestic businesses need to be able to receive structured invoices from 2025. For in-scope domestic B2B sales in 2026, transitional rules still permit paper or, with consent, other electronic invoices. The turnover-based transition through 2027 uses prior-year turnover up to EUR 800,000. Public procurement can impose separate requirements. Format availability in the app does not decide the legal obligation or the recipient's acceptance.
 
 Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-identifiers.md) before issuance. The app supports a Steuernummer or VAT ID. A separate Kleinunternehmer-ID and automated [§ 19 eligibility](countries/de/invoices/DE-03-small-business-status-selection.md) are outside this module. Selecting small-business mode records the seller's classification.
+
+[German corrections](countries/de/einvoicing/DE-26-german-correction-direction.md) keep the original invoice number and date. The worked example covers a VAT change with a zero balance.
 
 ## Cases requiring transaction evidence
 
@@ -48,3 +50,4 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-23](countries/de/vat/DE-23-export-goods-treatment.md) | Export goods treatment | Verified |
 | [DE-24](countries/de/vat/DE-24-reverse-charge-precedence.md) | Reverse charge precedence | Verified |
 | [DE-25](countries/de/vat/DE-25-foreign-currency-vat.md) | Foreign currency VAT | Verified |
+| [DE-26](countries/de/einvoicing/DE-26-german-correction-direction.md) | German correction direction | Product |
