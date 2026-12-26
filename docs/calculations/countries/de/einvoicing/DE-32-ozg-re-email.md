@@ -43,4 +43,4 @@ A sent event records mail transport acceptance. The app cannot determine portal 
 
 ## Tests
 
-[Company configuration](../../../../../tests/feature/email_settings_test.go) · [Submission and queue](../../../../../tests/feature/ozg_re_delivery_test.go)
+[Company configuration](../../../../../tests/feature/email_settings_test.go) · [Submission and queue](../../../../../tests/feature/ozg_re_delivery_test.go) · [Browser and local SMTP](../../../../../tests/e2e/tests/ozg-re.spec.ts)
