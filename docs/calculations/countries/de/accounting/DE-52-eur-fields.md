@@ -1,0 +1,59 @@
+# DE-52 · EÜR field assignment
+
+[Register](../../../README.md) · [Germany](../../../de.md)
+
+**Verification status** Partial
+
+**Last verified** 24 December 2026 for selected fields on the 2025 and 2026 forms
+
+**Code reviewed** 24 December 2026
+
+## Purpose
+
+Group [cash payments](DE-51-eur-cash-timing.md) by the applicable Anlage EÜR fields. Preserve a payment ledger for manual reconciliation.
+
+## Legal basis
+
+Compare the BMF forms for [2025](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2025-08-29-anlage-EUER-2025.pdf?__blob=publicationFile&v=2) and [2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2026-09-01-anlage-EUER-2026.pdf?__blob=publicationFile&v=3). Input VAT eligibility needs supporting evidence under [UStG § 15](https://www.gesetze-im-internet.de/ustg_1980/__15.html).
+
+## Current implementation
+
+[Domestic input review](DE-53-domestic-input-review.md) · [Supplier check](../../../../../support/tax/countries/de/accounting/input_vat.go)
+
+[Year-specific worksheet](../../../../../support/tax/countries/de/accounting/eur.go)
+
+The payment query reads category tags together with the recorded VAT and cash amounts. An edit that changes the category and VAT together cannot mix versions within one export.
+
+## Formula and rounding
+
+Use the seller snapshot for small business status and the expense's saved VAT status for deductible VAT. Aggregate signed cents without another rounding step. Add one of the following EUR tags to the expense. Untagged expenses retain a separate review amount. Unknown or conflicting EUR tags stop export.
+
+| Source | Field | 2025 line | 2026 line |
+|---|---|---|---|
+| Small business | 111 | 12 | 12 |
+| Taxed sales | 112 | 15 | 15 |
+| Other zero VAT sales | 103 | 16 | 16 |
+| Output VAT | 140 | 17 | 17 |
+| EUR-280 telecommunications | 280 | 43 | 44 |
+| EUR-194 legal and accounting | 194 | 46 | 47 |
+| EUR-228 ongoing IT | 228 | 50 | 51 |
+| EUR-229 office supplies | 229 | 51 | 52 |
+| EUR-224 advertising | 224 | 54 | 55 |
+| Input VAT | 185 | 57 | 58 |
+| EUR-183 other unrestricted costs | 183 | 60 | 61 |
+
+## Expected calculation and worked example
+
+A small business collects EUR 80 and pays EUR 17.01 for paper tagged EUR-229. Field 111 is 80.00, field 229 is 17.01 and provisional surplus is 62.99.
+
+## Edge cases
+
+For a payer with nonzero charged tax, a foreign or missing supplier country stops the download for review under [DE-53](DE-53-domestic-input-review.md).
+
+Check every field before transfer, including zero VAT classifications, changes of status and input tax eligibility. Add adjustments for assets, depreciation, withdrawals, restricted expenses, VAT authority payments or refunds and missing transactions separately. The worksheet covers selected fields only. It does not transmit data to ELSTER or estimate personal income tax.
+
+## Tests
+
+[Accounting boundaries](../../../../../support/tax/countries/de/accounting/exports_test.go)
+
+[Changing form lines and conflicting categories](../../../../../support/tax/countries/de/accounting/accounting_test.go) · [Annual worksheet and payments ZIP](../../../../../tests/feature/german_accounting_test.go)

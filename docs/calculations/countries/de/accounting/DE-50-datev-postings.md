@@ -1,0 +1,55 @@
+# DE-50 · DATEV monthly postings
+
+[Register](../../../README.md) · [Germany](../../../de.md)
+
+**Verification status** Partial
+
+**Last verified** 24 December 2026 for the EXTF structure and local reconciliation
+
+**Code reviewed** 25 December 2026
+
+## Purpose
+
+Prepare a reviewable calendar-month batch for the accountant. The ZIP contains an EXTF file, invoice PDF renders, available expense attachments and a JSON reconciliation manifest.
+
+## Legal basis
+
+This is an interchange format. See the [DATEV header](https://developer.datev.de/de/file-format/details/datev-format/format-description/header), [batch fields](https://developer.datev.de/de/file-formats/details/datev-format/format-description/booking-batch), [sample data](https://developer.datev.de/de/file-format/details/datev-format/format-description/sample-data), [SKR03](https://www.datev.de/web/de/shop/produkt-details/kontenrahmen-datev-skr-03-11174) and [input tax keys](https://www.datev.de/dnlexom/v2/content/files/st11592191627_de.pdf#page=47). Confirm chart, period, VAT treatment and personal accounts with the accountant before import. Independent import in DATEV and approval of the mappings remain open.
+
+## Current implementation
+
+[Domestic input review](DE-53-domestic-input-review.md) · [Supplier check](../../../../../support/tax/countries/de/accounting/input_vat.go) · [GOBL posting bands](../../../../../support/tax/countries/de/accounting/postings.go)
+
+[Invoice appearance](../../../../../actions/appearance.go) · [Posting rules and EXTF writer](../../../../../support/tax/countries/de/accounting/datev.go) · [Download](../../../../../handlers/accountingreports/accountingreports.go)
+
+The export takes a repeatable-read snapshot of the monthly documents, correction references, company numbering, registration note, appearance and receipt metadata before requesting PDFs. The EXTF posting and correction PDF use the same original invoice number from this snapshot. The PDF also uses the original issue date captured there. The database transaction ends before rendering. If attachment content becomes unavailable, retry the export after checking the source. A new receipt added during rendering belongs to the next export.
+
+## Formula and rounding
+
+Select issued invoices and expenses by issue date for a German account in 2025 or 2026. Skip drafts, cancelled or deleted invoices, deleted expenses and pro formas. The calendar year starts on 1 January. Format version 700, category 21, batch version 13 uses four-digit nominal accounts, Windows-1252, semicolons and CRLF. Each VAT band gives one absolute gross amount in EUR and a debit or credit on the personal account. Negative amounts reverse that side. Corrections include the original number. Use the existing GOBL gross and VAT bands. Confirm VAT to the cent by rounding gross × rate ÷ (100 + rate) half away from zero. Require signed band totals to equal the document total exactly.
+
+| Posting | SKR03 | SKR04 | BU |
+|---|---|---|---|
+| 19% sale | 8400 | 4400 | Automatic |
+| 7% sale | 8300 | 4300 | Automatic |
+| Declared small business sale | 8195 | 4185 | Blank |
+| General business cost | 4900 | 6300 | 0009 for fully deductible 19%, 0008 for 7%, blank without input tax |
+
+## Expected calculation and worked example
+
+A credit reducing two gross bands by EUR 119 and EUR 107 credits customer 10015 twice for company contact number 15. SKR04 offsets 4400 and 4300. Its contribution to sales is −226.00. An expense for the same contact uses supplier 70015.
+
+## Edge cases
+
+A batch containing a 5% sale or a gross amount of EUR 0.001 fails even when the sum of all bands matches the document total. The batch retains no rows from the rejected document.
+
+For a payer with nonzero charged tax, a foreign or missing supplier country stops the download for review under [DE-53](DE-53-domestic-input-review.md).
+
+Personal account numbers use 10000 or 70000 plus a company-specific ordinal (1–29999). The migration numbers existing contacts by ascending ID per German company. Each new contact receives the next number under a transaction lock. Deleting a contact leaves its number reserved. Verify any contacts merged since the original posting. Verify against the client's ledger before import. All expenses use a general expense proposal. Reclassify specific costs. Foreign currencies, unsupported taxes, advance settlements, partial deductions, invalid references, missing personal accounts and unreconciled amounts stop export. Source files are limited to 128 MiB per batch. A missing expense attachment leaves an empty file list. Reconcile all manifest amounts, names and evidence including separately retained original electronic invoices. PDF renders reflect current application output. The draft file creates no DATEV connection, import acknowledgement or evidence of submission.
+
+## Tests
+
+
+[Accounting boundaries](../../../../../support/tax/countries/de/accounting/exports_test.go)
+
+[Both charts, signs, tax keys and malformed references](../../../../../support/tax/countries/de/accounting/accounting_test.go) · [Actual ZIP and cash comparison](../../../../../tests/feature/german_accounting_test.go)
