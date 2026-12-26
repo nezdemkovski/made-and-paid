@@ -38,6 +38,6 @@ For a grouped CAMT entry, compare the ordered transaction details in the movemen
 
 ## Tests
 
-[CAMT ambiguity](../../../../support/statements/electronic_test.go)
+[International imports](../../../../tests/feature/bank_international_test.go) · [CAMT ambiguity](../../../../support/statements/electronic_test.go)
 
 See [bank](../../../../tests/feature/bank_test.go) for the related workflow. Coverage of the exact example and boundary above has not been established.

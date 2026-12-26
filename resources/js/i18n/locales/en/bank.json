@@ -19,7 +19,7 @@
     "short": "Reference",
     "search": "Search by number, reference or name",
     "exact": "Reference and amount match",
-    "pairing": "Import a CSV statement to match payments by numeric reference and amount. You can also match outgoing payments to expenses."
+    "pairing": "Import a CAMT.053, MT940 or CSV statement to match payments by reference and amount. You can also match outgoing payments to expenses."
   },
   "columns": {
     "paidOn": "Payment date",
@@ -47,7 +47,7 @@
   "import": {
     "button": "Import statement",
     "title": "{{account}}: statement import",
-    "intro": "Upload an ABO/GPC or CSV statement to match incoming payments to invoices by amount and variable symbol. You can enable matching for expenses in the account settings.",
+    "intro": "Upload an CAMT.053, MT940, ABO/GPC or CSV statement to match incoming payments to invoices by amount and variable symbol. You can enable matching for expenses in the account settings.",
     "file": "Statement file",
     "choose": "Choose file…",
     "detected": "Format: {{format}}",
@@ -152,7 +152,7 @@
       "delete": "Delete cash register",
       "confirmDelete": "Delete this cash register?"
     },
-    "pairingSummary": "Import an ABO/GPC or CSV statement to match payments by variable symbol and amount. You can also match outgoing payments to expenses.",
+    "pairingSummary": "Import an CAMT.053, MT940, ABO/GPC or CSV statement to match payments by variable symbol and amount. You can also match outgoing payments to expenses.",
     "bankEmpty": "Add the bank account you want to show on invoices.",
     "matchLink": "Payment matching, statements and cash registers"
   },

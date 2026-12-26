@@ -40,6 +40,6 @@ Add a second eligible invoice with the same amount and reference and verify no a
 
 ## Tests
 
-[CAMT ambiguity](../../../../support/statements/electronic_test.go)
+[International imports](../../../../tests/feature/bank_international_test.go) · [CAMT ambiguity](../../../../support/statements/electronic_test.go)
 
 See [bank pairing](../../../../tests/feature/bank_pairing_test.go) for the related workflow. Coverage of the exact example and boundary above has not been established.

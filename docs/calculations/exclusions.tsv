@@ -577,7 +577,6 @@ resources/js/pages/User/TwoFactor.tsx	No independent numerical rule found in sou
 resources/js/pages/VatStatements/Profile.tsx	No independent numerical rule found in source scan
 resources/js/pages/Webhooks/Create.tsx	No independent numerical rule found in source scan
 resources/js/pages/Webhooks/Show.tsx	No independent numerical rule found in source scan
-resources/js/types/bank.ts	Types and field constants
 resources/js/types/bulk.ts	Types and field constants
 resources/js/types/contact-details.ts	Types and field constants
 resources/js/types/contacts.ts	Types and field constants

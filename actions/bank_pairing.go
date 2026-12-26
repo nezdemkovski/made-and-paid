@@ -32,6 +32,8 @@ const candidateLimit = 30
 var (
 	errNotBankAccount     = apierr.BadRequest("NOT_A_BANK_ACCOUNT", "A statement can be imported only into a bank account")
 	errStatementEmpty     = apierr.BadRequest("STATEMENT_EMPTY", "The statement has no movements").On("file")
+	errStatementConflict  = apierr.BadRequest("STATEMENT_ID_CONFLICT", "The bank reused a transaction ID. Check the statement before importing.").On("file")
+	errLegacyOverlap      = apierr.BadRequest("STATEMENT_LEGACY_OVERLAP", "Some rows may match an older import. Check the account and import only new rows with bank transaction IDs.").On("file")
 	errStatementCSV       = apierr.BadRequest("STATEMENT_INVALID_CSV", "Check the quotation marks in the CSV file").On("file")
 	errStatementMapping   = apierr.BadRequest("STATEMENT_MAPPING", "Choose the statement's date and amount columns")
 	errMovementResolved   = apierr.BadRequest("MOVEMENT_RESOLVED", "The payment is already resolved")
@@ -118,8 +120,77 @@ func readStatement(upload *web.Upload) ([]byte, error) {
 	return io.ReadAll(file)
 }
 
+func statementReference(ctx context.Context) (func(string) string, string) {
+	if paymentReferenceOf(ctx).Pattern != "" {
+		return statements.PaymentReference, "ltrim(payment_reference, '0')"
+	}
+	return statements.FullReference, `upper(regexp_replace(payment_reference,'[[:space:]]','','g'))`
+}
+
+func statementEntries(account models.BankAccount, text string) (models.StatementFormat, []statements.StatementLine, error) {
+	destination := statements.Destination{Currency: account.Currency, IBAN: ValueOr(account.IBAN, "")}
+	var format models.StatementFormat
+	var lines []statements.StatementLine
+	var err error
+	switch {
+	case statements.IsGPC(text):
+		return models.StatementGpc, statements.ParseGPC(text), nil
+	case strings.HasPrefix(strings.TrimSpace(text), "<"):
+		format = models.StatementCAMT
+		lines, err = statements.ParseCAMT(text, destination)
+	case statements.IsMT940(text):
+		format = models.StatementMT940
+		lines, err = statements.ParseMT940(text, destination)
+	default:
+		return models.StatementCsv, nil, nil
+	}
+	if err != nil {
+		return format, nil, apierr.BadRequest("STATEMENT_INVALID_BANK_FILE", "Check the statement format, account, currency and booked entries.").On("file")
+	}
+	return format, lines, nil
+}
+
+func checkStatementIDs(ctx context.Context, bankID int64, format models.StatementFormat, lines []statements.StatementLine) error {
+	electronic := format == models.StatementCAMT || format == models.StatementMT940
+	incoming := make(map[string]statements.StatementLine)
+	var keys []string
+	for _, line := range lines {
+		if electronic || format == models.StatementCsv && strings.HasPrefix(line.ExternalID, "csv:") {
+			if _, repeated := incoming[line.ExternalID]; repeated {
+				return errStatementConflict
+			}
+			incoming[line.ExternalID] = line
+			keys = append(keys, line.ExternalID)
+		} else if line.LegacyFirstID != "" {
+			keys = append(keys, line.LegacyFirstID)
+		}
+	}
+	for chunk := range slices.Chunk(keys, 1000) {
+		stored, err := db.Select[models.BankMovement](ctx, `select external_id, paid_on, amount, payment_reference, note, counterparty, counterparty_account
+			from bank_movements where bank_account_id=? and external_id in (?)`, bankID, db.In(chunk))
+		if err != nil {
+			return err
+		}
+		for _, movement := range stored {
+			line, found := incoming[*movement.ExternalID]
+			if !found {
+				return errLegacyOverlap
+			}
+			if movement.PaidOn != line.PaidOn || !movement.Amount.Equal(line.Amount) ||
+				ValueOr(movement.PaymentReference, "") != ValueOr(line.PaymentReference, "") ||
+				ValueOr(movement.Counterparty, "") != ValueOr(line.Counterparty, "") ||
+				ValueOr(movement.CounterpartyAccount, "") != ValueOr(line.CounterpartyAccount, "") ||
+				ValueOr(movement.Note, "") != ValueOr(line.Note, "") {
+				return errStatementConflict
+			}
+		}
+	}
+	return nil
+}
+
 func PreviewStatement(ctx context.Context, accountID, bankAccountID int64, upload *web.Upload) (StatementPreview, error) {
-	if _, err := pairableAccount(ctx, accountID, bankAccountID); err != nil {
+	account, err := pairableAccount(ctx, accountID, bankAccountID)
+	if err != nil {
 		return StatementPreview{}, err
 	}
 	content, err := readStatement(upload)
@@ -127,10 +198,16 @@ func PreviewStatement(ctx context.Context, accountID, bankAccountID int64, uploa
 		return StatementPreview{}, err
 	}
 	text := statements.Decode(content)
-	if statements.IsGPC(text) {
-		lines := statements.ParseGPC(text)
+	format, lines, err := statementEntries(account, text)
+	if err != nil {
+		return StatementPreview{}, err
+	}
+	if format != models.StatementCsv {
+		if err := checkStatementIDs(ctx, account.ID, format, lines); err != nil {
+			return StatementPreview{}, err
+		}
 		return StatementPreview{
-			Format: models.StatementGpc, Headers: []string{}, Rows: [][]string{},
+			Format: format, Headers: []string{}, Rows: [][]string{},
 			Lines: append([]statements.StatementLine{}, lines[:min(len(lines), statementPreviewRows)]...), LineCount: len(lines),
 		}, nil
 	}
@@ -172,11 +249,12 @@ func ImportStatementData(ctx context.Context, accountID, bankAccountID int64, na
 		return StatementResult{}, err
 	}
 	text := statements.Decode(content)
-	result := StatementResult{Format: models.StatementGpc}
-	var lines []statements.StatementLine
-	if statements.IsGPC(text) {
-		lines = statements.ParseGPC(text)
-	} else {
+	format, lines, err := statementEntries(account, text)
+	if err != nil {
+		return StatementResult{}, err
+	}
+	result := StatementResult{Format: format}
+	if format == models.StatementCsv {
 		if missing := missingColumns(columns); len(missing) > 0 {
 			return StatementResult{}, errStatementMapping.With("errors", missing)
 		}
@@ -184,8 +262,11 @@ func ImportStatementData(ctx context.Context, accountID, bankAccountID int64, na
 		if err != nil {
 			return StatementResult{}, errStatementCSV
 		}
-		result.Format = models.StatementCsv
-		lines, err = statements.CsvLines(rows, columns)
+		if paymentReferenceOf(ctx).Pattern != "" {
+			lines, err = statements.CsvLines(rows, columns)
+		} else {
+			lines, err = statements.CSVWithReferences(rows, columns, statements.FullReference)
+		}
 		if err != nil {
 			return StatementResult{}, apierr.BadRequest("STATEMENT_INVALID_AMOUNT", err.Error()).On("file")
 		}
@@ -194,8 +275,15 @@ func ImportStatementData(ctx context.Context, accountID, bankAccountID int64, na
 		return StatementResult{}, errStatementEmpty
 	}
 	err = db.Transaction(ctx, func(ctx context.Context) error {
-		account, err := findForUpdate[models.BankAccount](ctx, accountID, account.ID)
+		original := account
+		account, err := findForUpdate[models.BankAccount](ctx, accountID, original.ID)
 		if err != nil {
+			return err
+		}
+		if account.Kind != models.BankAccountKindBank || original.Currency != account.Currency || ValueOr(original.IBAN, "") != ValueOr(account.IBAN, "") {
+			return apierr.BadRequest("STATEMENT_INVALID_BANK_FILE", "Check the destination account and currency.").On("file")
+		}
+		if err := checkStatementIDs(ctx, account.ID, format, lines); err != nil {
 			return err
 		}
 		now := date.Now(ctx)
@@ -212,7 +300,8 @@ func ImportStatementData(ctx context.Context, accountID, bankAccountID int64, na
 			l.Amount = money.WithPrecision(l.Amount, account.Currency)
 			rows, err := db.Select[models.BankMovement](ctx, `insert into bank_movements (account_id, bank_account_id, origin, paid_on, amount,
 				payment_reference, note, counterparty, counterparty_account, statement_id, external_id, pairing_state, created_at, updated_at)
-				values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (bank_account_id, external_id) do nothing returning *`,
+				values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ on conflict (bank_account_id, external_id) do nothing returning *`,
 				accountID, account.ID, models.MovementImport, l.PaidOn, l.Amount, l.PaymentReference, l.Note, l.Counterparty,
 				l.CounterpartyAccount, statement.ID, l.ExternalID, models.PairingNone, now, now)
 			if err != nil {
@@ -287,7 +376,8 @@ func autoPair(ctx context.Context, accountID int64, m models.BankMovement, accou
 }
 
 func matchTarget(ctx context.Context, accountID int64, m models.BankMovement, account models.BankAccount) (*pairTarget, error) {
-	reference := statements.PaymentReference(ValueOr(m.PaymentReference, ""))
+	normalize, column := statementReference(ctx)
+	reference := normalize(ValueOr(m.PaymentReference, ""))
 	if reference == "" {
 		return nil, nil
 	}
@@ -295,7 +385,7 @@ func matchTarget(ctx context.Context, accountID int64, m models.BankMovement, ac
 	args := []any{accountID, account.Currency}
 	args = append(args, open.args...)
 	rows, err := db.Select[pairTarget](ctx, "select id, remaining from "+open.table+
-		" where account_id = ? and currency = ? and "+open.where+" and ltrim(payment_reference, '0') = ? order by id for update", append(args, reference)...)
+		" where account_id = ? and currency = ? and "+open.where+" and "+column+" = ? order by id for update", append(args, reference)...)
 	if err != nil {
 		return nil, err
 	}
@@ -437,8 +527,9 @@ func PairingCandidates(ctx context.Context, accountID, id int64, q string) ([]Pa
 	if err != nil {
 		return nil, err
 	}
-	reference := statements.PaymentReference(ValueOr(m.PaymentReference, ""))
-	sameVs := `(? <> '' and coalesce(ltrim(payment_reference, '0'), '') = ?)`
+	normalize, column := statementReference(ctx)
+	reference := normalize(ValueOr(m.PaymentReference, ""))
+	sameVs := `(? <> '' and coalesce(` + column + `, '') = ?)`
 	diff := `abs(remaining - abs(?::numeric))`
 
 	open := openSideOf(m)

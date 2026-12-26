@@ -46,4 +46,4 @@ Read the servicer reference from the entry first, then from its single transacti
 
 ## Tests
 
-[Format boundaries](../../../../../support/statements/electronic_test.go)
+[Format boundaries](../../../../../support/statements/electronic_test.go) · [International statement scenarios](../../../../../tests/feature/bank_international_test.go)
