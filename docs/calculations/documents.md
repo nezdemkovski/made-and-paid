@@ -91,7 +91,7 @@ R rounds to the result currency’s precision and R₀ rounds to a whole unit. S
 | [DOC-56](shared/payments/DOC-56-historical-advance-quantity-split.md) | Historical advance quantity split | Product |
 | [DOC-57](shared/payments/DOC-57-combined-settlement-line-summary.md) | Combined settlement line summary | Product |
 
-## German invoice rules
+## German invoice, accounting and banking rules
 
 See [Germany](de.md) for scope, transition dates and evidence requirements.
 
@@ -129,3 +129,4 @@ See [Germany](de.md) for scope, transition dates and evidence requirements.
 | [DE-30](countries/de/einvoicing/DE-30-ordinary-pdf-delivery.md) | Ordinary PDF delivery | Verified |
 | [DE-31](countries/de/einvoicing/DE-31-federal-invoice-routing.md) | Federal invoice routing | Verified |
 | [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission | Product |
+| [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |

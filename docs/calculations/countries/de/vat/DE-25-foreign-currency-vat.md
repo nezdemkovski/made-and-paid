@@ -18,9 +18,11 @@ Reconcile a foreign-currency invoice with its local tax bands for a German issue
 
 ## Current implementation
 
-[Published monthly quotes](../../../../../support/tax/countries/de/monthly_rates.go) · [Quote selection](../../../../../actions/document_forms.go) · [Invoice](../../../../../actions/invoice_build.go) · [Advance](../../../../../actions/invoice_payments.go) · [Recurring issue](../../../../../actions/generators.go) · [Invoice form](../../../../../resources/js/features/invoices/components/invoice-form.tsx) · [Expense form](../../../../../resources/js/features/expenses/components/expense-form.tsx)
+[Published monthly quotes](../../../../../support/tax/countries/de/monthly_rates.go) · [Quote selection](../../../../../actions/document_forms.go) · [Recurring issue](../../../../../actions/generators.go)
 
-[GOBL conversion](../../../../../support/tax/documents/currency.go) · [Document rate storage](../../../../../database/migrations/2026_12_24_000023_preserve_document_rates.go) · [German capability](../../../../../support/tax/countries/de/de.go)
+[GOBL conversion](../../../../../support/tax/documents/currency.go) · [Document rate storage](../../../../../database/migrations/2026_12_24_000023_preserve_document_rates.go)
+
+[Publication checks](DE-36-monthly-quote-publications.md) · [Monthly ledger](../../../../../support/tax/countries/de/bmf.json)
 
 ## Formula and rounding
 
@@ -34,8 +36,8 @@ For a January supply invoiced in December, 1 EUR = 1.1738 USD. USD 117,380 net c
 
 ## Edge cases
 
-Confirm the actual tax point. A date after today, an unlisted currency or a month outside this snapshot has no automatic quote. Supply a permitted rate or add the next published table. A recurring run cannot silently reuse the previous month's quote. Special schemes, authority approval, live publication updates and the legal suitability of a user override are outside the verified scope. The reciprocal is finite precision. Very large figures at exact half-cent boundaries may differ from direct division.
+Confirm the actual tax point. The current month, a future date, an unlisted currency or a month outside this snapshot has no automatic quote. Supply a permitted rate or add the next published table. A recurring run cannot silently reuse the previous month's quote. Special schemes, authority approval, live publication updates and the legal suitability of a user override are outside the verified scope. The June CZK rate of 24.208 gives exactly EUR 0.625 for CZK 15.13 and EUR 12,500,000.625 for CZK 302,600,015.13. Both round up to the next cent. The reciprocal is finite precision. Very large figures at exact half-cent boundaries may differ from direct division.
 
 ## Tests
 
-[Published month and currency boundaries](../../../../../support/tax/countries/de/monthly_rates_test.go) · [Supply month, missing quote, partial payment and manual precedence](../../../../../tests/feature/german_rates_test.go) · [Receipt month](../../../../../tests/feature/company_currency_test.go) · [Two converted bands and ordinary payments](../../../../../tests/feature/international_documents_test.go)
+[Published month and currency boundaries](../../../../../support/tax/countries/de/monthly_rates_test.go) · [Supply month, missing quote, partial payment and manual precedence](../../../../../tests/feature/german_rates_test.go) · [Receipt month](../../../../../tests/feature/company_currency_test.go)
