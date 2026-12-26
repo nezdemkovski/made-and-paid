@@ -957,6 +957,9 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-42 | 2026-12-24 | product | [CAMT.053 booked entries](countries/de/banking/DE-42-camt-053.md) · [Test](../../tests/feature/bank_international_test.go) |
 | DE-43 | 2026-12-24 | product | [MT940 balance reconciliation](countries/de/banking/DE-43-mt940.md) · [Test](../../tests/feature/bank_international_test.go) |
 | DE-44 | 2026-12-24 | product | [ECB payment reference rate](countries/de/banking/DE-44-ecb-payment-rate.md) · [Test](../../tests/feature/german_payment_rates_test.go) |
+| DE-50 | 2026-12-24 | partial | [DATEV monthly postings](countries/de/accounting/DE-50-datev-postings.md) · [Test](../../tests/feature/german_accounting_test.go) |
+| DE-51 | 2026-12-24 | partial | [EÜR cash timing](countries/de/accounting/DE-51-eur-cash-timing.md) · [Test](../../tests/feature/german_accounting_test.go) |
+| DE-52 | 2026-12-24 | partial | [EÜR field assignment](countries/de/accounting/DE-52-eur-fields.md) · [Test](../../tests/feature/german_accounting_test.go) |
 | ACT-21 | 2026-12-24 | product | [Profile-aware statement references](shared/actions/ACT-21-statement-preview-and-candidate-order.md) · [Evidence](../../tests/feature/bank_international_test.go) |
 | BANK-06 | 2026-12-24 | product | [Reimport across CSV identity versions](shared/banking/BANK-06-statement-import-counts.md) · [Evidence](../../tests/feature/bank_international_test.go) |
 | BANK-08 | 2026-12-24 | product | [Defer foreign matches requiring a payment quote](shared/banking/BANK-08-unique-automatic-payment-pairing.md) · [Evidence](../../tests/feature/german_payment_rates_test.go) |
@@ -973,15 +976,39 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-33 | 2026-12-24 | partial | [Period changes, worksheet scope and mobile source lines](countries/de/vat/DE-33-advance-vat-return.md) · [Evidence](../../tests/e2e/tests/accounting.spec.ts) |
 | DE-34 | 2026-12-24 | partial | [Service advances and small business liability with no input deduction](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) · [Evidence](../../tests/feature/accounting_reports_test.go) |
 | DE-36 | 2026-12-24 | product | [Published monthly quotes reused for receipt conversion](countries/de/vat/DE-36-monthly-quote-publications.md) · [Evidence](../../support/tax/countries/de/vatreport/report_test.go) |
+| DE-50 | 2026-12-24 | partial | [Keep original receipt metadata during PDF generation](countries/de/accounting/DE-50-datev-postings.md) · [Evidence](../../tests/feature/german_accounting_test.go) |
+| DE-52 | 2026-12-24 | partial | [Select categories with the payment ledger in one database statement](countries/de/accounting/DE-52-eur-fields.md) · [Evidence](../../tests/feature/german_accounting_test.go) |
 | SUP-16 | 2026-12-24 | product | [Stop ambiguous historical CSV overlaps regardless of row order](shared/services/SUP-16-csv-movement-identity.md) · [Evidence](../../tests/feature/bank_international_test.go) |
 
+## German accounting regression review on 24 December 2026
 
-
-
-| ID | Date | Result | Evidence |
-|---|---|---|---|
-
-
+The [export tests](../../tests/feature/accounting_reports_test.go) check that a changed or missing company ID stops all three downloads. [Browser scenarios](../../tests/e2e/tests/accounting.spec.ts) cover report access for readers and accountants.
 
 | ID | Date | Result | Evidence |
 |---|---|---|---|
+| BANK-06 | 2026-12-24 | product | [Different batches retain separate identities and conflicting IDs stop import](../../tests/feature/bank_international_test.go) |
+| BANK-08 | 2026-12-24 | product | [Mixed or ambiguous remittance prevents automatic pairing](../../support/statements/electronic_test.go) |
+| DE-42 | 2026-12-24 | product | [Batch detail and document references survive CAMT parsing](../../support/statements/electronic_test.go) |
+| DE-25 | 2026-12-24 | unchanged | [Invalid monthly quotes](../../support/tax/countries/de/monthly_rates_test.go) remain unavailable. |
+| DE-39 | 2026-12-24 | partial | [Linked foreign advance and remaining supply](../../tests/feature/german_vat_report_test.go) · [UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) |
+| DE-33 | 2026-12-24 | partial | [Prepaid service in box 21](../../tests/feature/german_vat_report_test.go) · [UStG § 18b](https://www.gesetze-im-internet.de/ustg_1980/__18b.html) |
+| DE-34 | 2026-12-24 | partial | [Cumulative deduction and source dates](../../support/tax/countries/de/vatreport/report_test.go) · [UStG § 13b(4)](https://www.gesetze-im-internet.de/ustg_1980/__13b.html) and [§ 15](https://www.gesetze-im-internet.de/ustg_1980/__15.html). Carrying the rounding residual is a product decision. |
+| DE-35 | 2026-12-24 | partial | [Full prepaid supply in ZM](../../tests/feature/german_vat_report_test.go) · [UStG § 18a](https://www.gesetze-im-internet.de/ustg_1980/__18a.html) |
+| DE-50 | 2026-12-24 | partial | [Reconciled bands and atomic posting rejection](../../support/tax/countries/de/accounting/exports_test.go). External DATEV import remains unconfirmed. |
+| DE-51 | 2026-12-24 | unchanged | [Review window and shared ledger allocation](../../support/tax/countries/de/accounting/exports_test.go) preserve the cash date and rounding. |
+| DE-53 | 2026-12-24 | product | [Domestic input review](countries/de/accounting/DE-53-domestic-input-review.md)
+
+## German accounting and bank imports on 25 December 2026
+
+[Report access checks](../../tests/feature/accounting_reports_test.go) exercise each missing section independently with the displayed company ID. The 2025 and 2026 worksheet checks below cover application behaviour. The legal periods and sources in the previous review remain unchanged.
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| BANK-06 | 2026-12-25 | product | [Independent transaction identities and replay conflicts](../../tests/feature/bank_international_test.go) |
+| DE-37 | 2026-12-25 | unchanged | [The gauge follows the current total](../../tests/e2e/tests/accounting.spec.ts). [First crossing and prior-year eligibility](../../support/tax/countries/de/vatreport/report_test.go) retain the same thresholds. |
+| DE-38 | 2026-12-25 | unchanged | [An edited invoice keeps its original exclusion after VAT registration](../../tests/feature/german_vat_report_test.go). The receipt calculation is unchanged. |
+| DE-34 | 2026-12-25 | unchanged | [An edited purchase keeps its deduction after a VAT status change](../../tests/feature/german_vat_report_test.go). The allocation still uses the stored percentage. |
+| DE-42 | 2026-12-25 | product | [Single transactions retain their identifiers separately from the invoice reference](../../tests/feature/bank_international_test.go) |
+| DE-51 | 2026-12-25 | product | [Overpayments stop both cash files, including payments across years](../../tests/feature/german_accounting_test.go). [Signed corrections and invalid carry-in](../../support/tax/countries/de/accounting/exports_test.go) use the same bounds. |
+| DE-42 | 2026-12-26 | product | [Reimport of two EUR 100 movements](../../tests/feature/bank_international_test.go). Read the servicer reference from the entry first, then from its single transaction. Keep structured reversal references for duplicate detection and leave them out of automatic pairing. |
+| DE-43 | 2026-12-26 | product | [Reimport of two EUR 100 movements](../../tests/feature/bank_international_test.go). Keep the original reference of a reversal in the movement note for duplicate detection. Leave the pairing key empty even when the reference matches an open invoice. |
