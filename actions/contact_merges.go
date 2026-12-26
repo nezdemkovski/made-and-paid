@@ -101,10 +101,14 @@ func MergeContacts(ctx context.Context, accountID, keptID, otherID int64) error 
 		if _, err := Find[models.Contact](ctx, accountID, otherID); err != nil {
 			return err
 		}
-		fill := make([]string, 0, len(mergedContactFields)+2)
+		fill := make([]string, 0, len(mergedContactFields)+7)
 		for _, column := range mergedContactFields {
 			fill = append(fill, fmt.Sprintf("%[1]s = case when coalesce(k.%[1]s, '') = '' and o.%[1]s is not null then o.%[1]s else k.%[1]s end", column))
 		}
+		fill = append(fill,
+			"federal_recipient = k.federal_recipient or o.federal_recipient",
+			"federal_references_required = k.federal_references_required or o.federal_references_required",
+		)
 		fill = append(fill, "identities = case when k.country = o.country then (select coalesce(jsonb_agg(x), '[]'::jsonb) from (select x from "+models.IdentityElements("k.identities")+
 			" x union all select x from "+models.IdentityElements("o.identities")+" x where not exists (select 1 from "+models.IdentityElements("k.identities")+
 			" y where y->>'type' = x->>'type')) merged) else k.identities end", "due = coalesce(k.due, o.due)", "type = case when k.type <> o.type then ? else k.type end", "updated_at = ?", "edit_version = ?")

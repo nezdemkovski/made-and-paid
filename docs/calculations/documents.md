@@ -127,3 +127,4 @@ See [Germany](de.md) for scope, transition dates and evidence requirements.
 | [DE-28](countries/de/einvoicing/DE-28-document-archive.md) | Document archive and history | Product |
 | [DE-29](countries/de/einvoicing/DE-29-invoice-retention-window.md) | Invoice retention window | Product |
 | [DE-30](countries/de/einvoicing/DE-30-ordinary-pdf-delivery.md) | Ordinary PDF delivery | Verified |
+| [DE-31](countries/de/einvoicing/DE-31-federal-invoice-routing.md) | Federal invoice routing | Verified |

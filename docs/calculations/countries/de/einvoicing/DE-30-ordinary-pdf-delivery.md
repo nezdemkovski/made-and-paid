@@ -18,7 +18,7 @@ Check whether a German supplier can send an ordinary PDF as the invoice under th
 
 ## Current implementation
 
-[Ordinary PDF decision](../../../../../support/tax/countries/de/ordinary_pdf.go) · [Message lifecycle](../../../../../actions/emails.go) · [Email fields](../../../../../resources/js/features/email/components/email-fields.tsx) · [Contact settings](../../../../../resources/js/features/subjects/components/subject-form.tsx) · [Archive](../../../../../actions/document_archive.go)
+[Ordinary PDF decision](../../../../../support/tax/countries/de/ordinary_pdf.go) · [Delivery checks](../../../../../actions/invoice_delivery_policy.go) · [Message lifecycle](../../../../../actions/emails.go) · [Recipient evidence](../../../../../database/migrations/2026_12_24_000026_contact_invoice_delivery.go) · [Message evidence](../../../../../database/migrations/2026_12_24_000027_pdf_delivery_evidence.go) · [Email fields](../../../../../resources/js/features/email/components/email-fields.tsx) · [Contact settings](../../../../../resources/js/features/subjects/components/subject-form.tsx) · [Archive](../../../../../actions/document_archive.go)
 
 For German issuers the app applies the domestic timetable conservatively unless the sender confirms an exception or a transaction outside the mandate. It uses the invoice supply date, falling back to the date of issue as on the printed document. Verify the actual supply date before sending. Proformas, individual file downloads and links without an attachment are outside this PDF email check. A link alone gives no assurance that a structured invoice reached the customer.
 
@@ -50,3 +50,5 @@ Missing consent or refusal prevents ordinary PDF delivery. Unconfirmed scope, mi
 ## Tests
 
 [Berlin boundaries, consent, exceptions and turnover precedence](../../../../../support/tax/countries/de/ordinary_pdf_test.go)
+
+[Recipient matching, turnover declaration, year rollover and federal portal refusal](../../../../../tests/feature/german_delivery_test.go)

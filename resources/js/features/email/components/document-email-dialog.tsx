@@ -160,7 +160,7 @@ function EmailForm({
             {t("send.markOnly")}
           </Button>
         )}
-        <Button type="submit" variant="secondary" disabled={form.processing}>
+        <Button type="submit" variant="secondary" disabled={form.processing || v.federal_recipient}>
           {form.processing && <Spinner data-icon="inline-start" />}
           {t(`send.submit.${v.kind}`)}
         </Button>

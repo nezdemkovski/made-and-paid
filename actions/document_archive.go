@@ -52,6 +52,10 @@ func archiveInvoiceEmail(ctx context.Context, m models.EmailMessage, i models.In
 		return errInvoiceRefused
 	}
 	evidence := db.Values{"source_digest": source.fingerprint()}
+	if m.AttachmentFormat == mailPDF && i.DocumentType != models.DocumentTypeProforma {
+		evidence["pdf_basis"] = m.PDFBasis
+		evidence["pdf_consent"] = m.PDFConsent
+	}
 	_, err := db.Exec(ctx, `insert into document_archive(account_id,invoice_id,message_id,kind,filename,content_type,payload,metadata)
  values(?,?,?,?,?,?,?,jsonb_build_object('issued_on',?::date,'recipient',?::text,'cc',?::text,'actor',?::jsonb) || ?::jsonb) on conflict do nothing`, m.AccountID, i.ID, m.ID, archivePrepared, file.Name, file.ContentType, file.Data, i.IssuedOn, m.To, m.Cc, db.NewJSON(eventActor(ctx, i.AccountID)), db.NewJSON(evidence))
 	return err

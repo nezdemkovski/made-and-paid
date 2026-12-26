@@ -47,6 +47,9 @@ var (
 )
 
 type EmailForm struct {
+	PDFBasis   models.PDFBasis `json:"pdf_basis,omitempty"`
+	PDFConsent bool            `json:"pdf_consent,omitempty"`
+
 	deferDelivery    bool
 	AttachmentFormat country.FormatKey `json:"attachment_format,omitempty"`
 	Kind             models.EmailKind  `json:"kind,omitempty"`
@@ -68,6 +71,8 @@ func (f *EmailForm) Rules() validation.Rules {
 }
 
 type EmailDraft struct {
+	FederalRecipient     bool              `json:"federal_recipient,omitempty"`
+	ConsentAddress       string            `json:"consent_address,omitempty"`
 	LinkAttachmentFormat country.FormatKey `json:"link_attachment_format,omitempty"`
 	AttachmentFormat     country.FormatKey `json:"attachment_format,omitempty"`
 	Kind                 models.EmailKind  `json:"kind"`
@@ -141,7 +146,13 @@ func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, lan
 			linkFormat = *c.InvoiceEmailFormat
 		}
 	}
+	var consentAddress string
+	if c.PDFConsent {
+		consentAddress = ValueOr(c.Email, "")
+	}
 	return EmailDraft{
+		FederalRecipient: c.FederalRecipient && kind != models.EmailProforma && kind != models.EmailEstimate,
+		ConsentAddress:   consentAddress,
 		AttachmentFormat: format, LinkAttachmentFormat: linkFormat,
 		Kind: kind, To: ValueOr(c.Email, ValueOr(snapshotEmail, "")), Cc: ValueOr(c.EmailCopy, ""),
 		Subject: t.Subject, Body: body, AttachPdf: format != "" || s.AttachesPdf(kind, c),
@@ -178,6 +189,11 @@ func sendInvoiceEmail(ctx context.Context, i models.Invoice, f EmailForm, source
 			if _, _, err := invoiceDocument(ctx, i, f.AttachmentFormat); err != nil {
 				return models.EmailMessage{}, err
 			}
+		}
+	}
+	if !source.automatic {
+		if err := checkInvoiceDelivery(ctx, i, f.deliveryMessage(ctx)); err != nil {
+			return models.EmailMessage{}, err
 		}
 	}
 	vars, err := invoiceVariables(ctx, i, f.AttachmentFormat)
@@ -278,14 +294,14 @@ func storeEmail(ctx context.Context, accountID int64, refs emailRefs, vars map[s
 	if err := assertCanSend(ctx, s); err != nil {
 		return models.EmailMessage{}, err
 	}
-	hasLink := strings.Contains(f.Subject, "#link#") || strings.Contains(f.Body, "#link#")
+	delivery := f.deliveryMessage(ctx)
 	now := date.Now(ctx)
 	window := emails.Window{Enabled: s.ScheduledEmailsEnabled, Since: s.SendEmailsSince, Until: s.SendEmailsUntil}
 	sendAt := emails.NextSendTime(window, now, models.AccountLocation(ctx))
 	m := models.EmailMessage{
 		AccountID: accountID, RecipientContactID: refs.contactID, InvoiceID: refs.invoiceID, EstimateID: refs.estimateID, Kind: f.Kind, Status: models.EmailScheduled,
 		To: strings.Join(to, ", "), Subject: emails.Fill(f.Subject, vars), Body: emails.Fill(f.Body, vars),
-		AttachmentFormat: f.AttachmentFormat, AttachPdf: f.AttachmentFormat != "" || f.AttachPdf || hasLink && !LinksWork(ctx), Automatic: source.automatic, CreatedAt: now, UpdatedAt: now,
+		PDFConsent: delivery.PDFConsent, PDFBasis: delivery.PDFBasis, AttachmentFormat: delivery.AttachmentFormat, AttachPdf: delivery.AttachPdf, Automatic: source.automatic, CreatedAt: now, UpdatedAt: now,
 	}
 	if len(cc) > 0 {
 		m.Cc = new(strings.Join(cc, ", "))
@@ -453,6 +469,11 @@ func sendEmail(ctx context.Context, m models.EmailMessage, s models.EmailSetting
 	cc, err := emails.ParseAddresses(ValueOr(m.Cc, ""), emails.MaxCopies)
 	if err != nil {
 		return err
+	}
+	if doc.invoice != nil {
+		if err := checkInvoiceDelivery(ctx, *doc.invoice, m); err != nil {
+			return err
+		}
 	}
 	document := mails.Document{Sender: sender, Kind: m.Kind, Subject: m.Subject, Text: m.Body}
 	if m.AttachPdf {
