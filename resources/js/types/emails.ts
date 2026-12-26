@@ -65,6 +65,8 @@ export const EmailTrigger = {
 export type EmailTrigger = (typeof EmailTrigger)[keyof typeof EmailTrigger];
 
 export interface EmailSettings {
+  ozg_re_enabled?: boolean;
+  ozg_re_address?: string | null;
   sender_name: string | null;
   reply_to: string | null;
   smtp_host: string | null;
