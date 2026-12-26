@@ -216,14 +216,22 @@ func MCPMailPreview(ctx context.Context, accountID int64, in MCPDocumentEmail) (
 			out.ScheduledFor = m.ScheduledFor
 			out.NextDelivery = false
 		}
-		doc, due, err := emailDocumentFor(ctx, m, models.EmailSettings{})
+		settings, err := EmailSettingsOf(ctx, accountID)
+		if err != nil {
+			return MCPMailEffect{}, err
+		}
+		doc, due, err := emailDocumentFor(ctx, m, settings)
 		if err != nil {
 			return MCPMailEffect{}, err
 		}
 		if !due {
 			return MCPMailEffect{}, errMCPUnavailable
 		}
-		out.contentHash, err = doc.prepareApprovedEmail(ctx, m)
+		from, err := senderOf(ctx, settings)
+		if err != nil {
+			return MCPMailEffect{}, err
+		}
+		out.contentHash, err = doc.prepareApprovedEmail(ctx, m, from)
 		for _, file := range doc.files {
 			out.Attachments = append(out.Attachments, file.ref)
 		}

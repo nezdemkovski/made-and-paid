@@ -103,7 +103,7 @@ func InvoiceEmailDraftOf(ctx context.Context, accountID, id int64, kind models.E
 	if err != nil {
 		return EmailDraft{}, err
 	}
-	if kind == "" || !slices.Contains(models.InvoiceEmailKinds, kind) {
+	if !slices.Contains(models.InvoiceEmailKinds, kind) || i.DocumentType == models.DocumentTypeProforma && kind.DeliversDocument() {
 		kind = models.DocumentEmailKind(i.DocumentType)
 	}
 	return emailDraft(ctx, accountID, kind, i.Language, i.ContactID, i.Client.V.Email)
@@ -380,8 +380,15 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 		if err != nil {
 			return err
 		}
+		var from sender
+		if due {
+			from, err = senderOf(ctx, s)
+			if err != nil {
+				return err
+			}
+		}
 		if due && m.ApprovedContentHash != "" {
-			digest, err := doc.prepareApprovedEmail(ctx, m)
+			digest, err := doc.prepareApprovedEmail(ctx, m, from)
 			if refusal, ok := errors.AsType[*apierr.Error](err); ok && refusal.Code == documents.ErrDocumentInvalid.Code {
 				due = false
 			} else if err != nil {
@@ -402,7 +409,7 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 		if err := recordEmailAttempt(ctx, &m); err != nil {
 			return err
 		}
-		if err := sendEmail(ctx, m, s, doc); err != nil {
+		if err := sendEmail(ctx, m, s, doc, from); err != nil {
 			if errors.Is(err, smtp.ErrDeliveryUnknown) {
 				return errors.Join(errEmailInProgress, err)
 			}
@@ -451,11 +458,8 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 	})
 }
 
-func sendEmail(ctx context.Context, m models.EmailMessage, s models.EmailSettings, doc emailDocument) error {
-	mailer, sender, err := accountMail(ctx, s)
-	if err != nil {
-		return err
-	}
+func sendEmail(ctx context.Context, m models.EmailMessage, s models.EmailSettings, doc emailDocument, from sender) error {
+	mailer, sender := accountMail(s, from)
 	to, err := emails.ParseAddresses(m.To, emails.MaxCopies)
 	if err != nil {
 		return err
@@ -492,19 +496,15 @@ func ownSmtpServer(s models.EmailSettings) *smtp.Server {
 	return server
 }
 
-func accountMail(ctx context.Context, s models.EmailSettings) (*mail.Mailer, mails.Sender, error) {
-	from, err := senderOf(ctx, s)
-	if err != nil {
-		return nil, mails.Sender{}, err
-	}
+func accountMail(s models.EmailSettings, from sender) (*mail.Mailer, mails.Sender) {
 	sender := mails.Sender{From: mail.Addr(from.address, from.name), Smtp: ownSmtpServer(s)}
 	if from.replyTo != nil {
 		sender.ReplyTo = new(mail.Addr(*from.replyTo))
 	}
 	if s.OwnSmtp() {
-		return mail.Use("smtp"), sender, nil
+		return mail.Use("smtp"), sender
 	}
-	return mail.To(), sender, nil
+	return mail.To(), sender
 }
 
 func smtpPort(s models.EmailSettings) int {
@@ -608,10 +608,10 @@ func (doc *emailDocument) approvalDocument() any {
 	return e
 }
 
-func (doc *emailDocument) prepareApprovedEmail(ctx context.Context, m models.EmailMessage) (string, error) {
+func (doc *emailDocument) prepareApprovedEmail(ctx context.Context, m models.EmailMessage, from sender) (string, error) {
 	hash := sha256.New()
 	encoder := json.NewEncoder(hash)
-	if err := encoder.Encode([]any{m.Kind, m.To, m.Cc, m.Subject, m.Body, m.AttachPdf, m.AttachmentFormat, m.InvoiceID, m.EstimateID, doc.approvalDocument()}); err != nil {
+	if err := encoder.Encode([]any{from.name, from.address, from.replyTo, m.Kind, m.To, m.Cc, m.Subject, m.Body, m.AttachPdf, m.AttachmentFormat, m.InvoiceID, m.EstimateID, doc.approvalDocument()}); err != nil {
 		return "", err
 	}
 	if m.AttachPdf {

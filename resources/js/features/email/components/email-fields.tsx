@@ -8,6 +8,8 @@ import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { InvoiceAttachmentSelect } from "./invoice-attachment-select";
+import { DocumentType } from "@/types/invoices";
+import type { EstimateDocumentType } from "@/types/estimates";
 import { ExportFormat } from "@/types/exports";
 import { EmailKind, ElectronicEmailFormats, type EmailDraft } from "@/types/emails";
 import { useAccess } from "@/features/navigation/lib/shell-props";
@@ -18,18 +20,21 @@ export function EmailFields({
   errors = {},
   linkMissing,
   linkRequired,
+  documentType,
 }: {
   v: EmailDraft;
   set: (patch: Partial<EmailDraft>) => void;
   errors?: Partial<Record<keyof EmailDraft, string>>;
   linkMissing?: string;
   linkRequired: boolean;
+  documentType: DocumentType | EstimateDocumentType;
 }) {
   const { t } = useTranslation("email");
   const { invoiceFormats } = useAccess();
   const chooseFormat =
     ElectronicEmailFormats.some((format) => invoiceFormats.includes(format)) &&
     v.kind !== EmailKind.Estimate &&
+    documentType !== DocumentType.Proforma &&
     v.kind !== EmailKind.Proforma;
   const hasLink = v.body.includes("#link#");
   const fieldError = (key: keyof EmailDraft) =>

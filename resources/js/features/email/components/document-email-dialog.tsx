@@ -14,11 +14,14 @@ import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { money } from "@/lib/format";
+import type { DocumentType } from "@/types/invoices";
+import type { EstimateDocumentType } from "@/types/estimates";
 import type { EmailDraft } from "@/types/emails";
 import { EmailKind } from "@/types/emails";
 import type { Lookup } from "@/types/shared";
 
 export interface EmailedDocument {
+  document_type: DocumentType | EstimateDocumentType;
   number: string | null;
   client_name: string;
   total: string;
@@ -145,6 +148,7 @@ function EmailForm({
           errors={form.errors}
           linkMissing={linkMissing}
           linkRequired={linkRequired}
+          documentType={d.document_type}
         />
         {note}
       </FieldGroup>

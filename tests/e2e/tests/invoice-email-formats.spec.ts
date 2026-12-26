@@ -1,7 +1,7 @@
 import { expect, test } from "../fixtures/test";
 import { createAccount, pageFor } from "../fixtures/accounts";
 import { updateEmailSettings } from "../fixtures/emails";
-import { uniqueEmail } from "../fixtures/app";
+import { inDays, uniqueEmail } from "../fixtures/app";
 import { createContact } from "../fixtures/contacts";
 import { createInvoice } from "../fixtures/invoices";
 import { settledMails } from "../fixtures/mail";
@@ -121,6 +121,56 @@ test("removing a private link restores the disabled attachment setting", async (
     const mails = await settledMails(email, (items) => items.length > 0);
     expect(mails).toHaveLength(1);
     expect(mails[0]?.attachments).toHaveLength(0);
+  } finally {
+    await page.context().close();
+    await company.request.dispose();
+  }
+});
+
+test("German proforma reminders and thank-you emails only offer PDF", async ({ browser }) => {
+  const company = await createAccount("Berlin", { country: "DE" });
+  const page = await pageFor(browser, company);
+  try {
+    await updateEmailSettings(company.request, { invoice_pdf_attachments: "attach" });
+    const email = uniqueEmail("proforma");
+    const customer = await createContact(company.request, {
+      email,
+      country: "DE",
+      identities: [],
+      zip: "10115",
+      city: "Berlin",
+      invoice_email_format: "xrechnung",
+    });
+    const proforma = await createInvoice(company.request, {
+      contact_id: customer.id,
+      currency: "EUR",
+      document_type: "proforma",
+      proforma_followup: "none",
+      issued_on: inDays(-30),
+      due: 7,
+    });
+    await page.goto("/dashboard");
+    await page.evaluate(() => localStorage.setItem("language", "en"));
+    const path = `/invoices/${proforma.id}`;
+    const pdf = page.getByRole("checkbox", { name: "Attach PDF" });
+    const picker = page.getByLabel("Invoice attachment", { exact: true });
+    await page.goto(path);
+    await page.getByRole("button", { name: "Overdue reminder" }).click();
+    await expect(page.getByRole("button", { name: "Send reminder" })).toBeVisible();
+    await expect(picker).toHaveCount(0);
+    await expect(pdf).toBeVisible();
+    await page.goto(`${path}?dialog=email&email_kind=thank_you`);
+    await expect(page.getByRole("button", { name: "Send thanks" })).toBeVisible();
+    await expect(pdf).toBeVisible();
+    await expect(picker).toHaveCount(0);
+    await page.goto(`${path}?dialog=email&email_kind=invoice`);
+    await expect(pdf).toBeChecked();
+    await page.getByRole("button", { name: "Send email", exact: true }).click();
+    await expect(page.getByText("Sent by email")).toBeVisible();
+    const mails = await settledMails(email, (items) => items.length > 0);
+    expect(mails).toHaveLength(1);
+    expect(mails[0]?.attachments).toHaveLength(1);
+    expect(mails[0]?.attachments[0]?.filename).toMatch(/\.pdf$/);
   } finally {
     await page.context().close();
     await company.request.dispose();
