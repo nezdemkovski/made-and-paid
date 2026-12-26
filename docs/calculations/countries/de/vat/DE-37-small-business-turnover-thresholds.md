@@ -18,7 +18,7 @@ Compare qualifying cash turnover with the German small business limits.
 
 ## Current implementation
 
-[Start year](../../../../../database/migrations/2026_12_24_000026_report_start_year.go)
+[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Start year](../../../../../database/migrations/2026_12_24_000026_report_start_year.go)
 
 [Settings](../../../../../actions/reports.go) · [Year entry](../../../../../resources/js/pages/Reports/Settings.tsx)
 
@@ -38,4 +38,4 @@ The owner supplies the actual start year. An unknown start year uses the establi
 
 ## Tests
 
-[PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go)
+[PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)

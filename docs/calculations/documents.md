@@ -131,7 +131,10 @@ See [Germany](de.md) for scope, transition dates and evidence requirements.
 | [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission | Product |
 | [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business turnover thresholds | Verified |
 | [DE-38](countries/de/vat/DE-38-qualifying-receipts.md) | Qualifying receipts | Partial |
+| [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates | Partial |
+| [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return | Partial |
 | [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT and EU purchases | Partial |
+| [DE-35](countries/de/vat/DE-35-recapitulative-statement.md) | Recapitulative statement | Partial |
 | [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
 | [DE-40](countries/de/banking/DE-40-payment-reference.md) | International references and legacy CSV overlap | Product |
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |

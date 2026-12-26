@@ -945,6 +945,12 @@ The [German review](de.md) separates statutory checks from format and product de
 | DATE-08 | 2026-12-25 | product | [Federal reminder eligibility](../../tests/feature/german_delivery_test.go) · [Sent count during retries](../../tests/feature/email_retries_test.go) |
 | DE-28 | 2026-12-25 | product | [Refuse stale and missing archive company IDs before streaming](../../tests/feature/german_archive_test.go) |
 | DE-27 | 2026-12-25 | product | [Invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) · [Approval and sender checks](../../tests/feature/mcp_email_test.go) |
+| DE-37 | 2026-12-24 | verified | [2025–26 startup, exact threshold and crossing](countries/de/vat/DE-37-small-business-turnover-thresholds.md) · [Test](../../tests/feature/german_vat_report_test.go) · [UStG § 19](https://www.gesetze-im-internet.de/ustg_1980/__19.html) |
+| DE-38 | 2026-12-24 | partial | [Receipt allocation and excluded fixed assets](countries/de/vat/DE-38-qualifying-receipts.md) · [Test](../../tests/feature/german_vat_report_test.go) · [UStG § 19](https://www.gesetze-im-internet.de/ustg_1980/__19.html) |
+| DE-39 | 2026-12-24 | partial | [Advance, final balance and signed refund](countries/de/vat/DE-39-vat-recognition-dates.md) · [Test](../../tests/feature/german_vat_report_test.go) · [UStG § 13](https://www.gesetze-im-internet.de/ustg_1980/__13.html) |
+| DE-33 | 2026-12-24 | partial | [2026 UStVA boxes and period limits](countries/de/vat/DE-33-advance-vat-return.md) · [Test](../../tests/feature/german_vat_report_test.go) · [BMF 2026 USt 1 A and instructions](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2025-12-29-vordruckmuster-USt-voranmeldung-2026.pdf?__blob=publicationFile&v=2) |
+| DE-34 | 2026-12-24 | partial | [2026 partial input and self-assessment](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) · [Test](../../tests/feature/german_vat_report_test.go) · [UStG § 15](https://www.gesetze-im-internet.de/ustg_1980/__15.html) |
+| DE-35 | 2026-12-24 | partial | [2026 ZM grouping and split destinations](countries/de/vat/DE-35-recapitulative-statement.md) · [Test](../../tests/feature/german_vat_report_test.go) · [UStG § 18a](https://www.gesetze-im-internet.de/ustg_1980/__18a.html) |
 | DE-36 | 2026-12-24 | product | [Monthly quote publication checks](countries/de/vat/DE-36-monthly-quote-publications.md) · [Test](../../scripts/test_bmf.py) |
 | DE-40 | 2026-12-24 | product | [International payment references](countries/de/banking/DE-40-payment-reference.md) · [Test](../../tests/feature/bank_international_test.go) |
 | DE-41 | 2026-12-24 | product | [German IBAN bank lookup](countries/de/banking/DE-41-bank-directory.md) · [Test](../../support/tax/countries/de/de_test.go) |
@@ -963,6 +969,8 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-43 | 2026-12-24 | product | [MT940 balances and bank IDs](countries/de/banking/DE-43-mt940.md) · [Regression](../../tests/feature/bank_international_test.go) |
 | BANK-06 | 2026-12-24 | product | [Statement identity and import counts](shared/banking/BANK-06-statement-import-counts.md) · [Regression](../../tests/feature/bank_international_test.go) |
 | BANK-08 | 2026-12-24 | product | [Unique references and automatic payment pairing](shared/banking/BANK-08-unique-automatic-payment-pairing.md) · [Regression](../../support/statements/electronic_test.go) |
+| DE-39 | 2026-12-24 | partial | [Receipt-month conversion and signed refunds](countries/de/vat/DE-39-vat-recognition-dates.md) · [Evidence](../../tests/feature/german_vat_report_test.go) |
+| DE-36 | 2026-12-24 | product | [Published monthly quotes reused for receipt conversion](countries/de/vat/DE-36-monthly-quote-publications.md) · [Evidence](../../support/tax/countries/de/vatreport/report_test.go) |
 | SUP-16 | 2026-12-24 | product | [Stop ambiguous historical CSV overlaps regardless of row order](shared/services/SUP-16-csv-movement-identity.md) · [Evidence](../../tests/feature/bank_international_test.go) |
 
 
