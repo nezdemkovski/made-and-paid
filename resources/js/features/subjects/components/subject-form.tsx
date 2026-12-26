@@ -1,3 +1,4 @@
+import { InvoiceAttachmentSelect } from "@/features/email/components/invoice-attachment-select";
 import { CountryFeature } from "@/types/shared";
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
 import { useAccess } from "@/features/navigation/lib/shell-props";
@@ -313,6 +314,12 @@ export function SubjectForm({
                 ))}
               </NativeSelect>
             </FormRow>
+            <InvoiceAttachmentSelect
+              inherit
+              value={v.invoice_email_format}
+              error={errors.invoice_email_format}
+              onChange={(format) => set({ invoice_email_format: format || null })}
+            />
             {EMAIL_TOGGLES.map((key) => (
               <FormRow
                 key={key}
