@@ -15,6 +15,48 @@ import (
 	"app/models"
 )
 
+func TestInvoiceEmailOmitsUncheckedAttachmentsUnlessReplacingALink(t *testing.T) {
+	for _, tc := range []struct {
+		name, address, subject, body string
+		required                     bool
+	}{
+		{"public link", "https://billing.example", "Invoice", "#link#", false},
+		{"no link", "http://umbrel.local", "Invoice", "Thank you", false},
+		{"link in body", "http://umbrel.local", "Invoice", "#link#", true},
+		{"link in subject", "http://umbrel.local", "Invoice #link#", "Thank you", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client, account := ownerClient(t, servedAt(tc.address))
+			buyer := germanCompany(t, client, account)
+			saveEmailSettings(t, client, map[string]any{"invoice_pdf_attachments": "attach"})
+			if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"invoice_email_format": "xrechnung"}); err != nil {
+				t.Fatal(err)
+			}
+			inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "order_number": "ABC-123", "lines": []any{line("Design", "1", "180", "0")}}))
+			form := client.Get("/invoices/"+itoa(inv.ID)).ReloadOnly("emailDraft").
+				AssertProp("emailDraft.attachment_format", "xrechnung").AssertProp("emailDraft.attach_pdf", true).
+				Prop[map[string]any]("emailDraft")
+			form["cc"] = nil
+			form["subject"], form["body"] = tc.subject, tc.body
+			form["attach_pdf"] = false
+			emails := mailtest.New(client)
+			emailInvoice(t, client, inv.ID, form, "EMAIL_SENT")
+			sent := sentDocuments(emails)
+			if len(sent) != 1 {
+				t.Fatalf("sent %d messages", len(sent))
+			}
+			files := sent[0].Attachments
+			if tc.required {
+				if len(files) != 1 || !strings.HasSuffix(files[0].Name(), "-xrechnung.xml") {
+					t.Fatal("expected XRechnung in place of the unavailable link")
+				}
+			} else if len(files) != 0 {
+				t.Fatalf("unchecked attachment %q was sent", files[0].Name())
+			}
+		})
+	}
+}
+
 func TestInvoiceEmailKeepsTheChosenFormatThroughScheduling(t *testing.T) {
 	client, buyer := germanSeller(t)
 	emails := mailtest.New(client)
@@ -23,6 +65,7 @@ func TestInvoiceEmailKeepsTheChosenFormatThroughScheduling(t *testing.T) {
 	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "order_number": "991-12345-67", "lines": []any{line("Design", "1", "180", "0")}}))
 	path := "/invoices/" + itoa(inv.ID)
 	form := draftForm(emailDraftOf(client, path))
+	form["attach_pdf"] = true
 	form["attachment_format"] = "xrechnung"
 	emailInvoice(t, client, inv.ID, form, "EMAIL_SCHEDULED")
 	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attachment_format": "xrechnung"})
@@ -53,6 +96,7 @@ func TestGermanEmailRejectsMissingReferenceBeforeQueueingAndNeverFallsBackToPDF(
 	emails := mailtest.New(client)
 	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "180", "0")}}))
 	form := draftForm(emailDraftOf(client, "/invoices/"+itoa(inv.ID)))
+	form["attach_pdf"] = true
 	form["attachment_format"] = "xrechnung"
 	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/emails", form), "DOCUMENT_BUYER_REFERENCE_REQUIRED")
 	client.AssertDatabaseCount("email_messages", 0)
