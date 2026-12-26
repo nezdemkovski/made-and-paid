@@ -30,8 +30,8 @@ An otherwise eligible €100 domestic consulting invoice can use simplified part
 
 ## Edge cases
 
-The test exercises the €100 product result. The €250 and €250.01 examples describe the law only. A refusal says nothing about whether an ordinary invoice contains all required particulars.
+The tests check the €100 product result and gross amounts €249.99, €250.00 and €250.01 for a VAT payer and a § 19 seller. In each boundary case both formats export with a supported identifier. Removing only that identifier permits ordinary issue with the account warning and blocks structured export. A refusal says nothing about whether an ordinary invoice contains all required particulars.
 
 ## Tests
 
-[einvoices_test.go](../../../../../tests/feature/einvoices_test.go) · [germany_test.go](../../../../../support/documents/germany_test.go)
+[German completeness scenarios](../../../../../support/documents/german_completeness_test.go) · [einvoices_test.go](../../../../../tests/feature/einvoices_test.go) · [germany_test.go](../../../../../support/documents/germany_test.go)

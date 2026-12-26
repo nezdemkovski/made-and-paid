@@ -22,7 +22,7 @@ Product mapping of parsed amounts. [UStG § 14](https://www.gesetze-im-internet.
 
 ## Formula and rounding
 
-Set exchange rate to one for EUR and zero as a missing-rate marker otherwise. When GOBL returns totals, copy total including VAT and VAT separately. Mark VAT applicable exactly when the parsed tax amount is nonzero. No additional rounding occurs.
+Set exchange rate to one for EUR and zero as a missing-rate marker otherwise. When GOBL returns totals, copy total including VAT and VAT separately. For a [credit note](DE-26-german-correction-direction.md) negate both comparison amounts once, so a credit reduces expenses. Mark VAT applicable exactly when the parsed tax amount is nonzero. No additional rounding occurs.
 
 ## Expected calculation and worked example
 
@@ -34,4 +34,4 @@ A zero VAT amount alone cannot identify the legal reason for no tax. Missing tot
 
 ## Tests
 
-[xinvoice_test.go](../../../../../support/tax/countries/de/xinvoice/xinvoice_test.go) · [einvoices_test.go](../../../../../tests/feature/einvoices_test.go)
+[German completeness scenarios](../../../../../support/documents/german_completeness_test.go) · [xinvoice_test.go](../../../../../support/tax/countries/de/xinvoice/xinvoice_test.go) · [einvoices_test.go](../../../../../tests/feature/einvoices_test.go)

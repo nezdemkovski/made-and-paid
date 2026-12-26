@@ -471,7 +471,7 @@
     "exemptExportGoods": "Vývoz zboží osvobozený od DPH",
     "exemptExportGoodsIssued": "Uschovejte doklad o výstupu zboží z EU.",
     "exemptMixedGoods": "Dodání zboží do EU a vývoz",
-    "exemptMixedGoodsIssued": "U jednotlivých položek uschovejte doklad o dodání v EU nebo doklad o vývozu.",
+    "exemptMixedGoodsIssued": "U jednotlivých položek uschovejte doklad o dodání v EU nebo doklad o vývozu. Pro vývoz a dodání do EU vystavte samostatné elektronické faktury.",
     "exemptEuGoods": "Osvobozené dodání zboží do EU",
     "exemptEuGoodsIssued": "Bez DPH. Zákazník přizná pořízení zboží ve své zemi.",
     "triangulation": "Třístranný obchod",

@@ -420,6 +420,10 @@
         "title": "Bankovní účet",
         "hint": "Vyberte bankovní účet s IBAN."
       },
+      "DOCUMENT_SPLIT_EXPORT_REQUIRED": {
+        "title": "Různá místa dodání",
+        "hint": "Pro vývoz a dodání do EU vystavte samostatné elektronické faktury. Každá potřebuje vlastní místo dodání."
+      },
       "DOCUMENT_LINES_INVALID": {
         "title": "Položky faktury",
         "hint": "Zkontrolujte množství, ceny a sazby DPH."

@@ -68,6 +68,12 @@ func TestGermanSupplierDispatchToThirdTerritoryIsIndependentOfBillingCountry(t *
 			if !strings.Contains(strings.Join(strings.Fields(string(cii.Data)), ""), `<ram:ActualDeliverySupplyChainEvent><ram:OccurrenceDateTime><udt:DateTimeStringformat="102">20261130`) {
 				t.Error("missing November delivery date")
 			}
+			for _, raw := range [][]byte{xml.Data, cii.Data} {
+				imported, ok := xinvoice.Read(raw)
+				if !ok || imported.TaxableFulfillmentDue == nil || imported.TaxableFulfillmentDue.String() != supplied.String() {
+					t.Errorf("missing received supply date: %+v", imported)
+				}
+			}
 			if strings.Contains(string(cii.Data), "<ram:ShipToTradeParty>") || strings.Count(string(cii.Data), "<ram:PostcodeCode>"+*c.Client.Zip+"</ram:PostcodeCode>") != 1 {
 				t.Error("ZUGFeRD must preserve the buyer address without duplicating it as a shipping address")
 			}

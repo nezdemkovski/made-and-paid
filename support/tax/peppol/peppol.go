@@ -21,7 +21,7 @@ var Format = country.Format{
 	Key: "peppol-ubl", Suffix: "-ubl.xml", ContentType: contentType, Archive: "ubl.zip", Write: WriteOwned,
 }
 
-func normalizeCredit(inv *bill.Invoice) error {
+func NormalizeCreditOwned(inv *bill.Invoice) error {
 	if inv.Type != bill.InvoiceTypeCreditNote || inv.Totals == nil || !inv.Totals.TotalWithTax.IsNegative() {
 		return nil
 	}
@@ -44,7 +44,7 @@ func normalizeCredit(inv *bill.Invoice) error {
 }
 
 func WriteOwned(inv *bill.Invoice, opts country.FormatOptions) (country.File, error) {
-	if err := normalizeCredit(inv); err != nil {
+	if err := NormalizeCreditOwned(inv); err != nil {
 		return country.File{}, &documents.RefusedError{Err: err}
 	}
 	env, err := gobl.Envelop(inv)

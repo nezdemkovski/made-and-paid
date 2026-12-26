@@ -14,15 +14,15 @@ Populate delivery details for the structured representation.
 
 ## Legal basis
 
-[UStG § 14](https://www.gesetze-im-internet.de/ustg_1980/__14.html)(4) no. 6 concerns the actual time of supply. An export declaration under [§ 6](https://www.gesetze-im-internet.de/ustg_1980/__6.html) does not identify a ship-to address. The fallback is a product assumption that needs confirmation when issuing.
+[UStG § 14](https://www.gesetze-im-internet.de/ustg_1980/__14.html)(4) no. 6 concerns the actual time of supply. An export declaration under [§ 6](https://www.gesetze-im-internet.de/ustg_1980/__6.html) does not identify a ship-to address. [UStDV § 31(4)](https://www.gesetze-im-internet.de/ustdv_1980/__31.html) permits the calendar month. The app uses a day. Confirm the fallback before issue.
 
 ## Current implementation
 
-[xinvoice.go](../../../../../support/tax/countries/de/xinvoice/xinvoice.go) · [invoice_exports.go](../../../../../actions/invoice_exports.go)
+[Printed dates](../../../../../support/documents/page.go) · [xinvoice.go](../../../../../support/tax/countries/de/xinvoice/xinvoice.go) · [invoice_exports.go](../../../../../actions/invoice_exports.go)
 
 ## Formula and rounding
 
-For a customer, use the operation date if present and the issue date otherwise. For invoices without export lines, copy the buyer name and addresses into the delivery party and omit the contact there. If any line declares an [export of goods](../vat/DE-23-export-goods-treatment.md), omit the assumed delivery party and address for the whole invoice. XRechnung UBL uses a one-day invoicing period (BT-73 and BT-74) because the GOBL XRechnung add-on requires a receiver address for a delivery object. ZUGFeRD CII uses the actual delivery event (BT-72) without a ship-to party. Calendar dates are used directly.
+For a customer, use the operation date if present and the issue date otherwise. The German VAT payer’s ordinary invoice and correction print the same fallback in both date layouts in every document language. Estimates and proformas do not acquire a supply date from this fallback. For invoices without export lines, copy the buyer name and addresses into the delivery party and omit the contact there. If any line declares an [export of goods](../vat/DE-23-export-goods-treatment.md), omit the assumed delivery party and address for the whole invoice. XRechnung UBL uses a one-day invoicing period (BT-73 and BT-74) because the GOBL XRechnung add-on requires a receiver address for a delivery object. ZUGFeRD CII uses the actual delivery event (BT-72) without a ship-to party. Calendar dates are used directly.
 
 ## Expected calculation and worked example
 
@@ -34,4 +34,4 @@ A missing customer skips this step. If supply took place earlier, enter the actu
 
 ## Tests
 
-[xinvoice_test.go](../../../../../support/tax/countries/de/xinvoice/xinvoice_test.go) · [Export delivery dates](../../../../../support/documents/german_export_test.go)
+[German completeness scenarios](../../../../../support/documents/german_completeness_test.go) · [xinvoice_test.go](../../../../../support/tax/countries/de/xinvoice/xinvoice_test.go) · [Export delivery dates](../../../../../support/documents/german_export_test.go)
