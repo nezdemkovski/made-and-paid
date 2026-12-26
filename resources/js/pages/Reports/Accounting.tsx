@@ -6,7 +6,9 @@ import { saveAttachment } from "@/lib/save-attachment";
 import { problemMessage } from "@/lib/lookups";
 import { Link, router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
+import { notifyError } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { PageHeader, Panel } from "@/components/layout/page";
 import {
@@ -52,6 +54,7 @@ type VAT = {
 };
 const path = "/reports/accounting";
 const months = Array.from({ length: 12 }, (_, i) => i + 1);
+const charts = ["SKR03", "SKR04"] as const;
 const sourceHref = (kind: ReportEntryKind, id: number) =>
   `/${kind === ReportEntryKind.Invoice ? "invoices" : "expenses"}/${id}`;
 
@@ -105,6 +108,17 @@ function ExportForm({
         setError(undefined);
         if (event.target instanceof HTMLInputElement) event.target.removeAttribute("aria-invalid");
       }}
+      onInvalid={(event) => {
+        event.preventDefault();
+        const field = event.target;
+        if (!(field instanceof HTMLInputElement)) return;
+        field.setAttribute("aria-invalid", "true");
+        if (event.currentTarget.querySelector(":invalid:not(fieldset)") !== field) return;
+        field.focus();
+        notifyError(
+          field.name === "advisor" ? t("accounting.advisorFormat") : t("accounting.clientFormat"),
+        );
+      }}
     >
       <fieldset
         aria-busy={busy || pending}
@@ -137,6 +151,24 @@ function ExportForm({
 
 function availableMonths(year: number, today: string) {
   return months.filter((m) => `${year}-${String(m).padStart(2, "0")}` <= today.slice(0, 7));
+}
+
+function Year({ onChange }: { onChange?: (year: number) => void }) {
+  const { t } = useTranslation("reports");
+  return (
+    <label>
+      {t("accounting.year")}
+      <NativeSelect
+        name="year"
+        defaultValue="2026"
+        onChange={(event) => onChange?.(Number(event.target.value))}
+      >
+        {[2026, 2025].map((y) => (
+          <NativeSelectOption key={y}>{y}</NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </label>
+  );
 }
 
 function Worksheet({ period: p, vat: v, payer }: { period: Period; vat: VAT; payer: boolean }) {
@@ -315,12 +347,63 @@ export default function Accounting({
   payer: boolean;
 }) {
   const { t } = useTranslation("reports");
+  const today = useToday();
+  const [year, setYear] = useState(2026);
   return (
     <>
       <PageHeader title={t("accounting.title")} parentHref="/reports" />
       <div className="grid grid-cols-1 gap-5 wrap-anywhere">
         {annualTurnover && <AnnualTurnover progress={annualTurnover} />}
         {vat && period && <Worksheet period={period} vat={vat} payer={payer} />}
+        <Panel className="grid min-w-0 grid-cols-1 gap-4 p-5">
+          <h2 className="text-xl">{t("accounting.datevTitle")}</h2>
+          <p>{t("accounting.file")}</p>
+          <ExportForm action={path + "/datev"}>
+            <Year onChange={setYear} />
+            <label>
+              {t("period.label")}
+              <NativeSelect name="month" key={year} defaultValue={Number(today.slice(5, 7))}>
+                {availableMonths(year, today).map((m) => (
+                  <NativeSelectOption value={m} key={m}>
+                    {monthName(m)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </label>
+            <label>
+              {t("accounting.chart")}
+              <NativeSelect name="chart">
+                {charts.map((c) => (
+                  <NativeSelectOption key={c}>{c}</NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </label>
+            <label>
+              {t("accounting.advisor")}
+              <Input
+                name="advisor"
+                inputMode="numeric"
+                pattern="(?!1000$)[1-9][0-9]{3,6}"
+                required
+              />
+            </label>
+            <label>
+              {t("accounting.client")}
+              <Input name="client" inputMode="numeric" pattern="[1-9][0-9]{0,4}" required />
+            </label>
+          </ExportForm>
+        </Panel>
+        <Panel className="grid min-w-0 grid-cols-1 gap-4 p-5">
+          <h2 className="text-xl">{t("accounting.eurTitle")}</h2>
+          <p>{t("accounting.eur")}</p>
+          <details>
+            <summary className="cursor-pointer font-semibold">{t("accounting.tags")}</summary>
+            <p className="mt-2">{t("accounting.mapping")}</p>
+          </details>
+          <ExportForm action={path + "/eur"}>
+            <Year />
+          </ExportForm>
+        </Panel>
       </div>
     </>
   );

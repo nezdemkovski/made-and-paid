@@ -97,7 +97,7 @@ a rule. Check existing exclusions when moving or adding logic.
 
 ## Accounting report access
 
-German UStVA downloads send the displayed company’s ID in `X-Account-ID`.
+German UStVA, DATEV and EÜR downloads send the displayed company’s ID in `X-Account-ID`.
 [The account guard](accountaccess/middleware.go) rejects a missing or stale ID with
 `409 ACCOUNT_CHANGED` before generating a file. Members who can view reports can read
 the start year. Editing it requires write access to reports.

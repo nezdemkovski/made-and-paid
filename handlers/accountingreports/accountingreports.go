@@ -21,6 +21,14 @@ type Period struct {
 	Cash   bool `json:"cash"`
 }
 
+type Export struct {
+	Year    int    `json:"year"`
+	Month   int    `json:"month"`
+	Chart   string `json:"chart"`
+	Advisor string `json:"advisor"`
+	Client  string `json:"client"`
+}
+
 func period(r *web.Request) (Period, error) {
 	today := models.Today(r)
 	p := Period{Year: vatreport.Year, Month: int(today.Month), Months: 1}
@@ -89,6 +97,30 @@ func VAT(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return attachment(fmt.Sprintf("UStVA-ZM-%d-%02d-%dm-draft.json", p.Year, p.Month, p.Months), data)
+}
+
+func DATEV(r *web.Request) *web.Response {
+	q, err := r.Query[Export]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	data, err := actions.GermanDATEV(r, models.CurrentAccountID(r), q.Year, q.Month, q.Chart, q.Advisor, q.Client)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return attachment(fmt.Sprintf("DATEV-%d-%02d.zip", q.Year, q.Month), data)
+}
+
+func EUR(r *web.Request) *web.Response {
+	q, err := r.Query[Export]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	data, err := actions.GermanEUR(r, models.CurrentAccountID(r), q.Year)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return attachment(fmt.Sprintf("Anlage-EUER-%d.zip", q.Year), data)
 }
 
 func attachment(name string, data []byte) *web.Response {

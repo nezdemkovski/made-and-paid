@@ -20,7 +20,7 @@ This is an interchange format. See the [DATEV header](https://developer.datev.de
 
 [Domestic input review](DE-53-domestic-input-review.md) 路 [Supplier check](../../../../../support/tax/countries/de/accounting/input_vat.go) 路 [GOBL posting bands](../../../../../support/tax/countries/de/accounting/postings.go)
 
-[Invoice appearance](../../../../../actions/appearance.go) 路 [Posting rules and EXTF writer](../../../../../support/tax/countries/de/accounting/datev.go) 路 [Download](../../../../../handlers/accountingreports/accountingreports.go)
+[Invoice appearance](../../../../../actions/appearance.go) 路 [Company numbering](../../../../../database/migrations/2026_12_24_000030_datev_accounts.go) 路 [Issuer and document selection, evidence and ZIP](../../../../../actions/german_accounting.go) 路 [Posting rules and EXTF writer](../../../../../support/tax/countries/de/accounting/datev.go) 路 [Download](../../../../../handlers/accountingreports/accountingreports.go)
 
 The export takes a repeatable-read snapshot of the monthly documents, correction references, company numbering, registration note, appearance and receipt metadata before requesting PDFs. The EXTF posting and correction PDF use the same original invoice number from this snapshot. The PDF also uses the original issue date captured there. The database transaction ends before rendering. If attachment content becomes unavailable, retry the export after checking the source. A new receipt added during rendering belongs to the next export.
 
@@ -49,6 +49,7 @@ Personal account numbers use 10000 or 70000 plus a company-specific ordinal (1鈥
 
 ## Tests
 
+[Correction reference during concurrent edits](../../../../../tests/feature/datev_snapshot_test.go)
 
 [Accounting boundaries](../../../../../support/tax/countries/de/accounting/exports_test.go)
 
