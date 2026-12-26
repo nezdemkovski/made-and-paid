@@ -1,12 +1,12 @@
 # Made & Paid calculation register
 
-The source review on 23 December 2026 at `c569ad6` initially identified **433 entries**. The first pass described 183. A second pass added 250, including individual branches of existing formulas, input limits, counters, display logic and background job timing. Several entries can describe one workflow. The coverage review added 55 more. The file-by-file review added three more. The [follow-up source review](reviews.md#follow-up-source-review-on-24-december-2026) separated nine more rules. The [calculation and output trace](reviews.md#calculation-and-output-trace-on-24-december-2026) added 31. The [expression review](reviews.md#expression-review-and-corrections-on-24-december-2026) added 34. The register now contains **607 rules**, including 452 shared, 114 Czech and 41 German rules.
+The source review on 23 December 2026 at `c569ad6` initially identified **433 entries**. The first pass described 183. A second pass added 250, including individual branches of existing formulas, input limits, counters, display logic and background job timing. Several entries can describe one workflow. The coverage review added 55 more. The file-by-file review added three more. The [follow-up source review](reviews.md#follow-up-source-review-on-24-december-2026) separated nine more rules. The [calculation and output trace](reviews.md#calculation-and-output-trace-on-24-december-2026) added 31. The [expression review](reviews.md#expression-review-and-corrections-on-24-december-2026) added 34. The register now contains **610 rules**, including 452 shared, 114 Czech and 44 German rules.
 
 [All rules by ID](#all-rules) · [Czechia](cz.md) · [Germany](de.md) · [Financial SQL](sql.md) · [Scenario audit](combination-audit.md) · [Audit findings](audit.md) · [File-by-file review](recheck.md) · [Review history](reviews.md)
 
 Each ID has its own page. Start with [tax-inclusive line bases](shared/documents/DOC-14-tax-inclusive-line-bases.md) for a shared formula or [turnover limit progress](countries/cz/vat/REP-22-turnover-limit-progress.md) for a Czech rule.
 
-Across all 607 pages, **128** are verified for their stated scope, **5** are partial, **0** retain a demonstrated mismatch and **474** describe product choices. See the [German evidence requirements](de.md#cases-requiring-transaction-evidence), [Czech open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
+Across all 610 pages, **128** are verified for their stated scope, **8** are partial, **0** retain a demonstrated mismatch and **474** describe product choices. See the [German evidence requirements](de.md#cases-requiring-transaction-evidence), [Czech open cases](cz.md#current-discrepancies) and [scenario corrections](reviews.md#scenario-corrections).
 
 ## Shared calculations
 
@@ -45,10 +45,10 @@ Run `node scripts/calculations.mjs --inventory` from the repository root for a t
 | Source group | Files screened | Direct links | No separate rule recorded |
 |---|---:|---:|---:|
 | Go application actions | 157 | 128 | 29 |
-| Go support packages | 167 | 156 | 11 |
+| Go support packages | 171 | 160 | 11 |
 | Other Go including migrations and handlers | 441 | 145 | 296 |
 | Browser JS, TypeScript, templates and CSS | 567 | 230 | 337 |
-| Total | 1,332 | 659 | 673 |
+| Total | 1,336 | 663 | 673 |
 
 The screen covered Go files except those under `tests/` or `.railway/` and those ending in `_test.go`. It also covered JS, TS, TSX, HTML, TXT and CSS in `resources/`. SQL embedded in Go was included. Test helpers and factories within those paths are classified separately from production logic. JSON catalogs, static assets, test data, external libraries, deployment and build tools are outside this source count.
 
@@ -58,7 +58,7 @@ We searched for arithmetic, aggregations, date offsets, precision, quantity and 
 
 The issuer's permanent country determines which local rules apply. Keep shared arithmetic in the tables above. Record local inputs, exceptions, effective periods and sources in the country review.
 
-See [invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) for attachment precedence, MCP approval of document and file content, sender checks and validation failures. The [German index](de.md) covers 41 rules for German invoicing, VAT and payments.
+See [invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) for attachment precedence, MCP approval of document and file content, sender checks and validation failures. The [German index](de.md) covers 44 rules for German invoicing, VAT and payments.
 
 The [Czech index](cz.md) covers 114 country-specific rules across the application. The original review below covered 58 tax and exchange rules plus three registration turnover rules. These historical figures precede the [follow-up audit](audit.md). For later reviews use the status on each linked page. [Shared formulas applied to Czech transactions](cz-shared.md) are reviewed separately to avoid counting the same rule twice.
 
@@ -693,7 +693,10 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission and unconfirmed delivery | Product |
 | [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business thresholds and current turnover gauge | Verified |
 | [DE-38](countries/de/vat/DE-38-qualifying-receipts.md) | Qualifying receipts and saved exclusions | Partial |
+| [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates, linked advances and refunds | Partial |
+| [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return and prepaid supplies | Partial |
 | [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT, saved deductions and EU self-assessment | Partial |
+| [DE-35](countries/de/vat/DE-35-recapitulative-statement.md) | Recapitulative statement and prepaid services | Partial |
 | [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
 | [DE-40](countries/de/banking/DE-40-payment-reference.md) | International references and legacy CSV overlap | Product |
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
