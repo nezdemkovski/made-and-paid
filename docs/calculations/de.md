@@ -8,6 +8,18 @@ See [independent validation](../german-invoice-validation.md) and [operating pro
 
 The issuer's permanent country selects the German module. Of 44 rules, 13 are verified for their stated scope, 5 are partial and 26 describe product choices. Check the source evidence before applying a classification.
 
+## Accounting and banking
+
+Open **Reports → German accounting** or use Exports. Members need access to reports, invoices and expenses to download source data. The download must identify the company displayed on the page. A changed company requires a refresh before retrying. Members with report write access can set the start year. Accountants and readers can inspect the saved value.
+
+| Task | Supported scope | Review before use |
+|---|---|---|
+| Small business monitoring | 2025 and 2026, actual receipts and the start year in report settings | Check prior-year history, off-platform cash, excluded supplies and any waiver. A warning does not change VAT status. |
+| UStVA and ZM | Monthly or quarterly 2026 working figures, payment-month FX, service advances and JSON download. Small businesses see a purchase-only worksheet without input deduction. | Review flagged sales, input deductions and EU transaction classifications. Confirm the filing period for each return separately. Submission and acceptance take place outside the app. |
+| Banking | German IBAN lookup, statement files, reference matching and ECB reference quotes on payments | Review grouped or ambiguous transactions, missing rates and overlapping imports. Bank feeds require a separate provider. |
+
+The operating business determines the legal treatment. Reports are drafts. No filing receipt, statutory audit or certification is implied.
+
 ## Choosing an invoice format
 
 The [Federal Ministry of Finance guidance](https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html) and [UStG § 27(38)](https://www.gesetze-im-internet.de/ustg_1980/__27.html) distinguish receipt from issuance. Domestic businesses need to be able to receive structured invoices from 2025. For in-scope domestic B2B sales in 2026, transitional rules still permit paper or, with consent, other electronic invoices. The turnover-based transition through 2027 uses prior-year turnover up to EUR 800,000. Public procurement can impose separate requirements. Format availability in the app does not decide the legal obligation or the recipient's acceptance.

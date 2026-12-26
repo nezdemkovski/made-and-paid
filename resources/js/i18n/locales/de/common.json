@@ -440,7 +440,8 @@
     "EET_UNAVAILABLE": "EET hat auf die Testnachricht nicht geantwortet. Versuchen Sie es später erneut.",
     "EET_NUMBER_FORMAT": "Rechnungsnummern dürfen für EET höchstens 25 Zeichen haben: Buchstaben ohne Diakritika, Ziffern, Leerzeichen und . , : ; / # - _. Ändern Sie das Format des Nummernkreises.",
     "EET_REFUND_TIME_INVALID": "Geben Sie den Erstattungszeitpunkt mit UTC-Abweichung zwischen dem erfassten Umsatz und jetzt ein.",
-    "EET_SALE_RECORDED": "Eine in EET erfasste Rechnung können Sie nicht löschen. Auch Betrag, Nummer, Währung und USt. lassen sich nicht mehr ändern."
+    "EET_SALE_RECORDED": "Eine in EET erfasste Rechnung können Sie nicht löschen. Auch Betrag, Nummer, Währung und USt. lassen sich nicht mehr ändern.",
+    "GERMAN_ACCOUNTING_PERIOD": "Wählen Sie einen unterstützten Zeitraum."
   },
   "attachments": {
     "label": "Anhänge",

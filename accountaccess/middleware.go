@@ -24,7 +24,7 @@ func CurrentAccount(r *web.Request, next web.Next) *web.Response {
 	if expected != "" && (!ok || expected != strconv.FormatInt(membership.AccountID, 10)) &&
 		(r.Method != http.MethodGet || r.Header.Get("X-Inertia-Partial-Component") != "") &&
 		!r.RouteIs("current-account.update", "logout") {
-		return web.JSON(map[string]string{"code": "ACCOUNT_CHANGED"}).WithStatus(http.StatusConflict)
+		return accountChanged()
 	}
 	if !ok {
 		return next(r)
@@ -34,6 +34,19 @@ func CurrentAccount(r *web.Request, next web.Next) *web.Response {
 		return web.Fail(err)
 	}
 	return next(r.WithContext(ctx))
+}
+
+type PinnedAccount struct{}
+
+func (PinnedAccount) Handle(r *web.Request, next web.Next) *web.Response {
+	if r.Header.Get("X-Account-ID") != strconv.FormatInt(models.CurrentAccountID(r), 10) {
+		return accountChanged()
+	}
+	return next(r)
+}
+
+func accountChanged() *web.Response {
+	return web.JSON(map[string]string{"code": "ACCOUNT_CHANGED"}).WithStatus(http.StatusConflict)
 }
 
 func resolveMembership(r *web.Request, userID int64) (models.Membership, bool, error) {
@@ -92,10 +105,11 @@ func (OwnerOnly) Handle(r *web.Request, next web.Next) *web.Response {
 type Requires func(actions.CountryCapabilities) bool
 
 var (
-	EET          Requires = func(c actions.CountryCapabilities) bool { return c.Fiscalization == actions.FiscalizationEET }
-	VATFilings   Requires = func(c actions.CountryCapabilities) bool { return c.VATFilings }
-	IncomeTax    Requires = func(c actions.CountryCapabilities) bool { return c.IncomeTax }
-	VATThreshold Requires = func(c actions.CountryCapabilities) bool { return c.VATThreshold }
+	EET               Requires = func(c actions.CountryCapabilities) bool { return c.Fiscalization == actions.FiscalizationEET }
+	AccountingReports Requires = func(c actions.CountryCapabilities) bool { return c.AccountingReports }
+	VATFilings        Requires = func(c actions.CountryCapabilities) bool { return c.VATFilings }
+	IncomeTax         Requires = func(c actions.CountryCapabilities) bool { return c.IncomeTax }
+	VATThreshold      Requires = func(c actions.CountryCapabilities) bool { return c.VATThreshold }
 )
 
 func (requires Requires) Handle(r *web.Request, next web.Next) *web.Response {
