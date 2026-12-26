@@ -686,11 +686,21 @@ func (doc *emailDocument) prepareRetryAttachments(ctx context.Context, m models.
 	next := &models.RetryAttachments{}
 	var sourceErr error
 	if doc.invoice != nil {
+		invoice := *doc.invoice
+		invoice.ViewedAt, invoice.UpdatedAt = nil, time.Time{}
+		inputs, err := json.Marshal([]any{invoice, invoice.Appearance, invoice.LogoFileID, invoice.SignatureFileID, m.AttachmentFormat})
+		if err != nil {
+			return nil, err
+		}
+		next.Invoice = fmt.Sprintf("%x", sha256.Sum256(inputs))
+		if previous != nil && previous.Source == "" && previous.Invoice != next.Invoice {
+			return nil, nil
+		}
 		source, err := invoiceEmailSource(ctx, m, *doc.invoice)
 		if err == nil {
 			doc.primary = &source
 			next.Source = source.fingerprint()
-			if previous != nil && previous.Source != next.Source {
+			if previous != nil && previous.Source != "" && previous.Source != next.Source {
 				return nil, nil
 			}
 		} else {

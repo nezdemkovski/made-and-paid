@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/mailtest"
 	"go.laravel.com/queuetest"
 	"go.laravel.com/storage"
+	"go.laravel.com/webtest"
 
 	"app/actions"
 	"app/jobs"
@@ -333,5 +334,50 @@ func TestPendingDeliverySurvivesManualAndScheduledInvoicePurge(t *testing.T) {
 	c.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
 	if len(sentDocuments(emails)) != 1 {
 		t.Fatal("expected one accepted message")
+	}
+}
+
+func TestAutomaticInvoiceRetryAfterLogoStorageRecovery(t *testing.T) {
+	for _, change := range []string{"unchanged", "edited"} {
+		t.Run(change, func(t *testing.T) {
+			c, a := ownerClient(t, laraveltest.FakeDisk())
+			buyer := germanCompany(t, c, a)
+			c.TravelTo(retriesStart)
+			saveEmailSettings(t, c, map[string]any{"invoice_pdf_attachments": "attach"})
+			emails := mailtest.New(c)
+			httpclienttest.New(c).Respond(gotenbergConvert, httpclienttest.Text("%PDF-recovered"))
+			image := pngImage(t)
+			c.From("/settings/appearance").Upload("/settings/appearance/logo", nil, webtest.File{Field: "file", Name: "logo.png", Content: image}).AssertRedirect("/settings/appearance")
+			logo := c.Get("/settings/appearance").Prop[fileRef]("logo")
+			path := storedFile(t, c, logo.ID).Path
+			body := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "180", "0")}})
+			inv := issue(t, c, body)
+			ctx := c.Context()
+			if err := storage.Put(ctx, path, make([]byte, (actions.AppearanceImageKilobytes<<10)+1)); err != nil {
+				t.Fatal(err)
+			}
+			if err := actions.EmailIssuedInvoice(ctx, a.ID, inv.ID); err != nil {
+				t.Fatal(err)
+			}
+			c.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attempts": 1, "status": models.EmailScheduled})
+			emails.AssertNothingSent()
+			if err := storage.Put(ctx, path, image); err != nil {
+				t.Fatal(err)
+			}
+			if change == "edited" {
+				body["lines"] = []any{line("Design", "1", "360", "0")}
+				onInvoice(t, c, http.MethodPut, inv.ID, "", body).AssertValid()
+			}
+			deliverScheduled(c, retriesStart.Add(6*time.Minute)).AssertSucceeded()
+			if change == "edited" {
+				emails.AssertNothingSent()
+				c.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "attempts": 1, "status": models.EmailCancelled})
+				return
+			}
+			if got := sentDocuments(emails); len(got) != 1 || len(got[0].Attachments) != 1 {
+				t.Fatal("expected one recovered invoice PDF")
+			}
+			c.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+		})
 	}
 }
