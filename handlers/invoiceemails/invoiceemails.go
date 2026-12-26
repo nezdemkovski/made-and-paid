@@ -23,6 +23,10 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	hasLink := strings.Contains(form.Subject, "#link#") || strings.Contains(form.Body, "#link#")
+	if !form.AttachPdf && (!hasLink || actions.LinksWork(r)) {
+		form.AttachmentFormat = ""
+	}
 	m, err := actions.SendInvoiceEmail(r, models.CurrentAccountID(r), invoice.ID, form)
 	if err != nil {
 		if refusal, ok := errors.AsType[*apierr.Error](err); ok && !r.ExpectsJSON() && refusal.Code == documents.ErrDocumentInvalid.Code && refusal.Extra["fault"] == nil {
