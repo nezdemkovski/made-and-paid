@@ -259,6 +259,7 @@
     "DE_PDF_DATES": "Check the date of supply before sending a PDF.",
     "DE_PDF_SCOPE": "Choose a valid basis for PDF delivery.",
     "DE_PDF_STRUCTURED": "The transition has ended for this supply. Choose XRechnung or ZUGFeRD.",
+    "OZG_RE_ADDRESS_INVALID": "Use the submission address from your OZG-RE account.",
     "DE_FEDERAL_PORTAL": "Export XRechnung and submit it through the federal portal.",
     "EMAIL_FAILED": "The email could not be sent",
     "DRAFT_CANNOT_BE_SENT": "A draft cannot be sent",

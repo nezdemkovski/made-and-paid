@@ -16,6 +16,7 @@ import (
 )
 
 type Services struct {
+	OZGReEmailDomain    string
 	MCPClients          clients.Registry
 	FetchClientMetadata func(context.Context, string) ([]byte, error)
 	AllowSignUp         bool
@@ -37,6 +38,7 @@ func New(env *config.Env, cfg *config.Config) (*Services, error) {
 		return nil, err
 	}
 	return &Services{
+		OZGReEmailDomain:    env.String("OZG_RE_EMAIL_DOMAIN"),
 		MCPClients:          registry,
 		FetchClientMetadata: clients.FetchMetadata,
 		AllowSignUp:         env.Bool("ALLOW_SIGNUP"),

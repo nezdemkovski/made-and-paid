@@ -3,9 +3,11 @@ package actions
 import (
 	"cmp"
 	"context"
+	"regexp"
 	"slices"
 	"strings"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -14,9 +16,11 @@ import (
 	"go.laravel.com/validation/rule"
 
 	"app/models"
+	"app/services"
 	"app/support/apierr"
 	"app/support/emails"
 	"app/support/smtp"
+	"app/support/tax/countries/de/xinvoice"
 )
 
 var (
@@ -26,6 +30,7 @@ var (
 
 type EmailSettingsView struct {
 	models.EmailSettings
+	OZGReEnabled bool `json:"ozg_re_enabled"`
 
 	OwnSmtp        bool               `json:"own_smtp"`
 	SenderAddress  string             `json:"sender_address"`
@@ -38,6 +43,8 @@ type EmailSettingsView struct {
 }
 
 type EmailSettingsForm struct {
+	OZGReAddress validation.Sometimes[*string] `json:"ozg_re_address"`
+
 	SenderName               *string                  `json:"sender_name,omitempty"`
 	ReplyTo                  *string                  `json:"reply_to,omitempty"`
 	InvoicePdfAttachments    models.PdfAttachmentMode `json:"invoice_pdf_attachments"`
@@ -108,7 +115,12 @@ func EmailSettingsViewOf(ctx context.Context, accountID int64) (EmailSettingsVie
 	if err != nil {
 		return EmailSettingsView{}, err
 	}
+	enabled := models.Can(ctx, models.OwnAccount()) && CurrentCapabilities(ctx).SupportsFormat(xinvoice.FormatXRechnung) && ozgDomainConfigured(ctx)
+	if !enabled {
+		s.OZGReAddress = nil
+	}
 	return EmailSettingsView{
+		OZGReEnabled:  enabled,
 		EmailSettings: s, OwnSmtp: s.OwnSmtp(),
 		SenderAddress: from.address, Sender: from.display(), ReplyToAddress: from.replyTo, ManualKinds: s.ManualKinds(),
 		AccountEmail: from.accountEmail, AccountName: from.accountName, Mailer: config.From(ctx).Mail.Mailer,
@@ -141,12 +153,25 @@ func SmtpSettingsViewOf(ctx context.Context, accountID int64) (SmtpSettingsView,
 }
 
 func UpdateEmailSettings(ctx context.Context, accountID int64, f EmailSettingsForm) error {
+	if f.OZGReAddress.Present {
+		if err := auth.Authorize(ctx, models.OwnAccount()); err != nil {
+			return err
+		}
+		if !CurrentCapabilities(ctx).SupportsFormat(xinvoice.FormatXRechnung) {
+			return ErrCountryUnsupported.On("ozg_re_address")
+		}
+		f.OZGReAddress.Value = blankToNil(f.OZGReAddress.Value)
+		if address := f.OZGReAddress.Value; address != nil && !ValidOZGReAddress(ctx, *address) {
+			return apierr.BadRequest("OZG_RE_ADDRESS_INVALID", "Enter the address assigned by OZG-RE").On("ozg_re_address")
+		}
+	}
 	s, err := EmailSettingsOf(ctx, accountID)
 	if err != nil {
 		return err
 	}
 	return model.Update(ctx, &s, db.Values{
-		"sender_name": blankToNil(f.SenderName), "reply_to": blankToNil(f.ReplyTo),
+		"ozg_re_address": f.OZGReAddress,
+		"sender_name":    blankToNil(f.SenderName), "reply_to": blankToNil(f.ReplyTo),
 		"invoice_pdf_attachments": f.InvoicePdfAttachments, "estimate_pdf_attachments": f.EstimatePdfAttachments,
 		"scheduled_emails_enabled": f.ScheduledEmailsEnabled, "send_emails_since": f.SendEmailsSince,
 		"send_emails_until": f.SendEmailsUntil, "due_date_reminders": f.DueDateReminders,
@@ -324,4 +349,19 @@ func blankToNil(s *string) *string {
 	}
 	v := strings.TrimSpace(*s)
 	return &v
+}
+
+var (
+	ozgDomain  = regexp.MustCompile(`^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$`)
+	ozgMailbox = regexp.MustCompile(`^[a-zA-Z0-9_+-]+(\.[a-zA-Z0-9_+-]+)*$`)
+)
+
+func ozgDomainConfigured(ctx context.Context) bool {
+	domain := services.From(ctx).OZGReEmailDomain
+	return len(domain) <= 253 && ozgDomain.MatchString(domain)
+}
+
+func ValidOZGReAddress(ctx context.Context, address string) bool {
+	local, domain, ok := strings.Cut(address, "@")
+	return ok && len(address) <= 254 && len(local) <= 64 && ozgMailbox.MatchString(local) && ozgDomainConfigured(ctx) && ozgDomain.MatchString(domain) && strings.EqualFold(domain, services.From(ctx).OZGReEmailDomain)
 }
