@@ -212,7 +212,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DATE-05](shared/schedules/DATE-05-resuming-a-schedule.md) | Resuming a schedule | Product |
 | [DATE-06](shared/schedules/DATE-06-overlapping-forecast-windows.md) | Overlapping forecast windows | Product |
 | [DATE-07](shared/schedules/DATE-07-date-tokens-in-templates.md) | Date tokens in templates | Product |
-| [DATE-08](shared/schedules/DATE-08-invoice-reminder-eligibility.md) | Invoice reminder eligibility | Product |
+| [DATE-08](shared/schedules/DATE-08-invoice-reminder-eligibility.md) | Invoice reminder eligibility and sent count | Product |
 | [DATE-09](shared/schedules/DATE-09-repeat-reminder-spacing.md) | Repeat reminder spacing | Product |
 | [DATE-10](shared/schedules/DATE-10-expense-reminder-date.md) | Expense reminder date | Product |
 | [DATE-11](shared/schedules/DATE-11-list-period-boundaries.md) | List period boundaries | Product |
@@ -263,7 +263,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DOC-40](shared/documents/DOC-40-printed-balances.md) | Printed balances | Product |
 | [DOC-41](shared/documents/DOC-41-printed-monetary-precision.md) | Printed monetary precision | Product |
 | [DOC-42](shared/documents/DOC-42-payment-qr-amount.md) | Payment QR amount | Verified |
-| [DOC-43](shared/documents/DOC-43-electronic-invoice-preparation.md) | Electronic invoice preparation | Verified |
+| [DOC-43](shared/documents/DOC-43-electronic-invoice-preparation.md) | Electronic invoice preparation and credit signs | Verified |
 | [DOC-44](shared/payments/DOC-44-payment-removal-and-remaining-coverage.md) | Payment removal and remaining coverage | Product |
 | [DOC-45](shared/payments/DOC-45-clearing-all-booked-payments.md) | Clearing all booked payments | Product |
 | [DOC-46](shared/payments/DOC-46-payment-account-currency-eligibility.md) | Payment account currency eligibility | Product |
@@ -693,13 +693,13 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission and unconfirmed delivery | Product |
 | [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business thresholds and current turnover gauge | Verified |
 | [DE-38](countries/de/vat/DE-38-qualifying-receipts.md) | Qualifying receipts and saved exclusions | Partial |
-| [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates, linked advances and refunds | Partial |
+| [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates, published payment quotes, linked advances and refunds | Partial |
 | [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return and prepaid supplies | Partial |
 | [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT, saved deductions and EU self-assessment | Partial |
 | [DE-35](countries/de/vat/DE-35-recapitulative-statement.md) | Recapitulative statement and prepaid services | Partial |
 | [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
 | [DE-40](countries/de/banking/DE-40-payment-reference.md) | International references and legacy CSV overlap | Product |
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
-| [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 transaction identity, batches and ambiguous references and reversal identity | Product |
-| [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances and bank IDs and reversal identity | Product |
+| [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 bookings, batches and reversals | Product |
+| [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances, bank IDs and reversals | Product |
 | [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |

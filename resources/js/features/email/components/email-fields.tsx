@@ -8,6 +8,8 @@ import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { InvoiceAttachmentSelect } from "./invoice-attachment-select";
+import { DocumentType } from "@/types/invoices";
+import type { EstimateDocumentType } from "@/types/estimates";
 import { ExportFormat } from "@/types/exports";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { PDFBasis, EmailKind, ElectronicEmailFormats, type EmailDraft } from "@/types/emails";
@@ -18,21 +20,25 @@ export function EmailFields({
   set,
   errors = {},
   linkMissing,
+  linkRequired,
+  documentType,
 }: {
   v: EmailDraft;
   set: (patch: Partial<EmailDraft>) => void;
   errors?: Partial<Record<keyof EmailDraft, string>>;
   linkMissing?: string;
+  linkRequired: boolean;
+  documentType: DocumentType | EstimateDocumentType;
 }) {
   const { t } = useTranslation("email");
   const { invoiceFormats } = useAccess();
   const chooseFormat =
     ElectronicEmailFormats.some((format) => invoiceFormats.includes(format)) &&
     v.kind !== EmailKind.Estimate &&
+    documentType !== DocumentType.Proforma &&
     v.kind !== EmailKind.Proforma;
   const hasLink = v.body.includes("#link#");
-  const pdfInstead = !v.links_work && `${v.subject}\n${v.body}`.includes("#link#");
-  const selected = v.attachment_format || (v.attach_pdf || pdfInstead ? ExportFormat.Pdf : null);
+  const selected = v.attachment_format || (v.attach_pdf || linkRequired ? ExportFormat.Pdf : null);
   const savedConsent =
     v.consent_address &&
     !v.cc.trim() &&
@@ -78,18 +84,18 @@ export function EmailFields({
         />
         {fieldError("body")}
       </FormRow>
-      {((pdfInstead && !chooseFormat) || (!hasLink && v.links_work && !v.attachment_format)) && (
+      {((linkRequired && !chooseFormat) || (!hasLink && v.links_work && !v.attachment_format)) && (
         <FormRow label="">
           <Alert>
             <AlertDescription>
-              {pdfInstead ? t("send.pdfInstead") : (linkMissing ?? t("send.linkMissing"))}
+              {linkRequired ? t("send.pdfInstead") : (linkMissing ?? t("send.linkMissing"))}
             </AlertDescription>
           </Alert>
         </FormRow>
       )}
       {chooseFormat ? (
         <InvoiceAttachmentSelect
-          required={pdfInstead}
+          required={linkRequired}
           value={selected}
           onChange={(format) =>
             set({
@@ -107,8 +113,8 @@ export function EmailFields({
         <FormRow label={t("send.attachPdf")} htmlFor="attachPdf">
           <Checkbox
             id="attachPdf"
-            checked={pdfInstead || v.attach_pdf}
-            disabled={pdfInstead}
+            checked={linkRequired || v.attach_pdf}
+            disabled={linkRequired}
             onCheckedChange={(c) => set({ attach_pdf: !!c, attachment_format: undefined })}
           />
         </FormRow>
