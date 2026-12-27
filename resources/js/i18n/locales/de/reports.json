@@ -190,5 +190,8 @@
   },
   "settings": {
     "title": "Einstellungen für Auswertungen"
+  },
+  "accounting": {
+    "startYear": "Jahr der Geschäftsaufnahme"
   }
 }

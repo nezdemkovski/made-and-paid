@@ -30,6 +30,14 @@ type Country interface {
 	Profile() Profile
 }
 
+type AnnualTurnoverRule string
+
+const GermanSmallBusiness AnnualTurnoverRule = "de-small-business"
+
+type AnnualTurnover interface {
+	AnnualTurnoverRule() AnnualTurnoverRule
+}
+
 type File struct {
 	ContentType string
 	Data        []byte
