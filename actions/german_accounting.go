@@ -101,7 +101,7 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 		if i.Currency != "EUR" || i.DocumentType == models.DocumentTypeTaxDocument || !i.AdvancesTotal.IsZero() || i.TransferredTaxLiability || !batch.Add(d) {
 			return nil, review
 		}
-		html, err := renderDocumentPage(ctx, snapshot.company, page)
+		html, err := renderDocumentPage(ctx, snapshot.company, page, nil)
 		if err != nil {
 			return nil, err
 		}

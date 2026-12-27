@@ -20,7 +20,6 @@ import (
 	"app/support/documents"
 	"app/support/money"
 	"app/support/tax/countries/cz/vat"
-	"app/support/tax/countries/de"
 	"app/support/tax/decimal"
 	"app/support/tax/reports"
 )
@@ -111,14 +110,15 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 	if existing != nil && !existing.Draft {
 		payer = existing.VatPayer
 	}
-	if !CapabilitiesFor(company.Country).VATReportingFields {
+	capabilities := CapabilitiesFor(company.Country)
+	if !capabilities.VATReportingFields {
 		if f.VATSpecialService {
 			return BuiltExpense{}, ErrCountryUnsupported.On("vat_special_service")
 		}
 		if f.ReverseChargeCode != nil {
 			return BuiltExpense{}, ErrCountryUnsupported.On("reverse_charge_code")
 		}
-		if f.VATDeductionPercent != nil && (!CapabilitiesFor(company.Country).VATDeduction || !payer) {
+		if f.VATDeductionPercent != nil && (!capabilities.VATDeduction || !payer) {
 			return BuiltExpense{}, ErrCountryUnsupported.On("vat_deduction_percent")
 		}
 	}
@@ -136,7 +136,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 	if f.VATCarLimit && company.Country != l10n.CZ.String() {
 		return BuiltExpense{}, ErrCountryUnsupported.On("vat_car_limit")
 	}
-	if f.IncomeTaxCost != nil && !CapabilitiesFor(company.Country).IncomeTax {
+	if f.IncomeTaxCost != nil && !capabilities.IncomeTax {
 		return BuiltExpense{}, ErrCountryUnsupported.On("income_tax_cost")
 	}
 	var supplier *models.PartySnapshot
@@ -174,11 +174,13 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 	}
 	lines := documents.CleanLines(f.Lines, true)
 	if f.EUPurchase != models.EUUnclassified {
-		if !CapabilitiesFor(company.Country).AccountingReports {
+		if !capabilities.EUPurchaseClassification {
 			return BuiltExpense{}, ErrCountryUnsupported.On("eu_purchase")
 		}
 		day := cal.DateOf(ValueOr(f.TaxableFulfillmentDue, f.IssuedOn).In(time.UTC))
-		if !ttl || supplier == nil || (f.EUPurchase != models.EUGoods && f.EUPurchase != models.EUService) || !de.ReverseChargeIDsRequired(day, ValueOr(supplier.Country, "")) {
+		foreignEU := supplier != nil && supplier.Country != nil && *supplier.Country != company.Country &&
+			l10n.Union(l10n.EU).HasMemberOn(day, l10n.Code(*supplier.Country))
+		if !ttl || !foreignEU || (f.EUPurchase != models.EUGoods && f.EUPurchase != models.EUService) {
 			return BuiltExpense{}, apierr.BadRequest("EU_PURCHASE_INVALID", "Select a reverse-charge purchase from another EU country.").On("eu_purchase")
 		}
 	}
