@@ -362,6 +362,9 @@ func TestAnIssuedEstimateIsPublicByItsTokenAndTheClientsVisitIsRecorded(t *testi
 	client, guest, _ := ownerAndGuest(t)
 	buyer := asseco(t, client)
 	e := offer(t, client, estimateForm(buyer.ID, map[string]any{"private_note": "Jen pro nás"}))
+	if len(e.Token) != 32 {
+		t.Fatalf("new estimate token has length %d, want 32", len(e.Token))
+	}
 	draft := offer(t, client, map[string]any{"draft": true, "issued_on": "2026-11-02", "lines": []any{}})
 	trashed := offer(t, client, estimateForm(buyer.ID, nil))
 	submit(t, client, http.MethodDelete, "/estimates/"+itoa(trashed.ID), nil).AssertRedirect("/estimates")
@@ -377,6 +380,12 @@ func TestAnIssuedEstimateIsPublicByItsTokenAndTheClientsVisitIsRecorded(t *testi
 		t.Fatal("the client's visit is not recorded")
 	}
 	estimateList(client, "?q=0001").AssertProp("estimates.data.0.viewed", true)
+
+	const previousToken = "abCD_12-xy"
+	if _, err := db.Table("estimates").WhereEq("id", e.ID).Update(client.Context(), db.Values{"token": previousToken}); err != nil {
+		t.Fatal(err)
+	}
+	publicEstimate(guest, previousToken).AssertProp("estimate.number", "NB2026-0001")
 
 	for _, token := range []string{draft.Token, trashed.Token, "nonexistent"} {
 		assertErrorPage(guest.Get("/public/estimates/"+token), http.StatusNotFound)
