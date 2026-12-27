@@ -194,8 +194,21 @@ type GoalsForm struct {
 func (f *GoalsForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Basis, rule.Required, rule.In(models.GoalBases...)),
-		rule.Field(&f.Months, rule.Max(12)),
+		rule.Field(&f.Months, rule.Max(12), rule.Func(distinctMonths)),
 	)
+}
+
+func distinctMonths(_ context.Context, field validation.Field) error {
+	bound, _ := field.Bound()
+	plans, _ := bound.([]GoalPlanForm)
+	seen := map[int]bool{}
+	for _, plan := range plans {
+		if plan.Month != 0 && seen[plan.Month] {
+			return field.Fail("The :attribute field has a duplicate value.")
+		}
+		seen[plan.Month] = true
+	}
+	return nil
 }
 
 func (m *GoalPlanForm) Rules() validation.Rules {
