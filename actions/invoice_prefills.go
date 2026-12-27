@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"go.laravel.com/date"
+	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/urls"
 
@@ -154,7 +155,7 @@ func InvoicePrefillOf(ctx context.Context, accountID int64, q InvoicePrefillQuer
 		if err != nil {
 			return InvoicePrefill{}, err
 		}
-		tags, err := InvoiceTagsOf(ctx, src.ID)
+		tags, err := model.Related[models.Tag](&src, "tags").Pluck[string](ctx, "tags.name")
 		if err != nil {
 			return InvoicePrefill{}, err
 		}
@@ -164,7 +165,7 @@ func InvoicePrefillOf(ctx context.Context, accountID int64, q InvoicePrefillQuer
 		p.VATSupplyCount, p.VATDomesticRC, p.VATAdjustmentNotifiedOn = nil, false, nil
 		p.Number, p.PaymentReference, p.IssuedOn, p.TaxableFulfillmentDue = nil, nil, today, &today
 		p.ProformaFollowup, p.ProformaID, p.CorrectedInvoiceID = models.FollowupFinalInvoicePaid, nil, nil
-		p.EstimateID, p.GeneratorID, p.Tags = nil, nil, tagNames(tags[src.ID])
+		p.EstimateID, p.GeneratorID, p.Tags = nil, nil, tags
 		if len(p.Lines) == 0 {
 			p.Lines = lines
 		}

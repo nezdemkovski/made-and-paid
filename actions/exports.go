@@ -558,12 +558,7 @@ func sharedCountry[T any](rows []T, country func(T) string) string {
 }
 
 func invoiceTable(ctx context.Context, rows []models.Invoice) ([][]spreadsheet.Cell, error) {
-	ids := make([]int64, len(rows))
-	for i, r := range rows {
-		ids[i] = r.ID
-	}
-	tags, err := InvoiceTagsOf(ctx, ids...)
-	if err != nil {
+	if err := model.LoadMany(ctx, rows, "tags"); err != nil {
 		return nil, err
 	}
 	today := models.Today(ctx)
@@ -574,7 +569,10 @@ func invoiceTable(ctx context.Context, rows []models.Invoice) ([][]spreadsheet.C
 		"status", "tags",
 	)}
 	for _, r := range rows {
-		names := tagNames(tags[r.ID])
+		names := make([]string, len(r.Tags))
+		for i, tag := range r.Tags {
+			names[i] = tag.Name
+		}
 		client := r.Client.V
 		dueOn := r.DueOn
 		registration, other := identityCells(ctx, client)

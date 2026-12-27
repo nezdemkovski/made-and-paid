@@ -118,6 +118,8 @@ func TestSelectedInvoicesAreExportedAsCsvXlsxIsdocAndXml(t *testing.T) {
 	client, _ := exportsOwner(t)
 	preferCzechNotices(t, client)
 	_, invoices := twoExportedInvoices(t, client)
+	onInvoice(t, client, http.MethodPut, invoices[0].ID, "/tags", map[string]any{"tags": []string{"Brno", "Zlín"}})
+	onInvoice(t, client, http.MethodPut, invoices[0].ID, "/tags", map[string]any{"tags": []string{"Zlín", "Brno"}})
 	ids := idsOf(invoices)
 	make := func(format string) exportView {
 		return exported(t, client, map[string]any{"kind": "invoices", "format": format, "ids": ids})
@@ -131,12 +133,12 @@ func TestSelectedInvoicesAreExportedAsCsvXlsxIsdocAndXml(t *testing.T) {
 		AssertHeader("Content-Disposition", `attachment; filename="faktury-2026-12-03.csv"`).
 		AssertHeader("Content-Type", "text/csv; charset=utf-8").Body
 	if !strings.HasPrefix(body, "\ufeffČíslo;Typ;Odběratel;IČO") || !strings.Contains(body, *invoices[0].Number+";invoice;Exportovaný klient;11112222") ||
-		!strings.Contains(body, "1500,00") || !strings.Contains(body, *invoices[1].Number) {
+		!strings.Contains(body, "1500,00") || !strings.Contains(body, *invoices[1].Number) || !strings.Contains(body, ";Zlín, Brno") {
 		t.Fatalf("csv %q", body)
 	}
 	xlsx := zipped(t, downloaded(client, make("xlsx")))
 	assertContains(t, xlsx["xl/workbook.xml"], `name="Faktury"`)
-	assertContains(t, xlsx["xl/worksheets/sheet1.xml"], *invoices[0].Number, *invoices[1].Number, "<v>1500.00</v>")
+	assertContains(t, xlsx["xl/worksheets/sheet1.xml"], *invoices[0].Number, *invoices[1].Number, "<v>1500.00</v>", "Zlín, Brno")
 
 	isdoc := zipped(t, downloaded(client, make("isdoc.zip")))
 	doc := isdoc[*invoices[0].Number+".isdoc"]

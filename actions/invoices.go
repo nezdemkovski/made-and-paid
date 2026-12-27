@@ -318,11 +318,11 @@ func DuplicateInvoice(ctx context.Context, accountID, id int64) (int64, error) {
 	if src.ProformaFollowup != nil {
 		form.ProformaFollowup = *src.ProformaFollowup
 	}
-	tags, err := InvoiceTagsOf(ctx, src.ID)
+	tags, err := model.Related[models.Tag](&src, "tags").Pluck[string](ctx, "tags.name")
 	if err != nil {
 		return 0, err
 	}
-	form.Tags = new(tagNames(tags[src.ID]))
+	form.Tags = &tags
 	return StoreInvoice(ctx, accountID, form)
 }
 

@@ -518,12 +518,11 @@ func ExpenseDetailFrom(ctx context.Context, e models.Expense) (ExpenseDetail, er
 	if err != nil {
 		return ExpenseDetail{}, err
 	}
-	tags, err := ExpenseTagsOf(ctx, e.ID)
-	if err != nil {
+	if err := model.Load(ctx, &e, "tags"); err != nil {
 		return ExpenseDetail{}, err
 	}
 	view := e.View(models.Today(ctx))
-	view.Tags = tags[e.ID]
+	view.Tags = tagRefs(e.Tags)
 	d := ExpenseDetail{
 		ExpenseView: view, CreatedByName: creator, Payments: payments,
 		PaymentAccounts: accounts, Attachments: attachments,

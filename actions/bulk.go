@@ -81,15 +81,15 @@ func (r *BulkResult) record(id int64, number *string, err error) error {
 	return nil
 }
 
-func mergeTags(current []models.TagRef, f BulkForm) []string {
+func mergeTags(current []string, f BulkForm) []string {
 	remove := map[string]bool{}
 	for _, n := range f.RemoveTags {
 		remove[strings.ToLower(strings.TrimSpace(n))] = true
 	}
 	kept := []string{}
-	for _, t := range current {
-		if !remove[strings.ToLower(t.Name)] {
-			kept = append(kept, t.Name)
+	for _, name := range current {
+		if !remove[strings.ToLower(name)] {
+			kept = append(kept, name)
 		}
 	}
 	for _, n := range f.AddTags {
@@ -180,11 +180,11 @@ func bulkInvoice(ctx context.Context, accountID int64, i models.Invoice, f BulkF
 	case BulkDelete:
 		return TrashInvoice(ctx, accountID, i.ID)
 	case BulkTags:
-		current, err := InvoiceTagsOf(ctx, i.ID)
+		current, err := model.Related[models.Tag](&i, "tags").Pluck[string](ctx, "tags.name")
 		if err != nil {
 			return err
 		}
-		return SetInvoiceTags(ctx, accountID, i.ID, mergeTags(current[i.ID], f))
+		return SetInvoiceTags(ctx, accountID, i.ID, mergeTags(current, f))
 	}
 	return nil
 }
@@ -239,11 +239,11 @@ func bulkExpense(ctx context.Context, accountID int64, e models.Expense, f BulkF
 	case BulkDelete:
 		return TrashExpense(ctx, accountID, e.ID)
 	case BulkTags:
-		current, err := ExpenseTagsOf(ctx, e.ID)
+		current, err := model.Related[models.Tag](&e, "tags").Pluck[string](ctx, "tags.name")
 		if err != nil {
 			return err
 		}
-		return SetExpenseTags(ctx, accountID, e.ID, mergeTags(current[e.ID], f))
+		return SetExpenseTags(ctx, accountID, e.ID, mergeTags(current, f))
 	}
 	return nil
 }

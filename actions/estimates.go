@@ -356,15 +356,14 @@ func EstimateDetailFrom(ctx context.Context, e models.Estimate) (EstimateDetail,
 	if err != nil {
 		return EstimateDetail{}, err
 	}
-	tags, err := EstimateTagsOf(ctx, e.ID)
-	if err != nil {
+	if err := model.Load(ctx, &e, "tags"); err != nil {
 		return EstimateDetail{}, err
 	}
 	view, err := EstimateViewOf(ctx, e)
 	if err != nil {
 		return EstimateDetail{}, err
 	}
-	d := EstimateDetail{EstimateView: view, Related: make([]EstimateRelatedDocument, 0, len(invoices)), Attachments: attachments, Tags: tags[e.ID]}
+	d := EstimateDetail{EstimateView: view, Related: make([]EstimateRelatedDocument, 0, len(invoices)), Attachments: attachments, Tags: tagRefs(e.Tags)}
 	for _, i := range invoices {
 		description := ""
 		if len(i.Lines.V) > 0 {
