@@ -22,7 +22,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Formula and rounding
 
-Record scheduler and worker progress every minute. Check scheduled mail, storage recovery and expired MCP access every five minutes. Run recurring documents, tasks, EET, reminders, digests and monthly summary selection hourly. The command date overrides the per-company day when supplied.
+Record scheduler and worker progress every minute. Check scheduled mail, storage recovery and expired MCP access every five minutes. Run recurring documents, tasks, EET, reminders, digests and monthly summary selection hourly. Once a day, delete personal access tokens that expired more than 24 hours ago. The command date overrides the per-company day when supplied.
 
 ## Expected calculation and worked example
 

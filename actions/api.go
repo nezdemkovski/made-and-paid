@@ -98,9 +98,6 @@ func IssueAccessToken(ctx context.Context, clientID, clientSecret string) (Acces
 		if err := model.Update(ctx, &credential, db.Values{"last_used_at": now}); err != nil {
 			return nil, err
 		}
-		if _, err := db.Table("personal_access_tokens").WhereEq("name", credential.ClientID).WhereLe("expires_at", now).Delete(ctx); err != nil {
-			return nil, err
-		}
 		return auth.CreateToken(ctx, &models.User{ID: credential.UserID}, credential.ClientID, auth.ExpiresIn(APITokenLifetime))
 	})
 	if err != nil {

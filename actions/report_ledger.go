@@ -3,7 +3,6 @@ package actions
 import (
 	"context"
 	"slices"
-	"strings"
 
 	"github.com/invopop/gobl/currency"
 	"go.laravel.com/db"
@@ -55,8 +54,6 @@ func (e entryRow) entry(kind reports.EntryKind, unit currency.Code) reports.Entr
 func byPayments(basis models.ReportBasis) bool {
 	return basis == models.ReportPaid || basis == models.ReportCashflow
 }
-
-func placeholders(n int) string { return strings.TrimSuffix(strings.Repeat("?, ", n), ", ") }
 
 func entryVat(opts ReportOptions) models.ReportVat {
 	if opts.Basis == models.ReportCashflow {

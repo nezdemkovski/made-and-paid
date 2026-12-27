@@ -27,12 +27,19 @@ func TestAContactMergesAnotherWithEverythingItHas(t *testing.T) {
 	est := offer(t, client, estimateForm(other.ID, map[string]any{"lines": []any{line("MP line", "1", "100", "21")}}))
 	exp := buy(t, client, other.ID, "2026-11-03", "300")
 	gen := saveGenerator(t, client, recurringForm(other.ID, map[string]any{"start_on": "2027-01-10"}))
+	saveGenerator(t, client, generatorForm(other.ID, map[string]any{"name": "One-off hosting"}))
+	deletedInvoice := sell(t, client, other.ID, "2026-11-04", "200", nil)
+	deletedExpense := buy(t, client, other.ID, "2026-11-05", "80")
+	submit(t, client, http.MethodDelete, "/invoices/"+itoa(deletedInvoice.ID), nil).AssertFlash("toast.code", "INVOICE_TRASHED")
+	submit(t, client, http.MethodDelete, "/expenses/"+itoa(deletedExpense.ID), nil).AssertFlash("toast.code", "EXPENSE_TRASHED")
 	deal := openDeal(t, client, map[string]any{"contact_id": other.ID, "name": "Nový web", "deal_flow_id": newDealFlow(t, client, "Obchody")})
 
 	candidates := mergeCandidates(client, keep.ID).AssertProp("merge.contact.id", keep.ID).AssertProp("merge.contact.invoice_count", 0).
 		AssertProp("merge.candidates.0.id", other.ID).AssertProp("merge.candidates.0.invoice_count", 1).
 		AssertProp("merge.candidates.0.expense_count", 1).AssertProp("merge.candidates.0.recurring_count", 1).
-		AssertProp("merge.candidates.1.id", sameIco.ID).Prop[[]any]("merge.candidates")
+		AssertProp("merge.candidates.1.id", sameIco.ID).AssertProp("merge.candidates.1.invoice_count", 0).
+		AssertProp("merge.candidates.1.expense_count", 0).AssertProp("merge.candidates.1.recurring_count", 0).
+		Prop[[]any]("merge.candidates")
 	if len(candidates) != 2 {
 		t.Fatalf("candidates %v", candidates)
 	}
@@ -73,7 +80,9 @@ func TestContactsOfAnotherAccountAreNeitherMergedNorMergedInto(t *testing.T) {
 	theirs := addContact(t, foreign, map[string]any{"name": "Dvojnik s.r.o."})
 	theirInv := sell(t, foreign, theirs.ID, "2026-11-02", "500", nil)
 
-	mergeCandidates(client, mine.ID).AssertProp("merge.candidates", []any{})
+	mergeCandidates(client, mine.ID).AssertProp("merge.candidates", []any{}).AssertProp("merge.contact.id", mine.ID).
+		AssertProp("merge.contact.invoice_count", 1).AssertProp("merge.contact.expense_count", 0).
+		AssertProp("merge.contact.recurring_count", 0)
 	assertErrorPage(submit(t, foreign, http.MethodPost, "/contacts/"+itoa(theirs.ID)+"/merges", map[string]any{"other_id": mine.ID}), http.StatusNotFound)
 	assertErrorPage(submit(t, foreign, http.MethodPost, "/contacts/"+itoa(mine.ID)+"/merges", map[string]any{"other_id": theirs.ID}), http.StatusNotFound)
 	assertErrorPage(submit(t, client, http.MethodPost, "/contacts/"+itoa(mine.ID)+"/merges", map[string]any{"other_id": theirs.ID}), http.StatusNotFound)
