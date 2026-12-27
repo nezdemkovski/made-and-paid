@@ -41,3 +41,23 @@ func TestWebValidationLabelsTheRejectedInvoiceItemAndKeepsItsPosition(t *testing
 		AssertRedirect("/invoices/create").AssertInvalidMessage("lines.1.name", "Das Feld „Beschreibung (Position 2)“ darf höchstens 1000 Zeichen lang sein.")
 	client.AssertDatabaseMissing("invoices", db.Values{"account_id": account.ID, "contact_id": contact.ID})
 }
+
+func TestWebValidationLabelsTheRejectedInvoiceTagAndKeepsItsPosition(t *testing.T) {
+	client, account := ownerClient(t)
+	contact := addContact(t, client, map[string]any{"name": "Synthetic customer"})
+	tags := []string{"Consulting", strings.Repeat("a", 51)}
+	browser := asInertia(client).WithHeader("X-Interface-Language", "de-AT")
+	message := "Das Feld „Schlagwort (Position 2)“ darf höchstens 50 Zeichen lang sein."
+
+	submit(t, browser.From("/invoices/create"), http.MethodPost, "/invoices", invoiceForm(contact.ID, map[string]any{"tags": tags})).
+		AssertRedirect("/invoices/create").AssertInvalidMessage("tags.1", message)
+	client.AssertDatabaseMissing("invoices", db.Values{"account_id": account.ID, "contact_id": contact.ID})
+	client.AssertDatabaseMissing("tags", db.Values{"account_id": account.ID, "name": "Consulting"})
+
+	invoice := issue(t, client, invoiceForm(contact.ID, map[string]any{"tags": []string{"Original"}}))
+	path := "/invoices/" + itoa(invoice.ID)
+	submit(t, browser.From(path), http.MethodPut, path+"/tags", map[string]any{"tags": tags}).
+		AssertRedirect(path).AssertInvalidMessage("tags.1", message)
+	invoicePage(client, invoice.ID).AssertProp("invoice.tags.0.name", "Original").AssertPropMissing("invoice.tags.1")
+	client.AssertDatabaseMissing("tags", db.Values{"account_id": account.ID, "name": "Consulting"})
+}

@@ -21,8 +21,11 @@ var (
 	documentVATPriceModeRule      = rule.In(models.VatPriceModes...)
 	documentOrderNumberRule       = rule.Max(100)
 	documentAttachmentIDsRule     = rule.Max(MaxAttachments)
-	documentTagRules              = []validation.Rule{rule.Max(MaxDocumentTags), rule.Each(rule.Max(TagNameMaxLength))}
-	documentLineLimitRule         = rule.Max(500)
+	documentTagRules              = []validation.Rule{
+		rule.Max(MaxDocumentTags),
+		rule.Each(rule.Max(TagNameMaxLength)).Label("validation.fields.tag"),
+	}
+	documentLineLimitRule = rule.Max(500)
 
 	invoiceTypeRule       = rule.In(models.DocumentTypes...)
 	invoiceDueRules       = []validation.Rule{rule.Min(0), rule.Max(365)}

@@ -42,7 +42,7 @@ type DocumentTagsForm struct {
 }
 
 func (f *DocumentTagsForm) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Tags, rule.Max(MaxDocumentTags), rule.Each(rule.Max(TagNameMaxLength)).Label("validation.fields.tag")))
+	return validation.For(f, rule.Field(&f.Tags, documentTagRules...))
 }
 
 type TagDocuments struct {
