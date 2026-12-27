@@ -209,3 +209,20 @@ func TestCAMTSingleItemBatchKeepsTransactionIdentityButCannotMatch(t *testing.T)
 		}
 	}
 }
+
+func TestCAMTSupplementaryReferencesDistinguishEqualBookings(t *testing.T) {
+	for _, tag := range []string{"ClrSysRef", "UETR", "InstrId", "ChqNb", "MndtId"} {
+		for _, batch := range []string{"", "<Btch><NbOfTxs>2</NbOfTxs></Btch>"} {
+			raw := strings.NewReplacer("<TxId>TX-A</TxId>", "<"+tag+">BANK-A</"+tag+"><EndToEndId>NOTPROVIDED</EndToEndId>", "<NtryDtls>", "<NtryDtls>"+batch, "<Ustrd>INV-42</Ustrd>", "").Replace(bookedCredit)
+			var id string
+			for _, ref := range []string{"BANK-A", "BANK-B"} {
+				lines, err := ParseCAMT(strings.Replace(raw, "BANK-A", ref, 1), Destination{Currency: "EUR"})
+				if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || lines[0].ExternalID == id || !strings.Contains(strValue(lines[0].Note), ref) {
+					t.Errorf("%s %s: %+v %v", tag, batch, lines, err)
+					break
+				}
+				id = lines[0].ExternalID
+			}
+		}
+	}
+}

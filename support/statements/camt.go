@@ -8,6 +8,33 @@ import (
 	"app/support/tax/country"
 )
 
+type camtReferences struct {
+	BankReference string `xml:"AcctSvcrRef"`
+	Transaction   string `xml:"TxId"`
+	EndToEnd      string `xml:"EndToEndId"`
+	Clearing      string `xml:"ClrSysRef"`
+	UETR          string `xml:"UETR"`
+	Other         []struct {
+		XMLName   xml.Name
+		Value     string `xml:",chardata"`
+		Type      string `xml:"Tp"`
+		Reference string `xml:"Ref"`
+	} `xml:",any"`
+}
+
+func (r camtReferences) notes() []string {
+	var notes []string
+	for _, field := range [][2]string{{"TxId", r.Transaction}, {"EndToEndId", r.EndToEnd}, {"ClrSysRef", r.Clearing}, {"UETR", r.UETR}} {
+		if field[1] != "" {
+			notes = append(notes, fmt.Sprintf("%s=%q", field[0], field[1]))
+		}
+	}
+	for _, other := range r.Other {
+		notes = append(notes, fmt.Sprintf("%s=%q %q %q", other.XMLName.Local, strings.TrimSpace(other.Value), other.Type, other.Reference))
+	}
+	return notes
+}
+
 type camtStructured struct {
 	CreditorRefs []string `xml:"CdtrRefInf>Ref"`
 	Other        []struct {
@@ -27,8 +54,8 @@ func (d camtDetails) reference() string {
 	if len(d.Messages) == 1 {
 		return d.Messages[0]
 	}
-	if len(d.Messages) == 0 && d.EndToEnd != "NOTPROVIDED" {
-		return d.EndToEnd
+	if len(d.Messages) == 0 && d.Refs.EndToEnd != "NOTPROVIDED" {
+		return d.Refs.EndToEnd
 	}
 	return ""
 }
@@ -79,12 +106,16 @@ func (e camtEntry) identity(d *camtDetails) (string, string) {
 	switch {
 	case hasBankID(e.Reference):
 		return "camt", e.Reference
-	case d != nil && hasBankID(d.BankReference):
-		return "camt", d.BankReference
+	case d != nil && hasBankID(d.Refs.BankReference):
+		return "camt", d.Refs.BankReference
 	case hasBankID(e.EntryReference):
 		return "camt-entry", e.EntryReference
-	case d != nil && hasBankID(d.Transaction):
-		return "camt-tx", d.Transaction
+	case d != nil && hasBankID(d.Refs.Transaction):
+		return "camt-tx", d.Refs.Transaction
+	case d != nil && hasBankID(d.Refs.UETR):
+		return "camt-uetr", d.Refs.UETR
+	case d != nil && hasBankID(d.Refs.Clearing):
+		return "camt-clearing", d.Refs.Clearing
 	default:
 		return "camt", ""
 	}
@@ -132,14 +163,10 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 		if len(d.Structured) > 0 && (ref == "" || !fits) {
 			notes = append(notes, d.remittance()...)
 		}
-		if hasBankID(e.Reference) && hasBankID(d.BankReference) && e.Reference != d.BankReference {
-			notes = append(notes, fmt.Sprintf("AcctSvcrRef=%q", d.BankReference))
+		if hasBankID(e.Reference) && hasBankID(d.Refs.BankReference) && e.Reference != d.Refs.BankReference {
+			notes = append(notes, fmt.Sprintf("AcctSvcrRef=%q", d.Refs.BankReference))
 		}
-		for _, field := range [][2]string{{"TxId", d.Transaction}, {"EndToEndId", d.EndToEnd}} {
-			if field[1] != "" {
-				notes = append(notes, fmt.Sprintf("%s=%q", field[0], field[1]))
-			}
-		}
+		notes = append(notes, d.Refs.notes()...)
 		line.Note = optional(strings.TrimSpace(strings.Join(notes, "\n")))
 		if fits {
 			line.PaymentReference = optional(strings.TrimSpace(ref))
@@ -160,10 +187,14 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 			if r := d.Return; r != nil {
 				fmt.Fprintf(&note, " Return=%q Proprietary=%q Information=%q", r.Code, r.Proprietary, r.Information)
 			}
-			for _, field := range [][2]string{{"AcctSvcrRef", d.BankReference}, {"Nm", name}, {"IBAN", iban}, {"Amt", d.Booked.Value}, {"Ccy", d.Booked.Currency}, {"CdtDbtInd", string(d.Direction)}, {"TxId", d.Transaction}, {"EndToEndId", d.EndToEnd}} {
+			for _, field := range [][2]string{{"AcctSvcrRef", d.Refs.BankReference}, {"Nm", name}, {"IBAN", iban}, {"Amt", d.Booked.Value}, {"Ccy", d.Booked.Currency}, {"CdtDbtInd", string(d.Direction)}} {
 				if field[1] != "" {
 					fmt.Fprintf(&note, " %s=%q", field[0], field[1])
 				}
+			}
+			for _, ref := range d.Refs.notes() {
+				note.WriteByte(' ')
+				note.WriteString(ref)
 			}
 			for _, message := range d.Messages {
 				fmt.Fprintf(&note, " Ustrd=%q", message)

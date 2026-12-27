@@ -70,18 +70,16 @@ type camtDetails struct {
 		Proprietary string   `xml:"Rsn>Prtry"`
 		Information []string `xml:"AddtlInf"`
 	} `xml:"RtrInf"`
-	Structured    []camtStructured `xml:"RmtInf>Strd"`
-	BankReference string           `xml:"Refs>AcctSvcrRef"`
-	Transaction   string           `xml:"Refs>TxId"`
-	Amounts       *camtAmounts     `xml:"AmtDtls"`
-	Booked        camtAmount       `xml:"Amt"`
-	Direction     camtDirection    `xml:"CdtDbtInd"`
-	Messages      []string         `xml:"RmtInf>Ustrd"`
-	EndToEnd      string           `xml:"Refs>EndToEndId"`
-	Debtor        camtParty        `xml:"RltdPties>Dbtr"`
-	Creditor      camtParty        `xml:"RltdPties>Cdtr"`
-	From          string           `xml:"RltdPties>DbtrAcct>Id>IBAN"`
-	To            string           `xml:"RltdPties>CdtrAcct>Id>IBAN"`
+	Structured []camtStructured `xml:"RmtInf>Strd"`
+	Refs       camtReferences   `xml:"Refs"`
+	Amounts    *camtAmounts     `xml:"AmtDtls"`
+	Booked     camtAmount       `xml:"Amt"`
+	Direction  camtDirection    `xml:"CdtDbtInd"`
+	Messages   []string         `xml:"RmtInf>Ustrd"`
+	Debtor     camtParty        `xml:"RltdPties>Dbtr"`
+	Creditor   camtParty        `xml:"RltdPties>Cdtr"`
+	From       string           `xml:"RltdPties>DbtrAcct>Id>IBAN"`
+	To         string           `xml:"RltdPties>CdtrAcct>Id>IBAN"`
 }
 type camtParty struct {
 	Name      string `xml:"Nm"`
