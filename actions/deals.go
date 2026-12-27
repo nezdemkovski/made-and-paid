@@ -81,7 +81,7 @@ type DealDetail struct {
 	Assignees         []DealUser        `json:"assignees"`
 	DefaultAssigneeID int64             `json:"default_assignee_id"`
 	Actions           DealActions       `json:"actions"`
-	Flow              DealFlowView      `json:"flow"`
+	Flow              models.DealFlow   `json:"flow"`
 	NextSteps         []DealStepView    `json:"next_steps"`
 	History           []DealHistoryItem `json:"history"`
 	Estimates         []DealEstimate    `json:"estimates"`
@@ -95,7 +95,7 @@ type DealBoardColumn struct {
 }
 
 type DealBoard struct {
-	Flows   []DealFlowView    `json:"flows"`
+	Flows   []models.DealFlow `json:"flows"`
 	FlowID  *int64            `json:"flow_id"`
 	Columns []DealBoardColumn `json:"columns"`
 }

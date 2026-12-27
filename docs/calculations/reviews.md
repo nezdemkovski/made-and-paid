@@ -1077,3 +1077,9 @@ The [German review](de.md) separates statutory checks from format and product de
 | --- | --- | --- | --- |
 | REP-62 | 2026-12-27 | product | [distinctMonths](../../actions/reports.go) rejects a plan with the same month twice. The [goals scenario](../../tests/feature/reports_test.go) sends January twice and verifies that the saved profit plan stays 700.00. |
 | OPS-11 | 2026-12-27 | product | [Schedule](../../commands/schedule.go) deletes workflow runs once a day, 24 hours after they finish. |
+
+## Deal model relations on 27 December 2026
+
+| ID | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| ACT-11 | 2026-12-27 | unchanged | [Deal counts](../../actions/deal_flows.go#L56) come from a model relation and still include every status. [Counts](../../tests/feature/deals_test.go#L157) cover used, unused and stageless pipelines. |

@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[deal counts](../../../../actions/deal_flows.go#L94), [DealFlowPrefillOf](../../../../actions/deal_flows.go#L121)
+[deal counts](../../../../actions/deal_flows.go#L56), [DealFlowPrefillOf](../../../../actions/deal_flows.go#L63)
 
 ## Formula and rounding
 

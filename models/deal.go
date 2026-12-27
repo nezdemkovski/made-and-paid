@@ -46,8 +46,10 @@ type DealFlow struct {
 	CreatedAt time.Time `json:"-"`
 	UpdatedAt time.Time `json:"-"`
 
-	Account *Account    `json:"-" model:"belongs_to"`
-	Stages  []DealStage `json:"-" model:"has_many"`
+	Account    *Account    `json:"-" model:"belongs_to"`
+	Stages     []DealStage `json:"stages,omitzero" model:"has_many"`
+	Deals      []Deal      `json:"-" model:"has_many"`
+	DealsCount *int        `json:"deal_count,omitzero" model:"count"`
 }
 
 type DealStage struct {
@@ -61,7 +63,7 @@ type DealStage struct {
 	UpdatedAt  time.Time `json:"-"`
 
 	Deals    []Deal `json:"-" model:"has_many"`
-	HasDeals bool   `json:"-" model:"exists=deals"`
+	HasDeals *bool  `json:"in_use,omitzero" model:"exists=deals"`
 }
 
 type Deal struct {
