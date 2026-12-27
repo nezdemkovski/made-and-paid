@@ -1,8 +1,6 @@
 package estimates
 
 import (
-	"net/http"
-
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -45,7 +43,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, id, http.StatusCreated, actions.EstimateDetailOf)
+	return apiresponse.Detail(r, id, web.Created, actions.EstimateDetailOf)
 }
 
 func Show(r *web.Request) *web.Response {
@@ -65,7 +63,7 @@ func Update(r *web.Request) *web.Response {
 	if err := actions.ChangeEstimate(r, accountID, estimate.ID, changes); err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, estimate.ID, http.StatusOK, actions.EstimateDetailOf)
+	return apiresponse.Detail(r, estimate.ID, web.JSON, actions.EstimateDetailOf)
 }
 
 func Destroy(r *web.Request) *web.Response {

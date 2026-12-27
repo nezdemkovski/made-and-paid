@@ -1,8 +1,6 @@
 package generators
 
 import (
-	"net/http"
-
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -29,7 +27,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, generator.ID, http.StatusOK, actions.GeneratorViewOf)
+	return apiresponse.Detail(r, generator.ID, web.JSON, actions.GeneratorViewOf)
 }
 
 func Store(r *web.Request) *web.Response {
@@ -41,7 +39,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, id, http.StatusCreated, actions.GeneratorViewOf)
+	return apiresponse.Detail(r, id, web.Created, actions.GeneratorViewOf)
 }
 
 func Update(r *web.Request) *web.Response {
@@ -56,7 +54,7 @@ func Update(r *web.Request) *web.Response {
 	if err := actions.ChangeGenerator(r, models.CurrentAccountID(r), generator.ID, changes); err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, generator.ID, http.StatusOK, actions.GeneratorViewOf)
+	return apiresponse.Detail(r, generator.ID, web.JSON, actions.GeneratorViewOf)
 }
 
 func Destroy(r *web.Request) *web.Response {

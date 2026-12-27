@@ -1,8 +1,6 @@
 package invoices
 
 import (
-	"net/http"
-
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -45,7 +43,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, id, http.StatusCreated, actions.InvoiceDetailOf)
+	return apiresponse.Detail(r, id, web.Created, actions.InvoiceDetailOf)
 }
 
 func Show(r *web.Request) *web.Response {
@@ -65,7 +63,7 @@ func Update(r *web.Request) *web.Response {
 	if err := actions.ChangeInvoice(r, accountID, invoice.ID, changes); err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, invoice.ID, http.StatusOK, actions.InvoiceDetailOf)
+	return apiresponse.Detail(r, invoice.ID, web.JSON, actions.InvoiceDetailOf)
 }
 
 func Destroy(r *web.Request) *web.Response {

@@ -2,7 +2,6 @@ package changes
 
 import (
 	"context"
-	"net/http"
 
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -42,5 +41,5 @@ func Respond[T, R any](r *web.Request, param string, change Change, load func(co
 	if err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, id, http.StatusOK, load)
+	return apiresponse.Detail(r, id, web.JSON, load)
 }

@@ -1,8 +1,6 @@
 package inventoryitems
 
 import (
-	"net/http"
-
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -29,7 +27,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, item.ID, http.StatusOK, actions.InventoryItemDetailOf)
+	return apiresponse.Detail(r, item.ID, web.JSON, actions.InventoryItemDetailOf)
 }
 
 func Store(r *web.Request) *web.Response {
@@ -41,7 +39,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, id, http.StatusCreated, actions.InventoryItemDetailOf)
+	return apiresponse.Detail(r, id, web.Created, actions.InventoryItemDetailOf)
 }
 
 func Update(r *web.Request) *web.Response {
@@ -56,7 +54,7 @@ func Update(r *web.Request) *web.Response {
 	if err := actions.UpdateInventoryItem(r, models.CurrentAccountID(r), item.ID, form); err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, item.ID, http.StatusOK, actions.InventoryItemDetailOf)
+	return apiresponse.Detail(r, item.ID, web.JSON, actions.InventoryItemDetailOf)
 }
 
 func Destroy(r *web.Request) *web.Response {
