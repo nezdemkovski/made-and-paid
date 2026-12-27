@@ -98,11 +98,7 @@ func TagReportOf(ctx context.Context, accountID int64, year int, period models.R
 func tagReportDocuments(ctx context.Context, accountID int64, out *TagReport, invoiceIDs, expenseIDs []int64) error {
 	today := models.Today(ctx)
 	if len(invoiceIDs) > 0 {
-		invoices, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereIn("id", invoiceIDs).With("tags").Get(ctx)
-		if err != nil {
-			return err
-		}
-		followups, err := InvoiceFollowupsOf(ctx, accountID, invoices)
+		invoices, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereIn("id", invoiceIDs).With("tags").WithExists("corrections", "followups").Get(ctx)
 		if err != nil {
 			return err
 		}
@@ -112,7 +108,7 @@ func tagReportDocuments(ctx context.Context, accountID int64, out *TagReport, in
 		}
 		for _, id := range invoiceIDs {
 			if i, ok := byID[id]; ok {
-				item := i.ListItem(today, followups[id])
+				item := i.ListItem(today)
 				item.Tags = tagRefs(i.Tags)
 				out.Invoices = append(out.Invoices, item)
 			}

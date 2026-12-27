@@ -169,6 +169,15 @@ type Invoice struct {
 
 	Account *Account `json:"-" model:"belongs_to"`
 	Tags    []Tag    `json:"-" model:"belongs_to_many,scope=InDocumentOrder"`
+
+	Corrections   []Invoice `json:"-" model:"has_many,foreign_key=corrected_invoice_id,scope=Kept"`
+	Followups     []Invoice `json:"-" model:"has_many,foreign_key=proforma_id,scope=Kept"`
+	HasCorrection bool      `json:"-" model:"exists=corrections"`
+	HasFollowup   bool      `json:"-" model:"exists=followups"`
+}
+
+func (Invoice) Kept(q *model.Builder[Invoice]) *model.Builder[Invoice] {
+	return q.WhereNull("deleted_at")
 }
 
 const InvoicePaymentForeignKey = "invoice_id"
@@ -325,18 +334,14 @@ func (i Invoice) CanRestore() bool {
 	return i.DeletedAt != nil && i.DocumentType != DocumentTypeTaxDocument && (i.Draft || len(i.TaxDocumentIDs()) == 0)
 }
 
-func (i Invoice) Actions(today date.Date, related []RelatedInvoice) InvoiceActions {
+func (i Invoice) Actions(today date.Date) InvoiceActions {
 	locked := i.LockedAt != nil
 	unpaid := i.Unpaid()
 	status := i.DisplayStatus(today)
 	taxDocument := i.DocumentType == DocumentTypeTaxDocument
-	hasCorrection := false
-	for _, r := range related {
-		hasCorrection = hasCorrection || r.DocumentType == DocumentTypeCorrection
-	}
-	proformaWithDocuments := i.DocumentType == DocumentTypeProforma && len(related) > 0
+	proformaWithDocuments := i.DocumentType == DocumentTypeProforma && i.HasFollowup
 	canCorrect := i.Supplier.V.VatPayer && i.DocumentType == DocumentTypeInvoice && !i.Draft
-	keepsHistory := locked || canCorrect || hasCorrection
+	keepsHistory := locked || canCorrect || i.HasCorrection
 	var emailKind *EmailKind
 	switch {
 	case status == DisplayOverdue:
@@ -360,7 +365,7 @@ func (i Invoice) Actions(today date.Date, related []RelatedInvoice) InvoiceActio
 		Cancel:             !taxDocument && i.SettledByID == nil && !keepsHistory && i.Status != InvoiceCancelled && !i.Draft,
 		UndoUncollectible:  i.Status == InvoiceUncollectible,
 		Uncollectible:      i.DisplayStatus(today) == DisplayOverdue,
-		Delete:             !locked && !hasCorrection,
+		Delete:             !locked && !i.HasCorrection,
 	}
 }
 
@@ -371,7 +376,7 @@ func (i Invoice) View(today date.Date) InvoiceView {
 	}
 }
 
-func (i Invoice) ListItem(today date.Date, related []RelatedInvoice) InvoiceListItem {
+func (i Invoice) ListItem(today date.Date) InvoiceListItem {
 	return InvoiceListItem{
 		CustomID: i.CustomID, VATTurnoverAmount: i.VATTurnoverAmount,
 		ID: i.ID, DocumentType: i.DocumentType, Number: i.Number, Status: i.Status, DisplayStatus: i.DisplayStatus(today),
@@ -380,7 +385,7 @@ func (i Invoice) ListItem(today date.Date, related []RelatedInvoice) InvoiceList
 		Total: i.Total, TotalLocal: i.TotalLocal, PaidAmount: i.PaidAmount, PaidPercent: i.PaidPercent,
 		PartiallyPaid: i.Unpaid() && i.PaidAmount.Sign() > 0, Remaining: i.Remaining, Unpaid: i.Unpaid(),
 		ProformaID: i.ProformaID, ProformaFollowup: i.ProformaFollowup, CorrectedInvoiceID: i.CorrectedInvoiceID, Token: i.Token,
-		Sent: i.SentAt != nil, Viewed: i.ViewedAt != nil, Locked: i.LockedAt != nil, Actions: i.Actions(today, related),
+		Sent: i.SentAt != nil, Viewed: i.ViewedAt != nil, Locked: i.LockedAt != nil, Actions: i.Actions(today),
 		DeletedAt: i.DeletedAt,
 	}
 }

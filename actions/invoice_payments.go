@@ -189,14 +189,10 @@ func PayInvoice(ctx context.Context, accountID, id int64) error {
 			return errInvoiceDeleted
 		}
 		today := models.Today(ctx)
-		related, err := relatedInvoices(ctx, i, today)
-		if err != nil {
+		if err := assertInvoiceAllows(ctx, i, func(a models.InvoiceActions) bool { return a.Pay }); err != nil {
 			return err
 		}
-		if err := invoiceAllows(i, today, related, func(a models.InvoiceActions) bool { return a.Pay }); err != nil {
-			return err
-		}
-		return recordPaymentAmong(ctx, i, related, InvoicePaymentForm{PaidOn: sent(today), Amount: sent(i.Remaining), MarkAsPaid: new(true)})
+		return recordPayment(ctx, i, InvoicePaymentForm{PaidOn: sent(today), Amount: sent(i.Remaining), MarkAsPaid: new(true)})
 	})
 }
 
@@ -217,14 +213,6 @@ func UnpayInvoice(ctx context.Context, accountID, id int64) error {
 }
 
 func recordPayment(ctx context.Context, i models.Invoice, f InvoicePaymentForm) error {
-	related, err := relatedInvoices(ctx, i, models.Today(ctx))
-	if err != nil {
-		return err
-	}
-	return recordPaymentAmong(ctx, i, related, f)
-}
-
-func recordPaymentAmong(ctx context.Context, i models.Invoice, related []models.RelatedInvoice, f InvoicePaymentForm) error {
 	accountID, id := i.AccountID, i.ID
 	if i.DeletedAt != nil {
 		return errInvoiceDeleted
@@ -232,7 +220,7 @@ func recordPaymentAmong(ctx context.Context, i models.Invoice, related []models.
 	if i.Draft {
 		return errDraftUnpaid
 	}
-	if err := invoiceAllows(i, models.Today(ctx), related, func(a models.InvoiceActions) bool { return a.RecordPayment }); err != nil {
+	if err := assertInvoiceAllows(ctx, i, func(a models.InvoiceActions) bool { return a.RecordPayment }); err != nil {
 		return err
 	}
 	followup := ValueOr(i.ProformaFollowup, f.ProformaFollowup)

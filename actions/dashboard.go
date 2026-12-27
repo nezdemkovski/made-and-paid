@@ -358,18 +358,14 @@ func UnpaidOverviewOf(ctx context.Context, accountID int64) (UnpaidOverview, err
 
 func LatestInvoicesOf(ctx context.Context, accountID int64) ([]models.InvoiceListItem, error) {
 	rows, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).Scope(models.Issued[models.Invoice]).
-		OrderByDesc("issued_on").OrderByDesc("id").Limit(latestInvoices).Get(ctx)
-	if err != nil {
-		return nil, err
-	}
-	followups, err := InvoiceFollowupsOf(ctx, accountID, rows)
+		OrderByDesc("issued_on").OrderByDesc("id").Limit(latestInvoices).WithExists("corrections", "followups").Get(ctx)
 	if err != nil {
 		return nil, err
 	}
 	today := models.Today(ctx)
 	out := make([]models.InvoiceListItem, 0, len(rows))
 	for _, i := range rows {
-		out = append(out, i.ListItem(today, followups[i.ID]))
+		out = append(out, i.ListItem(today))
 	}
 	return out, nil
 }

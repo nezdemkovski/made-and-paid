@@ -9,25 +9,21 @@ import (
 	"app/models"
 )
 
-func trashedOf[T any](ctx context.Context, accountID int64, page pagination.Page) (*pagination.Paginator[T], error) {
-	return model.Query[T]().Scope(models.InAccount[T](accountID)).Scope(models.Trashed[T]).Paginate(ctx, page)
+func trashedOf[T any](accountID int64) *model.Builder[T] {
+	return model.Query[T]().Scope(models.InAccount[T](accountID)).Scope(models.Trashed[T])
 }
 
 func TrashedInvoicesOf(ctx context.Context, accountID int64, page pagination.Page) (*pagination.Paginator[models.InvoiceListItem], error) {
-	p, err := trashedOf[models.Invoice](ctx, accountID, page)
-	if err != nil {
-		return nil, err
-	}
-	followups, err := InvoiceFollowupsOf(ctx, accountID, p.Items())
+	p, err := trashedOf[models.Invoice](accountID).WithExists("corrections", "followups").Paginate(ctx, page)
 	if err != nil {
 		return nil, err
 	}
 	today := models.Today(ctx)
-	return p.Map(func(i models.Invoice) models.InvoiceListItem { return i.ListItem(today, followups[i.ID]) }), nil
+	return p.Map(func(i models.Invoice) models.InvoiceListItem { return i.ListItem(today) }), nil
 }
 
 func TrashedEstimatesOf(ctx context.Context, accountID int64, page pagination.Page) (*pagination.Paginator[models.EstimateListItem], error) {
-	p, err := trashedOf[models.Estimate](ctx, accountID, page)
+	p, err := trashedOf[models.Estimate](accountID).Paginate(ctx, page)
 	if err != nil {
 		return nil, err
 	}
@@ -36,7 +32,7 @@ func TrashedEstimatesOf(ctx context.Context, accountID int64, page pagination.Pa
 }
 
 func TrashedExpensesOf(ctx context.Context, accountID int64, page pagination.Page) (*pagination.Paginator[models.ExpenseView], error) {
-	p, err := trashedOf[models.Expense](ctx, accountID, page)
+	p, err := trashedOf[models.Expense](accountID).Paginate(ctx, page)
 	if err != nil {
 		return nil, err
 	}

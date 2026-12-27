@@ -447,26 +447,22 @@ func changeInvoice(ctx context.Context, accountID, id int64, event models.EventN
 }
 
 func assertInvoiceAllows(ctx context.Context, i models.Invoice, allowed func(models.InvoiceActions) bool) error {
-	today := models.Today(ctx)
-	related, err := relatedInvoices(ctx, i, today)
-	if err != nil {
+	if err := model.LoadExists(ctx, &i, "corrections", "followups"); err != nil {
 		return err
 	}
-	return invoiceAllows(i, today, related, allowed)
-}
-
-func invoiceAllows(i models.Invoice, today date.Date, related []models.RelatedInvoice, allowed func(models.InvoiceActions) bool) error {
-	if allowed(i.Actions(today, related)) {
+	today := models.Today(ctx)
+	if allowed(i.Actions(today)) {
 		return nil
 	}
-	unlocked := i
+	unlocked, alone := i, i
 	unlocked.LockedAt = nil
+	alone.HasCorrection, alone.HasFollowup = false, false
 	switch {
-	case i.LockedAt != nil && allowed(unlocked.Actions(today, related)):
+	case i.LockedAt != nil && allowed(unlocked.Actions(today)):
 		return errInvoiceLocked
-	case len(related) > 0 && allowed(i.Actions(today, nil)) && i.DocumentType == models.DocumentTypeProforma:
+	case allowed(alone.Actions(today)) && i.DocumentType == models.DocumentTypeProforma:
 		return errHasDocuments
-	case len(related) > 0 && allowed(i.Actions(today, nil)):
+	case allowed(alone.Actions(today)):
 		return errHasCorrection
 	}
 	return errInvoiceRefused
