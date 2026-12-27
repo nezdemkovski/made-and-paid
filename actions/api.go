@@ -127,9 +127,6 @@ func UserByAccessToken(ctx context.Context, token string) (*models.User, error) 
 		return nil, err
 	}
 	user, err := model.Find[models.User](ctx, holders[0].UserID)
-	if db.IsNotFound(err) {
-		return nil, nil
-	}
 	user.APICredentialID = holders[0].CredentialID
 	return &user, err
 }

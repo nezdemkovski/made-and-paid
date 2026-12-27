@@ -151,14 +151,8 @@ func pendingLogin(r *web.Request) (*models.User, bool, error) {
 	if id == "" || !within(r, pendingSince, pendingLoginTTL) {
 		return nil, false, nil
 	}
-	user, err := model.Find[models.User](r, id)
-	if db.IsNotFound(err) {
-		return nil, false, nil
-	}
-	if err != nil {
-		return nil, false, err
-	}
-	return &user, user.HasTwoFactor(), nil
+	user, err := auth.ModelUsers[models.User]{}.Find(r, id)
+	return user, user != nil && user.HasTwoFactor(), err
 }
 
 func signIn(r *web.Request, user *models.User, remember bool) *web.Response {
