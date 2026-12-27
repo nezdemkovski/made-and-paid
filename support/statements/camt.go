@@ -273,7 +273,7 @@ func (code *camtBankCode) isCharge() bool {
 }
 
 func (code *camtBankCode) isReturn() bool {
-	return code != nil && code.Subfamily == "RRTN"
+	return code != nil && (code.Subfamily == "RRTN" || code.Subfamily == "RPCR" || code.Subfamily == "XRTN")
 }
 
 func (code *camtBankCode) permitsMatching(direction camtDirection) bool {

@@ -320,7 +320,11 @@ func TestCAMTReturnCanReuseOriginalTransferIdentifiers(t *testing.T) {
 			return lines[0].ExternalID
 		}
 		original := id(strings.Replace(raw, "CRDT", "DBIT", 1))
-		for _, returned := range []string{strings.Replace(raw, "</TxDtls>", "<RtrInf/></TxDtls>", 1), strings.Replace(raw, "<Sts>", "<RvslInd>true</RvslInd><Sts>", 1), strings.Replace(raw, "<NtryDtls>", "<BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>ICDT</Cd><SubFmlyCd>RRTN</SubFmlyCd></Fmly></Domn></BkTxCd><NtryDtls>", 1)} {
+		returns := []string{strings.Replace(raw, "</TxDtls>", "<RtrInf/></TxDtls>", 1), strings.Replace(raw, "<Sts>", "<RvslInd>true</RvslInd><Sts>", 1)}
+		for _, code := range []string{"RRTN", "RPCR", "XRTN"} {
+			returns = append(returns, strings.Replace(raw, "<NtryDtls>", "<BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>ICDT</Cd><SubFmlyCd>"+code+"</SubFmlyCd></Fmly></Domn></BkTxCd><NtryDtls>", 1))
+		}
+		for _, returned := range returns {
 			if got := id(returned); got == original || got != id(returned) {
 				t.Errorf("return identity collision %s", got)
 			}
