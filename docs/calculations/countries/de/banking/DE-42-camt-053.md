@@ -62,6 +62,8 @@ The [SWIFT return example, page 39](https://www.swift.com/sites/default/files/fi
 
 Only untyped or SCOR creditor references are candidates for pairing. Keep purchase orders and proprietary types in the note per [ISO §2.259](https://www.iso20022.org/message/mdr/12666/download/111#page=226).
 
+Leave explicit purpose codes for manual review, including [REFU refunds](https://www.targobank.de/de/download/SME_Uebersicht_Purpose_Codes.pdf#page=4).
+
 ## Tests
 
 [Format boundaries](../../../../../support/statements/electronic_test.go) · [Reconciliation](../../../../../support/statements/reconciliation_test.go)

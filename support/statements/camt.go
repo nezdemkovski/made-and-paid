@@ -308,7 +308,7 @@ func (field *camtExtra) UnmarshalXML(decoder *xml.Decoder, start xml.StartElemen
 func (extra camtExtras) requiresReview() bool {
 	for _, field := range extra {
 		switch field.name {
-		case "ValDt", "Avlbty", "AddtlTxInf", "RltdAgts", "RltdDts", "TechInptChanl", "Purp":
+		case "ValDt", "Avlbty", "AddtlTxInf", "RltdAgts", "RltdDts", "TechInptChanl":
 		default:
 			return true
 		}

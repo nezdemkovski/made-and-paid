@@ -366,3 +366,11 @@ func TestCAMTDistinctUETRsCanShareASenderTransactionNumber(t *testing.T) {
 		id = lines[0].ExternalID
 	}
 }
+
+func TestCAMTSupplierRefundCannotPayASalesInvoice(t *testing.T) {
+	raw := strings.Replace(bookedCredit, "<RmtInf>", "<Purp><Cd>REFU</Cd></Purp><RmtInf>", 1)
+	lines, err := ParseCAMT(raw, Destination{Currency: "EUR"})
+	if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || !strings.Contains(strValue(lines[0].Note), "REFU") || !strings.Contains(strValue(lines[0].Note), "INV-42") || !strings.HasPrefix(lines[0].ExternalID, "camt-tx:") {
+		t.Fatal(lines, err)
+	}
+}
