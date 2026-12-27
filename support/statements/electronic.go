@@ -38,7 +38,7 @@ func hasBankID(id string) bool {
 	return id != "" && id != "NONREF" && id != "NOTPROVIDED"
 }
 
-func (e *entries) add(format, id string, line StatementLine, reversal bool) {
+func (e *entries) add(format, id, detail string, line StatementLine, reversal bool) {
 	if reversal {
 		line.Note = optional(strings.TrimSpace(fmt.Sprintf("%s\nReversal=%q", strValue(line.Note), strValue(line.PaymentReference))))
 		line.PaymentReference = nil
@@ -50,7 +50,7 @@ func (e *entries) add(format, id string, line StatementLine, reversal bool) {
 	if hasBankID(id) {
 		line.ExternalID = fmt.Sprintf("%s:%x", format, sha256.Sum256([]byte(id)))
 	} else {
-		key := fmt.Sprintf("%s-row:%x", format, sha256.Sum256([]byte(fmt.Sprintf("%s|%s|%q|%q|%q|%q", line.PaidOn, money.Plain(line.Amount), FullReference(valueOfReference(line)), strValue(line.Counterparty), strValue(line.CounterpartyAccount), strValue(line.Note)))))
+		key := fmt.Sprintf("%s-row:%x", format, sha256.Sum256([]byte(fmt.Sprintf("%q|%s|%s|%q|%q|%q|%q", detail, line.PaidOn, money.Plain(line.Amount), FullReference(valueOfReference(line)), strValue(line.Counterparty), strValue(line.CounterpartyAccount), strValue(line.Note)))))
 		e.seen[key]++
 		line.ExternalID = fmt.Sprintf("%s:%d", key, e.seen[key])
 	}
@@ -181,7 +181,7 @@ func ParseCAMT(text string, account Destination) ([]StatementLine, error) {
 		detail := entry.singleTransaction()
 		entry.applyDetails(&line, detail)
 		format, id := entry.identity(detail, stmt.ID, on.String())
-		out.add(format, id, line, entry.Reversal)
+		out.add(format, id, entry.Timestamp, line, entry.Reversal)
 	}
 	if opening != nil && !opening.Equal(*closing) {
 		return nil, errInvalid
@@ -203,7 +203,7 @@ func ParseMT940(text string, account Destination) ([]StatementLine, error) {
 	var opened, closed bool
 	var balance numeric.Decimal
 	var current *StatementLine
-	var reference string
+	var reference, valueDate string
 	var reversal, continuing bool
 	var notes strings.Builder
 	flush := func() {
@@ -217,7 +217,7 @@ func ParseMT940(text string, account Destination) ([]StatementLine, error) {
 			}
 			current.Note = optional(strings.TrimSpace(notes.String()))
 			notes.Reset()
-			out.add("mt940", reference, *current, reversal)
+			out.add("mt940", reference, valueDate, *current, reversal)
 			current = nil
 		}
 	}
@@ -324,6 +324,7 @@ func ParseMT940(text string, account Destination) ([]StatementLine, error) {
 				ref = ""
 			}
 			reference = id
+			valueDate = m[1]
 			reversal = strings.HasPrefix(m[3], "R")
 			if !hasBankID(ref) {
 				ref = ""

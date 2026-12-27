@@ -343,3 +343,15 @@ func TestOnlyPaymentReferencesCanMatchInvoices(t *testing.T) {
 		}
 	}
 }
+
+func TestMT940DifferentValueDatesSeparateSameDayBookings(t *testing.T) {
+	const raw = ":25:DE89\n:60F:C270104EUR0,00\n:61:2612300104C100,00NTRFNONREF\n:62F:C270104EUR100,00"
+	var id string
+	for _, value := range []string{"261230", "261231"} {
+		lines, err := ParseMT940(strings.Replace(raw, "261230", value, 1), Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || lines[0].PaidOn.String() != "2027-01-04" || lines[0].ExternalID == id {
+			t.Fatal(lines, err)
+		}
+		id = lines[0].ExternalID
+	}
+}
