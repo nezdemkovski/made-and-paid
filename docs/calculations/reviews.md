@@ -982,3 +982,4 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-42 | 2026-12-27 | product | Review of `0967aba8` reproduced collisions between local accounts. [Regression](../../support/statements/reconciliation_test.go) checks both directions and reversals. |
 | DE-42 | 2026-12-27 | product | Review of `9f61ddd1` found missing ultimate parties. [Regression](../../support/statements/reconciliation_test.go) checks separate credits made through one central payer. |
 | DE-42 | 2026-12-27 | product | Review of `3c7daf96` found lost dates in referred documents. [Regression](../../support/statements/reconciliation_test.go) checks the same number in different years. |
+| DE-42 | 2026-12-27 | product | Review of `1b9a6318` reproduced collisions between separate charges and the underlying payment. [Regression](../../support/statements/reconciliation_test.go) checks two charges sharing the transfer UETR. |

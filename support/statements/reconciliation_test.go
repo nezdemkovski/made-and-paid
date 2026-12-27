@@ -435,3 +435,19 @@ func TestCAMTDocumentNumbersRepeatAcrossYears(t *testing.T) {
 		first = lines[0].ExternalID
 	}
 }
+
+func TestCAMTSeparateChargesCanShareTransferUETR(t *testing.T) {
+	raw := strings.NewReplacer("CRDT", "DBIT", "</Refs>", "<UETR>07ca070a-9977-49de-82ea-83f1a5c10e92</UETR></Refs>").Replace(bookedCredit)
+	seen := map[string]bool{}
+	for _, tx := range []string{"TX-A", "FEE-A", "FEE-B"} {
+		body := raw
+		if tx != "TX-A" {
+			body = strings.NewReplacer("TX-A", tx, "100.00", "20.00", "<NtryDtls>", "<BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>ICDT</Cd><SubFmlyCd>CHRG</SubFmlyCd></Fmly></Domn></BkTxCd><NtryDtls>").Replace(raw)
+		}
+		lines, err := ParseCAMT(body, Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || seen[lines[0].ExternalID] || tx != "TX-A" && lines[0].PaymentReference != nil {
+			t.Fatal(lines, err)
+		}
+		seen[lines[0].ExternalID] = true
+	}
+}

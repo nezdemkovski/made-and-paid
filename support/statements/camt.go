@@ -122,6 +122,7 @@ func (e camtEntry) singleTransaction() *camtDetails {
 }
 
 func (e camtEntry) identity(d *camtDetails, statement, date string) (string, string) {
+	charge := d != nil && (e.BankCode.isCharge() || d.BankCode.isCharge())
 	transactionID := func(id string) string {
 		if e.Reversal || d.Return != nil || e.BankCode.isReturn() || d.BankCode.isReturn() {
 			return "return\x00" + strings.TrimSpace(id)
@@ -133,7 +134,9 @@ func (e camtEntry) identity(d *camtDetails, statement, date string) (string, str
 		return "camt", e.Reference
 	case d != nil && hasBankID(d.Refs.BankReference):
 		return "camt", d.Refs.BankReference
-	case d != nil && hasBankID(d.Refs.UETR):
+	case charge && hasBankID(d.Refs.Transaction):
+		return "camt-charge", transactionID(d.Refs.Transaction)
+	case !charge && d != nil && hasBankID(d.Refs.UETR):
 		return "camt-uetr", transactionID(d.Refs.UETR)
 	case d != nil && hasBankID(d.Refs.Transaction):
 		id := transactionID(d.Refs.Transaction)
@@ -143,7 +146,7 @@ func (e camtEntry) identity(d *camtDetails, statement, date string) (string, str
 			}
 		}
 		return "camt-tx", id
-	case d != nil && hasBankID(d.Refs.Clearing):
+	case !charge && d != nil && hasBankID(d.Refs.Clearing):
 		return "camt-clearing", transactionID(d.Refs.Clearing)
 	case hasBankID(e.EntryReference):
 		if !hasBankID(statement) {
@@ -263,6 +266,10 @@ type camtBankCode struct {
 	Family      string `xml:"Domn>Fmly>Cd"`
 	Subfamily   string `xml:"Domn>Fmly>SubFmlyCd"`
 	Proprietary string `xml:"Prtry>Cd"`
+}
+
+func (code *camtBankCode) isCharge() bool {
+	return code != nil && code.Subfamily == "CHRG"
 }
 
 func (code *camtBankCode) isReturn() bool {
