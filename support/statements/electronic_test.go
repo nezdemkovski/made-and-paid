@@ -82,7 +82,7 @@ func TestCAMTSingleDebitUsesCreditorAndUnambiguousReference(t *testing.T) {
 
 func TestMT940ChecksOverdraftPrecisionAndPriorYearBooking(t *testing.T) {
 	const text = `:25:DE89
-:60F:D270102EUR1,00
+:60F:D261230EUR1,00
 :61:2701021231C2,00NTRFREF//1
 :86:Payment
 :62F:C270102EUR1,00
@@ -92,9 +92,22 @@ func TestMT940ChecksOverdraftPrecisionAndPriorYearBooking(t *testing.T) {
 	if !IsMT940(text) || err != nil || len(lines) != 1 || lines[0].PaidOn.String() != "2026-12-31" || strValue(lines[0].Note) != "Payment\nNTRF=\"REF\"" {
 		t.Fatalf("%v %v", lines, err)
 	}
-	for _, pair := range [][2]string{{":25:", ":25:DE89\n:25:"}, {":60F:", ":60F:D270102EUR1,00\n:60F:"}, {"EUR1,00", "EUR1,001"}, {"2701021231", "2702301231"}, {":61:", ":61:bad\n:61:"}, {"D270102EUR1,00", "C270102EUR999999999999,99"}} {
+	for _, pair := range [][2]string{{":25:", ":25:DE89\n:25:"}, {":60F:", ":60F:D261230EUR1,00\n:60F:"}, {"EUR1,00", "EUR1,001"}, {"2701021231", "2702301231"}, {":61:", ":61:bad\n:61:"}, {"D261230EUR1,00", "C270102EUR999999999999,99"}} {
 		if _, err := ParseMT940(strings.Replace(text, pair[0], pair[1], 1), a); err != errInvalid {
 			t.Errorf("accepted %v", pair)
+		}
+	}
+}
+
+func TestMT940BookedYearComesFromTheStatementPeriod(t *testing.T) {
+	const raw = ":25:DE89\n:60F:C270104EUR100,00\n:61:2611300105RC10,00NTRFNONREF//R1\n:62F:C270105EUR90,00"
+	lines, err := ParseMT940(raw, Destination{Currency: "EUR"})
+	if err != nil || len(lines) != 1 || lines[0].PaidOn.String() != "2027-01-05" {
+		t.Fatal(lines, err)
+	}
+	for _, opening := range []string{"260104", "270106"} {
+		if _, err := ParseMT940(strings.Replace(raw, "270104", opening, 1), Destination{Currency: "EUR"}); err != errInvalid {
+			t.Errorf("accepted period starting %s", opening)
 		}
 	}
 }

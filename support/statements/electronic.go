@@ -222,9 +222,10 @@ func ParseMT940(text string, account Destination) ([]StatementLine, error) {
 		}
 	}
 	rows := lineBreak.Split(text, -1)
-	var closingDate time.Time
+	var openingDate, closingDate time.Time
 	for _, raw := range rows {
-		if value, ok := strings.CutPrefix(raw, ":62F:"); ok && len(value) >= 7 {
+		if len(raw) >= 12 && (strings.HasPrefix(raw, ":62F:") || strings.HasPrefix(raw, ":62M:")) {
+			value := raw[5:]
 			closingDate, _ = time.Parse("060102", value[1:7])
 			break
 		}
@@ -250,7 +251,8 @@ func ParseMT940(text string, account Destination) ([]StatementLine, error) {
 			if b == nil || b[3] != account.Currency || iban == "" || account.IBAN != "" && FullReference(account.IBAN) != iban || closed {
 				return nil, errInvalid
 			}
-			if _, err := time.Parse("060102", b[2]); err != nil {
+			balanceDate, err := time.Parse("060102", b[2])
+			if err != nil {
 				return nil, errInvalid
 			}
 			amount, err := mtAmount(b[4])
@@ -262,6 +264,10 @@ func ParseMT940(text string, account Destination) ([]StatementLine, error) {
 			}
 			if strings.HasPrefix(tag, "60") {
 				if opened {
+					return nil, errInvalid
+				}
+				openingDate = balanceDate
+				if closingDate.Before(openingDate) {
 					return nil, errInvalid
 				}
 				balance = amount
@@ -279,29 +285,27 @@ func ParseMT940(text string, account Destination) ([]StatementLine, error) {
 			if !opened || closed || m == nil {
 				return nil, errInvalid
 			}
-			valueDay, err := time.Parse("060102", m[1])
-			if err != nil {
+			if _, err := time.Parse("060102", m[1]); err != nil {
 				return nil, errInvalid
 			}
-			if m[2] == "" {
-				if closingDate.IsZero() {
-					return nil, errInvalid
+			booked := closingDate
+			if m[2] != "" {
+				booked = time.Time{}
+				for year := openingDate.Year(); year <= closingDate.Year(); year++ {
+					candidate, err := time.Parse("20060102", fmt.Sprint(year)+m[2])
+					if err != nil || candidate.Before(openingDate) || candidate.After(closingDate) {
+						continue
+					}
+					if !booked.IsZero() {
+						return nil, errInvalid
+					}
+					booked = candidate
 				}
-				valueDay = closingDate
-			} else {
-				year := valueDay.Year()
-				if m[1][2:4] == "12" && m[2][:2] == "01" {
-					year++
-				}
-				if m[1][2:4] == "01" && m[2][:2] == "12" {
-					year--
-				}
-				valueDay, err = time.Parse("20060102", fmt.Sprint(year)+m[2])
-				if err != nil {
+				if booked.IsZero() {
 					return nil, errInvalid
 				}
 			}
-			on := date.Of(valueDay)
+			on := date.Of(booked)
 			amount, err := mtAmount(m[4])
 			if err != nil || amount.IsZero() || !fitsStatement(amount, account.Currency) {
 				return nil, errInvalid
