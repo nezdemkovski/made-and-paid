@@ -1070,3 +1070,10 @@ The [German review](de.md) separates statutory checks from format and product de
 | --- | --- | --- | --- |
 | TAX-53 | 2026-12-27 | verified | [CA EET v2, pp. 5–7](https://eet.gov.cz/assets/cs/cmsmedia/pro-vyvojare/CAEET_postupy_zadost_certifikat_v2.pdf#page=5). [EET tests](../../tests/feature/eet_test.go) verify the 30-day gate, the deadline from a 120-second poll interval, and the 24-hour refusal retry. |
 | TAX-54 | 2026-12-27 | unchanged | The [owner warning tests](../../tests/feature/eet_test.go) verify the 20-day threshold and a single warning after rejection. |
+
+## Repeated goal months and workflow pruning on 27 December 2026
+
+| ID | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| REP-62 | 2026-12-27 | product | [distinctMonths](../../actions/reports.go) rejects a plan with the same month twice. The [goals scenario](../../tests/feature/reports_test.go) sends January twice and verifies that the saved profit plan stays 700.00. |
+| OPS-11 | 2026-12-27 | product | [Schedule](../../commands/schedule.go) deletes workflow runs once a day, 24 hours after they finish. |
