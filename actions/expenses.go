@@ -297,25 +297,24 @@ func StoreExpense(ctx context.Context, accountID int64, createdBy *int64, f Expe
 }
 
 func storeExpense(ctx context.Context, accountID int64, createdBy *int64, f ExpenseForm, generatorID *int64) (int64, error) {
-	var id int64
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
 		dc, err := documentContextOf(ctx, accountID)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		if generatorID != nil {
 			f.VATDeductionPercent = copiedDeduction(dc.company, f.VATDeductionPercent)
 		}
 		b, err := buildExpense(ctx, dc, accountID, f, nil)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		draft := f.Draft != nil && *f.Draft
 		assigned, err := assignExpenseNumber(ctx, accountID, numberRequest{
 			wanted: f.Number, seriesID: f.NumberSeriesID, issuedOn: f.IssuedOn, draft: draft,
 		}, !draft)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		maps.Copy(b.values, assigned.values())
 		now := date.Now(ctx)
@@ -324,29 +323,29 @@ func storeExpense(ctx context.Context, accountID int64, createdBy *int64, f Expe
 		if generatorID != nil {
 			b.values["generator_id"] = *generatorID
 		}
-		if id, err = db.Table("expenses").InsertGetID(ctx, b.values); err != nil {
-			return fmt.Errorf("insert expense: %w", err)
+		id, err := db.Table("expenses").InsertGetID(ctx, b.values)
+		if err != nil {
+			return 0, fmt.Errorf("insert expense: %w", err)
 		}
 		if err := syncExpenseStock(ctx, accountID, id); err != nil {
-			return err
+			return 0, err
 		}
 		if err := setAttachments(ctx, accountID, ExpenseFiles(id), f.AttachmentIDs); err != nil {
-			return err
+			return 0, err
 		}
 		if err := setTags(ctx, accountID, expenseTags, id, f.Tags); err != nil {
-			return err
+			return 0, err
 		}
 		if !draft {
 			if err := LogEvent(ctx, accountID, models.EventExpenseCreated, EventRefs{ExpenseID: &id, ContactID: f.ContactID}); err != nil {
-				return err
+				return 0, err
 			}
 		}
 		if f.InboxFileID == nil {
-			return nil
+			return id, nil
 		}
-		return attachToExpense(ctx, accountID, *f.InboxFileID, id)
+		return id, attachToExpense(ctx, accountID, *f.InboxFileID, id)
 	})
-	return id, err
 }
 
 func UpdateExpense(ctx context.Context, accountID, id int64, f ExpenseForm) error {

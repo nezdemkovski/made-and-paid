@@ -129,7 +129,9 @@ func TestSelectedInvoicesAreExportedAsCsvXlsxIsdocAndXml(t *testing.T) {
 	if csv.FileName != "faktury-2026-12-03.csv" || csv.Count != 2 || csv.Locked {
 		t.Fatalf("export %+v", csv)
 	}
-	body := downloaded(client, csv)
+	body := client.Get("/exports/"+itoa(csv.ID)).AssertOK().
+		AssertHeader("Content-Disposition", `attachment; filename="faktury-2026-12-03.csv"`).
+		AssertHeader("Content-Type", "text/csv; charset=utf-8").Body
 	if !strings.HasPrefix(body, "\ufeffČíslo;Typ;Odběratel;IČO") || !strings.Contains(body, *invoices[0].Number+";invoice;Exportovaný klient;11112222") ||
 		!strings.Contains(body, "1500,00") || !strings.Contains(body, *invoices[1].Number) || !strings.Contains(body, ";Zlín, Brno") {
 		t.Fatalf("csv %q", body)
@@ -491,6 +493,24 @@ func TestAnotherAccountsExportsAndDocumentsStayOut(t *testing.T) {
 		invoicePage(client, i.ID).AssertProp("invoice.locked_at", nil)
 	}
 	client.AssertDatabaseCount("exports", 1)
+}
+
+func TestAnExportUsesItsStoredUnicodeDownloadName(t *testing.T) {
+	client, _ := exportsOwner(t)
+	invoice := issue(t, client, invoiceForm(asseco(t, client).ID, nil))
+	e := exported(t, client, map[string]any{"kind": "invoices", "format": "csv", "ids": []int64{invoice.ID}})
+	if _, err := db.Exec(client.Context(), "update exports set file_name = ? where id = ?", "výkaz.csv", e.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	download := "/exports/" + itoa(e.ID)
+	client.Get(download).AssertOK().AssertDownload("výkaz.csv").
+		AssertHeader("Content-Disposition", `attachment; filename="v_kaz.csv"; filename*=UTF-8''v%C3%BDkaz.csv`)
+	file := storedFile(t, client, exportFileID(t, client, e.ID))
+	if err := storage.Delete(client.Context(), file.Path); err != nil {
+		t.Fatal(err)
+	}
+	client.Get(download).AssertNotFound()
 }
 
 func TestQueuedExportsUseCurrentDocumentsAgainstTheRequestedAccountingDate(t *testing.T) {

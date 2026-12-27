@@ -113,39 +113,34 @@ func ExpenseGeneratorViews(ctx context.Context, accountID int64, list []models.E
 	}
 	views := make([]models.ExpenseGeneratorView, 0, len(list))
 	for _, g := range list {
-		v := models.ExpenseGeneratorView{ExpenseGenerator: g}
-		if g.Contact != nil {
-			v.ContactName = &g.Contact.Name
-		}
-		views = append(views, v)
+		views = append(views, g.View())
 	}
 	return views, nil
 }
 
 func StoreExpenseGenerator(ctx context.Context, accountID int64, f ExpenseGeneratorForm) (int64, error) {
-	var id int64
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
 		today := models.Today(ctx)
 		if f.StartOn.Before(today) {
-			return errStartInPast
+			return 0, errStartInPast
 		}
 		dc, err := documentContextOf(ctx, accountID)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		values, err := expenseGeneratorValues(ctx, dc, accountID, f)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		scheduleExpenseGenerator(f, 0, values)
 		now := date.Now(ctx)
 		values["account_id"], values["created_at"], values["updated_at"] = accountID, now, now
-		if id, err = db.Table("expense_generators").InsertGetID(ctx, values); err != nil {
-			return fmt.Errorf("insert expense generator: %w", err)
+		id, err := db.Table("expense_generators").InsertGetID(ctx, values)
+		if err != nil {
+			return 0, fmt.Errorf("insert expense generator: %w", err)
 		}
-		return issueScheduledExpenses(ctx, accountID, id, today)
+		return id, issueScheduledExpenses(ctx, accountID, id, today)
 	})
-	return id, err
 }
 
 func UpdateExpenseGenerator(ctx context.Context, accountID, id int64, f ExpenseGeneratorForm) error {

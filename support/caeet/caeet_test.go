@@ -10,82 +10,45 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"strings"
-	"sync"
 	"testing"
 	"time"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/httpclient"
+	"go.laravel.com/httpclienttest"
+	"go.laravel.com/laraveltest"
 
 	"app/support/caeet"
 	"app/support/eet/eettest"
 )
 
-type fakeCA struct {
-	t     *testing.T
-	cert  *x509.Certificate
-	issue []byte
-	mu    sync.Mutex
-	calls []string
-	polls int
-}
-
-func (ca *fakeCA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	ca.checkToken(r.Header.Get("Authorization"))
-	ca.mu.Lock()
-	ca.calls = append(ca.calls, r.Method+" "+r.URL.Path)
-	ca.mu.Unlock()
-	w.Header().Set("Content-Type", "application/json")
-	switch r.Method + " " + r.URL.Path {
-	case "POST /request/renew":
-		w.WriteHeader(http.StatusCreated)
-		_, _ = w.Write([]byte(`{"reqId":"3fa85f64-5717-4562-b3fc-2c963f66afa6"}`))
-	case "GET /request/3fa85f64-5717-4562-b3fc-2c963f66afa6/status":
-		ca.polls++
-		if ca.polls == 1 {
-			w.Header().Set("Retry-After", "2")
-			_, _ = w.Write([]byte(`{"reqId":"3fa85f64-5717-4562-b3fc-2c963f66afa6","state":"INPROCESS","pollAfterSeconds":2}`))
-			return
-		}
-		_, _ = w.Write([]byte(`{"reqId":"3fa85f64-5717-4562-b3fc-2c963f66afa6","state":"ISSUED"}`))
-	case "POST /request/3fa85f64-5717-4562-b3fc-2c963f66afa6/claim-download":
-		body, _ := json.Marshal(map[string]any{"pkcs12": ca.issue, "password": eettest.Password,
-			"certificate": map[string]any{"sn": "1", "validFrom": "2027-01-04T11:13:33Z", "validTo": "2030-01-04T11:13:33Z", "state": "VALID"}})
-		_, _ = w.Write(body)
-	case "POST /request/3fa85f64-5717-4562-b3fc-2c963f66afa6/ack-download":
-		w.WriteHeader(http.StatusNoContent)
-	case "GET /request/not-finished":
-		_, _ = w.Write([]byte(`{"count":0,"data":[]}`))
-	default:
-		w.WriteHeader(http.StatusConflict)
-		_, _ = w.Write([]byte(`{"code":5,"message":"Conflict.","additionalInfo":"Wrong state."}`))
-	}
-}
-
-func (ca *fakeCA) checkToken(header string) {
+func checkToken(t *testing.T, cert *x509.Certificate, header string) {
 	token, ok := strings.CutPrefix(header, "Bearer ")
 	parts := strings.Split(token, ".")
 	if !ok || len(parts) != 3 {
-		ca.t.Errorf("authorization = %q", header)
+		t.Errorf("authorization = %q", header)
 		return
 	}
 	var jose map[string]string
 	var claims map[string]int64
-	decode(ca.t, parts[0], &jose)
-	decode(ca.t, parts[1], &claims)
-	thumbprint := sha256.Sum256(ca.cert.Raw)
+	decode(t, parts[0], &jose)
+	decode(t, parts[1], &claims)
+	thumbprint := sha256.Sum256(cert.Raw)
 	if jose["alg"] != "RS256" || jose["typ"] != "JWT" || jose["x5t#S256"] != base64.RawURLEncoding.EncodeToString(thumbprint[:]) || jose["x5c"] != "" {
-		ca.t.Errorf("header = %v", jose)
+		t.Errorf("header = %v", jose)
 	}
 	if lifetime := claims["exp"] - claims["iat"]; lifetime <= 0 || lifetime > 300 {
-		ca.t.Errorf("claims = %v", claims)
+		t.Errorf("claims = %v", claims)
 	}
 	signature, err := base64.RawURLEncoding.DecodeString(parts[2])
 	if err != nil {
-		ca.t.Fatal(err)
+		t.Fatal(err)
 	}
 	digest := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
-	if err := rsa.VerifyPKCS1v15(ca.cert.PublicKey.(*rsa.PublicKey), crypto.SHA256, digest[:], signature); err != nil {
-		ca.t.Errorf("signature: %v", err)
+	if err := rsa.VerifyPKCS1v15(cert.PublicKey.(*rsa.PublicKey), crypto.SHA256, digest[:], signature); err != nil {
+		t.Errorf("signature: %v", err)
 	}
 }
 
@@ -99,41 +62,147 @@ func decode(t *testing.T, part string, into any) {
 	}
 }
 
+func newTestApp(t *testing.T, options laravel.Options) *laraveltest.Client {
+	t.Helper()
+	options.Env = config.NewEnv(map[string]string{"APP_ENV": string(config.Testing)})
+	return laraveltest.New(t, options)
+}
+
 func TestACertificateIsRenewedThroughTheCA(t *testing.T) {
 	cert, p12 := eettest.Certificate(t, "CZ25596641", time.Now().AddDate(0, 0, 25))
 	_, renewed := eettest.Certificate(t, "CZ25596641", time.Now().AddDate(3, 0, 0))
-	ca := &fakeCA{t: t, cert: cert, issue: renewed}
-	server := httptest.NewServer(ca)
-	defer server.Close()
-	client := caeet.Service{TrialURL: server.URL, ProductionURL: "http://127.0.0.1:1"}
+	const requestID = "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+	ctx := newTestApp(t, laravel.Options{})
+	client := caeet.New()
+	path := caeet.TrialURL + "/request/"
+	ca := httpclienttest.New(ctx).PreventStrayRequests().
+		Respond(path+"not-finished", httpclienttest.JSON(map[string]any{"data": []string{requestID}})).
+		Respond(path+"renew", httpclienttest.JSON(map[string]string{"reqId": requestID}).WithStatus(http.StatusCreated)).
+		Respond(path+requestID+"/status", httpclienttest.NewSequence(
+			httpclienttest.Text(`{"state":"INPROCESS","pollAfterSeconds":2}`),
+			httpclienttest.Text(`{"state":"ISSUED"}`),
+		)).
+		Respond(path+requestID+"/claim-download", httpclienttest.JSON(map[string]string{
+			"pkcs12": base64.StdEncoding.EncodeToString(renewed), "password": eettest.Password,
+		})).
+		Respond(path+requestID+"/ack-download", httpclienttest.Status(http.StatusNoContent)).
+		Respond(caeet.ProductionURL+"/request/"+requestID+"/ack-download", httpclienttest.Status(http.StatusNoContent))
 	creds := caeet.Credentials{Certificate: p12, Password: eettest.Password, At: time.Now()}
-	ctx := context.Background()
 
-	open, err := client.NotFinished(ctx, creds)
-	if err != nil || len(open) != 0 {
+	open, err := client.NotFinished(ctx.Context(), creds)
+	if err != nil || len(open) != 1 || open[0] != requestID {
 		t.Fatalf("not finished = %v, %v", open, err)
 	}
-	id, err := client.Renew(ctx, creds)
-	if err != nil {
-		t.Fatal(err)
+	id, err := client.Renew(ctx.Context(), creds)
+	if err != nil || id != requestID {
+		t.Fatalf("renew id = %q, %v", id, err)
 	}
-	status, err := client.Status(ctx, creds, id)
+	status, err := client.Status(ctx.Context(), creds, id)
 	if err != nil || status.State != caeet.InProcess || status.PollAfter != 2*time.Second {
 		t.Fatalf("status = %+v, %v", status, err)
 	}
-	if status, err = client.Status(ctx, creds, id); err != nil || status.State != caeet.Issued {
+	if status, err = client.Status(ctx.Context(), creds, id); err != nil || status.State != caeet.Issued {
 		t.Fatalf("status = %+v, %v", status, err)
 	}
-	issued, err := client.Claim(ctx, creds, id)
+	issued, err := client.Claim(ctx.Context(), creds, id)
 	if err != nil || string(issued.PKCS12) != string(renewed) || issued.Password != eettest.Password {
 		t.Fatalf("claimed %d bytes, %v", len(issued.PKCS12), err)
 	}
-	if err := client.Ack(ctx, creds, id); err != nil {
+	if err := client.Ack(ctx.Context(), creds, id); err != nil {
 		t.Fatal(err)
 	}
-	if err := client.Ack(ctx, creds, id+"x"); !errors.Is(err, caeet.ErrRefused) || !strings.Contains(err.Error(), "Wrong state.") {
-		t.Errorf("ack of an unknown request = %v", err)
+	creds.Production = true
+	if err := client.Ack(ctx.Context(), creds, id); err != nil {
+		t.Fatal(err)
 	}
+
+	ca.AssertSentCount(7)
+	for _, request := range []struct{ method, url string }{
+		{http.MethodGet, path + "not-finished"},
+		{http.MethodPost, path + "renew"},
+		{http.MethodGet, path + id + "/status"},
+		{http.MethodPost, path + id + "/claim-download"},
+		{http.MethodPost, path + id + "/ack-download"},
+		{http.MethodPost, caeet.ProductionURL + "/request/" + id + "/ack-download"},
+	} {
+		ca.AssertSent(func(req *httpclienttest.Request) bool {
+			if req.Method != request.method || req.URL != request.url {
+				return false
+			}
+			checkToken(t, cert, req.Header.Get("Authorization"))
+			return req.HasHeader("Accept", "application/json") && len(req.Body) == 0
+		})
+	}
+}
+
+func TestCARenewalResponseFailuresAreClassifiedWithoutReplay(t *testing.T) {
+	_, p12 := eettest.Certificate(t, "CZ25596641", time.Now().AddDate(0, 0, 25))
+	creds := caeet.Credentials{Certificate: p12, Password: eettest.Password, At: time.Now()}
+	const path = caeet.TrialURL + "/request/renew"
+	const redirected = caeet.TrialURL + "/request/redirected"
+
+	for _, tc := range []struct {
+		name   string
+		answer httpclienttest.Answer
+		want   error
+		detail string
+	}{
+		{"invalid JSON", httpclienttest.Text("{"), caeet.ErrUnavailable, ""},
+		{"oversized JSON", httpclienttest.Text(`{"reqId":"request-1"}` + strings.Repeat(" ", 1<<20)), caeet.ErrUnavailable, "response exceeds"},
+		{"rate limit", httpclienttest.Status(http.StatusTooManyRequests).WithHeader("Retry-After", "1"), caeet.ErrUnavailable, "HTTP 429"},
+		{"conflict", httpclienttest.Text(`{"message":"Conflict.","additionalInfo":"Wrong state."}`).WithStatus(http.StatusConflict), caeet.ErrRefused, "Conflict. Wrong state."},
+		{"server error", httpclienttest.Status(http.StatusServiceUnavailable), caeet.ErrUnavailable, "HTTP 503"},
+		{"connection failure", httpclienttest.FailedConnection(), caeet.ErrUnavailable, ""},
+		{"redirect", httpclienttest.Status(http.StatusTemporaryRedirect).WithHeader("Location", redirected), caeet.ErrUnavailable, "HTTP 307"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := newTestApp(t, laravel.Options{})
+			ca := httpclienttest.New(ctx).PreventStrayRequests().
+				Respond(path, tc.answer).
+				Respond(redirected, httpclienttest.Text(`{"reqId":"replayed"}`))
+			id, err := caeet.New().Renew(ctx.Context(), creds)
+			if id != "" || !errors.Is(err, tc.want) || !strings.Contains(err.Error(), tc.detail) {
+				t.Fatalf("renew = %q, %v, want %v containing %q", id, err, tc.want, tc.detail)
+			}
+			ca.AssertSentCount(1)
+		})
+	}
+}
+
+func TestCADeadlineAppliesWhileReadingTheBody(t *testing.T) {
+	_, p12 := eettest.Certificate(t, "CZ25596641", time.Now().AddDate(0, 0, 25))
+	transport := caRoundTripper(func(req *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, Body: &stalledBody{ctx: req.Context()}}, nil
+	})
+	app := newTestApp(t, laravel.Options{
+		HTTP: func(client *httpclient.Client) *httpclient.Client { return client.Transport(transport) },
+	})
+	ctx, cancel := context.WithTimeout(app.Context(), 250*time.Millisecond)
+	defer cancel()
+
+	_, err := caeet.New().Renew(ctx, caeet.Credentials{Certificate: p12, Password: eettest.Password, At: time.Now()})
+	if !errors.Is(err, caeet.ErrUnavailable) || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("renew = %v, want unavailable with deadline exceeded", err)
+	}
+}
+
+type caRoundTripper func(*http.Request) (*http.Response, error)
+
+func (f caRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+type stalledBody struct {
+	ctx context.Context
+}
+
+func (b *stalledBody) Read([]byte) (int, error) {
+	<-b.ctx.Done()
+	return 0, b.ctx.Err()
+}
+
+func (*stalledBody) Close() error {
+	return nil
 }
 
 func TestAWrongPasswordCannotSignTheToken(t *testing.T) {

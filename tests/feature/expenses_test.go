@@ -1,13 +1,17 @@
 package feature_test
 
 import (
+	"encoding/json"
+	"errors"
 	"net/http"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
 
+	"app/actions"
 	"app/database/factories"
 	"app/models"
 )
@@ -28,6 +32,33 @@ func expenseForm(contactID int64, overrides map[string]any) map[string]any {
 		form[k] = v
 	}
 	return form
+}
+
+func TestStoreExpenseReturnsNoIDWhenItsEventFails(t *testing.T) {
+	client, account := ownerClient(t)
+	supplier := asseco(t, client)
+	data, err := json.Marshal(expenseForm(supplier.ID, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var form actions.ExpenseForm
+	if err := json.Unmarshal(data, &form); err != nil {
+		t.Fatal(err)
+	}
+	ctx := client.Context()
+	if _, err := db.Exec(ctx, "alter table events add constraint reject_expense_event check (expense_id is null)"); err != nil {
+		t.Fatal(err)
+	}
+
+	id, err := actions.StoreExpense(ctx, account.ID, nil, form)
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); !ok || pgErr.ConstraintName != "reject_expense_event" {
+		t.Fatalf("StoreExpense error = %v, want reject_expense_event", err)
+	}
+	if id != 0 {
+		t.Fatalf("returned rolled-back expense ID %d", id)
+	}
+	client.AssertDatabaseEmpty("expenses")
+	client.AssertDatabaseMissing("events", db.Values{"name": models.EventExpenseCreated})
 }
 
 func record(t *testing.T, client *laraveltest.Client, form map[string]any) expenseView {

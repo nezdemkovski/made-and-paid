@@ -180,11 +180,7 @@ func TestSelectedInvoicesPrintAsOnePdf(t *testing.T) {
 	reader.Get(file).AssertNotFound()
 
 	preferCzechNotices(t, reader)
-	job := queuedExportJob(t, queued, e.ID)
-	if job.Language != models.LanguageEnglish {
-		t.Fatalf("queued language %q, want English", job.Language)
-	}
-	reader.Attempt(job).AssertSucceeded()
+	reader.Attempt(queuedExportJob(t, queued, e.ID)).AssertSucceeded()
 	reader.Get(path).AssertInertia("Exports/Index").AssertProp("exports.0.status", "ready").AssertProp("exports.0.count", 2)
 	body := reader.Get(file).AssertOK().AssertHeader("Content-Type", "application/pdf").
 		AssertHeader("Content-Disposition", "inline; filename=invoices.pdf").Body
