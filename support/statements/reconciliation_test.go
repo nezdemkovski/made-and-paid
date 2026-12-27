@@ -355,3 +355,14 @@ func TestMT940DifferentValueDatesSeparateSameDayBookings(t *testing.T) {
 		id = lines[0].ExternalID
 	}
 }
+
+func TestCAMTDistinctUETRsCanShareASenderTransactionNumber(t *testing.T) {
+	var id string
+	for _, uetr := range []string{"5b8d290f-cbe6-4b6f-8c4e-e86632f426af", "07ca070a-9977-49de-82ea-83f1a5c10e92"} {
+		lines, err := ParseCAMT(strings.Replace(bookedCredit, "</Refs>", "<UETR>"+uetr+"</UETR></Refs>", 1), Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || lines[0].ExternalID == id {
+			t.Fatal(lines, err)
+		}
+		id = lines[0].ExternalID
+	}
+}

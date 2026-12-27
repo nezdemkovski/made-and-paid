@@ -123,10 +123,10 @@ func (e camtEntry) identity(d *camtDetails, statement, date string) (string, str
 		return "camt", e.Reference
 	case d != nil && hasBankID(d.Refs.BankReference):
 		return "camt", d.Refs.BankReference
-	case d != nil && hasBankID(d.Refs.Transaction):
-		return "camt-tx", transactionID(d.Refs.Transaction)
 	case d != nil && hasBankID(d.Refs.UETR):
 		return "camt-uetr", transactionID(d.Refs.UETR)
+	case d != nil && hasBankID(d.Refs.Transaction):
+		return "camt-tx", transactionID(d.Refs.Transaction)
 	case d != nil && hasBankID(d.Refs.Clearing):
 		return "camt-clearing", transactionID(d.Refs.Clearing)
 	case hasBankID(e.EntryReference):
