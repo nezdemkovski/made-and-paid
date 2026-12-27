@@ -44,3 +44,15 @@ func TestGermanMonthlyRateUsesSupplyMonthAndPreservesThePublishedQuote(t *testin
 	submit(t, client, http.MethodPost, "/settings/exchange-rates", map[string]any{"currency": "USD", "rate": "0.9"}).AssertRedirect("/settings/exchange-rates")
 	issued(t, client, form).AssertProp("invoice.subtotal_local", "105642.00")
 }
+
+func TestGermanMonthlyQuoteWaitsForPublication(t *testing.T) {
+	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-01-31"))
+	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Seller", "country": "DE"}).AssertRedirect("/dashboard")
+	query := map[string]any{"rate_currency": "USD", "rate_date": "2026-01-01"}
+	lookUpOnForm(client, "/invoices/create", "exchangeRate", query).AssertProp("exchangeRate.rate", nil)
+	client.TravelTo(day(t, "2026-02-01"))
+	lookUpOnForm(client, "/invoices/create", "exchangeRate", query).AssertProp("exchangeRate.rate", nil)
+	client.TravelTo(day(t, "2026-02-02"))
+	lookUpOnForm(client, "/invoices/create", "exchangeRate", query).AssertProp("exchangeRate.rate", "0.8519338899301414")
+}

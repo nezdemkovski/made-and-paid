@@ -4,9 +4,9 @@
 
 **Verification status** Verified
 
-**Last verified** 24 December 2026 for the stated scope
+**Last verified** 27 December 2026 for the stated scope
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 

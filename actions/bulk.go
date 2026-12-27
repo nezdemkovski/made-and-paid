@@ -157,7 +157,7 @@ func bulkInvoice(ctx context.Context, accountID int64, i models.Invoice, f BulkF
 			}
 			kind = models.EmailReminder
 		}
-		draft, err := emailDraft(ctx, accountID, kind, i.Language, i.ContactID, i.Client.V.Email)
+		draft, err := emailDraft(ctx, accountID, kind, i.Language, i.ContactID, i.Client.V.Email, germanInvoiceDelivery(i))
 		if err != nil {
 			return err
 		}

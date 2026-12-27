@@ -111,20 +111,26 @@ func TestForeignAdvanceAndBalanceUseTheirOwnMonths(t *testing.T) {
 	i.Supplier.V.VatPayer = true
 	i.VatRows.V = []models.VatRow{{Rate: numeric.FromInt(19), Base: numeric.MustParse("2347.60"), Vat: numeric.MustParse("446.04"), BaseLocal: numeric.MustParse("1985.45"), VatLocal: numeric.MustParse("377.24")}}
 	payments := []Receipt{{1, jan, decimal.MustParse("1396.82")}, {1, jan.AddMonths(11), decimal.MustParse("1396.82")}}
+	published := date.Date{Year: Year, Month: 2, Day: 2}
 	for _, tc := range []struct {
 		month   int
 		cash    bool
 		balance string
 	}{{1, false, "190.00"}, {2, false, "188.48"}, {1, true, "190.00"}, {2, true, "0.00"}} {
-		a := New(Period{Year: Year, Month: tc.month, Months: 1, Worksheet: true, Cash: tc.cash})
+		a := New(Period{AsOf: published, Year: Year, Month: tc.month, Months: 1, Worksheet: true, Cash: tc.cash})
 		a.AddSale(i, payments)
 		r := a.Finish()
 		if r.Balance != tc.balance || len(r.Issues) > 0 {
 			t.Errorf("%+v: %+v", tc, r)
 		}
 	}
+	early := New(Period{AsOf: published.AddDays(-1), Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true})
+	early.AddSale(i, payments)
+	if r := early.Finish(); len(r.Lines) > 0 || len(r.Issues) != 1 || r.Issues[0] != ReviewRate {
+		t.Fatal(r)
+	}
 	i.Currency = "ZZZ"
-	a := New(Period{Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true})
+	a := New(Period{AsOf: published, Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true})
 	a.AddSale(i, payments)
 	if r := a.Finish(); len(r.Lines) > 0 || len(r.Issues) != 1 || r.Issues[0] != ReviewRate {
 		t.Fatal(r)
