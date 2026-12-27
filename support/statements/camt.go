@@ -91,16 +91,30 @@ func (d camtDetails) matchesEntry(e camtEntry, line *StatementLine) bool {
 	if d.Return != nil || e.Aggregate != nil || d.Direction != "" && d.Direction != e.Direction {
 		return false
 	}
-	for _, a := range []camtAmount{d.Booked, d.Amount} {
-		if a.Value == "" {
-			continue
-		}
+	matches := func(a camtAmount) bool {
 		amount, err := a.signed(e.Amount.Currency, e.Direction)
-		if err != nil || !amount.Equal(line.Amount) {
-			return false
+		return err == nil && amount.Equal(line.Amount)
+	}
+	if d.Booked.Value != "" && !matches(d.Booked) {
+		return false
+	}
+	if d.Amounts != nil {
+		for _, item := range d.Amounts.Items {
+			if !matches(item.Amount) {
+				return false
+			}
 		}
 	}
 	return true
+}
+
+func (a *camtAmounts) writeNote(note *strings.Builder) {
+	if a == nil {
+		return
+	}
+	for _, item := range a.Items {
+		fmt.Fprintf(note, " %s=%q %q %q", item.XMLName.Local, item.Amount.Value, item.Amount.Currency, item.Type)
+	}
 }
 
 func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
@@ -131,9 +145,7 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 	}
 	var note strings.Builder
 	note.WriteString(e.Note)
-	if a := e.Aggregate; a != nil {
-		fmt.Fprintf(&note, "\nAggregate TxAmt=%q InstdAmt=%q CntrValAmt=%q", a.Transaction, a.Instructed, a.CounterValue)
-	}
+	e.Aggregate.writeNote(&note)
 	for _, group := range e.Groups {
 		if batch := group.Batch; batch != nil {
 			fmt.Fprintf(&note, "\nBatch count=%q MsgId=%q PmtInfId=%q", batch.Count, batch.Message, batch.Payment)
@@ -141,10 +153,11 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 		for i, d := range group.Details {
 			name, iban := d.party(e.Direction)
 			fmt.Fprintf(&note, "\n%d.", i+1)
+			d.Amounts.writeNote(&note)
 			if r := d.Return; r != nil {
 				fmt.Fprintf(&note, " Return=%q Proprietary=%q Information=%q", r.Code, r.Proprietary, r.Information)
 			}
-			for _, field := range [][2]string{{"AcctSvcrRef", d.BankReference}, {"Nm", name}, {"IBAN", iban}, {"Amt", d.Booked.Value}, {"Ccy", d.Booked.Currency}, {"TxAmt", d.Amount.Value}, {"TxCcy", d.Amount.Currency}, {"CdtDbtInd", string(d.Direction)}, {"TxId", d.Transaction}, {"EndToEndId", d.EndToEnd}} {
+			for _, field := range [][2]string{{"AcctSvcrRef", d.BankReference}, {"Nm", name}, {"IBAN", iban}, {"Amt", d.Booked.Value}, {"Ccy", d.Booked.Currency}, {"CdtDbtInd", string(d.Direction)}, {"TxId", d.Transaction}, {"EndToEndId", d.EndToEnd}} {
 				if field[1] != "" {
 					fmt.Fprintf(&note, " %s=%q", field[0], field[1])
 				}

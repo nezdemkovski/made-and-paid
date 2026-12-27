@@ -73,7 +73,7 @@ type camtDetails struct {
 	Structured    []camtStructured `xml:"RmtInf>Strd"`
 	BankReference string           `xml:"Refs>AcctSvcrRef"`
 	Transaction   string           `xml:"Refs>TxId"`
-	Amount        camtAmount       `xml:"AmtDtls>TxAmt>Amt"`
+	Amounts       *camtAmounts     `xml:"AmtDtls"`
 	Booked        camtAmount       `xml:"Amt"`
 	Direction     camtDirection    `xml:"CdtDbtInd"`
 	Messages      []string         `xml:"RmtInf>Ustrd"`
@@ -99,17 +99,21 @@ type camtAmount struct {
 	Currency string `xml:"Ccy,attr"`
 }
 
+type camtAmounts struct {
+	Items []struct {
+		XMLName xml.Name
+		Amount  camtAmount `xml:"Amt"`
+		Type    string     `xml:"Tp"`
+	} `xml:",any"`
+}
+
 type camtEntry struct {
-	EntryReference string `xml:"NtryRef"`
-	Aggregate      *struct {
-		Transaction  camtAmount `xml:"TxAmt>Amt"`
-		Instructed   camtAmount `xml:"InstdAmt>Amt"`
-		CounterValue camtAmount `xml:"CntrValAmt>Amt"`
-	} `xml:"AmtDtls"`
-	Amount    camtAmount    `xml:"Amt"`
-	Direction camtDirection `xml:"CdtDbtInd"`
-	Reversal  bool          `xml:"RvslInd"`
-	Status    struct {
+	EntryReference string        `xml:"NtryRef"`
+	Aggregate      *camtAmounts  `xml:"AmtDtls"`
+	Amount         camtAmount    `xml:"Amt"`
+	Direction      camtDirection `xml:"CdtDbtInd"`
+	Reversal       bool          `xml:"RvslInd"`
+	Status         struct {
 		Code  string `xml:"Cd"`
 		Value string `xml:",chardata"`
 	} `xml:"Sts"`
@@ -207,7 +211,15 @@ func ParseMT940(text string, account Destination) ([]StatementLine, error) {
 			current = nil
 		}
 	}
-	for _, raw := range lineBreak.Split(text, -1) {
+	rows := lineBreak.Split(text, -1)
+	var closingDate time.Time
+	for _, raw := range rows {
+		if value, ok := strings.CutPrefix(raw, ":62F:"); ok && len(value) >= 7 {
+			closingDate, _ = time.Parse("060102", value[1:7])
+			break
+		}
+	}
+	for _, raw := range rows {
 		tag, value, ok := strings.Cut(strings.TrimPrefix(raw, ":"), ":")
 		if !ok || !strings.HasPrefix(raw, ":") {
 			if continuing && raw != "" && raw != "-" {
@@ -261,7 +273,12 @@ func ParseMT940(text string, account Destination) ([]StatementLine, error) {
 			if err != nil {
 				return nil, errInvalid
 			}
-			if m[2] != "" {
+			if m[2] == "" {
+				if closingDate.IsZero() {
+					return nil, errInvalid
+				}
+				valueDay = closingDate
+			} else {
 				year := valueDay.Year()
 				if m[1][2:4] == "12" && m[2][:2] == "01" {
 					year++
@@ -274,9 +291,9 @@ func ParseMT940(text string, account Destination) ([]StatementLine, error) {
 					return nil, errInvalid
 				}
 			}
-			on, ok := ParseDate(valueDay.Format("2006-01-02"))
+			on := date.Of(valueDay)
 			amount, err := mtAmount(m[4])
-			if !ok || err != nil || amount.IsZero() || !fitsStatement(amount, account.Currency) {
+			if err != nil || amount.IsZero() || !fitsStatement(amount, account.Currency) {
 				return nil, errInvalid
 			}
 			if m[3] == "D" || m[3] == "RC" {

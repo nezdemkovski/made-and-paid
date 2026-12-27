@@ -169,3 +169,26 @@ func TestCAMTReturnWithoutReversalFlagCannotPayAnInvoice(t *testing.T) {
 		}
 	}
 }
+
+func TestCAMTAlternativeOriginalAmountsRequireManualReview(t *testing.T) {
+	for _, tag := range []string{"InstdAmt", "TxAmt", "CntrValAmt", "AnncdPstngAmt", "PrtryAmt"} {
+		raw := strings.Replace(bookedCredit, "<TxDtls>", "<TxDtls><AmtDtls><"+tag+`><Amt Ccy="USD">110</Amt></`+tag+"></AmtDtls>", 1)
+		lines, err := ParseCAMT(raw, Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || !strings.Contains(strValue(lines[0].Note), "USD") || !strings.HasPrefix(lines[0].ExternalID, "camt-tx:") {
+			t.Errorf("%s: %+v %v", tag, lines, err)
+		}
+	}
+}
+
+func TestMT940MissingBookingDateUsesClosingDateBeforeFingerprinting(t *testing.T) {
+	const raw = ":25:DE89\n:60F:C261231EUR0,00\n:61:261231C100,00NTRFINV-42\n:62F:C270104EUR100,00"
+	var id string
+	for _, body := range []string{raw, strings.Replace(raw, "261231C", "2612310104C", 1)} {
+		lines, err := ParseMT940(body, Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || lines[0].PaidOn.String() != "2027-01-04" || id != "" && lines[0].ExternalID != id {
+			t.Errorf("%+v %v", lines, err)
+			continue
+		}
+		id = lines[0].ExternalID
+	}
+}
