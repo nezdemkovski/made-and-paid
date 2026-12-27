@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/webtest"
 
 	"app/actions"
 	"app/models"
@@ -16,17 +17,19 @@ func TestGermanReceiptsCrossLimitOnceAndExcludeAssetSales(t *testing.T) {
 	c.TravelTo(day(t, "2026-12-24"))
 	buyer := germanCompany(t, c, a)
 	for _, x := range []struct {
-		amount, status, current string
-		asset                   bool
+		amount, status, current, paidOn string
+		asset                           bool
 	}{
-		{"90000", "warning", "90000.00", false}, {"20000", "warning", "90000.00", true}, {"10001", "exceeded", "100001.00", false},
+		{"90000", "warning", "90000.00", "2026-11-06", false},
+		{"20000", "warning", "90000.00", "2026-11-07", true},
+		{"10001", "exceeded", "100001.00", "2026-11-07", false},
 	} {
 		fields := map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", x.amount, "0")}}
 		if x.asset {
 			fields["vat_turnover_class"] = "domestic_excluded"
 		}
 		i := issue(t, c, invoiceForm(buyer.ID, fields))
-		onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2026-11-06", "amount": x.amount})
+		onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": x.paidOn, "amount": x.amount})
 		r, err := actions.GermanTurnover(c.Context(), a.ID, 2026, false)
 		if err != nil || string(r.Status) != x.status || r.Current != x.current || r.Status == vatreport.Exceeded && r.CrossingID != i.ID {
 			t.Fatalf("%+v %v", r, err)
@@ -34,8 +37,26 @@ func TestGermanReceiptsCrossLimitOnceAndExcludeAssetSales(t *testing.T) {
 	}
 	c.TravelTo(day(t, "2026-11-05"))
 	dashboardPage(c, "").AssertProp("annualTurnover.current", "0.00").AssertProp("annualTurnover.status", "normal")
-	c.TravelTo(day(t, "2026-11-06"))
+	c.TravelTo(day(t, "2026-11-07"))
 	dashboardPage(c, "").AssertProp("annualTurnover.current", "100001.00").AssertProp("annualTurnover.status", "exceeded")
+}
+
+func TestGermanReceiptsOnDifferentInvoicesOnTheSameDayHaveNoCrossingLink(t *testing.T) {
+	c, a := ownerClient(t)
+	buyer := germanCompany(t, c, a)
+	const path = "/settings/reports"
+	submit(t, c.From(path), http.MethodPut, path, map[string]any{"business_start_year": 2026}).AssertRedirect(path)
+	sale := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "15000", "0")}})
+	first := issue(t, c, sale)
+	second := issue(t, c, sale)
+	for _, id := range []int64{second.ID, first.ID} {
+		onInvoice(t, c, http.MethodPost, id, "/payments", map[string]any{"paid_on": "2026-11-06", "amount": "15000"}).AssertFlash("toast.code", "PAYMENT_RECORDED")
+	}
+	for _, page := range []*webtest.Response{dashboardPage(c, ""), reportPage(c, "?year=2026")} {
+		page.AssertProp("annualTurnover.start_known", true).AssertProp("annualTurnover.limit", "25000.00").
+			AssertProp("annualTurnover.current", "30000.00").AssertProp("annualTurnover.status", "exceeded").
+			AssertProp("annualTurnover.crossing_id", 0)
+	}
 }
 
 func TestGermanVATUsesCashOrSupplyForSalesAndReceiptForPartialInput(t *testing.T) {
@@ -145,6 +166,35 @@ func TestGermanCashSalesUseReceiptMonthAndEUServiceAdvancesUsePaymentDate(t *tes
 		t.Fatal(err)
 	}
 	c.WithHeader("X-Account-ID", itoa(a.ID)).GetJSON("/reports/accounting/vat?month=2").AssertOK().AssertJSONPath("worksheet.issues.0", "review_status")
+}
+
+func TestGermanForeignEUServiceConvertsOnlyTheBalanceAtSupply(t *testing.T) {
+	c, a := ownerClient(t)
+	c.TravelTo(day(t, "2026-12-24"))
+	germanCompany(t, c, a)
+	_, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer})
+	if err != nil {
+		t.Fatal(err)
+	}
+	supplier := addContact(t, c, map[string]any{"country": "AT", "name": "Lieferant", "vat_no": "ATU12345675", "city": "Wien", "street": "Ring 2", "zip": "1010"})
+	e := record(t, c, expenseForm(supplier.ID, map[string]any{
+		"issued_on": "2026-02-05", "taxable_fulfillment_due": "2026-02-05", "currency": "USD",
+		"transferred_tax_liability": true, "eu_purchase": models.EUService, "vat_deduction_percent": 0,
+		"lines": []any{line("Design", "1", "82.76", "19")},
+	}))
+	onExpense(t, c, http.MethodPost, e.ID, "/payments", map[string]any{
+		"paid_on": "2026-01-08", "amount": "41.38", "local_amount": "35", "account_amount": "35",
+	}, "PAYMENT_RECORDED")
+
+	for _, want := range []struct {
+		month     int
+		base, tax string
+	}{{1, "35.25", "6.70"}, {2, "35.00", "6.65"}} {
+		r, err := actions.GermanVAT(c.Context(), a.ID, 2026, want.month, 1, false)
+		if err != nil || len(r.Issues) != 0 || len(r.Sources) != 1 || r.Sources[0].Base != want.base || r.Balance != want.tax {
+			t.Errorf("month %d: %+v %v", want.month, r, err)
+		}
+	}
 }
 
 func TestGermanPrepaidServiceAppearsInZMAtSupply(t *testing.T) {

@@ -6,7 +6,7 @@
 
 **Last verified** 24 December 2026 for the EXTF structure and local reconciliation
 
-**Code reviewed** 25 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -32,8 +32,10 @@ Select issued invoices and expenses by issue date for a German account in 2025 o
 |---|---|---|---|
 | 19% sale | 8400 | 4400 | Automatic |
 | 7% sale | 8300 | 4300 | Automatic |
-| Declared small business sale | 8195 | 4185 | Blank |
+| Declared small business sale | 8192 | 4184 | Blank |
 | General business cost | 4900 | 6300 | 0009 for fully deductible 19%, 0008 for 7%, blank without input tax |
+
+For domestic small-business sales under § 19(1) from 1 January 2025, use the accounts in the [DATEV accounting release notes](https://apps.datev.de/myupdates/delivery/products/del.delivery.765/product/del.delivery.765_product.27206). The 2026 charts confirm [SKR03 account 8192](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11174%20SKR03%20BilrUg.pdf#page=26) and [SKR04 account 4184](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11175%20SKR04%20BilrUg.pdf#page=14).
 
 ## Expected calculation and worked example
 

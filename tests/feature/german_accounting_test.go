@@ -52,8 +52,15 @@ func TestGermanAccountingSeparatesMonthlyPostingsFromAnnualCash(t *testing.T) {
 	if !strings.Contains(files["reconciliation.json"], "original.pdf") || strings.Contains(files["reconciliation.json"], "replacement.pdf") {
 		t.Fatal(files["reconciliation.json"])
 	}
-	if !strings.Contains(files["EXTF_Buchungsstapel.csv"], ";10002;") || !strings.Contains(files["EXTF_Buchungsstapel.csv"], ";70002;") || strings.Count(files["EXTF_Buchungsstapel.csv"], ";8195;") != 2 || !strings.Contains(files["reconciliation.json"], `"sales_eur": "360,00"`) || files["invoices/"+itoa(inv.ID)+".pdf"] != "%PDF-1.7 fake" {
+	if !strings.Contains(files["EXTF_Buchungsstapel.csv"], ";70002;") || !strings.Contains(files["reconciliation.json"], `"sales_eur": "360,00"`) || files["invoices/"+itoa(inv.ID)+".pdf"] != "%PDF-1.7 fake" {
 		t.Fatal(files)
+	}
+	if batch := files["EXTF_Buchungsstapel.csv"]; strings.Count(batch, ";10002;8192;;") != 2 {
+		t.Fatalf("SKR03 expected two sales on 8192 with no tax key: %s", batch)
+	}
+	files = zipped(t, downloads.Get("/reports/accounting/datev?year=2026&month=11&chart=SKR04&advisor=1234&client=1").AssertOK().Body)
+	if batch := files["EXTF_Buchungsstapel.csv"]; strings.Count(batch, ";10002;4184;;") != 2 {
+		t.Fatalf("SKR04 expected two sales on 4184 with no tax key: %s", batch)
 	}
 }
 

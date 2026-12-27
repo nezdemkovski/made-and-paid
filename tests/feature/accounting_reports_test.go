@@ -39,8 +39,11 @@ func TestAccountingReportUsesTheDeclaredStartYearAcrossDashboardAndAnnualReport(
 	submit(t, c.From("/settings/reports"), http.MethodPut, "/settings/reports", map[string]any{"business_start_year": 2026}).AssertRedirect("/settings/reports")
 	dashboardPage(c, "").AssertProp("annualTurnover.status", "exceeded").AssertProp("annualTurnover.crossing_id", i.ID)
 	reportPage(c, "?year=2026").AssertProp("annualTurnover.current", "25001.00")
-	c.Get("/reports/accounting").AssertOK().AssertInertia("Reports/Accounting").AssertProp("annualTurnover.limit", "25000.00")
-	downloads.GetJSON("/reports/accounting/vat").AssertOK().AssertJSONPath("worksheet.balance", "0.00")
+	c.Get("/reports/accounting").AssertOK().AssertInertia("Reports/Accounting").
+		AssertProp("annualTurnover.limit", "25000.00").AssertProp("annualTurnover.current", "25001.00").
+		AssertProp("annualTurnover.status", "exceeded").AssertPropMissing("vat.turnover")
+	downloads.GetJSON("/reports/accounting/vat").AssertOK().
+		AssertJSONPath("worksheet.balance", "0.00").AssertJSONMissingPath("worksheet.turnover")
 	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
 		t.Fatal(err)
 	}

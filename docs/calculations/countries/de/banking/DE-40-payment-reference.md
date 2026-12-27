@@ -18,17 +18,15 @@ The matching policy is a product decision. The bank reference alone cannot estab
 
 ## Current implementation
 
-This parser change prepares the import workflow. Preview, persistence and matching for electronic statements follow in #83.
-
 [Pairing and import](../../../../../actions/bank_pairing.go) · [Normalization](../../../../../support/statements/statements.go) · [CSV identity](../../../../../support/statements/csv.go) · [Profile](../../../../../support/tax/country/profile.go)
 
 ## Formula and rounding
 
-The Czech numeric profile keeps digits and removes leading zeros. Germany and other unrestricted profiles ignore case and whitespace and retain punctuation, prefixes and leading zeros. CSV fingerprints use the normalized value. Automatic matching and candidate ranking compare the same reference. Require a unique eligible amount under [BANK-08](../../../shared/banking/BANK-08-unique-automatic-payment-pairing.md).
+For Czech electronic statements, the whole reference must satisfy the issuer’s numeric pattern and length limit before matching. Strip leading zeros only after validation. The mapped CSV reference column retains its existing digit extraction. Germany and other unrestricted profiles ignore case and whitespace and retain punctuation, prefixes and leading zeros. CSV fingerprints use the normalized value. Automatic matching and candidate ranking compare the same reference. Require a unique eligible amount under [BANK-08](../../../shared/banking/BANK-08-unique-automatic-payment-pairing.md).
 
 ## Expected calculation and worked example
 
-RF18 5390 0754 7034 matches rf18539007547034. The invoice reference 18539007547034 remains distinct. Czech 2024/07 still matches 202407.
+RF18 5390 0754 7034 matches rf18539007547034. The invoice reference 18539007547034 remains distinct. A Czech CSV reference of 2024/07 still matches 202407. A CAMT message of “Invoices 12 and 34” stays available for manual review. Only the numeric reference 001234 in this example matches 1234.
 
 ## Edge cases
 

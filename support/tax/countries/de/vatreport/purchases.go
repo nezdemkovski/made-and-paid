@@ -64,7 +64,7 @@ func (a *aggregate) AddPurchase(e models.Expense, payments []Receipt) {
 			if e.EUPurchase == models.EUService {
 				box = ReceivedService
 			}
-			a.recognize(on, r, money.MustAmount(e.Total), payments, e.Currency, false, Expense, func(day date.Date, b, t num.Amount) {
+			a.recognize(on, r, money.MustAmount(e.Total), payments, e.Currency, e.ExchangeRate, false, Expense, func(day date.Date, b, t num.Amount) {
 				a.add(s.withLines(e.Lines.V, &r.Rate), day, box, b, t)
 				taxByDate[day] = decimal.Add(taxByDate[day], t)
 			})

@@ -107,7 +107,7 @@ func (b *Batch) mapping(d Document, r Split) (string, string) {
 		}
 	} else if d.Small {
 		if r.Rate == "0" {
-			return skr("8195", "4185"), ""
+			return skr("8192", "4184"), ""
 		}
 	} else {
 		switch r.Rate {

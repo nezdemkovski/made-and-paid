@@ -62,7 +62,7 @@ func TestExpensesWithoutInputCreditPostGrossAndSmallSalesUseTheirOwnAccount(t *t
 		t.Fatal(d)
 	}
 	raw, err := b.Encode(b.Start)
-	if err != nil || strings.Count(string(raw), ";70001;6300;;") != 2 || !strings.Contains(string(raw), ";10001;4185;;") {
+	if err != nil || strings.Count(string(raw), ";70001;6300;;") != 2 || !strings.Contains(string(raw), ";10001;4184;;") {
 		t.Fatal(err, string(raw))
 	}
 	if len(PostingSplits(nil, n(119), n(19))) != 0 {
@@ -124,6 +124,26 @@ func TestCashRejectsUnreconciledPaymentsWithoutChangingWorksheet(t *testing.T) {
 	} {
 		if _, _, ok := statement.Add(c, true); ok || statement.Worksheet(2026) != before {
 			t.Fatal(c)
+		}
+	}
+}
+
+func TestSmallBusinessSalesUseSection19AccountsInBothCharts(t *testing.T) {
+	for _, year := range []int{2025, 2026} {
+		for _, tc := range []struct {
+			chart   Chart
+			account string
+		}{{SKR03, "8192"}, {SKR04, "4184"}} {
+			start := time.Date(year, 12, 1, 0, 0, 0, 0, time.UTC)
+			b := Batch{Settings: Settings{Chart: tc.chart, Start: start}}
+			d := Document{Contact: 1, Number: "1", Date: start.AddDate(0, 0, 30).Format(time.DateOnly), Small: true, Total: decimal.Int(119), Splits: PostingSplits(nil, numeric.FromInt(119), numeric.FromInt(0))}
+			if !b.Add(d) {
+				t.Fatal(d)
+			}
+			raw, err := b.Encode(start)
+			if err != nil || !strings.Contains(string(raw), ";10001;"+tc.account+";;3112;") {
+				t.Errorf("%d %s: expected account %s with blank tax key, error %v", year, tc.chart, tc.account, err)
+			}
 		}
 	}
 }

@@ -73,19 +73,19 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-30](countries/de/einvoicing/DE-30-ordinary-pdf-delivery.md) | Ordinary PDF delivery | Verified |
 | [DE-31](countries/de/einvoicing/DE-31-federal-invoice-routing.md) | Federal invoice routing | Verified |
 | [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission | Product |
-| [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business thresholds and current turnover gauge | Verified |
+| [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business thresholds, turnover gauge and crossing invoice | Verified |
 | [DE-38](countries/de/vat/DE-38-qualifying-receipts.md) | Qualifying receipts and saved exclusions | Partial |
-| [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates, linked advances and refunds | Partial |
+| [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates, linked advances and refunds, including monthly receipt rounding, foreign balances and zero-gross corrections | Partial |
 | [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return and prepaid supplies | Partial |
-| [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT, saved deductions and EU self-assessment | Partial |
+| [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT, saved deductions, EU self-assessment and foreign service advances | Partial |
 | [DE-35](countries/de/vat/DE-35-recapitulative-statement.md) | Recapitulative statement and prepaid services | Partial |
 | [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
-| [DE-40](countries/de/banking/DE-40-payment-reference.md) | International references and legacy CSV overlap | Product |
+| [DE-40](countries/de/banking/DE-40-payment-reference.md) | Electronic reference validation and legacy CSV overlap | Product |
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
 | [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 bookings, batches and reversals | Product |
 | [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances, bank IDs and reversals | Product |
 | [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |
-| [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings, tax keys and precision | Partial |
+| [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings, § 19 accounts, tax keys and precision | Partial |
 | [DE-51](countries/de/accounting/DE-51-eur-cash-timing.md) | EÜR cash timing and overpayment review | Partial |
 | [DE-52](countries/de/accounting/DE-52-eur-fields.md) | EÜR field assignment and input VAT | Partial |
 | [DE-53](countries/de/accounting/DE-53-domestic-input-review.md) | Domestic input VAT review | Product |

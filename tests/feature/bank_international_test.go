@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"go.laravel.com/db"
+
+	"app/models"
 )
 
 func TestBankStatementUsesIssuerReferenceAndDistinguishesPrefixes(t *testing.T) {
@@ -238,4 +240,28 @@ func TestStatementIdentitySurvivesSuppressedMatchingReferences(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCAMTFreeTextCannotJoinTwoNumbersToPayACzechInvoice(t *testing.T) {
+	c, a := ownerClient(t)
+	companyIn(t, c, a, "CZ")
+	bank := newBankAccount(c, "CZK")
+	buyer := addContact(t, c, map[string]any{"name": "Studio", "country": "DE"})
+	inv := issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "CZK", "payment_reference": "1234", "lines": []any{line("Design", "1", "100", "0")}}))
+	body := `<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><Stmt><Acct><Id><IBAN>CZ6508000000192000145399</IBAN></Id><Ccy>CZK</Ccy></Acct><Ntry><Amt Ccy="CZK">100.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt><Dt>2026-12-01</Dt></BookgDt><AcctSvcrRef>A</AcctSvcrRef><NtryDtls><TxDtls><RmtInf><Ustrd>Invoices 12 and 34</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`
+	result := imported(t, c, bank.ID, "statement.xml", body, nil)
+	if result.Paired != 0 || result.Unpaired != 1 {
+		t.Fatalf("ambiguous payment: %+v", result)
+	}
+	c.AssertDatabaseEmpty("invoice_payments")
+	c.AssertDatabaseHas("bank_movements", db.Values{"payment_reference": "Invoices 12 and 34", "pairing_state": models.PairingUnpaired})
+	again := imported(t, c, bank.ID, "statement.xml", body, nil)
+	if again.Duplicates != 1 || again.Imported != 0 {
+		t.Fatalf("reimport: %+v", again)
+	}
+	exact := strings.NewReplacer("Invoices 12 and 34", "001234", "<AcctSvcrRef>A", "<AcctSvcrRef>B").Replace(body)
+	if got := imported(t, c, bank.ID, "statement.xml", exact, nil); got.Paired != 1 {
+		t.Fatalf("exact reference: %+v", got)
+	}
+	c.Get("/invoices/"+itoa(inv.ID)).AssertOK().AssertProp("invoice.status", "paid")
 }

@@ -200,7 +200,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [BANK-05](shared/banking/BANK-05-gpc-amounts-and-dates.md) | GPC amounts and dates | Product |
 | [BANK-06](shared/banking/BANK-06-statement-import-counts.md) | Statement identifiers, replay checks and import counts | Product |
 | [BANK-07](shared/banking/BANK-07-account-matching-tolerance.md) | Account matching tolerance | Product |
-| [BANK-08](shared/banking/BANK-08-unique-automatic-payment-pairing.md) | Unique references and ambiguous payment details | Product |
+| [BANK-08](shared/banking/BANK-08-unique-automatic-payment-pairing.md) | Unique payment references and ambiguous remittance text | Product |
 | [BANK-09](shared/banking/BANK-09-account-usage-checks.md) | Account usage checks | Product |
 | [BANK-10](shared/banking/BANK-10-bank-account-selection-by-currency.md) | Bank account selection by currency | Product |
 | [CZ-01](countries/cz/vat/CZ-01-turnover-gauge-angle.md) | Turnover gauge angle | Product |
@@ -691,19 +691,19 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DE-30](countries/de/einvoicing/DE-30-ordinary-pdf-delivery.md) | Ordinary PDF delivery | Verified |
 | [DE-31](countries/de/einvoicing/DE-31-federal-invoice-routing.md) | Federal invoice routing | Verified |
 | [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission and unconfirmed delivery | Product |
-| [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business thresholds and current turnover gauge | Verified |
+| [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business thresholds, turnover gauge and crossing invoice | Verified |
 | [DE-38](countries/de/vat/DE-38-qualifying-receipts.md) | Qualifying receipts and saved exclusions | Partial |
-| [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates, published payment quotes, linked advances and refunds | Partial |
+| [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates, published payment quotes, linked advances and refunds, including monthly receipt rounding, foreign balances and zero-gross corrections | Partial |
 | [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return and prepaid supplies | Partial |
-| [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT, saved deductions and EU self-assessment | Partial |
+| [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT, saved deductions, EU self-assessment and foreign service advances | Partial |
 | [DE-35](countries/de/vat/DE-35-recapitulative-statement.md) | Recapitulative statement and prepaid services | Partial |
 | [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
-| [DE-40](countries/de/banking/DE-40-payment-reference.md) | International references and legacy CSV overlap | Product |
+| [DE-40](countries/de/banking/DE-40-payment-reference.md) | Electronic reference validation and legacy CSV overlap | Product |
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
 | [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 bookings, batches and reversals | Product |
 | [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances, bank IDs and reversals | Product |
 | [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |
-| [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings, correction snapshot, tax keys and precision | Partial |
+| [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings, § 19 accounts, correction snapshot, tax keys and precision | Partial |
 | [DE-51](countries/de/accounting/DE-51-eur-cash-timing.md) | EÜR cash timing and overpayment review | Partial |
 | [DE-52](countries/de/accounting/DE-52-eur-fields.md) | EÜR field assignment and input VAT | Partial |
 | [DE-53](countries/de/accounting/DE-53-domestic-input-review.md) | Domestic input VAT review | Product |

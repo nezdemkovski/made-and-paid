@@ -134,7 +134,7 @@ type Report struct {
 	Lines    []Line      `json:"lines"`
 	ZM       []Statement `json:"zm"`
 	Sources  []Source    `json:"sources"`
-	Turnover Turnover    `json:"turnover"`
+	Turnover Turnover    `json:"-"`
 	Issues   []Issue     `json:"issues"`
 	Balance  string      `json:"balance"`
 }
@@ -188,7 +188,8 @@ func Threshold(year int, start bool, payments []Receipt) Turnover {
 	if start {
 		limit = decimal.Int(25000)
 	}
-	var crossing int64
+	var crossingDay date.Date
+	var crossingID int64
 	sorted := slices.Clone(payments)
 	slices.SortStableFunc(sorted, func(a, b Receipt) int {
 		return cmp.Or(cmp.Compare(a.PaidOn.String(), b.PaidOn.String()), cmp.Compare(a.InvoiceID, b.InvoiceID))
@@ -199,8 +200,9 @@ func Threshold(year int, start bool, payments []Receipt) Turnover {
 			previous = decimal.Add(previous, p.Amount)
 		case year:
 			current = decimal.Add(current, p.Amount)
-			if crossing == 0 && current.Compare(limit) > 0 {
-				crossing = p.InvoiceID
+			if crossingDay.IsZero() && current.Compare(limit) > 0 {
+				crossingDay = p.PaidOn
+				crossingID = p.InvoiceID
 			}
 		}
 	}
@@ -208,13 +210,18 @@ func Threshold(year int, start bool, payments []Receipt) Turnover {
 	switch {
 	case previous.Compare(decimal.Int(25000)) > 0:
 		status = Ineligible
-	case crossing != 0:
+	case !crossingDay.IsZero():
 		status = Exceeded
 	case current.Compare(percent(limit, 90)) >= 0:
 		status = Warning
 	}
+	if status != Exceeded || slices.ContainsFunc(payments, func(p Receipt) bool {
+		return p.PaidOn == crossingDay && p.InvoiceID != crossingID
+	}) {
+		crossingID = 0
+	}
 	share := decimal.Proportion(decimal.Share{Amount: decimal.Int(100), Part: decimal.Min(limit, decimal.Max(current, decimal.Zero())), Total: limit})
-	return Turnover{euros(share), euros(previous), euros(current), euros(limit), current.Compare(limit) > 0, status, crossing}
+	return Turnover{euros(share), euros(previous), euros(current), euros(limit), current.Compare(limit) > 0, status, crossingID}
 }
 
 func euros(n num.Amount) string { return n.Rescale(2).String() }
