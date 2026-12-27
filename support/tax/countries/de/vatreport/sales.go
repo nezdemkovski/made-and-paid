@@ -74,6 +74,15 @@ func (a *aggregate) AddSale(i models.Invoice, payments []Receipt) {
 		}
 		return
 	}
+	if a.period.Cash && i.DocumentType == models.DocumentTypeCorrection && i.Total.IsZero() {
+		if a.period.contains(on) {
+			a.issue(ReviewPeriod)
+			for _, row := range rows {
+				a.add(source.withLines(i.Lines.V, &row.Rate), on, Review, money.MustAmount(row.BaseLocal), money.MustAmount(row.VatLocal))
+			}
+		}
+		return
+	}
 	if !proforma && !taxDoc {
 		zero := decimal.Zero()
 		for _, row := range i.VatRows.V {

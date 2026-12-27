@@ -6,7 +6,7 @@
 
 **Last verified** 24 December 2026 for 2026 monthly and calendar-quarter worksheets
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -15,6 +15,8 @@ Determine when sales, receipts and refunds enter the worksheet.
 ## Legal basis
 
 [UStG § 13](https://www.gesetze-im-internet.de/ustg_1980/__13.html), [§ 20](https://www.gesetze-im-internet.de/ustg_1980/__20.html) and [§ 17](https://www.gesetze-im-internet.de/ustg_1980/__17.html) cover supply, cash taxation and changes in consideration. [UStAE 17.1(2)](https://usth.bundesfinanzministerium.de/usth/2024/A-Umsatzsteuergesetz/V-Besteuerung/Paragraf-17/inhalt.html) covers agreed refunds of paid consideration. [UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) sets the conversion month.
+
+[UStAE 13.6(1), sentence 12](https://usth.bundesfinanzministerium.de/usth/2022/A-Umsatzsteuergesetz/IV-Steuer-und-Vorsteuer/Paragraf-13/ae-13-6.html) treats a set-off as payment when declared. A zero gross amount alone does not establish a declaration date.
 
 ## Current implementation
 
@@ -28,10 +30,12 @@ Under Soll, recognise domestic VAT at supply, using issue date when absent. Allo
 
 A EUR 119 sale has a EUR 59.50 January advance and EUR 59.50 February remainder. The worksheet shows EUR 9.50 VAT in each month. A EUR 11.90 credit issued in March and refunded in April reduces April VAT by EUR 1.90. A USD 1,173.80 net January supply received in February under Ist converts at 1.1824 USD per EUR to EUR 992.73. Box 81 takes EUR 992. Under Soll, two equal USD 1,173.80 net portions, the first covered by a January advance tax document and the second supplied in February, give EUR 1,000.00 and EUR 992.73. The monthly whole-euro bases give EUR 190.00 and EUR 188.48 tax respectively.
 
+A return of EUR 107 net at 19% reverses EUR 20.33 VAT. Its replacement costs EUR 119 net at 7% and adds EUR 8.33 VAT. The gross amounts cancel, yet the VAT difference is EUR −12.00. Soll includes the two bands and flags the period. Ist lists both bands for review in the issue month and leaves them out of automatic totals. Check the original transaction and any set-off declaration before assigning the adjustment to a period.
+
 ## Edge cases
 
 Confirm authorisation and any accounting-method change. Reconcile overpayments and mixed advances. Check the effective date of each correction. For domestic negative taxable corrections, both methods use the signed amount actually refunded on each repayment date. Soll flags the issue period for review and leaves unresolved credit out of the totals. Confirm unpaid price reductions, offsets, corrections of foreign transactions and their original exchange rates separately. A retrospective error can require amendment of the original period. Cancelled or trashed working documents are excluded, so check prior filings and replacements.
 
 ## Tests
 
-[PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)
+[Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)

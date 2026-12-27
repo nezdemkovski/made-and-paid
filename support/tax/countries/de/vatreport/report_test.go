@@ -358,3 +358,35 @@ func TestForeignAdvanceTaxDocumentAndFinalBalanceUseTheirOwnStoredRates(t *testi
 		t.Fatal(r)
 	}
 }
+
+func TestZeroGrossCorrectionKeepsBothVATBandsForCashPeriodReview(t *testing.T) {
+	on := date.Date{Year: Year, Month: 3, Day: 12}
+	i := models.Invoice{ID: 42, DocumentType: models.DocumentTypeCorrection, IssuedOn: on, Currency: "EUR"}
+	i.Supplier.V.VatPayer = true
+	i.Lines.V = []models.DocumentLine{{VatRate: numeric.FromInt(19)}, {VatRate: numeric.FromInt(7)}}
+	i.VatRows.V = []models.VatRow{
+		{Rate: numeric.FromInt(19), BaseLocal: numeric.FromInt(-107), VatLocal: numeric.MustParse("-20.33")},
+		{Rate: numeric.FromInt(7), BaseLocal: numeric.FromInt(119), VatLocal: numeric.MustParse("8.33")},
+	}
+	report := func(month int, cash bool) Report {
+		a := New(Period{Year: Year, Month: month, Months: 1, Cash: cash, Worksheet: true})
+		a.AddSale(i, nil)
+		return a.Finish()
+	}
+	cash := report(3, true)
+	if cash.Balance != "0.00" || len(cash.Lines) != 0 || len(cash.Issues) != 1 || cash.Issues[0] != ReviewPeriod || len(cash.Sources) != 2 {
+		t.Fatalf("cash basis without a set-off date: %+v", cash)
+	}
+	for j, want := range []Line{{Box: Review, Base: "-107.00", Tax: "-20.33"}, {Box: Review, Base: "119.00", Tax: "8.33"}} {
+		s := cash.Sources[j]
+		if s.ID != i.ID || s.Position != j+1 || s.Date != on.String() || s.Line != want {
+			t.Fatalf("correction source: %+v", s)
+		}
+	}
+	if next := report(4, true); len(next.Sources) != 0 || len(next.Issues) != 0 {
+		t.Fatalf("unrelated month: %+v", next)
+	}
+	if accrual := report(3, false); accrual.Balance != "-12.00" || len(accrual.Lines) != 2 || len(accrual.Issues) != 1 || accrual.Issues[0] != ReviewPeriod {
+		t.Fatalf("accrual basis: %+v", accrual)
+	}
+}
