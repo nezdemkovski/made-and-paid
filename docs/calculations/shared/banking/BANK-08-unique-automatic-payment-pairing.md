@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -32,6 +32,8 @@ For a Czech issuer, an incoming EUR 100 movement with reference 00042 matches th
 
 ## Edge cases
 
+A free-text electronic reference such as “Invoices 12 and 34” cannot match Czech invoice 1234. Keep the movement unpaired and preserve the original text for manual reconciliation. Reimporting the same booking leaves it unpaired without creating another movement.
+
 Mixed structured and unstructured remittance goes to manual reconciliation even when one creditor reference is present. Both messages remain available in the movement note.
 
 Multiple referred documents, unsupported structured remittance and multi-transaction CAMT entries have no automatic matching key. In particular, two invoice numbers in structured data prevent an end-to-end ID from closing a third invoice. See [DE-42](../../countries/de/banking/DE-42-camt-053.md).
@@ -40,6 +42,6 @@ Add a second eligible invoice with the same amount and reference and verify no a
 
 ## Tests
 
-[CAMT ambiguity](../../../../support/statements/electronic_test.go)
+[International imports](../../../../tests/feature/bank_international_test.go) · [CAMT ambiguity](../../../../support/statements/electronic_test.go)
 
 See [bank pairing](../../../../tests/feature/bank_pairing_test.go) for the related workflow. Coverage of the exact example and boundary above has not been established.
