@@ -22,7 +22,7 @@ See [TAX-53](TAX-53-eet-renewal-window.md).
 
 ## Current implementation
 
-[caeet.go](../../../../../support/caeet/caeet.go#L104), [caeet.go](../../../../../support/caeet/caeet.go#L191), [eet.go](../../../../../support/eet/eet.go#L103)
+[caeet.go](../../../../../support/caeet/caeet.go#L99), [caeet.go](../../../../../support/caeet/caeet.go#L184), [eet.go](../../../../../support/eet/eet.go#L103)
 
 ## Formula and rounding
 

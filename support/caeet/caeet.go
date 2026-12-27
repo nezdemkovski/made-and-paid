@@ -12,8 +12,6 @@ import (
 	"io"
 	"net/http"
 	"strconv"
-	"strings"
-	"sync"
 	"time"
 
 	"github.com/invopop/xmldsig"
@@ -64,14 +62,6 @@ type Status struct {
 type Certificate struct {
 	PKCS12   []byte
 	Password string
-}
-
-type Client interface {
-	Renew(ctx context.Context, c Credentials) (string, error)
-	NotFinished(ctx context.Context, c Credentials) ([]string, error)
-	Status(ctx context.Context, c Credentials, requestID string) (Status, error)
-	Claim(ctx context.Context, c Credentials, requestID string) (Certificate, error)
-	Ack(ctx context.Context, c Credentials, requestID string) error
 }
 
 type Service struct {
@@ -205,60 +195,4 @@ func Token(c Credentials, now time.Time) (string, error) {
 		return "", err
 	}
 	return signed + "." + base64.RawURLEncoding.EncodeToString(raw), nil
-}
-
-type Fake struct {
-	Statuses []Status
-	Issued   Certificate
-	Open     []string
-	Errors   map[string]error
-
-	mu    sync.Mutex
-	calls []string
-}
-
-func (f *Fake) Renew(_ context.Context, _ Credentials) (string, error) {
-	return "request-1", f.record("renew")
-}
-
-func (f *Fake) NotFinished(_ context.Context, _ Credentials) ([]string, error) {
-	return f.Open, f.record("not-finished")
-}
-
-func (f *Fake) Status(_ context.Context, _ Credentials, requestID string) (Status, error) {
-	if err := f.record("status " + requestID); err != nil {
-		return Status{}, err
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if len(f.Statuses) == 0 {
-		return Status{State: Finished}, nil
-	}
-	s := f.Statuses[0]
-	if len(f.Statuses) > 1 {
-		f.Statuses = f.Statuses[1:]
-	}
-	return s, nil
-}
-
-func (f *Fake) Claim(_ context.Context, _ Credentials, requestID string) (Certificate, error) {
-	return f.Issued, f.record("claim " + requestID)
-}
-
-func (f *Fake) Ack(_ context.Context, _ Credentials, requestID string) error {
-	return f.record("ack " + requestID)
-}
-
-func (f *Fake) Calls() []string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return append([]string(nil), f.calls...)
-}
-
-func (f *Fake) record(call string) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.calls = append(f.calls, call)
-	name, _, _ := strings.Cut(call, " ")
-	return f.Errors[name]
 }
