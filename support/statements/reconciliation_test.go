@@ -241,3 +241,29 @@ func TestCAMTBankCodesLimitMatchingToConsistentCreditTransfers(t *testing.T) {
 		}
 	}
 }
+
+func TestCAMTAdditionalAmountsPreventMatchingAtBothLevels(t *testing.T) {
+	for _, tag := range []string{"Chrgs", "Intrst", "Tax"} {
+		for _, before := range []string{"<NtryDtls>", "<RltdPties>"} {
+			raw := strings.Replace(bookedCredit, before, "<"+tag+`><Amt Ccy="EUR">2.00</Amt></`+tag+">"+before, 1)
+			lines, err := ParseCAMT(raw, Destination{Currency: "EUR"})
+			if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || !strings.HasPrefix(lines[0].ExternalID, "camt-tx:") || !strings.Contains(strValue(lines[0].Note), "2.00") {
+				t.Errorf("%s at %s: %+v %v", tag, before, lines, err)
+			}
+		}
+	}
+}
+
+func TestCAMTReceiptTextDistinguishesOtherwiseIdenticalPurchases(t *testing.T) {
+	for _, batch := range []string{"", "<Btch><NbOfTxs>2</NbOfTxs></Btch>"} {
+		raw := strings.NewReplacer("<TxId>TX-A</TxId>", "<EndToEndId>NOTPROVIDED</EndToEndId>", "<NtryDtls>", "<NtryDtls>"+batch, "<Ustrd>INV-42</Ustrd>", "").Replace(bookedCredit)
+		var id string
+		for _, receipt := range []string{"Terminal 210 receipt 17", "Terminal 210 receipt 18"} {
+			lines, err := ParseCAMT(strings.Replace(raw, "</TxDtls>", "<AddtlTxInf>"+receipt+"</AddtlTxInf></TxDtls>", 1), Destination{Currency: "EUR"})
+			if err != nil || len(lines) != 1 || lines[0].ExternalID == id || !strings.Contains(strValue(lines[0].Note), receipt) {
+				t.Fatalf("%+v %v", lines, err)
+			}
+			id = lines[0].ExternalID
+		}
+	}
+}

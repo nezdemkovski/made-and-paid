@@ -122,6 +122,9 @@ func (e camtEntry) identity(d *camtDetails) (string, string) {
 }
 
 func (d camtDetails) matchesEntry(e camtEntry, line *StatementLine) bool {
+	if e.Extra.requiresReview() || d.Extra.requiresReview() {
+		return false
+	}
 	if !e.BankCode.permitsMatching(e.Direction) || !d.BankCode.permitsMatching(e.Direction) {
 		return false
 	}
@@ -161,6 +164,8 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 		line.CounterpartyAccount = optional(iban)
 		ref := d.reference()
 		notes := []string{e.Note}
+		notes = append(notes, e.Extra.notes()...)
+		notes = append(notes, d.Extra.notes()...)
 		notes = append(notes, d.Messages...)
 		fits := hasBankID(ref) && len([]rune(FullReference(ref))) <= country.PaymentReferenceMaxLength
 		if len(d.Structured) > 0 && (ref == "" || !fits) {
@@ -178,6 +183,10 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 	}
 	var note strings.Builder
 	note.WriteString(e.Note)
+	for _, extra := range e.Extra.notes() {
+		note.WriteByte(' ')
+		note.WriteString(extra)
+	}
 	e.BankCode.writeNote(&note)
 	e.Aggregate.writeNote(&note)
 	for _, group := range e.Groups {
@@ -197,7 +206,7 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 					fmt.Fprintf(&note, " %s=%q", field[0], field[1])
 				}
 			}
-			for _, ref := range d.Refs.notes() {
+			for _, ref := range append(d.Refs.notes(), d.Extra.notes()...) {
 				note.WriteByte(' ')
 				note.WriteString(ref)
 			}
@@ -237,4 +246,57 @@ func (code *camtBankCode) writeNote(note *strings.Builder) {
 	if code != nil {
 		fmt.Fprintf(note, " BkTxCd=%q/%q/%q Prtry=%q", code.Domain, code.Family, code.Subfamily, code.Proprietary)
 	}
+}
+
+type camtExtras []camtExtra
+
+type camtExtra struct {
+	name, value string
+}
+
+func (field *camtExtra) UnmarshalXML(decoder *xml.Decoder, start xml.StartElement) error {
+	field.name = start.Name.Local
+	var value strings.Builder
+	depth := 1
+	for depth > 0 {
+		token, err := decoder.Token()
+		if err != nil {
+			return err
+		}
+		switch t := token.(type) {
+		case xml.StartElement:
+			depth++
+			fmt.Fprintf(&value, " %s:", t.Name.Local)
+			for _, attr := range t.Attr {
+				if attr.Name.Local == "Ccy" {
+					value.WriteString(attr.Value + " ")
+				}
+			}
+		case xml.CharData:
+			value.Write(t)
+		case xml.EndElement:
+			depth--
+		}
+	}
+	field.value = strings.Join(strings.Fields(value.String()), " ")
+	return nil
+}
+
+func (extra camtExtras) requiresReview() bool {
+	for _, field := range extra {
+		switch field.name {
+		case "ValDt", "Avlbty", "AddtlTxInf", "RltdAgts", "RltdDts", "TechInptChanl", "Purp":
+		default:
+			return true
+		}
+	}
+	return false
+}
+
+func (extra camtExtras) notes() []string {
+	var notes []string
+	for _, field := range extra {
+		notes = append(notes, fmt.Sprintf("%s=%q", field.name, field.value))
+	}
+	return notes
 }

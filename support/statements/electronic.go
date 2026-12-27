@@ -65,6 +65,7 @@ func strValue(s *string) string {
 }
 
 type camtDetails struct {
+	Extra    camtExtras    `xml:",any"`
 	BankCode *camtBankCode `xml:"BkTxCd"`
 	Return   *struct {
 		Code        string   `xml:"Rsn>Cd"`
@@ -107,6 +108,7 @@ type camtAmounts struct {
 }
 
 type camtEntry struct {
+	Extra          camtExtras    `xml:",any"`
 	BankCode       *camtBankCode `xml:"BkTxCd"`
 	EntryReference string        `xml:"NtryRef"`
 	Aggregate      *camtAmounts  `xml:"AmtDtls"`
