@@ -24,6 +24,8 @@ Not applicable. This entry describes an internal product rule.
 
 With automatic pairing enabled for the relevant direction, match incoming funds to invoices and outgoing funds to expenses. Exclude drafts and deleted documents. Require exactly one eligible open document in the company and account currency with a positive balance, matching [normalized reference](../../countries/de/banking/DE-40-payment-reference.md) and eligible amount. Empty references and ambiguous matches disable automatic pairing.
 
+German foreign-currency movements without a fixed rate remain unpaired pending a confirmed payment amount. See [DE-44](../../countries/de/banking/DE-44-ecb-payment-rate.md).
+
 ## Expected calculation and worked example
 
 For a Czech issuer, an incoming EUR 100 movement with reference 00042 matches the only eligible open EUR invoice with reference 42 and 100 remaining.

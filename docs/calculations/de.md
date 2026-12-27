@@ -6,7 +6,7 @@ See [archive and recovery procedures](../german-document-retention.md) for respo
 
 ## Scope on 24 December 2026
 
-The issuer's permanent country selects the German module. Of 40 rules, 13 are verified for their stated scope, 2 are partial and 25 describe product choices. Check the source evidence before applying a classification.
+The issuer's permanent country selects the German module. Of 41 rules, 13 are verified for their stated scope, 2 are partial and 26 describe product choices. Check the source evidence before applying a classification.
 
 ## Choosing an invoice format
 
@@ -67,3 +67,4 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
 | [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 bookings, batches and reversals | Product |
 | [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances, bank IDs and reversals | Product |
+| [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |

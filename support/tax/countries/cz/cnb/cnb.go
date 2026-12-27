@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/httpclient"
 
+	"app/support/tax/calendar"
 	"app/support/tax/decimal"
 )
 
@@ -96,19 +97,6 @@ func fixingDay(day time.Time) bool {
 	case "01-01", "05-01", "05-08", "07-05", "07-06", "09-28", "10-28", "11-17", "12-24", "12-25", "12-26":
 		return false
 	}
-	easter := easterSunday(day.Year())
+	easter := calendar.EasterSunday(day.Year())
 	return !day.Equal(easter.AddDate(0, 0, 1)) && (day.Year() < 2016 || !day.Equal(easter.AddDate(0, 0, -2)))
-}
-
-func easterSunday(year int) time.Time {
-	a, b, c := year%19, year/100, year%100
-	d, e := b/4, b%4
-	f := (b + 8) / 25
-	g := (b - f + 1) / 3
-	h := (19*a + b - d - g + 15) % 30
-	i, k := c/4, c%4
-	l := (32 + 2*e + 2*i - h - k) % 7
-	m := (a + 11*h + 22*l) / 451
-	n := h + l - 7*m + 114
-	return time.Date(year, time.Month(n/31), n%31+1, 0, 0, 0, 0, time.UTC)
 }
