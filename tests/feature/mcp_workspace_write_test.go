@@ -125,7 +125,7 @@ func TestMCPWorkspaceRejectsHiddenToolsAndForeignRecords(t *testing.T) {
 	o.guest.AssertDatabaseHas("inventory_items", db.Values{"id": stock.ID, "name": stock.Name})
 }
 
-func TestMCPFormChecksUniqueSkusOnTheCallersContextOutsideAToolTransaction(t *testing.T) {
+func TestMCPInventoryChecksUniqueSKUsOnTheCallersContextOutsideAToolTransaction(t *testing.T) {
 	o := newAPIOwner(t)
 	other, _ := strangerWithAccount(o.guest.NewBrowser())
 	addStock(t, other, "B1", nil)
@@ -135,15 +135,41 @@ func TestMCPFormChecksUniqueSkusOnTheCallersContextOutsideAToolTransaction(t *te
 		t.Fatal(err)
 	}
 	ctx := models.WithMembership(o.guest.Context(), membership)
-	item := map[string]any{"kind": "stock", "name": "Part", "sku": "B1", "quantity": "0", "purchase_price": "12.50", "retail_price": "20"}
-	if _, err := actions.MCPForm[actions.InventoryItemForm](ctx, item); err != nil {
+	item := actions.MCPNewInventoryItem{
+		Kind: models.InventoryStock, Name: "Part", RetailPrice: "20",
+		MCPStockFields: actions.MCPStockFields{Sku: new("B1"), PurchasePrice: new("12.50")},
+	}
+	id, err := actions.MCPCreateInventoryItem(ctx, o.account.ID, item)
+	if err != nil {
 		t.Fatalf("another company's SKU rejected the form: %v", err)
 	}
-	item["sku"] = "A1"
-	_, err = actions.MCPForm[actions.InventoryItemForm](ctx, item)
+	item.Sku = new("A1")
+	_, err = actions.MCPCreateInventoryItem(ctx, o.account.ID, item)
 	invalid, ok := errors.AsType[*web.InputError](err)
 	if !ok || len(invalid.Fields) != 1 || invalid.Fields[0].Field != "sku" {
 		t.Fatalf("duplicate SKU returned %v, want a single sku error", err)
 	}
-	o.guest.AssertDatabaseCount("inventory_items", 2)
+	update := actions.MCPInventoryItemUpdate{
+		InventoryItemID: id, RetailPrice: new(" 0 "),
+		MCPStockFields: actions.MCPStockFields{Sku: new("B1")},
+	}
+	if _, err := actions.MCPUpdateInventoryItem(ctx, o.account.ID, update); err != nil {
+		t.Fatalf("the item's own SKU or zero price rejected the update: %v", err)
+	}
+	for _, tc := range []struct {
+		field string
+		stock actions.MCPStockFields
+	}{
+		{"sku", actions.MCPStockFields{Sku: new("A1")}},
+		{"purchase_price", actions.MCPStockFields{PurchasePrice: new(" ")}},
+	} {
+		update.MCPStockFields = tc.stock
+		_, err := actions.MCPUpdateInventoryItem(ctx, o.account.ID, update)
+		invalid, ok := errors.AsType[*web.InputError](err)
+		if !ok || len(invalid.Fields) != 1 || invalid.Fields[0].Field != tc.field {
+			t.Fatalf("update returned %v, want a single %s error", err, tc.field)
+		}
+	}
+	o.guest.AssertDatabaseHas("inventory_items", db.Values{"id": id, "account_id": o.account.ID, "sku": "B1", "retail_price": "0", "purchase_price": "12.50"})
+	o.guest.AssertDatabaseCount("inventory_items", 3)
 }

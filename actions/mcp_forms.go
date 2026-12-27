@@ -1,16 +1,17 @@
 package actions
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"maps"
-	"net/http"
 	"slices"
+	"strconv"
+	"strings"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
-	"go.laravel.com/middleware"
+	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
@@ -26,8 +27,16 @@ type MCPLine struct {
 	InventoryItemID *int64 `json:"inventory_item_id,omitempty"`
 }
 
-func MCPValidate[T any](ctx context.Context, form *T) error {
-	failed, err := validation.Validate(ctx, form)
+type mcpFormErrors map[jsontext.Pointer]validation.Failure
+
+func validateMCPForm[T any](ctx context.Context, form *T, invalid mcpFormErrors, fields ...validation.FieldRules) error {
+	var failed validation.Errors
+	var err error
+	if len(invalid) == 0 {
+		failed, err = validation.Validate(ctx, form, fields...)
+	} else {
+		failed, err = (validation.Validator{}).Validate(ctx, validation.Input{Target: form, Invalid: invalid, Fields: fields})
+	}
 	if err != nil {
 		return err
 	}
@@ -37,32 +46,150 @@ func MCPValidate[T any](ctx context.Context, form *T) error {
 	return nil
 }
 
-func MCPForm[T any](ctx context.Context, payload any) (T, error) {
-	return MCPFormWithRules[T](ctx, payload, nil)
+func mcpOptional[T comparable](value T) *T {
+	var zero T
+	if value == zero {
+		return nil
+	}
+	return &value
 }
 
-func MCPFormWithRules[T any](ctx context.Context, payload any, rules func(*T) []validation.FieldRules) (T, error) {
-	var form T
-	b, err := json.Marshal(payload)
+func mcpSlicePointer[T any](value []T) *[]T {
+	if value == nil {
+		return nil
+	}
+	return &value
+}
+
+func mcpTrim[T ~string](value T) T {
+	return T(strings.TrimSpace(string(value)))
+}
+
+func (invalid mcpFormErrors) tags(tags *[]string) *[]string {
+	if tags == nil || *tags == nil {
+		return nil
+	}
+	values := slices.Clone(*tags)
+	for i := range values {
+		values[i] = mcpTrim(values[i])
+		if values[i] == "" {
+			path := jsontext.Pointer("/tags/" + strconv.Itoa(i))
+			invalid[path] = validation.Failure{Rule: "required"}
+		}
+	}
+	return &values
+}
+
+func mcpSent[T any](value *T) validation.Sometimes[*T] {
+	if value == nil {
+		return validation.Sometimes[*T]{}
+	}
+	return sent(value)
+}
+
+func mcpText[T ~string](value *T) *T {
+	if value == nil {
+		return nil
+	}
+	return mcpOptional(mcpTrim(*value))
+}
+
+func mcpTextChange(value *string) validation.Sometimes[*string] {
+	if value == nil {
+		return validation.Sometimes[*string]{}
+	}
+	return sent(mcpText(value))
+}
+
+func mcpScalarChange[T ~string](invalid mcpFormErrors, path jsontext.Pointer, value *T) validation.Sometimes[T] {
+	if value == nil {
+		return validation.Sometimes[T]{}
+	}
+	trimmed := mcpTrim(*value)
+	if trimmed == "" {
+		invalid[path] = validation.Failure{Rule: "required"}
+	}
+	return sent(trimmed)
+}
+
+func (invalid mcpFormErrors) date(path jsontext.Pointer, value *string) *date.Date {
+	text := mcpText(value)
+	if text == nil {
+		return nil
+	}
+	parsed, err := date.Parse(*text)
+	if err != nil || parsed.Year < 1 || parsed.String() != *text {
+		invalid[path] = validation.Failure{Rule: "date"}
+		return nil
+	}
+	return &parsed
+}
+
+func (invalid mcpFormErrors) dateValueChange(path jsontext.Pointer, value string) validation.Sometimes[date.Date] {
+	if value == "" {
+		return validation.Sometimes[date.Date]{}
+	}
+	return sent(ValueOr(invalid.date(path, &value), date.Date{}))
+}
+
+func (invalid mcpFormErrors) decimal(path jsontext.Pointer, value *string) *numeric.Decimal {
+	text := mcpText(value)
+	if text == nil {
+		return nil
+	}
+	parsed, err := numeric.Parse(*text)
 	if err != nil {
-		return form, err
+		invalid[path] = validation.Failure{Rule: "numeric"}
+		return nil
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "/", bytes.NewReader(b))
-	if err != nil {
-		return form, err
+	return &parsed
+}
+
+func (invalid mcpFormErrors) dateChange(path jsontext.Pointer, value *string) validation.Sometimes[*date.Date] {
+	if value == nil {
+		return validation.Sometimes[*date.Date]{}
 	}
-	req.Header.Set("Content-Type", "application/json")
-	r := web.NewRequest(req)
-	web.Handler(func(*web.Request) *web.Response { return web.NoContent() }).Through(middleware.TrimStrings{}, middleware.ConvertEmptyStrings{})(r)
-	if err := r.ParseInput(); err != nil {
-		return form, err
+	return sent(invalid.date(path, value))
+}
+
+func (invalid mcpFormErrors) decimalChange(path jsontext.Pointer, value *string) validation.Sometimes[*numeric.Decimal] {
+	if value == nil {
+		return validation.Sometimes[*numeric.Decimal]{}
 	}
-	var fields []validation.FieldRules
-	if rules != nil {
-		fields = rules(&form)
+	return sent(invalid.decimal(path, value))
+}
+
+func (invalid mcpFormErrors) decimalValueChange(path jsontext.Pointer, value *string) validation.Sometimes[numeric.Decimal] {
+	if value == nil {
+		return validation.Sometimes[numeric.Decimal]{}
 	}
-	err = r.WithContext(ctx).ValidateInto(&form, fields...)
-	return form, err
+	if strings.TrimSpace(*value) == "" {
+		invalid[path] = validation.Failure{Rule: "required"}
+	}
+	return sent(ValueOr(invalid.decimal(path, value), numeric.Decimal{}))
+}
+
+func (invalid mcpFormErrors) lines(input []MCPLine) []models.DocumentLine {
+	if input == nil {
+		return nil
+	}
+	lines := make([]models.DocumentLine, len(input))
+	for i, line := range input {
+		path := jsontext.Pointer("/lines/" + strconv.Itoa(i))
+		lines[i] = models.DocumentLine{
+			Name: strings.TrimSpace(line.Name), UnitName: strings.TrimSpace(line.UnitName), InventoryItemID: line.InventoryItemID,
+			Quantity:  ValueOr(invalid.decimal(path+"/quantity", &line.Quantity), numeric.Decimal{}),
+			UnitPrice: ValueOr(invalid.decimal(path+"/unit_price", &line.UnitPrice), numeric.Decimal{}),
+			VatRate:   ValueOr(invalid.decimal(path+"/vat_rate", &line.VatRate), numeric.Decimal{}),
+		}
+	}
+	return lines
+}
+
+func mcpResumeForm(ctx context.Context, nextOccurrenceOn string) (ResumeForm, error) {
+	invalid := mcpFormErrors{}
+	form := ResumeForm{NextOccurrenceOn: invalid.date("/next_occurrence_on", &nextOccurrenceOn)}
+	return form, validateMCPForm(ctx, &form, invalid)
 }
 
 func MCPPreview[T any](ctx context.Context, build func(context.Context) (T, error)) (T, error) {

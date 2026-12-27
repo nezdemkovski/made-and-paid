@@ -4,7 +4,9 @@ import (
 	"cmp"
 	"context"
 	"reflect"
+	"strings"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 
 	"app/models"
@@ -30,8 +32,13 @@ type MCPNewContact struct {
 }
 
 func MCPCreateContact(ctx context.Context, accountID int64, input MCPNewContact) (int64, error) {
-	form, err := MCPForm[ContactForm](ctx, input)
-	if err != nil {
+	form := ContactForm{
+		Type: mcpTrim(input.Type), Name: mcpTrim(input.Name),
+		Country: strings.ToUpper(mcpTrim(input.Country)), FullName: mcpText(input.FullName),
+		Email: mcpText(input.Email), Street: mcpText(input.Street), City: mcpText(input.City),
+		Zip: mcpText(input.Zip), Identities: mcpIdentities(input.Identities), VatNo: mcpText(mcpUpperText(input.VatNo)),
+	}
+	if err := validateMCPForm(ctx, &form, nil, form.RulesFor(ctx)...); err != nil {
 		return 0, err
 	}
 	duplicate, err := DuplicateContact(ctx, accountID, ContactRegistration{Country: form.Country, Registration: RegistrationCode(form.Identities)}, 0)
@@ -51,11 +58,45 @@ type MCPContactUpdate struct {
 	MCPBillingFields
 }
 
+func mcpIdentities(input *models.Identities) models.Identities {
+	if input == nil || *input == nil {
+		return nil
+	}
+	ids := make(models.Identities, len(*input))
+	for i, id := range *input {
+		ids[i] = models.Identity{Type: strings.TrimSpace(id.Type), Code: strings.TrimSpace(id.Code)}
+	}
+	return ids
+}
+
+func mcpUpperText(value *string) *string {
+	if value == nil {
+		return nil
+	}
+	return new(strings.ToUpper(*value))
+}
+
+func (in MCPContactUpdate) changes(ctx context.Context) (ContactChanges, error) {
+	invalid := mcpFormErrors{}
+	form := ContactChanges{
+		Name:     mcpScalarChange(invalid, "/name", in.Name),
+		Type:     mcpScalarChange(invalid, "/type", mcpOptional(in.Type)),
+		Country:  mcpScalarChange(invalid, "/country", mcpOptional(strings.ToUpper(in.Country))),
+		FullName: mcpTextChange(in.FullName), Email: mcpTextChange(in.Email),
+		Street: mcpTextChange(in.Street), City: mcpTextChange(in.City), Zip: mcpTextChange(in.Zip),
+		VatNo: mcpTextChange(mcpUpperText(in.VatNo)),
+	}
+	if in.Identities != nil {
+		form.Identities = sent(mcpIdentities(in.Identities))
+	}
+	return form, validateMCPForm(ctx, &form, invalid)
+}
+
 func MCPUpdateContact(ctx context.Context, accountID int64, input MCPContactUpdate) (int64, error) {
 	if input.Name == nil && reflect.ValueOf(input.MCPBillingFields).IsZero() {
 		return 0, apierr.BadRequest("NO_CONTACT_CHANGES", "Supply at least one billing field")
 	}
-	changes, err := MCPForm[ContactChanges](ctx, input)
+	changes, err := input.changes(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -74,8 +115,13 @@ type MCPNewDeal struct {
 }
 
 func MCPCreateDeal(ctx context.Context, accountID int64, input MCPNewDeal) (int64, error) {
-	form, err := MCPForm[DealForm](ctx, input)
-	if err != nil {
+	invalid := mcpFormErrors{}
+	form := DealForm{
+		ContactID: input.ContactID, DealFlowID: input.DealFlowID, Name: mcpTrim(input.Name),
+		Amount: invalid.decimal("/amount", input.Amount), Currency: strings.ToUpper(mcpTrim(input.Currency)),
+		ExchangeRate: invalid.decimal("/exchange_rate", input.ExchangeRate), StartDate: invalid.date("/start_date", input.StartDate),
+	}
+	if err := validateMCPForm(ctx, &form, invalid); err != nil {
 		return 0, err
 	}
 	currency := cmp.Or(form.Currency, CountryCurrency(currentCountry(ctx)))
@@ -95,8 +141,8 @@ type MCPDealMove struct {
 }
 
 func MCPMoveDeal(ctx context.Context, accountID int64, input MCPDealMove) (int64, error) {
-	form, err := MCPForm[DealStageChange](ctx, input)
-	if err != nil {
+	form := DealStageChange{DealStageID: input.DealStageID}
+	if err := validateMCPForm(ctx, &form, nil); err != nil {
 		return 0, err
 	}
 	return input.DealID, MoveDealToStage(ctx, accountID, input.DealID, form.DealStageID)
@@ -109,8 +155,9 @@ type MCPNewDealStep struct {
 }
 
 func MCPAddDealNextStep(ctx context.Context, accountID int64, input MCPNewDealStep) (int64, error) {
-	form, err := MCPForm[DealStepForm](ctx, input)
-	if err != nil {
+	invalid := mcpFormErrors{}
+	form := DealStepForm{Name: mcpTrim(input.Name), DueOn: ValueOr(invalid.date("/due_on", &input.DueOn), date.Date{})}
+	if err := validateMCPForm(ctx, &form, invalid); err != nil {
 		return 0, err
 	}
 	if _, err := findForUpdate[models.Deal](ctx, accountID, input.DealID); err != nil {
@@ -199,7 +246,7 @@ func MCPPreviewContactUpdate(ctx context.Context, accountID int64, in MCPContact
 	if err != nil {
 		return effect, err
 	}
-	changes, err := MCPForm[ContactChanges](ctx, in)
+	changes, err := in.changes(ctx)
 	if err != nil {
 		return effect, err
 	}

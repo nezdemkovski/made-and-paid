@@ -1,12 +1,14 @@
 package feature_test
 
 import (
+	"maps"
 	"testing"
 
 	"app/database/factories"
 	"app/mcpscope"
 	"app/models"
 	"go.laravel.com/db"
+	"go.laravel.com/queuetest"
 	"go.laravel.com/webtest"
 )
 
@@ -46,6 +48,63 @@ func TestMCPDocumentsDraftPreviewAndIssue(t *testing.T) {
 			s.guest.AssertDatabaseHas(kind+"s", map[string]any{"id": id, "draft": false, "note": "Reviewed", "total": "302.50"})
 		})
 	}
+}
+
+func TestMCPInvoiceDraftInputMappingPreservesPreviewAndPatch(t *testing.T) {
+	s := newInvoicesAPI(t)
+	api := mcpClient(t, s.web, s.account)
+	input := map[string]any{
+		"contact_id": s.buyer.ID, "issued_on": "  2026-12-03  ", "note": "  Reviewed  ",
+		"due": 12, "lines": []any{line("  Consulting  ", "  2.0  ", "  125.25  ", "0")},
+	}
+	queued := queuetest.New(s.guest)
+	for _, tc := range []struct {
+		key   string
+		value any
+		field string
+	}{
+		{"issued_on", "2026-02-29", "issued_on"},
+		{"lines", []any{line("Consulting", "2", "unclear", "0")}, "lines.0.unit_price"},
+	} {
+		bad := maps.Clone(input)
+		bad[tc.key] = tc.value
+		message := "Invalid field: " + tc.field + ". Correct the value."
+		mcpCall(t, api, "preview_invoice", bad).AssertJSONPath("result.isError", true).
+			AssertJSONPath("result.content.0.text", message)
+		mcpWrite(t, api, mcpscope.SaveInvoiceDraft, bad).AssertJSONPath("result.isError", true).
+			AssertJSONPath("result.content.0.text", message+" Use a new request_id for changed input.")
+	}
+	queued.AssertNothingPushed()
+	s.guest.AssertDatabaseCount("invoices", 0)
+
+	mcpCall(t, api, "preview_invoice", input).AssertJSONPath("result.structuredContent.total", "250.50").
+		AssertJSONPath("result.structuredContent.lines.0.name", "Consulting").
+		AssertJSONPath("result.structuredContent.due_on", "2026-12-15")
+	id := mcpResult(mcpWrite(t, api, mcpscope.SaveInvoiceDraft, input)).ID
+	s.guest.AssertDatabaseHas("invoices", db.Values{"id": id, "note": "Reviewed", "total": "250.50", "due_on": "2026-12-15"})
+	patch := map[string]any{"invoice_id": id, "due": 0}
+	mcpWrite(t, api, mcpscope.SaveInvoiceDraft, patch).AssertJSONPath("result.structuredContent.id", id)
+	s.guest.AssertDatabaseHas("invoices", db.Values{"id": id, "note": "Reviewed", "total": "250.50", "due_on": "2026-12-03"})
+
+	patch["note"] = nil
+	mcpWrite(t, api, mcpscope.SaveInvoiceDraft, patch).AssertJSONPath("result.structuredContent.id", id)
+	s.guest.AssertDatabaseHas("invoices", db.Values{"id": id, "note": "Reviewed", "total": "250.50", "due_on": "2026-12-03"})
+
+	patch["note"] = "  "
+	mcpWrite(t, api, mcpscope.SaveInvoiceDraft, patch).AssertJSONPath("result.structuredContent.id", id)
+	s.guest.AssertDatabaseHas("invoices", db.Values{"id": id, "note": nil, "total": "250.50", "due_on": "2026-12-03"})
+
+	jobsBefore := len(queued.Pushed[any]())
+	patch["lines"] = []any{line("Consulting", "bad", "125.25", "0")}
+	mcpCall(t, api, "preview_invoice", patch).AssertJSONPath("result.isError", true).
+		AssertJSONPath("result.content.0.text", "Invalid field: lines.0.quantity. Correct the value.")
+	mcpWrite(t, api, mcpscope.SaveInvoiceDraft, patch).AssertJSONPath("result.isError", true).
+		AssertJSONPath("result.content.0.text", "Invalid field: lines.0.quantity. Correct the value. Use a new request_id for changed input.")
+	if got := len(queued.Pushed[any]()); got != jobsBefore {
+		t.Fatalf("rejected update queued %d jobs", got-jobsBefore)
+	}
+	s.guest.AssertDatabaseCount("invoices", 1)
+	s.guest.AssertDatabaseHas("invoices", db.Values{"id": id, "note": nil, "total": "250.50", "due_on": "2026-12-03"})
 }
 
 func TestMCPDocumentsTemplatesAndSchedules(t *testing.T) {
