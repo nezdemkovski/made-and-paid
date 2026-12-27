@@ -72,7 +72,7 @@ func germanVAT(ctx context.Context, accountID int64, p vatreport.Period) (vatrep
  and (i.issued_on>=? and i.issued_on<? or i.taxable_fulfillment_due>=? and i.taxable_fulfillment_due<?
  or exists (select from invoice_payments p where p.invoice_id=i.id and p.paid_on>=? and p.paid_on<?))
  ), purchases as (
- select e.id, e.number, e.total, e.currency, e.issued_on, e.taxable_fulfillment_due, e.received_on, e.supplier, e.lines,
+ select e.id, e.number, e.total, e.currency, e.exchange_rate, e.issued_on, e.taxable_fulfillment_due, e.received_on, e.supplier, e.lines,
  e.vat_total_local, e.subtotal_local, e.vat_deduction_percent, e.vat_rows, e.vat_payer, e.eu_purchase, e.transferred_tax_liability
  from expenses e
  where ? and e.account_id=? and ` + liveExpense + `

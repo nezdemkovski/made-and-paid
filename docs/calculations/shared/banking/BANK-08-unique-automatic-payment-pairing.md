@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -31,6 +31,8 @@ German foreign-currency movements without a fixed rate remain unpaired pending a
 For a Czech issuer, an incoming EUR 100 movement with reference 00042 matches the only eligible open EUR invoice with reference 42 and 100 remaining.
 
 ## Edge cases
+
+A free-text electronic reference such as “Invoices 12 and 34” cannot match Czech invoice 1234. Keep the movement unpaired and preserve the original text for manual reconciliation. Reimporting the same booking leaves it unpaired without creating another movement.
 
 Mixed structured and unstructured remittance goes to manual reconciliation even when one creditor reference is present. Both messages remain available in the movement note.
 
