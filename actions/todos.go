@@ -361,9 +361,19 @@ func ScanAllTodos(ctx context.Context, on *date.Date) (int, error) {
 
 func raiseTodo(ctx context.Context, accountID int64, kind models.TodoKind, key string, refs todoRefs) error {
 	now := date.Now(ctx)
-	_, err := db.Exec(ctx, `insert into todos (account_id, kind, category, key, detail, bank_movement_id, invoice_id, expense_id,
-		expense_generator_id, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (account_id, key) do nothing`,
-		accountID, kind, kind.Category(), key, refs.detail, refs.bankMovementID, refs.invoiceID, refs.expenseID, refs.expenseGeneratorID, now, now)
+	_, err := db.Table("todos").Upsert(ctx, []db.Values{{
+		"account_id":           accountID,
+		"kind":                 kind,
+		"category":             kind.Category(),
+		"key":                  key,
+		"detail":               refs.detail,
+		"bank_movement_id":     refs.bankMovementID,
+		"invoice_id":           refs.invoiceID,
+		"expense_id":           refs.expenseID,
+		"expense_generator_id": refs.expenseGeneratorID,
+		"created_at":           now,
+		"updated_at":           now,
+	}}, []string{"account_id", "key"}, []string{})
 	return err
 }
 

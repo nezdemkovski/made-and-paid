@@ -98,11 +98,7 @@ func TagReportOf(ctx context.Context, accountID int64, year int, period models.R
 func tagReportDocuments(ctx context.Context, accountID int64, out *TagReport, invoiceIDs, expenseIDs []int64) error {
 	today := models.Today(ctx)
 	if len(invoiceIDs) > 0 {
-		invoices, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereIn("id", invoiceIDs).Get(ctx)
-		if err != nil {
-			return err
-		}
-		tags, err := InvoiceTagsOf(ctx, invoiceIDs...)
+		invoices, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereIn("id", invoiceIDs).With("tags").Get(ctx)
 		if err != nil {
 			return err
 		}
@@ -117,7 +113,7 @@ func tagReportDocuments(ctx context.Context, accountID int64, out *TagReport, in
 		for _, id := range invoiceIDs {
 			if i, ok := byID[id]; ok {
 				item := i.ListItem(today, followups[id])
-				item.Tags = tags[id]
+				item.Tags = tagRefs(i.Tags)
 				out.Invoices = append(out.Invoices, item)
 			}
 		}
@@ -125,11 +121,7 @@ func tagReportDocuments(ctx context.Context, accountID int64, out *TagReport, in
 	if len(expenseIDs) == 0 {
 		return nil
 	}
-	expenses, err := model.Query[models.Expense]().WhereEq("account_id", accountID).WhereIn("id", expenseIDs).Get(ctx)
-	if err != nil {
-		return err
-	}
-	tags, err := ExpenseTagsOf(ctx, expenseIDs...)
+	expenses, err := model.Query[models.Expense]().WhereEq("account_id", accountID).WhereIn("id", expenseIDs).With("tags").Get(ctx)
 	if err != nil {
 		return err
 	}
@@ -140,7 +132,7 @@ func tagReportDocuments(ctx context.Context, accountID int64, out *TagReport, in
 	for _, id := range expenseIDs {
 		if e, ok := byID[id]; ok {
 			view := e.View(today)
-			view.Tags = tags[id]
+			view.Tags = tagRefs(e.Tags)
 			out.Expenses = append(out.Expenses, view)
 		}
 	}

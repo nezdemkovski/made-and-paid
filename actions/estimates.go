@@ -211,29 +211,28 @@ func estimateCalculation(issuedOn date.Date, currency string, rate numeric.Decim
 }
 
 func StoreEstimate(ctx context.Context, accountID int64, f EstimateForm) (int64, error) {
-	var id int64
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
 		b, err := BuildEstimate(ctx, accountID, f, nil)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		now := date.Now(ctx)
 		b.values["account_id"], b.values["token"], b.values["status"] = accountID, invoiceToken(), models.EstimateOpen
 		b.values["created_at"], b.values["updated_at"] = now, now
 		if f.Autosave && f.Draft != nil && *f.Draft {
-			if id, err = startDraft(ctx, "estimates", accountID, f.AutosaveKey, b.values); err != nil || id != 0 {
-				return err
+			if id, err := startDraft(ctx, "estimates", accountID, f.AutosaveKey, b.values); err != nil || id != 0 {
+				return id, err
 			}
 		}
-		if id, err = db.Table("estimates").InsertGetID(ctx, b.values); err != nil {
-			return fmt.Errorf("insert estimate: %w", err)
+		id, err := db.Table("estimates").InsertGetID(ctx, b.values)
+		if err != nil {
+			return 0, fmt.Errorf("insert estimate: %w", err)
 		}
 		if err := setAttachments(ctx, accountID, EstimateFiles(id), f.AttachmentIDs); err != nil {
-			return err
+			return 0, err
 		}
-		return setTags(ctx, accountID, estimateTags, id, f.Tags)
+		return id, setTags(ctx, accountID, estimateTags, id, f.Tags)
 	})
-	return id, err
 }
 
 func UpdateEstimate(ctx context.Context, accountID, id int64, f EstimateForm) error {
@@ -372,15 +371,14 @@ func EstimateDetailFrom(ctx context.Context, e models.Estimate) (EstimateDetail,
 	if err != nil {
 		return EstimateDetail{}, err
 	}
-	tags, err := EstimateTagsOf(ctx, e.ID)
-	if err != nil {
+	if err := model.Load(ctx, &e, "tags"); err != nil {
 		return EstimateDetail{}, err
 	}
 	view, err := EstimateViewOf(ctx, e)
 	if err != nil {
 		return EstimateDetail{}, err
 	}
-	d := EstimateDetail{EstimateView: view, Related: make([]EstimateRelatedDocument, 0, len(invoices)), Attachments: attachments, Tags: tags[e.ID]}
+	d := EstimateDetail{EstimateView: view, Related: make([]EstimateRelatedDocument, 0, len(invoices)), Attachments: attachments, Tags: tagRefs(e.Tags)}
 	for _, i := range invoices {
 		description := ""
 		if len(i.Lines.V) > 0 {
