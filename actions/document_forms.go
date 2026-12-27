@@ -74,12 +74,17 @@ func EstimateDefaultsOf(ctx context.Context, accountID int64) (DocumentDefaults,
 	return d, err
 }
 
+func canSelfAssessExpense(company models.Company) bool {
+	return company.CanReverseCharge() || company.Country == l10n.DE.String()
+}
+
 func ExpenseDefaultsOf(ctx context.Context, accountID int64) (DocumentDefaults, error) {
 	dc, err := formContextOf(ctx, accountID)
 	if err != nil {
 		return DocumentDefaults{}, err
 	}
 	d := documentDefaultsFrom(dc.company, dc.settings)
+	d.CanReverseCharge = canSelfAssessExpense(dc.company)
 	d.ChargesVat, d.VatRate, d.UnitName = true, dc.settings.DefaultVatRate, ""
 	if dc.company.Country == l10n.CZ.String() {
 		period := vat.CarLimitPeriod()

@@ -24,6 +24,8 @@ Stage new published currency observations without silently changing a previously
 
 For each closed month, record the exact foreign units per euro, the source URL and the date of the corresponding ministry letter from the [BMF table footnotes](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Umrechnungskurse/2026-12-01-umsatzsteuer-umrechnungskurse-2026.pdf?__blob=publicationFile&v=2#page=3). The application uses the company date and makes the monthly rate available from that letter date. This is a product rule for the bundled data. Publication checks do not round amounts.
 
+The [VAT worksheet](DE-39-vat-recognition-dates.md) reads the original foreign units per EUR for receipts and advances, independently of daily bank conversions.
+
 ## Expected calculation and worked example
 
 The January 2026 USD quote was 1.1738. On 1 February the January lookup returns no automatic quote. On 2 February it returns 0.8519338899301414 EUR per USD.

@@ -39,6 +39,7 @@ type ExpenseChanges struct {
 	VatPriceMode            validation.Sometimes[models.VatPriceMode]        `json:"vat_price_mode"`
 	TransferredTaxLiability validation.Sometimes[*bool]                      `json:"transferred_tax_liability"`
 	ReverseChargeCode       validation.Sometimes[*string]                    `json:"reverse_charge_code,omitzero"`
+	EUPurchase              validation.Sometimes[models.EUPurchase]          `json:"eu_purchase,omitzero"`
 	VATSpecialService       validation.Sometimes[bool]                       `json:"vat_special_service,omitzero"`
 	VATCarLimit             validation.Sometimes[bool]                       `json:"vat_car_limit,omitzero"`
 	VATCarUsedOn            validation.Sometimes[*date.Date]                 `json:"vat_car_used_on,omitzero"`
@@ -68,7 +69,7 @@ func (c ExpenseChanges) over(e models.Expense) (ExpenseForm, error) {
 		RemindDueDate: &e.RemindDueDate, TaxDeductible: &e.TaxDeductible, IncomeTaxCost: e.IncomeTaxCost,
 		BankAccountNumber: sent(e.BankAccountNumber), IBAN: sent(e.IBAN), SwiftBIC: sent(e.SwiftBIC),
 		Currency: e.Currency, ExchangeRate: &rate, RoundTotal: e.RoundTotal, VatPriceMode: e.VatPriceMode,
-		TransferredTaxLiability: &e.TransferredTaxLiability, ReverseChargeCode: e.ReverseChargeCode, VATDeductionPercent: e.VATDeductionPercent, VATCarLimit: e.VATCarLimit, VATCarUsedOn: e.VATCarUsedOn, VATCoefficient: e.VATCoefficient, VATSpecialService: e.VATSpecialService, PrivateNote: sent(e.PrivateNote),
+		TransferredTaxLiability: &e.TransferredTaxLiability, ReverseChargeCode: e.ReverseChargeCode, VATDeductionPercent: e.VATDeductionPercent, VATCarLimit: e.VATCarLimit, VATCarUsedOn: e.VATCarUsedOn, VATCoefficient: e.VATCoefficient, EUPurchase: e.EUPurchase, VATSpecialService: e.VATSpecialService, PrivateNote: sent(e.PrivateNote),
 	}
 
 	change(&f.IssuedOn, c.IssuedOn)
@@ -100,6 +101,7 @@ func (c ExpenseChanges) over(e models.Expense) (ExpenseForm, error) {
 	change(&f.TransferredTaxLiability, c.TransferredTaxLiability)
 	change(&f.ReverseChargeCode, c.ReverseChargeCode)
 	change(&f.VATDeductionPercent, c.VATDeductionPercent)
+	change(&f.EUPurchase, c.EUPurchase)
 	change(&f.VATSpecialService, c.VATSpecialService)
 	change(&f.VATCarLimit, c.VATCarLimit)
 	change(&f.VATCarUsedOn, c.VATCarUsedOn)

@@ -30,6 +30,14 @@ type Country interface {
 	Profile() Profile
 }
 
+type AnnualTurnoverRule string
+
+const GermanSmallBusiness AnnualTurnoverRule = "de-small-business"
+
+type AnnualTurnover interface {
+	AnnualTurnoverRule() AnnualTurnoverRule
+}
+
 type File struct {
 	ContentType string
 	Data        []byte
@@ -368,6 +376,17 @@ type ExchangeRate struct {
 }
 
 var ErrNoExchangeRate = errors.New("country: no exchange rate for the day")
+
+type PaymentRate struct {
+	Provider     string
+	PublishedOn  date.Date
+	UnitsPerEuro num.Amount
+}
+
+type PaymentExchangeRates interface {
+	Country
+	PaymentRateOn(context.Context, string, date.Date) (PaymentRate, error)
+}
 
 type ExchangeRates interface {
 	Country

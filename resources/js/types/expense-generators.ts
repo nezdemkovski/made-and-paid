@@ -7,7 +7,12 @@ import type {
   VatPriceMode,
   VatRow,
 } from "@/types/documents";
-import type { ExpenseContactOption, ExpenseDocumentType, ExpensePreview } from "@/types/expenses";
+import type {
+  EUPurchase,
+  ExpenseContactOption,
+  ExpenseDocumentType,
+  ExpensePreview,
+} from "@/types/expenses";
 import type { RecurrenceUnit } from "@/types/generators";
 import type { InventorySuggestion } from "@/types/invoices";
 import type { Lookup } from "@/types/shared";
@@ -42,6 +47,7 @@ export interface ExpenseGenerator {
   vat_price_mode: VatPriceMode;
   transferred_tax_liability: boolean;
   reverse_charge_code: string | null;
+  eu_purchase?: EUPurchase;
   vat_deduction_percent: number | null;
   lines: DocumentLine[];
   line_summaries: LineSummary[];

@@ -44,6 +44,8 @@ export const Fiscalization = { None: "none", Eet: "eet" } as const;
 export type Fiscalization = (typeof Fiscalization)[keyof typeof Fiscalization];
 
 export const CountryFeature = {
+  EUPurchaseClassification: "euPurchaseClassification",
+  TurnoverExclusion: "turnoverExclusion",
   VatFilings: "vatFilings",
   IncomeTax: "incomeTax",
   VatThreshold: "vatThreshold",
@@ -55,6 +57,7 @@ export const CountryFeature = {
   DomesticBankLookup: "domesticBankLookup",
   PaymentQRCode: "paymentQRCode",
   CrossBorderGoods: "crossBorderGoods",
+  VatDeduction: "vatDeduction",
   VatReportingFields: "vatReportingFields",
   RegistrationGuidance: "registrationGuidance",
   CompanyRegistry: "companyRegistry",

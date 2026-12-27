@@ -1,4 +1,8 @@
 {
+  "euPurchase": "Nákup z EU",
+  "unclassified": "Zkontrolovat ručně",
+  "euGoods": "Pořízení zboží z EU",
+  "euService": "Služba B2B z EU (§ 13b odst. 1)",
   "title": "Náklady",
   "new": "Nový náklad",
   "edit": "Upravit náklad {{number}}",

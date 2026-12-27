@@ -25,6 +25,8 @@ export type PairingState = (typeof PairingState)[keyof typeof PairingState];
 export const StatementFormat = {
   Csv: "csv",
   Gpc: "gpc",
+  CAMT: "camt.053",
+  MT940: "mt940",
 } as const;
 export type StatementFormat = (typeof StatementFormat)[keyof typeof StatementFormat];
 export const PaymentDocumentType = {

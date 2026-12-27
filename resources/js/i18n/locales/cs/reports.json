@@ -194,5 +194,8 @@
   },
   "settings": {
     "title": "Nastavení statistik"
+  },
+  "accounting": {
+    "startYear": "Rok zahájení podnikání"
   }
 }

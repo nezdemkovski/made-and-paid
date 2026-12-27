@@ -195,6 +195,15 @@ func Edit(r *web.Request) *web.Response {
 		refused.Flash(r)
 		return web.RedirectRoute("invoices.show", &invoice)
 	}
+	if invoice.Draft && invoice.VATTurnoverClass != nil {
+		company, err := actions.CompanyOf(r, invoice.AccountID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if actions.ObsoleteDraftExclusion(invoice, company) {
+			invoice.VATTurnoverClass = nil
+		}
+	}
 	props := documentforms.EditProps("invoice", invoice, actions.InvoiceDetailFrom, actions.InvoiceValuesOf)
 	props["editVersion"] = invoice.EditVersion.String()
 	return form(r, "Invoices/Edit", props, &invoice)

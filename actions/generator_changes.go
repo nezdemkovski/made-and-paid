@@ -123,6 +123,7 @@ type ExpenseGeneratorChanges struct {
 	VatPriceMode            validation.Sometimes[models.VatPriceMode]        `json:"vat_price_mode"`
 	TransferredTaxLiability validation.Sometimes[*bool]                      `json:"transferred_tax_liability"`
 	ReverseChargeCode       validation.Sometimes[*string]                    `json:"reverse_charge_code,omitzero"`
+	EUPurchase              validation.Sometimes[models.EUPurchase]          `json:"eu_purchase,omitzero"`
 	VATDeductionPercent     validation.Sometimes[*int]                       `json:"vat_deduction_percent,omitzero"`
 	Active                  validation.Sometimes[*bool]                      `json:"active"`
 	Tags                    validation.Sometimes[[]string]                   `json:"tags"`
@@ -168,6 +169,7 @@ func (c ExpenseGeneratorChanges) over(g models.ExpenseGenerator) (ExpenseGenerat
 	change(&f.VatPriceMode, c.VatPriceMode)
 	change(&f.TransferredTaxLiability, c.TransferredTaxLiability)
 	change(&f.ReverseChargeCode, c.ReverseChargeCode)
+	change(&f.EUPurchase, c.EUPurchase)
 	change(&f.VATDeductionPercent, c.VATDeductionPercent)
 	change(&f.Active, c.Active)
 	change(&f.Tags, c.Tags)

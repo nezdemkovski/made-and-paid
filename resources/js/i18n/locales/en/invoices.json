@@ -112,6 +112,7 @@
     "paymentReference": "Variable symbol",
     "transactionAt": "Earlier EET payment, instruction or refund time with UTC offset (optional, entered at issuance)",
     "turnoverAmount": "If only part qualifies, enter the net amount in CZK",
+    "excludeSmallBusinessTurnover": "Exclude from small business turnover (§ 19 UStG)",
     "turnoverClass": "VAT turnover (§ 4a)",
     "turnoverPending": "Needs review (estimate)",
     "turnoverIncluded": "Czech place of supply – include",

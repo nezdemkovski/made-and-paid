@@ -28,7 +28,7 @@ func TestGermanAdvanceUsesTheReceiptMonthUnlessAFixedRateApplies(t *testing.T) {
 		if tc.fixed != "" {
 			submit(t, s.web, http.MethodPost, "/settings/exchange-rates", map[string]any{"currency": "USD", "rate": tc.fixed}).AssertRedirect("/settings/exchange-rates")
 		}
-		paid := s.api.PostJSON(s.on(p.ID, "/payments"), map[string]any{"paid_on": "2026-11-03", "amount": "119"}).AssertCreated().JSON[detailView]()
+		paid := s.api.PostJSON(s.on(p.ID, "/payments"), map[string]any{"paid_on": "2026-11-03", "amount": "119", "local_amount": "108.13"}).AssertCreated().JSON[detailView]()
 		if len(paid.Payments) != 1 || paid.Payments[0].TaxDocumentID == nil {
 			t.Fatal("missing tax document")
 		}

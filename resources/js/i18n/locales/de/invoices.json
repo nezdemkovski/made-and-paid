@@ -112,6 +112,7 @@
     "paymentReference": "Variables Symbol",
     "transactionAt": "Früherer EET-Zeitpunkt der Zahlung, Anweisung oder Erstattung mit UTC-Abweichung (optional bei Ausstellung)",
     "turnoverAmount": "Falls nur ein Teil zählt, Nettobetrag in CZK eingeben",
+    "excludeSmallBusinessTurnover": "Vom Gesamtumsatz nach § 19 UStG ausnehmen",
     "turnoverClass": "Umsatz für die USt. (§ 4a)",
     "turnoverPending": "Prüfung offen (Schätzung)",
     "turnoverIncluded": "Leistungsort in Tschechien – einbeziehen",
