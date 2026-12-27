@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 
 	"go.laravel.com/db"
@@ -52,6 +53,48 @@ func TestMCPActivityAndLateBillingFollowSectionVisibility(t *testing.T) {
 	mcpCall(t, expenses, "list_events", empty).AssertSee("expense_created").AssertDontSee("invoice_created")
 	mcpCall(t, invoices, "list_tasks", empty).AssertDontSee("expense_due")
 	mcpCall(t, expenses, "list_tasks", empty).AssertJSONPath("result.structuredContent.items.0.expense_id", expense.ID).AssertDontSee("detail")
+}
+
+func TestMCPLatelyUninvoicedContactPagesMatchTheOverviewAndFullList(t *testing.T) {
+	o := newAPIOwner(t)
+	o.guest.TravelTo(day(t, "2026-12-03"))
+	add := func(name, lastIssued string) int64 {
+		c := apiContact(o, name)
+		sell(t, o.web, c.ID, "2026-05-17", "1000", nil)
+		sell(t, o.web, c.ID, lastIssued, "1500", nil)
+		return c.ID
+	}
+	last := add("Beta", "2026-06-16")
+	older := add("Zulu", "2026-06-15")
+	want := []int64{older}
+	for i := range 25 {
+		want = append(want, add([]string{"atlas", "Atlas"}[i%2], "2026-06-16"))
+	}
+	want = append(want, last)
+
+	api := mcpClient(t, o.web, o.account)
+	for _, page := range []struct {
+		number int
+		ids    []int64
+		more   bool
+	}{{1, want[:25], true}, {2, want[25:], false}, {3, nil, false}} {
+		response := mcpCall(t, api, "list_lately_uninvoiced_contacts", map[string]any{"page": page.number}).
+			AssertJSONPath("result.structuredContent.page", page.number).
+			AssertJSONPath("result.structuredContent.has_more", page.more).
+			AssertJSONCount("result.structuredContent.items", len(page.ids))
+		for i, id := range page.ids {
+			response.AssertJSONPath("result.structuredContent.items."+itoa(int64(i))+".id", id)
+		}
+	}
+	mcpCall(t, api, "list_lately_uninvoiced_contacts", map[string]any{"page": 10001}).
+		AssertJSONPath("result.isError", true).AssertJSONPath("result.content.0.text", "INVALID_PAGE. Check page.")
+	if got := uninvoicedIDs(latelyUninvoiced(o.web)); !slices.Equal(got, want) {
+		t.Fatalf("full list IDs %v, want %v", got, want)
+	}
+	preview := contactOverview(o.web, "").Prop[[]uninvoicedView]("uninvoiced")
+	if got := uninvoicedIDs(preview); !slices.Equal(got, want[:5]) {
+		t.Fatalf("preview IDs %v, want %v", got, want[:5])
+	}
 }
 
 func TestMCPSettingsExposeSelectorsWithoutCreatingDefaults(t *testing.T) {

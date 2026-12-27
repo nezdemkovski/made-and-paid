@@ -165,8 +165,8 @@ func TestTheMorningSummaryKeepsRemindersAcrossPagesOfUnrelatedTodos(t *testing.T
 	client, account := ownerClient(t)
 	emails := mailtest.New(client)
 	notify(t, client, "expense_due_date_reminder", true)
-	now := moment(t, "2026-12-02T10:00:00Z")
-	client.TravelTo(now)
+	start := moment(t, "2026-12-01T23:00:00Z")
+	client.TravelTo(start)
 	supplier := asseco(t, client)
 	reminder := func() string {
 		expense := record(t, client, expenseForm(supplier.ID, map[string]any{"issued_on": "2026-11-23", "due_on": "2026-12-05"}))
@@ -176,6 +176,11 @@ func TestTheMorningSummaryKeepsRemindersAcrossPagesOfUnrelatedTodos(t *testing.T
 	first := reminder()
 	client.InsertMany(300, factories.Todo.State(factories.TodoOf(account), factories.OfKind(models.TodoRecurringExpense)))
 	last := reminder()
+	for _, outside := range []time.Time{start.Add(-time.Second), start.Add(24 * time.Hour)} {
+		client.Create(factories.Todo.State(factories.TodoOf(account), factories.OfKind(models.TodoExpenseDue)), func(todo *models.Todo) {
+			todo.CreatedAt = outside
+		})
+	}
 
 	digest(client, moment(t, "2026-12-03T08:00:00Z"))
 	sent := digests(emails)
