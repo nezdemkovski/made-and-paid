@@ -662,6 +662,43 @@ func TestNoNewCertificateTwentyDaysAheadWarnsTheOwner(t *testing.T) {
 	}
 }
 
+func TestAnEetCertificateWarningKeepsItsTodoOnRetryAndIsScopedToItsCompany(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	mailtest.New(s.client)
+	renewingCA(t, s, &caeet.Fake{Statuses: []caeet.Status{{State: caeet.InProcess, PollAfter: time.Second}}})
+	eetCertificateExpiresIn(t, s, 19)
+
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	ctx := s.client.Context()
+	todo, err := model.Query[models.Todo]().WhereEq("account_id", s.account.ID).WhereEq("kind", models.TodoEetCertificate).First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	other, otherAccount := strangerWithAccount(s.client.NewBrowser())
+	confirmPassword(t, other)
+	setUpEet(t, &eetSetup{client: other})
+	if _, err := db.Table("eet_settings").WhereEq("account_id", otherAccount.ID).
+		Update(ctx, db.Values{"playground": false, "certificate_expires_at": eetSettingsOf(t, s).CertificateExpiresAt}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Table("eet_settings").WhereEq("account_id", s.account.ID).
+		Update(ctx, db.Values{"renewal_warned_at": nil, "renewal_error": "Renewal still pending"}); err != nil {
+		t.Fatal(err)
+	}
+
+	s.client.Travel(time.Minute)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	s.client.AssertDatabaseHas("eet_settings", db.Values{"account_id": s.account.ID, "renewal_warned_at": s.client.Now()}).
+		AssertDatabaseCount("todos", 2).
+		AssertDatabaseHas("todos", db.Values{
+			"id": todo.ID, "account_id": s.account.ID, "key": todo.Key, "detail": nil,
+			"created_at": todo.CreatedAt, "updated_at": todo.UpdatedAt,
+		}).
+		AssertDatabaseHas("todos", db.Values{"account_id": otherAccount.ID, "key": todo.Key, "kind": models.TodoEetCertificate})
+}
+
 func TestASaleWaitingOverADayRaisesATodoUntilItIsRecorded(t *testing.T) {
 	s := eetOwner(t)
 	setUpEet(t, s)

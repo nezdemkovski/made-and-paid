@@ -113,11 +113,7 @@ func ExpenseGeneratorViews(ctx context.Context, accountID int64, list []models.E
 	}
 	views := make([]models.ExpenseGeneratorView, 0, len(list))
 	for _, g := range list {
-		v := models.ExpenseGeneratorView{ExpenseGenerator: g}
-		if g.Contact != nil {
-			v.ContactName = &g.Contact.Name
-		}
-		views = append(views, v)
+		views = append(views, g.View())
 	}
 	return views, nil
 }

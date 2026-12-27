@@ -1,8 +1,6 @@
 package webhookretries
 
 import (
-	"net/http"
-
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
@@ -25,5 +23,5 @@ func Store(r *web.Request) *web.Response {
 	if err := model.Refresh(r, &delivery); err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(delivery).WithStatus(http.StatusCreated)
+	return web.Created(delivery)
 }
