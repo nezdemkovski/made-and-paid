@@ -309,3 +309,29 @@ func TestGermanDraftDropsAnUnavailableDeductionBeforeEditing(t *testing.T) {
 	submit(t, c, http.MethodPut, path, form).AssertRedirect(path).AssertValid()
 	c.AssertDatabaseHas("expenses", db.Values{"id": draft.ID, "draft": false, "vat_payer": false, "vat_deduction_percent": nil})
 }
+
+func TestGermanDraftDropsTurnoverExclusionAfterVATRegistration(t *testing.T) {
+	s := newInvoicesAPI(t)
+	c, a := s.web, s.account
+	buyer := germanCompany(t, c, a)
+	form := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "draft": true, "vat_turnover_class": "domestic_excluded", "lines": []any{line("Asset", "1", "100", "0")}})
+	edit := issue(t, c, form)
+	partial := issue(t, c, form)
+	final := issue(t, c, form)
+	path := "/invoices/" + itoa(edit.ID)
+	c.Get(path+"/edit").AssertOK().AssertProp("values.vat_turnover_class", "domestic_excluded")
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
+		t.Fatal(err)
+	}
+	c.Get(path + "/edit").AssertOK().AssertPropMissing("values.vat_turnover_class")
+	c.AssertDatabaseHas("invoices", db.Values{"id": edit.ID, "vat_turnover_class": "domestic_excluded"})
+	form["note"] = "Edited"
+	submit(t, c, http.MethodPut, path, form).AssertValid().AssertRedirect(path)
+	c.AssertDatabaseHas("invoices", db.Values{"id": edit.ID, "draft": true, "note": "Edited", "vat_turnover_class": nil})
+	s.api.PatchJSON(s.on(partial.ID, ""), map[string]any{"note": "Updated"}).AssertOK()
+	c.AssertDatabaseHas("invoices", db.Values{"id": partial.ID, "draft": true, "note": "Updated", "vat_turnover_class": nil})
+	s.api.PatchJSON(s.on(final.ID, ""), map[string]any{"draft": false}).AssertOK()
+	c.AssertDatabaseHas("invoices", db.Values{"id": final.ID, "draft": false, "vat_turnover_class": nil})
+	assertAPIError(s.api.PatchJSON(s.on(partial.ID, ""), map[string]any{"vat_turnover_class": "domestic_excluded"}), http.StatusUnprocessableEntity, "COUNTRY_UNSUPPORTED")
+	c.AssertDatabaseHas("invoices", db.Values{"id": partial.ID, "vat_turnover_class": nil})
+}
