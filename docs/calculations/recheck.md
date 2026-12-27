@@ -95,7 +95,7 @@ The support suite passed in 31 packages with caching disabled. Feature and brows
 | [ACT-67](shared/actions/ACT-67-mcp-payment-preview-amount-selection.md) | Confirmed | MCPInvoicePaymentPreview | Explicit amount and outstanding are exclusive. The sign check precedes the conversion fallback. |
 | [ACT-68](shared/actions/ACT-68-mcp-delivery-timing-preview.md) | Confirmed | MCPMailPreview | Only a strictly later timestamp flips next_delivery to false. Equality remains eligible. |
 | [ACT-69](shared/actions/ACT-69-new-expense-date-and-quantity-defaults.md) | Confirmed | ExpensePrefillOf | Calendar-day addition crosses the 2028 leap day and the initial row has unit quantity. |
-| [ACT-70](shared/actions/ACT-70-contact-payment-term-limits.md) | Added | ContactChanges.Rules | Both form validators use integer bounds of 0 through 365. The API test saves 30 and rejects 400. |
+| [ACT-70](shared/actions/ACT-70-contact-payment-term-limits.md) | Added | ContactForm.Rules | Creating and changing a contact use integer bounds of 0 through 365. The API test saves 30 and rejects 400. |
 | [ACT-71](shared/actions/ACT-71-inventory-movement-calendar-filters.md) | Added | InventoryMovesOf | Year and month add independent conditions to moved_on. The API test returns three matches in December 2026. |
 | [ACT-72](shared/actions/ACT-72-public-invoice-history-size.md) | Added | invoiceHistory | The public page test shows five of six peers, then all six in portal mode and none under the contact override. |
 

@@ -184,25 +184,25 @@ func (b *sampleBooks) monthStart(ago int) date.Date {
 func (b *sampleBooks) contacts() error {
 	for i, c := range sampleCustomers {
 		form := actions.ContactForm{
-			Type: models.ContactCustomer, Name: c.name, Street: new(c.street), City: new(c.city), Zip: new(c.zip), Country: c.country,
-			Email: new(c.email), Phone: new(c.phone), Due: new(c.due),
+			Type: sent(models.ContactCustomer), Name: sent(c.name), Street: sent(&c.street), City: sent(&c.city), Zip: sent(&c.zip), Country: sent(c.country),
+			Email: sent(&c.email), Phone: sent(&c.phone), Due: sent(&c.due),
 		}
 		switch {
 		case c.vatNo != "":
-			form.VatNo = new(c.vatNo)
+			form.VatNo = sent(&c.vatNo)
 		case c.country == "CZ" && !c.person:
 			code := ico(2400000 + 7919*i)
-			form.Identities, form.VatNo = models.Identities{{Type: "cz-ico", Code: code}}, new("CZ"+code)
+			form.Identities, form.VatNo = sent(models.Identities{{Type: "cz-ico", Code: code}}), sent(new("CZ"+code))
 		}
 		if c.person {
-			form.FullName = new(c.name)
+			form.FullName = sent(&c.name)
 		}
 		code := cmp.Or(c.currency, currency.CZK)
 		if c.language != "" {
-			form.Language = &c.language
+			form.Language = sent(&c.language)
 		}
 		if code != currency.CZK {
-			form.Currency = new(code.String())
+			form.Currency = sent(new(code.String()))
 		}
 		saved, err := b.saveContact(form)
 		if err != nil {
@@ -218,8 +218,8 @@ func (b *sampleBooks) contacts() error {
 	for i, s := range sampleSuppliers {
 		code := ico(4600000 + 6151*i)
 		id, err := b.saveContact(actions.ContactForm{
-			Type: models.ContactSupplier, Name: s.name, Street: new(s.street), City: new(s.city), Zip: new(s.zip), Country: "CZ",
-			Identities: models.Identities{{Type: "cz-ico", Code: code}}, VatNo: new("CZ" + code), Email: new(s.email),
+			Type: sent(models.ContactSupplier), Name: sent(s.name), Street: sent(&s.street), City: sent(&s.city), Zip: sent(&s.zip), Country: sent("CZ"),
+			Identities: sent(models.Identities{{Type: "cz-ico", Code: code}}), VatNo: sent(new("CZ" + code)), Email: sent(&s.email),
 		})
 		if err != nil {
 			return err
@@ -230,11 +230,11 @@ func (b *sampleBooks) contacts() error {
 }
 
 func (b *sampleBooks) saveContact(form actions.ContactForm) (int64, error) {
-	if err := validateSampleForm(b.ctx, &form, form.RulesFor(b.ctx)...); err != nil {
-		return 0, fmt.Errorf("contact %s: %w", form.Name, err)
-	}
 	c, err := actions.StoreContact(b.ctx, b.account, form)
-	return c.ID, err
+	if err != nil {
+		return 0, fmt.Errorf("contact %s: %w", form.Name.Value, err)
+	}
+	return c.ID, nil
 }
 
 func (b *sampleBooks) ledgers() error {

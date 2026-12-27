@@ -179,8 +179,8 @@ func prefilled(ctx context.Context, accountID int64, q ExpensePrefillQuery, p Ex
 	} else if supplier := doc.Supplier; supplier != nil && supplier.Name != "" {
 		country := ValueOr(supplier.Country, currentCountry(ctx))
 		p.SuggestedSupplier = &ContactForm{
-			Type: models.ContactSupplier, Name: supplier.Name, Identities: receivedIdentities(country, supplier.RegistrationNo), VatNo: supplier.VatNo,
-			Street: supplier.Street, City: supplier.City, Zip: supplier.Zip, Country: country,
+			Type: sent(models.ContactSupplier), Name: sent(supplier.Name), Identities: sent(receivedIdentities(country, supplier.RegistrationNo)), VatNo: sent(supplier.VatNo),
+			Street: sent(supplier.Street), City: sent(supplier.City), Zip: sent(supplier.Zip), Country: sent(country),
 		}
 	}
 	p.OriginalNumber, p.PaymentReference = cmp.Or(doc.Number, p.OriginalNumber), cmp.Or(doc.PaymentReference, p.PaymentReference)

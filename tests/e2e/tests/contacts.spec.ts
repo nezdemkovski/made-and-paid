@@ -68,6 +68,18 @@ test.describe("contact overrides", () => {
       email_copy: "a@firma.cz, b@firma.cz",
       thank_you_email_text: "Děkujeme za platbu faktury #no#.",
     });
+
+    await page.goto(`/contacts/${s.id}/edit`);
+    await page.getByRole("button", { name: "More options" }).click();
+    await page.getByLabel("Payment terms", { exact: true }).selectOption("");
+    await page.getByLabel("Send a copy to").fill("");
+    await page.getByRole("button", { name: "Save contact" }).click();
+    await expect(page).toHaveURL(new RegExp(`/contacts/${s.id}$`));
+    expect(await contactOf(request, s.id)).toMatchObject({
+      due: null,
+      email_copy: null,
+      webinvoice_history: "last_5",
+    });
   });
 
   test("allows at most three email copies", async ({ request }) => {

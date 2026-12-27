@@ -18,7 +18,7 @@ The application sets these limits for this workflow. No statutory threshold appl
 
 ## Current implementation
 
-[contact_forms.go](../../../../actions/contact_forms.go#L80) · [contact_changes.go](../../../../actions/contact_changes.go#L63)
+[contact_forms.go](../../../../actions/contact_forms.go#L81)
 
 ## Formula and rounding
 

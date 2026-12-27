@@ -78,7 +78,7 @@ func TestTheAPIShowsCreatesUpdatesAndDeletesAContact(t *testing.T) {
 	api.Get(path).AssertOK().AssertJSONPath("id", float64(id)).AssertJSONPath("city", "Praha").
 		AssertJSONMissingPath("invoice_count").AssertJSONMissingPath("expense_count").AssertJSONMissingPath("recurring_count")
 
-	api.PatchJSON(path, map[string]any{"name": "Přejmenovaný", "type": "both", "street": nil}).AssertOK().
+	api.PatchJSON(path, map[string]any{"name": "Přejmenovaný", "type": "both", "street": nil, "edit_version": "ignored"}).AssertOK().
 		AssertJSONPath("name", "Přejmenovaný").AssertJSONPath("type", "both").AssertJSONPath("street", nil).
 		AssertJSONPath("city", "Praha").AssertJSONPath("email", "info@novy.cz").AssertJSONPath("due", float64(30)).
 		AssertJSONPath("identities.0.code", "12345678")
@@ -105,6 +105,7 @@ func TestTheAPIValidatesContactsWithThePagesRules(t *testing.T) {
 		{"email", "not-an-email", "The email field must be a valid email address."},
 		{"due", 400, "The due field must not be greater than 365."},
 		{"currency", "XXX", "The currency is not a known currency."},
+		{"vat_no", "DE123456789", "The vat no is not a valid VAT number."},
 	} {
 		form := map[string]any{"name": "Nový", "email": "info@novy.cz", "due": 30, "currency": "EUR"}
 		form[tc.field] = tc.value

@@ -159,11 +159,12 @@ func TestContactsComeFiftyAPage(t *testing.T) {
 
 func TestAContactIsChangedAndDeleted(t *testing.T) {
 	client, _ := ownerClient(t)
-	c := addContact(t, client, map[string]any{"name": "Alfa", "phone": "123"})
+	c := addContact(t, client, map[string]any{"name": "Alfa", "phone": "123", "city": "Praha", "due": 14})
 
-	submit(t, client, http.MethodPut, "/contacts/"+itoa(c.ID), map[string]any{"name": "Alfa 2", "type": "both"}).
+	submit(t, client, http.MethodPut, "/contacts/"+itoa(c.ID), map[string]any{"name": "Alfa 2", "type": "both", "phone": "", "due": nil}).
 		AssertRedirect("/contacts/"+itoa(c.ID)).AssertFlash("toast.code", "CONTACT_SAVED").
-		AssertProp("contact.name", "Alfa 2").AssertProp("contact.phone", nil).AssertProp("contact.type", "both")
+		AssertProp("contact.name", "Alfa 2").AssertProp("contact.type", "both").
+		AssertProp("contact.phone", nil).AssertProp("contact.due", nil).AssertProp("contact.city", "Praha")
 	client.Delete("/contacts/"+itoa(c.ID)).AssertRedirect("/contacts").AssertFlash("toast.code", "CONTACT_DELETED")
 
 	client.AssertDatabaseMissing("contacts", db.Values{"id": c.ID})

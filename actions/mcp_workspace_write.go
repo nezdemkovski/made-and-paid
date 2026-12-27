@@ -31,17 +31,29 @@ type MCPNewContact struct {
 	MCPBillingFields
 }
 
-func MCPCreateContact(ctx context.Context, accountID int64, input MCPNewContact) (int64, error) {
+func (in MCPBillingFields) form(name *string) (ContactForm, mcpFormErrors) {
+	invalid := mcpFormErrors{}
 	form := ContactForm{
-		Type: mcpTrim(input.Type), Name: mcpTrim(input.Name),
-		Country: strings.ToUpper(mcpTrim(input.Country)), FullName: mcpText(input.FullName),
-		Email: mcpText(input.Email), Street: mcpText(input.Street), City: mcpText(input.City),
-		Zip: mcpText(input.Zip), Identities: mcpIdentities(input.Identities), VatNo: mcpText(mcpUpperText(input.VatNo)),
+		Name:     mcpScalarChange(invalid, "/name", name),
+		Type:     mcpScalarChange(invalid, "/type", mcpOptional(in.Type)),
+		Country:  mcpScalarChange(invalid, "/country", mcpOptional(strings.ToUpper(in.Country))),
+		FullName: mcpTextChange(in.FullName), Email: mcpTextChange(in.Email),
+		Street: mcpTextChange(in.Street), City: mcpTextChange(in.City), Zip: mcpTextChange(in.Zip),
+		VatNo: mcpTextChange(mcpUpperText(in.VatNo)),
 	}
-	if err := validateMCPForm(ctx, &form, nil, form.RulesFor(ctx)...); err != nil {
+	if in.Identities != nil {
+		form.Identities = sent(mcpIdentities(in.Identities))
+	}
+	return form, invalid
+}
+
+func MCPCreateContact(ctx context.Context, accountID int64, input MCPNewContact) (int64, error) {
+	form, invalid := input.form(&input.Name)
+	if err := form.validateNew(ctx, invalid); err != nil {
 		return 0, err
 	}
-	duplicate, err := DuplicateContact(ctx, accountID, ContactRegistration{Country: form.Country, Registration: RegistrationCode(form.Identities)}, 0)
+	registration := ContactRegistration{Country: form.Country.Value, Registration: RegistrationCode(form.Identities.Value)}
+	duplicate, err := DuplicateContact(ctx, accountID, registration, 0)
 	if err != nil {
 		return 0, err
 	}
@@ -76,19 +88,8 @@ func mcpUpperText(value *string) *string {
 	return new(strings.ToUpper(*value))
 }
 
-func (in MCPContactUpdate) changes(ctx context.Context) (ContactChanges, error) {
-	invalid := mcpFormErrors{}
-	form := ContactChanges{
-		Name:     mcpScalarChange(invalid, "/name", in.Name),
-		Type:     mcpScalarChange(invalid, "/type", mcpOptional(in.Type)),
-		Country:  mcpScalarChange(invalid, "/country", mcpOptional(strings.ToUpper(in.Country))),
-		FullName: mcpTextChange(in.FullName), Email: mcpTextChange(in.Email),
-		Street: mcpTextChange(in.Street), City: mcpTextChange(in.City), Zip: mcpTextChange(in.Zip),
-		VatNo: mcpTextChange(mcpUpperText(in.VatNo)),
-	}
-	if in.Identities != nil {
-		form.Identities = sent(mcpIdentities(in.Identities))
-	}
+func (in MCPContactUpdate) changes(ctx context.Context) (ContactForm, error) {
+	form, invalid := in.form(in.Name)
 	return form, validateMCPForm(ctx, &form, invalid)
 }
 
@@ -100,7 +101,7 @@ func MCPUpdateContact(ctx context.Context, accountID int64, input MCPContactUpda
 	if err != nil {
 		return 0, err
 	}
-	c, err := ChangeContact(ctx, accountID, input.ContactID, changes)
+	c, err := UpdateContact(ctx, accountID, input.ContactID, changes)
 	return c.ID, err
 }
 

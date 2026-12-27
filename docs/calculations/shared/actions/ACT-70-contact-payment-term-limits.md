@@ -18,11 +18,11 @@ These are application input and selection rules. They establish no statutory req
 
 ## Current implementation
 
-[ContactForm.Rules](../../../../actions/contact_forms.go#L90), [ContactChanges.Rules](../../../../actions/contact_changes.go#L73) and [ContactForm.changes](../../../../actions/contact_forms.go#L114).
+[ContactForm.Rules](../../../../actions/contact_forms.go#L79) and [UpdateContact](../../../../actions/contact_forms.go#L209).
 
 ## Formula and rounding
 
-A supplied number of days must be an integer from 0 through 365 on both the full form and a partial update. The server validates the value without rounding or clamping.
+A supplied number of days must be an integer from 0 through 365 when creating and when changing a contact. The server validates the value without rounding or clamping.
 
 ## Expected calculation and worked example
 
@@ -30,8 +30,8 @@ A supplied number of days must be an integer from 0 through 365 on both the full
 
 ## Edge cases
 
-A patch can omit the field to retain the current term. Zero supplies an explicit term. See [the browser controls](../browser/WEB-24-payment-term-controls.md) for blank values and negative input.
+An update can omit the field to retain the current term. `null` clears it. Zero supplies an explicit term. See [the browser controls](../browser/WEB-24-payment-term-controls.md) for blank values and negative input.
 
 ## Tests
 
-[Saving and retaining 30 days](../../../../tests/feature/api_contacts_test.go#L69), [rejecting 400 days](../../../../tests/feature/api_contacts_test.go#L105) and [rejecting text](../../../../tests/feature/api_contacts_test.go#L130).
+[Saving and retaining 30 days](../../../../tests/feature/api_contacts_test.go#L69), [rejecting 400 days](../../../../tests/feature/api_contacts_test.go#L106) and [rejecting text](../../../../tests/feature/api_contacts_test.go#L132).
