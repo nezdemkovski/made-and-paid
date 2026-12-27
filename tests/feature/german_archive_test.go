@@ -62,7 +62,7 @@ func TestGermanArchiveKeepsIssuedAndIncomingOriginalsBeyondTrash(t *testing.T) {
 		t.Fatalf("originals %d, archive entries %d", originals, len(records))
 	}
 	joined(client, account, models.RoleRead).Get(archive).AssertForbidden()
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	assertFlashedError(submit(t, client.From("/settings/accounts"), http.MethodDelete, "/settings/current-account", nil), "DOCUMENT_ARCHIVE_PROTECTED")
 	client.AssertDatabaseHas("accounts", db.Values{"id": account.ID})
 	if len(zipped(t, client.Get(archive).AssertOK().Body)) != len(records) {
@@ -148,7 +148,7 @@ func TestGermanArchiveAllowsClosureAfterApprovedDisposal(t *testing.T) {
 	if _, err := db.Exec(ctx, "delete from document_archive where account_id=?", account.ID); err != nil {
 		t.Fatal(err)
 	}
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	client.Delete("/settings/current-account").AssertRedirect("/login")
 	client.AssertDatabaseMissing("accounts", db.Values{"id": account.ID})
 }

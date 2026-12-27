@@ -29,7 +29,7 @@ func TestServiceEmailsGoThroughTheInstanceAlsoWhenTheAccountHasItsOwnSmtp(t *tes
 	memberOf(client, owner, models.RoleOwner, "Moje firma")
 	client = client.ActingAs(&owner)
 	stub := smtptest.Start(t, "tajne-heslo")
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
 	emails := mailtest.New(client)
 

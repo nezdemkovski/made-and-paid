@@ -24,7 +24,7 @@ type bankAccount struct {
 
 func addBankAccount(t *testing.T, client *laraveltest.Client, fields map[string]any) models.BankAccount {
 	t.Helper()
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPost, "/settings/bank-accounts", fields).AssertRedirect("/settings/bank-accounts").AssertValid()
 	added, err := model.Query[models.BankAccount]().WhereEq("name", fields["name"]).OrderByDesc("id").First(client.Context())
 	if err != nil {
@@ -40,7 +40,7 @@ func bankAccountsOf(client *laraveltest.Client) []bankAccount {
 func TestTheFirstBankAccountBecomesTheDefault(t *testing.T) {
 	client, account := ownerClient(t)
 
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	created := submit(t, client, http.MethodPost, "/settings/bank-accounts", map[string]any{"name": "Fio", "currency": "czk", "iban": "cz6508000000192000145399", "swift_bic": "fiobczpp", "initial_balance": "1250.50"}).
 		AssertRedirect("/settings/bank-accounts").AssertFlash("toast.code", "BANK_ACCOUNT_CREATED").
 		AssertProp("bankAccounts.0.is_default", true).AssertProp("bankAccounts.0.currency", "CZK").
@@ -98,7 +98,7 @@ func TestBankAccountsAreValidatedAndScopedToTheAccount(t *testing.T) {
 	client, _ := ownerClient(t)
 	foreign := addBankAccount(t, stranger(client), map[string]any{"name": "Cizí", "currency": "CZK"})
 
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPost, "/settings/bank-accounts", map[string]any{"name": "", "currency": "XYZ"}).AssertInvalid("name", "currency")
 	submit(t, client, http.MethodPost, "/settings/bank-accounts", map[string]any{"name": "", "currency": "nzd"}).AssertInvalid("name").AssertValid("currency")
 	submit(t, client, http.MethodPost, "/settings/bank-accounts", map[string]any{"name": "Fio", "currency": "CZK", "iban": "CZ6508000000192000145398", "swift_bic": "FIOB"}).

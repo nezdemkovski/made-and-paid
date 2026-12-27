@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"testing"
 
-	"go.laravel.com/model"
-
 	"app/models"
 	amounts "app/support/money"
 	"app/support/tax/decimal"
@@ -30,10 +28,7 @@ func TestMatchedIncomeAndExpensesReconcile(t *testing.T) {
 					}
 					invoice := issue(t, c, invoiceForm(party.ID, values))
 					expense := record(t, c, expenseForm(party.ID, values))
-					inv, err := model.Find[models.Invoice](c.Context(), invoice.ID)
-					if err != nil {
-						t.Fatal(err)
-					}
+					inv := c.Find[models.Invoice](invoice.ID)
 					gross := amounts.MustAmount(inv.TotalLocal)
 					vat := amounts.MustAmount(inv.VatTotalLocal)
 					local := decimal.MustParse(fx.local)

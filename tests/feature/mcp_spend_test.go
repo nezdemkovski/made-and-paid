@@ -58,7 +58,7 @@ func TestMCPSpendInboxOnlyExposesMetadata(t *testing.T) {
 	rest.PatchJSON(files+"/"+itoa(file.ID), map[string]any{"note": "hidden-inbox-note"}).AssertOK()
 	mcpCall(t, api, "list_inbox_files", map[string]any{}).AssertJSONCount("result.structuredContent.items", 1).
 		AssertJSONPath("result.structuredContent.items.0.name", "receipt.pdf").AssertJSONPath("result.structuredContent.items.0.status", "new").
-		AssertDontSee("hidden-inbox-note").AssertDontSee(storedFile(t, o.guest, file.ID).Path).AssertDontSee("%PDF")
+		AssertDontSee("hidden-inbox-note").AssertDontSee(o.guest.Find[models.File](file.ID).Path).AssertDontSee("%PDF")
 }
 
 func TestMCPSpendLedgerLimitsDocumentLinksAndFiltersUnpairedImports(t *testing.T) {

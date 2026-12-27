@@ -1,11 +1,8 @@
 package feature_test
 
 import (
-	"bytes"
 	"context"
 	"errors"
-	"image"
-	"image/png"
 	"net/http"
 	"strings"
 	"testing"
@@ -33,15 +30,6 @@ type fileRef struct {
 	Size     int64  `json:"size"`
 }
 
-func pngImage(t *testing.T) []byte {
-	t.Helper()
-	var b bytes.Buffer
-	if err := png.Encode(&b, image.NewGray(image.Rect(0, 0, 2, 2))); err != nil {
-		t.Fatal(err)
-	}
-	return b.Bytes()
-}
-
 func attach(client *laraveltest.Client, path, name string, content []byte) *webtest.Response {
 	page := strings.TrimSuffix(path, "/attachments")
 	return client.From(page).Upload(path, nil, webtest.File{Field: "file", Name: name, Content: content})
@@ -66,7 +54,7 @@ func TestAFileAttachedOnAnInvoicesPageIsListedAndDownloaded(t *testing.T) {
 		AssertFlash("toast.code", "ATTACHMENT_ADDED").AssertFlash("toast.params.name", "smlouva.pdf").
 		AssertProp("invoice.attachments.0.name", "smlouva.pdf").AssertProp("invoice.attachments.0.mime_type", "application/pdf")
 	f := attachmentsOf(client, path, "invoice")[0]
-	client.Disk("local").AssertContents(storedFile(t, client, f.ID).Path, string(pdf))
+	client.Disk("local").AssertContents(client.Find[models.File](f.ID).Path, string(pdf))
 
 	client.Get("/files/"+itoa(f.ID)).AssertOK().AssertHeader("Content-Type", "application/pdf").
 		AssertHeader("Content-Disposition", `inline; filename=smlouva.pdf`).AssertHeader("X-Content-Type-Options", "nosniff")
@@ -85,12 +73,12 @@ func TestAFileAttachedOnAnInvoicesPageIsListedAndDownloaded(t *testing.T) {
 	if response.Body != payload {
 		t.Fatalf("downloaded %q, want %q", response.Body, payload)
 	}
-	if err := storage.Delete(client.Context(), storedFile(t, client, files[2].ID).Path); err != nil {
+	if err := storage.Delete(client.Context(), client.Find[models.File](files[2].ID).Path); err != nil {
 		t.Fatal(err)
 	}
 	client.Get(download).AssertNotFound()
 
-	stored := storedFile(t, client, f.ID).Path
+	stored := client.Find[models.File](f.ID).Path
 	submit(t, client, http.MethodDelete, path+"/attachments/"+itoa(f.ID), nil).AssertRedirect(path).
 		AssertFlash("toast.code", "ATTACHMENT_REMOVED").AssertProp("invoice.attachments.0.name", "data.csv")
 	client.Disk("local").AssertMissing(stored)
@@ -156,7 +144,7 @@ func TestTheWebEstimateOffersItsAttachmentsForDownload(t *testing.T) {
 	guest := client.NewBrowser()
 	guest.Get(download).AssertOK().AssertHeader("Content-Type", "application/pdf")
 
-	stored := storedFile(t, client, f.ID).Path
+	stored := client.Find[models.File](f.ID).Path
 	submit(t, client, http.MethodDelete, path+"/attachments/"+itoa(f.ID), nil).
 		AssertRedirect(path).AssertFlash("toast.code", "ATTACHMENT_REMOVED")
 	client.AssertDatabaseMissing("files", db.Values{"id": f.ID})
@@ -211,7 +199,7 @@ func TestOnlyAnUnattachedUploadCanBeDeleted(t *testing.T) {
 
 	assertFlashedError(submit(t, client.From("/invoices/create"), http.MethodDelete, "/files/"+itoa(attached.ID), nil), "FILE_ATTACHED")
 	assertFlashedError(submit(t, client.From("/inbox"), http.MethodDelete, "/files/"+itoa(inbox.ID), nil), "FILE_ATTACHED")
-	path := storedFile(t, client, loose.ID).Path
+	path := client.Find[models.File](loose.ID).Path
 	submit(t, client.From("/invoices/create"), http.MethodDelete, "/files/"+itoa(loose.ID), nil).
 		AssertRedirect("/invoices/create").AssertFlash("toast.code", "FILE_DELETED")
 	client.AssertDatabaseMissing("files", db.Values{"id": loose.ID})
@@ -222,8 +210,8 @@ func TestEmptyingTheInboxRetriesOnlyFailedDeletesAndContinuesWithOtherFiles(t *t
 	client, _ := inboxOwner(t)
 	ctx := client.Context()
 	queued := queuetest.New(client)
-	first := storedFile(t, client, uploaded(t, client, "first.pdf", pdf).ID)
-	second := storedFile(t, client, uploaded(t, client, "second.pdf", pdf).ID)
+	first := client.Find[models.File](uploaded(t, client, "first.pdf", pdf).ID)
+	second := client.Find[models.File](uploaded(t, client, "second.pdf", pdf).ID)
 	for _, file := range []models.File{first, second} {
 		if err := storage.Put(ctx, file.Path+".upload/data", pdf); err != nil {
 			t.Fatal(err)
@@ -262,7 +250,7 @@ func TestEmptyingTheInboxRetriesOnlyFailedDeletesAndContinuesWithOtherFiles(t *t
 func TestRollingBackAnInboxDeletionKeepsTheFile(t *testing.T) {
 	client, account := inboxOwner(t)
 	queued := queuetest.New(client)
-	file := storedFile(t, client, uploaded(t, client, "keep.pdf", pdf).ID)
+	file := client.Find[models.File](uploaded(t, client, "keep.pdf", pdf).ID)
 	rollback := errors.New("rolled back")
 	err := db.Transaction(client.Context(), func(ctx context.Context) error {
 		if err := actions.EmptyInbox(ctx, account.ID); err != nil {
@@ -284,7 +272,7 @@ func TestDeletingADocumentForGoodDeletesItsFiles(t *testing.T) {
 	inv := issue(t, client, invoiceForm(asseco(t, client).ID, nil))
 	attach(client, "/invoices/"+itoa(inv.ID)+"/attachments", "faktura.pdf", pdf)
 	f := attachmentsOf(client, "/invoices/"+itoa(inv.ID), "invoice")[0]
-	path := storedFile(t, client, f.ID).Path
+	path := client.Find[models.File](f.ID).Path
 
 	submit(t, client, http.MethodDelete, "/invoices/"+itoa(inv.ID), nil).AssertRedirect("/invoices")
 	client.Disk("local").AssertExists(path)
@@ -298,7 +286,7 @@ func TestAFileClaimedByAnInvoiceSurvivesASecondClaimAndCleanup(t *testing.T) {
 	client, _ := inboxOwner(t)
 	buyer := asseco(t, client)
 	f := uploadFile(t, client, "/invoices/create", "receipt.pdf", pdf)
-	file := storedFile(t, client, f.ID)
+	file := client.Find[models.File](f.ID)
 	form := invoiceForm(buyer.ID, map[string]any{"attachment_ids": []int64{f.ID}})
 	inv := issue(t, client, form)
 	submit(t, client.From("/invoices/create"), http.MethodPost, "/invoices", form).AssertRedirectBackWithErrors("attachment_ids")
@@ -314,11 +302,11 @@ func TestUploadsLeftWithoutADocumentArePurgedAfterADay(t *testing.T) {
 	client.TravelTo(day(t, "2026-12-01"))
 	old := uploadFile(t, client, "/invoices/create", "stary.pdf", pdf)
 	inbox := uploaded(t, client, "inbox.pdf", pdf)
-	client.From("/settings/appearance").Upload("/settings/appearance/logo", nil, webtest.File{Field: "file", Name: "logo.png", Content: pngImage(t)}).AssertRedirect("/settings/appearance")
+	client.From("/settings/appearance").Upload("/settings/appearance/logo", nil, webtest.FakeImage("file", "logo.png", 2, 2)).AssertRedirect("/settings/appearance")
 	logo := client.Get("/settings/appearance").Prop[fileRef]("logo")
 	client.TravelTo(day(t, "2026-12-02").Add(12 * time.Hour))
 	recent := uploadFile(t, client, "/invoices/create", "novy.pdf", pdf)
-	path := storedFile(t, client, old.ID).Path
+	path := client.Find[models.File](old.ID).Path
 
 	client.Attempt(jobs.PurgeOrphanFiles{}).AssertSucceeded()
 	client.AssertDatabaseCount("files", 3)
@@ -331,7 +319,7 @@ func TestUploadsLeftWithoutADocumentArePurgedAfterADay(t *testing.T) {
 
 func TestTheLogoAndSignatureArePrintedOnDocuments(t *testing.T) {
 	client, _ := inboxOwner(t)
-	image := pngImage(t)
+	image := webtest.FakeImage("file", "logo.png", 2, 2).Content
 	client.From("/settings/appearance").Upload("/settings/appearance/logo", nil, webtest.File{Field: "file", Name: "logo.png", Content: image}).
 		AssertRedirect("/settings/appearance").AssertInertia("Appearance/Show").AssertFlash("toast.code", "LOGO_SAVED").
 		AssertProp("logo.name", "logo.png").AssertProp("logo.mime_type", "image/png").AssertProp("signature", nil)
@@ -355,7 +343,7 @@ func TestTheLogoAndSignatureArePrintedOnDocuments(t *testing.T) {
 	}
 
 	first := client.Get("/settings/appearance").Prop[fileRef]("logo")
-	path := storedFile(t, client, first.ID).Path
+	path := client.Find[models.File](first.ID).Path
 	client.From("/settings/appearance").Upload("/settings/appearance/logo", nil, webtest.File{Field: "file", Name: "nove-logo.png", Content: image}).AssertProp("logo.name", "nove-logo.png")
 	client.AssertDatabaseHas("files", db.Values{"id": first.ID})
 	client.Disk("local").AssertExists(path)
@@ -432,7 +420,7 @@ func TestADocumentsAttachmentIsDownloadedOnlyByMembersWhoSeeItsSection(t *testin
 func TestCommittedDeletionSurvivesSkippedAfterCommitCallbacks(t *testing.T) {
 	client, account := inboxOwner(t)
 	ctx := client.Context()
-	file := storedFile(t, client, uploaded(t, client, "interrupted.pdf", pdf).ID)
+	file := client.Find[models.File](uploaded(t, client, "interrupted.pdf", pdf).ID)
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		if err := db.AfterCommit(ctx, func(context.Context) error { return errors.New("stop remaining callbacks") }); err != nil {
 			return err
@@ -487,8 +475,8 @@ func TestCleanupSurvivesUnavailableStorageAndQueue(t *testing.T) {
 	account := memberOf(client, user, models.RoleOwner, "Cleanup")
 	client = client.ActingAs(&user)
 	ctx := client.Context()
-	file := storedFile(t, client, uploaded(t, client, "retry.pdf", pdf).ID)
-	keep := storedFile(t, client, uploadFile(t, client, "/invoices/create", "keep.pdf", pdf).ID)
+	file := client.Find[models.File](uploaded(t, client, "retry.pdf", pdf).ID)
+	keep := client.Find[models.File](uploadFile(t, client, "/invoices/create", "keep.pdf", pdf).ID)
 	if err := storage.Delete(ctx, file.Path); err != nil {
 		t.Fatal(err)
 	}
@@ -524,7 +512,7 @@ func TestCleanupSurvivesUnavailableStorageAndQueue(t *testing.T) {
 func TestCleanupRegistrationFailurePreservesTheOriginalFile(t *testing.T) {
 	client, account := inboxOwner(t)
 	ctx := client.Context()
-	file := storedFile(t, client, uploaded(t, client, "keep.pdf", pdf).ID)
+	file := client.Find[models.File](uploaded(t, client, "keep.pdf", pdf).ID)
 	if _, err := db.Exec(ctx, "alter table storage_deletions add constraint refuse_registration check (false)"); err != nil {
 		t.Fatal(err)
 	}
@@ -600,7 +588,7 @@ func TestSweepRecoversClosedAccountDirectoryAfterInterruptedCommit(t *testing.T)
 
 func TestAppearanceUploadRejectsOneByteOverTheLimitWithoutReplacingTheImage(t *testing.T) {
 	client, _ := inboxOwner(t)
-	image := pngImage(t)
+	image := webtest.FakeImage("file", "logo.png", 2, 2).Content
 	image = append(image, make([]byte, (512<<10)-len(image))...)
 	for _, kind := range []string{"logo", "signature"} {
 		path := "/settings/appearance/" + kind

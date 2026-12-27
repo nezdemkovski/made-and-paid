@@ -35,7 +35,7 @@ func issueAPIToken(t *testing.T, web *laraveltest.Client, name string, scopes ..
 	if len(scopes) == 0 {
 		scopes = []string{models.APIRead, models.APIWrite, models.APIWebhooks}
 	}
-	confirmPassword(t, web)
+	web.PasswordConfirmed()
 	res := submit(t, web, http.MethodPost, "/settings/user/api-credentials", map[string]any{"name": name, "scopes": scopes}).
 		AssertRedirect("/settings/user/api-credentials").AssertFlash("toast.code", "API_TOKEN_CREATED").AssertFlash("issuedAPIToken.name", name)
 	token := res.Flash[string]("issuedAPIToken.token")
@@ -69,7 +69,7 @@ func TestAPITokensRequirePasswordConfirmationAndAreShownOnce(t *testing.T) {
 
 func TestAPITokenIssuanceRejectsMissingAndUnknownScopes(t *testing.T) {
 	o := newAPIOwner(t)
-	confirmPassword(t, o.web)
+	o.web.PasswordConfirmed()
 	const settings = "/settings/user/api-credentials"
 	submit(t, o.web, http.MethodPost, settings, map[string]any{"name": "", "scopes": []string{models.APIRead}}).AssertInvalid("name")
 	submit(t, o.web, http.MethodPost, settings, map[string]any{"name": "Test", "scopes": []string{}}).AssertInvalid("scopes")
@@ -194,7 +194,7 @@ func TestAnotherLoginCannotListOrRevokeAPITokens(t *testing.T) {
 	id := o.web.Get("/settings/user/api-credentials").Prop[int64]("tokens.0.id")
 
 	intruder := stranger(o.guest)
-	confirmPassword(t, intruder)
+	intruder.PasswordConfirmed()
 	intruder.Get("/settings/user/api-credentials").AssertOK().AssertProp("tokens", []any{})
 	assertErrorPage(submit(t, intruder, http.MethodDelete, "/settings/user/api-credentials/"+itoa(id), nil), http.StatusNotFound)
 	o.guest.WithToken(token).Get("/api/user").AssertOK()

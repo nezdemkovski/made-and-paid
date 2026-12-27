@@ -37,7 +37,7 @@ func TestAccountSMTPDeliversInvoicesOverTLS(t *testing.T) {
 		stub := smtptest.StartSecure(t, "tajne-heslo", port, fixture.TLS.Certificates[0], implicit)
 		t.Logf("SMTP port %d, implicit TLS %t", stub.Port, implicit)
 		client, _ := ownerClient(t)
-		confirmPassword(t, client)
+		client.PasswordConfirmed()
 		form := smtpForm(stub, map[string]any{"smtp_secure": implicit, "smtp_password": "wrong"})
 		submit(t, client.From("/settings/smtp/edit"), http.MethodPut, "/settings/smtp", form).AssertRedirectBackWithErrors("smtp_password").AssertFlash("error.code", "SMTP_AUTH_FAILED")
 		emailSettingsPage(client).AssertProp("settings.own_smtp", false)

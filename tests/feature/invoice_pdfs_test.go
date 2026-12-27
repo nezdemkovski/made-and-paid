@@ -2,7 +2,6 @@ package feature_test
 
 import (
 	"net/http"
-	"net/url"
 	"strings"
 	"testing"
 
@@ -103,7 +102,7 @@ func TestTheQrPaymentOutsideCzechiaIsASepaTransferInEuros(t *testing.T) {
 		t.Run(tc.country, func(t *testing.T) {
 			client, account := ownerClient(t)
 			companyIn(t, client, account, tc.country)
-			client.Post("/settings/user/confirm-password", url.Values{"password": {factoryPassword}}).AssertValid()
+			client.PasswordConfirmed()
 			submit(t, client, http.MethodPost, "/settings/bank-accounts", map[string]any{"name": "Commerzbank", "currency": tc.currency, "iban": "DE89370400440532013000", "swift_bic": "COBADEFFXXX"}).
 				AssertRedirect("/settings/bank-accounts").AssertValid()
 			buyer := addContact(t, client, map[string]any{"name": "Buyer", "country": "CZ"})

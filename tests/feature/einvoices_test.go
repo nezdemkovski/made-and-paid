@@ -32,7 +32,7 @@ func germanCompany(t *testing.T, client *laraveltest.Client, account models.Acco
 	}); err != nil {
 		t.Fatal(err)
 	}
-	client.Post("/settings/user/confirm-password", url.Values{"password": {factoryPassword}}).AssertValid()
+	client.PasswordConfirmed()
 	client.Post("/settings/bank-accounts", url.Values{"name": {"Geschäftskonto"}, "currency": {"EUR"}, "iban": {"DE89370400440532013000"}, "is_default": {"1"}}).
 		AssertRedirect("/settings/bank-accounts")
 	buyer := addContact(t, client, map[string]any{
@@ -346,7 +346,7 @@ func TestARecurringGermanInvoiceIsCheckedAsIssuedWhenSavedActiveOrResumed(t *tes
 func TestOnlyGermanCompaniesStoreASteuernummer(t *testing.T) {
 	client, account := ownerClient(t)
 	steuernummer := []any{map[string]any{"type": "de-tax-number", "code": "21/815/08150"}}
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"identities": steuernummer})).AssertInvalid("identities.0.type")
 	client.AssertDatabaseMissing("companies", db.Values{"account_id": account.ID, "identities": db.NewJSON(models.Identities{{Type: "de-tax-number", Code: "21/815/08150"}})})
 	companyIn(t, client, account, "DE")
@@ -372,7 +372,7 @@ func TestGermanSmallBusinessKeepsItsVatIDWithoutChargingVAT(t *testing.T) {
 	submit(t, client, http.MethodPost, "/settings/accounts", form).AssertRedirect("/dashboard").AssertProp("account.tax_number_due", false)
 	client.Get("/settings/company").AssertOK().AssertProp("company.vat_no", "DE111111125")
 	form["vat_no"] = "DE123"
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(form)).AssertInvalid("vat_no")
 	client.Get("/settings/company").AssertOK().AssertProp("company.vat_no", "DE111111125")
 	form["vat_no"] = "DE111111125"

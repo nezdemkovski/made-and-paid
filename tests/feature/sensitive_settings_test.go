@@ -16,7 +16,7 @@ func TestBankSettingsRequireRecentConfirmationForEveryWrite(t *testing.T) {
 	form := map[string]any{"name": "Fio", "currency": "CZK", "number": "2000145399/0800"}
 	submit(t, client, http.MethodPost, "/settings/bank-accounts", form).AssertRedirect("/settings/user/confirm-password")
 	client.AssertDatabaseMissing("bank_accounts", db.Values{"account_id": account.ID, "name": "Fio"})
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPost, "/settings/bank-accounts", form).AssertRedirect("/settings/bank-accounts")
 	form["name"] = "Reserve"
 	client.Travel(3*time.Hour - time.Minute)
@@ -37,7 +37,7 @@ func TestBankSettingsRequireRecentConfirmationForEveryWrite(t *testing.T) {
 		submit(t, client, method, path, form).AssertRedirect("/settings/user/confirm-password")
 		client.AssertDatabaseHas("bank_accounts", db.Values{"id": id, "name": "Reserve"})
 	}
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodDelete, path, nil).AssertRedirect("/settings/bank-accounts")
 	client.AssertDatabaseMissing("bank_accounts", db.Values{"id": id})
 }
@@ -49,7 +49,7 @@ func TestSmtpSettingsRequireRecentConfirmationBeforeReadingOrWriting(t *testing.
 	client.Get("/settings/smtp/edit").AssertRedirect("/settings/user/confirm-password").AssertPropMissing("settings")
 	submit(t, client, http.MethodPut, "/settings/smtp", form).AssertRedirect("/settings/user/confirm-password")
 	client.AssertDatabaseMissing("email_settings", db.Values{"account_id": account.ID, "smtp_host": stub.Host})
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/smtp", form).AssertRedirect("/settings/emails")
 	client.Travel(3 * time.Hour)
 	client.Get("/settings/smtp/edit").AssertRedirect("/settings/user/confirm-password").AssertPropMissing("settings")
@@ -58,7 +58,7 @@ func TestSmtpSettingsRequireRecentConfirmationBeforeReadingOrWriting(t *testing.
 	}
 	submit(t, client, http.MethodDelete, "/settings/smtp", nil).AssertRedirect("/settings/user/confirm-password")
 	client.AssertDatabaseHas("email_settings", db.Values{"account_id": account.ID, "smtp_host": stub.Host})
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodDelete, "/settings/smtp", nil).AssertRedirect("/settings/emails")
 }
 

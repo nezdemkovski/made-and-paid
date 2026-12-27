@@ -323,7 +323,7 @@ func TestAnIdentifiedPersonFilesOnlyWhatItSelfAssesses(t *testing.T) {
 		t.Run(tc.country, func(t *testing.T) {
 			client, _ := ownerClient(t)
 			client.TravelTo(day(t, "2026-12-20"))
-			submit(t, client, http.MethodPost, "/settings/user/confirm-password", password(factoryPassword))
+			client.PasswordConfirmed()
 			submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"vat_mode": "identified_person"})).AssertRedirect("/settings/company")
 			supplier := asseco(t, client)
 			foreign := addContact(t, client, map[string]any{"name": "E Ltd", "country": tc.country, "vat_no": tc.vat})

@@ -192,7 +192,7 @@ func TestTheAPIUploadsInboxFilesAndTurnsThemIntoExpenses(t *testing.T) {
 		AssertJSONPath("name", "faktura.txt").AssertJSONPath("mime_type", "application/pdf").AssertJSONPath("size", float64(len(pdf))).JSON[inboxFileView]()
 	receipt := api.Upload(files, nil, inboxUpload("uctenka.pdf", pdf)).AssertCreated().
 		AssertJSONPath("name", "uctenka.pdf").JSON[inboxFileView]()
-	o.guest.Disk("local").AssertContents(storedFile(t, o.guest, misnamed.ID).Path, string(pdf))
+	o.guest.Disk("local").AssertContents(o.guest.Find[models.File](misnamed.ID).Path, string(pdf))
 
 	api.Get(files).AssertOK().AssertJSONPath("total", float64(3)).AssertJSONPath("data.0.id", float64(receipt.ID)).AssertJSONPath("data.2.id", float64(isdoc.ID))
 	api.Get(files+"/"+itoa(misnamed.ID)).AssertOK().AssertHeader("Content-Type", "application/pdf").AssertSee("%PDF-1.4")

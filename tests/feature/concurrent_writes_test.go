@@ -87,7 +87,7 @@ func TestConcurrentAttachmentClaimsAndPurgeKeepTheFirstOwner(t *testing.T) {
 	invoice := issue(t, owner, invoiceForm(buyer.ID, nil))
 	estimate := offer(t, owner, estimateForm(buyer.ID, nil))
 	file := uploadFile(t, owner, "/invoices/create", "receipt.pdf", pdf)
-	stored := storedFile(t, owner, file.ID)
+	stored := owner.Find[models.File](file.ID)
 	client.TravelTo(stored.CreatedAt.Add(48 * time.Hour))
 	other := client.NewBrowser().ActingAs(&user)
 	attachments := map[string]any{"attachment_ids": []int64{file.ID}}
@@ -119,7 +119,7 @@ func TestTwoConnectionsCannotRedeemTheSameRecoveryCode(t *testing.T) {
 	contendForRow(t, client, "users", user.ID, attempt(0), attempt(1))
 	responses[0].AssertRedirect("/dashboard").AssertAuthenticatedAs(&user)
 	responses[1].AssertInvalid("code").AssertGuest()
-	if !slices.Equal(reload(t, client, user).TwoFactorCredentials().RecoveryCodes(), codes[1:]) {
+	if !slices.Equal(client.Find[models.User](user.ID).TwoFactorCredentials().RecoveryCodes(), codes[1:]) {
 		t.Fatal("expected only the redeemed code to be removed")
 	}
 }

@@ -17,7 +17,6 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
-	"go.laravel.com/model"
 	"go.laravel.com/queuetest"
 	"go.laravel.com/storage"
 
@@ -96,10 +95,7 @@ func zipped(t *testing.T, data string) map[string]string {
 
 func exportFileID(t *testing.T, client *laraveltest.Client, id int64) int64 {
 	t.Helper()
-	e, err := model.Find[models.Export](client.Context(), id)
-	if err != nil {
-		t.Fatal(err)
-	}
+	e := client.Find[models.Export](id)
 	if e.FileID == nil {
 		t.Fatal("export has no file")
 	}
@@ -434,7 +430,7 @@ func TestExportsAreKeptForNinetyDays(t *testing.T) {
 	_, invoices := twoExportedInvoices(t, client)
 	e := exported(t, client, map[string]any{"kind": "invoices", "format": "csv", "ids": idsOf(invoices)})
 	fileID := exportFileID(t, client, e.ID)
-	path := storedFile(t, client, fileID).Path
+	path := client.Find[models.File](fileID).Path
 	submit(t, client, http.MethodDelete, "/files/"+itoa(fileID), nil)
 	client.AssertDatabaseHas("files", db.Values{"id": fileID})
 
@@ -506,7 +502,7 @@ func TestAnExportUsesItsStoredUnicodeDownloadName(t *testing.T) {
 	download := "/exports/" + itoa(e.ID)
 	client.Get(download).AssertOK().AssertDownload("výkaz.csv").
 		AssertHeader("Content-Disposition", `attachment; filename="v_kaz.csv"; filename*=UTF-8''v%C3%BDkaz.csv`)
-	file := storedFile(t, client, exportFileID(t, client, e.ID))
+	file := client.Find[models.File](exportFileID(t, client, e.ID))
 	if err := storage.Delete(client.Context(), file.Path); err != nil {
 		t.Fatal(err)
 	}

@@ -25,7 +25,7 @@ func companyForm(overrides map[string]any) map[string]any {
 
 func saveCompany(t *testing.T, client *laraveltest.Client, overrides map[string]any) {
 	t.Helper()
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(overrides)).AssertRedirect("/settings/company").AssertValid()
 }
 
@@ -71,7 +71,7 @@ func TestALoginDoesNotConfirmThePassword(t *testing.T) {
 	client.Get("/settings/company/edit").AssertRedirect("/settings/user/confirm-password")
 	client.PutJSON("/settings/company", companyForm(nil)).AssertStatus(http.StatusLocked).AssertJSONPath("message", "Password confirmation required.")
 	client.AssertDatabaseHas("companies", db.Values{"account_id": account.ID, "vat_mode": models.VatModeNonPayer})
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	client.Get("/settings/company/edit").AssertOK().AssertProp("editing", true)
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(nil)).AssertRedirect("/settings/company")
 }
@@ -86,7 +86,7 @@ func TestASignUpDoesNotConfirmThePassword(t *testing.T) {
 
 func TestBillingDetailsRenameTheAccountAndAreCleanedUp(t *testing.T) {
 	client, account := ownerClient(t)
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"name": "  Nová firma s.r.o. ", "street": "  "})).
 		AssertRedirect("/settings/company").AssertFlash("toast.code", "COMPANY_SAVED").
@@ -101,7 +101,7 @@ func TestBillingDetailsRenameTheAccountAndAreCleanedUp(t *testing.T) {
 
 func TestTheCompanyCountryIsFixedAtCreation(t *testing.T) {
 	client, account := ownerClient(t)
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 
 	for _, tc := range []struct {
 		change, errors map[string]any
@@ -121,7 +121,7 @@ func TestTheCompanyCountryIsFixedAtCreation(t *testing.T) {
 
 func TestTheCompanysVatNumberIsChecked(t *testing.T) {
 	client, _ := ownerClient(t)
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"vat_no": "CZ12345678"})).AssertInvalid("vat_no")
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"vat_no": "12345679"})).AssertProp("company.vat_no", "12345679")
@@ -144,7 +144,7 @@ func TestDocumentDefaultsComeFromTheCountry(t *testing.T) {
 
 	swiss, account := strangerWithAccount(czech.NewBrowser())
 	companyIn(t, swiss, account, "CH")
-	confirmPassword(t, swiss)
+	swiss.PasswordConfirmed()
 	swiss.Get("/settings/documents").AssertOK().AssertProp("settings.currency", "CHF").AssertProp("settings.default_vat_rate", 8.1).
 		AssertProp("vatRates", []any{8.1, 3.8, 2.6, 0})
 	submit(t, swiss, http.MethodPut, "/settings/documents", documentsForm(map[string]any{"currency": "CHF", "default_vat_rate": 2.6})).
@@ -207,7 +207,7 @@ func TestSettingsIndex(t *testing.T) {
 func TestManualTaxRatesKeepTheirPrecisionInDocumentDefaults(t *testing.T) {
 	client, account := ownerClient(t)
 	companyIn(t, client, account, "US")
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	save := func(rate float64) map[string]any {
 		return documentsForm(map[string]any{"currency": "USD", "default_vat_rate": rate})
 	}

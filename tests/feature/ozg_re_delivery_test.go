@@ -208,7 +208,7 @@ func TestOZGReConfirmationExpiresWhenTheRouteOrMailboxChanges(t *testing.T) {
 func TestOZGReMissingSMTPReplyBlocksASecondSubmission(t *testing.T) {
 	client, buyer := federalSeller(t, map[string]any{"ozg_re_address": "seller@ozg.example"})
 	stub := smtptest.Start(t, "tajne-heslo")
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
 	inv := federalBill(t, client, buyer, "991-12345-73")
 	form := portalForm(client, inv.ID)
@@ -242,7 +242,7 @@ func TestOZGReUnconfirmedSubmissionWaitsForReconciliationWithoutRetrying(t *test
 	client, buyer := federalSeller(t, map[string]any{"ozg_re_address": "seller@ozg.example", "scheduled_emails_enabled": true, "send_emails_since": "08:00", "send_emails_until": "18:00"})
 	client.TravelTo(time.Date(2026, 12, 3, 22, 10, 0, 0, time.UTC))
 	stub := smtptest.Start(t, "tajne-heslo")
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
 	inv := federalBill(t, client, buyer, "991-12345-73")
 	form := portalForm(client, inv.ID)
@@ -287,7 +287,7 @@ func TestOZGReRefusedMailboxStaysPrivateOnImmediateAndScheduledSends(t *testing.
 	const address = "private@ozg.example"
 	client, buyer := federalSeller(t, map[string]any{"ozg_re_address": address, "scheduled_emails_enabled": true, "send_emails_since": "08:00", "send_emails_until": "18:00"})
 	stub := smtptest.Start(t, "tajne-heslo")
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
 	stub.RejectRecipient(address)
 	inv := federalBill(t, client, buyer, "991-12345-73")

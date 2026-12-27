@@ -13,7 +13,6 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
-	"go.laravel.com/model"
 	"go.laravel.com/storage"
 	"go.laravel.com/webtest"
 
@@ -61,15 +60,6 @@ func candidates(client *laraveltest.Client, q string) *webtest.Response {
 	return client.Get("/inbox?q=" + url.QueryEscape(q)).AssertOK().AssertPropMissing("candidates").ReloadOnly("candidates")
 }
 
-func storedFile(t *testing.T, client *laraveltest.Client, id int64) models.File {
-	t.Helper()
-	f, err := model.Find[models.File](client.Context(), id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return f
-}
-
 func isdocInvoice(number, registrationNo, supplier, vatApplicable string) []byte {
 	return []byte(`<?xml version="1.0" encoding="UTF-8"?>
 <Invoice xmlns="http://isdoc.cz/namespace/2013" version="6.0.2">
@@ -109,7 +99,7 @@ func TestAnUploadedFileBecomesAnExpenseAndLeavesTheInbox(t *testing.T) {
 	f := upload(client, "faktura.pdf", pdf).AssertRedirect("/inbox").
 		AssertProp("files.0.name", "faktura.pdf").AssertProp("files.0.status", "new").AssertProp("files.0.structured", false).
 		AssertProp("files.0.mime_type", "application/pdf").AssertProp("files.0.note", nil).Prop[inboxFileView]("files.0")
-	client.Disk("local").AssertContents(storedFile(t, client, f.ID).Path, string(pdf))
+	client.Disk("local").AssertContents(client.Find[models.File](f.ID).Path, string(pdf))
 	inboxPage(client).AssertProp("files.0.id", f.ID).
 		AssertProp("limits.max_files", 250).AssertProp("limits.remaining_files", 249).AssertProp("limits.max_file_bytes", 4194304).
 		AssertProp("inboxCount", 1)
@@ -267,11 +257,11 @@ func TestInboxFilesAreNotedArchivedAttachedAndDeleted(t *testing.T) {
 		AssertRedirect("/expenses/"+itoa(e.ID)).AssertFlash("toast.code", "INBOX_FILE_ATTACHED").AssertProp("expense.id", e.ID)
 	client.AssertDatabaseHas("files", db.Values{"id": receipt.ID, "expense_id": e.ID})
 
-	path := storedFile(t, client, twin.ID).Path
+	path := client.Find[models.File](twin.ID).Path
 	onInbox(t, client, http.MethodDelete, "/inbox/files/"+itoa(twin.ID), nil, "INBOX_FILE_DELETED")
 	client.Disk("local").AssertMissing(path)
 	extra := uploaded(t, client, "dalsi.pdf", pdf)
-	extraPath := storedFile(t, client, extra.ID).Path
+	extraPath := client.Find[models.File](extra.ID).Path
 	onInbox(t, client, http.MethodDelete, "/inbox", nil, "INBOX_EMPTIED").AssertProp("files", []any{})
 	client.Disk("local").AssertMissing(extraPath)
 	inboxPage(client).AssertProp("inboxCount", 1)
@@ -403,7 +393,7 @@ func TestInboxAttachmentsRespectTheDocumentLimits(t *testing.T) {
 func TestInboxArchiveRejectsMissingFiles(t *testing.T) {
 	client, account := inboxOwner(t)
 	receipt := uploaded(t, client, "missing.pdf", pdf)
-	if err := storage.Delete(client.Context(), storedFile(t, client, receipt.ID).Path); err != nil {
+	if err := storage.Delete(client.Context(), client.Find[models.File](receipt.ID).Path); err != nil {
 		t.Fatal(err)
 	}
 	if err := actions.WriteInboxArchive(client.Context(), account.ID, io.Discard); err == nil {

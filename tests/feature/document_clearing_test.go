@@ -5,19 +5,9 @@ import (
 	"testing"
 
 	"go.laravel.com/laraveltest"
-	"go.laravel.com/model"
 
 	"app/models"
 )
-
-func stored[T any](t *testing.T, client *laraveltest.Client, id int64) T {
-	t.Helper()
-	v, err := model.Query[T]().WhereEq("id", id).First(client.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	return v
-}
 
 func assertText(t *testing.T, field string, got *string, want any) {
 	t.Helper()
@@ -55,12 +45,12 @@ func TestClearingTextFieldsOnAnInvoiceSavesThem(t *testing.T) {
 	filled := map[string]any{"order_number": "OBJ-1", "note": "Poznámka", "footer_note": "Patička", "private_note": "Interní", "custom_payment_method": "Barterem"}
 
 	inv := issue(t, client, invoiceForm(buyer.ID, filled))
-	assertText(t, "order_number", stored[models.Invoice](t, client, inv.ID).OrderNumber, "OBJ-1")
+	assertText(t, "order_number", client.Find[models.Invoice](inv.ID).OrderNumber, "OBJ-1")
 
 	submit(t, client, http.MethodPut, "/invoices/"+itoa(inv.ID), invoiceForm(buyer.ID, map[string]any{
 		"order_number": "", "note": "", "footer_note": "  ", "private_note": nil, "custom_payment_method": "",
 	})).AssertRedirect("/invoices/" + itoa(inv.ID))
-	got := stored[models.Invoice](t, client, inv.ID)
+	got := client.Find[models.Invoice](inv.ID)
 	assertText(t, "order_number", got.OrderNumber, nil)
 	assertText(t, "note", got.Note, nil)
 	assertText(t, "footer_note", got.FooterNote, nil)
@@ -69,7 +59,7 @@ func TestClearingTextFieldsOnAnInvoiceSavesThem(t *testing.T) {
 
 	submit(t, client, http.MethodPut, "/invoices/"+itoa(inv.ID), invoiceForm(buyer.ID, filled)).AssertRedirect("/invoices/" + itoa(inv.ID))
 	submit(t, client, http.MethodPut, "/invoices/"+itoa(inv.ID), invoiceForm(buyer.ID, nil)).AssertRedirect("/invoices/" + itoa(inv.ID))
-	got = stored[models.Invoice](t, client, inv.ID)
+	got = client.Find[models.Invoice](inv.ID)
 	assertText(t, "order_number", got.OrderNumber, "OBJ-1")
 	assertText(t, "note", got.Note, "Poznámka")
 	assertText(t, "footer_note", got.FooterNote, "Patička")
@@ -83,12 +73,12 @@ func TestANewInvoiceTakesTheDefaultNotesOnlyForFieldsLeftOut(t *testing.T) {
 	buyer := asseco(t, client)
 
 	cleared := issue(t, client, invoiceForm(buyer.ID, map[string]any{"note": "", "custom_payment_method": nil}))
-	got := stored[models.Invoice](t, client, cleared.ID)
+	got := client.Find[models.Invoice](cleared.ID)
 	assertText(t, "note", got.Note, nil)
 	assertText(t, "custom_payment_method", got.CustomPaymentMethod, nil)
 	assertText(t, "footer_note", got.FooterNote, "Výchozí patička")
 
-	defaulted := stored[models.Invoice](t, client, issue(t, client, invoiceForm(buyer.ID, nil)).ID)
+	defaulted := client.Find[models.Invoice](issue(t, client, invoiceForm(buyer.ID, nil)).ID)
 	assertText(t, "note", defaulted.Note, "Výchozí poznámka")
 	assertText(t, "custom_payment_method", defaulted.CustomPaymentMethod, "Zápočtem")
 }
@@ -103,7 +93,7 @@ func TestClearingTextFieldsOnAnEstimateSavesThem(t *testing.T) {
 	submit(t, client, http.MethodPut, "/estimates/"+itoa(e.ID), estimateForm(buyer.ID, map[string]any{
 		"order_number": "", "note": "", "footer_note": nil, "private_note": "",
 	})).AssertRedirect("/estimates/" + itoa(e.ID))
-	got := stored[models.Estimate](t, client, e.ID)
+	got := client.Find[models.Estimate](e.ID)
 	assertText(t, "order_number", got.OrderNumber, nil)
 	assertText(t, "note", got.Note, nil)
 	assertText(t, "footer_note", got.FooterNote, nil)
@@ -111,12 +101,12 @@ func TestClearingTextFieldsOnAnEstimateSavesThem(t *testing.T) {
 
 	submit(t, client, http.MethodPut, "/estimates/"+itoa(e.ID), estimateForm(buyer.ID, filled)).AssertRedirect("/estimates/" + itoa(e.ID))
 	submit(t, client, http.MethodPut, "/estimates/"+itoa(e.ID), estimateForm(buyer.ID, nil)).AssertRedirect("/estimates/" + itoa(e.ID))
-	got = stored[models.Estimate](t, client, e.ID)
+	got = client.Find[models.Estimate](e.ID)
 	assertText(t, "order_number", got.OrderNumber, "OBJ-1")
 	assertText(t, "note", got.Note, "Poznámka")
 	assertText(t, "private_note", got.PrivateNote, "Interní")
 
-	fresh := stored[models.Estimate](t, client, offer(t, client, estimateForm(buyer.ID, map[string]any{"note": ""})).ID)
+	fresh := client.Find[models.Estimate](offer(t, client, estimateForm(buyer.ID, map[string]any{"note": ""})).ID)
 	assertText(t, "note", fresh.Note, nil)
 	assertText(t, "footer_note", fresh.FooterNote, "Výchozí patička")
 }
@@ -133,7 +123,7 @@ func TestClearingTextFieldsOnAnExpenseSavesThem(t *testing.T) {
 	submit(t, client, http.MethodPut, "/expenses/"+itoa(e.ID), expenseForm(supplier.ID, map[string]any{
 		"original_number": "", "payment_reference": nil, "description": "", "private_note": "", "payment_method": "custom", "custom_payment_method": "", "iban": "",
 	})).AssertRedirect("/expenses/" + itoa(e.ID))
-	got := stored[models.Expense](t, client, e.ID)
+	got := client.Find[models.Expense](e.ID)
 	assertText(t, "original_number", got.OriginalNumber, nil)
 	assertText(t, "payment_reference", got.PaymentReference, nil)
 	assertText(t, "description", got.Description, nil)
@@ -144,7 +134,7 @@ func TestClearingTextFieldsOnAnExpenseSavesThem(t *testing.T) {
 	submit(t, client, http.MethodPut, "/expenses/"+itoa(e.ID), expenseForm(supplier.ID, filled)).AssertRedirect("/expenses/" + itoa(e.ID))
 	submit(t, client, http.MethodPut, "/expenses/"+itoa(e.ID), without(expenseForm(supplier.ID, filled),
 		"original_number", "payment_reference", "description", "private_note", "custom_payment_method", "iban")).AssertRedirect("/expenses/" + itoa(e.ID))
-	got = stored[models.Expense](t, client, e.ID)
+	got = client.Find[models.Expense](e.ID)
 	assertText(t, "original_number", got.OriginalNumber, "FV-1")
 	assertText(t, "payment_reference", got.PaymentReference, "1001")
 	assertText(t, "description", got.Description, "Nájem")
@@ -164,7 +154,7 @@ func TestClearingTextFieldsOnTemplatesSavesThem(t *testing.T) {
 	submit(t, client, http.MethodPut, "/generators/"+itoa(g.ID), generatorForm(buyer.ID, map[string]any{
 		"order_number": "", "note": nil, "footer_note": "", "custom_payment_method": "",
 	})).AssertRedirect("/generators/" + itoa(g.ID))
-	got := stored[models.Generator](t, client, g.ID)
+	got := client.Find[models.Generator](g.ID)
 	assertText(t, "order_number", got.OrderNumber, nil)
 	assertText(t, "note", got.Note, nil)
 	assertText(t, "footer_note", got.FooterNote, nil)
@@ -172,12 +162,12 @@ func TestClearingTextFieldsOnTemplatesSavesThem(t *testing.T) {
 
 	submit(t, client, http.MethodPut, "/generators/"+itoa(g.ID), generatorForm(buyer.ID, filled)).AssertRedirect("/generators/" + itoa(g.ID))
 	submit(t, client, http.MethodPut, "/generators/"+itoa(g.ID), generatorForm(buyer.ID, nil)).AssertRedirect("/generators/" + itoa(g.ID))
-	got = stored[models.Generator](t, client, g.ID)
+	got = client.Find[models.Generator](g.ID)
 	assertText(t, "order_number", got.OrderNumber, "OBJ-1")
 	assertText(t, "note", got.Note, "Poznámka")
 	assertText(t, "custom_payment_method", got.CustomPaymentMethod, "Barterem")
 
-	fresh := stored[models.Generator](t, client, saveGenerator(t, client, generatorForm(buyer.ID, nil)).ID)
+	fresh := client.Find[models.Generator](saveGenerator(t, client, generatorForm(buyer.ID, nil)).ID)
 	assertText(t, "custom_payment_method", fresh.CustomPaymentMethod, "Zápočtem")
 
 	supplier := addContact(t, client, map[string]any{"name": "Pronajímatel"})
@@ -186,14 +176,14 @@ func TestClearingTextFieldsOnTemplatesSavesThem(t *testing.T) {
 	submit(t, client, http.MethodPut, "/expense-generators/"+itoa(eg.ID), expenseGeneratorForm(supplier.ID, map[string]any{
 		"description": "", "payment_reference": nil, "original_number": "",
 	})).AssertRedirect("/expense-generators/" + itoa(eg.ID))
-	gotExpense := stored[models.ExpenseGenerator](t, client, eg.ID)
+	gotExpense := client.Find[models.ExpenseGenerator](eg.ID)
 	assertText(t, "description", gotExpense.Description, nil)
 	assertText(t, "payment_reference", gotExpense.PaymentReference, nil)
 	assertText(t, "original_number", gotExpense.OriginalNumber, nil)
 
 	submit(t, client, http.MethodPut, "/expense-generators/"+itoa(eg.ID), expenseGeneratorForm(supplier.ID, filled)).AssertRedirect("/expense-generators/" + itoa(eg.ID))
 	submit(t, client, http.MethodPut, "/expense-generators/"+itoa(eg.ID), expenseGeneratorForm(supplier.ID, nil)).AssertRedirect("/expense-generators/" + itoa(eg.ID))
-	gotExpense = stored[models.ExpenseGenerator](t, client, eg.ID)
+	gotExpense = client.Find[models.ExpenseGenerator](eg.ID)
 	assertText(t, "description", gotExpense.Description, "Kancelář")
 	assertText(t, "payment_reference", gotExpense.PaymentReference, "2002")
 }
@@ -224,20 +214,20 @@ func TestClearingAnInvoicesBankAccountGoesBackToTheDefault(t *testing.T) {
 
 	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"bank_account_id": kb.ID}))
 	path := "/invoices/" + itoa(inv.ID)
-	assertID(t, "bank_account_id", stored[models.Invoice](t, client, inv.ID).BankAccountID, kb.ID)
+	assertID(t, "bank_account_id", client.Find[models.Invoice](inv.ID).BankAccountID, kb.ID)
 
 	submit(t, client, http.MethodPut, path, invoiceForm(buyer.ID, nil)).AssertRedirect(path)
-	assertID(t, "bank_account_id", stored[models.Invoice](t, client, inv.ID).BankAccountID, kb.ID)
+	assertID(t, "bank_account_id", client.Find[models.Invoice](inv.ID).BankAccountID, kb.ID)
 
 	submit(t, client, http.MethodPut, path, invoiceForm(buyer.ID, map[string]any{"bank_account_id": nil})).AssertRedirect(path)
-	assertID(t, "bank_account_id", stored[models.Invoice](t, client, inv.ID).BankAccountID, fio.ID)
+	assertID(t, "bank_account_id", client.Find[models.Invoice](inv.ID).BankAccountID, fio.ID)
 
 	submit(t, client, http.MethodPut, path, invoiceForm(buyer.ID, map[string]any{"bank_account_id": kb.ID})).AssertRedirect(path)
 	assertErrorPage(submit(t, client, http.MethodPut, path, invoiceForm(buyer.ID, map[string]any{"bank_account_id": foreign.ID})), http.StatusNotFound)
-	assertID(t, "bank_account_id", stored[models.Invoice](t, client, inv.ID).BankAccountID, kb.ID)
+	assertID(t, "bank_account_id", client.Find[models.Invoice](inv.ID).BankAccountID, kb.ID)
 
 	fresh := issue(t, client, invoiceForm(buyer.ID, map[string]any{"bank_account_id": nil}))
-	assertID(t, "bank_account_id", stored[models.Invoice](t, client, fresh.ID).BankAccountID, fio.ID)
+	assertID(t, "bank_account_id", client.Find[models.Invoice](fresh.ID).BankAccountID, fio.ID)
 }
 
 func TestClearingADraftInvoicesContactSavesIt(t *testing.T) {
@@ -248,18 +238,18 @@ func TestClearingADraftInvoicesContactSavesIt(t *testing.T) {
 	path := "/invoices/" + itoa(draft.ID)
 
 	submit(t, client, http.MethodPut, path, without(invoiceForm(buyer.ID, map[string]any{"draft": true}), "contact_id")).AssertRedirect(path)
-	assertID(t, "contact_id", stored[models.Invoice](t, client, draft.ID).ContactID, buyer.ID)
+	assertID(t, "contact_id", client.Find[models.Invoice](draft.ID).ContactID, buyer.ID)
 
 	assertFieldError := func(form map[string]any) {
 		t.Helper()
 		submit(t, client.From(path+"/edit"), http.MethodPut, path, form).AssertRedirectBackWithErrors("contact_id")
-		assertID(t, "contact_id", stored[models.Invoice](t, client, draft.ID).ContactID, buyer.ID)
+		assertID(t, "contact_id", client.Find[models.Invoice](draft.ID).ContactID, buyer.ID)
 	}
 	assertFieldError(invoiceForm(foreign.ID, map[string]any{"draft": true}))
 	assertFieldError(invoiceForm(buyer.ID, map[string]any{"draft": false, "contact_id": nil}))
 
 	submit(t, client, http.MethodPut, path, invoiceForm(buyer.ID, map[string]any{"draft": true, "contact_id": nil})).AssertRedirect(path)
-	got := stored[models.Invoice](t, client, draft.ID)
+	got := client.Find[models.Invoice](draft.ID)
 	assertID(t, "contact_id", got.ContactID, nil)
 	if got.Client.V.Name != "" {
 		t.Fatalf("client = %q, want none", got.Client.V.Name)
@@ -268,7 +258,7 @@ func TestClearingADraftInvoicesContactSavesIt(t *testing.T) {
 	issuedInv := issue(t, client, invoiceForm(buyer.ID, nil))
 	issuedPath := "/invoices/" + itoa(issuedInv.ID)
 	submit(t, client.From(issuedPath+"/edit"), http.MethodPut, issuedPath, invoiceForm(buyer.ID, map[string]any{"contact_id": nil})).AssertRedirectBackWithErrors("contact_id")
-	assertID(t, "contact_id", stored[models.Invoice](t, client, issuedInv.ID).ContactID, buyer.ID)
+	assertID(t, "contact_id", client.Find[models.Invoice](issuedInv.ID).ContactID, buyer.ID)
 }
 
 func TestClearingADraftEstimatesContactSavesIt(t *testing.T) {
@@ -279,14 +269,14 @@ func TestClearingADraftEstimatesContactSavesIt(t *testing.T) {
 	path := "/estimates/" + itoa(draft.ID)
 
 	submit(t, client, http.MethodPut, path, without(estimateForm(buyer.ID, map[string]any{"draft": true}), "contact_id")).AssertRedirect(path)
-	assertID(t, "contact_id", stored[models.Estimate](t, client, draft.ID).ContactID, buyer.ID)
+	assertID(t, "contact_id", client.Find[models.Estimate](draft.ID).ContactID, buyer.ID)
 
 	submit(t, client.From(path+"/edit"), http.MethodPut, path, estimateForm(foreign.ID, map[string]any{"draft": true})).AssertRedirectBackWithErrors("contact_id")
 	submit(t, client.From(path+"/edit"), http.MethodPut, path, estimateForm(buyer.ID, map[string]any{"draft": false, "contact_id": nil})).AssertRedirectBackWithErrors("contact_id")
-	assertID(t, "contact_id", stored[models.Estimate](t, client, draft.ID).ContactID, buyer.ID)
+	assertID(t, "contact_id", client.Find[models.Estimate](draft.ID).ContactID, buyer.ID)
 
 	submit(t, client, http.MethodPut, path, estimateForm(buyer.ID, map[string]any{"draft": true, "contact_id": nil})).AssertRedirect(path)
-	got := stored[models.Estimate](t, client, draft.ID)
+	got := client.Find[models.Estimate](draft.ID)
 	assertID(t, "contact_id", got.ContactID, nil)
 	if got.Client.V.Name != "" {
 		t.Fatalf("client = %q, want none", got.Client.V.Name)

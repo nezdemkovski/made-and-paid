@@ -8,7 +8,6 @@ import (
 	"app/models"
 
 	"go.laravel.com/db"
-	"go.laravel.com/model"
 )
 
 func TestConcurrentDefaultPromotionAndDeletion(t *testing.T) {
@@ -27,20 +26,14 @@ func TestConcurrentDefaultPromotionAndDeletion(t *testing.T) {
 				case "number_series":
 					submit(t, owner, http.MethodPost, "/settings/number-series", map[string]any{"type": "invoice", "format": "FA#yyyy#-#dddd#"}).AssertRedirect("/settings/number-series")
 					id = seriesOf(owner, "invoice")[1].ID
-					row, err := model.Find[models.NumberSeries](ctx, id)
-					if err != nil {
-						t.Fatal(err)
-					}
+					row := owner.Find[models.NumberSeries](id)
 					promote = func() error { return actions.ChangeNumberSeries(ctx, row, nil, true) }
 					remove = func() error { return actions.DeleteNumberSeries(ctx, row) }
 					defaults = db.Values{"account_id": a.ID, "type": "invoice", "is_default": true}
 				case "bank_accounts":
 					newBankAccount(owner, "CZK")
 					id = newBankAccount(owner, "EUR").ID
-					row, err := model.Find[models.BankAccount](ctx, id)
-					if err != nil {
-						t.Fatal(err)
-					}
+					row := owner.Find[models.BankAccount](id)
 					promote = func() error {
 						return actions.ChangeBankAccount(ctx, row, actions.BankAccountForm{Name: row.Name, Currency: row.Currency, IsDefault: true})
 					}

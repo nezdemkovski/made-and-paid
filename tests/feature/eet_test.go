@@ -50,7 +50,7 @@ func eetOwner(t *testing.T, with ...laraveltest.Option) *eetSetup {
 	client.TravelTo(day(t, "2026-12-10"))
 	fake := &eettest.Fake{}
 	services.From(client.Context()).Eet = fake
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	return &eetSetup{client: client, account: account, eet: fake, queued: queuetest.New(client, queuetest.Only(listeners.SendEetSale{}))}
 }
 
@@ -106,7 +106,7 @@ func TestProductionAlwaysRecordsInEetAndOffersNoTestEnvironment(t *testing.T) {
 	client.TravelTo(day(t, "2026-12-10"))
 	fake := &eettest.Fake{}
 	services.From(client.Context()).Eet = fake
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 
 	client.Get("/settings/eet/edit").AssertOK().AssertProp("settings.playground_available", false).AssertProp("settings.playground", false)
 	saveEet(client, map[string]string{"playground": "1"}).AssertRedirect("/settings/eet")
@@ -133,7 +133,7 @@ func TestEetSetupIsTheOwnersBehindTheConfirmedPassword(t *testing.T) {
 	saveEet(client, nil).AssertRedirect("/settings/user/confirm-password")
 	client.AssertDatabaseMissing("eet_settings", db.Values{"account_id": account.ID})
 
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	saveEet(client, nil).AssertRedirect("/settings/eet").AssertFlash("toast.code", "EET_SAVED")
 	client.Get("/settings/eet").AssertProp("settings.configured", true).AssertProp("settings.eic", "CZ25596641").
 		AssertProp("settings.unit_number", "303").AssertProp("settings.cash_register", "Kasa1").
@@ -773,7 +773,7 @@ func TestAnEetCertificateWarningKeepsItsTodoOnRetryAndIsScopedToItsCompany(t *te
 	}
 
 	other, otherAccount := strangerWithAccount(s.client.NewBrowser())
-	confirmPassword(t, other)
+	other.PasswordConfirmed()
 	setUpRenewableEet(t, &eetSetup{client: other})
 	if _, err := db.Table("eet_settings").WhereEq("account_id", otherAccount.ID).
 		Update(ctx, db.Values{"certificate_expires_at": eetSettingsOf(t, s).CertificateExpiresAt}); err != nil {

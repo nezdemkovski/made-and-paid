@@ -105,7 +105,7 @@ func addCashRegister(t *testing.T, client *laraveltest.Client, body map[string]a
 
 func newBankAccount(client *laraveltest.Client, currency string) ledgerAccount {
 	name := "Fio " + currency
-	client.Post("/settings/user/confirm-password", url.Values{"password": {factoryPassword}}).AssertValid()
+	client.PasswordConfirmed()
 	listed := client.Post("/settings/bank-accounts", url.Values{"name": {name}, "currency": {currency}, "number": {"2000145399/0800"}}).
 		AssertRedirect("/settings/bank-accounts").Prop[[]bankAccount]("bankAccounts")
 	var added int64

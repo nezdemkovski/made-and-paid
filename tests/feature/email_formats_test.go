@@ -135,7 +135,7 @@ func TestGermanEmailRetriesThePreparedRecurringAttachmentWithoutRebuildingIt(t *
 	germanCompany(t, client, account)
 	saveEmailSettings(t, client, map[string]any{"invoice_pdf_attachments": "attach"})
 	stub := smtptest.Start(t, "tajne-heslo")
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
 	buyer := addContact(t, client, map[string]any{"name": "Kunde", "country": "DE", "street": "Ring 2", "city": "Berlin", "zip": "10119", "email": "kunde@example.org", "invoice_email_format": "zugferd"})
 	queued := queuetest.New(client)
@@ -244,7 +244,7 @@ func TestEditedInvoiceCancelsPreparedRetry(t *testing.T) {
 			c.TravelTo(retriesStart)
 			germanCompany(t, c, a)
 			stub := smtptest.Start(t, "tajne-heslo")
-			confirmPassword(t, c)
+			c.PasswordConfirmed()
 			submit(t, c, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
 			saveEmailSettings(t, c, map[string]any{"invoice_pdf_attachments": "attach"})
 			buyer := addContact(t, c, map[string]any{"name": "Kunde", "country": "DE", "street": "Ring 2", "city": "Berlin", "zip": "10119", "email": "kunde@example.org", "invoice_email_format": "xrechnung"})
@@ -257,7 +257,7 @@ func TestEditedInvoiceCancelsPreparedRetry(t *testing.T) {
 			}
 			var missing string
 			if outage {
-				missing = storedFile(t, c, attachmentsOf(c, path, "invoice")[0].ID).Path
+				missing = c.Find[models.File](attachmentsOf(c, path, "invoice")[0].ID).Path
 				if err := storage.Delete(c.Context(), missing); err != nil {
 					t.Fatal(err)
 				}
@@ -359,10 +359,10 @@ func TestAutomaticInvoiceRetryAfterLogoStorageRecovery(t *testing.T) {
 			saveEmailSettings(t, c, map[string]any{"invoice_pdf_attachments": "attach"})
 			emails := mailtest.New(c)
 			httpclienttest.New(c).Respond(gotenbergConvert, httpclienttest.Text("%PDF-recovered"))
-			image := pngImage(t)
+			image := webtest.FakeImage("file", "logo.png", 2, 2).Content
 			c.From("/settings/appearance").Upload("/settings/appearance/logo", nil, webtest.File{Field: "file", Name: "logo.png", Content: image}).AssertRedirect("/settings/appearance")
 			logo := c.Get("/settings/appearance").Prop[fileRef]("logo")
-			path := storedFile(t, c, logo.ID).Path
+			path := c.Find[models.File](logo.ID).Path
 			body := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "theme": models.ThemeFlux, "lines": []any{line("Design", "1", "180", "0")}})
 			inv := issue(t, c, body)
 			ctx := c.Context()
@@ -434,7 +434,7 @@ func TestGermanPDFRetryRechecksContactAfterSMTPRefusal(t *testing.T) {
 			c.TravelTo(retriesStart)
 			buyer := germanCompany(t, c, a)
 			stub := smtptest.Start(t, "tajne-heslo")
-			confirmPassword(t, c)
+			c.PasswordConfirmed()
 			submit(t, c, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
 			saveEmailSettings(t, c, map[string]any{"invoice_pdf_attachments": "attach"})
 			httpclienttest.New(c).Respond(gotenbergConvert, httpclienttest.Text("%PDF-approved"))

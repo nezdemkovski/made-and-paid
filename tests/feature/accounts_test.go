@@ -93,8 +93,8 @@ func TestAnOldTabCannotRefreshOrCloseTheNewlySelectedAccount(t *testing.T) {
 	first := memberOf(client, user, models.RoleOwner, "First company")
 	second := memberOf(client, user, models.RoleOwner, "Second company")
 	client = client.ActingAs(&user)
-	confirmPassword(t, client)
-	submit(t, client, http.MethodPut, "/settings/current-account", map[string]any{"account_id": second.ID}).AssertRedirect("/dashboard")
+	client.PasswordConfirmed()
+	submit(t, client.From("/dashboard"), http.MethodPut, "/settings/current-account", map[string]any{"account_id": second.ID}).AssertRedirect("/dashboard")
 
 	stale := asInertia(client).WithHeader("X-Account-ID", itoa(first.ID))
 	stale.WithHeader("X-Inertia-Partial-Component", "Accounts/Index").WithHeader("X-Inertia-Partial-Data", "accounts").

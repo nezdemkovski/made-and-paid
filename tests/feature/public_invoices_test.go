@@ -31,15 +31,6 @@ func ownerAndGuest(t *testing.T) (*laraveltest.Client, *laraveltest.Client, mode
 	return guest.ActingAs(&user), guest, account
 }
 
-func storedInvoice(t *testing.T, client *laraveltest.Client, id int64) models.Invoice {
-	t.Helper()
-	i, err := model.Find[models.Invoice](client.Context(), id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return i
-}
-
 func TestAnIssuedInvoiceIsPublicByItsToken(t *testing.T) {
 	client, guest, _ := ownerAndGuest(t)
 	withBankAccount(client)
@@ -91,24 +82,24 @@ func TestTheFirstViewByTheClientMarksTheInvoiceViewed(t *testing.T) {
 	buyer := asseco(t, client)
 	inv := issue(t, client, invoiceForm(buyer.ID, nil))
 	token := tokenOf(t, client, inv.ID)
-	before := storedInvoice(t, client, inv.ID)
+	before := client.Find[models.Invoice](inv.ID)
 
 	publicInvoice(client, token)
 	publicInvoice(joined(client, account, models.RoleRead), token)
-	if storedInvoice(t, client, inv.ID).ViewedAt != nil {
+	if client.Find[models.Invoice](inv.ID).ViewedAt != nil {
 		t.Fatal("a member's view is not the client's")
 	}
 
 	client.Travel(time.Hour)
 	publicInvoice(stranger(client), token)
-	viewed := storedInvoice(t, client, inv.ID)
+	viewed := client.Find[models.Invoice](inv.ID)
 	if viewed.ViewedAt == nil || !viewed.UpdatedAt.Equal(before.UpdatedAt) {
 		t.Fatalf("viewed at %v, updated at %v (was %v)", viewed.ViewedAt, viewed.UpdatedAt, before.UpdatedAt)
 	}
 
 	client.Travel(time.Hour)
 	publicInvoice(guest, token)
-	if again := storedInvoice(t, client, inv.ID); !again.ViewedAt.Equal(*viewed.ViewedAt) {
+	if again := client.Find[models.Invoice](inv.ID); !again.ViewedAt.Equal(*viewed.ViewedAt) {
 		t.Fatal("only the first view is recorded")
 	}
 	invoicePage(client, inv.ID).AssertProp("invoice.viewed_at", viewed.ViewedAt.UTC().Format(time.RFC3339Nano))
@@ -203,7 +194,7 @@ func TestAViewOfAnOlderCopyPreservesTheLastEdit(t *testing.T) {
 	client, _ := ownerClient(t)
 	buyer := asseco(t, client)
 	invoice := issue(t, client, invoiceForm(buyer.ID, nil))
-	before := storedInvoice(t, client, invoice.ID)
+	before := client.Find[models.Invoice](invoice.ID)
 	edited := before.UpdatedAt.Add(time.Hour)
 	ctx := client.Context()
 	if _, err := db.Table("invoices").WhereEq("id", invoice.ID).Update(ctx, db.Values{"updated_at": edited}); err != nil {
@@ -212,7 +203,7 @@ func TestAViewOfAnOlderCopyPreservesTheLastEdit(t *testing.T) {
 	if err := actions.MarkInvoiceViewed(ctx, before, nil); err != nil {
 		t.Fatal(err)
 	}
-	after := storedInvoice(t, client, invoice.ID)
+	after := client.Find[models.Invoice](invoice.ID)
 	if after.ViewedAt == nil || !after.UpdatedAt.Equal(edited) {
 		t.Fatalf("viewed at %v, updated at %v, expected %v", after.ViewedAt, after.UpdatedAt, edited)
 	}

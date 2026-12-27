@@ -63,7 +63,7 @@ func TestANewAccountSendsThroughTheInstanceAndSendsRemindersByHand(t *testing.T)
 
 func TestTheSenderAttachmentsAndAutomationAreSaved(t *testing.T) {
 	client, _ := ownerClient(t)
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"email": "ucetni@mojefirma.cz"})).AssertRedirect("/settings/company")
 
 	saveEmailSettings(t, client, map[string]any{
@@ -141,7 +141,7 @@ func TestAnEmailTemplateNeedsAKnownKindASubjectAndABody(t *testing.T) {
 
 func TestTheSmtpPresetIsLookedUpByTheAddress(t *testing.T) {
 	client, _ := ownerClient(t)
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 
 	client.Get("/settings/smtp/edit?email=Faktury@Seznam.cz").AssertOK().AssertInertia("SmtpSettings/Edit").AssertPropMissing("smtpPreset").
 		ReloadOnly("smtpPreset").
@@ -150,7 +150,7 @@ func TestTheSmtpPresetIsLookedUpByTheAddress(t *testing.T) {
 
 func TestOwnSmtpIsVerifiedAndItsPasswordKeptSecret(t *testing.T) {
 	client, _ := ownerClient(t)
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	stub := smtptest.Start(t, "tajne-heslo")
 
 	res := submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).
@@ -181,7 +181,7 @@ func TestOwnSmtpIsVerifiedAndItsPasswordKeptSecret(t *testing.T) {
 
 func TestInvalidOrUnreachableSmtpSettingsAreRefused(t *testing.T) {
 	client, _ := ownerClient(t)
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	stub := smtptest.Start(t, "tajne-heslo")
 	from := client.From("/settings/smtp/edit")
 
