@@ -390,3 +390,22 @@ func TestCAMTSenderBanksCanReuseTransactionNumbers(t *testing.T) {
 		}
 	}
 }
+
+func TestCAMTLocalAccountsSeparateUnreferencedBookings(t *testing.T) {
+	for _, tag := range []string{"DbtrAcct", "CdtrAcct"} {
+		for _, flag := range []string{"", "<RvslInd>true</RvslInd>"} {
+			var first string
+			for _, account := range []string{"123", "456"} {
+				raw := strings.NewReplacer("<TxId>TX-A</TxId>", "", "<Sts>", flag+"<Sts>", "</RltdPties>", "<"+tag+"><Id><Othr><Id>"+account+"</Id></Othr></Id></"+tag+"></RltdPties>").Replace(bookedCredit)
+				if tag == "CdtrAcct" {
+					raw = strings.Replace(raw, "CRDT", "DBIT", 1)
+				}
+				lines, err := ParseCAMT(raw, Destination{Currency: "EUR"})
+				if err != nil || len(lines) != 1 || lines[0].ExternalID == first || !strings.Contains(strValue(lines[0].Note), account) {
+					t.Fatal(lines, err)
+				}
+				first = lines[0].ExternalID
+			}
+		}
+	}
+}

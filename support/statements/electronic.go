@@ -80,6 +80,8 @@ type camtDetails struct {
 	Messages   []string         `xml:"RmtInf>Ustrd"`
 	Debtor     camtParty        `xml:"RltdPties>Dbtr"`
 	Creditor   camtParty        `xml:"RltdPties>Cdtr"`
+	FromLocal  *camtExtra       `xml:"RltdPties>DbtrAcct>Id>Othr"`
+	ToLocal    *camtExtra       `xml:"RltdPties>CdtrAcct>Id>Othr"`
 	From       string           `xml:"RltdPties>DbtrAcct>Id>IBAN"`
 	To         string           `xml:"RltdPties>CdtrAcct>Id>IBAN"`
 }

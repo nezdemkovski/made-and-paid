@@ -75,6 +75,17 @@ func (d camtDetails) party(direction camtDirection) (string, string) {
 	return party.Name + party.PartyName, iban
 }
 
+func (d camtDetails) localAccounts() []string {
+	var notes []string
+	if d.FromLocal != nil {
+		notes = append(notes, fmt.Sprintf("DbtrAcct=%q", d.FromLocal.value))
+	}
+	if d.ToLocal != nil {
+		notes = append(notes, fmt.Sprintf("CdtrAcct=%q", d.ToLocal.value))
+	}
+	return notes
+}
+
 func (d camtDetails) remittance() []string {
 	var parts []string
 	for _, block := range d.Structured {
@@ -190,6 +201,7 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 		notes := []string{e.Note}
 		notes = append(notes, e.Extra.notes()...)
 		notes = append(notes, d.Extra.notes()...)
+		notes = append(notes, d.localAccounts()...)
 		notes = append(notes, d.Messages...)
 		fits := hasBankID(ref) && len([]rune(FullReference(ref))) <= country.PaymentReferenceMaxLength
 		if len(d.Structured) > 0 && (ref == "" || !fits) {
@@ -231,7 +243,8 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 					fmt.Fprintf(&note, " %s=%q", field[0], field[1])
 				}
 			}
-			for _, ref := range append(d.Refs.notes(), d.Extra.notes()...) {
+			refs := append(d.Refs.notes(), d.Extra.notes()...)
+			for _, ref := range append(refs, d.localAccounts()...) {
 				note.WriteByte(' ')
 				note.WriteString(ref)
 			}
