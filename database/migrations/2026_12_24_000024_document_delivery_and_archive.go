@@ -6,9 +6,13 @@ import (
 	"go.laravel.com/db"
 )
 
-func documentArchive(ctx context.Context) error {
+func documentDeliveryAndArchive(ctx context.Context) error {
 	_, err := db.Exec(ctx, `
- alter table email_messages add column retry_attachments jsonb;
+alter table contacts add column invoice_email_format text;
+
+alter table email_messages add column sender_membership_id bigint, add column attachment_format text not null default '';
+
+alter table email_messages add column retry_attachments jsonb;
  create table document_archive (
  id bigint generated always as identity primary key,
  account_id bigint not null references accounts(id) on delete restrict,
@@ -78,6 +82,46 @@ func documentArchive(ctx context.Context) error {
    return null;
  end $$;
  create trigger invoice_event_history after insert on events for each row when (new.invoice_id is not null) execute function archive_invoice_event();
- `)
+
+alter table contacts add column federal_recipient boolean not null default false, add column federal_references_required boolean not null default false, add column pdf_consent boolean not null default false;
+
+alter table report_settings add column business_start_year smallint check (business_start_year between 1800 and 2100);
+
+alter table expenses add column eu_purchase text not null default '';
+
+alter table email_messages add column pdf_consent boolean not null default false, add column pdf_basis text not null default '';
+
+alter table expense_generators add column eu_purchase text not null default '';
+
+alter table email_messages add column ozg_re boolean not null default false;
+
+create unique index email_messages_ozg_re_active on email_messages(account_id, invoice_id) where ozg_re and status in ('scheduled','sent');
+
+alter table email_settings add column ozg_re_address text;
+
+alter table invoice_payments add column rate_provider text, add column rate_published_on date, add column units_per_euro numeric;
+ alter table expense_payments add column rate_provider text, add column rate_published_on date, add column units_per_euro numeric;
+
+create table datev_accounts(
+ account_id bigint not null references accounts(id) on delete cascade,
+ contact_id bigint not null,
+ ordinal bigint not null,
+ primary key(account_id,contact_id),
+ unique(account_id,ordinal)
+ );
+ create function allocate_datev_account() returns trigger language plpgsql as $$
+ begin
+   if exists(select from companies where account_id=new.account_id and country='DE') then
+     perform pg_advisory_xact_lock(hashtextextended('datev:' || new.account_id,0));
+     insert into datev_accounts(account_id,contact_id,ordinal)
+     select new.account_id,new.id,coalesce(max(ordinal),0)+1 from datev_accounts where account_id=new.account_id;
+   end if;
+   return null;
+ end $$;
+ create trigger datev_account after insert on contacts for each row execute function allocate_datev_account();
+ insert into datev_accounts(account_id,contact_id,ordinal)
+ select c.account_id,c.id,row_number() over(partition by c.account_id order by c.id)
+ from contacts c join companies s on s.account_id=c.account_id where s.country='DE';
+`)
 	return err
 }
