@@ -65,6 +65,11 @@ func strValue(s *string) string {
 }
 
 type camtDetails struct {
+	Return *struct {
+		Code        string   `xml:"Rsn>Cd"`
+		Proprietary string   `xml:"Rsn>Prtry"`
+		Information []string `xml:"AddtlInf"`
+	} `xml:"RtrInf"`
 	Structured    []camtStructured `xml:"RmtInf>Strd"`
 	BankReference string           `xml:"Refs>AcctSvcrRef"`
 	Transaction   string           `xml:"Refs>TxId"`

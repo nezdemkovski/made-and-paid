@@ -88,7 +88,7 @@ func (e camtEntry) identity(d *camtDetails) (string, string) {
 }
 
 func (d camtDetails) matchesEntry(e camtEntry, line *StatementLine) bool {
-	if e.Aggregate != nil || d.Direction != "" && d.Direction != e.Direction {
+	if d.Return != nil || e.Aggregate != nil || d.Direction != "" && d.Direction != e.Direction {
 		return false
 	}
 	for _, a := range []camtAmount{d.Booked, d.Amount} {
@@ -141,6 +141,9 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 		for i, d := range group.Details {
 			name, iban := d.party(e.Direction)
 			fmt.Fprintf(&note, "\n%d.", i+1)
+			if r := d.Return; r != nil {
+				fmt.Fprintf(&note, " Return=%q Proprietary=%q Information=%q", r.Code, r.Proprietary, r.Information)
+			}
 			for _, field := range [][2]string{{"AcctSvcrRef", d.BankReference}, {"Nm", name}, {"IBAN", iban}, {"Amt", d.Booked.Value}, {"Ccy", d.Booked.Currency}, {"TxAmt", d.Amount.Value}, {"TxCcy", d.Amount.Currency}, {"CdtDbtInd", string(d.Direction)}, {"TxId", d.Transaction}, {"EndToEndId", d.EndToEnd}} {
 				if field[1] != "" {
 					fmt.Fprintf(&note, " %s=%q", field[0], field[1])

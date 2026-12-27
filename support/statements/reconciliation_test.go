@@ -156,3 +156,16 @@ func TestCAMTAggregateAmountPreventsMatchingTheOnlyVisibleDetail(t *testing.T) {
 		t.Fatalf("%+v %v", lines, err)
 	}
 }
+
+func TestCAMTReturnWithoutReversalFlagCannotPayAnInvoice(t *testing.T) {
+	raw := strings.Replace(bookedCredit, "</TxDtls>", "<RtrInf><Rsn><Cd>AC01</Cd></Rsn><AddtlInf>Wrong account</AddtlInf></RtrInf></TxDtls>", 1)
+	lines, err := ParseCAMT(raw, Destination{Currency: "EUR"})
+	if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || !strings.HasPrefix(lines[0].ExternalID, "camt-tx:") {
+		t.Fatalf("%+v %v", lines, err)
+	}
+	for _, part := range []string{"AC01", "Wrong account", "INV-42", "TX-A"} {
+		if !strings.Contains(strValue(lines[0].Note), part) {
+			t.Errorf("missing %s in %s", part, strValue(lines[0].Note))
+		}
+	}
+}
