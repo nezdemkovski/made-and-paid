@@ -120,11 +120,15 @@ func readStatement(upload *web.Upload) ([]byte, error) {
 	return io.ReadAll(file)
 }
 
-func statementReference(ctx context.Context) (func(string) string, string) {
-	if paymentReferenceOf(ctx).Pattern != "" {
-		return statements.PaymentReference, "ltrim(payment_reference, '0')"
+func statementReference(ctx context.Context, raw string) (string, string) {
+	rule := paymentReferenceOf(ctx)
+	if rule.Pattern != "" {
+		if !rule.Accepts(raw) {
+			raw = ""
+		}
+		return strings.TrimLeft(raw, "0"), "ltrim(payment_reference, '0')"
 	}
-	return statements.FullReference, `upper(regexp_replace(payment_reference,'[[:space:]]','','g'))`
+	return statements.FullReference(raw), `upper(regexp_replace(payment_reference,'[[:space:]]','','g'))`
 }
 
 func statementEntries(account models.BankAccount, text string) (models.StatementFormat, []statements.StatementLine, error) {
@@ -376,8 +380,7 @@ func autoPair(ctx context.Context, accountID int64, m models.BankMovement, accou
 }
 
 func matchTarget(ctx context.Context, accountID int64, m models.BankMovement, account models.BankAccount) (*pairTarget, error) {
-	normalize, column := statementReference(ctx)
-	reference := normalize(ValueOr(m.PaymentReference, ""))
+	reference, column := statementReference(ctx, ValueOr(m.PaymentReference, ""))
 	if reference == "" {
 		return nil, nil
 	}
@@ -527,8 +530,7 @@ func PairingCandidates(ctx context.Context, accountID, id int64, q string) ([]Pa
 	if err != nil {
 		return nil, err
 	}
-	normalize, column := statementReference(ctx)
-	reference := normalize(ValueOr(m.PaymentReference, ""))
+	reference, column := statementReference(ctx, ValueOr(m.PaymentReference, ""))
 	sameVs := `(? <> '' and coalesce(` + column + `, '') = ?)`
 	diff := `abs(remaining - abs(?::numeric))`
 
