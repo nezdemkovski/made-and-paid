@@ -3,6 +3,7 @@ package feature_test
 import (
 	"bytes"
 	"crypto/rand"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"slices"
@@ -14,8 +15,10 @@ import (
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/mailtest"
+	"go.laravel.com/queuetest"
 	"go.laravel.com/storage"
 
+	"app/database/factories"
 	"app/database/migrations"
 	"app/jobs"
 	"app/mcpoauth"
@@ -143,6 +146,71 @@ func TestMCPEmailDeliversOnlyTheApprovedInvoiceAndFiles(t *testing.T) {
 				t.Fatalf("unexpected terms: %v", err)
 			}
 			c.AssertDatabaseHas("email_messages", db.Values{"id": id, "status": models.EmailSent, "attempts": 1})
+		})
+	}
+}
+
+func TestApprovedEmailRetryChecksTheOriginalCompanyAfterAnAccountSwitch(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		active models.Role
+		revoke db.Values
+	}{
+		{"read only in the active company", models.RoleRead, nil},
+		{"lost write access in the original company", models.RoleOwner, db.Values{"role": models.RoleRead}},
+		{"lost invoice access in the original company", models.RoleOwner, db.Values{"sections": db.NewJSON([]models.Section{models.SectionExpenses})}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			o := newAPIOwner(t, laraveltest.FakeDisk())
+			c := o.web
+			buyer := germanCompany(t, c, o.account)
+			emails := mailtest.New(c)
+			httpclienttest.New(c).PreventStrayRequests()
+			inv := issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "order_number": "DE-111", "lines": []any{line("Design", "1", "180", "0")}}))
+			page := "/invoices/" + itoa(inv.ID)
+			attach(c, page+"/attachments", "terms.pdf", pdf).AssertRedirect(page)
+			user := c.Create(factories.User)
+			member := c.Create(factories.Invitation.For(&o.account).State(factories.Member(user, models.RoleWrite)))
+			writer := c.NewBrowser().ActingAs(&user)
+			api := mcpClient(t, writer, o.account)
+			id := mcpResult(mcpConfirmed(t, api, writer, mcpscope.SendDocumentEmail, map[string]any{
+				"invoice_id": inv.ID, "to": "buyer@example.org", "subject": "Services", "body": "Attached", "attach_pdf": true, "attachment_format": "xrechnung",
+			}).AssertJSONMissingPath("result.isError")).ID
+			ctx := c.Context()
+			path, err := db.Table("files").WhereEq("invoice_id", inv.ID).Value[string](ctx, "path")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := storage.Delete(ctx, path); err != nil {
+				t.Fatal(err)
+			}
+			job := jobs.DeliverScheduledEmail{AccountID: o.account.ID, MessageID: id}
+			c.Attempt(job).AssertFailedWith(fs.ErrNotExist)
+			c.AssertDatabaseHas("email_messages", db.Values{"id": id, "status": models.EmailScheduled, "attempts": 0})
+			emails.AssertNothingSent()
+			if err := storage.Put(ctx, path, pdf); err != nil {
+				t.Fatal(err)
+			}
+
+			other := memberOf(c, user, tc.active, "Other company")
+			submit(t, writer.From("/settings/accounts"), http.MethodPut, "/settings/current-account", map[string]any{"account_id": other.ID}).AssertProp("account.id", other.ID)
+			if tc.revoke != nil {
+				if _, err := db.Table("memberships").WhereEq("id", member.ID).Update(ctx, tc.revoke); err != nil {
+					t.Fatal(err)
+				}
+			}
+			c.Attempt(job, queuetest.Number(2)).AssertSucceeded()
+			c.Attempt(jobs.DeliverScheduledEmails{}).AssertSucceeded()
+			c.AssertDatabaseCount("email_messages", 1)
+			if tc.revoke != nil {
+				c.AssertDatabaseHas("email_messages", db.Values{"id": id, "account_id": o.account.ID, "status": models.EmailCancelled, "attempts": 0})
+				emails.AssertNothingSent()
+				return
+			}
+			c.AssertDatabaseHas("email_messages", db.Values{"id": id, "account_id": o.account.ID, "status": models.EmailSent, "attempts": 1})
+			if sent := sentDocuments(emails); len(sent) != 1 || !sent[0].HasTo("buyer@example.org") || len(sent[0].Attachments) != 2 {
+				t.Fatal("expected one approved delivery with the invoice and terms")
+			}
 		})
 	}
 }
