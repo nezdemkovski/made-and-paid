@@ -18,6 +18,7 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Job(cleanup.Sweep{}).EveryFiveMinutes().OnOneRunner()
 	s.Job(jobs.PurgeOrphanFiles{}).Daily().OnOneRunner()
 	s.Job(jobs.PurgeExpiredMCPAccess{}).EveryFiveMinutes().OnOneRunner()
+	s.Command("auth:prune-tokens --hours=24").Daily().OnOneRunner()
 	s.Job(jobs.PurgeExports{}).Daily().OnOneRunner()
 	s.Job(jobs.PurgeWebhookDeliveries{}).Daily().OnOneRunner()
 	s.Job(jobs.PurgeAutosavedDrafts{}).Daily().OnOneRunner()
