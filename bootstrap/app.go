@@ -64,7 +64,7 @@ func WithServices(build func(*config.Env, *config.Config) (*services.Services, e
 			Channels: routes.Channels,
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			m.Proxies = trustedProxies
+			m.TrustedProxies = trustedProxies
 			if len(trustedHosts) > 0 {
 				if u, err := url.Parse(cfg.App.URL); err == nil {
 					trustedHosts = append(trustedHosts, u.Hostname(), "*."+u.Hostname())

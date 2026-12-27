@@ -3,6 +3,7 @@ package feature_test
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
@@ -41,13 +42,26 @@ func TestAWrongPasswordDoesNotLogIn(t *testing.T) {
 	client.AssertDatabaseMissing("user_events", db.Values{"user_id": user.ID})
 }
 
-func TestLoginIsLimitedToTenAttemptsAMinute(t *testing.T) {
+func TestFiveFailedLoginsBlockTheCorrectPasswordForOneMinute(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 	client.Freeze()
 
-	for range 10 {
-		submit(t, client, http.MethodPost, "/login", map[string]any{"email": user.Email, "password": "wrong"}).AssertInvalid("email")
+	for range 5 {
+		client.PostJSON("/login", map[string]any{"email": user.Email, "password": "wrong"}).AssertStatus(http.StatusUnprocessableEntity).AssertInvalid("email")
+	}
+	client.PostJSON("/login", credentials(user.Email)).AssertTooManyRequests().AssertGuest()
+	client.AssertDatabaseMissing("user_events", db.Values{"user_id": user.ID, "kind": identity.SignedIn})
+	client.Travel(time.Minute).PostJSON("/login", credentials(user.Email)).AssertAuthenticatedAs(&user)
+}
+
+func TestLoginIsLimitedToTenAttemptsAMinuteAcrossEmails(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	client.Freeze()
+
+	for i := range 10 {
+		submit(t, client, http.MethodPost, "/login", map[string]any{"email": itoa(int64(i)) + "@example.com", "password": "wrong"}).AssertInvalid("email")
 	}
 	submit(t, client, http.MethodPost, "/login", credentials(user.Email)).AssertTooManyRequests().AssertGuest()
 }

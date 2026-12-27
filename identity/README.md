@@ -64,4 +64,6 @@ The hooks are Fortify's shape: the app's actions decide, and `actions` imports `
 | `GET /reset-password/{token}` · `POST /reset-password` | token, email, password | `Auth/ResetPassword` · redirect to `login` with `status` |
 
 Home is the route named `dashboard`, else `home`, else `/`, as `RedirectIfAuthenticated` decides.
-Login, sign-up, the challenge, reset and password confirmation allow 10 attempts a minute.
+Login allows 10 requests per client network per minute across all email addresses. Laravel also limits each
+email and network pair to five attempts per minute and clears that count on success. Sign-up, the challenge,
+reset and password confirmation keep their limit of 10 attempts per minute.
