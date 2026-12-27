@@ -355,7 +355,8 @@ func UpdateExpense(ctx context.Context, accountID, id int64, f ExpenseForm) erro
 
 func updateExpense(ctx context.Context, accountID, id int64, formOf func(models.Expense) (ExpenseForm, error)) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		existing, err := db.SelectOne[models.Expense](ctx, "select * from expenses where account_id = ? and id = ? for no key update", accountID, id)
+		existing, err := db.Table("expenses").WhereEq("account_id", accountID).WhereEq("id", id).
+			LockForNoKeyUpdate().First[models.Expense](ctx)
 		if err != nil {
 			return notFound[models.Expense](err)
 		}

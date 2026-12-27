@@ -215,15 +215,12 @@ func relatedInvoices(ctx context.Context, i models.Invoice, today date.Date) ([]
 
 	rows, err := model.Query[models.Invoice]().WhereEq("account_id", i.AccountID).WhereNull("deleted_at").WhereNe("id", i.ID).
 		WhereGroup(func(g *model.Builder[models.Invoice]) *model.Builder[models.Invoice] {
-			g = g.WhereRaw("false")
+			g = g.WhereIn("id", ids)
 			if root != nil {
 				g = g.OrWhereRaw("(id = ? or proforma_id = ?)", *root, *root)
 			}
 			if i.SettledByID != nil {
 				g = g.OrWhereEq("id", *i.SettledByID)
-			}
-			if len(ids) > 0 {
-				g = g.OrWhereRaw("id = any(?)", ids)
 			}
 			if correctable {
 				g = g.OrWhereRaw("(settled_by_id = ? or corrected_invoice_id = ?)", i.ID, i.ID)
