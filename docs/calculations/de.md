@@ -71,7 +71,7 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-30](countries/de/einvoicing/DE-30-ordinary-pdf-delivery.md) | Ordinary PDF delivery | Verified |
 | [DE-31](countries/de/einvoicing/DE-31-federal-invoice-routing.md) | Federal invoice routing | Verified |
 | [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission | Product |
-| [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business thresholds, turnover gauge and crossing invoice | Verified |
+| [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business thresholds, same-day refunds and crossing invoice | Verified |
 | [DE-38](countries/de/vat/DE-38-qualifying-receipts.md) | Qualifying receipts and saved exclusions | Partial |
 | [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates, linked advances and refunds, including monthly receipt rounding, foreign balances and zero-gross corrections | Partial |
 | [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return and prepaid supplies | Partial |
