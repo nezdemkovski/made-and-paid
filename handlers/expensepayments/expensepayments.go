@@ -1,6 +1,7 @@
 package expensepayments
 
 import (
+	"go.laravel.com/lang"
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -14,10 +15,10 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if !form.PaidOn.Present {
-		return web.Invalid("paid_on", "The paid on field is required.")
+		return web.Invalid("paid_on", lang.Get(r, "validation.payment_date_required"))
 	}
 	if !form.Amount.Present {
-		return web.Invalid("amount", "The amount field is required.")
+		return web.Invalid("amount", lang.Get(r, "validation.payment_amount_required"))
 	}
 	expense, err := actions.FromRoute[models.Expense](r)
 	if err != nil {

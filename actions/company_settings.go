@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -72,9 +73,9 @@ func UpdateCompany(ctx context.Context, accountID int64, form CompanyForm) error
 		return err
 	}
 	if company.Country != form.Country {
-		return &web.InputError{Fields: validation.Errors{{Field: "country", Messages: []string{"Create a separate company to use another country."}}}}
+		return &web.InputError{Fields: validation.Errors{{Field: "country", Messages: []string{lang.Get(ctx, "validation.company_country")}}}}
 	}
-	if err := checkIdentities(company.Country, form.Identities); err != nil {
+	if err := checkIdentities(ctx, company.Country, form.Identities); err != nil {
 		return err
 	}
 

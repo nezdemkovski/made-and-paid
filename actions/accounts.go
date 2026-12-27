@@ -110,7 +110,7 @@ func checkNewAccount(ctx context.Context, userID int64, country string, ids mode
 }
 
 func CreateOwnAccount(ctx context.Context, user models.User, p AccountProfile) (models.Account, error) {
-	if err := checkIdentities(p.Country, p.Identities); err != nil {
+	if err := checkIdentities(ctx, p.Country, p.Identities); err != nil {
 		return models.Account{}, err
 	}
 	vatNo := p.VatNo

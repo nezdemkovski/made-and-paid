@@ -194,7 +194,7 @@ func contactValues(defaultCountry string, rec spreadsheet.Record, r importRow) d
 	}
 	values["country"] = country
 	ids, ok := parseIdentities(rec["identities"])
-	if !ok || checkIdentities(country, ids) != nil {
+	if !ok || checkIdentities(context.Background(), country, ids) != nil {
 		r.fail("identities", "invalid")
 	}
 	if registration := rec["registration_no"]; registration != "" {

@@ -54,10 +54,21 @@ type validFormat struct{}
 
 func (validFormat) Validate(_ context.Context, field validation.Field) error {
 	var fe *numbering.FormatError
-	if format := field.String(); format != "" && errors.As(numbering.Validate(format), &fe) {
-		return field.Fail(fe.Message)
+	if format := field.String(); format == "" || !errors.As(numbering.Validate(format), &fe) {
+		return nil
 	}
-	return nil
+	switch fe.Problem {
+	case numbering.ProblemToken:
+		if fe.UnknownToken != nil {
+			return &validation.Failure{Message: "validation.format_token", Replace: map[string]string{"token": *fe.UnknownToken}}
+		}
+		return field.Fail("validation.format_unclosed")
+	case numbering.ProblemLiteral:
+		return field.Fail("validation.format_literal")
+	case numbering.ProblemSequence:
+		return field.Fail("validation.format_sequence")
+	}
+	return fe
 }
 
 func Index(r *web.Request) *web.Response {

@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
+	"go.laravel.com/lang"
 	"go.laravel.com/web"
 
 	"app/identity/internal/useragent"
@@ -72,7 +73,7 @@ func listSessions(r *web.Request) *web.Response {
 func endSession(r *web.Request) *web.Response {
 	id := r.PathValue("session")
 	if id == r.Session().ID() {
-		return web.Invalid("session", "Log out to end the current session.")
+		return web.Invalid("session", lang.Get(r, "validation.current_session"))
 	}
 	if err := revokeSession(r, id); err != nil {
 		return web.Fail(err)

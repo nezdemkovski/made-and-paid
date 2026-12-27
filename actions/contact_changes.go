@@ -109,7 +109,7 @@ func changeContact(ctx context.Context, accountID, id int64, changes ContactChan
 			}
 		}
 		if changes.Country.Present && !changes.Identities.Present {
-			moved, err := movedIdentities(contact.Country, country, contact.Identities.V)
+			moved, err := movedIdentities(ctx, contact.Country, country, contact.Identities.V)
 			if err != nil {
 				return err
 			}
