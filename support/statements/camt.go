@@ -126,7 +126,13 @@ func (e camtEntry) identity(d *camtDetails, statement, date string) (string, str
 	case d != nil && hasBankID(d.Refs.UETR):
 		return "camt-uetr", transactionID(d.Refs.UETR)
 	case d != nil && hasBankID(d.Refs.Transaction):
-		return "camt-tx", transactionID(d.Refs.Transaction)
+		id := transactionID(d.Refs.Transaction)
+		for _, field := range d.Extra {
+			if field.senderBank != "" {
+				return "camt-tx", field.senderBank + "\x00" + id
+			}
+		}
+		return "camt-tx", id
 	case d != nil && hasBankID(d.Refs.Clearing):
 		return "camt-clearing", transactionID(d.Refs.Clearing)
 	case hasBankID(e.EntryReference):
@@ -274,12 +280,13 @@ func (code *camtBankCode) writeNote(note *strings.Builder) {
 type camtExtras []camtExtra
 
 type camtExtra struct {
-	name, value string
+	name, value, senderBank string
 }
 
 func (field *camtExtra) UnmarshalXML(decoder *xml.Decoder, start xml.StartElement) error {
 	field.name = start.Name.Local
 	var value strings.Builder
+	var debtorAgent bool
 	depth := 1
 	for depth > 0 {
 		token, err := decoder.Token()
@@ -288,6 +295,18 @@ func (field *camtExtra) UnmarshalXML(decoder *xml.Decoder, start xml.StartElemen
 		}
 		switch t := token.(type) {
 		case xml.StartElement:
+			if field.name == "RltdAgts" && depth == 1 {
+				debtorAgent = t.Name.Local == "DbtrAgt"
+			}
+			if debtorAgent && depth == 3 && (t.Name.Local == "BICFI" || t.Name.Local == "BIC") {
+				var bic string
+				if err := decoder.DecodeElement(&bic, &t); err != nil {
+					return err
+				}
+				field.senderBank = strings.TrimSpace(bic)
+				fmt.Fprintf(&value, " %s:%s", t.Name.Local, field.senderBank)
+				continue
+			}
 			depth++
 			fmt.Fprintf(&value, " %s:", t.Name.Local)
 			for _, attr := range t.Attr {

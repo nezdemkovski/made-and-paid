@@ -374,3 +374,19 @@ func TestCAMTSupplierRefundCannotPayASalesInvoice(t *testing.T) {
 		t.Fatal(lines, err)
 	}
 }
+
+func TestCAMTSenderBanksCanReuseTransactionNumbers(t *testing.T) {
+	var first string
+	for i, bic := range []string{"DEUTDEFF", "COBADEFF", "DEUTDEFF"} {
+		raw := strings.Replace(bookedCredit, "<RmtInf>", "<RltdAgts><DbtrAgt><FinInstnId><BICFI>"+bic+"</BICFI></FinInstnId></DbtrAgt></RltdAgts><RmtInf>", 1)
+		lines, err := ParseCAMT(raw, Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 {
+			t.Fatal(lines, err)
+		}
+		if i == 0 {
+			first = lines[0].ExternalID
+		} else if (first == lines[0].ExternalID) != (i == 2) {
+			t.Fatal(bic, lines)
+		}
+	}
+}
