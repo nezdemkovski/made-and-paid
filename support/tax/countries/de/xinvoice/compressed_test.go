@@ -18,27 +18,44 @@ func TestCompressedInvoiceCanBeLargerThanItsPDF(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var plain, hybrid bytes.Buffer
+	var plain bytes.Buffer
 	if err := api.RemoveAttachments(t.Context(), bytes.NewReader(pdf), &plain, nil, nil); err != nil {
 		t.Fatal(err)
+	}
+	if got, ok := xinvoice.Read(plain.Bytes()); ok || got != nil {
+		t.Fatalf("imported a PDF stripped of its invoice: %+v", got)
 	}
 	xml, err := write(t, xinvoice.FormatZUGFeRD, invoice)
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(t.TempDir(), "factur-x.xml")
-	xml = strings.Replace(xml, "</rsm:CrossIndustryInvoice>", strings.Repeat(" ", 128<<10)+"</rsm:CrossIndustryInvoice>", 1)
-	if err := os.WriteFile(path, []byte(xml), 0600); err != nil {
-		t.Fatal(err)
+	attach := func(name, xml string) []byte {
+		t.Helper()
+		var hybrid bytes.Buffer
+		path := filepath.Join(t.TempDir(), name)
+		if err := os.WriteFile(path, []byte(xml), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := api.AddAttachments(t.Context(), bytes.NewReader(plain.Bytes()), &hybrid, []string{path}, false, nil); err != nil {
+			t.Fatal(err)
+		}
+		return hybrid.Bytes()
 	}
-	if err := api.AddAttachments(t.Context(), bytes.NewReader(plain.Bytes()), &hybrid, []string{path}, false, nil); err != nil {
-		t.Fatal(err)
+	if got, ok := xinvoice.Read(attach("supporting.xml", xml)); ok || got != nil {
+		t.Fatalf("imported unrelated attachment: %+v", got)
 	}
-	if len(xml) <= hybrid.Len() {
-		t.Fatalf("expected compressed attachment, XML %d, PDF %d", len(xml), hybrid.Len())
+	xml = strings.Replace(xml, "</rsm:CrossIndustryInvoice>", strings.Repeat(" ", (16<<20)-len(xml))+"</rsm:CrossIndustryInvoice>", 1)
+	hybrid := attach("factur-x.xml", xml)
+	if len(xml) <= len(hybrid) {
+		t.Fatalf("expected compressed attachment, XML %d, PDF %d", len(xml), len(hybrid))
 	}
-	got, ok := xinvoice.Read(hybrid.Bytes())
+	got, ok := xinvoice.Read(hybrid)
 	if !ok || got.Total == nil || got.Total.String() != "2142.00" {
 		t.Fatalf("lost compressed invoice: %+v", got)
+	}
+
+	oversized := attach("factur-x.xml", xml+" ")
+	if got, ok := xinvoice.Read(oversized); ok || got != nil {
+		t.Fatalf("imported oversized XML: %+v", got)
 	}
 }

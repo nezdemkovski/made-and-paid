@@ -138,6 +138,10 @@ for (const [country, currency] of [
       await page.goto("/settings/reports");
       await expect(page.locator("#goal_basis")).toBeVisible();
       await expect(page.locator("#vat_turnover_limit")).toHaveCount(czech);
+      await expect(page.locator("#business_start_year")).toHaveCount(german ? 1 : 0);
+
+      await page.goto("/exports");
+      await expect(page.locator('a[href="/reports/accounting"]')).toHaveCount(german ? 1 : 0);
 
       await page.evaluate(() => localStorage.setItem("language", "en"));
       await page.goto("/contacts/create");

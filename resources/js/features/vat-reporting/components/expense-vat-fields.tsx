@@ -52,16 +52,16 @@ export function ExpenseVatNotes({ values: v }: { values: VatFields }) {
 
 export function ExpenseVatFields({
   values: v,
-  showDeduction,
+  defaults,
   carPeriod,
-  showCoefficient = false,
+  recurring = false,
   errors,
   set,
 }: {
   values: VatFields;
-  showDeduction: boolean;
+  defaults: Pick<DocumentDefaults, "charges_vat" | "vat_payer">;
   carPeriod?: DocumentDefaults["vat_car_period"];
-  showCoefficient?: boolean;
+  recurring?: boolean;
   errors: Record<string, string>;
   set: (patch: Partial<VatFields>) => void;
 }) {
@@ -69,10 +69,14 @@ export function ExpenseVatFields({
   const { t: te } = useTranslation("expenses");
   const access = useAccess();
   const reporting = access.supports(CountryFeature.VatReportingFields);
-  if (!reporting && !access.supports(CountryFeature.VatDeduction)) return null;
+  const showDeduction =
+    defaults.charges_vat &&
+    ((reporting &&
+      (!recurring || !v.transferred_tax_liability || v.vat_deduction_percent != null)) ||
+      (access.supports(CountryFeature.VatDeduction) && defaults.vat_payer));
   return (
     <>
-      {access.supports(CountryFeature.AccountingReports) && v.transferred_tax_liability && (
+      {access.supports(CountryFeature.EUPurchaseClassification) && v.transferred_tax_liability && (
         <FormRow label={te("euPurchase")} htmlFor="eu-purchase">
           <NativeSelect
             id="eu-purchase"
@@ -123,7 +127,7 @@ export function ExpenseVatFields({
           )}
         </FormRow>
       )}
-      {reporting && showDeduction && showCoefficient && (
+      {reporting && showDeduction && !recurring && (
         <FormRow
           label={t("vat.coefficient")}
           hint={t("vat.coefficientHint")}

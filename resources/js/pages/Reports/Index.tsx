@@ -207,7 +207,8 @@ export default function Index({ annualTurnover, report, filters, periods, bases,
         <p className="mt-2 text-sm text-muted-foreground">{t("currencyNote", { localCurrency })}</p>
 
         {annualTurnover && <AnnualTurnover progress={annualTurnover} />}
-        {account?.capabilities.accountingReports &&
+        {account &&
+          account.capabilities.accountingReports.length > 0 &&
           account.sections.includes(Section.Invoices) &&
           account.sections.includes(Section.Expenses) && (
             <Link href="/reports/accounting" className="font-semibold underline">

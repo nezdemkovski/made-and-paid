@@ -252,7 +252,8 @@ func TestCompanyProfile(t *testing.T) {
 	Register(r)
 	p := r.Profile("CZ")
 	want := country.Capabilities{
-		Fiscalization: FiscalizationEET, VATFilings: true, IncomeTax: true, VATThreshold: true,
+		AccountingReports: []country.AccountingReport{},
+		Fiscalization:     FiscalizationEET, VATFilings: true, IncomeTax: true, VATThreshold: true,
 		DailyExchangeRates: true, AutomaticPaymentReference: true, DomesticBankLookup: true, PaymentQRCode: true,
 		CrossBorderGoods: true, VATReportingFields: true, RegistrationGuidance: true, CompanyRegistry: true,
 		PaymentAdjustment: &country.PaymentAdjustment{Currency: "CZK", Limit: "1.99"},

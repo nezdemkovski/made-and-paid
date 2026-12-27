@@ -15,6 +15,10 @@ func (c CountryCapabilities) SupportsFormat(format country.FormatKey) bool {
 	return slices.Contains(c.InvoiceFormats, format)
 }
 
+func (c CountryCapabilities) SupportsReport(report country.AccountingReport) bool {
+	return slices.Contains(c.AccountingReports, report)
+}
+
 func CapabilitiesFor(code string) CountryCapabilities {
 	return CountryCapabilities(documents.Registry().Profile(code).Capabilities)
 }
@@ -64,7 +68,7 @@ func CurrentCapabilities(ctx context.Context) CountryCapabilities {
 }
 
 func DomesticBankAccountOf(ctx context.Context, number string) *country.BankAccount {
-	a, ok := documents.Registry().DomesticBankAccount(currentCountry(ctx), number)
+	a, ok := documents.Registry().DomesticBankAccount(currentCountry(ctx), number, models.Today(ctx))
 	if !ok {
 		return nil
 	}

@@ -17,11 +17,14 @@ import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { money } from "@/lib/format";
+import type { DocumentType } from "@/types/invoices";
+import type { EstimateDocumentType } from "@/types/estimates";
 import type { EmailDraft } from "@/types/emails";
 import { EmailKind } from "@/types/emails";
 import type { Lookup } from "@/types/shared";
 
 export interface EmailedDocument {
+  document_type: DocumentType | EstimateDocumentType;
   number: string | null;
   client_name: string;
   total: string;
@@ -103,6 +106,7 @@ function EmailForm({
   const { t: tc } = useTranslation();
   const form = useForm<EmailDraft>(draft);
   const marking = useForm({});
+  const [submissionError, setSubmissionError] = useState<FlashData["error"]>();
   const { owner } = useAccess();
   const federal = draft.federal_recipient;
   const routed = federal && draft.kind === EmailKind.Invoice && draft.ozg_re_route;
@@ -110,16 +114,22 @@ function EmailForm({
   const d = portal ?? document;
   const data = form.data;
   const linkRequired = !data.links_work && `${data.subject}\n${data.body}`.includes("#link#");
+  const linkFormat = draft.link_attachment_format ?? draft.attachment_format;
   const v =
-    linkRequired && !data.attachment_format && data.link_attachment_format
-      ? { ...data, attachment_format: data.link_attachment_format }
+    linkRequired && !data.attachment_format && linkFormat
+      ? { ...data, attachment_format: linkFormat }
       : data;
   const set = (patch: Partial<EmailDraft>) => form.setData((p) => ({ ...p, ...patch }));
   const closeUnlessRefused = (flash: FlashData) => {
     if (!flash.error) onClose();
+    else if (
+      ["OZG_RE_UNCONFIRMED", "OZG_RE_PENDING", "OZG_RE_DUPLICATE"].includes(flash.error.code)
+    ) {
+      setSubmissionError(flash.error);
+    }
   };
 
-  if (draft.ozg_re_pending) {
+  if (draft.ozg_re_pending || submissionError) {
     return (
       <>
         <DialogHeader>
@@ -128,7 +138,9 @@ function EmailForm({
           </DialogTitle>
         </DialogHeader>
         <Alert>
-          <AlertDescription>{tc("errors.OZG_RE_PENDING")}</AlertDescription>
+          <AlertDescription>
+            {submissionError ? problemMessage(submissionError) : tc("errors.OZG_RE_PENDING")}
+          </AlertDescription>
         </Alert>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onClose}>
@@ -206,7 +218,14 @@ function EmailForm({
           </>
         ) : (
           <>
-            <EmailFields v={v} set={set} errors={form.errors} linkMissing={linkMissing} />
+            <EmailFields
+              v={v}
+              set={set}
+              errors={form.errors}
+              linkMissing={linkMissing}
+              linkRequired={linkRequired}
+              documentType={document.document_type}
+            />
             {note}
           </>
         )}
