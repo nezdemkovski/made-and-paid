@@ -206,3 +206,24 @@ func TestRevokingOneDeviceAfterDisablingTwoFactorKeepsTheCurrentSession(t *testi
 	phone.Get("/settings/user").AssertRedirect("/login")
 	laptop.Get("/settings/user").AssertOK().AssertInertia("User/Show")
 }
+
+func TestSigningOutOtherDevicesSharesThePasswordConfirmationLimit(t *testing.T) {
+	laptop := tests.New(t, databaseSessions)
+	user := laptop.Create(factories.User)
+	phone := laptop.NewBrowser()
+	logIn(t, laptop, user.Email)
+	logIn(t, phone, user.Email)
+	laptop.Freeze()
+
+	const path = "/settings/user/sessions"
+	for range 10 {
+		submit(t, laptop, http.MethodDelete, path, password("wrong")).AssertInvalidMessage("password", "The provided password is incorrect.")
+	}
+	submit(t, laptop, http.MethodDelete, path, password(factoryPassword)).AssertTooManyRequests()
+	phone.Get("/settings/user").AssertOK()
+	phone.PostJSON("/settings/user/confirm-password", password(factoryPassword)).AssertTooManyRequests()
+
+	laptop.Travel(time.Minute)
+	submit(t, laptop, http.MethodDelete, path, password(factoryPassword)).AssertRedirect(path)
+	phone.Get("/settings/user").AssertRedirect("/login")
+}
