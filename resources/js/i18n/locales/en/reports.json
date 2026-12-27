@@ -190,5 +190,8 @@
   },
   "settings": {
     "title": "Report settings"
+  },
+  "accounting": {
+    "startYear": "First year in business"
   }
 }

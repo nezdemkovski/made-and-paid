@@ -53,7 +53,7 @@ func form(r *web.Request, component string, props inertia.Props, existing *model
 		return actions.ExpenseHintsOf(ctx, accountID, lookup.OriginalNumber, exceptID)
 	})
 	documentforms.Calculation(r, props, "preview", previewInput{ExpenseForm: actions.ExpenseForm{IssuedOn: models.Today(r)}}, func(ctx context.Context, in previewInput) (*actions.ExpensePreview, error) {
-		preview, err := actions.ExpensePreviewOf(ctx, accountID, in.ExpenseForm)
+		preview, err := actions.ExpensePreviewOf(ctx, accountID, in.ExpenseForm, existing)
 		if err != nil {
 			return nil, err
 		}

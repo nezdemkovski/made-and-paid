@@ -19,7 +19,7 @@
     "short": "Verwendungszweck",
     "search": "Nach Nummer, Verwendungszweck oder Name suchen",
     "exact": "Verwendungszweck und Betrag stimmen überein",
-    "pairing": "Importieren Sie einen CSV-Kontoauszug, um Zahlungen anhand der Referenznummer im Verwendungszweck und des Betrags zuzuordnen. Ausgehende Zahlungen können Sie auch Ausgaben zuordnen."
+    "pairing": "Importieren Sie einen Kontoauszug im Format CAMT.053, MT940 oder CSV, um Zahlungen anhand der Referenznummer im Verwendungszweck und des Betrags zuzuordnen. Ausgehende Zahlungen können Sie auch Ausgaben zuordnen."
   },
   "columns": {
     "paidOn": "Zahlungsdatum",
@@ -47,7 +47,7 @@
   "import": {
     "button": "Kontoauszug importieren",
     "title": "{{account}}: Kontoauszug importieren",
-    "intro": "Laden Sie einen Kontoauszug im Format ABO/GPC oder CSV hoch, um eingehende Zahlungen anhand von Betrag und variablem Symbol Rechnungen zuzuordnen. Die Zuordnung zu Ausgaben können Sie in den Kontoeinstellungen aktivieren.",
+    "intro": "Laden Sie einen Kontoauszug im Format CAMT.053, MT940, ABO/GPC oder CSV hoch, um eingehende Zahlungen anhand von Betrag und variablem Symbol Rechnungen zuzuordnen. Die Zuordnung zu Ausgaben können Sie in den Kontoeinstellungen aktivieren.",
     "file": "Kontoauszugsdatei",
     "choose": "Datei auswählen…",
     "detected": "Format: {{format}}",
@@ -152,7 +152,7 @@
       "delete": "Kasse löschen",
       "confirmDelete": "Diese Kasse löschen?"
     },
-    "pairingSummary": "Importieren Sie einen Kontoauszug im Format ABO/GPC oder CSV, um Zahlungen anhand von variablem Symbol und Betrag zuzuordnen. Ausgehende Zahlungen können Sie auch Ausgaben zuordnen.",
+    "pairingSummary": "Importieren Sie einen Kontoauszug im Format CAMT.053, MT940, ABO/GPC oder CSV, um Zahlungen anhand von variablem Symbol und Betrag zuzuordnen. Ausgehende Zahlungen können Sie auch Ausgaben zuordnen.",
     "bankEmpty": "Fügen Sie das Bankkonto hinzu, das auf Ihren Rechnungen erscheinen soll.",
     "matchLink": "Zahlungszuordnung, Kontoauszüge und Kassen"
   },

@@ -112,6 +112,7 @@
     "paymentReference": "Variabilní symbol",
     "transactionAt": "Dřívější čas platby, příkazu nebo vrácení pro EET včetně posunu vůči UTC (nepovinně při vystavení)",
     "turnoverAmount": "Pokud se započítává jen část, zadejte ji bez DPH v Kč",
+    "excludeSmallBusinessTurnover": "Nezapočítat do obratu podle § 19 UStG",
     "turnoverClass": "Obrat pro DPH (§ 4a)",
     "turnoverPending": "Ke kontrole (odhad)",
     "turnoverIncluded": "Místo plnění v ČR – zahrnout",

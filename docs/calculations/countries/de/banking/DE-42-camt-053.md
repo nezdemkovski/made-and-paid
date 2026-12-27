@@ -66,4 +66,4 @@ Leave explicit purpose codes for manual review, including [REFU refunds](https:/
 
 ## Tests
 
-[Format boundaries](../../../../../support/statements/electronic_test.go) · [Reconciliation](../../../../../support/statements/reconciliation_test.go)
+[Format boundaries](../../../../../support/statements/electronic_test.go) · [Reconciliation](../../../../../support/statements/reconciliation_test.go) · [International statement scenarios](../../../../../tests/feature/bank_international_test.go)

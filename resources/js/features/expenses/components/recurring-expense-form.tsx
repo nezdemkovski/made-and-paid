@@ -1,3 +1,4 @@
+import { EUPurchase } from "@/types/expenses";
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
 import { usePreview } from "@/features/documents/lib/preview";
 import { SelectChoice } from "@/lib/select-choice";
@@ -60,6 +61,7 @@ const MORE_FIELDS = [
   "custom_payment_method",
   "transferred_tax_liability",
   "reverse_charge_code",
+  "eu_purchase",
   "vat_deduction_percent",
 ];
 const SHOWN_FIELDS = new Set([
@@ -380,6 +382,7 @@ export function RecurringExpenseForm({
                   onCheckedChange={(checked) =>
                     set({
                       transferred_tax_liability: checked,
+                      eu_purchase: EUPurchase.Unclassified,
                       reverse_charge_code: null,
                       vat_deduction_percent: null,
                     })
@@ -387,14 +390,7 @@ export function RecurringExpenseForm({
                 />
               </FormRow>
             )}
-            <ExpenseVatFields
-              values={v}
-              set={set}
-              errors={errors}
-              showDeduction={
-                chargesVat && (!v.transferred_tax_liability || v.vat_deduction_percent != null)
-              }
-            />
+            <ExpenseVatFields values={v} set={set} errors={errors} defaults={defaults} recurring />
           </FieldGroup>
         </section>
       )}

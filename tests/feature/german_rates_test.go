@@ -36,7 +36,7 @@ func TestGermanMonthlyRateUsesSupplyMonthAndPreservesThePublishedQuote(t *testin
 	form["exchange_rate"] = january
 	inv := issue(t, client, form)
 	client.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "exchange_rate": january})
-	onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-12-03", "amount": "58690"})
+	onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": "2026-12-03", "amount": "58690", "local_amount": "50000.00"})
 	client.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "remaining_local": "69000.00"})
 	form["exchange_rate"] = "0.851934"
 	issued(t, client, form).AssertProp("invoice.subtotal_local", "100000.01")

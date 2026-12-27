@@ -11,6 +11,8 @@ type FiscalizationProvider string
 const FiscalizationNone FiscalizationProvider = "none"
 
 type Capabilities struct {
+	EUPurchaseClassification  bool                  `json:"euPurchaseClassification"`
+	TurnoverExclusion         bool                  `json:"turnoverExclusion"`
 	Fiscalization             FiscalizationProvider `json:"fiscalization"`
 	VATFilings                bool                  `json:"vatFilings"`
 	IncomeTax                 bool                  `json:"incomeTax"`
@@ -24,6 +26,7 @@ type Capabilities struct {
 	DomesticBankLookup        bool                  `json:"domesticBankLookup"`
 	PaymentQRCode             bool                  `json:"paymentQRCode"`
 	CrossBorderGoods          bool                  `json:"crossBorderGoods"`
+	VATDeduction              bool                  `json:"vatDeduction"`
 	VATReportingFields        bool                  `json:"vatReportingFields"`
 	RegistrationGuidance      bool                  `json:"registrationGuidance"`
 	InvoiceFormats            []FormatKey           `json:"invoiceFormats"`

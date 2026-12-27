@@ -41,6 +41,7 @@ type ExpenseGenerator struct {
 	VatPriceMode            VatPriceMode            `json:"vat_price_mode"`
 	TransferredTaxLiability bool                    `json:"transferred_tax_liability"`
 	ReverseChargeCode       *string                 `json:"reverse_charge_code"`
+	EUPurchase              EUPurchase              `json:"eu_purchase,omitzero" db:"eu_purchase"`
 	VATDeductionPercent     *int                    `json:"vat_deduction_percent"`
 	Lines                   db.JSON[[]DocumentLine] `json:"lines"`
 	LineSummaries           db.JSON[[]LineSummary]  `json:"line_summaries"`

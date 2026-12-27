@@ -21,7 +21,7 @@
     "short": "Reference",
     "search": "Hledat podle čísla, reference nebo názvu",
     "exact": "Sedí reference i částka",
-    "pairing": "Platby z výpisu CSV se párují podle číselné reference a částky. Odchozí platby můžete přiřadit k nákladům."
+    "pairing": "Platby z výpisu CAMT.053, MT940 nebo CSV se párují podle reference a částky. Odchozí platby můžete přiřadit k nákladům."
   },
   "columns": {
     "paidOn": "Datum platby",
@@ -49,7 +49,7 @@
   "import": {
     "button": "Importovat výpis",
     "title": "{{account}}: import výpisu",
-    "intro": "Nahrajte výpis ve formátu ABO/GPC nebo CSV. Příchozí platby se přiřadí k fakturám podle částky a variabilního symbolu. Párování odchozích plateb s náklady můžete zapnout v nastavení účtu.",
+    "intro": "Nahrajte výpis ve formátu CAMT.053, MT940, ABO/GPC nebo CSV. Příchozí platby se přiřadí k fakturám podle částky a variabilního symbolu. Párování odchozích plateb s náklady můžete zapnout v nastavení účtu.",
     "file": "Soubor s výpisem",
     "choose": "Vybrat soubor…",
     "detected": "Formát: {{format}}",
@@ -156,7 +156,7 @@
       "delete": "Smazat pokladnu",
       "confirmDelete": "Opravdu chcete pokladnu smazat?"
     },
-    "pairingSummary": "Platby z výpisu ABO/GPC nebo CSV se párují podle variabilního symbolu a částky. Odchozí platby můžete přiřadit k nákladům.",
+    "pairingSummary": "Platby z výpisu CAMT.053, MT940, ABO/GPC nebo CSV se párují podle variabilního symbolu a částky. Odchozí platby můžete přiřadit k nákladům.",
     "bankEmpty": "Přidejte účet, který chcete uvádět na fakturách.",
     "matchLink": "Párování plateb, výpisy a pokladny"
   },

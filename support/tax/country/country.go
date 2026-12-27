@@ -30,6 +30,14 @@ type Country interface {
 	Profile() Profile
 }
 
+type AnnualTurnoverRule string
+
+const GermanSmallBusiness AnnualTurnoverRule = "de-small-business"
+
+type AnnualTurnover interface {
+	AnnualTurnoverRule() AnnualTurnoverRule
+}
+
 type File struct {
 	ContentType string
 	Data        []byte
@@ -371,6 +379,17 @@ type MonthlyExchangeRates interface {
 	Country
 	ExchangeRateSource() string
 	MonthlyRate(day, today date.Date, local, foreign string) (num.Amount, bool)
+}
+
+type PaymentRate struct {
+	Provider     string
+	PublishedOn  date.Date
+	UnitsPerEuro num.Amount
+}
+
+type PaymentExchangeRates interface {
+	Country
+	PaymentRateOn(context.Context, string, date.Date) (PaymentRate, error)
 }
 
 type ExchangeRates interface {

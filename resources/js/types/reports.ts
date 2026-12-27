@@ -177,6 +177,7 @@ export interface GoalPlan {
 
 export interface ReportSettings {
   goal_basis: GoalBasis;
+  business_start_year?: number | null;
   vat_turnover_limit?: string;
   vat_turnover_hard_limit?: string;
 }

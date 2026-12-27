@@ -70,6 +70,7 @@ const (
 var VatThresholdLists = []VatThresholdList{ThresholdTotalInvoices, ThresholdCurrentPeriod, ThresholdUnreviewed}
 
 type ReportSettings struct {
+	BusinessStartYear *int `json:"business_start_year,omitempty"`
 	model.Model
 
 	ID                   int64           `json:"-"`

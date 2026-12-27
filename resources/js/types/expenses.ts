@@ -1,3 +1,6 @@
+export const EUPurchase = { Unclassified: "", Goods: "goods", Service: "service" } as const;
+export type EUPurchase = (typeof EUPurchase)[keyof typeof EUPurchase];
+
 import type {
   Attachment,
   DocumentContactOption,
@@ -85,6 +88,7 @@ export interface Expense {
   vat_price_mode: VatPriceMode;
   transferred_tax_liability: boolean;
   reverse_charge_code?: string | null;
+  eu_purchase?: EUPurchase;
   vat_special_service?: boolean;
   vat_car_limit?: boolean;
   vat_car_used_on?: string | null;
@@ -192,6 +196,7 @@ export interface ExpenseValues {
   vat_price_mode: VatPriceMode;
   transferred_tax_liability: boolean;
   reverse_charge_code?: string | null;
+  eu_purchase?: EUPurchase;
   vat_special_service?: boolean;
   vat_car_limit?: boolean;
   vat_car_used_on?: string | null;
