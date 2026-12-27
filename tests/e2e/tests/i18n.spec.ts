@@ -72,7 +72,10 @@ test("keeps the current language when the save is refused", async ({ page }) => 
   await page.goto("/");
   await page.route("**/settings/interface", (route) =>
     route.request().method() === "PUT"
-      ? route.fulfill({ status: 409, json: { code: "ACCOUNT_CHANGED" } })
+      ? route.fulfill({
+          status: 409,
+          json: { code: "ACCOUNT_CHANGED", message: "You switched accounts in another tab." },
+        })
       : route.continue(),
   );
   const refused = await chooseLanguage(page, "Preferences s.r.o.", "Deutsch (Deutschland)");

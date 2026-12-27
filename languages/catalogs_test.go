@@ -15,6 +15,7 @@ const frameworkMessages = "framework"
 var namespaces = map[string]func(Language) bool{
 	frameworkMessages: func(l Language) bool { return l.Interface || hasChild(l.Tag) },
 	"validation":      func(l Language) bool { return l.Interface || hasChild(l.Tag) },
+	"errors":          func(l Language) bool { return l.Interface || hasChild(l.Tag) },
 	"calendar":        func(l Language) bool { return l.Communication },
 	"documents":       func(l Language) bool { return l.Documents },
 	"emails":          func(l Language) bool { return l.Documents },

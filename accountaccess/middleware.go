@@ -9,6 +9,7 @@ import (
 
 	"app/actions"
 	"app/models"
+	"app/support/apierr"
 	"app/support/tax/country"
 )
 
@@ -25,7 +26,7 @@ func CurrentAccount(r *web.Request, next web.Next) *web.Response {
 	if expected != "" && (!ok || expected != strconv.FormatInt(membership.AccountID, 10)) &&
 		(r.Method != http.MethodGet || r.Header.Get("X-Inertia-Partial-Component") != "") &&
 		!r.RouteIs("current-account.update", "logout") {
-		return accountChanged()
+		return AccountChanged(r)
 	}
 	if !ok {
 		return next(r)
@@ -41,14 +42,14 @@ type PinnedAccount struct{}
 
 func (PinnedAccount) Handle(r *web.Request, next web.Next) *web.Response {
 	if r.Header.Get("X-Account-ID") != strconv.FormatInt(models.CurrentAccountID(r), 10) {
-		return accountChanged()
+		return AccountChanged(r)
 	}
 	return next(r)
 }
 
-func accountChanged() *web.Response {
-	return web.JSON(map[string]string{"code": "ACCOUNT_CHANGED"}).WithStatus(http.StatusConflict)
-}
+var errAccountChanged = apierr.Conflict("ACCOUNT_CHANGED", "You switched accounts in another tab. Switch back there and try again.")
+
+func AccountChanged(r *web.Request) *web.Response { return errAccountChanged.JSON(r) }
 
 func resolveMembership(r *web.Request, userID int64) (models.Membership, bool, error) {
 	if c, err := r.Cookie(models.AccountCookie); err == nil {

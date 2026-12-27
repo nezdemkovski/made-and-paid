@@ -13,6 +13,7 @@ export interface BulkSkip {
   id: number;
   number: string | null;
   reason: string;
+  message: string;
 }
 
 export interface BulkResult {

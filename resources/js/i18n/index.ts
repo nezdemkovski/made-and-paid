@@ -218,6 +218,8 @@ export const setLanguage = async (language: Language) => {
 
 export const currentLanguage = () => (isLanguage(i18n.language) ? i18n.language : DEFAULT_LANGUAGE);
 
+export const languageHeader = () => ({ "X-Interface-Language": currentLanguage() });
+
 export const intlLocale = () => languages[currentLanguage()].intl;
 
 export const t = i18n.t.bind(i18n);

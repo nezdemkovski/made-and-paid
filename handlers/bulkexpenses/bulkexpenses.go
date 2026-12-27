@@ -12,7 +12,7 @@ import (
 
 func Store(r *web.Request) *web.Response {
 	return Apply(r, func(form actions.BulkForm, result actions.BulkResult) *web.Response {
-		inertia.Flash(r, "bulkResult", result)
+		inertia.Flash(r, "bulkResult", result.Translated(r))
 		toast.FlashWith(r, "BULK_DONE", map[string]any{"action": form.Action, "done": len(result.Done), "skipped": len(result.Skipped)})
 		return web.Back()
 	})

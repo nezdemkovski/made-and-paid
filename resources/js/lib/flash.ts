@@ -3,7 +3,6 @@ import { http, router } from "@inertiajs/react";
 
 import { languageSettled, t } from "@/i18n";
 import { notify, notifyError } from "@/lib/notify";
-import { rememberProblem } from "@/lib/validation";
 import type { FlashData } from "@/types/flash";
 
 const inlineRecipientErrors = new Set(["EMAIL_REQUIRED", "EMAIL_INVALID", "EMAIL_TOO_MANY"]);
@@ -14,13 +13,8 @@ export const showFlash = ({ toast, error }: FlashData) => {
       notify(t(`toast.${toast.code}`, { ...toast.params, defaultValue: toast.code }), toast.id),
     );
   }
-  if (error) {
-    rememberProblem(error.code, error.message);
-    if (inlineRecipientErrors.has(error.code)) return;
-    notifyError(
-      t(`errors.${error.code}`, { context: error.context, defaultValue: error.message }),
-      `${error.code}:${error.message}`,
-    );
+  if (error && !inlineRecipientErrors.has(error.code)) {
+    notifyError(error.message, `${error.code}:${error.message}`);
   }
 };
 
@@ -48,7 +42,7 @@ export function listenForFlash() {
     const { status, data } = event.detail.response;
     if (status === 409 && typeof data === "object" && data?.code === "ACCOUNT_CHANGED") {
       event.preventDefault();
-      notifyError(t("errors.ACCOUNT_CHANGED"), "ACCOUNT_CHANGED");
+      notifyError(String(data.message), data.code);
     }
   });
 }

@@ -36,6 +36,6 @@ An unlisted AED payment for 121 fails without a payment-day quote and leaves no 
 
 ## Tests
 
-[api_invoices_test.go:197](../../../../tests/feature/api_invoices_test.go#L197), [api_invoices_test.go:215](../../../../tests/feature/api_invoices_test.go#L215).
+[api_invoices_test.go:201](../../../../tests/feature/api_invoices_test.go#L201), [api_invoices_test.go:219](../../../../tests/feature/api_invoices_test.go#L219).
 
-[Unlisted currency and backfilled payment](../../../../tests/feature/api_invoices_test.go#L531) · [Issued and taxable reports](../../../../tests/feature/invoice_advances_test.go#L336).
+[Unlisted currency and backfilled payment](../../../../tests/feature/api_invoices_test.go#L535) · [Issued and taxable reports](../../../../tests/feature/invoice_advances_test.go#L336).

@@ -1,7 +1,6 @@
 import { useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
-import { useValidationMessage } from "@/lib/validation"
 
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
@@ -196,14 +195,7 @@ function FieldError({
 }: React.ComponentProps<"div"> & {
   errors?: Array<{ message?: string } | undefined>
 }) {
-  const translated = useValidationMessage(
-    typeof children === "string" ? children : undefined
-  )
   const content = useMemo(() => {
-    if (translated !== undefined) {
-      return translated
-    }
-
     if (children) {
       return children
     }
@@ -228,7 +220,7 @@ function FieldError({
         )}
       </ul>
     )
-  }, [translated, children, errors])
+  }, [children, errors])
 
   if (!content) {
     return null

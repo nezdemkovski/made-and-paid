@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[bulkPaidOn](../../../../actions/bulk.go#L108)
+[bulkPaidOn](../../../../actions/bulk.go#L132)
 
 ## Formula and rounding
 

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ButtonAnchor } from "@/components/common/button-link";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import type { Conflict } from "@/types/drafts";
 
 export function SaveIssue({
   errors,
@@ -11,18 +12,18 @@ export function SaveIssue({
 }: {
   errors: object;
   retry?: () => void;
-  conflict?: string;
+  conflict?: Conflict;
 }) {
   const { t } = useTranslation("common");
-  const stale = conflict || "edit_version" in errors;
+  const stale = conflict?.message ?? ("edit_version" in errors && String(errors.edit_version));
   if (!stale && !retry) return null;
   return (
     <Alert variant="destructive">
-      <AlertDescription>{t(stale ? "errors.STALE_EDIT" : "autosaveFailed")}</AlertDescription>
+      <AlertDescription>{stale || t("autosaveFailed")}</AlertDescription>
       <div>
         {stale ? (
           <ButtonAnchor
-            href={conflict ?? window.location.href}
+            href={conflict?.latest ?? window.location.href}
             target="_blank"
             rel="noopener"
             variant="outline"

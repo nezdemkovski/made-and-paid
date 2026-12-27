@@ -61,3 +61,54 @@ func TestWebValidationLabelsTheRejectedInvoiceTagAndKeepsItsPosition(t *testing.
 	invoicePage(client, invoice.ID).AssertProp("invoice.tags.0.name", "Original").AssertPropMissing("invoice.tags.1")
 	client.AssertDatabaseMissing("tags", db.Values{"account_id": account.ID, "name": "Consulting"})
 }
+
+func TestDomainErrorsUseTheInterfaceLanguage(t *testing.T) {
+	client, _ := ownerClient(t)
+	buyer := asseco(t, client)
+	locked := issue(t, client, invoiceForm(buyer.ID, nil))
+	onInvoice(t, client, http.MethodPost, locked.ID, "/lock", nil)
+	path := "/invoices/" + itoa(locked.ID)
+	clientless := invoiceForm(0, map[string]any{"contact_id": nil})
+	for _, tc := range []struct{ locale, field, flash, lookup, switched string }{
+		{"en", "Choose a client", "Unlock this invoice first.", "Enter a valid company registration number.", "You switched accounts in another tab."},
+		{"cs", "Vyberte odběratele", "Nejdřív fakturu odemkněte.", "Zadejte platné registrační číslo.", "V jiné kartě jste změnili účet."},
+		{"de-DE", "Wählen Sie einen Kunden", "Entsperren Sie zuerst diese Rechnung.", "Geben Sie eine gültige Registernummer ein.", "Sie haben in einem anderen Tab das Konto gewechselt."},
+	} {
+		t.Run(tc.locale, func(t *testing.T) {
+			browser := asInertia(client).WithHeader("X-Interface-Language", tc.locale)
+			submit(t, browser.From("/invoices/create"), http.MethodPost, "/invoices", clientless).
+				AssertInvalidMessage("contact_id", tc.field).AssertFlash("error.message", tc.field)
+			submit(t, browser.From(path), http.MethodDelete, path, nil).
+				AssertFlash("error.code", "INVOICE_LOCKED").AssertFlash("error.message", tc.flash)
+			lookUp(client.WithHeader("X-Interface-Language", tc.locale), "registryCompany", "registration=12x").
+				AssertProp("registryCompany.error.code", "INVALID_REGISTRATION_NO").AssertProp("registryCompany.error.message", tc.lookup)
+			bulk(t, browser, "invoices", map[string]any{"action": "lock", "ids": []int64{locked.ID}}).
+				AssertFlash("bulkResult.skipped.0.reason", "INVOICE_LOCKED").AssertFlash("bulkResult.skipped.0.message", tc.flash)
+			browser.WithHeader("X-Account-ID", "0").Delete(path).AssertStatus(http.StatusConflict).
+				AssertJSONPath("code", "ACCOUNT_CHANGED").AssertJSONPathWhere[string]("message", func(m string) bool { return strings.HasPrefix(m, tc.switched) })
+		})
+	}
+}
+
+func TestAFirstPageLoadExplainsARefusalInTheUsersLanguage(t *testing.T) {
+	client, _ := ownerClient(t)
+	locked := issue(t, client, invoiceForm(asseco(t, client).ID, nil))
+	onInvoice(t, client, http.MethodPost, locked.ID, "/lock", nil)
+	edit := "/invoices/" + itoa(locked.ID) + "/edit"
+
+	german := client.WithHeader("Accept-Language", "de-AT,de;q=0.9,en;q=0.8")
+	german.Get(edit).AssertFlash("error.message", "Entsperren Sie zuerst diese Rechnung.")
+	asInertia(client).WithHeader("X-Interface-Language", "en").Get("/dashboard").AssertOK()
+	german.Get(edit).AssertFlash("error.message", "Unlock this invoice first.")
+	submit(t, client, http.MethodPut, "/settings/interface", map[string]any{"interface_language": "cs"})
+	german.Get(edit).AssertFlash("error.message", "Nejdřív fakturu odemkněte.")
+}
+
+func TestTheAPIKeepsEnglishErrorsWhateverLanguageARequestNames(t *testing.T) {
+	o := newAPIOwner(t)
+	api := apiAs(t, o, &o.user).WithHeader("X-Interface-Language", "cs").WithHeader("Accept-Language", "cs")
+	const message = "Choose a client"
+	assertAPIError(api.PostJSON(accountPath(o.account, "/invoices"), invoiceForm(0, map[string]any{"contact_id": nil})), http.StatusBadRequest, "CLIENT_REQUIRED").
+		AssertExactJSON(map[string]any{"message": message, "code": "CLIENT_REQUIRED", "errors": map[string]any{"contact_id": []any{message}}})
+	o.guest.AssertDatabaseCount("invoices", 0)
+}

@@ -291,7 +291,7 @@ func TestSuccessiveExchangeRatesKeepTheirOwnTaxDatesAndRejectOverlap(t *testing.
 	rate := page.Prop[exchangeRate]("rates.1")
 	feb["valid_from"] = "2026-01-31"
 	submit(t, s.web.From(path), http.MethodPost, path, feb).AssertInvalidMessage("currency", "A fixed rate for this currency already exists")
-	submit(t, s.web.From(path), http.MethodPut, path+"/"+itoa(rate.ID), feb).AssertInvalidMessage("valid_until", "Choose a period that does not overlap another fixed rate.")
+	submit(t, s.web.From(path), http.MethodPut, path+"/"+itoa(rate.ID), feb).AssertInvalidMessage("valid_until", "A fixed rate for this currency already exists")
 	s.guest.AssertDatabaseCount("exchange_rates", 2)
 	for on, want := range map[string]string{"2026-01-31": "24.285000", "2026-02-01": "25.000000"} {
 		lookUpOnForm(s.web, "/invoices/create", "exchangeRate", map[string]any{"rate_currency": "EUR", "rate_date": on}).AssertProp("exchangeRate.rate", want)

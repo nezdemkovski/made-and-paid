@@ -184,7 +184,7 @@ func TestARecurringInvoiceIsScheduledFromItsStart(t *testing.T) {
 		{map[string]any{"period_unit": "week"}, map[string]any{"period_unit": "The selected period unit is invalid."}},
 		{map[string]any{"period_count": 0}, map[string]any{"period_count": "The period count field must be at least 1."}},
 		{map[string]any{"name": ""}, map[string]any{"name": "The name field is required."}},
-		{map[string]any{"contact_id": alienBuyer.ID}, map[string]any{"contact_id": "Client not found"}},
+		{map[string]any{"contact_id": alienBuyer.ID}, map[string]any{"contact_id": "The client doesn't exist"}},
 	} {
 		refusedGenerator(t, client, http.MethodPost, "/generators", recurringForm(buyer.ID, tc.change)).AssertRedirectBack().AssertProp("errors", tc.errors)
 		client.AssertDatabaseCount("generators", 2)

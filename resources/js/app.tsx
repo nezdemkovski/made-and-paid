@@ -5,7 +5,7 @@ import "../css/app.css";
 import { createInertiaApp, http, type ResolvedComponent } from "@inertiajs/react";
 
 import { withApp } from "./app-providers";
-import { currentLanguage, i18nReady, loadAppLanguages } from "@/i18n";
+import { i18nReady, languageHeader, loadAppLanguages } from "@/i18n";
 import GuestLayout from "@/layouts/guest-layout";
 import type { SharedProps } from "@/types/shared";
 import { listenForFlash } from "@/lib/flash";
@@ -31,7 +31,7 @@ http.onRequest((request) => {
   if (new URL(request.url, window.location.href).origin !== window.location.origin) return request;
   const headers: NonNullable<typeof request.headers> = {
     ...request.headers,
-    "X-Interface-Language": currentLanguage(),
+    ...languageHeader(),
   };
   if (request.headers?.[passwordConfirmationHeader]) {
     delete headers[passwordConfirmationHeader];

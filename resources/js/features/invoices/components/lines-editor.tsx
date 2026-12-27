@@ -23,7 +23,7 @@ import { cn } from "cn";
 import { InventoryPicker } from "@/features/inventory/components/inventory-picker";
 import { discountQuery } from "@/features/invoices/lib/discount";
 import type { DiscountInput } from "@/features/invoices/lib/discount";
-import { lookupError, lookupValue, problemMessage } from "@/lib/lookups";
+import { lookupError, lookupValue } from "@/lib/lookups";
 import { CountryFeature, type Lookup } from "@/types/shared";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useAccess } from "@/features/navigation/lib/shell-props";
@@ -103,7 +103,7 @@ function DiscountForm({
       onSuccess: (page) => {
         const found = page.props.discount as Lookup<DocumentLine[]> | undefined;
         const problem = lookupError(found);
-        if (problem) return setError(problemMessage(problem));
+        if (problem) return setError(problem.message);
         onInsert(lookupValue(found) ?? []);
         onClose();
       },

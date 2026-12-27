@@ -1,3 +1,4 @@
+import type { Conflict } from "@/types/drafts";
 import type { FlashData } from "@/types/flash";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router } from "@inertiajs/react";
@@ -30,7 +31,7 @@ export function useAutosave({
   const stopped = useRef(false);
   const pending = useRef<Pending | null>(null);
   const [failed, setFailed] = useState(false);
-  const [conflict, setConflict] = useState<string>();
+  const [conflict, setConflict] = useState<Conflict>();
 
   const send = useCallback(
     (attempt: Pending) => {
@@ -54,7 +55,10 @@ export function useAutosave({
               pending.current = null;
               if (flash.error.code === "STALE_EDIT") {
                 stopped.current = true;
-                setConflict(id.current ? `${storeUrl}/${id.current}/edit` : `/drafts${storeUrl}`);
+                setConflict({
+                  message: flash.error.message,
+                  latest: id.current ? `${storeUrl}/${id.current}/edit` : `/drafts${storeUrl}`,
+                });
               }
             }
             if (flash.draftId === undefined) return;

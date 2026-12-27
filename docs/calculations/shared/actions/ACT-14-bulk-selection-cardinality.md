@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[BulkForm](../../../../actions/bulk.go#L51), [record](../../../../actions/bulk.go#L71), [distinctIDs](../../../../actions/bulk.go#L118)
+[BulkForm](../../../../actions/bulk.go#L43), [record](../../../../actions/bulk.go#L88), [distinctIDs](../../../../actions/bulk.go#L142)
 
 ## Formula and rounding
 

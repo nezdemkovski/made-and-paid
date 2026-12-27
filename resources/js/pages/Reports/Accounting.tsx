@@ -3,7 +3,7 @@ import { useShellProps } from "@/features/navigation/lib/shell-props";
 import { ReportEntryKind } from "@/types/reports";
 import { AccountingReport, type Problem } from "@/types/shared";
 import { saveAttachment } from "@/lib/save-attachment";
-import { problemMessage } from "@/lib/lookups";
+import { languageHeader } from "@/i18n";
 import { Link, router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import { notifyError } from "@/lib/notify";
@@ -72,6 +72,7 @@ function ExportForm({
   pending?: boolean;
 }) {
   const { t } = useTranslation("reports");
+  const { t: tc } = useTranslation();
   const { account } = useShellProps();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ExportError>();
@@ -84,7 +85,11 @@ function ExportForm({
     setError(undefined);
     try {
       const response = await fetch(action + "?" + params, {
-        headers: { Accept: "application/json", "X-Account-ID": String(account.id) },
+        headers: {
+          Accept: "application/json",
+          "X-Account-ID": String(account.id),
+          ...languageHeader(),
+        },
         signal: AbortSignal.timeout(120000),
       });
       if (response.ok && response.headers.get("Content-Disposition")?.includes("attachment")) {
@@ -95,7 +100,7 @@ function ExportForm({
       if (!problem.code) throw new Error();
       setError(problem);
     } catch {
-      setError({ code: "generic", message: "" });
+      setError({ code: "generic", message: tc("errors.generic") });
     } finally {
       setBusy(false);
     }
@@ -137,7 +142,7 @@ function ExportForm({
       {pending && <p role="status">{t("accounting.updating")}</p>}
       {error && (
         <p role="alert" className="w-full font-semibold text-destructive">
-          {problemMessage(error)}{" "}
+          {error.message}{" "}
           {error.kind && error.id && (
             <Link className="underline" href={sourceHref(error.kind, error.id)}>
               {t("accounting.openDocument")}

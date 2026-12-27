@@ -44,6 +44,6 @@ Include the tax bases of qualifying deemed supplies under [§ 4a(2) and § 36(6)
 
 ## Tests
 
-[Classified transactions in PostgreSQL](../../../../../tests/feature/reports_test.go#L637) · [PATCH preservation, clearing and rejection](../../../../../tests/feature/api_invoices_test.go#L573) · [Year boundary and dashboard](../../../../../tests/feature/reports_test.go#L274)
+[Classified transactions in PostgreSQL](../../../../../tests/feature/reports_test.go#L637) · [PATCH preservation, clearing and rejection](../../../../../tests/feature/api_invoices_test.go#L577) · [Year boundary and dashboard](../../../../../tests/feature/reports_test.go#L274)
 
 [Adjustment, permissions and company isolation](../../../../../tests/feature/reports_test.go) · [Browser workflow](../../../../../tests/e2e/tests/reports.spec.ts)

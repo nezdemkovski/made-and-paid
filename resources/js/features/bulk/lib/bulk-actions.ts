@@ -19,9 +19,7 @@ export const reportBulk = (result?: BulkResult) => {
       .map((s) => {
         const key = `bulk:reason.${s.reason}`;
         const reason = translate(key as "bulk:reason.INVOICE_ALREADY_PAID", {
-          defaultValue: translate(`errors.${s.reason}` as "errors.generic", {
-            defaultValue: s.reason,
-          }),
+          defaultValue: s.message,
         });
         return `${s.number ?? `#${s.id}`} ${reason}`;
       })

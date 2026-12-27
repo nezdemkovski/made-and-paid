@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -53,12 +54,14 @@ func PreferencesView(p models.Preferences) UserPreferences {
 	return UserPreferences{InterfaceLanguage: p.InterfaceLanguage, Language: p.Language, AppTheme: p.AppTheme, MonthlySummary: p.MonthlySummary}
 }
 
+var preferencesOnce = laravel.OnceFor(PreferencesOf)
+
 func CurrentPreferences(ctx context.Context) (*UserPreferences, error) {
 	user := models.CurrentUser(ctx)
 	if user == nil {
 		return nil, nil
 	}
-	p, err := PreferencesOf(ctx, user.ID)
+	p, err := preferencesOnce(ctx, user.ID)
 	if err != nil {
 		return nil, err
 	}

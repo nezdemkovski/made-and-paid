@@ -79,7 +79,15 @@ test("the owner configures OZG-RE and sends one XRechnung without copying the cu
         const invoicePage = await app(request).page(url);
         await route.fulfill({
           headers: { "X-Inertia": "true" },
-          json: { ...invoicePage, flash: { error: { code: "OZG_RE_UNCONFIRMED" } } },
+          json: {
+            ...invoicePage,
+            flash: {
+              error: {
+                code: "OZG_RE_UNCONFIRMED",
+                message: "The mail server hasn’t confirmed this submission.",
+              },
+            },
+          },
         });
       },
       { times: 1 },

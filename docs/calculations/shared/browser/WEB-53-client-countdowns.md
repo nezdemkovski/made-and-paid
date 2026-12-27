@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[live.ts:83](../../../../resources/js/lib/live.ts#L83), [download-export.ts:22](../../../../resources/js/features/invoices/lib/download-export.ts#L22), [ForgotPassword.tsx:43](../../../../resources/js/pages/Auth/ForgotPassword.tsx#L43), [ForgotPassword.tsx:63](../../../../resources/js/pages/Auth/ForgotPassword.tsx#L63)
+[live.ts:86](../../../../resources/js/lib/live.ts#L86), [download-export.ts:21](../../../../resources/js/features/invoices/lib/download-export.ts#L21), [ForgotPassword.tsx:43](../../../../resources/js/pages/Auth/ForgotPassword.tsx#L43), [ForgotPassword.tsx:63](../../../../resources/js/pages/Auth/ForgotPassword.tsx#L63)
 
 ## Formula and rounding
 

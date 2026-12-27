@@ -18,11 +18,11 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[validation.ts:213](../../../../resources/js/lib/validation.ts#L213), [validation.ts:243](../../../../resources/js/lib/validation.ts#L243), [field.tsx:215](../../../../resources/js/components/ui/field.tsx#L215), [lines-editor.tsx:347](../../../../resources/js/features/invoices/components/lines-editor.tsx#L347)
+[Item labels](../../../../models/document.go#L51), [field.tsx:207](../../../../resources/js/components/ui/field.tsx#L207), [lines-editor.tsx:520](../../../../resources/js/features/invoices/components/lines-editor.tsx#L520)
 
 ## Formula and rounding
 
-Prefer validation patterns with greater total literal length. Display item positions as numeric index + 1. Deduplicate field errors by message and switch to a list above one unique error.
+The server writes the message in the reader's language. Display item positions as numeric index + 1. Deduplicate field errors by message and switch to a list above one unique error.
 
 ## Expected calculation and worked example
 

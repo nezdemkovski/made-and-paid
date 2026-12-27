@@ -152,9 +152,9 @@ func TestMemberSectionsNeedInvoicesOrExpensesAndReportsNeedBoth(t *testing.T) {
 		return submit(t, client.From("/settings/members"), http.MethodPost, "/settings/members", map[string]any{"email": email, "role": role, "sections": sections})
 	}
 
-	invite("a@example.cz", "write", []string{"invoices", "reports"}).AssertInvalidMessage("sections", "The reports section needs both invoices and expenses")
+	invite("a@example.cz", "write", []string{"invoices", "reports"}).AssertInvalidMessage("sections", "To enable reports, grant access to both invoices and expenses.")
 	invite("a@example.cz", "read", []string{"expenses", "reports"}).AssertInvalid("sections")
-	invite("a@example.cz", "read", []string{}).AssertInvalidMessage("sections", "A member needs the invoices or the expenses section")
+	invite("a@example.cz", "read", []string{}).AssertInvalidMessage("sections", "Give this user access to invoices, expenses or both.")
 	invite("a@example.cz", "write", []string{"contacts"}).AssertInvalid("sections.0")
 	invite("a@example.cz", "read", []string{"reports", "expenses", "invoices"}).AssertRedirect("/settings/members")
 	invite("b@example.cz", "accountant", []string{"invoices"}).AssertRedirect("/settings/members")

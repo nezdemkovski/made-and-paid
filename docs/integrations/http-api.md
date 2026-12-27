@@ -38,13 +38,13 @@ An inbox file may have up to 4,096 KiB and a name of up to 255 characters. Made 
 
 ## Errors
 
-An error answers with its HTTP status and a JSON body. `message` is English text for people. `code` identifies a rule of Made & Paid, stays stable and is absent when the framework refuses the request, so use the status there. `errors` lists the messages of each rejected field. Some codes add details next to `code`, such as the `item_id` of the stock item that would drop below zero.
+An error answers with its HTTP status and a JSON body. `message` is English text for people, whatever language the request names. `code` identifies a rule of Made & Paid, stays stable and is absent when the framework refuses the request, so use the status there. `errors` lists the messages of each rejected field. Some codes add details next to `code`, such as the `item_id` of the stock item that would drop below zero.
 
 ```json
 {
-  "message": "Copies go to at most three addresses",
-  "code": "EMAIL_COPY_TOO_MANY",
-  "errors": { "email_copy": ["Copies go to at most three addresses"] }
+  "message": "Choose a client",
+  "code": "CLIENT_REQUIRED",
+  "errors": { "contact_id": ["Choose a client"] }
 }
 ```
 

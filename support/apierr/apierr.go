@@ -10,8 +10,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"go.laravel.com/inertia"
+	"go.laravel.com/lang"
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
+
+	"app/languages"
 )
 
 type Error struct {
@@ -30,37 +33,51 @@ type LookupFailure struct {
 type Problem struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
-	Context string `json:"context,omitempty"`
 }
 
 func (e *Error) Error() string { return e.Message }
 
 func (e *Error) StatusCode() int { return e.Status }
 
-func (e *Error) Problem() Problem { return Problem{Code: e.Code, Message: e.Message} }
+func (e *Error) Problem(ctx context.Context) Problem { return e.problem(ctx, e.Code) }
+
+func (e *Error) problem(ctx context.Context, code string) Problem {
+	message := e.Message
+	if key := "errors." + code; languages.Has(ctx, key) {
+		message = lang.Get(ctx, key)
+	}
+	return Problem{Code: code, Message: message}
+}
+
+func (e *Error) JSON(r *web.Request) *web.Response {
+	message := e.Message
+	if r.HasSession() {
+		message = e.Problem(r).Message
+	}
+	body := map[string]any{"message": message}
+	if e.Code != "" {
+		body["code"] = e.Code
+	}
+	maps.Copy(body, e.Extra)
+	if e.Field != "" {
+		body["errors"] = map[string][]string{e.Field: {message}}
+	}
+	return web.JSON(body).WithStatus(e.Status)
+}
 
 func (e *Error) Respond(r *web.Request) *web.Response {
 	if r.ExpectsJSON() {
-		body := map[string]any{"message": e.Message}
-		if e.Code != "" {
-			body["code"] = e.Code
-		}
-		maps.Copy(body, e.Extra)
-		if e.Field != "" {
-			body["errors"] = map[string][]string{e.Field: {e.Message}}
-		}
-		return web.JSON(body).WithStatus(e.Status)
+		return e.JSON(r)
 	}
 	if r.Method == http.MethodGet || e.Status == http.StatusForbidden || e.Status == http.StatusNotFound || e.Status >= http.StatusInternalServerError {
 		return nil
 	}
 	if e.Field != "" {
 		e.Flash(r)
-		return web.Back().WithError(e.Field, e.Message).WithInput().WithStatus(http.StatusSeeOther)
+		return web.Back().WithError(e.Field, e.Problem(r).Message).WithInput().WithStatus(http.StatusSeeOther)
 	}
 	if fault, ok := e.Extra["fault"].(string); ok {
-		context, _ := e.Extra["context"].(string)
-		inertia.Flash(r, "error", Problem{Code: fault, Message: e.Message, Context: context})
+		inertia.Flash(r, "error", e.problem(r, fault))
 		return web.Back().WithInput().WithStatus(http.StatusSeeOther)
 	}
 	if fields := e.FieldErrors(); len(fields) > 0 {
@@ -70,7 +87,7 @@ func (e *Error) Respond(r *web.Request) *web.Response {
 	return web.Back().WithStatus(http.StatusSeeOther)
 }
 
-func (e *Error) Flash(r *web.Request) { inertia.Flash(r, "error", e.Problem()) }
+func (e *Error) Flash(r *web.Request) { inertia.Flash(r, "error", e.Problem(r)) }
 
 func (e *Error) FieldErrors() validation.Errors {
 	fields, _ := e.Extra["errors"].(map[string][]string)
@@ -130,7 +147,7 @@ func Lookup[T any](find func(ctx context.Context) (T, error)) func(ctx context.C
 	return func(ctx context.Context) (any, error) {
 		found, err := find(ctx)
 		if e, ok := errors.AsType[*Error](err); ok {
-			return LookupFailure{Error: e.Problem(), Errors: e.Extra["errors"]}, nil
+			return LookupFailure{Error: e.Problem(ctx), Errors: e.Extra["errors"]}, nil
 		}
 		if err != nil {
 			return nil, err

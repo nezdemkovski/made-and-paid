@@ -73,9 +73,11 @@ func (f *BulkForm) rules(action validation.Rule) validation.Rules {
 }
 
 type BulkSkip struct {
-	ID     int64   `json:"id"`
-	Number *string `json:"number"`
-	Reason string  `json:"reason"`
+	ID      int64   `json:"id"`
+	Number  *string `json:"number"`
+	Reason  string  `json:"reason"`
+	Message string  `json:"message,omitempty"`
+	refusal *apierr.Error
 }
 
 type BulkResult struct {
@@ -92,8 +94,15 @@ func (r *BulkResult) record(id int64, number *string, err error) error {
 	if !ok {
 		return err
 	}
-	r.Skipped = append(r.Skipped, BulkSkip{ID: id, Number: number, Reason: refused.Code})
+	r.Skipped = append(r.Skipped, BulkSkip{ID: id, Number: number, Reason: refused.Code, refusal: refused})
 	return nil
+}
+
+func (r BulkResult) Translated(ctx context.Context) BulkResult {
+	for i, skip := range r.Skipped {
+		r.Skipped[i].Message = skip.refusal.Problem(ctx).Message
+	}
+	return r
 }
 
 func mergeTags(current []string, f BulkForm) []string {

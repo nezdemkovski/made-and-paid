@@ -125,6 +125,7 @@ export const app = (request: APIRequestContext) => {
         headers: {
           Accept: "application/json",
           "X-XSRF-TOKEN": await xsrf(request),
+          "X-Interface-Language": "en",
           ...options.headers,
         },
       }),
@@ -151,6 +152,7 @@ export const app = (request: APIRequestContext) => {
         headers: {
           "X-Inertia": "true",
           "X-Inertia-Version": await assetVersion(),
+          "X-Interface-Language": "en",
           ...headers,
         },
       });

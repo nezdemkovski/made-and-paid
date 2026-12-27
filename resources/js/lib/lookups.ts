@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import type { UseFormSubmitOptions } from "@inertiajs/core";
 import { router, useForm } from "@inertiajs/react";
 
-import { t as translate } from "@/i18n";
 import { useDebounced } from "@/lib/use-debounced";
 import type { Lookup, Problem } from "@/types/shared";
 
@@ -13,9 +12,6 @@ export const lookupError = <T>(value: Lookup<T> | null | undefined): Problem | n
 
 export const lookupValue = <T>(value: Lookup<T> | null | undefined): T | null =>
   value == null || lookupError(value) ? null : (value as T);
-
-export const problemMessage = (p: Problem) =>
-  translate(`errors.${p.code}` as "errors.generic", { defaultValue: p.message });
 
 const lookupReload = {
   queryStringArrayFormat: "indices",

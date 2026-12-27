@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[Bundle](../../../../handlers/invoicebundles/invoicebundles.go#L23), [maximum](../../../../actions/bulk.go#L17), [routes](../../../../routes/web.go#L18)
+[Bundle](../../../../handlers/invoicebundles/invoicebundles.go#L23), [maximum](../../../../actions/bulk.go#L18), [routes](../../../../routes/web.go#L18)
 
 ## Formula and rounding
 

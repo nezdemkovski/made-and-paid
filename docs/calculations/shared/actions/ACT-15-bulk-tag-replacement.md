@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[mergeTags](../../../../actions/bulk.go#L84)
+[mergeTags](../../../../actions/bulk.go#L108)
 
 ## Formula and rounding
 

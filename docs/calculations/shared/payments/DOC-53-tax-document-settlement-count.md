@@ -34,4 +34,4 @@ Two identical IDs reaching the lookup return one database row and fail the count
 
 ## Tests
 
-Related scenarios include [api_invoices_test.go:266](../../../../tests/feature/api_invoices_test.go#L266), [invoice_advances_test.go:185](../../../../tests/feature/invoice_advances_test.go#L185), [invoice_advances_test.go:364](../../../../tests/feature/invoice_advances_test.go#L364).
+Related scenarios include [api_invoices_test.go:270](../../../../tests/feature/api_invoices_test.go#L270), [invoice_advances_test.go:185](../../../../tests/feature/invoice_advances_test.go#L185), [invoice_advances_test.go:364](../../../../tests/feature/invoice_advances_test.go#L364).
