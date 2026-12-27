@@ -460,7 +460,6 @@
     "submit": "Passwort bestätigen",
     "billing": "Geben Sie Ihr Anmeldepasswort ein, um die Rechnungsdaten von {{company}} zu bearbeiten.",
     "eet": "Geben Sie Ihr Anmeldepasswort ein, um die EET-Einstellungen für {{company}} zu ändern.",
-    "api": "API-Schlüssel geben anderen Apps Zugriff auf Ihre Daten. Geben Sie Ihr Passwort ein, um sie zu verwalten.",
     "action": "Bestätigen Sie zuerst Ihre Identität. Die Aktion selbst bestätigen Sie anschließend separat."
   },
   "transfer": {

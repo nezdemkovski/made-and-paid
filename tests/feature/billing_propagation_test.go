@@ -64,15 +64,15 @@ func TestDocumentsOfAnotherVatStatusAreLeftAsTheyAre(t *testing.T) {
 }
 
 func TestWritingTheDetailsOntoDocumentsNeedsTheConfirmedPassword(t *testing.T) {
-	client, _ := ownerClient(t)
+	client, _ := ownerClient(t, fourHourSession)
 	client.TravelTo(day(t, "2026-12-03"))
 	inv := issue(t, client, invoiceForm(asseco(t, client).ID, map[string]any{"issued_on": "2026-12-01"}))
 	confirmPassword(t, client)
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"name": "Nová", "vat_mode": "non_vat_payer", "vat_no": nil}))
-	client.Travel(16 * time.Minute)
+	client.Travel(3 * time.Hour)
 
 	client.PutJSON("/settings/company/documents", map[string]any{"since": "2026-12-01"}).
-		AssertStatus(http.StatusLocked).AssertJSONPath("code", "PASSWORD_CONFIRMATION_REQUIRED")
+		AssertStatus(http.StatusLocked).AssertJSONPath("message", "Password confirmation required.")
 	submit(t, client.From("/settings/company/documents/edit?since=2026-12-01"), http.MethodPut, "/settings/company/documents", map[string]any{"since": "2026-12-01"}).
 		AssertRedirect("/settings/user/confirm-password")
 	invoicePage(client, inv.ID).AssertProp("invoice.supplier.name", "Moje firma")

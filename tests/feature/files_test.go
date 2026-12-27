@@ -207,6 +207,11 @@ func TestEmptyingTheInboxRetriesOnlyFailedDeletesAndContinuesWithOtherFiles(t *t
 	queued := queuetest.New(client)
 	first := storedFile(t, client, uploaded(t, client, "first.pdf", pdf).ID)
 	second := storedFile(t, client, uploaded(t, client, "second.pdf", pdf).ID)
+	for _, file := range []models.File{first, second} {
+		if err := storage.Put(ctx, file.Path+".upload/data", pdf); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := storage.Delete(ctx, first.Path); err != nil {
 		t.Fatal(err)
 	}
@@ -216,7 +221,9 @@ func TestEmptyingTheInboxRetriesOnlyFailedDeletesAndContinuesWithOtherFiles(t *t
 
 	onInbox(t, client, http.MethodDelete, "/inbox", nil, "INBOX_EMPTIED")
 	client.AssertDatabaseCount("files", 0)
-	client.Disk("local").AssertMissing(second.Path)
+	client.Disk("local").AssertMissing(second.Path).AssertMissing(second.Path+".upload/data").AssertContents(first.Path+".upload/data", string(pdf))
+	client.AssertDatabaseCount("storage_deletions", 1)
+	client.AssertDatabaseHas("storage_deletions", db.Values{"path": first.Path})
 	retries := queued.Pushed[cleanup.Delete]()
 	if len(retries) != 1 || retries[0].Job.Path != first.Path {
 		t.Fatalf("unexpected file retries: %+v", retries)
@@ -230,7 +237,8 @@ func TestEmptyingTheInboxRetriesOnlyFailedDeletesAndContinuesWithOtherFiles(t *t
 		t.Fatal(err)
 	}
 	client.Attempt(job, queuetest.Number(2)).AssertSucceeded()
-	client.Disk("local").AssertMissing(first.Path)
+	client.Disk("local").AssertMissing(first.Path).AssertMissing(first.Path + ".upload/data")
+	client.AssertDatabaseCount("storage_deletions", 0)
 	client.Attempt(job, queuetest.Number(3)).AssertSucceeded()
 }
 

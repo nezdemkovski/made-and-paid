@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 23 December 2026 at `c569ad6`
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -18,11 +18,13 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[API token](../../../../actions/api.go#L101), [API lookup](../../../../actions/api.go#L122), [approval](../../../../actions/mcp_changes.go#L122), [expiry](../../../../actions/mcp_changes.go#L142)
+[API token issuance](../../../../actions/api.go), [protected routes](../../../../routes/api.go) and [MCP approvals](../../../../actions/mcp_changes.go).
+
+Laravel v0.7.0 sets the [token expiry](https://github.com/laravel/go-framework/blob/v0.7.0/auth/tokens.go#L128) and checks it in the [API guard](https://github.com/laravel/go-framework/blob/v0.7.0/auth/api.go#L115).
 
 ## Formula and rounding
 
-API tokens expire two hours after issue. MCP approval requests expire ten minutes after creation. Both require an expiry strictly later than now to remain valid.
+Laravel adds two hours to the API token issue time and truncates the result to database precision. MCP approval requests expire ten minutes after creation. Both require an expiry strictly later than the current time.
 
 ## Expected calculation and worked example
 
@@ -34,4 +36,4 @@ Equality with the expiry time is already expired.
 
 ## Tests
 
-See [mcp writes](../../../../tests/feature/mcp_writes_test.go) for the related workflow. Coverage of the exact example and boundary above has not been established.
+[API expiry and revocation](../../../../tests/feature/api_test.go) and [expired MCP approvals](../../../../tests/feature/mcp_writes_test.go).

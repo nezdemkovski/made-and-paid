@@ -53,7 +53,8 @@ func (s settlement) check(source models.Invoice) error {
 }
 
 func (s settlement) advancesFromProforma(ctx context.Context, accountID, proformaID int64) ([]models.InvoiceAdvance, error) {
-	p, err := db.SelectOne[models.Invoice](ctx, "select * from invoices where account_id = ? and id = ? for no key update", accountID, proformaID)
+	p, err := db.Table("invoices").WhereEq("account_id", accountID).WhereEq("id", proformaID).
+		LockForNoKeyUpdate().First[models.Invoice](ctx)
 	if err != nil && !db.IsNotFound(err) {
 		return nil, err
 	}

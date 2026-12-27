@@ -87,7 +87,7 @@ test("refuses billing changes without the password", async () => {
     web: null,
   });
   expect(res.status).toBe(423);
-  expect(res.body.code).toBe("PASSWORD_CONFIRMATION_REQUIRED");
+  expect(res.body.message).toBe("Password confirmation required.");
 });
 
 test("writes the new details onto documents issued since a date", async ({ browser }) => {

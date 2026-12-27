@@ -18,6 +18,7 @@ const INVALID_CREDENTIALS = "These credentials do not match our records.";
 const LoginStatus = {
   PasswordReset: "Your password has been reset.",
   SetupComplete: "Setup complete",
+  Expired: "Your login has expired. Please log in again.",
 } as const;
 
 type LoginStatus = (typeof LoginStatus)[keyof typeof LoginStatus];
@@ -44,7 +45,9 @@ export default function Login({ status, canSignUp }: Props) {
               ? t("reset.done")
               : status === LoginStatus.SetupComplete
                 ? t("signup.claimed")
-                : status}
+                : status === LoginStatus.Expired
+                  ? t("login.expired")
+                  : status}
           </AlertDescription>
         </Alert>
       )}

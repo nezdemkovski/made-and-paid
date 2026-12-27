@@ -31,30 +31,27 @@ export function SudoGate({
   if (confirmed && !opened) setOpened(true);
   const visible = confirmed || (keepEditor && opened);
   const controls = useSettingsControls();
-  const { url } = useWorkspacePage();
   return (
     <>
       <SettingsControlsContext value={visible ? controls : null}>
         <div className={visible ? "contents" : "hidden"}>{children}</div>
       </SettingsControlsContext>
-      {!visible && <PasswordCheck description={description} destination={url} />}
+      {!visible && <PasswordCheck description={description} />}
     </>
   );
 }
 
 export function PasswordCheck({
   description,
-  destination,
-  replace = false,
+  standalone = false,
 }: {
   description: string;
-  destination?: string;
-  replace?: boolean;
+  standalone?: boolean;
 }) {
   const { t } = useTranslation("settings");
   return (
     <SecurityPanel title={t("sudo.title")} description={description}>
-      <VerificationForm destination={destination} replace={replace} />
+      <VerificationForm standalone={standalone} />
     </SecurityPanel>
   );
 }
@@ -62,7 +59,6 @@ export function PasswordCheck({
 export function PasswordDecision({ action, onCancel }: { action: string; onCancel: () => void }) {
   const { t } = useTranslation("settings");
   const {
-    url,
     props: { auth },
   } = useWorkspacePage();
   return (
@@ -81,24 +77,22 @@ export function PasswordDecision({ action, onCancel }: { action: string; onCance
           </p>
         </div>
       </div>
-      <VerificationForm destination={url} onCancel={onCancel} />
+      <VerificationForm onCancel={onCancel} />
       <p className="mt-2 text-sm text-muted-foreground">{t("sudo.action")}</p>
     </section>
   );
 }
 
 export function VerificationForm({
-  destination,
-  replace,
+  standalone,
   onCancel,
 }: {
-  destination?: string;
-  replace?: boolean;
+  standalone?: boolean;
   onCancel?: () => void;
 }) {
   const { t } = useTranslation("settings");
   const { t: tc } = useTranslation();
-  const form = useForm({ password: "", return: destination ?? "" });
+  const form = useForm({ password: "", inline: !standalone });
   const cancel = onCancel && (
     <Button type="button" variant="ghost" disabled={form.processing} onClick={onCancel}>
       {tc("actions.cancel")}
@@ -119,7 +113,7 @@ export function VerificationForm({
           preserveScroll: true,
           preserveState: true,
           only: onCancel ? ["auth", "errors"] : undefined,
-          replace,
+          replace: standalone,
           onError: () => {
             form.reset("password");
             field?.focus();

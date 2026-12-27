@@ -227,7 +227,8 @@ func UpdateEstimate(ctx context.Context, accountID, id int64, f EstimateForm) er
 
 func updateEstimate(ctx context.Context, accountID, id int64, formOf func(models.Estimate) (EstimateForm, error)) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		existing, err := db.SelectOne[models.Estimate](ctx, "select * from estimates where account_id = ? and id = ? for no key update", accountID, id)
+		existing, err := db.Table("estimates").WhereEq("account_id", accountID).WhereEq("id", id).
+			LockForNoKeyUpdate().First[models.Estimate](ctx)
 		if err != nil {
 			return notFound[models.Estimate](err)
 		}

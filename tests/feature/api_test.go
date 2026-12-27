@@ -158,7 +158,7 @@ func TestRevokedCredentialsLoseTheirTokens(t *testing.T) {
 	o.guest.WithHeader("Authorization", basic(revoked.ClientID, revoked.ClientSecret)).
 		Post("/api/oauth/token", url.Values{"grant_type": {"client_credentials"}}).AssertUnauthorized()
 	o.guest.WithToken(keptToken).Get("/api/user").AssertOK()
-	o.guest.AssertDatabaseCount("api_tokens", 1)
+	o.guest.AssertDatabaseCount("personal_access_tokens", 1)
 }
 
 func TestAnotherLoginCannotRevokeCredentials(t *testing.T) {

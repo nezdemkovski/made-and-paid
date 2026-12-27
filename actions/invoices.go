@@ -128,7 +128,8 @@ func UpdateInvoice(ctx context.Context, accountID, id int64, form InvoiceForm) e
 
 func updateInvoice(ctx context.Context, accountID, id int64, formOf func(models.Invoice) (InvoiceForm, error)) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		existing, err := db.SelectOne[models.Invoice](ctx, "select * from invoices where account_id = ? and id = ? for no key update", accountID, id)
+		existing, err := db.Table("invoices").WhereEq("account_id", accountID).WhereEq("id", id).
+			LockForNoKeyUpdate().First[models.Invoice](ctx)
 		if err != nil {
 			return notFound[models.Invoice](err)
 		}

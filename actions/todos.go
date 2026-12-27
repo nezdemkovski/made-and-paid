@@ -295,20 +295,28 @@ func ScanTodos(ctx context.Context, accountID int64, today date.Date) error {
 
 func settleDealReminders(ctx context.Context, accountID int64) (int64, error) {
 	now := date.Now(ctx)
-	return updateTodos(ctx, `update todos t set resolved_at = coalesce(t.resolved_at, ?), updated_at = ?,
-        key = 'superseded-deal-step:' || t.id || ':' || split_part(t.key, ':', 3)
-        from deal_next_steps s where s.id = t.deal_next_step_id and t.account_id = ? and t.kind = ?
-        and t.key like 'deal-step:%' and t.key is distinct from `+dealReminderKey,
-		now, now, accountID, models.TodoDealNextStep)
+	return db.Table("todos as t").WhereEq("t.account_id", accountID).WhereEq("t.kind", models.TodoDealNextStep).
+		WhereLike("t.key", "deal-step:%", true).WhereRaw("t.key is distinct from "+dealReminderKey).
+		UpdateFrom(ctx, "deal_next_steps as s", func(q *db.Query) *db.Query {
+			return q.WhereColumn("s.id", "=", "t.deal_next_step_id")
+		}, db.Values{
+			"resolved_at": db.Raw("coalesce(t.resolved_at, ?)", now),
+			"updated_at":  now,
+			"key":         db.Raw("'superseded-deal-step:' || t.id || ':' || split_part(t.key, ':', 3)"),
+		})
 }
 
 func settleTodos(ctx context.Context, accountID int64) (int64, error) {
 	now := date.Now(ctx)
-	superseded, err := updateTodos(ctx, `update todos t set resolved_at = ?, updated_at = ?,
-		key = 'superseded-expense-due:' || t.id || ':' || split_part(t.key, ':', 3)
-		from expenses e where e.id = t.expense_id and t.account_id = ? and t.kind = ? and t.resolved_at is null
-		and (not e.remind_due_date or t.key is distinct from `+expenseReminderKey+`)`,
-		now, now, accountID, models.TodoExpenseDue)
+	superseded, err := db.Table("todos as t").WhereEq("t.account_id", accountID).WhereEq("t.kind", models.TodoExpenseDue).
+		WhereNull("t.resolved_at").WhereRaw("(not e.remind_due_date or t.key is distinct from "+expenseReminderKey+")").
+		UpdateFrom(ctx, "expenses as e", func(q *db.Query) *db.Query {
+			return q.WhereColumn("e.id", "=", "t.expense_id")
+		}, db.Values{
+			"resolved_at": now,
+			"updated_at":  now,
+			"key":         db.Raw("'superseded-expense-due:' || t.id || ':' || split_part(t.key, ':', 3)"),
+		})
 	if err != nil {
 		return 0, fmt.Errorf("resolve superseded expense reminders: %w", err)
 	}
@@ -369,7 +377,7 @@ func dismissTodoMovements(ctx context.Context, accountID int64, ids []int64) err
 	if len(ids) == 0 {
 		return nil
 	}
-	_, err := model.Query[models.BankMovement]().WhereEq("account_id", accountID).WhereRaw("id = any(?)", ids).WhereEq("origin", models.MovementImport).
+	_, err := model.Query[models.BankMovement]().WhereEq("account_id", accountID).WhereIn("id", ids).WhereEq("origin", models.MovementImport).
 		WhereNull("matched_invoice_payment_id").WhereNull("matched_expense_payment_id").
 		Update(ctx, db.Values{"pairing_state": models.PairingDismissed})
 	return err

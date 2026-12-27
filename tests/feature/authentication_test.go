@@ -17,7 +17,7 @@ import (
 
 var guestRoutes = []string{
 	"robots.show", "llms.show", "sitemap.index", "oauth.metadata", "oauth.resource",
-	"register", "register.store", "login", "login.store", "two-factor.login", "two-factor.login.store",
+	"register", "register.store", "login", "login.store", "two-factor.challenge", "two-factor.challenge.store",
 	"password.request", "password.email", "password.reset", "password.update",
 	"public-invoices.show", "public-invoice-pdfs.show", "public-invoice-html.show", "public-invoice-spayds.show", "public-invoice-exports.show", "public-invoice-files.show",
 	"public-estimates.show", "public-estimate-pdfs.show", "public-estimate-html.show", "public-estimate-files.show",

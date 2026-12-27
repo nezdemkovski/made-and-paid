@@ -112,7 +112,7 @@ function Editor({ company, vatModes }: Omit<Props, "editing">) {
           <p className="wrap-anywhere text-muted-foreground">
             {t("sudo.billing", { company: company.name })}
           </p>
-          <VerificationForm destination="/settings/company?edit=1" onCancel={cancel} />
+          <VerificationForm onCancel={cancel} />
         </section>
       </BillingWorkspace>
     );

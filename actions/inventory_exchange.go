@@ -239,8 +239,9 @@ func ImportInventory(ctx context.Context, accountID int64, f ImportForm) (Import
 		skus = append(skus, p.sku)
 	}
 	err = db.Transaction(ctx, func(ctx context.Context) error {
-		existing, err := db.Select[models.InventoryItem](ctx, `select id, sku, kind from inventory_items
-			where account_id = ? and sku = any(?) order by id for no key update`, accountID, skus)
+		existing, err := db.Table("inventory_items").Select("id", "sku", "kind").
+			WhereEq("account_id", accountID).WhereIn("sku", skus).OrderBy("id").
+			LockForNoKeyUpdate().Get[models.InventoryItem](ctx)
 		if err != nil {
 			return err
 		}

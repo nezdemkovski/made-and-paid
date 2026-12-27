@@ -20,15 +20,3 @@ type APICredential struct {
 }
 
 func (APICredential) TableName() string { return "api_credentials" }
-
-type APIToken struct {
-	model.Model
-
-	ID              int64     `json:"-"`
-	APICredentialID int64     `json:"-" db:"api_credential_id"`
-	TokenHash       string    `json:"-"`
-	ExpiresAt       time.Time `json:"-"`
-	CreatedAt       time.Time `json:"-"`
-}
-
-func (APIToken) TableName() string { return "api_tokens" }

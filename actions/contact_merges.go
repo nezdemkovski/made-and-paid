@@ -3,7 +3,6 @@ package actions
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -101,28 +100,33 @@ func MergeContacts(ctx context.Context, accountID, keptID, otherID int64) error 
 		if _, err := Find[models.Contact](ctx, accountID, otherID); err != nil {
 			return err
 		}
-		fill := make([]string, 0, len(mergedContactFields)+7)
-		for _, column := range mergedContactFields {
-			fill = append(fill, fmt.Sprintf("%[1]s = case when coalesce(k.%[1]s, '') = '' and o.%[1]s is not null then o.%[1]s else k.%[1]s end", column))
+		fill := db.Values{
+			"federal_recipient":           db.Raw("k.federal_recipient or o.federal_recipient"),
+			"federal_references_required": db.Raw("k.federal_references_required or o.federal_references_required"),
+			"due":                         db.Raw("coalesce(k.due, o.due)"),
+			"type":                        db.Raw("case when k.type <> o.type then ? else k.type end", models.ContactBoth),
+			"updated_at":                  date.Now(ctx),
+			"edit_version":                nextEditVersion(false, ""),
+			"identities": db.Raw("case when k.country = o.country then (select coalesce(jsonb_agg(x), '[]'::jsonb) from (select x from " + models.IdentityElements("k.identities") +
+				" x union all select x from " + models.IdentityElements("o.identities") + " x where not exists (select 1 from " + models.IdentityElements("k.identities") +
+				" y where y->>'type' = x->>'type')) merged) else k.identities end"),
 		}
-		fill = append(fill,
-			"federal_recipient = k.federal_recipient or o.federal_recipient",
-			"federal_references_required = k.federal_references_required or o.federal_references_required",
-		)
-		fill = append(fill, "identities = case when k.country = o.country then (select coalesce(jsonb_agg(x), '[]'::jsonb) from (select x from "+models.IdentityElements("k.identities")+
-			" x union all select x from "+models.IdentityElements("o.identities")+" x where not exists (select 1 from "+models.IdentityElements("k.identities")+
-			" y where y->>'type' = x->>'type')) merged) else k.identities end", "due = coalesce(k.due, o.due)", "type = case when k.type <> o.type then ? else k.type end", "updated_at = ?", "edit_version = ?")
-		if _, err := db.Exec(ctx, `update contacts k set `+strings.Join(fill, ", ")+`
-			from contacts o where k.id = ? and k.account_id = ? and o.id = ? and o.account_id = ?`,
-			models.ContactBoth, date.Now(ctx), nextEditVersion(false, ""), keptID, accountID, otherID, accountID); err != nil {
+		for _, column := range mergedContactFields {
+			fill[column] = db.Raw(fmt.Sprintf("case when coalesce(k.%[1]s, '') = '' and o.%[1]s is not null then o.%[1]s else k.%[1]s end", column))
+		}
+		_, err := db.Table("contacts as k").WhereEq("k.id", keptID).WhereEq("k.account_id", accountID).
+			UpdateFrom(ctx, "contacts as o", func(q *db.Query) *db.Query {
+				return q.WhereColumn("o.account_id", "=", "k.account_id").WhereEq("o.id", otherID)
+			}, fill)
+		if err != nil {
 			return err
 		}
 		for _, table := range contactLinks {
-			if _, err := db.Exec(ctx, "update "+table+" set contact_id = ? where account_id = ? and contact_id = ?", keptID, accountID, otherID); err != nil {
+			if _, err := db.Table(table).WhereEq("account_id", accountID).WhereEq("contact_id", otherID).Update(ctx, db.Values{"contact_id": keptID}); err != nil {
 				return err
 			}
 		}
-		_, err := model.Query[models.Contact]().WhereEq("account_id", accountID).WhereEq("id", otherID).Delete(ctx)
+		_, err = model.Query[models.Contact]().WhereEq("account_id", accountID).WhereEq("id", otherID).Delete(ctx)
 		return err
 	})
 }

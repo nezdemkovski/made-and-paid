@@ -44,7 +44,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	h, err := actions.CreateWebhook(r, models.CurrentAccountID(r), &models.CurrentUser(r).APICredentialID, form)
+	h, err := actions.CreateWebhook(r, models.CurrentAccountID(r), new(actions.APICredentialID(r)), form)
 	if err != nil {
 		return web.Fail(err)
 	}

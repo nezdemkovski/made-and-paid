@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"time"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -93,45 +94,19 @@ func IssueAccessToken(ctx context.Context, clientID, clientSecret string) (Acces
 		return AccessToken{}, errInvalidClient
 	}
 	now := date.Now(ctx)
-	token := rand.Text()
-	err = db.Transaction(ctx, func(ctx context.Context) error {
-		if _, err := model.Query[models.APIToken]().WhereEq("api_credential_id", credential.ID).WhereLe("expires_at", now).Delete(ctx); err != nil {
-			return err
+	token, err := db.TransactionValue(ctx, func(ctx context.Context) (*auth.NewAccessToken, error) {
+		if err := model.Update(ctx, &credential, db.Values{"last_used_at": now}); err != nil {
+			return nil, err
 		}
-		issued := models.APIToken{APICredentialID: credential.ID, TokenHash: HashToken(token), ExpiresAt: now.Add(APITokenLifetime), CreatedAt: now}
-		if err := model.Create(ctx, &issued); err != nil {
-			return err
+		if _, err := db.Table("personal_access_tokens").WhereEq("name", credential.ClientID).WhereLe("expires_at", now).Delete(ctx); err != nil {
+			return nil, err
 		}
-		err := model.Update(ctx, &credential, db.Values{"last_used_at": now})
-		return err
+		return auth.CreateToken(ctx, &models.User{ID: credential.UserID}, credential.ClientID, auth.ExpiresIn(APITokenLifetime))
 	})
 	if err != nil {
 		return AccessToken{}, fmt.Errorf("issue access token: %w", err)
 	}
-	return AccessToken{AccessToken: token, TokenType: "Bearer", ExpiresIn: int(APITokenLifetime.Seconds())}, nil
-}
-
-func UserByAccessToken(ctx context.Context, token string) (*models.User, error) {
-	if token == "" {
-		return nil, nil
-	}
-	type holder struct {
-		CredentialID int64 `db:"credential_id"`
-		UserID       int64 `db:"user_id"`
-	}
-	now := date.Now(ctx)
-	holders, err := db.Select[holder](ctx, `update api_credentials c set last_used_at = ?
-		from api_tokens t where t.api_credential_id = c.id and t.token_hash = ? and t.expires_at > ?
-		returning c.user_id, c.id as credential_id`, now, HashToken(token), now)
-	if err != nil || len(holders) == 0 {
-		return nil, err
-	}
-	user, err := model.Find[models.User](ctx, holders[0].UserID)
-	if db.IsNotFound(err) {
-		return nil, nil
-	}
-	user.APICredentialID = holders[0].CredentialID
-	return &user, err
+	return AccessToken{AccessToken: token.PlainText(), TokenType: "Bearer", ExpiresIn: int(APITokenLifetime.Seconds())}, nil
 }
 
 func CountAPIRequest(ctx context.Context, accountID int64) error {

@@ -126,8 +126,9 @@ func TestGermanEmailRejectsMissingReferenceBeforeQueueingAndNeverFallsBackToPDF(
 }
 
 func TestGermanEmailRetriesThePreparedRecurringAttachmentWithoutRebuildingIt(t *testing.T) {
-	client, _ := germanSeller(t)
+	client, account := ownerClient(t)
 	client.TravelTo(retriesStart)
+	germanCompany(t, client, account)
 	saveEmailSettings(t, client, map[string]any{"invoice_pdf_attachments": "attach"})
 	stub := smtptest.Start(t, "tajne-heslo")
 	confirmPassword(t, client)
@@ -236,8 +237,8 @@ func TestEditedInvoiceCancelsPreparedRetry(t *testing.T) {
 	for _, change := range []string{"edit", "payment", "added", "removed", "replaced", "unchanged", "storage restored", "added during outage", "edit during outage"} {
 		t.Run(change, func(t *testing.T) {
 			c, a := ownerClient(t, laraveltest.FakeDisk())
-			germanCompany(t, c, a)
 			c.TravelTo(retriesStart)
+			germanCompany(t, c, a)
 			stub := smtptest.Start(t, "tajne-heslo")
 			confirmPassword(t, c)
 			submit(t, c, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
@@ -404,8 +405,8 @@ func TestGermanPDFRetryRechecksContactAfterSMTPRefusal(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, a := ownerClient(t)
-			buyer := germanCompany(t, c, a)
 			c.TravelTo(retriesStart)
+			buyer := germanCompany(t, c, a)
 			stub := smtptest.Start(t, "tajne-heslo")
 			confirmPassword(t, c)
 			submit(t, c, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")

@@ -510,7 +510,7 @@ func assertNotBelowZero(ctx context.Context, ids []int64) error {
 		return nil
 	}
 	ids = slices.Compact(slices.Sorted(slices.Values(ids)))
-	if _, err := db.Select[int64](ctx, "select id from inventory_items where id in (?) order by id for no key update", db.In(ids)); err != nil {
+	if _, err := db.Table("inventory_items").WhereIn("id", ids).OrderBy("id").LockForNoKeyUpdate().Pluck[int64](ctx, "id"); err != nil {
 		return err
 	}
 	below, err := db.Select[stockLevel](ctx, `select i.id, i.name, sum(m.quantity) as quantity from inventory_items i
