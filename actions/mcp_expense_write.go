@@ -65,21 +65,40 @@ func validateMCPExpenseLines(ctx context.Context, accountID int64, lines []model
 	return ValidateMCPInventoryLines(ctx, accountID, lines)
 }
 
+func (in MCPExpenseFields) form(invalid mcpFormErrors) ExpenseForm {
+	return ExpenseForm{
+		Lines:      invalid.lines(ValueOr(in.Lines, nil)),
+		IssuedOn:   ValueOr(invalid.date("/issued_on", &in.IssuedOn), date.Date{}),
+		ReceivedOn: invalid.dateChange("/received_on", mcpOptional(in.ReceivedOn)),
+		DueOn:      invalid.dateChange("/due_on", in.DueOn), TaxableFulfillmentDue: invalid.dateChange("/taxable_fulfillment_due", in.TaxableFulfillmentDue),
+		ContactID: mcpSent(in.ContactID), OriginalNumber: mcpTextChange(in.OriginalNumber), Description: mcpTextChange(in.Description),
+		DocumentType: mcpTrim(in.DocumentType), PaymentMethod: mcpTrim(in.PaymentMethod),
+		TaxDeductible: in.TaxDeductible, RemindDueDate: in.RemindDueDate,
+		Currency: mcpTrim(in.Currency), ExchangeRate: invalid.decimalChange("/exchange_rate", mcpOptional(in.ExchangeRate)),
+		VatPriceMode: mcpTrim(in.VatPriceMode), RoundTotal: in.RoundTotal, Tags: invalid.tags(in.Tags),
+	}
+}
+
 func mcpExpenseForm(ctx context.Context, accountID int64, input MCPExpenseFields) (ExpenseForm, error) {
 	invalid := mcpFormErrors{}
-	form := ExpenseForm{
-		Lines:      invalid.lines(ValueOr(input.Lines, nil)),
-		IssuedOn:   ValueOr(invalid.date("/issued_on", &input.IssuedOn), date.Date{}),
-		ReceivedOn: invalid.dateChange("/received_on", mcpOptional(input.ReceivedOn)),
-		DueOn:      invalid.date("/due_on", input.DueOn), TaxableFulfillmentDue: invalid.date("/taxable_fulfillment_due", input.TaxableFulfillmentDue),
-		ContactID: input.ContactID, OriginalNumber: mcpTextChange(input.OriginalNumber), Description: mcpTextChange(input.Description),
-		DocumentType: mcpTrim(input.DocumentType), PaymentMethod: mcpTrim(input.PaymentMethod),
-		TaxDeductible: input.TaxDeductible, RemindDueDate: input.RemindDueDate,
-		Currency: mcpTrim(input.Currency), ExchangeRate: invalid.decimal("/exchange_rate", &input.ExchangeRate),
-		VatPriceMode: mcpTrim(input.VatPriceMode), RoundTotal: ValueOr(input.RoundTotal, false), Tags: invalid.tags(input.Tags),
-	}
+	form := input.form(invalid)
 	if err := validateMCPForm(ctx, &form, invalid); err != nil {
-		return ExpenseForm{}, err
+		return form, err
+	}
+	return form, validateMCPExpenseLines(ctx, accountID, form.Lines)
+}
+
+func mcpExpenseChanges(ctx context.Context, accountID int64, input MCPExpenseFields) (ExpenseForm, error) {
+	if input == (MCPExpenseFields{}) {
+		return ExpenseForm{}, errExpenseRefused
+	}
+	invalid := mcpFormErrors{}
+	form := input.form(invalid)
+	input.refuseBlanks(invalid)
+	invalid.blank("/issued_on", input.IssuedOn)
+	invalid.blank("/received_on", input.ReceivedOn)
+	if err := validateMCPForm(ctx, &form, invalid, form.rules(nil, nil)...); err != nil || input.Lines == nil {
+		return form, err
 	}
 	return form, validateMCPExpenseLines(ctx, accountID, form.Lines)
 }
@@ -100,7 +119,7 @@ func MCPPreviewExpense(ctx context.Context, accountID int64, input MCPExpenseFie
 
 func MCPPreviewExpenseUpdate(ctx context.Context, accountID int64, input MCPExpenseEdit) (MCPExpenseCalculation, error) {
 	return MCPPreview(ctx, func(ctx context.Context) (MCPExpenseCalculation, error) {
-		changes, err := mcpExpenseChanges(ctx, accountID, input)
+		changes, err := mcpExpenseChanges(ctx, accountID, input.MCPExpenseFields)
 		if err != nil {
 			return MCPExpenseCalculation{}, err
 		}
@@ -143,39 +162,8 @@ func MCPCreateExpense(ctx context.Context, accountID int64, input MCPExpenseFiel
 	return StoreExpense(ctx, accountID, &models.CurrentUser(ctx).ID, form)
 }
 
-func mcpExpenseChanges(ctx context.Context, accountID int64, input MCPExpenseEdit) (ExpenseChanges, error) {
-	if input.MCPExpenseFields == (MCPExpenseFields{}) {
-		return ExpenseChanges{}, errExpenseRefused
-	}
-	invalid := mcpFormErrors{}
-	changes := ExpenseChanges{
-		IssuedOn:   invalid.dateValueChange("/issued_on", input.IssuedOn),
-		ReceivedOn: invalid.dateChange("/received_on", mcpOptional(input.ReceivedOn)),
-		DueOn:      invalid.dateChange("/due_on", input.DueOn), TaxableFulfillmentDue: invalid.dateChange("/taxable_fulfillment_due", input.TaxableFulfillmentDue),
-		ContactID: mcpSent(input.ContactID), OriginalNumber: mcpTextChange(input.OriginalNumber), Description: mcpTextChange(input.Description),
-		DocumentType:  mcpScalarChange(invalid, "/document_type", mcpOptional(input.DocumentType)),
-		PaymentMethod: mcpScalarChange(invalid, "/payment_method", mcpOptional(input.PaymentMethod)),
-		TaxDeductible: mcpSent(input.TaxDeductible), RemindDueDate: mcpSent(input.RemindDueDate),
-		Currency:     mcpScalarChange(invalid, "/currency", mcpOptional(input.Currency)),
-		ExchangeRate: invalid.decimalChange("/exchange_rate", mcpOptional(input.ExchangeRate)),
-		VatPriceMode: mcpScalarChange(invalid, "/vat_price_mode", mcpOptional(input.VatPriceMode)),
-		Tags:         mcpSent(invalid.tags(input.Tags)),
-	}
-	if input.RoundTotal != nil {
-		changes.RoundTotal = sent(*input.RoundTotal)
-	}
-	if input.Lines != nil {
-		changes.Lines = sent(invalid.lines(*input.Lines))
-	}
-	err := validateMCPForm(ctx, &changes, invalid)
-	if err == nil && input.Lines != nil {
-		err = validateMCPExpenseLines(ctx, accountID, changes.Lines.Value)
-	}
-	return changes, err
-}
-
 func MCPUpdateExpense(ctx context.Context, accountID int64, input MCPExpenseEdit) (int64, error) {
-	changes, err := mcpExpenseChanges(ctx, accountID, input)
+	changes, err := mcpExpenseChanges(ctx, accountID, input.MCPExpenseFields)
 	if err != nil {
 		return 0, err
 	}

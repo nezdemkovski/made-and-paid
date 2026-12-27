@@ -648,15 +648,15 @@ func (b *sampleBooks) expenses() error {
 			number++
 			price := strconv.Itoa(b.between(p.low, p.high))
 			form := actions.ExpenseForm{
-				Lines: []models.DocumentLine{line(p.line, "1", "", price, p.vat)}, IssuedOn: on, ContactID: new(b.suppliers[p.supplier]),
-				DocumentType: models.ExpenseTypeInvoice, TaxableFulfillmentDue: &on, DueOn: new(on.AddDays(14)), Currency: currency.CZK.String(),
-				Description: validation.Sometimes[*string]{Value: new(p.line), Present: true}, Tags: new([]string{p.tag}),
-				OriginalNumber:   validation.Sometimes[*string]{Value: new(fmt.Sprintf("FV%d%04d", on.Year, 311+number*7)), Present: true},
-				PaymentReference: validation.Sometimes[*string]{Value: new(fmt.Sprintf("%d%04d", on.Year, 311+number*7)), Present: true},
-				ReceivedOn:       validation.Sometimes[*date.Date]{Value: new(on.AddDays(2)), Present: true},
+				Lines: []models.DocumentLine{line(p.line, "1", "", price, p.vat)}, IssuedOn: on, ContactID: sent(new(b.suppliers[p.supplier])),
+				DocumentType: models.ExpenseTypeInvoice, TaxableFulfillmentDue: sent(&on), DueOn: sent(new(on.AddDays(14))), Currency: currency.CZK.String(),
+				Description: sent(new(p.line)), Tags: new([]string{p.tag}),
+				OriginalNumber:   sent(new(fmt.Sprintf("FV%d%04d", on.Year, 311+number*7))),
+				PaymentReference: sent(new(fmt.Sprintf("%d%04d", on.Year, 311+number*7))),
+				ReceivedOn:       sent(new(on.AddDays(2))),
 			}
 			if p.cash {
-				form.DocumentType, form.PaymentMethod, form.DueOn = models.ExpenseTypeBill, models.PaymentMethodCash, &on
+				form.DocumentType, form.PaymentMethod, form.DueOn = models.ExpenseTypeBill, models.PaymentMethodCash, sent(&on)
 				form.OriginalNumber, form.PaymentReference = validation.Sometimes[*string]{}, validation.Sometimes[*string]{}
 			}
 			purchases = append(purchases, form)

@@ -312,10 +312,10 @@ func expenseGeneratorValues(ctx context.Context, dc documentContext, accountID i
 	}
 	defaults := dc.settings
 	b, err := buildExpense(ctx, dc, accountID, ExpenseForm{
-		Lines: f.Lines, IssuedOn: f.StartOn, ContactID: f.ContactID, DocumentType: f.DocumentType,
+		Lines: f.Lines, IssuedOn: f.StartOn, ContactID: sent(f.ContactID), DocumentType: f.DocumentType,
 		PaymentMethod: f.PaymentMethod, CustomPaymentMethod: f.CustomPaymentMethod, Currency: f.Currency,
-		ExchangeRate: f.ExchangeRate.Value, RoundTotal: ValueOr(f.RoundTotal, false), VatPriceMode: f.VatPriceMode, TransferredTaxLiability: f.TransferredTaxLiability,
-		ReverseChargeCode: f.ReverseChargeCode.Value, VATDeductionPercent: f.VATDeductionPercent.Value, EUPurchase: f.EUPurchase,
+		ExchangeRate: f.ExchangeRate, RoundTotal: f.RoundTotal, VatPriceMode: f.VatPriceMode, TransferredTaxLiability: f.TransferredTaxLiability,
+		ReverseChargeCode: f.ReverseChargeCode, VATDeductionPercent: f.VATDeductionPercent, EUPurchase: f.EUPurchase,
 	}, nil)
 	if err != nil {
 		return nil, err
@@ -412,13 +412,13 @@ func createFromExpenseGenerator(ctx context.Context, g models.ExpenseGenerator, 
 		}
 	}
 	id, err := storeExpense(ctx, g.AccountID, nil, ExpenseForm{
-		Lines: recurrence.FillLineVariables(g.Lines.V, on), IssuedOn: on, ContactID: g.ContactID, Draft: &g.Draft,
+		Lines: recurrence.FillLineVariables(g.Lines.V, on), IssuedOn: on, ContactID: sent(g.ContactID), Draft: &g.Draft,
 		OriginalNumber: sent(recurrence.FillOptional(g.OriginalNumber, on)), PaymentReference: sent(g.PaymentReference),
 		Description: sent(recurrence.FillOptional(g.Description, on)), DocumentType: g.DocumentType, ReceivedOn: sent(&on),
-		TaxableFulfillmentDue: &on, DueOn: &dueOn, PaymentMethod: g.PaymentMethod, CustomPaymentMethod: sent(g.CustomPaymentMethod),
+		TaxableFulfillmentDue: sent(&on), DueOn: sent(&dueOn), PaymentMethod: g.PaymentMethod, CustomPaymentMethod: sent(g.CustomPaymentMethod),
 		RemindDueDate: &g.RemindDueDate, TaxDeductible: &g.TaxDeductible, BankAccountNumber: sent(g.BankAccountNumber),
-		IBAN: sent(g.IBAN), SwiftBIC: sent(g.SwiftBIC), Currency: g.Currency, ExchangeRate: rate, RoundTotal: g.RoundTotal, VatPriceMode: g.VatPriceMode,
-		TransferredTaxLiability: &g.TransferredTaxLiability, ReverseChargeCode: g.ReverseChargeCode, VATDeductionPercent: g.VATDeductionPercent, EUPurchase: g.EUPurchase,
+		IBAN: sent(g.IBAN), SwiftBIC: sent(g.SwiftBIC), Currency: g.Currency, ExchangeRate: sent(rate), RoundTotal: &g.RoundTotal, VatPriceMode: g.VatPriceMode,
+		TransferredTaxLiability: &g.TransferredTaxLiability, ReverseChargeCode: sent(g.ReverseChargeCode), VATDeductionPercent: sent(g.VATDeductionPercent), EUPurchase: g.EUPurchase,
 		Tags: &tags,
 	}, &g.ID)
 	if err != nil {

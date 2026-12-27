@@ -37,67 +37,101 @@ var (
 type ExpenseForm struct {
 	EditVersion string `json:"edit_version,omitempty"`
 
-	Lines                   []models.DocumentLine            `json:"lines"`
-	IssuedOn                date.Date                        `json:"issued_on"`
-	ContactID               *int64                           `json:"contact_id,omitempty"`
-	Draft                   *bool                            `json:"draft,omitempty"`
-	Number                  *string                          `json:"number,omitempty"`
-	NumberSeriesID          validation.Sometimes[*int64]     `json:"number_series_id,omitzero"`
-	OriginalNumber          validation.Sometimes[*string]    `json:"original_number,omitzero"`
-	PaymentReference        validation.Sometimes[*string]    `json:"payment_reference,omitzero"`
-	Description             validation.Sometimes[*string]    `json:"description,omitzero"`
-	DocumentType            models.ExpenseDocumentType       `json:"document_type,omitempty"`
-	ReceivedOn              validation.Sometimes[*date.Date] `json:"received_on,omitzero"`
-	TaxableFulfillmentDue   *date.Date                       `json:"taxable_fulfillment_due,omitempty"`
-	DueOn                   *date.Date                       `json:"due_on,omitempty"`
-	PaymentMethod           models.PaymentMethod             `json:"payment_method,omitempty"`
-	CustomPaymentMethod     validation.Sometimes[*string]    `json:"custom_payment_method,omitzero"`
-	RemindDueDate           *bool                            `json:"remind_due_date,omitempty"`
-	IncomeTaxCost           *numeric.Decimal                 `json:"income_tax_cost,omitempty"`
-	TaxDeductible           *bool                            `json:"tax_deductible,omitempty"`
-	BankAccountNumber       validation.Sometimes[*string]    `json:"bank_account_number,omitzero"`
-	IBAN                    validation.Sometimes[*string]    `json:"iban,omitzero"`
-	SwiftBIC                validation.Sometimes[*string]    `json:"swift_bic,omitzero"`
-	Currency                string                           `json:"currency,omitempty"`
-	ExchangeRate            *numeric.Decimal                 `json:"exchange_rate,omitempty"`
-	RoundTotal              bool                             `json:"round_total"`
-	VatPriceMode            models.VatPriceMode              `json:"vat_price_mode,omitempty"`
-	TransferredTaxLiability *bool                            `json:"transferred_tax_liability,omitempty"`
-	ReverseChargeCode       *string                          `json:"reverse_charge_code,omitempty"`
-	EUPurchase              models.EUPurchase                `json:"eu_purchase,omitzero"`
-	VATSpecialService       bool                             `json:"vat_special_service,omitempty"`
-	VATCarLimit             bool                             `json:"vat_car_limit,omitempty"`
-	VATCarUsedOn            *date.Date                       `json:"vat_car_used_on,omitempty"`
-	VATCoefficient          *int                             `json:"vat_coefficient,omitempty"`
-	VATDeductionPercent     *int                             `json:"vat_deduction_percent,omitempty"`
-	CustomID                validation.Sometimes[*string]    `json:"custom_id,omitzero"`
-	PrivateNote             validation.Sometimes[*string]    `json:"private_note,omitzero"`
-	InboxFileID             *int64                           `json:"inbox_file_id,omitempty"`
-	AttachmentIDs           *[]int64                         `json:"attachment_ids,omitempty"`
-	Tags                    *[]string                        `json:"tags,omitempty"`
+	Lines                   []models.DocumentLine                  `json:"lines"`
+	LineChanges             []LineChange                           `json:"line_changes,omitempty"`
+	IssuedOn                date.Date                              `json:"issued_on"`
+	ContactID               validation.Sometimes[*int64]           `json:"contact_id,omitzero"`
+	Draft                   *bool                                  `json:"draft,omitempty"`
+	Number                  *string                                `json:"number,omitempty"`
+	NumberSeriesID          validation.Sometimes[*int64]           `json:"number_series_id,omitzero"`
+	OriginalNumber          validation.Sometimes[*string]          `json:"original_number,omitzero"`
+	PaymentReference        validation.Sometimes[*string]          `json:"payment_reference,omitzero"`
+	Description             validation.Sometimes[*string]          `json:"description,omitzero"`
+	DocumentType            models.ExpenseDocumentType             `json:"document_type,omitempty"`
+	ReceivedOn              validation.Sometimes[*date.Date]       `json:"received_on,omitzero"`
+	TaxableFulfillmentDue   validation.Sometimes[*date.Date]       `json:"taxable_fulfillment_due,omitzero"`
+	DueOn                   validation.Sometimes[*date.Date]       `json:"due_on,omitzero"`
+	PaymentMethod           models.PaymentMethod                   `json:"payment_method,omitempty"`
+	CustomPaymentMethod     validation.Sometimes[*string]          `json:"custom_payment_method,omitzero"`
+	RemindDueDate           *bool                                  `json:"remind_due_date,omitempty"`
+	IncomeTaxCost           validation.Sometimes[*numeric.Decimal] `json:"income_tax_cost,omitzero"`
+	TaxDeductible           *bool                                  `json:"tax_deductible,omitempty"`
+	BankAccountNumber       validation.Sometimes[*string]          `json:"bank_account_number,omitzero"`
+	IBAN                    validation.Sometimes[*string]          `json:"iban,omitzero"`
+	SwiftBIC                validation.Sometimes[*string]          `json:"swift_bic,omitzero"`
+	Currency                string                                 `json:"currency,omitempty"`
+	ExchangeRate            validation.Sometimes[*numeric.Decimal] `json:"exchange_rate,omitzero"`
+	RoundTotal              *bool                                  `json:"round_total,omitempty"`
+	VatPriceMode            models.VatPriceMode                    `json:"vat_price_mode,omitempty"`
+	TransferredTaxLiability *bool                                  `json:"transferred_tax_liability,omitempty"`
+	ReverseChargeCode       validation.Sometimes[*string]          `json:"reverse_charge_code,omitzero"`
+	EUPurchase              models.EUPurchase                      `json:"eu_purchase,omitzero"`
+	VATSpecialService       *bool                                  `json:"vat_special_service,omitempty"`
+	VATCarLimit             *bool                                  `json:"vat_car_limit,omitempty"`
+	VATCarUsedOn            validation.Sometimes[*date.Date]       `json:"vat_car_used_on,omitzero"`
+	VATCoefficient          validation.Sometimes[*int]             `json:"vat_coefficient,omitzero"`
+	VATDeductionPercent     validation.Sometimes[*int]             `json:"vat_deduction_percent,omitzero"`
+	CustomID                validation.Sometimes[*string]          `json:"custom_id,omitzero"`
+	PrivateNote             validation.Sometimes[*string]          `json:"private_note,omitzero"`
+	InboxFileID             *int64                                 `json:"inbox_file_id,omitempty"`
+	AttachmentIDs           *[]int64                               `json:"attachment_ids,omitempty"`
+	Tags                    *[]string                              `json:"tags,omitempty"`
 }
 
 func (f *ExpenseForm) Rules() validation.Rules {
-	return validation.For(f,
+	return validation.For(f, f.rules(rule.Required, nil)...)
+}
+
+func (f *ExpenseForm) ChangeRules() []validation.FieldRules {
+	return f.rules(notNull{}, notNull{})
+}
+
+func (f *ExpenseForm) rules(required, given validation.Rule) []validation.FieldRules {
+	return []validation.FieldRules{
 		rule.Field(&f.IncomeTaxCost, expenseIncomeTaxCostRule),
 		rule.Field(&f.CustomID, documentCustomIDRule),
 		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
 		rule.Field(&f.VATDeductionPercent, expenseVATDeductionPercentRule),
-		rule.Field(&f.Lines, documentLineLimitRule),
-		rule.Field(&f.IssuedOn, rule.Required),
-		rule.Field(&f.ReceivedOn, rule.Required),
+		rule.Field(&f.Lines, given, documentLineLimitRule),
+		rule.Field(&f.LineChanges, documentLineLimitRule),
+		rule.Field(&f.IssuedOn, required),
+		rule.Field(&f.ReceivedOn, required),
+		rule.Field(&f.Draft, given),
 		rule.Field(&f.Number, documentNumberRule),
 		rule.Field(&f.OriginalNumber, expenseOriginalNumberRule),
 		rule.Field(&f.IBAN, expenseIBANRule),
 		rule.Field(&f.SwiftBIC, expenseBICRule),
 		rule.Field(&f.PaymentReference, documentPaymentReferenceRules...),
-		rule.Field(&f.DocumentType, expenseTypeRule),
-		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
-		rule.Field(&f.Currency, documentCurrencyRule),
-		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
-		rule.Field(&f.AttachmentIDs, documentAttachmentIDsRule),
+		rule.Field(&f.DocumentType, given, expenseTypeRule),
+		rule.Field(&f.PaymentMethod, given, documentPaymentMethodRule),
+		rule.Field(&f.RemindDueDate, given),
+		rule.Field(&f.TaxDeductible, given),
+		rule.Field(&f.Currency, given, documentCurrencyRule),
+		rule.Field(&f.RoundTotal, given),
+		rule.Field(&f.VatPriceMode, given, documentVATPriceModeRule),
+		rule.Field(&f.TransferredTaxLiability, given),
+		rule.Field(&f.EUPurchase, given),
+		rule.Field(&f.VATSpecialService, given),
+		rule.Field(&f.VATCarLimit, given),
+		rule.Field(&f.AttachmentIDs, given, documentAttachmentIDsRule),
+		rule.Field(&f.Tags, given),
 		rule.Field(&f.Tags, documentTagRules...),
-	)
+	}
+}
+
+func expenseFormOf(e models.Expense) ExpenseForm {
+	return ExpenseForm{
+		Lines: e.Lines.V, IssuedOn: e.IssuedOn, ContactID: sent(e.ContactID),
+		OriginalNumber: sent(e.OriginalNumber), PaymentReference: sent(e.PaymentReference), Description: sent(e.Description),
+		DocumentType: e.DocumentType, ReceivedOn: sent(e.ReceivedOn), TaxableFulfillmentDue: sent(e.TaxableFulfillmentDue), DueOn: sent(e.DueOn),
+		PaymentMethod: e.PaymentMethod, CustomPaymentMethod: sent(e.CustomPaymentMethod),
+		RemindDueDate: &e.RemindDueDate, TaxDeductible: &e.TaxDeductible, IncomeTaxCost: sent(e.IncomeTaxCost),
+		BankAccountNumber: sent(e.BankAccountNumber), IBAN: sent(e.IBAN), SwiftBIC: sent(e.SwiftBIC),
+		Currency: e.Currency, ExchangeRate: sent(&e.ExchangeRate), RoundTotal: &e.RoundTotal, VatPriceMode: e.VatPriceMode,
+		TransferredTaxLiability: &e.TransferredTaxLiability, ReverseChargeCode: sent(e.ReverseChargeCode), EUPurchase: e.EUPurchase,
+		VATSpecialService: &e.VATSpecialService, VATCarLimit: &e.VATCarLimit, VATCarUsedOn: sent(e.VATCarUsedOn),
+		VATCoefficient: sent(e.VATCoefficient), VATDeductionPercent: sent(e.VATDeductionPercent), PrivateNote: sent(e.PrivateNote),
+	}
 }
 
 type BuiltExpense struct {
@@ -127,22 +161,25 @@ func buildExpenseFor(ctx context.Context, accountID int64, f ExpenseForm, existi
 func buildExpense(ctx context.Context, dc documentContext, accountID int64, f ExpenseForm, existing *models.Expense) (BuiltExpense, error) {
 	company, defaults, local := dc.company, dc.settings, dc.local
 	payer := company.VatPayer()
+	contactID, taxPoint := f.ContactID.Value, ValueOr(f.TaxableFulfillmentDue.Value, f.IssuedOn)
+	reverseCode, deduction, coefficient := f.ReverseChargeCode.Value, f.VATDeductionPercent.Value, f.VATCoefficient.Value
+	specialService, carLimit, carUsedOn := ValueOr(f.VATSpecialService, false), ValueOr(f.VATCarLimit, false), f.VATCarUsedOn.Value
 	if existing != nil && !existing.Draft {
 		payer = existing.VatPayer
 	}
 	capabilities := CapabilitiesFor(company.Country)
 	if !capabilities.VATReportingFields {
-		if f.VATSpecialService {
+		if specialService {
 			return BuiltExpense{}, ErrCountryUnsupported.On("vat_special_service")
 		}
-		if f.ReverseChargeCode != nil {
+		if reverseCode != nil {
 			return BuiltExpense{}, ErrCountryUnsupported.On("reverse_charge_code")
 		}
-		if f.VATDeductionPercent != nil && (!capabilities.VATDeduction || !payer) {
+		if deduction != nil && (!capabilities.VATDeduction || !payer) {
 			return BuiltExpense{}, ErrCountryUnsupported.On("vat_deduction_percent")
 		}
 	}
-	if c := f.VATCoefficient; c != nil {
+	if c := coefficient; c != nil {
 		if company.Country != l10n.CZ.String() {
 			return BuiltExpense{}, ErrCountryUnsupported.On("vat_coefficient")
 		}
@@ -150,20 +187,20 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 			return BuiltExpense{}, apierr.BadRequest("VAT_COEFFICIENT_INVALID", "Enter a VAT coefficient from 0 to 100 for a VAT payer.").On("vat_coefficient")
 		}
 		if *c >= 95 {
-			f.VATCoefficient = new(100)
+			coefficient = new(100)
 		}
 	}
-	if f.VATCarLimit && company.Country != l10n.CZ.String() {
+	if carLimit && company.Country != l10n.CZ.String() {
 		return BuiltExpense{}, ErrCountryUnsupported.On("vat_car_limit")
 	}
-	if f.IncomeTaxCost != nil && !capabilities.IncomeTax {
+	if f.IncomeTaxCost.Value != nil && !capabilities.IncomeTax {
 		return BuiltExpense{}, ErrCountryUnsupported.On("income_tax_cost")
 	}
 	var supplier *models.PartySnapshot
-	if existing != nil && !existing.Draft && existing.Supplier != nil && ValueOr(existing.ContactID, 0) == ValueOr(f.ContactID, 0) {
+	if existing != nil && !existing.Draft && existing.Supplier != nil && ValueOr(existing.ContactID, 0) == ValueOr(contactID, 0) {
 		supplier = &existing.Supplier.V
-	} else if f.ContactID != nil {
-		c, err := Find[models.Contact](ctx, accountID, *f.ContactID)
+	} else if contactID != nil {
+		c, err := Find[models.Contact](ctx, accountID, *contactID)
 		if err != nil {
 			return BuiltExpense{}, errSupplierNotFound
 		}
@@ -174,7 +211,7 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 	canReverse := canSelfAssessExpense(company) || existing != nil && !existing.Draft && existing.TransferredTaxLiability
 	ttl := canReverse && f.TransferredTaxLiability != nil && *f.TransferredTaxLiability
 	currency := cmp.Or(f.Currency, defaults.Currency)
-	exchangeRate, err := documentRateOn(ctx, accountID, currency, local, f.ExchangeRate, ValueOr(f.TaxableFulfillmentDue, f.IssuedOn))
+	exchangeRate, err := documentRateOn(ctx, accountID, currency, local, f.ExchangeRate.Value, taxPoint)
 	if err != nil {
 		return BuiltExpense{}, err
 	}
@@ -197,46 +234,44 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		if !capabilities.EUPurchaseClassification {
 			return BuiltExpense{}, ErrCountryUnsupported.On("eu_purchase")
 		}
-		day := cal.DateOf(ValueOr(f.TaxableFulfillmentDue, f.IssuedOn).In(time.UTC))
+		day := cal.DateOf(taxPoint.In(time.UTC))
 		foreignEU := supplier != nil && supplier.Country != nil && *supplier.Country != company.Country &&
 			l10n.Union(l10n.EU).HasMemberOn(day, l10n.Code(*supplier.Country))
 		if !ttl || !foreignEU || (f.EUPurchase != models.EUGoods && f.EUPurchase != models.EUService) {
 			return BuiltExpense{}, apierr.BadRequest("EU_PURCHASE_INVALID", "Select a reverse-charge purchase from another EU country.").On("eu_purchase")
 		}
 	}
-	if f.VATSpecialService && (!ttl || supplier == nil || !vat.SpecialServiceAllowed(ValueOr(supplier.Country, ""), ValueOr(f.ReverseChargeCode, ""), ValueOr(f.TaxableFulfillmentDue, f.IssuedOn).String())) {
+	if specialService && (!ttl || supplier == nil || !vat.SpecialServiceAllowed(ValueOr(supplier.Country, ""), ValueOr(reverseCode, ""), taxPoint.String())) {
 		return BuiltExpense{}, apierr.BadRequest("VAT_SERVICE_INVALID", "Choose a foreign reverse-charge service.").On("vat_special_service")
 	}
-	if day := f.VATCarUsedOn; day != nil && (!f.VATCarLimit || day.Before(ValueOr(f.TaxableFulfillmentDue, f.IssuedOn)) || !vat.CarLimitPeriod().Contains(day.String())) {
+	if day := carUsedOn; day != nil && (!carLimit || day.Before(taxPoint) || !vat.CarLimitPeriod().Contains(day.String())) {
 		return BuiltExpense{}, apierr.BadRequest("VAT_CAR_DATE_INVALID", "Choose the first day of use in 2024–2026 on or after the purchase tax point.").On("vat_car_used_on")
 	}
-	if f.VATCarLimit {
-		eligible := supplier != nil && vat.CarAcquisitionAllowed(ValueOr(supplier.Country, ""), ValueOr(supplier.VatNo, ""), ValueOr(f.ReverseChargeCode, ""), ttl)
+	if carLimit {
+		eligible := supplier != nil && vat.CarAcquisitionAllowed(ValueOr(supplier.Country, ""), ValueOr(supplier.VatNo, ""), ValueOr(reverseCode, ""), ttl)
 		singleCar := len(lines) == 1 && lines[0].Quantity.Equal(numeric.FromInt(1)) && lines[0].UnitPrice.Sign() > 0 && lines[0].VatRate.Equal(numeric.FromInt(21))
-		taxPoint := ValueOr(f.TaxableFulfillmentDue, f.IssuedOn)
 		if !company.VatPayer() || !vat.CarLimitPeriod().Contains(taxPoint.String()) || !eligible || !singleCar {
 			return BuiltExpense{}, apierr.BadRequest("VAT_CAR_LIMIT_INVALID", "Select one eligible passenger car at the standard VAT rate.").On("vat_car_limit")
 		}
 	}
 	calc := expenseCalculation(company.Country, f.IssuedOn, currency, exchangeRate, supplier, lines, mode, ttl)
-	calc.RoundTotal = f.RoundTotal
+	calc.RoundTotal = ValueOr(f.RoundTotal, false)
 	totals, err := documents.Calculate(ctx, calc)
 	if err != nil {
 		return BuiltExpense{}, err
 	}
 
-	breakdown, err := expenseVATBreakdown(ctx, calc, totals, ValueOr(f.ReverseChargeCode, ""), local)
+	breakdown, err := expenseVATBreakdown(ctx, calc, totals, ValueOr(reverseCode, ""), local)
 	if err != nil {
 		return BuiltExpense{}, err
 	}
-	if f.IncomeTaxCost != nil {
+	if cost := f.IncomeTaxCost.Value; cost != nil {
 		ceiling := reports.ExpenseCost{
 			Total: decimal.FromNumeric(totals.TotalLocal), VAT: decimal.FromNumeric(totals.VatTotalLocal),
 			ReverseCharge: ttl, Payer: company.VatPayer(),
-			BusinessUse: ValueOr(f.VATDeductionPercent, 100), Coefficient: ValueOr(f.VATCoefficient, 100),
+			BusinessUse: ValueOr(deduction, 100), Coefficient: ValueOr(coefficient, 100),
 		}.Ceiling().Numeric()
-		cost := *f.IncomeTaxCost
-		if !cost.IsZero() && (f.VATCarLimit || !ValueOr(f.TaxDeductible, true) || cost.Sign() != ceiling.Sign() || cost.Abs().Cmp(ceiling.Abs()) > 0) {
+		if !cost.IsZero() && (carLimit || !ValueOr(f.TaxDeductible, true) || cost.Sign() != ceiling.Sign() || cost.Abs().Cmp(ceiling.Abs()) > 0) {
 			return BuiltExpense{}, apierr.BadRequest("INCOME_TAX_COST_INVALID", "Enter the deductible business cost after recoverable VAT.").On("income_tax_cost")
 		}
 	}
@@ -250,37 +285,37 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 		supplierJSON = db.NewJSON(*supplier)
 	}
 	values := db.Values{
-		"contact_id":                f.ContactID,
+		"contact_id":                contactID,
 		"supplier":                  supplierJSON,
 		"original_number":           f.OriginalNumber,
 		"payment_reference":         f.PaymentReference,
 		"description":               f.Description,
 		"issued_on":                 f.IssuedOn,
 		"received_on":               ValueOr(f.ReceivedOn.Value, f.IssuedOn),
-		"taxable_fulfillment_due":   ValueOr(f.TaxableFulfillmentDue, f.IssuedOn),
-		"due_on":                    f.DueOn,
+		"taxable_fulfillment_due":   taxPoint,
+		"due_on":                    f.DueOn.Value,
 		"payment_method":            method,
 		"custom_payment_method":     custom,
 		"document_type":             cmp.Or(f.DocumentType, models.ExpenseTypeInvoice),
 		"remind_due_date":           f.RemindDueDate == nil || *f.RemindDueDate,
-		"income_tax_cost":           f.IncomeTaxCost,
+		"income_tax_cost":           f.IncomeTaxCost.Value,
 		"tax_deductible":            f.TaxDeductible == nil || *f.TaxDeductible,
 		"bank_account_number":       f.BankAccountNumber,
 		"iban":                      f.IBAN,
 		"swift_bic":                 f.SwiftBIC,
 		"currency":                  currency,
 		"exchange_rate":             exchangeRate,
-		"round_total":               f.RoundTotal,
+		"round_total":               calc.RoundTotal,
 		"rounding":                  totals.Rounding,
 		"vat_price_mode":            mode,
 		"transferred_tax_liability": ttl,
-		"reverse_charge_code":       f.ReverseChargeCode,
-		"vat_deduction_percent":     f.VATDeductionPercent,
-		"vat_coefficient":           f.VATCoefficient,
-		"vat_car_limit":             f.VATCarLimit,
-		"vat_car_used_on":           f.VATCarUsedOn,
+		"reverse_charge_code":       reverseCode,
+		"vat_deduction_percent":     deduction,
+		"vat_coefficient":           coefficient,
+		"vat_car_limit":             carLimit,
+		"vat_car_used_on":           carUsedOn,
 		"eu_purchase":               f.EUPurchase,
-		"vat_special_service":       f.VATSpecialService,
+		"vat_special_service":       specialService,
 		"lines":                     storedLines(lines),
 		"line_summaries":            db.NewJSON(totals.LineSummaries),
 		"subtotal":                  totals.Subtotal,
@@ -323,7 +358,7 @@ func storeExpense(ctx context.Context, accountID int64, createdBy *int64, f Expe
 			return 0, err
 		}
 		if generatorID != nil {
-			f.VATDeductionPercent = copiedDeduction(dc.company, f.VATDeductionPercent)
+			f.VATDeductionPercent.Value = copiedDeduction(dc.company, f.VATDeductionPercent.Value)
 		}
 		b, err := buildExpense(ctx, dc, accountID, f, nil)
 		if err != nil {
@@ -357,7 +392,7 @@ func storeExpense(ctx context.Context, accountID int64, createdBy *int64, f Expe
 			return 0, err
 		}
 		if !draft {
-			if err := LogEvent(ctx, accountID, models.EventExpenseCreated, EventRefs{ExpenseID: &id, ContactID: f.ContactID}); err != nil {
+			if err := LogEvent(ctx, accountID, models.EventExpenseCreated, EventRefs{ExpenseID: &id, ContactID: f.ContactID.Value}); err != nil {
 				return 0, err
 			}
 		}
@@ -370,6 +405,21 @@ func storeExpense(ctx context.Context, accountID int64, createdBy *int64, f Expe
 
 func UpdateExpense(ctx context.Context, accountID, id int64, f ExpenseForm) error {
 	return updateExpense(ctx, accountID, id, func(models.Expense) (ExpenseForm, error) { return f, nil })
+}
+
+func ChangeExpense(ctx context.Context, accountID, id int64, f ExpenseForm) error {
+	f.EditVersion = ""
+	return updateExpense(ctx, accountID, id, f.over)
+}
+
+func (f ExpenseForm) over(e models.Expense) (ExpenseForm, error) {
+	stored := expenseFormOf(e)
+	if f.Currency != "" && f.Currency != e.Currency {
+		stored.ExchangeRate = validation.Sometimes[*numeric.Decimal]{}
+	}
+	lines, err := changedLines(stored.Lines, f.Lines, f.LineChanges)
+	f.Lines, f.LineChanges = lines, nil
+	return overStored(f, stored), err
 }
 
 func updateExpense(ctx context.Context, accountID, id int64, formOf func(models.Expense) (ExpenseForm, error)) error {
