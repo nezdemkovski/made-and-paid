@@ -19,7 +19,6 @@ import (
 	"app/support/money"
 	"app/support/numbering"
 	"app/support/tax/countries/cz/vat"
-	"app/support/tax/countries/de"
 	"app/support/tax/country"
 	"app/support/tax/decimal"
 )
@@ -248,10 +247,11 @@ func fixedRateOn(ctx context.Context, accountID int64, currency string, day date
 }
 
 func monthlyDocumentRate(ctx context.Context, local, currency string, day date.Date) *numeric.Decimal {
-	if local != "EUR" || !CurrentCapabilities(ctx).MonthlyExchangeRates || day.IsZero() {
+	provider, ok := country.Capability[country.MonthlyExchangeRates](documents.Registry(), currentCountry(ctx))
+	if !ok || day.IsZero() {
 		return nil
 	}
-	rate, ok := de.MonthlyRate(day, models.Today(ctx), currency)
+	rate, ok := provider.MonthlyRate(day, models.Today(ctx), local, currency)
 	if !ok {
 		return nil
 	}

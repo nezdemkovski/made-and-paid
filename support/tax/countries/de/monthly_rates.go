@@ -28,7 +28,12 @@ func mustLoadMonthlyQuotes(raw []byte) map[string]publication {
 	return data
 }
 
-func MonthlyRate(day, today date.Date, foreign string) (num.Amount, bool) {
+func (Germany) ExchangeRateSource() string { return "BMF" }
+
+func (Germany) MonthlyRate(day, today date.Date, local, foreign string) (num.Amount, bool) {
+	if local != "EUR" {
+		return num.Amount{}, false
+	}
 	quote, ok := MonthlyQuote(day, today, foreign)
 	if !ok {
 		return num.Amount{}, false

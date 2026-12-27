@@ -171,10 +171,11 @@
     "delete": "Festen Wechselkurs für {{currency}} löschen",
     "confirmDelete": "Diesen festen Wechselkurs löschen?",
     "noCurrency": "Sie haben für jede Währung einen festen Kurs.",
-    "hint": "Neue Belege in dieser Währung verwenden diesen Kurs statt des täglichen Zentralbankkurses.",
+    "hint": "Für neue Belege in dieser Währung gilt der feste Kurs anstelle des Kurses von {{source}}.",
     "new": "Kurs hinzufügen",
     "manual": "Geben Sie den Kurs auf jedem Beleg ein oder legen Sie hier einen festen Kurs fest.",
     "fixedHint": "Neue Belege in dieser Währung verwenden diesen Kurs.",
-    "daily": "Sie verwenden die täglichen Kurse der Zentralbank."
+    "daily": "Tageskurse von {{source}}",
+    "monthly": "Monatskurse von {{source}}"
   }
 }

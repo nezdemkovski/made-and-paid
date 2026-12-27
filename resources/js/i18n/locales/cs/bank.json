@@ -175,10 +175,11 @@
     "delete": "Smazat fixní kurz {{currency}}",
     "confirmDelete": "Opravdu chcete fixní kurz smazat?",
     "noCurrency": "Fixní kurz už máte u všech měn.",
-    "hint": "Nové doklady v této měně použijí zadaný kurz místo denního kurzu ČNB.",
+    "hint": "U nových dokladů v této měně má fixní kurz přednost před kurzem {{source}}.",
     "new": "Přidat kurz",
     "manual": "Kurz vyplňte na každém dokladu nebo zde nastavte fixní kurz.",
     "fixedHint": "Nové doklady v této měně použijí zadaný kurz.",
-    "daily": "Zatím používáte denní kurzy ČNB."
+    "daily": "Denní kurzy {{source}}",
+    "monthly": "Měsíční kurzy {{source}}"
   }
 }

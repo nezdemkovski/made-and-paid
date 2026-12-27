@@ -19,6 +19,7 @@ type Capabilities struct {
 	IncomeTax                 bool                  `json:"incomeTax"`
 	VATThreshold              bool                  `json:"vatThreshold"`
 	DocumentArchive           bool                  `json:"documentArchive"`
+	ExchangeRateSource        string                `json:"exchangeRateSource,omitempty"`
 	MonthlyExchangeRates      bool                  `json:"monthlyExchangeRates"`
 	DailyExchangeRates        bool                  `json:"dailyExchangeRates"`
 	AutomaticPaymentReference bool                  `json:"automaticPaymentReference"`
@@ -94,7 +95,16 @@ func (r *Registry) Profile(code string) Profile {
 			p.Capabilities.ExpenseFormat = f.Key
 		}
 	}
-	_, p.Capabilities.DailyExchangeRates = Capability[ExchangeRates](r, code)
+	daily, hasDaily := Capability[ExchangeRates](r, code)
+	monthly, hasMonthly := Capability[MonthlyExchangeRates](r, code)
+	p.Capabilities.DailyExchangeRates = hasDaily
+	p.Capabilities.MonthlyExchangeRates = hasMonthly
+	p.Capabilities.ExchangeRateSource = ""
+	if hasDaily {
+		p.Capabilities.ExchangeRateSource = daily.ExchangeRateSource()
+	} else if hasMonthly {
+		p.Capabilities.ExchangeRateSource = monthly.ExchangeRateSource()
+	}
 	_, directory := Capability[BankDirectory](r, code)
 	p.Capabilities.DomesticBankLookup = directory && !p.Capabilities.IBANBankLookup
 	p.Capabilities.Fiscalization = cmp.Or(p.Capabilities.Fiscalization, FiscalizationNone)

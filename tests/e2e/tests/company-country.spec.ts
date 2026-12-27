@@ -20,6 +20,33 @@ import {
   recordInvoicePayment,
 } from "../fixtures/invoices";
 
+for (const [country, source, heading] of [
+  ["CZ", "ČNB", "Daily rates from ČNB"],
+  ["DE", "BMF", "Monthly rates from BMF"],
+  ["US", "", "Enter the rate on each document or set a fixed rate here."],
+] as const) {
+  test(`${country} settings show and find the issuer's exchange rate source`, async ({
+    browser,
+  }) => {
+    const company = await createAccount(`Studio ${country}`, { country });
+    const page = await pageFor(browser, company);
+    try {
+      await page.goto("/settings/exchange-rates");
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      const search = page.getByRole("searchbox", { name: "Search settings" });
+      for (const name of ["ČNB", "BMF"]) {
+        await search.fill(name);
+        await expect(page.locator('a[href="/settings/exchange-rates"]')).toHaveCount(
+          name === source ? 1 : 0,
+        );
+      }
+    } finally {
+      await page.context().close();
+      await company.request.dispose();
+    }
+  });
+}
+
 for (const [country, currency] of [
   ["CZ", "CZK"],
   ["DE", "EUR"],

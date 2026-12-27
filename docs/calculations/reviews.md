@@ -956,6 +956,10 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-42 | 2026-12-27 | product | [CAMT.053 booked entries and ambiguous references](countries/de/banking/DE-42-camt-053.md) · [Regression](../../support/statements/electronic_test.go) |
 | DE-43 | 2026-12-27 | product | [MT940 balances and bank IDs](countries/de/banking/DE-43-mt940.md) |
 | BANK-06 | 2026-12-27 | product | [Statement identity and import counts](shared/banking/BANK-06-statement-import-counts.md) |
+| DOC-08 | 2026-12-27 | unchanged | [Provider isolation](../../tests/feature/document_rates_test.go) keeps company rates first. The issuer supplies daily or monthly quotes. A flag alone cannot select another issuer’s table. |
+| DOC-09 | 2026-12-27 | unchanged | [Invoice date changes](../../tests/feature/document_rates_test.go) preserve manual and fixed rate precedence and refresh the quote when the tax date changes for an issuer with a provider. |
+| DE-25 | 2026-12-27 | unchanged | [German invoice totals](../../tests/feature/german_rates_test.go) still use the same published reciprocal and precision. The provider now checks the local currency. |
+| DE-36 | 2026-12-27 | unchanged | [Publication tests](../../support/tax/countries/de/monthly_rates_test.go) exercise the same ledger and release dates through the German provider. |
 | BANK-08 | 2026-12-27 | product | [Unique references and automatic payment pairing](shared/banking/BANK-08-unique-automatic-payment-pairing.md) · [Regression](../../support/statements/electronic_test.go) |
 | SUP-16 | 2026-12-27 | product | [Stop ambiguous historical CSV overlaps regardless of row order](shared/services/SUP-16-csv-movement-identity.md) |
 | DE-42 | 2026-12-27 | product | #79 over `ab7a96ff`. [Regression cases](../../support/statements/reconciliation_test.go) reproduced a partial batch receiving a single invoice reference, conflicting amounts, invalid dates and ignored balance discrepancies. [ISO entry groups](https://www.iso20022.org/message/mdr/12666/download/111#page=190). Parser only. Database replay and matching follow in #83. |

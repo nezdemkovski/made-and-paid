@@ -387,6 +387,12 @@ type ExchangeRate struct {
 
 var ErrNoExchangeRate = errors.New("country: no exchange rate for the day")
 
+type MonthlyExchangeRates interface {
+	Country
+	ExchangeRateSource() string
+	MonthlyRate(day, today date.Date, local, foreign string) (num.Amount, bool)
+}
+
 type PaymentRate struct {
 	Provider     string
 	PublishedOn  date.Date
@@ -400,6 +406,7 @@ type PaymentExchangeRates interface {
 
 type ExchangeRates interface {
 	Country
+	ExchangeRateSource() string
 	ExchangeRateOn(ctx context.Context, currency string, day date.Date) (ExchangeRate, error)
 }
 

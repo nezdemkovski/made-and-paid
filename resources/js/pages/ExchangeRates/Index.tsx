@@ -1,5 +1,4 @@
 import { SettingsGroup } from "@/types/settings";
-import { CountryFeature } from "@/types/shared";
 import type { FlashData } from "@/types/flash";
 import { useForm, router } from "@inertiajs/react";
 import { ArrowLeftRightIcon, Trash2Icon } from "@/components/icons";
@@ -12,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { useAccess, useLocalCurrency } from "@/features/navigation/lib/shell-props";
+import { useLocalCurrency, useShellProps } from "@/features/navigation/lib/shell-props";
 import { SettingsArt } from "@/features/settings/components/settings-art";
 import { SettingsForm } from "@/features/settings/components/settings-form";
 import { SettingsDetail, SettingsSplit } from "@/features/settings/components/settings-split";
@@ -36,7 +35,9 @@ interface Props {
 export default function Index({ rates, available }: Props) {
   const { t } = useTranslation("bank");
   const localCurrency = useLocalCurrency();
-  const daily = useAccess().supports(CountryFeature.DailyExchangeRates);
+  const { account } = useShellProps();
+  const source = account?.capabilities.exchangeRateSource;
+  const hint = source ? t("exchangeRates.hint", { source }) : t("exchangeRates.fixedHint");
   const editor = useRecordEditor(rates);
   const rate = editor.current;
   const [confirm, dialog] = useConfirm();
@@ -51,10 +52,15 @@ export default function Index({ rates, available }: Props) {
         selected={rate?.id}
         empty={{
           art: <SettingsArt group={SettingsGroup.Payments} large />,
-          title: t(daily ? "exchangeRates.daily" : "exchangeRates.manual"),
-          description: available.length
-            ? t(daily ? "exchangeRates.hint" : "exchangeRates.fixedHint")
-            : t("exchangeRates.noCurrency"),
+          title: source
+            ? t(
+                account?.capabilities.dailyExchangeRates
+                  ? "exchangeRates.daily"
+                  : "exchangeRates.monthly",
+                { source },
+              )
+            : t("exchangeRates.manual"),
+          description: available.length ? hint : t("exchangeRates.noCurrency"),
         }}
         items={rates.map((item) => ({
           id: item.id,
@@ -77,7 +83,7 @@ export default function Index({ rates, available }: Props) {
               rate ? t("exchangeRates.edit", { currency: rate.currency }) : t("exchangeRates.add")
             }
             icon={<SettingsArt group={SettingsGroup.Payments} />}
-            hint={t(daily ? "exchangeRates.hint" : "exchangeRates.fixedHint")}
+            hint={hint}
           >
             <RateEditor
               key={rate?.id ?? "new"}

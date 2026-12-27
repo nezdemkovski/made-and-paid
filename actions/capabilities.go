@@ -11,6 +11,10 @@ import (
 
 type CountryCapabilities country.Capabilities
 
+func (c CountryCapabilities) HasDocumentRates() bool {
+	return c.DailyExchangeRates || c.MonthlyExchangeRates
+}
+
 func (c CountryCapabilities) SupportsFormat(format country.FormatKey) bool {
 	return slices.Contains(c.InvoiceFormats, format)
 }
