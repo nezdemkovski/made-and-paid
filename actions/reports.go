@@ -266,10 +266,9 @@ func UpdateReportSettings(ctx context.Context, accountID int64, f ReportSettings
 	if hardLimit.Cmp(limit) < 0 {
 		return errVatLimitsOrder
 	}
-	_, err = model.Query[models.ReportSettings]().WhereEq("account_id", accountID).Update(ctx, db.Values{
+	return model.Update(ctx, &stored, db.Values{
 		"business_start_year": f.BusinessStartYear, "goal_basis": f.GoalBasis, "vat_turnover_limit": f.VatTurnoverLimit, "vat_turnover_hard_limit": f.VatTurnoverHardLimit,
 	})
-	return err
 }
 
 const firstReportYear = 2009

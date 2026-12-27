@@ -51,7 +51,7 @@ func SaveVATSettlement(ctx context.Context, accountID int64, year int, f VATSett
 			_, err := db.Table("vat_settlements").WhereEq("account_id", accountID).WhereEq("year", year).WhereEq("period", period.Code()).Delete(ctx)
 			return err
 		}
-		_, err := db.Table("vat_settlements").Upsert(ctx, []db.Values{{"account_id": accountID, "year": year, "period": period.Code(), "coefficient": *f.Coefficient, "previous_base": *f.PreviousBase, "previous_claim": *f.PreviousClaim, "adjustment": *f.Adjustment}}, []string{"account_id", "year", "period"}, []string{"coefficient", "previous_base", "previous_claim", "adjustment"})
+		_, err := db.Table("vat_settlements").Upsert(ctx, []db.Values{{"account_id": accountID, "year": year, "period": period.Code(), "coefficient": *f.Coefficient, "previous_base": *f.PreviousBase, "previous_claim": *f.PreviousClaim, "adjustment": *f.Adjustment}}, []string{"account_id", "year", "period"}, nil)
 		return err
 	})
 }
@@ -68,10 +68,10 @@ func vatAdjustmentsOf(ctx context.Context, accountID int64, year int) (vatAdjust
 	if err != nil {
 		return vatAdjustments{}, err
 	}
-	rows, err := db.Select[struct {
+	rows, err := db.Table("vat_settlements").WhereEq("account_id", accountID).WhereEq("year", year).Get[struct {
 		Period string `db:"period"`
 		country.VATSettlement
-	}](ctx, "select period,coefficient,previous_base,previous_claim,adjustment from vat_settlements where account_id=? and year=?", accountID, year)
+	}](ctx)
 	out := vatAdjustments{refunds: refunds, settlements: make(map[string]*country.VATSettlement)}
 	for _, row := range rows {
 		out.settlements[row.Period] = &row.VATSettlement

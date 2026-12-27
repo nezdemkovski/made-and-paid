@@ -144,10 +144,7 @@ func TaxSettingsOf(ctx context.Context, accountID int64) (models.TaxSettings, er
 
 func UpdateTaxSettings(ctx context.Context, accountID int64, f TaxSettingsForm) error {
 	return changeAccountData(ctx, accountID, func(ctx context.Context) error {
-		if _, err := TaxSettingsOf(ctx, accountID); err != nil {
-			return err
-		}
-		_, err := model.Query[models.TaxSettings]().WhereEq("account_id", accountID).Update(ctx, db.Values{
+		_, _, err := model.UpdateOrCreate[models.TaxSettings](ctx, db.Values{"account_id": accountID}, db.Values{
 			"accounting_type": f.AccountingType, "flat_rate": f.FlatRate, "flat_tax_band": f.FlatTaxBand, "oss_mode": f.OssMode,
 			"tax_office": f.TaxOffice, "main_activity": f.MainActivity, "data_box_number": f.DataBoxNumber,
 			"nationality": f.Nationality, "accounting_software": f.AccountingSoftware, "fiscal_year_start_month": f.FiscalYearStartMonth,
@@ -241,7 +238,8 @@ func SaveTaxAdvances(ctx context.Context, accountID int64, year int, f TaxAdvanc
 			return err
 		}
 		info := it.IncomeTaxYear(year)
-		if _, err := taxYearRow(ctx, accountID, it, year); err != nil {
+		row, err := taxYearRow(ctx, accountID, it, year)
+		if err != nil {
 			return err
 		}
 		settings, err := TaxSettingsOf(ctx, accountID)
@@ -257,11 +255,10 @@ func SaveTaxAdvances(ctx context.Context, accountID int64, year int, f TaxAdvanc
 			advances = append(advances, a)
 		}
 		slices.SortStableFunc(advances, func(a, b models.TaxAdvance) int { return a.Month - b.Month })
-		_, err = model.Query[models.TaxYear]().WhereEq("account_id", accountID).WhereEq("year", year).Update(ctx, db.Values{
+		return model.Update(ctx, &row, db.Values{
 			"reduced_social_insurance": f.ReducedSocialInsurance, "advances": advances,
 			"voluntary_social_insurance": f.VoluntarySocialInsurance, "employment_social_base": f.EmploymentSocialBase, "eet_off": f.EETOff,
 		})
-		return err
 	})
 }
 
@@ -281,7 +278,8 @@ func SaveTaxDeductions(ctx context.Context, accountID int64, year int, f TaxDedu
 		if err != nil {
 			return err
 		}
-		if _, err := taxYearRow(ctx, accountID, it, year); err != nil {
+		row, err := taxYearRow(ctx, accountID, it, year)
+		if err != nil {
 			return err
 		}
 		d := f.Deductions
@@ -303,11 +301,10 @@ func SaveTaxDeductions(ctx context.Context, accountID int64, year int, f TaxDedu
 			}
 		}
 		children := append([]models.TaxChild{}, f.Children...)
-		_, err = model.Query[models.TaxYear]().WhereEq("account_id", accountID).WhereEq("year", year).Update(ctx, db.Values{
+		return model.Update(ctx, &row, db.Values{
 			"deductions": deductions, "apply_basic_discount": f.ApplyBasicDiscount, "spouse_months": f.SpouseMonths,
 			"spouse_handicapped_months": f.SpouseHandicappedMonths, "children": children,
 		})
-		return err
 	})
 }
 

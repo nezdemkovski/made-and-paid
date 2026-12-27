@@ -49,7 +49,7 @@ func SaveTurnoverAdjustment(ctx context.Context, accountID int64, f TurnoverAdju
 			_, err := db.Table("vat_turnover_adjustments").WhereEq("account_id", accountID).WhereEq("year", f.Year).Delete(ctx)
 			return err
 		}
-		_, err := db.Table("vat_turnover_adjustments").Upsert(ctx, []db.Values{{"account_id": accountID, "year": f.Year, "amount": *f.Amount, "note": f.Note}}, []string{"account_id", "year"}, []string{"amount", "note"})
+		_, err := db.Table("vat_turnover_adjustments").Upsert(ctx, []db.Values{{"account_id": accountID, "year": f.Year, "amount": *f.Amount, "note": f.Note}}, []string{"account_id", "year"}, nil)
 		return err
 	})
 }

@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/invopop/gobl/num"
-	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
@@ -86,18 +85,14 @@ func GoalsOf(ctx context.Context, accountID int64, year int) (GoalsReport, error
 }
 
 func SaveGoals(ctx context.Context, accountID int64, year int, f GoalsForm) error {
-	if _, err := ReportSettingsOf(ctx, accountID); err != nil {
-		return err
-	}
-	now := date.Now(ctx)
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		if _, err := model.Query[models.ReportSettings]().WhereEq("account_id", accountID).Update(ctx, db.Values{"goal_basis": f.Basis}); err != nil {
+		if _, _, err := model.UpdateOrCreate[models.ReportSettings](ctx, db.Values{"account_id": accountID}, db.Values{"goal_basis": f.Basis}); err != nil {
 			return err
 		}
 		if _, err := model.Query[models.Goal]().WhereEq("account_id", accountID).WhereEq("year", year).Delete(ctx); err != nil {
 			return err
 		}
-		rows := []db.Values{}
+		rows := []models.Goal{}
 		unit := string(reportCurrency(ctx))
 		for _, m := range f.Months {
 			if !money.FitsCurrency(m.Incomes, unit) || !money.FitsCurrency(m.Expenses, unit) {
@@ -111,15 +106,11 @@ func SaveGoals(ctx context.Context, accountID int64, year int, f GoalsForm) erro
 			if m.Incomes.IsZero() && m.Expenses.IsZero() && note == nil {
 				continue
 			}
-			rows = append(rows, db.Values{
-				"account_id": accountID, "year": year, "month": m.Month, "incomes": money.WithPrecision(m.Incomes, unit), "expenses": money.WithPrecision(m.Expenses, unit),
-				"note": note, "created_at": now, "updated_at": now,
+			rows = append(rows, models.Goal{
+				AccountID: accountID, Year: year, Month: m.Month, Incomes: money.WithPrecision(m.Incomes, unit), Expenses: money.WithPrecision(m.Expenses, unit), Note: note,
 			})
 		}
-		if len(rows) == 0 {
-			return nil
-		}
-		_, err := db.Table("goals").Upsert(ctx, rows, []string{"account_id", "year", "month"}, []string{"incomes", "expenses", "note", "updated_at"})
+		_, err := model.Upsert(ctx, rows, []string{"account_id", "year", "month"})
 		return err
 	})
 }

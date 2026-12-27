@@ -14,7 +14,6 @@ import (
 
 	"github.com/invopop/gobl/currency"
 	"github.com/invopop/gobl/num"
-	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
@@ -526,12 +525,11 @@ func SaveVatFilingProfile(ctx context.Context, accountID int64, f VatFilingProfi
 	if f.ReverseChargeCode != nil {
 		code = *f.ReverseChargeCode
 	}
-	now := date.Now(ctx)
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		_, err := db.Table("vat_filing_profiles").Upsert(ctx, []db.Values{{
-			"account_id": accountID, "taxpayer_type": f.TaxpayerType, "tax_office": f.TaxOffice, "tax_office_branch": f.TaxOfficeBranch,
-			"activity_code": f.ActivityCode, "reverse_charge_code": code, "created_at": now, "updated_at": now,
-		}}, []string{"account_id"}, []string{"taxpayer_type", "tax_office", "tax_office_branch", "activity_code", "reverse_charge_code", "updated_at"})
+		_, err := model.Upsert(ctx, []models.VatFilingProfile{{
+			AccountID: accountID, TaxpayerType: f.TaxpayerType, TaxOffice: f.TaxOffice, TaxOfficeBranch: f.TaxOfficeBranch,
+			ActivityCode: f.ActivityCode, ReverseChargeCode: code,
+		}}, []string{"account_id"})
 		if err != nil {
 			return err
 		}
