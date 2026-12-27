@@ -6,7 +6,7 @@
 
 **Last verified** 27 December 2026 for receipt fields 111, 119, 112, 103 and 140 on the 2025 and 2026 forms
 
-**Code reviewed** 27 December 2026
+**Code reviewed** 28 December 2026
 
 ## Purpose
 
@@ -20,7 +20,7 @@ Compare the BMF forms for [2025](https://www.bundesfinanzministerium.de/Content/
 
 [Domestic input review](DE-53-domestic-input-review.md) · [Supplier check](../../../../../support/tax/countries/de/accounting/input_vat.go)
 
-[Annual selection and tags](../../../../../actions/german_accounting_eur.go) · [Year-specific worksheet](../../../../../support/tax/countries/de/accounting/eur.go)
+[Annual selection and tags](../../../../../actions/german_accounting_eur.go) · [Year-specific worksheet](../../../../../support/tax/countries/de/accounting/eur.go) · [Form lines by year](../../../../../support/tax/countries/de/accounting/years.go)
 
 The payment query reads category tags together with the recorded VAT and cash amounts. An edit that changes the category and VAT together cannot mix versions within one export.
 
@@ -28,19 +28,21 @@ The payment query reads category tags together with the recorded VAT and cash am
 
 Use the seller snapshot for small business status and the expense's saved VAT status for deductible VAT. Aggregate signed cents without another rounding step. Add one of the following EUR tags to the expense. Untagged expenses retain a separate review amount. Unknown or conflicting EUR tags stop export.
 
-| Source | Field | 2025 line | 2026 line |
-|---|---|---|---|
-| Small business | 111 | 12 | 12 |
-| Taxed sales | 112 | 15 | 15 |
-| Exempt, non-taxable, 0% and reverse-charge sales | 103 | 16 | 16 |
-| Output VAT | 140 | 17 | 17 |
-| EUR-280 telecommunications | 280 | 43 | 44 |
-| EUR-194 legal and accounting | 194 | 46 | 47 |
-| EUR-228 ongoing IT | 228 | 50 | 51 |
-| EUR-229 office supplies | 229 | 51 | 52 |
-| EUR-224 advertising | 224 | 54 | 55 |
-| Input VAT | 185 | 57 | 58 |
-| EUR-183 other unrestricted costs | 183 | 60 | 61 |
+| Source | Field | 2025 line | 2026 line | 2027 line |
+|---|---|---|---|---|
+| Small business | 111 | 12 | 12 | open |
+| Taxed sales | 112 | 15 | 15 | open |
+| Exempt, non-taxable, 0% and reverse-charge sales | 103 | 16 | 16 | open |
+| Output VAT | 140 | 17 | 17 | open |
+| EUR-280 telecommunications | 280 | 43 | 44 | open |
+| EUR-194 legal and accounting | 194 | 46 | 47 | open |
+| EUR-228 ongoing IT | 228 | 50 | 51 | open |
+| EUR-229 office supplies | 229 | 51 | 52 | open |
+| EUR-224 advertising | 224 | 54 | 55 | open |
+| Input VAT | 185 | 57 | 58 | open |
+| EUR-183 other unrestricted costs | 183 | 60 | 61 | open |
+
+A search of the BMF site on 28 December 2026 found no Anlage EÜR 2027. The latest form is the [2026 edition of 1 September 2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2026-09-01-anlage-EUER-2026.pdf?__blob=publicationFile&v=3). For 2027 the worksheet leaves the line column empty. Its first row says the form is not published and asks the filer to check the field numbers against the 2026 form. The page shows the same note in every interface language. Add the 2027 lines once the BMF publishes the form.
 
 ## Expected calculation and worked example
 
@@ -64,4 +66,4 @@ Check every field before transfer, including zero VAT classifications, changes o
 
 [Accounting boundaries](../../../../../support/tax/countries/de/accounting/exports_test.go)
 
-[Changing form lines and conflicting categories](../../../../../support/tax/countries/de/accounting/accounting_test.go) · [Annual worksheet and payments ZIP](../../../../../tests/feature/german_accounting_test.go)
+[Changing form lines and conflicting categories](../../../../../support/tax/countries/de/accounting/accounting_test.go) · [Annual worksheet and payments ZIP](../../../../../tests/feature/german_accounting_test.go) · [2027 worksheet without form lines](../../../../../tests/feature/german_year_change_test.go)

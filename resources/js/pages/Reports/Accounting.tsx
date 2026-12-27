@@ -27,6 +27,7 @@ import { date, money, monthName } from "@/lib/format";
 import { useToday } from "@/features/navigation/lib/shell-props";
 
 type Period = { year: number; month: number; months: number; cash: boolean };
+type ExportYear = { year: number; form: boolean };
 type Line = { box: string; tax_box?: string; base: string; tax: string };
 const StatementKind = { Goods: "L", Service: "S" } as const;
 const ReviewIssue = {
@@ -158,17 +159,17 @@ function availableMonths(year: number, today: string) {
   return months.filter((m) => `${year}-${String(m).padStart(2, "0")}` <= today.slice(0, 7));
 }
 
-function Year({ onChange }: { onChange?: (year: number) => void }) {
+function Year({ years, onChange }: { years: number[]; onChange?: (year: number) => void }) {
   const { t } = useTranslation("reports");
   return (
     <label>
       {t("accounting.year")}
       <NativeSelect
         name="year"
-        defaultValue="2026"
+        defaultValue={years[0]}
         onChange={(event) => onChange?.(Number(event.target.value))}
       >
-        {[2026, 2025].map((y) => (
+        {years.map((y) => (
           <NativeSelectOption key={y}>{y}</NativeSelectOption>
         ))}
       </NativeSelect>
@@ -176,7 +177,17 @@ function Year({ onChange }: { onChange?: (year: number) => void }) {
   );
 }
 
-function Worksheet({ period: p, vat: v, payer }: { period: Period; vat: VAT; payer: boolean }) {
+function Worksheet({
+  period: p,
+  vat: v,
+  payer,
+  years,
+}: {
+  period: Period;
+  vat: VAT;
+  payer: boolean;
+  years: number[];
+}) {
   const { t } = useTranslation("reports");
   const today = useToday();
   const choices = availableMonths(p.year, today);
@@ -202,6 +213,22 @@ function Worksheet({ period: p, vat: v, payer }: { period: Period; vat: VAT; pay
       </h2>
       {!payer && <p>{t("accounting.selfAssessment")}</p>}
       <ExportForm action={path + "/vat"} query={query} pending={pending}>
+        <label>
+          {t("accounting.year")}
+          <NativeSelect
+            value={p.year}
+            onChange={(e) => {
+              const year = Number(e.target.value);
+              const last = availableMonths(year, today).at(-1) ?? 1;
+              const month = p.months === 3 ? last - ((last - 1) % 3) : last;
+              refresh({ year: String(year), month: String(month) });
+            }}
+          >
+            {years.map((y) => (
+              <NativeSelectOption key={y}>{y}</NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </label>
         <label>
           {t("period.label")}
           <NativeSelect
@@ -343,33 +370,45 @@ function Worksheet({ period: p, vat: v, payer }: { period: Period; vat: VAT; pay
 export default function Accounting({
   vat,
   period,
+  vatYears,
+  exportYears,
   annualTurnover,
   payer,
 }: {
   vat?: VAT;
   period?: Period;
+  vatYears?: number[];
+  exportYears: ExportYear[];
   annualTurnover?: AnnualProgress;
   payer: boolean;
 }) {
   const { t } = useTranslation("reports");
   const today = useToday();
-  const [year, setYear] = useState(2026);
+  const years = exportYears.map((e) => e.year);
+  const [year, setYear] = useState(years[0]);
+  const [eurYear, setEurYear] = useState(years[0]);
   const reports = useShellProps().account?.capabilities.accountingReports;
   return (
     <>
       <PageHeader title={t("accounting.title")} parentHref="/reports" />
       <div className="grid grid-cols-1 gap-5 wrap-anywhere">
         {annualTurnover && <AnnualTurnover progress={annualTurnover} />}
-        {vat && period && <Worksheet period={period} vat={vat} payer={payer} />}
+        {vat && period && vatYears && (
+          <Worksheet period={period} vat={vat} payer={payer} years={vatYears} />
+        )}
         {reports?.includes(AccountingReport.DATEV) && (
           <Panel className="grid min-w-0 grid-cols-1 gap-4 p-5">
             <h2 className="text-xl">{t("accounting.datevTitle")}</h2>
             <p>{t("accounting.file")}</p>
             <ExportForm action={path + "/datev"}>
-              <Year onChange={setYear} />
+              <Year years={years} onChange={setYear} />
               <label>
                 {t("period.label")}
-                <NativeSelect name="month" key={year} defaultValue={Number(today.slice(5, 7))}>
+                <NativeSelect
+                  name="month"
+                  key={year}
+                  defaultValue={availableMonths(year, today).at(-1)}
+                >
                   {availableMonths(year, today).map((m) => (
                     <NativeSelectOption value={m} key={m}>
                       {monthName(m)}
@@ -410,8 +449,11 @@ export default function Accounting({
               <p className="mt-2">{t("accounting.mapping")}</p>
             </details>
             <ExportForm action={path + "/eur"}>
-              <Year />
+              <Year years={years} onChange={setEurYear} />
             </ExportForm>
+            {exportYears.some((e) => e.year === eurYear && !e.form) && (
+              <p role="status">{t("accounting.eurPending", { year: eurYear })}</p>
+            )}
           </Panel>
         )}
       </div>

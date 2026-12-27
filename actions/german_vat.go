@@ -21,7 +21,7 @@ func GermanTurnover(ctx context.Context, accountID int64, year int, startYear bo
 	if company.Country != l10n.DE.String() || company.VatPayer() {
 		return vatreport.Turnover{}, ErrCountryUnsupported
 	}
-	if year < 2025 || year > vatreport.Year {
+	if !vatreport.TurnoverYear(year) {
 		return vatreport.Turnover{}, errVatPeriodInvalid
 	}
 	r, err := germanVAT(ctx, accountID, vatreport.Period{Year: year, Month: 1, Months: 12, StartYear: startYear})

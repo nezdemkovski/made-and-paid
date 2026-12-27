@@ -76,7 +76,7 @@ func TestSameDayRefundRequiresReviewOnlyWhenReceiptsCouldExceedLimit(t *testing.
 }
 
 func TestAdvanceAndCreditAppearOnlyOnceInTheirTaxPeriods(t *testing.T) {
-	jan := date.Date{Year: Year, Month: 1, Day: 5}
+	jan := date.Date{Year: 2026, Month: 1, Day: 5}
 	feb := jan.AddMonths(1)
 	mar := jan.AddMonths(2)
 	doc := func(id int64, kind models.DocumentType, on date.Date, base, tax, total string) models.Invoice {
@@ -92,7 +92,7 @@ func TestAdvanceAndCreditAppearOnlyOnceInTheirTaxPeriods(t *testing.T) {
 	credit := doc(3, models.DocumentTypeCorrection, mar, "-10", "-1.90", "-11.90")
 	for _, cash := range []bool{false, true} {
 		for month, want := range []string{"9.50", "9.50", "0.00", "-1.90"} {
-			a := New(Period{Year: Year, Month: month + 1, Months: 1, Cash: cash, Worksheet: true})
+			a := New(Period{Year: 2026, Month: month + 1, Months: 1, Cash: cash, Worksheet: true})
 			a.AddSale(proforma, []Receipt{{1, jan, decimal.MustParse("59.50")}})
 			a.AddSale(final, []Receipt{{2, feb, decimal.MustParse("59.50")}})
 			a.AddSale(credit, []Receipt{{3, mar.AddMonths(1), decimal.MustParse("-11.90")}})
@@ -108,16 +108,21 @@ func TestAdvanceAndCreditAppearOnlyOnceInTheirTaxPeriods(t *testing.T) {
 }
 
 func TestMonthlyAndQuarterlyPeriodsRejectUnsupportedBoundaries(t *testing.T) {
-	for _, p := range []Period{{Year: 2025, Month: 1, Months: 1}, {Year: 2026, Month: 2, Months: 3}, {Year: 2026, Month: 10, Months: 2}, {Year: 2026, Month: 13, Months: 1}} {
+	for _, p := range []Period{{Year: 2025, Month: 1, Months: 1}, {Year: 2026, Month: 2, Months: 3}, {Year: 2026, Month: 10, Months: 2}, {Year: 2026, Month: 13, Months: 1}, {Year: 2028, Month: 1, Months: 1}} {
 		if p.Valid() {
 			t.Fatalf("invalid period accepted: %+v", p)
+		}
+	}
+	for _, p := range []Period{{Year: 2026, Month: 12, Months: 1}, {Year: 2027, Month: 1, Months: 1}, {Year: 2027, Month: 10, Months: 3}} {
+		if !p.Valid() {
+			t.Fatalf("supported period rejected: %+v", p)
 		}
 	}
 }
 
 func TestFutureAdvanceTaxDocumentCannotEndTheExemptionToday(t *testing.T) {
-	i := models.Invoice{ID: 12, DocumentType: models.DocumentTypeTaxDocument, IssuedOn: date.Date{Year: Year, Month: 4, Day: 8}, Total: numeric.FromInt(25001), SubtotalLocal: numeric.FromInt(25001)}
-	p := Period{Year: Year, StartYear: true, AsOf: i.IssuedOn.AddDays(-1)}
+	i := models.Invoice{ID: 12, DocumentType: models.DocumentTypeTaxDocument, IssuedOn: date.Date{Year: 2026, Month: 4, Day: 8}, Total: numeric.FromInt(25001), SubtotalLocal: numeric.FromInt(25001)}
+	p := Period{Year: 2026, StartYear: true, AsOf: i.IssuedOn.AddDays(-1)}
 	calculate := func() Turnover { a := New(p); a.AddSale(i, nil); return a.Finish().Turnover }
 	if got := calculate(); got.Status != Normal || got.Current != "0.00" {
 		t.Fatalf("before receipt %+v", got)
@@ -129,13 +134,13 @@ func TestFutureAdvanceTaxDocumentCannotEndTheExemptionToday(t *testing.T) {
 }
 
 func TestTaxSourcesKeepAllAndOnlyTheLinesOfTheirGOBLBands(t *testing.T) {
-	i := models.Invoice{ID: 1, DocumentType: models.DocumentTypeInvoice, IssuedOn: date.Date{Year: Year, Month: 3, Day: 8}, Total: numeric.MustParse("24.87")}
+	i := models.Invoice{ID: 1, DocumentType: models.DocumentTypeInvoice, IssuedOn: date.Date{Year: 2026, Month: 3, Day: 8}, Total: numeric.MustParse("24.87")}
 	i.Supplier.V.VatPayer = true
 	for _, rate := range []int64{19, 7, 19} {
 		i.Lines.V = append(i.Lines.V, models.DocumentLine{VatRate: numeric.FromInt(rate)})
 	}
 	i.VatRows.V = []models.VatRow{{Rate: numeric.FromInt(19), BaseLocal: numeric.MustParse("20.00"), VatLocal: numeric.MustParse("3.80")}, {Rate: numeric.FromInt(7), BaseLocal: numeric.MustParse("1.00"), VatLocal: numeric.MustParse("0.07")}}
-	a := New(Period{Year: Year, Month: 3, Months: 1, Worksheet: true})
+	a := New(Period{Year: 2026, Month: 3, Months: 1, Worksheet: true})
 	a.AddSale(i, nil)
 	r := a.Finish()
 	if r.Balance != "3.87" || len(r.Sources) != 2 || len(r.Sources[0].Positions) != 2 || r.Sources[0].Positions[0] != 1 || r.Sources[0].Positions[1] != 3 || r.Sources[1].Position != 2 {
@@ -144,31 +149,31 @@ func TestTaxSourcesKeepAllAndOnlyTheLinesOfTheirGOBLBands(t *testing.T) {
 }
 
 func TestForeignAdvanceAndBalanceUseTheirOwnMonths(t *testing.T) {
-	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	jan := date.Date{Year: 2026, Month: 1, Day: 8}
 	i := models.Invoice{ID: 1, DocumentType: models.DocumentTypeInvoice, IssuedOn: jan.AddMonths(1), Currency: "USD", ExchangeRate: numeric.MustParse("0.8457374830852503"), Total: numeric.MustParse("2793.64")}
 	i.Supplier.V.VatPayer = true
 	i.VatRows.V = []models.VatRow{{Rate: numeric.FromInt(19), Base: numeric.MustParse("2347.60"), Vat: numeric.MustParse("446.04"), BaseLocal: numeric.MustParse("1985.45"), VatLocal: numeric.MustParse("377.24")}}
 	payments := []Receipt{{1, jan, decimal.MustParse("1396.82")}, {1, jan.AddMonths(11), decimal.MustParse("1396.82")}}
-	published := date.Date{Year: Year, Month: 2, Day: 2}
+	published := date.Date{Year: 2026, Month: 2, Day: 2}
 	for _, tc := range []struct {
 		month   int
 		cash    bool
 		balance string
 	}{{1, false, "190.00"}, {2, false, "188.48"}, {1, true, "190.00"}, {2, true, "0.00"}} {
-		a := New(Period{AsOf: published, Year: Year, Month: tc.month, Months: 1, Worksheet: true, Cash: tc.cash})
+		a := New(Period{AsOf: published, Year: 2026, Month: tc.month, Months: 1, Worksheet: true, Cash: tc.cash})
 		a.AddSale(i, payments)
 		r := a.Finish()
 		if r.Balance != tc.balance || len(r.Issues) > 0 {
 			t.Errorf("%+v: %+v", tc, r)
 		}
 	}
-	early := New(Period{AsOf: published.AddDays(-1), Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true})
+	early := New(Period{AsOf: published.AddDays(-1), Year: 2026, Month: 1, Months: 1, Worksheet: true, Cash: true})
 	early.AddSale(i, payments)
 	if r := early.Finish(); len(r.Lines) > 0 || len(r.Issues) != 1 || r.Issues[0] != ReviewRate {
 		t.Fatal(r)
 	}
 	i.Currency = "ZZZ"
-	a := New(Period{AsOf: published, Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true})
+	a := New(Period{AsOf: published, Year: 2026, Month: 1, Months: 1, Worksheet: true, Cash: true})
 	a.AddSale(i, payments)
 	if r := a.Finish(); len(r.Lines) > 0 || len(r.Issues) != 1 || r.Issues[0] != ReviewRate {
 		t.Fatal(r)
@@ -176,7 +181,7 @@ func TestForeignAdvanceAndBalanceUseTheirOwnMonths(t *testing.T) {
 }
 
 func TestOnlyServicesSplitEarlyPaymentsAndSmallBusinessesNeverDeduct(t *testing.T) {
-	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	jan := date.Date{Year: 2026, Month: 1, Day: 8}
 	e := models.Expense{ID: 1, IssuedOn: jan.AddMonths(1), TransferredTaxLiability: true, Currency: "EUR", Total: numeric.FromInt(100), VatPayer: true, VATDeductionPercent: new(50)}
 	e.VatRows.V = []models.VatRow{{Rate: numeric.FromInt(19), BaseLocal: numeric.FromInt(100), VatLocal: numeric.FromInt(19)}}
 	for _, tc := range []struct {
@@ -189,7 +194,7 @@ func TestOnlyServicesSplitEarlyPaymentsAndSmallBusinessesNeverDeduct(t *testing.
 		e.EUPurchase = tc.kind
 		e.VatPayer = !tc.small
 		for month, want := range []string{tc.first, tc.second} {
-			a := New(Period{Year: Year, Month: month + 1, Months: 1, Worksheet: true, SmallBusiness: tc.small})
+			a := New(Period{Year: 2026, Month: month + 1, Months: 1, Worksheet: true, SmallBusiness: tc.small})
 			a.AddPurchase(e, []Receipt{{0, jan, decimal.Int(40)}})
 			if r := a.Finish(); r.Balance != want || len(r.Issues) > 0 {
 				t.Errorf("%+v month %d: %+v", tc, month+1, r)
@@ -199,11 +204,11 @@ func TestOnlyServicesSplitEarlyPaymentsAndSmallBusinessesNeverDeduct(t *testing.
 }
 
 func TestSplitDeductionReconcilesToQuarterAndKeepsBothDates(t *testing.T) {
-	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	jan := date.Date{Year: 2026, Month: 1, Day: 8}
 	e := models.Expense{ID: 1, IssuedOn: jan.AddMonths(1), TransferredTaxLiability: true, Currency: "EUR", Total: numeric.FromInt(10), VatPayer: true, VATDeductionPercent: new(50), EUPurchase: models.EUService}
 	e.VatRows.V = []models.VatRow{{Rate: numeric.FromInt(19), BaseLocal: numeric.FromInt(10), VatLocal: numeric.MustParse("1.90")}}
 	for idx, p := range [][2]int{{1, 1}, {2, 1}, {1, 3}} {
-		a := New(Period{Year: Year, Month: p[0], Months: p[1], Worksheet: true})
+		a := New(Period{Year: 2026, Month: p[0], Months: p[1], Worksheet: true})
 		a.AddPurchase(e, []Receipt{{0, jan, decimal.Int(5)}})
 		r := a.Finish()
 		if r.Balance != []string{"0.47", "0.48", "0.95"}[idx] || idx == 2 && (len(r.Sources) != 4 || r.Sources[2].Date != "2026-01-08" || r.Sources[3].Date != "2026-02-08") {
@@ -213,12 +218,12 @@ func TestSplitDeductionReconcilesToQuarterAndKeepsBothDates(t *testing.T) {
 }
 
 func TestOrdinaryInputRequiresDomesticEvidenceAndUsesLaterReceipt(t *testing.T) {
-	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	jan := date.Date{Year: 2026, Month: 1, Day: 8}
 	feb := jan.AddMonths(1)
 	e := models.Expense{IssuedOn: jan, ReceivedOn: &feb, VatPayer: true, VatTotalLocal: numeric.FromInt(19), VATDeductionPercent: new(50)}
 	check := func(month int, balance string, issue Issue, source Box) {
 		t.Helper()
-		a := New(Period{Year: Year, Month: month, Months: 1, Worksheet: true})
+		a := New(Period{Year: 2026, Month: month, Months: 1, Worksheet: true})
 		a.AddPurchase(e, nil)
 		r := a.Finish()
 		if r.Balance != balance || issue != "" && (len(r.Issues) != 1 || r.Issues[0] != issue) || issue == "" && len(r.Issues) > 0 || source != "" && (len(r.Sources) != 1 || r.Sources[0].Box != source) || source == "" && len(r.Lines) > 0 {
@@ -238,10 +243,10 @@ func TestOrdinaryInputRequiresDomesticEvidenceAndUsesLaterReceipt(t *testing.T) 
 }
 
 func TestAcquisitionDateIsBoundedAndUnsupportedBandsStayOutOfDeduction(t *testing.T) {
-	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	jan := date.Date{Year: 2026, Month: 1, Day: 8}
 	e := models.Expense{IssuedOn: jan.AddMonths(2), TaxableFulfillmentDue: &jan, TransferredTaxLiability: true, EUPurchase: models.EUGoods, VatPayer: true, Total: numeric.FromInt(200)}
 	e.VatRows.V = []models.VatRow{{Rate: numeric.FromInt(7), BaseLocal: numeric.FromInt(100), VatLocal: numeric.FromInt(7)}, {Rate: numeric.FromInt(20), BaseLocal: numeric.FromInt(100), VatLocal: numeric.FromInt(20)}}
-	a := New(Period{Year: Year, Month: 2, Months: 1, Worksheet: true})
+	a := New(Period{Year: 2026, Month: 2, Months: 1, Worksheet: true})
 	a.AddPurchase(e, nil)
 	r := a.Finish()
 	if len(r.Issues) != 1 || r.Issues[0] != ReviewPurchase || len(r.Lines) != 2 || r.Lines[0].Box != ReducedAcquisition || r.Lines[0].Tax != "7.00" || r.Lines[1].Tax != "7.00" || r.Sources[0].Date != "2026-02-28" || r.Balance != "0.00" {
@@ -250,7 +255,7 @@ func TestAcquisitionDateIsBoundedAndUnsupportedBandsStayOutOfDeduction(t *testin
 }
 
 func TestPrepaidZeroRateSupplyKeepsFullBaseAndIgnoresAdvanceDocuments(t *testing.T) {
-	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	jan := date.Date{Year: 2026, Month: 1, Day: 8}
 	i := models.Invoice{IssuedOn: jan, TaxableFulfillmentDue: new(jan.AddMonths(1)), DocumentType: models.DocumentTypeInvoice, Currency: "EUR", Total: numeric.FromInt(120), AdvancesTotal: numeric.FromInt(60)}
 	i.Supplier.V.VatPayer = true
 	i.Supplier.V.VatNo = new("DE111111125")
@@ -260,7 +265,7 @@ func TestPrepaidZeroRateSupplyKeepsFullBaseAndIgnoresAdvanceDocuments(t *testing
 	i.LineSummaries.V = []models.LineSummary{{Base: i.Total}}
 	i.VatRows.V = []models.VatRow{{BaseLocal: i.Total}}
 	i.VatRowsAfterAdvances = &db.JSON[[]models.AdvanceVatRow]{V: []models.AdvanceVatRow{{BaseLocal: i.AdvancesTotal}}}
-	a := New(Period{Year: Year, Month: 2, Months: 1, Worksheet: true})
+	a := New(Period{Year: 2026, Month: 2, Months: 1, Worksheet: true})
 	a.AddSale(i, nil)
 	i.TransferredTaxLiability = true
 	a.AddSale(i, nil)
@@ -273,7 +278,7 @@ func TestPrepaidZeroRateSupplyKeepsFullBaseAndIgnoresAdvanceDocuments(t *testing
 }
 
 func TestMixedExemptionsSplitOnlyWithKnownLocalLineAmounts(t *testing.T) {
-	i := models.Invoice{IssuedOn: date.Date{Year: Year, Month: 1, Day: 8}, DocumentType: models.DocumentTypeInvoice, Currency: "EUR", Total: numeric.FromInt(90)}
+	i := models.Invoice{IssuedOn: date.Date{Year: 2026, Month: 1, Day: 8}, DocumentType: models.DocumentTypeInvoice, Currency: "EUR", Total: numeric.FromInt(90)}
 	i.Supplier.V.VatPayer = true
 	i.Supplier.V.VatNo = new("DE111111125")
 	i.Client.V.Country = new("AT")
@@ -284,7 +289,7 @@ func TestMixedExemptionsSplitOnlyWithKnownLocalLineAmounts(t *testing.T) {
 	}
 	i.VatRows.V = []models.VatRow{{BaseLocal: i.Total}}
 	run := func() Report {
-		a := New(Period{Year: Year, Month: 1, Months: 1, Worksheet: true})
+		a := New(Period{Year: 2026, Month: 1, Months: 1, Worksheet: true})
 		a.AddSale(i, nil)
 		return a.Finish()
 	}
@@ -303,7 +308,7 @@ func TestMixedExemptionsSplitOnlyWithKnownLocalLineAmounts(t *testing.T) {
 }
 
 func TestReverseChargeDistinguishesDomesticForeignAndIncompleteEUIdentifiers(t *testing.T) {
-	i := models.Invoice{IssuedOn: date.Date{Year: Year, Month: 1, Day: 8}, DocumentType: models.DocumentTypeInvoice, TransferredTaxLiability: true, Total: numeric.FromInt(100)}
+	i := models.Invoice{IssuedOn: date.Date{Year: 2026, Month: 1, Day: 8}, DocumentType: models.DocumentTypeInvoice, TransferredTaxLiability: true, Total: numeric.FromInt(100)}
 	i.Supplier.V.VatPayer = true
 	i.VatRows.V = []models.VatRow{{BaseLocal: i.Total}}
 	for _, tc := range []struct {
@@ -311,14 +316,14 @@ func TestReverseChargeDistinguishesDomesticForeignAndIncompleteEUIdentifiers(t *
 		box     Box
 	}{{"DE", DomesticRC}, {"US", Foreign}, {"AT", Review}} {
 		i.Client.V.Country = &tc.country
-		a := New(Period{Year: Year, Month: 1, Months: 1, Worksheet: true})
+		a := New(Period{Year: 2026, Month: 1, Months: 1, Worksheet: true})
 		a.AddSale(i, nil)
 		r := a.Finish()
 		if len(r.ZM) > 0 || len(r.Sources) != 1 || r.Sources[0].Box != tc.box || tc.box == Review && (len(r.Issues) != 1 || r.Issues[0] != ReviewVATID) {
 			t.Fatal(r)
 		}
 	}
-	a := New(Period{Year: Year, Month: 2, Months: 1, Worksheet: true})
+	a := New(Period{Year: 2026, Month: 2, Months: 1, Worksheet: true})
 	a.AddSale(i, nil)
 	if r := a.Finish(); len(r.Issues)+len(r.Sources) > 0 {
 		t.Fatal(r)
@@ -326,23 +331,23 @@ func TestReverseChargeDistinguishesDomesticForeignAndIncompleteEUIdentifiers(t *
 }
 
 func TestPayerChangesFlagPastDocumentsAndNeverCreateNewCredit(t *testing.T) {
-	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	jan := date.Date{Year: 2026, Month: 1, Day: 8}
 	i := models.Invoice{IssuedOn: jan, DocumentType: models.DocumentTypeInvoice, Total: numeric.FromInt(119)}
 	i.Supplier.V.VatPayer = true
 	for _, month := range []int{1, 2} {
-		a := New(Period{Year: Year, Month: month, Months: 1, Worksheet: true, SmallBusiness: true})
+		a := New(Period{Year: 2026, Month: month, Months: 1, Worksheet: true, SmallBusiness: true})
 		a.AddSale(i, []Receipt{{1, jan.AddMonths(1), decimal.Int(119)}})
 		if r := a.Finish(); len(r.Issues) != 1 || r.Issues[0] != ReviewStatus || len(r.Lines) != 0 {
 			t.Fatal(r)
 		}
 	}
-	a := New(Period{Year: Year, Month: 1, Months: 1, Worksheet: true, SmallBusiness: true})
+	a := New(Period{Year: 2026, Month: 1, Months: 1, Worksheet: true, SmallBusiness: true})
 	a.AddPurchase(models.Expense{IssuedOn: jan, VatPayer: true, VatTotalLocal: numeric.FromInt(19)}, nil)
 	if r := a.Finish(); len(r.Issues) != 1 || r.Issues[0] != ReviewStatus || len(r.Lines) != 0 {
 		t.Fatal(r)
 	}
 	i.Supplier.V.VatPayer = false
-	a = New(Period{Year: Year, Month: 1, Months: 1, Worksheet: true})
+	a = New(Period{Year: 2026, Month: 1, Months: 1, Worksheet: true})
 	a.AddSale(i, nil)
 	if r := a.Finish(); len(r.Issues) != 1 || r.Issues[0] != ReviewSupply || len(r.Lines) != 0 {
 		t.Fatal(r)
@@ -350,17 +355,17 @@ func TestPayerChangesFlagPastDocumentsAndNeverCreateNewCredit(t *testing.T) {
 }
 
 func TestCashOverpaymentCapsRevenueAndFlagsZeroOrUnsupportedBands(t *testing.T) {
-	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	jan := date.Date{Year: 2026, Month: 1, Day: 8}
 	i := models.Invoice{IssuedOn: jan, DocumentType: models.DocumentTypeInvoice, Total: numeric.FromInt(119)}
 	i.Supplier.V.VatPayer = true
 	i.VatRows.V = []models.VatRow{{Rate: numeric.FromInt(19), BaseLocal: numeric.FromInt(100), VatLocal: numeric.FromInt(19)}, {}}
 	payment := []Receipt{{1, jan, decimal.Int(130)}}
-	a := New(Period{Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true})
+	a := New(Period{Year: 2026, Month: 1, Months: 1, Worksheet: true, Cash: true})
 	a.AddSale(i, payment)
 	if r := a.Finish(); len(r.Issues) != 1 || r.Issues[0] != ReviewReceipts || r.Balance != "19.00" {
 		t.Fatal(r)
 	}
-	a = New(Period{Year: Year})
+	a = New(Period{Year: 2026})
 	a.AddSale(i, payment)
 	i.TransferredTaxLiability = true
 	i.Client.V.Country = new("AT")
@@ -371,7 +376,7 @@ func TestCashOverpaymentCapsRevenueAndFlagsZeroOrUnsupportedBands(t *testing.T) 
 	i.TransferredTaxLiability = false
 	i.Total = numeric.FromInt(0)
 	i.VatRows.V[0].Rate = numeric.FromInt(20)
-	a = New(Period{Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true})
+	a = New(Period{Year: 2026, Month: 1, Months: 1, Worksheet: true, Cash: true})
 	a.AddSale(i, payment)
 	if r := a.Finish(); len(r.Issues) != 2 || r.Issues[0] != ReviewSupply || r.Issues[1] != ReviewReceipts || r.Balance != "0.00" {
 		t.Fatal(r)
@@ -379,11 +384,11 @@ func TestCashOverpaymentCapsRevenueAndFlagsZeroOrUnsupportedBands(t *testing.T) 
 }
 
 func TestForeignAdvanceTaxDocumentAndFinalBalanceUseTheirOwnStoredRates(t *testing.T) {
-	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	jan := date.Date{Year: 2026, Month: 1, Day: 8}
 	i := models.Invoice{IssuedOn: jan, DocumentType: models.DocumentTypeTaxDocument, Total: numeric.FromInt(119), Currency: "USD"}
 	i.Supplier.V.VatPayer = true
 	i.VatRows.V = []models.VatRow{{Rate: numeric.FromInt(19), Base: numeric.FromInt(100), Vat: numeric.FromInt(19), BaseLocal: numeric.FromInt(90), VatLocal: numeric.MustParse("17.10")}}
-	a := New(Period{Year: Year, Month: 1, Months: 3, Worksheet: true})
+	a := New(Period{Year: 2026, Month: 1, Months: 3, Worksheet: true})
 	a.AddSale(i, nil)
 	i.DocumentType = models.DocumentTypeInvoice
 	i.IssuedOn = jan.AddMonths(1)
@@ -398,7 +403,7 @@ func TestForeignAdvanceTaxDocumentAndFinalBalanceUseTheirOwnStoredRates(t *testi
 }
 
 func TestZeroGrossCorrectionKeepsBothVATBandsForCashPeriodReview(t *testing.T) {
-	on := date.Date{Year: Year, Month: 3, Day: 12}
+	on := date.Date{Year: 2026, Month: 3, Day: 12}
 	i := models.Invoice{ID: 42, DocumentType: models.DocumentTypeCorrection, IssuedOn: on, Currency: "EUR"}
 	i.Supplier.V.VatPayer = true
 	i.Lines.V = []models.DocumentLine{{VatRate: numeric.FromInt(19)}, {VatRate: numeric.FromInt(7)}}
@@ -407,7 +412,7 @@ func TestZeroGrossCorrectionKeepsBothVATBandsForCashPeriodReview(t *testing.T) {
 		{Rate: numeric.FromInt(7), BaseLocal: numeric.FromInt(119), VatLocal: numeric.MustParse("8.33")},
 	}
 	report := func(month int, cash bool) Report {
-		a := New(Period{Year: Year, Month: month, Months: 1, Cash: cash, Worksheet: true})
+		a := New(Period{Year: 2026, Month: month, Months: 1, Cash: cash, Worksheet: true})
 		a.AddSale(i, nil)
 		return a.Finish()
 	}
@@ -430,14 +435,14 @@ func TestZeroGrossCorrectionKeepsBothVATBandsForCashPeriodReview(t *testing.T) {
 }
 
 func TestForeignAdvanceLeavesUnroundedSupplyShareBeforeEuroConversion(t *testing.T) {
-	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	jan := date.Date{Year: 2026, Month: 1, Day: 8}
 	feb := jan.AddMonths(1)
 	n := numeric.MustParse
 	i := models.Invoice{ID: 1, DocumentType: models.DocumentTypeInvoice, IssuedOn: feb, Currency: "USD", Total: n("98.48"), ExchangeRate: n("0.8457374830852503")}
 	i.Supplier.V.VatPayer = true
 	i.VatRows.V = []models.VatRow{{Rate: n("19"), Base: n("82.76"), Vat: n("15.72"), BaseLocal: n("69.99"), VatLocal: n("13.29")}}
 	run := func(amount string) Report {
-		a := New(Period{Year: Year, Month: 2, Months: 1, Worksheet: true, AsOf: feb.AddMonths(1)})
+		a := New(Period{Year: 2026, Month: 2, Months: 1, Worksheet: true, AsOf: feb.AddMonths(1)})
 		a.AddSale(i, []Receipt{{1, jan, decimal.MustParse(amount)}})
 		return a.Finish()
 	}
@@ -454,13 +459,13 @@ func TestForeignAdvanceLeavesUnroundedSupplyShareBeforeEuroConversion(t *testing
 }
 
 func TestForeignCashVATIsIndependentOfReceiptOrderWithinMonth(t *testing.T) {
-	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	jan := date.Date{Year: 2026, Month: 1, Day: 8}
 	n := numeric.MustParse
 	i := models.Invoice{ID: 1, DocumentType: models.DocumentTypeInvoice, IssuedOn: jan, Currency: "USD", Total: n("1396.82"), ExchangeRate: n("0.8519338899301414")}
 	i.Supplier.V.VatPayer = true
 	i.VatRows.V = []models.VatRow{{Rate: n("19"), Base: n("1173.80"), Vat: n("223.02"), BaseLocal: n("1000"), VatLocal: n("190")}}
 	for _, amounts := range [][]string{{"1396.82"}, {"101", "123", "1172.82"}, {"123", "101", "1172.82"}} {
-		a := New(Period{Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true, AsOf: jan.AddMonths(1)})
+		a := New(Period{Year: 2026, Month: 1, Months: 1, Worksheet: true, Cash: true, AsOf: jan.AddMonths(1)})
 		var ps []Receipt
 		for _, v := range amounts {
 			ps = append(ps, Receipt{1, jan, decimal.MustParse(v)})
@@ -471,7 +476,7 @@ func TestForeignCashVATIsIndependentOfReceiptOrderWithinMonth(t *testing.T) {
 			t.Errorf("%v: %+v", amounts, r)
 		}
 	}
-	a := New(Period{Year: Year, Month: 1, Months: 3, Worksheet: true, Cash: true, AsOf: jan.AddMonths(3)})
+	a := New(Period{Year: 2026, Month: 1, Months: 3, Worksheet: true, Cash: true, AsOf: jan.AddMonths(3)})
 	half := decimal.MustParse("698.41")
 	a.AddSale(i, []Receipt{{1, jan, half}, {1, jan.AddMonths(1), half}})
 	if r := a.Finish(); len(r.Issues) != 0 || len(r.Sources) != 2 || r.Sources[0].Base != "500.00" || r.Sources[1].Base != "496.36" || r.Sources[1].Tax != "94.31" || r.Balance != "189.24" {

@@ -234,6 +234,7 @@
     "chart": "Kontenrahmen",
     "download": "ZIP herunterladen",
     "eur": "Prüfen Sie die jährliche Einnahmenüberschussrechnung und die Belege vor der Eingabe in ELSTER.",
+    "eurPending": "Die Anlage EÜR {{year}} ist noch nicht veröffentlicht. Das Arbeitsblatt lässt die Zeilennummern leer. Prüfen Sie jede Kennzahl, sobald das Formular vorliegt.",
     "review_purchase": "Einkäufe und Vorsteuerabzug prüfen.",
     "review_supply": "Nicht zugeordnete Umsätze vor der Abgabe prüfen.",
     "review_receipts": "Zahlungen und Erstattungen abgleichen.",
