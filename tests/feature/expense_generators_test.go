@@ -392,3 +392,16 @@ func TestRecurringExpenseCopiesRespectCurrentDeductionEligibility(t *testing.T) 
 	mcpConfirmed(t, api, c, "save_recurring_expense", map[string]any{"expense_generator_id": g.ID, "name": "Office"}).AssertJSONPath("result.structuredContent.id", g.ID)
 	c.AssertDatabaseHas("expense_generators", db.Values{"id": g.ID, "name": "Office", "vat_deduction_percent": nil})
 }
+
+func TestCzechNonPayerKeepsDeductionWhenRenamingAndRunningSchedule(t *testing.T) {
+	s := newInvAPISession(t)
+	companyIn(t, s.web, s.account, "CZ")
+	s.web.TravelTo(day(t, "2026-12-03"))
+	supplier := s.contact("Supplier")
+	list := s.base + "/expense-generators"
+	id := idOfJSON(s.api.PostJSON(list, expenseGeneratorForm(supplier.ID, map[string]any{"vat_deduction_percent": 40, "start_on": "2027-01-03"})).AssertCreated().AssertJSONPath("vat_deduction_percent", float64(40)))
+	s.api.PatchJSON(list+"/"+itoa(id), map[string]any{"name": "Rent"}).AssertOK().AssertJSONPath("vat_deduction_percent", float64(40))
+	s.web.TravelTo(day(t, "2027-01-03"))
+	s.web.Command("expenses:create-recurring").AssertSuccessful()
+	s.web.AssertDatabaseHas("expenses", db.Values{"generator_id": id, "vat_payer": false, "vat_deduction_percent": 40})
+}
