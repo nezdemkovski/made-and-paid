@@ -171,7 +171,7 @@ func TestAppearancePreviewUsesDocumentLanguageAndLocalCurrency(t *testing.T) {
 			html := string(client.PostJSON("/settings/appearance/preview", appearanceForm(nil)).AssertOK().Body)
 			assertContains(t, html, tc.sample, tc.client, tc.title, tc.symbol)
 			sample := client.Get("/settings/appearance").AssertOK().Prop[string]("themes.0.sample")
-			assertContains(t, sample, tc.title, tc.symbol)
+			assertContains(t, sample, `<html lang="`+tc.language+`">`, tc.title, tc.symbol)
 			client.AssertDatabaseMissing("invoices", db.Values{"account_id": account.ID})
 		})
 	}

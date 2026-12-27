@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/view"
 
+	"app/languages"
 	"app/models"
 	"app/support/documents"
 )
@@ -46,9 +48,14 @@ func renderDocumentPage(ctx context.Context, company models.Company, in document
 	if err != nil {
 		return nil, err
 	}
+	ctx = languages.In(ctx, in.Invoice.Language.Tag())
 	if source != nil {
+		html, err := view.Render(ctx, page.View(), page)
+		if err != nil {
+			return nil, err
+		}
 		hash := sha256.New()
-		if err := json.NewEncoder(hash).Encode([]any{source.fingerprint(), page, in.Appearance.LogoFileID, in.Appearance.SignatureFileID}); err != nil {
+		if err := json.NewEncoder(hash).Encode([]any{source.fingerprint(), sha256.Sum256(html), in.Appearance.LogoFileID, in.Appearance.SignatureFileID}); err != nil {
 			return nil, err
 		}
 		source.inputs = fmt.Sprintf("%x", hash.Sum(nil))
@@ -85,7 +92,7 @@ func invoicePDFSource(ctx context.Context, i models.Invoice) (documentSource, er
 	}
 	number := ValueOr(i.Number, "")
 	if number == "" {
-		number = documents.Slug(documents.TextsFor(ctx, i.Language).Draft)
+		number = documents.Slug(lang.Get(languages.In(ctx, i.Language.Tag()), "documents.draft"))
 	}
 	source, err := documentPDFSource(ctx, nil, i.AccountID, number, look)
 	if err != nil {

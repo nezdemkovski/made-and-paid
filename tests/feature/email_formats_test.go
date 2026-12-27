@@ -1,7 +1,10 @@
 package feature_test
 
 import (
+	"bytes"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +19,7 @@ import (
 
 	"app/actions"
 	"app/jobs"
+	"app/lang"
 	"app/listeners"
 	"app/models"
 	"app/support/smtp/smtptest"
@@ -339,9 +343,14 @@ func TestPendingDeliverySurvivesManualAndScheduledInvoicePurge(t *testing.T) {
 }
 
 func TestAutomaticInvoiceRetryAfterLogoStorageRecovery(t *testing.T) {
-	for _, change := range []string{"unchanged", "edited", "registration note"} {
+	for _, change := range []string{"unchanged", "edited", "registration note", "language", "label"} {
 		t.Run(change, func(t *testing.T) {
-			c, a := ownerClient(t, laraveltest.FakeDisk())
+			base := t.TempDir()
+			catalogs := filepath.Join(base, "lang")
+			if err := os.CopyFS(catalogs, lang.Files); err != nil {
+				t.Fatal(err)
+			}
+			c, a := ownerClient(t, laraveltest.FakeDisk(), laraveltest.Env(map[string]string{"APP_BASE_PATH": base}))
 			buyer := germanCompany(t, c, a)
 			if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(c.Context(), db.Values{"pdf_consent": true}); err != nil {
 				t.Fatal(err)
@@ -379,6 +388,23 @@ func TestAutomaticInvoiceRetryAfterLogoStorageRecovery(t *testing.T) {
 				if !strings.Contains(htmlOf(c, inv.ID), "New registration note") {
 					t.Fatal("missing updated registration note")
 				}
+			}
+			if change == "language" {
+				if _, err := db.Table("invoices").WhereEq("id", inv.ID).Update(ctx, db.Values{"language": models.LanguageEnglish}); err != nil {
+					t.Fatal(err)
+				}
+				assertContains(t, htmlOf(c, inv.ID), `<html lang="en">`)
+			}
+			if change == "label" {
+				path := filepath.Join(catalogs, "de.json")
+				words, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, bytes.Replace(words, []byte("Zu zahlender Betrag"), []byte("Noch zu zahlen"), 1), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				assertContains(t, htmlOf(c, inv.ID), "Noch zu zahlen")
 			}
 			deliverScheduled(c, retriesStart.Add(6*time.Minute)).AssertSucceeded()
 			if change != "unchanged" {

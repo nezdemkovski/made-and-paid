@@ -1,6 +1,10 @@
 package documents
 
 import (
+	"context"
+
+	"go.laravel.com/lang"
+
 	"app/models"
 	"app/support/tax/country"
 )
@@ -33,19 +37,19 @@ func goodsTreatments(lines []models.DocumentLine) (country.VATTreatment, bool) {
 }
 
 var supplyNoteKeys = map[country.SupplyNote]string{
-	country.SupplyNoteReverseCharge:     "reverseCharge",
-	country.SupplyNoteExemptExportGoods: "exemptExportGoods",
-	country.SupplyNoteExemptEUGoods:     "exemptEUGoods",
-	country.SupplyNoteTriangulation:     "triangulation",
+	country.SupplyNoteReverseCharge:     "documents.reverseCharge",
+	country.SupplyNoteExemptExportGoods: "documents.exemptExportGoods",
+	country.SupplyNoteExemptEUGoods:     "documents.exemptEUGoods",
+	country.SupplyNoteTriangulation:     "documents.triangulation",
 }
 
-func (t Texts) supplyNote(note country.SupplyNote) string {
+func supplyNote(ctx context.Context, note country.SupplyNote) string {
 	if note == country.SupplyNoteExemptMixedGoods {
-		return t.supplyNote(country.SupplyNoteExemptEUGoods) + " " + t.supplyNote(country.SupplyNoteExemptExportGoods)
+		return supplyNote(ctx, country.SupplyNoteExemptEUGoods) + " " + supplyNote(ctx, country.SupplyNoteExemptExportGoods)
 	}
 	key, ok := supplyNoteKeys[note]
 	if !ok {
 		return ""
 	}
-	return t.message(key)
+	return lang.Get(ctx, key)
 }

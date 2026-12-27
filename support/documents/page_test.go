@@ -141,8 +141,8 @@ func TestPrintedTotals(t *testing.T) {
 	}
 	cash := models.Invoice{Language: models.LanguageEnglish, DocumentType: models.DocumentTypeInvoice, PaymentMethod: models.PaymentMethodCash, Currency: "CZK", Total: numeric.FromInt(100), Rounding: numeric.MustParse("0.25")}
 	p = printedPage(t, documents.PageInput{Invoice: cash, LocalCurrency: "CZK"})
-	if p.Rounding != "CZK\u00a00.25" || p.RoundingLabel != "Rounding" {
-		t.Errorf("cash rounding %q %q", p.RoundingLabel, p.Rounding)
+	if p.Rounding != "CZK\u00a00.25" {
+		t.Errorf("cash rounding %q", p.Rounding)
 	}
 }
 
@@ -190,8 +190,8 @@ func TestPrintedSupplierAndAppearance(t *testing.T) {
 	if !slices.Equal(p.Supplier.Address, []string{"Main St", "11000 Praha"}) || !slices.Equal(p.Supplier.IDs, []documents.Field{{Label: "VAT ID", Value: "CZ12345679"}}) {
 		t.Errorf("supplier %+v", p.Supplier)
 	}
-	if p.OnColor != "#1f1f1f" || p.Lang != "en" || p.Theme != models.ThemeFlare {
-		t.Errorf("foreground %q language %q theme %q", p.OnColor, p.Lang, p.Theme)
+	if p.OnColor != "#1f1f1f" || p.Theme != models.ThemeFlare {
+		t.Errorf("foreground %q theme %q", p.OnColor, p.Theme)
 	}
 	input.Invoice.Theme = ""
 	if theme := printedPage(t, input).Theme; theme != models.ThemeFolio {
@@ -249,8 +249,8 @@ func TestPrintDefaultsWithoutLanguageOrSupplierVatNumber(t *testing.T) {
 	input := documents.PageInput{}
 	input.Invoice.Supplier.V.VatMode = models.VatModeIdentifiedPerson
 	p := printedPage(t, input)
-	if p.Lang != "en" || !slices.Equal(p.Supplier.IDs, []documents.Field{{Value: "Not a VAT payer"}}) {
-		t.Errorf("language %q, supplier %v", p.Lang, p.Supplier.IDs)
+	if !slices.Equal(p.Supplier.IDs, []documents.Field{{Value: "Not a VAT payer"}}) {
+		t.Errorf("supplier %v", p.Supplier.IDs)
 	}
 	for _, weight := range []string{"400", "700"} {
 		if strings.Count(string(p.FontFace), "font-weight:"+weight+";src:url(data:font/woff2;base64,") != 2 {

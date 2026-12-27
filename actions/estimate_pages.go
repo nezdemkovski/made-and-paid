@@ -5,8 +5,10 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 
+	"app/languages"
 	"app/models"
 	"app/support/documents"
 )
@@ -66,7 +68,7 @@ func estimatePDFSource(ctx context.Context, e models.Estimate) (documentSource, 
 	}
 	number := ValueOr(e.Number, "")
 	if number == "" {
-		number = documents.Slug(documents.TextsFor(ctx, e.Language).Estimate)
+		number = documents.Slug(lang.Get(languages.In(ctx, e.Language.Tag()), "documents.estimate"))
 	}
 	return documentPDFSource(ctx, html, e.AccountID, number, stored)
 }

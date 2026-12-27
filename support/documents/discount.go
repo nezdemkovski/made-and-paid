@@ -6,8 +6,10 @@ import (
 
 	"github.com/invopop/gobl/num"
 	"go.laravel.com/date"
+	"go.laravel.com/lang"
 	"go.laravel.com/numeric"
 
+	"app/languages"
 	"app/models"
 	"app/support/apierr"
 	"app/support/money"
@@ -50,12 +52,13 @@ func DiscountLines(ctx context.Context, d Discount) ([]models.DocumentLine, erro
 	if err != nil {
 		return nil, refused(err)
 	}
-	texts, style := TextsFor(ctx, d.Language), styleOf(d.Language)
+	ctx = languages.In(ctx, d.Language.Tag())
+	style := styleOf(d.Language)
 	for _, a := range amounts {
 		rate := money.FromPercentage(a.Percent)
-		name := fmt.Sprintf("%s %s %%", texts.Discount, style.number(d.Percent, 0, 6))
+		name := fmt.Sprintf("%s %s %%", lang.Get(ctx, "documents.discount"), style.number(d.Percent, 0, 6))
 		if len(amounts) > 1 {
-			name = fmt.Sprintf("%s (%s %s %%)", name, texts.Vat, style.number(rate, 0, 6))
+			name = fmt.Sprintf("%s (%s %s %%)", name, lang.Get(ctx, "documents.vat"), style.number(rate, 0, 6))
 		}
 		out = append(out, models.DocumentLine{
 			Name: name, Quantity: numeric.FromInt(1), UnitPrice: money.FromAmount(a.Amount), VatRate: rate,

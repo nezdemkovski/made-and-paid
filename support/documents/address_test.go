@@ -68,7 +68,7 @@ func TestCzechPrintSeparatesForeignPaymentAndTaxIdentifiers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if page.Labels.PaymentReference != "Reference platby" || !slices.Equal(page.Customer.IDs, []documents.Field{{Label: "ID pro DPH", Value: "SK1234567890"}, {Label: "SK DIČ", Value: "1234567890"}}) {
-		t.Fatalf("payment %q, customer %v", page.Labels.PaymentReference, page.Customer.IDs)
+	if page.Raw.ReferenceLabel != "Reference platby" || !slices.Equal(page.Customer.IDs, []documents.Field{{Label: "ID pro DPH", Value: "SK1234567890"}, {Label: "SK DIČ", Value: "1234567890"}}) {
+		t.Fatalf("payment %q, customer %v", page.Raw.ReferenceLabel, page.Customer.IDs)
 	}
 }

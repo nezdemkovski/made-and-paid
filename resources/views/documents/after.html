@@ -1,4 +1,4 @@
 {{with .LocalTotal}}<p class="local-total">{{.}}</p>{{end}}
-{{with .AlreadyPaid}}<p class="paid-note">{{.}}</p>{{end}}
-{{with .ProformaNote}}<p class="small gray ta-r">{{.}}</p>{{end}}
+{{if .AlreadyPaid}}<p class="paid-note">{{__ "documents.alreadyPaid"}}</p>{{end}}
+{{if .Proforma}}<p class="small gray ta-r">{{__ "documents.proformaNote"}}</p>{{end}}
 {{with .ReverseCharge}}<p class="reverse-charge">{{.}}</p>{{end}}

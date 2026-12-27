@@ -7,19 +7,19 @@
 </div>
 <table class="layout ly-parties">
 <tr>
-<td class="col-l"><div class="ly-party"><span class="ly-vlabel">{{.Labels.Supplier}}</span><div>{{template "documents.party" .Supplier}}</div></div></td>
-<td class="col-r"><div class="ly-party"><span class="ly-vlabel">{{.Labels.Customer}}</span><div>{{template "documents.party" .Customer}}</div></div></td>
+<td class="col-l"><div class="ly-party"><span class="ly-vlabel">{{__ "documents.supplier"}}</span><div>{{template "documents.party" .Supplier}}</div></div></td>
+<td class="col-r"><div class="ly-party"><span class="ly-vlabel">{{__ "documents.customer"}}</span><div>{{template "documents.party" .Customer}}</div></div></td>
 </tr>
 </table>
 <div class="ly-row">{{template "documents.icon" (dict "Kind" "calendar" "Color" .Color "Size" "")}}
-<div><span class="gray small">{{.Labels.IssuedOn}}</span><div>{{.Raw.IssuedOn}}</div></div>
-{{with .Raw.TaxableOn}}<div><span class="gray small">{{$.Labels.TaxableOn}}</span><div>{{.}}</div></div>{{end}}
-<div><span class="gray small">{{.Labels.DueOn}}</span><div>{{.Raw.DueOn}}</div></div>
+<div><span class="gray small">{{__ "documents.issuedOn"}}</span><div>{{.Raw.IssuedOn}}</div></div>
+{{with .Raw.TaxableOn}}<div><span class="gray small">{{__ "documents.taxableOn"}}</span><div>{{.}}</div></div>{{end}}
+<div><span class="gray small">{{__ "documents.dueOn"}}</span><div>{{.Raw.DueOn}}</div></div>
 </div>
 <div class="ly-row">{{template "documents.icon" (dict "Kind" "card" "Color" .Color "Size" "")}}
-{{with .Raw.BankAccount}}<div><span class="gray small">{{$.Labels.BankAccount}}</span><div><strong>{{.}}</strong></div></div>{{end}}
-{{with .Raw.PaymentReference}}<div><span class="gray small">{{$.Labels.PaymentReference}}</span><div><strong>{{.}}</strong></div></div>{{end}}
-<div><span class="gray small">{{.Labels.PaymentMethod}}</span><div>{{.Raw.PaymentMethod}}</div></div>
+{{with .Raw.BankAccount}}<div><span class="gray small">{{__ "documents.bankAccount"}}</span><div><strong>{{.}}</strong></div></div>{{end}}
+{{with .Raw.PaymentReference}}<div><span class="gray small">{{$.Raw.ReferenceLabel}}</span><div><strong>{{.}}</strong></div></div>{{end}}
+<div><span class="gray small">{{__ "documents.paymentMethod"}}</span><div>{{.Raw.PaymentMethod}}</div></div>
 </div>
 {{with .Raw.OriginalInvoice}}
 <div class="ly-row">{{template "documents.icon" (dict "Kind" "receipt" "Color" $.Color "Size" "")}}

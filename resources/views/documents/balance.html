@@ -1,6 +1,6 @@
 <div class="sum-col{{if and .VatTable .VatTable.LocalColumns}} dual-currency{{end}}">
 {{template "documents.summary" .}}
-<h2 class="total"><span>{{if not .Advances}}{{.Lines.Total}}{{end}}</span><strong>{{.Total}}</strong></h2>
+<h2 class="total"><span>{{if not .Advances}}{{__ "documents.total"}}{{end}}</span><strong>{{.Total}}</strong></h2>
 {{template "documents.after" .}}
-{{with .Signature}}<div class="signature"><img src="{{.}}" alt="{{$.Labels.Signature}}"></div>{{end}}
+{{with .Signature}}<div class="signature"><img src="{{.}}" alt="{{__ "documents.signature"}}"></div>{{end}}
 </div>
