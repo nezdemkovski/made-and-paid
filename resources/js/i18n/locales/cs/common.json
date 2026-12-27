@@ -308,6 +308,7 @@
     "INVOICE_STATE_UNCHANGED": "Fakturu takto změnit nelze.",
     "INCOME_TAX_COST_INVALID": "Zadejte podnikatelskou část do výše nákladu po odpočtu DPH. U dlouhodobého majetku zadejte nulu.",
     "VAT_COEFFICIENT_INVALID": "U plátce DPH zadejte celé procento od 0 do 100.",
+    "EU_PURCHASE_INVALID": "Vyberte nákup z jiné země EU s přenesením daňové povinnosti.",
     "VAT_SERVICE_INVALID": "Vyberte službu ze zahraničí v režimu přenesené daňové povinnosti. Kód plnění nechte prázdný nebo zadejte 3.",
     "VAT_BREAKDOWN_INVALID": "Zkontrolujte české DIČ a vyplňte kód každého plnění nebo výchozí kód. Použijte Kč bez záloh. Základy a DPH podle kódů musí odpovídat součtům za každou sazbu na dokladu.",
     "VAT_CAR_LIMIT_INVALID": "Zadejte jeden vybraný automobil s kladnou cenou a 21% DPH uvedený do užívání v letech 2024–2026. Zkontrolujte DIČ dodavatele a svou registraci k DPH.",

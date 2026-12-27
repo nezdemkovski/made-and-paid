@@ -12,6 +12,14 @@ import (
 	"app/support/tax/country"
 )
 
+type EUPurchase string
+
+const (
+	EUUnclassified EUPurchase = ""
+	EUGoods        EUPurchase = "goods"
+	EUService      EUPurchase = "service"
+)
+
 type ExpenseStatus string
 
 const (
@@ -90,6 +98,7 @@ type Expense struct {
 	TransferredTaxLiability bool                            `json:"transferred_tax_liability"`
 	ReverseChargeCode       *string                         `json:"reverse_charge_code,omitempty"`
 	VATRCBreakdown          *db.JSON[[]country.VATCodeBase] `json:"-" db:"vat_rc_breakdown"`
+	EUPurchase              EUPurchase                      `json:"eu_purchase,omitzero" db:"eu_purchase"`
 	VATSpecialService       bool                            `json:"vat_special_service,omitempty"`
 	VATCarLimit             bool                            `json:"vat_car_limit,omitempty"`
 	VATCarUsedOn            *date.Date                      `json:"vat_car_used_on,omitempty"`

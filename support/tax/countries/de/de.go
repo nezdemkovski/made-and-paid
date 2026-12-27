@@ -37,8 +37,12 @@ func (Germany) AnnualTurnoverRule() country.AnnualTurnoverRule {
 
 func (Germany) Profile() country.Profile {
 	return country.Profile{
-		Capabilities: country.Capabilities{DocumentArchive: true, IBANBankLookup: true, MonthlyExchangeRates: true, CrossBorderGoods: true, SmallBusinessExemption: true},
-		Defaults:     country.Defaults{DocumentLanguage: string(models.LanguageGerman)},
+		Capabilities: country.Capabilities{
+			DocumentArchive: true, IBANBankLookup: true, MonthlyExchangeRates: true,
+			CrossBorderGoods: true, EUPurchaseClassification: true, VATDeduction: true,
+			SmallBusinessExemption: true, TurnoverExclusion: true,
+		},
+		Defaults: country.Defaults{DocumentLanguage: string(models.LanguageGerman)},
 	}
 }
 

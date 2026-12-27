@@ -41,6 +41,11 @@ type BuiltInvoice struct {
 	values       db.Values
 }
 
+func ObsoleteDraftExclusion(i models.Invoice, company models.Company) bool {
+	return i.Draft && ValueOr(i.VATTurnoverClass, "") == reports.TurnoverExcluded &&
+		company.VatPayer() && CapabilitiesFor(company.Country).TurnoverExclusion
+}
+
 func BuildInvoice(ctx context.Context, accountID int64, f InvoiceForm, existing *models.Invoice) (BuiltInvoice, error) {
 	dc, err := documentContextOf(ctx, accountID)
 	if err != nil {
@@ -67,15 +72,27 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		existing.DocumentType == models.DocumentTypeCorrection && docType != existing.DocumentType {
 		return BuiltInvoice{}, errInvoiceRefused.On("document_type")
 	}
+	var supplier models.PartySnapshot
+	if existing != nil && !existing.Draft {
+		supplier = existing.Supplier.V
+		company.VatMode = supplier.VatMode
+	} else {
+		supplier, err = supplierOfCompany(ctx, company)
+		if err != nil {
+			return BuiltInvoice{}, err
+		}
+	}
 	turnoverClass := f.VATTurnoverClass.Value
-	if turnoverClass != nil && !capabilities.VATThreshold {
+	if existing != nil && !f.VATTurnoverClass.Present && (docType == models.DocumentTypeInvoice || docType == models.DocumentTypeCorrection) {
+		turnoverClass = existing.VATTurnoverClass
+	}
+	if turnoverClass != nil && *turnoverClass == reports.TurnoverExcluded && existing != nil && ObsoleteDraftExclusion(*existing, company) {
+		turnoverClass = nil
+	}
+	if turnoverClass != nil && !capabilities.VATThreshold && !(capabilities.TurnoverExclusion && !company.VatPayer() && *turnoverClass == reports.TurnoverExcluded) {
 		return BuiltInvoice{}, ErrCountryUnsupported.On("vat_turnover_class")
 	}
-	if docType == models.DocumentTypeInvoice || docType == models.DocumentTypeCorrection {
-		if existing != nil && !f.VATTurnoverClass.Present {
-			turnoverClass = existing.VATTurnoverClass
-		}
-	} else if turnoverClass != nil {
+	if turnoverClass != nil && docType != models.DocumentTypeInvoice && docType != models.DocumentTypeCorrection {
 		return BuiltInvoice{}, errInvoiceRefused.On("vat_turnover_class")
 	}
 	draft := pickPtr(f.Draft, existing, func(i models.Invoice) bool { return i.Draft }, false)
@@ -113,16 +130,6 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 	currency := pick(f.Currency, existing, func(i models.Invoice) string { return i.Currency }, defaults.Currency)
 	roundTotal := pickPtr(f.RoundTotal, existing, func(i models.Invoice) bool { return i.RoundTotal }, defaults.RoundTotal)
 	vatPriceMode := pick(f.VatPriceMode, existing, func(i models.Invoice) models.VatPriceMode { return i.VatPriceMode }, defaults.VatPriceMode)
-	var supplier models.PartySnapshot
-	if existing != nil && !existing.Draft {
-		supplier = existing.Supplier.V
-		company.VatMode = supplier.VatMode
-	} else {
-		supplier, err = supplierOfCompany(ctx, company)
-		if err != nil {
-			return BuiltInvoice{}, err
-		}
-	}
 	reverse := company.CanReverseCharge() && pickPtr(f.TransferredTaxLiability, existing, func(i models.Invoice) bool { return i.TransferredTaxLiability }, false)
 	domesticRC, supplyCount := f.VATDomesticRC.Value, f.VATSupplyCount.Value
 	if existing != nil {
