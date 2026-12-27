@@ -214,6 +214,14 @@ func TestPrintedCustomMethodAndCorrectionReason(t *testing.T) {
 	if p.Advances != nil || p.Total != "-€10.00" {
 		t.Errorf("unexpected settlement %v, total %q", p.Advances, p.Total)
 	}
+	original, _ := date.Parse("2026-11-18")
+	input.Invoice.Supplier.V.Country = new("DE")
+	input.Corrects = &documents.Corrected{Number: new("ORIGINAL"), IssuedOn: original}
+	p = printedPage(t, input)
+	wantReference := documents.Field{Label: "Invoice", Value: "ORIGINAL (" + documents.FormatDate(original, inv.Language) + ")"}
+	if !slices.Contains(p.Payment, wantReference) {
+		t.Fatalf("missing original invoice reference: %v", p.Payment)
+	}
 	input.Invoice.DocumentType = models.DocumentTypeInvoice
 	input.Estimate = &documents.PageEstimate{}
 	p = printedPage(t, input)

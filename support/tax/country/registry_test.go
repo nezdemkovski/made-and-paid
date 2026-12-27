@@ -56,6 +56,8 @@ func (formatted) UnitKey(name string) (cbc.Key, bool) {
 }
 func (formatted) UnitName(cbc.Key) (string, bool) { return "", false }
 
+func (formatted) ExchangeRateSource() string { return "Bank" }
+
 func (formatted) ExchangeRateOn(_ context.Context, currency string, day date.Date) (ExchangeRate, error) {
 	if currency != "EUR" {
 		return ExchangeRate{}, ErrNoExchangeRate
@@ -116,7 +118,7 @@ func TestProfileFollowsTheRegisteredModule(t *testing.T) {
 	t.Parallel()
 	r := registry()
 	base := Profile{
-		Capabilities:     Capabilities{Fiscalization: FiscalizationNone, InvoiceFormats: []FormatKey{"omega"}},
+		Capabilities:     Capabilities{Fiscalization: FiscalizationNone, AccountingReports: []AccountingReport{}, InvoiceFormats: []FormatKey{"omega"}},
 		Defaults:         Defaults{DocumentLanguage: "en", CashRegisterName: "Cash register"},
 		PaymentReference: PaymentReference{MaxLength: PaymentReferenceMaxLength},
 	}
@@ -129,6 +131,7 @@ func TestProfileFollowsTheRegisteredModule(t *testing.T) {
 	want.Capabilities.InvoiceFormats = []FormatKey{"zeta", "alpha", "omega"}
 	want.Capabilities.DomesticBankLookup = true
 	want.Capabilities.DailyExchangeRates = true
+	want.Capabilities.ExchangeRateSource = "Bank"
 	want.Defaults.DocumentLanguage = "de"
 	if got := r.Profile("xa"); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)

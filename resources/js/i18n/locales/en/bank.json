@@ -171,10 +171,11 @@
     "delete": "Delete fixed exchange rate for {{currency}}",
     "confirmDelete": "Delete this fixed exchange rate?",
     "noCurrency": "You have a fixed rate for every currency.",
-    "hint": "New documents in this currency will use this rate instead of the daily central bank rate.",
+    "hint": "A fixed rate replaces the {{source}} rate on new documents in this currency.",
     "new": "Add rate",
     "manual": "Enter the rate on each document or set a fixed rate here.",
     "fixedHint": "New documents in this currency will use this rate.",
-    "daily": "You’re using daily central bank rates."
+    "daily": "Daily rates from {{source}}",
+    "monthly": "Monthly rates from {{source}}"
   }
 }

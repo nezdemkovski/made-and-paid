@@ -381,7 +381,7 @@ func issueTaxDocument(ctx context.Context, company models.Company, p models.Invo
 	if err != nil {
 		return 0, err
 	}
-	if rate.Rate == nil && !CapabilitiesFor(company.Country).DailyExchangeRates && !CapabilitiesFor(company.Country).MonthlyExchangeRates {
+	if rate.Rate == nil && !CapabilitiesFor(company.Country).HasDocumentRates() {
 		rate.Rate = &p.ExchangeRate
 	}
 	if rate.Rate == nil {

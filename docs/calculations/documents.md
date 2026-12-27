@@ -15,8 +15,8 @@ R rounds to the result currency’s precision and R₀ rounds to a whole unit. S
 | [DOC-05](shared/documents/DOC-05-proportional-allocation.md) | Proportional allocation | Product |
 | [DOC-06](shared/documents/DOC-06-default-local-currency.md) | Default local currency | Product |
 | [DOC-07](shared/documents/DOC-07-effective-vat-rates.md) | Effective VAT rates | Verified |
-| [DOC-08](shared/documents/DOC-08-exchange-rate-lookup.md) | Exchange rate lookup | Verified |
-| [DOC-09](shared/documents/DOC-09-document-exchange-rate.md) | Document exchange rate | Verified |
+| [DOC-08](shared/documents/DOC-08-exchange-rate-lookup.md) | Exchange rate lookup by issuer | Verified |
+| [DOC-09](shared/documents/DOC-09-document-exchange-rate.md) | Document exchange rate and date changes | Verified |
 
 ## Lines, VAT and totals
 
@@ -141,3 +141,6 @@ See [Germany](de.md) for scope, transition dates and evidence requirements.
 | [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 booked entries and ambiguous references and reversal identity | Product |
 | [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances, bank IDs and reversals | Product |
 | [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |
+| [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings | Partial |
+| [DE-51](countries/de/accounting/DE-51-eur-cash-timing.md) | EÜR cash timing | Partial |
+| [DE-52](countries/de/accounting/DE-52-eur-fields.md) | EÜR field assignment | Partial |

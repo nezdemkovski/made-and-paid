@@ -11,6 +11,7 @@ type FiscalizationProvider string
 const FiscalizationNone FiscalizationProvider = "none"
 
 type Capabilities struct {
+	AccountingReports         []AccountingReport    `json:"accountingReports"`
 	EUPurchaseClassification  bool                  `json:"euPurchaseClassification"`
 	TurnoverExclusion         bool                  `json:"turnoverExclusion"`
 	Fiscalization             FiscalizationProvider `json:"fiscalization"`
@@ -18,6 +19,7 @@ type Capabilities struct {
 	IncomeTax                 bool                  `json:"incomeTax"`
 	VATThreshold              bool                  `json:"vatThreshold"`
 	DocumentArchive           bool                  `json:"documentArchive"`
+	ExchangeRateSource        string                `json:"exchangeRateSource,omitempty"`
 	MonthlyExchangeRates      bool                  `json:"monthlyExchangeRates"`
 	DailyExchangeRates        bool                  `json:"dailyExchangeRates"`
 	AutomaticPaymentReference bool                  `json:"automaticPaymentReference"`
@@ -83,6 +85,15 @@ func (r *Registry) Profile(code string) Profile {
 	if c, ok := r.Get(code); ok {
 		p = c.Profile()
 	}
+	p.Capabilities.AccountingReports = []AccountingReport{}
+	if provider, ok := Capability[Accounting](r, code); ok {
+		for _, report := range provider.AccountingReports() {
+			switch report {
+			case GermanVATWorksheet, DATEV, GermanCashLedger:
+				p.Capabilities.AccountingReports = append(p.Capabilities.AccountingReports, report)
+			}
+		}
+	}
 	p.Capabilities.InvoiceFormats = []FormatKey{}
 	for _, f := range r.Formats(code) {
 		p.Capabilities.InvoiceFormats = append(p.Capabilities.InvoiceFormats, f.Key)
@@ -95,7 +106,16 @@ func (r *Registry) Profile(code string) Profile {
 		}
 	}
 	_, p.Capabilities.CrossBorderGoods = Capability[GoodsProvider](r, code)
-	_, p.Capabilities.DailyExchangeRates = Capability[ExchangeRates](r, code)
+	daily, hasDaily := Capability[ExchangeRates](r, code)
+	monthly, hasMonthly := Capability[MonthlyExchangeRates](r, code)
+	p.Capabilities.DailyExchangeRates = hasDaily
+	p.Capabilities.MonthlyExchangeRates = hasMonthly
+	p.Capabilities.ExchangeRateSource = ""
+	if hasDaily {
+		p.Capabilities.ExchangeRateSource = daily.ExchangeRateSource()
+	} else if hasMonthly {
+		p.Capabilities.ExchangeRateSource = monthly.ExchangeRateSource()
+	}
 	_, directory := Capability[BankDirectory](r, code)
 	p.Capabilities.DomesticBankLookup = directory && !p.Capabilities.IBANBankLookup
 	p.Capabilities.Fiscalization = cmp.Or(p.Capabilities.Fiscalization, FiscalizationNone)

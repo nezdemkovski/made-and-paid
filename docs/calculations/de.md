@@ -6,7 +6,21 @@ See [archive and recovery procedures](../german-document-retention.md) for respo
 
 ## Scope on 24 December 2026
 
-The issuer's permanent country selects the German module. Of 44 rules, 13 are verified for their stated scope, 5 are partial and 26 describe product choices. Check the source evidence before applying a classification.
+The issuer's permanent country selects the German module. Of 48 rules, 13 are verified for their stated scope, eight are partial and 27 describe product choices. Check the source evidence before applying a classification.
+
+## Accounting and banking
+
+Open **Reports → German accounting** or use Exports. Members need access to reports, invoices and expenses to download source data. The download must identify the company displayed on the page. A changed company requires a refresh before retrying. Members with report write access can set the start year. Accountants and readers can inspect the saved value.
+
+| Task | Supported scope | Review before use |
+|---|---|---|
+| Small business monitoring | 2025 and 2026, actual receipts and the start year in report settings | Check prior-year history, off-platform cash, excluded supplies and any waiver. A warning does not change VAT status. |
+| UStVA and ZM | Monthly or quarterly 2026 working figures, payment-month FX, service advances and JSON download. Small businesses see a purchase-only worksheet without input deduction. | Review flagged sales, input deductions and EU transaction classifications. Confirm the filing period for each return separately. Submission and acceptance take place outside the app. |
+| DATEV | Monthly 2025 and 2026 EXTF files, SKR03 or SKR04, invoice copies and available expense attachments | Check the revenue account for flagged § 19 exclusions, reconcile the manifest, check personal accounts and tax keys and perform a trial import with the adviser. Direct DATEV connectivity and a verified import remain open. |
+| Anlage EÜR | Selected 2025 and 2026 fields, recorded payments, category tags and a payment ledger | Check whether flagged receipts in field 111 also belong in field 119. Verify § 11 timing and complete all unrepresented categories before filing. |
+| Banking | German IBAN lookup, statement files, reference matching and ECB reference quotes on payments | Review grouped or ambiguous transactions, missing rates and overlapping imports. Bank feeds require a separate provider. |
+
+The operating business determines the legal treatment. Reports are drafts. No filing receipt, statutory audit or certification is implied.
 
 ## Choosing an invoice format
 
@@ -59,7 +73,7 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-30](countries/de/einvoicing/DE-30-ordinary-pdf-delivery.md) | Ordinary PDF delivery | Verified |
 | [DE-31](countries/de/einvoicing/DE-31-federal-invoice-routing.md) | Federal invoice routing | Verified |
 | [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission | Product |
-| [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business thresholds and current turnover gauge | Verified |
+| [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business thresholds, same-day refunds and crossing invoice | Verified |
 | [DE-38](countries/de/vat/DE-38-qualifying-receipts.md) | Qualifying receipts and saved exclusions | Partial |
 | [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates, linked advances and refunds, including monthly receipt rounding, foreign balances and zero-gross corrections | Partial |
 | [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return and prepaid supplies | Partial |
@@ -71,3 +85,7 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 bookings, batches and reversals | Product |
 | [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances, bank IDs and reversals | Product |
 | [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |
+| [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings, § 19 accounts and exclusion review, per-band tax keys and precision | Partial |
+| [DE-51](countries/de/accounting/DE-51-eur-cash-timing.md) | EÜR cash timing and overpayment review | Partial |
+| [DE-52](countries/de/accounting/DE-52-eur-fields.md) | EÜR receipt fields by VAT rate, § 19 exclusion review and input VAT | Partial |
+| [DE-53](countries/de/accounting/DE-53-domestic-input-review.md) | Domestic input VAT review by purchase band | Product |

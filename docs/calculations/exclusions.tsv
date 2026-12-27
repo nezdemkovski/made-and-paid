@@ -1,7 +1,6 @@
 accountaccess/middleware.go	Company and membership access checks
 actions/account_context.go	Enters the selected membership and company, no numeric derivation
 actions/api_lists.go	Delegates to or consumes results from ACT-08 DATE-11
-actions/appearance.go	Stores branding and validates color syntax
 actions/appearance_previews.go	Synthetic preview amounts and example invoice number only
 actions/ares.go	Registry lookup and contact refresh by identifier
 actions/bank_codes.go	Delegates IBAN and BIC validation to GOBL, no local arithmetic
@@ -218,7 +217,6 @@ handlers/publicownershiptransfers/publicownershiptransfers.go	Request validation
 handlers/recurringexpenses/recurringexpenses.go	Request validation, dispatch or output of existing values
 handlers/recurringinvoices/recurringinvoices.go	Request validation, dispatch or output of existing values
 handlers/rejectedestimates/rejectedestimates.go	Request validation, dispatch or output of existing values
-handlers/reports/reports.go	Request validation, dispatch or output of existing values
 handlers/reportsettings/reportsettings.go	Request validation, dispatch or output of existing values
 handlers/reportsheets/reportsheets.go	Request validation, dispatch or output of existing values
 handlers/resolvedtodos/resolvedtodos.go	Request validation, dispatch or output of existing values
@@ -515,6 +513,7 @@ resources/js/lib/fields.tsx	No independent numerical rule found in source scan
 resources/js/lib/flash.ts	Flash handling and presence checks
 resources/js/lib/identities.ts	Identifier lookup only
 resources/js/lib/notify.ts	No independent numerical rule found in source scan
+resources/js/lib/save-attachment.ts	Downloads the returned binary attachment without deriving any amount
 resources/js/lib/select-choice.ts	No independent numerical rule found in source scan
 resources/js/lib/source.ts	No independent numerical rule found in source scan
 resources/js/lib/use-media-query.ts	No independent numerical rule found in source scan

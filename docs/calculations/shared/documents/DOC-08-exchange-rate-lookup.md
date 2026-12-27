@@ -1,4 +1,4 @@
-# DOC-08 · Exchange rate lookup
+# DOC-08 · Exchange rate lookup by issuer
 
 [Register](../../README.md) · [Shared / documents](../../documents.md)
 
@@ -6,7 +6,7 @@
 
 **Last verified** 24 December 2026 for the stated scope
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -20,13 +20,13 @@ Select the available quote for converting to local currency.
 
 ## Current implementation
 
-[document_forms.go:223](../../../../actions/document_forms.go#L223), [document_forms.go:228](../../../../actions/document_forms.go#L228), [exchange_rates.go:77](../../../../actions/exchange_rates.go#L77), [2026_12_24_000003_bound_fixed_exchange_rates.go:9](../../../../database/migrations/2026_12_24_000003_bound_fixed_exchange_rates.go#L9).
+[Document lookup](../../../../actions/document_forms.go#L231), [provider availability](../../../../support/tax/country/profile.go), [monthly provider](../../../../support/tax/countries/de/monthly_rates.go), [exchange_rates.go:77](../../../../actions/exchange_rates.go#L77), [2026_12_24_000003_bound_fixed_exchange_rates.go:9](../../../../database/migrations/2026_12_24_000003_bound_fixed_exchange_rates.go#L9).
 
 [Period storage](../../../../database/migrations/2026_12_24_000010_preserve_fixed_rate_periods.go) · [Period selector](../../../../resources/js/pages/ExchangeRates/Index.tsx)
 
 ## Formula and rounding
 
-Local currency returns 1. Match the company and currency and use a fixed rate only within both dates, or with both dates absent. An undated lookup checks the company day. A dated lookup outside the period may try the daily provider when supported and no later than today. A ČNB fixing expires at the next Czech working day. The document save path requires a supplied or applicable fixed rate.
+Local currency returns 1. Match the company and currency and use a fixed rate only within both dates, or with both dates absent. An undated lookup checks the company day. Outside the fixed period, a dated lookup uses the issuer’s registered provider. Czech companies can look up a daily ČNB fixing through today. A fixing expires at the next Czech working day. German companies can look up a published [monthly BMF rate](../../countries/de/vat/DE-25-foreign-currency-vat.md). Other companies receive no automatic quote without a provider. The [payment lookup](../payments/DOC-30-local-value-of-a-payment.md) skips monthly document rates.
 
 ## Expected calculation and worked example
 
@@ -41,3 +41,5 @@ Existing unbounded rates remain in effect. A company can save consecutive period
 [banking_test.go:259](../../../../tests/feature/banking_test.go#L259), [banking_test.go:138](../../../../tests/feature/banking_test.go#L138), [cnb_test.go:39](../../../../support/tax/countries/cz/cnb/cnb_test.go#L39).
 
 [Adjacent periods and overlap rollback](../../../../tests/feature/banking_test.go#L277) · [Invoice date change](../../../../tests/e2e/tests/invoice-vat-evidence.spec.ts#L111).
+
+[Issuer isolation and source names](../../../../tests/feature/document_rates_test.go) · [Settings search](../../../../tests/e2e/tests/company-country.spec.ts)

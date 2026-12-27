@@ -13,9 +13,10 @@ const code = l10n.DE
 type Germany struct{}
 
 var (
-	_ country.Formats          = Germany{}
-	_ country.Faults           = Germany{}
-	_ country.MissingTaxNumber = Germany{}
+	_ country.MonthlyExchangeRates = Germany{}
+	_ country.Formats              = Germany{}
+	_ country.Faults               = Germany{}
+	_ country.MissingTaxNumber     = Germany{}
 )
 
 var (
@@ -35,11 +36,15 @@ func (Germany) AnnualTurnoverRule() country.AnnualTurnoverRule {
 	return country.GermanSmallBusiness
 }
 
+func (Germany) AccountingReports() []country.AccountingReport {
+	return []country.AccountingReport{country.GermanVATWorksheet, country.DATEV, country.GermanCashLedger}
+}
+
 func (Germany) Profile() country.Profile {
 	return country.Profile{
 		Invoice: country.InvoiceRules{ReportGoodsDestination: true, PrintCorrectionReference: true, DefaultSupplyToIssueDate: true},
 		Capabilities: country.Capabilities{
-			DocumentArchive: true, IBANBankLookup: true, MonthlyExchangeRates: true,
+			DocumentArchive: true, IBANBankLookup: true,
 			EUPurchaseClassification: true, VATDeduction: true,
 			SmallBusinessExemption: true, TurnoverExclusion: true,
 		},

@@ -249,7 +249,7 @@ export function useSettingsGroups() {
               description,
               documentOutput ? "" : t(`keywords.${key}`),
               key === "billing" && access.supports(CountryFeature.CompanyRegistry) ? "ARES" : "",
-              key === "exchange" && access.supports(CountryFeature.DailyExchangeRates) ? "ČNB" : "",
+              key === "exchange" ? (account?.capabilities.exchangeRateSource ?? "") : "",
               title,
             ];
             const href =

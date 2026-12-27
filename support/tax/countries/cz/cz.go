@@ -74,6 +74,8 @@ func (Czechia) PaymentCodes() []country.PaymentCodeWriter {
 	return []country.PaymentCodeWriter{{Format: spayd.Format, Encode: spayd.Encode}}
 }
 
+func (Czechia) ExchangeRateSource() string { return "ČNB" }
+
 func (Czechia) ExchangeRateOn(ctx context.Context, currency string, day date.Date) (country.ExchangeRate, error) {
 	t, err := cnb.RateOn(ctx, currency, day)
 	if errors.Is(err, cnb.ErrNoTable) {

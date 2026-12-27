@@ -8,7 +8,7 @@ import { money, number } from "@/lib/format";
 import type { Turnover } from "@/types/reports";
 import { cn } from "cn";
 
-function Gauge({ share, exceeded }: Pick<Turnover, "share" | "exceeded">) {
+export function Gauge({ share, exceeded }: Pick<Turnover, "share" | "exceeded">) {
   const angle = Math.max(0, Math.min(100, Number(share))) * 1.8;
   return (
     <div className="relative w-full max-w-48 text-ink in-data-[size=small]:w-24 in-data-[size=small]:shrink-0 @md/slot:max-w-64 @3xl/slot:max-w-88">
