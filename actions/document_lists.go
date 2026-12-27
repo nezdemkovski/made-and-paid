@@ -160,11 +160,7 @@ func ExpensesForList(ctx context.Context, filter models.ExpenseFilter, match Doc
 }
 
 func PaginateInvoices(ctx context.Context, q *model.Builder[models.Invoice], page pagination.Page) (*pagination.Paginator[models.InvoiceListItem], error) {
-	p, err := q.Paginate(ctx, page)
-	if err != nil {
-		return nil, err
-	}
-	tags, err := InvoiceTagsOf(ctx, idsOf(p.Items(), func(i models.Invoice) int64 { return i.ID })...)
+	p, err := q.With("tags").Paginate(ctx, page)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +175,7 @@ func PaginateInvoices(ctx context.Context, q *model.Builder[models.Invoice], pag
 	today := models.Today(ctx)
 	return p.Map(func(i models.Invoice) models.InvoiceListItem {
 		item := i.ListItem(today, followups[i.ID])
-		item.Tags = tags[i.ID]
+		item.Tags = tagRefs(i.Tags)
 		if sale, ok := sales[i.ID]; ok {
 			item.EetSale = &sale
 		}
@@ -188,35 +184,27 @@ func PaginateInvoices(ctx context.Context, q *model.Builder[models.Invoice], pag
 }
 
 func PaginateEstimates(ctx context.Context, q *model.Builder[models.Estimate], page pagination.Page) (*pagination.Paginator[models.EstimateListItem], error) {
-	p, err := q.Paginate(ctx, page)
-	if err != nil {
-		return nil, err
-	}
-	tags, err := EstimateTagsOf(ctx, idsOf(p.Items(), func(e models.Estimate) int64 { return e.ID })...)
+	p, err := q.With("tags").Paginate(ctx, page)
 	if err != nil {
 		return nil, err
 	}
 	today, location := models.Today(ctx), models.AccountLocation(ctx)
 	return p.Map(func(e models.Estimate) models.EstimateListItem {
 		item := e.ListItem(today, location)
-		item.Tags = tags[e.ID]
+		item.Tags = tagRefs(e.Tags)
 		return item
 	}), nil
 }
 
 func PaginateExpenses(ctx context.Context, q *model.Builder[models.Expense], page pagination.Page) (*pagination.Paginator[models.ExpenseView], error) {
-	p, err := q.Paginate(ctx, page)
-	if err != nil {
-		return nil, err
-	}
-	tags, err := ExpenseTagsOf(ctx, idsOf(p.Items(), func(e models.Expense) int64 { return e.ID })...)
+	p, err := q.With("tags").Paginate(ctx, page)
 	if err != nil {
 		return nil, err
 	}
 	today := models.Today(ctx)
 	return p.Map(func(e models.Expense) models.ExpenseView {
 		view := e.View(today)
-		view.Tags = tags[e.ID]
+		view.Tags = tagRefs(e.Tags)
 		return view
 	}), nil
 }

@@ -44,7 +44,7 @@ type TwoFactorCode struct {
 }
 
 func (f *TwoFactorCode) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Code, rule.Required))
+	return validation.For(f, rule.Field(&f.Code, rule.Required).Label("validation.fields.confirmation_code"))
 }
 
 func confirmTwoFactor(r *web.Request) *web.Response {

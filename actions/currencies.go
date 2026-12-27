@@ -31,5 +31,5 @@ func ValidCurrency(_ context.Context, field validation.Field) error {
 	if field.Empty() || KnownCurrency(field.String()) {
 		return nil
 	}
-	return field.Fail("The :attribute is not a known currency.")
+	return field.Fail("validation.currency")
 }

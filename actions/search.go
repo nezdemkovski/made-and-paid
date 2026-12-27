@@ -117,11 +117,7 @@ func QuickSearch(ctx context.Context, accountID int64, term string, sections []m
 	today, location := models.Today(ctx), models.AccountLocation(ctx)
 	match := DocumentListMatch{Search: term}
 	if slices.Contains(sections, models.SectionInvoices) {
-		invoices, err := InvoicesForList(ctx, nil, match).OrderByDesc("issued_on").OrderByDesc("id").Limit(quickSearchLimit).Get(ctx)
-		if err != nil {
-			return out, err
-		}
-		tags, err := InvoiceTagsOf(ctx, idsOf(invoices, func(i models.Invoice) int64 { return i.ID })...)
+		invoices, err := InvoicesForList(ctx, nil, match).With("tags").OrderByDesc("issued_on").OrderByDesc("id").Limit(quickSearchLimit).Get(ctx)
 		if err != nil {
 			return out, err
 		}
@@ -131,35 +127,27 @@ func QuickSearch(ctx context.Context, accountID int64, term string, sections []m
 		}
 		for _, i := range invoices {
 			item := i.ListItem(today, followups[i.ID])
-			item.Tags = tags[i.ID]
+			item.Tags = tagRefs(i.Tags)
 			out.Invoices = append(out.Invoices, item)
 		}
-		estimates, err := EstimatesForList(ctx, models.EstimateFilterAll, 0, match).OrderByDesc("issued_on").OrderByDesc("id").Limit(quickSearchLimit).Get(ctx)
-		if err != nil {
-			return out, err
-		}
-		estimateTags, err := EstimateTagsOf(ctx, idsOf(estimates, func(e models.Estimate) int64 { return e.ID })...)
+		estimates, err := EstimatesForList(ctx, models.EstimateFilterAll, 0, match).With("tags").OrderByDesc("issued_on").OrderByDesc("id").Limit(quickSearchLimit).Get(ctx)
 		if err != nil {
 			return out, err
 		}
 		for _, e := range estimates {
 			item := e.ListItem(today, location)
-			item.Tags = estimateTags[e.ID]
+			item.Tags = tagRefs(e.Tags)
 			out.Estimates = append(out.Estimates, item)
 		}
 	}
 	if slices.Contains(sections, models.SectionExpenses) {
-		expenses, err := ExpensesForList(ctx, models.ExpenseFilterAll, match).OrderByDesc("issued_on").OrderByDesc("id").Limit(quickSearchLimit).Get(ctx)
-		if err != nil {
-			return out, err
-		}
-		tags, err := ExpenseTagsOf(ctx, idsOf(expenses, func(e models.Expense) int64 { return e.ID })...)
+		expenses, err := ExpensesForList(ctx, models.ExpenseFilterAll, match).With("tags").OrderByDesc("issued_on").OrderByDesc("id").Limit(quickSearchLimit).Get(ctx)
 		if err != nil {
 			return out, err
 		}
 		for _, e := range expenses {
 			view := e.View(today)
-			view.Tags = tags[e.ID]
+			view.Tags = tagRefs(e.Tags)
 			out.Expenses = append(out.Expenses, view)
 		}
 	}

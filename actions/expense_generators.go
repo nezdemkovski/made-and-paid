@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 
 	"app/models"
 	"app/support/apierr"
@@ -59,7 +60,26 @@ type ExpenseGeneratorForm struct {
 }
 
 func (f *ExpenseGeneratorForm) Rules() validation.Rules {
-	return rulesFor(f, expenseGeneratorRules)
+	return validation.For(f,
+		rule.Field(&f.Name, generatorNameRules...),
+		rule.Field(&f.ContactID, rule.Required),
+		rule.Field(&f.StartOn, rule.Required),
+		rule.Field(&f.Lines, documentLineLimitRule),
+		rule.Field(&f.DocumentType, expenseTypeRule),
+		rule.Field(&f.OriginalNumber, expenseOriginalNumberRule),
+		rule.Field(&f.IBAN, expenseIBANRule),
+		rule.Field(&f.SwiftBIC, expenseBICRule),
+		rule.Field(&f.PaymentReference, documentPaymentReferenceRules...),
+		rule.Field(&f.PeriodCount, expenseGeneratorPeriodCountRules...),
+		rule.Field(&f.PeriodUnit, generatorPeriodUnitRule),
+		rule.Field(&f.Due, expenseGeneratorDueRules...),
+		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
+		rule.Field(&f.Currency, documentCurrencyRule),
+		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
+		rule.Field(&f.VATDeductionPercent, expenseVATDeductionPercentRule),
+		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.Tags, documentTagRules...),
+	)
 }
 
 type RecurringExpenseSum struct {
@@ -113,39 +133,34 @@ func ExpenseGeneratorViews(ctx context.Context, accountID int64, list []models.E
 	}
 	views := make([]models.ExpenseGeneratorView, 0, len(list))
 	for _, g := range list {
-		v := models.ExpenseGeneratorView{ExpenseGenerator: g}
-		if g.Contact != nil {
-			v.ContactName = &g.Contact.Name
-		}
-		views = append(views, v)
+		views = append(views, g.View())
 	}
 	return views, nil
 }
 
 func StoreExpenseGenerator(ctx context.Context, accountID int64, f ExpenseGeneratorForm) (int64, error) {
-	var id int64
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
 		today := models.Today(ctx)
 		if f.StartOn.Before(today) {
-			return errStartInPast
+			return 0, errStartInPast
 		}
 		dc, err := documentContextOf(ctx, accountID)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		values, err := expenseGeneratorValues(ctx, dc, accountID, f)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		scheduleExpenseGenerator(f, 0, values)
 		now := date.Now(ctx)
 		values["account_id"], values["created_at"], values["updated_at"] = accountID, now, now
-		if id, err = db.Table("expense_generators").InsertGetID(ctx, values); err != nil {
-			return fmt.Errorf("insert expense generator: %w", err)
+		id, err := db.Table("expense_generators").InsertGetID(ctx, values)
+		if err != nil {
+			return 0, fmt.Errorf("insert expense generator: %w", err)
 		}
-		return issueScheduledExpenses(ctx, accountID, id, today)
+		return id, issueScheduledExpenses(ctx, accountID, id, today)
 	})
-	return id, err
 }
 
 func UpdateExpenseGenerator(ctx context.Context, accountID, id int64, f ExpenseGeneratorForm) error {

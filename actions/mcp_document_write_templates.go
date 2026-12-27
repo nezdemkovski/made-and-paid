@@ -59,6 +59,43 @@ type MCPTemplatePreview struct {
 	TaxNumberDue      bool                  `json:"tax_number_due,omitempty"`
 }
 
+func (in MCPInvoiceTemplateFields) createForm(ctx context.Context) (GeneratorForm, error) {
+	invalid := mcpFormErrors{}
+	form := GeneratorForm{
+		Name: mcpTrim(in.Name), Lines: invalid.lines(in.Lines), ContactID: mcpOptional(in.ContactID),
+		DocumentType: mcpTrim(in.DocumentType), Due: in.Due, BankAccountID: mcpOptional(in.BankAccountID),
+		PaymentMethod: mcpTrim(in.PaymentMethod), Currency: mcpTrim(in.Currency), ExchangeRate: invalid.decimal("/exchange_rate", &in.ExchangeRate),
+		Language: mcpTrim(in.Language), Note: mcpTextChange(in.Note), RoundTotal: in.RoundTotal, VatPriceMode: mcpTrim(in.VatPriceMode),
+		Recurring: in.Recurring, StartOn: invalid.date("/start_on", &in.StartOn), EndOn: invalid.date("/end_on", &in.EndOn),
+		PeriodUnit: mcpTrim(in.PeriodUnit), PeriodCount: in.PeriodCount, LastDayInMonth: in.LastDayInMonth, SendEmail: in.SendEmail,
+	}
+	return form, validateMCPForm(ctx, &form, invalid)
+}
+
+func (in MCPInvoiceTemplateFields) changes(ctx context.Context) (GeneratorChanges, error) {
+	invalid := mcpFormErrors{}
+	form := GeneratorChanges{
+		Name:         mcpScalarChange(invalid, "/name", mcpOptional(in.Name)),
+		ContactID:    mcpSent(mcpOptional(in.ContactID)),
+		DocumentType: mcpScalarChange(invalid, "/document_type", mcpOptional(in.DocumentType)),
+		Due:          mcpSent(in.Due), BankAccountID: mcpSent(mcpOptional(in.BankAccountID)),
+		PaymentMethod: mcpScalarChange(invalid, "/payment_method", mcpOptional(in.PaymentMethod)),
+		Currency:      mcpScalarChange(invalid, "/currency", mcpOptional(in.Currency)),
+		ExchangeRate:  invalid.decimalChange("/exchange_rate", mcpOptional(in.ExchangeRate)),
+		Language:      mcpScalarChange(invalid, "/language", mcpOptional(in.Language)),
+		Note:          mcpTextChange(in.Note), RoundTotal: mcpSent(in.RoundTotal),
+		VatPriceMode: mcpScalarChange(invalid, "/vat_price_mode", mcpOptional(in.VatPriceMode)),
+		Recurring:    mcpSent(in.Recurring), StartOn: invalid.dateChange("/start_on", mcpOptional(in.StartOn)),
+		EndOn:       invalid.dateChange("/end_on", mcpOptional(in.EndOn)),
+		PeriodUnit:  mcpScalarChange(invalid, "/period_unit", mcpOptional(in.PeriodUnit)),
+		PeriodCount: mcpSent(in.PeriodCount), LastDayInMonth: mcpSent(in.LastDayInMonth), SendEmail: mcpSent(in.SendEmail),
+	}
+	if in.Lines != nil {
+		form.Lines = sent(invalid.lines(in.Lines))
+	}
+	return form, validateMCPForm(ctx, &form, invalid)
+}
+
 func (in MCPInvoiceTemplateInput) form(ctx context.Context, accountID int64, existing *models.Generator) (GeneratorForm, error) {
 	if !mcpSingleSource(in.GeneratorID, in.FromGeneratorID) {
 		return GeneratorForm{}, errMCPSourceConflict
@@ -76,9 +113,9 @@ func (in MCPInvoiceTemplateInput) form(ctx context.Context, accountID int64, exi
 	var f GeneratorForm
 	var err error
 	if source == nil {
-		f, err = MCPForm[GeneratorForm](ctx, in.MCPInvoiceTemplateFields)
+		f, err = in.createForm(ctx)
 	} else {
-		c, e := MCPForm[GeneratorChanges](ctx, in.MCPInvoiceTemplateFields)
+		c, e := in.changes(ctx)
 		if e != nil {
 			return GeneratorForm{}, e
 		}
@@ -159,7 +196,7 @@ func (in MCPInvoiceSchedule) form(ctx context.Context) (ResumeForm, error) {
 	if !in.Active && in.NextOccurrenceOn != "" {
 		return ResumeForm{}, apierr.BadRequest("INVALID_PAUSE_DATE", "Only specify a date when resuming")
 	}
-	return MCPForm[ResumeForm](ctx, in)
+	return mcpResumeForm(ctx, in.NextOccurrenceOn)
 }
 
 func MCPSetRecurringInvoiceSchedule(ctx context.Context, accountID int64, in MCPInvoiceSchedule) (int64, error) {

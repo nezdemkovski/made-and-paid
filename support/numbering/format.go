@@ -19,8 +19,9 @@ const (
 )
 
 type FormatError struct {
-	Problem Problem
-	Message string
+	Problem      Problem
+	Message      string
+	UnknownToken *string
 }
 
 func (e *FormatError) Error() string { return e.Message }
@@ -49,7 +50,7 @@ var (
 func parse(format string) ([]token, error) {
 	parts := strings.Split(format, "#")
 	if len(parts)%2 == 0 {
-		return nil, &FormatError{ProblemToken, "Unclosed # token in the number format"}
+		return nil, &FormatError{Problem: ProblemToken, Message: "Unclosed # token in the number format"}
 	}
 	var tokens []token
 	sequences := 0
@@ -57,7 +58,7 @@ func parse(format string) ([]token, error) {
 		switch {
 		case i%2 == 0:
 			if !literalChars.MatchString(part) {
-				return nil, &FormatError{ProblemLiteral, "The number format may contain only hyphens, digits and capital letters A–Z"}
+				return nil, &FormatError{Problem: ProblemLiteral, Message: "The number format may contain only hyphens, digits and capital letters A–Z"}
 			}
 			if part != "" {
 				tokens = append(tokens, token{kind: literal, text: part})
@@ -72,11 +73,11 @@ func parse(format string) ([]token, error) {
 			tokens = append(tokens, token{kind: sequence, digits: len(part)})
 			sequences++
 		default:
-			return nil, &FormatError{ProblemToken, fmt.Sprintf("Unknown token #%s# in the number format", part)}
+			return nil, &FormatError{Problem: ProblemToken, Message: fmt.Sprintf("Unknown token #%s# in the number format", part), UnknownToken: &part}
 		}
 	}
 	if sequences != 1 {
-		return nil, &FormatError{ProblemSequence, "The number format must contain exactly one sequence number #d…#"}
+		return nil, &FormatError{Problem: ProblemSequence, Message: "The number format must contain exactly one sequence number #d…#"}
 	}
 	return tokens, nil
 }

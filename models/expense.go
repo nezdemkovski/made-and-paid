@@ -128,6 +128,7 @@ type Expense struct {
 
 	Account     *Account `json:"-" model:"belongs_to"`
 	Attachments []File   `json:"-" model:"has_many"`
+	Tags        []Tag    `json:"-" model:"belongs_to_many,scope=InDocumentOrder"`
 }
 
 const ExpensePaymentForeignKey = "expense_id"

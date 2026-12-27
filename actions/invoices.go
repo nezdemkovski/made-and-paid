@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 
 	"app/models"
 	"app/support/apierr"
@@ -95,7 +96,32 @@ const (
 var InvoiceNextSteps = []InvoiceNextStep{NextNewInvoice, NextPayment, NextEmail}
 
 func (f *InvoiceForm) Rules() validation.Rules {
-	return rulesFor(f, invoiceCreateRules, invoiceRules)
+	return validation.For(f,
+		rule.Field(&f.AutosaveKey, autosaveKeyRule),
+		rule.Field(&f.NextStep, rule.In(InvoiceNextSteps...)),
+		rule.Field(&f.VATSupplyCount, vatSupplyCountRule),
+		rule.Field(&f.VATTurnoverAmount, vatTurnoverAmountRule),
+		rule.Field(&f.VATTurnoverClass, vatTurnoverClassRule),
+		rule.Field(&f.CustomID, documentCustomIDRule),
+		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
+		rule.Field(&f.Lines, documentLineLimitRule),
+		rule.Field(&f.IssuedOn, rule.Required),
+		rule.Field(&f.DocumentType, invoiceTypeRule),
+		rule.Field(&f.Number, documentNumberRule),
+		rule.Field(&f.PaymentReference, documentPaymentReferenceRules...),
+		rule.Field(&f.Due, invoiceDueRules...),
+		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
+		rule.Field(&f.Currency, documentCurrencyRule),
+		rule.Field(&f.Language, documentLanguageRule),
+		rule.Field(&f.IbanVisibility, documentIBANVisibilityRule),
+		rule.Field(&f.Theme, documentThemeRule),
+		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.ProformaFollowup, proformaFollowupRule),
+		rule.Field(&f.OrderNumber, documentOrderNumberRule),
+		rule.Field(&f.TaxDocumentIDs, taxDocumentIDsRule),
+		rule.Field(&f.AttachmentIDs, documentAttachmentIDsRule),
+		rule.Field(&f.Tags, documentTagRules...),
+	)
 }
 
 type createdEvent struct {
@@ -113,13 +139,9 @@ func storeInvoice(ctx context.Context, accountID int64, form InvoiceForm, create
 	if form.ProformaID != nil && form.DocumentType != "" && form.DocumentType != models.DocumentTypeInvoice {
 		return 0, errInvoiceRefused.On("proforma_id")
 	}
-	var id int64
-	err := db.Transaction(ctx, func(ctx context.Context) error {
-		var err error
-		id, err = insertInvoice(ctx, accountID, form, nil, created)
-		return err
+	return db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
+		return insertInvoice(ctx, accountID, form, nil, created)
 	})
-	return id, err
 }
 
 func UpdateInvoice(ctx context.Context, accountID, id int64, form InvoiceForm) error {
@@ -322,11 +344,11 @@ func DuplicateInvoice(ctx context.Context, accountID, id int64) (int64, error) {
 	if src.ProformaFollowup != nil {
 		form.ProformaFollowup = *src.ProformaFollowup
 	}
-	tags, err := InvoiceTagsOf(ctx, src.ID)
+	tags, err := model.Related[models.Tag](&src, "tags").Pluck[string](ctx, "tags.name")
 	if err != nil {
 		return 0, err
 	}
-	form.Tags = new(tagNames(tags[src.ID]))
+	form.Tags = &tags
 	return StoreInvoice(ctx, accountID, form)
 }
 

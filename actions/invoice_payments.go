@@ -81,35 +81,33 @@ func paymentForUpdate(ctx context.Context, accountID, invoiceID, paymentID int64
 }
 
 func IssuePaymentTaxDocument(ctx context.Context, accountID, invoiceID, paymentID int64) (int64, error) {
-	var id int64
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
 		i, payment, err := paymentForUpdate(ctx, accountID, invoiceID, paymentID)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		if payment.TaxDocumentID != nil {
-			return errPaymentTaxed
+			return 0, errPaymentTaxed
 		}
 		if !taxableProforma(i) || payment.UnspecifiedAdvance || payment.Amount.Sign() <= 0 {
-			return errInvoiceRefused
+			return 0, errInvoiceRefused
 		}
 		if err := assertNoFinalInvoice(ctx, i.ID); err != nil {
-			return err
+			return 0, err
 		}
 		company, err := CompanyOf(ctx, accountID)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		if !company.VatPayer() {
-			return errInvoiceRefused
+			return 0, errInvoiceRefused
 		}
-		id, err = issueTaxDocument(ctx, company, i, payment, nil, "")
+		id, err := issueTaxDocument(ctx, company, i, payment, nil, "")
 		if errors.Is(err, taxdocs.ErrMixedRateSigns) {
-			return errTaxRatesMixed
+			return 0, errTaxRatesMixed
 		}
-		return err
+		return id, err
 	})
-	return id, err
 }
 
 func splitsIntoTaxDocument(i models.Invoice, amount numeric.Decimal) bool {

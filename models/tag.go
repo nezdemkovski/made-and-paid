@@ -22,6 +22,10 @@ type Tag struct {
 	UpdatedAt time.Time `json:"-"`
 }
 
+func (Tag) InDocumentOrder(q *model.Builder[Tag]) *model.Builder[Tag] {
+	return q.OrderByRaw("position").OrderBy("id")
+}
+
 type TagRef struct {
 	ID    int64  `json:"id" db:"id"`
 	Name  string `json:"name" db:"name"`

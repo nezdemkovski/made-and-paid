@@ -174,29 +174,28 @@ func TransferViewOf(ctx context.Context, token string) (TransferView, error) {
 }
 
 func ConfirmTransfer(ctx context.Context, token, name, password string) (*models.User, error) {
-	var created *models.User
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (*models.User, error) {
 		t, side, err := transferByToken(ctx, token, true)
 		if err != nil || t.CompletedAt != nil {
-			return err
+			return nil, err
 		}
+		var created *models.User
 		now := date.Now(ctx)
 		column := "owner_confirmed_at"
 		if side == models.TransferSideNewOwner {
 			column = "new_owner_confirmed_at"
 			if created, err = newOwnerLogin(ctx, t.Email, name, password); err != nil {
-				return err
+				return nil, err
 			}
 		}
 		if err := model.Update(ctx, &t, db.Values{column: now}); err != nil {
-			return err
+			return nil, err
 		}
 		if t.OwnerConfirmedAt == nil || t.NewOwnerConfirmedAt == nil {
-			return nil
+			return created, nil
 		}
-		return completeTransfer(ctx, t)
+		return created, completeTransfer(ctx, t)
 	})
-	return created, err
 }
 
 func newOwnerLogin(ctx context.Context, email, name, password string) (*models.User, error) {

@@ -1,11 +1,14 @@
 package feature_test
 
 import (
+	"maps"
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/webtest"
 
 	"app/database/factories"
+	"app/mcpscope"
 	"app/models"
 )
 
@@ -41,6 +44,59 @@ func TestMCPExpenseWriteRecurringTermsAndSchedule(t *testing.T) {
 	o.guest.AssertDatabaseHas("expense_generators", db.Values{"id": id, "active": false, "name": "Office"})
 	mcpConfirmed(t, api, o.web, "set_recurring_expense_schedule", map[string]any{"expense_generator_id": id, "active": true, "next_occurrence_on": "2026-12-10"}).AssertJSONPath("result.structuredContent.id", id)
 	mcpCall(t, api, "get_recurring_expense", map[string]any{"id": id}).AssertJSONPath("result.structuredContent.next_occurrence_on", "2026-12-10").AssertJSONPath("result.structuredContent.total", "15000.00")
+}
+
+func TestMCPExpenseTagsRejectBlankEntriesAndClearOnlyWhenRequested(t *testing.T) {
+	o := newAPIOwner(t)
+	o.guest.TravelTo(day(t, "2026-11-20"))
+	api := mcpClient(t, o.web, o.account)
+	supplier := apiContact(o, "Atlas")
+	for _, tc := range []struct {
+		name, table, idField, otherField string
+		create, update                   mcpscope.Tool
+		form                             func(int64, map[string]any) map[string]any
+		details                          func(int64) *webtest.Response
+		tagsPath, firstTagPath           string
+	}{
+		{
+			name: "expense", table: "expenses", idField: "expense_id", otherField: "description",
+			create: mcpscope.CreateExpense, update: mcpscope.UpdateExpense, form: expenseForm,
+			details:  func(id int64) *webtest.Response { return expensePage(o.web, id) },
+			tagsPath: "expense.tags", firstTagPath: "expense.tags.0.name",
+		},
+		{
+			name: "recurring expense", table: "expense_generators", idField: "expense_generator_id", otherField: "name",
+			create: mcpscope.SaveRecurringExpense, update: mcpscope.SaveRecurringExpense, form: expenseGeneratorForm,
+			details:  func(id int64) *webtest.Response { return expenseGeneratorPage(o.web, id) },
+			tagsPath: "generator.tags", firstTagPath: "generator.tags.0",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			valid := tc.form(supplier.ID, map[string]any{"tags": []string{" Kept "}})
+			invalid := maps.Clone(valid)
+			invalid["tags"] = []string{"New", " 	 "}
+			mcpWrite(t, api, tc.create, invalid).AssertJSONPath("result.isError", true).
+				AssertJSONPath("result.content.0.text", "Invalid field: tags.1. Correct the value. Use a new request_id for changed input.")
+			o.guest.AssertDatabaseCount(tc.table, 0)
+			id := mcpResult(mcpWrite(t, api, tc.create, valid).AssertJSONMissingPath("result.isError")).ID
+			tc.details(id).AssertPropCount(tc.tagsPath, 1).AssertProp(tc.firstTagPath, "Kept")
+
+			patch := map[string]any{tc.idField: id, tc.otherField: "Updated"}
+			mcpWrite(t, api, tc.update, patch).AssertJSONPath("result.structuredContent.id", id)
+			tc.details(id).AssertPropCount(tc.tagsPath, 1).AssertProp(tc.firstTagPath, "Kept")
+
+			patch[tc.otherField] = "Rejected"
+			patch["tags"] = []string{" "}
+			mcpWrite(t, api, tc.update, patch).AssertJSONPath("result.isError", true).
+				AssertJSONPath("result.content.0.text", "Invalid field: tags.0. Correct the value. Use a new request_id for changed input.")
+			tc.details(id).AssertPropCount(tc.tagsPath, 1).AssertProp(tc.firstTagPath, "Kept")
+			o.guest.AssertDatabaseHas(tc.table, db.Values{"id": id, tc.otherField: "Updated"})
+
+			patch["tags"] = []string{}
+			mcpWrite(t, api, tc.update, patch).AssertJSONPath("result.structuredContent.id", id)
+			tc.details(id).AssertPropCount(tc.tagsPath, 0)
+		})
+	}
 }
 
 func TestMCPExpenseWriteInbox(t *testing.T) {

@@ -6,6 +6,7 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
@@ -46,7 +47,7 @@ type positiveRate struct{}
 
 func (positiveRate) Validate(_ context.Context, field validation.Field) error {
 	if d, ok := field.Value.(numeric.Decimal); ok && d.Sign() <= 0 {
-		return field.Fail("The rate must be positive.")
+		return field.Fail("validation.rate_positive")
 	}
 	return nil
 }
@@ -87,19 +88,19 @@ func StoreExchangeRate(ctx context.Context, accountID int64, f ExchangeRateForm)
 		return 0, err
 	}
 	if f.Currency == local {
-		return 0, &web.InputError{Fields: validation.Errors{{Field: "currency", Messages: []string{"The local currency cannot have a fixed rate."}}}}
+		return 0, &web.InputError{Fields: validation.Errors{{Field: "currency", Messages: []string{lang.Get(ctx, "validation.local_currency_rate")}}}}
 	}
 	if err := validateRatePeriod(f.ValidFrom, f.ValidUntil); err != nil {
 		return 0, err
 	}
-	rate := models.ExchangeRate{AccountID: accountID, Currency: f.Currency, Rate: f.Rate, ValidFrom: f.ValidFrom, ValidUntil: f.ValidUntil}
-	err = db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
+		rate := models.ExchangeRate{AccountID: accountID, Currency: f.Currency, Rate: f.Rate, ValidFrom: f.ValidFrom, ValidUntil: f.ValidUntil}
 		if err := checkRateWindow(ctx, rate, rate.ValidFrom, rate.ValidUntil); err != nil {
-			return err
+			return 0, err
 		}
-		return model.Create(ctx, &rate)
+		err := model.Create(ctx, &rate)
+		return rate.ID, err
 	})
-	return rate.ID, err
 }
 
 func checkRateWindow(ctx context.Context, rate models.ExchangeRate, from, until *date.Date) error {

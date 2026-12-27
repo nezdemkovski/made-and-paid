@@ -1,6 +1,9 @@
 package feature_test
 
-import "testing"
+import (
+	"net/http"
+	"testing"
+)
 
 func TestTheAPIChangesOneLineWithoutReplacingItsNeighbours(t *testing.T) {
 	s := newInvAPISession(t)
@@ -24,6 +27,11 @@ func TestTheAPIChangesOneLineWithoutReplacingItsNeighbours(t *testing.T) {
 				t.Fatal("missing or duplicate line IDs")
 			}
 			path := s.base + resource.path + "/" + itoa(created.ID)
+			invalid := map[string]any{"id": a, "quantity": "3", "unit_price": nil}
+			assertAPIError(s.api.PatchJSON(path, map[string]any{"line_changes": []any{invalid}}), http.StatusUnprocessableEntity, "VALIDATION_FAILED").
+				AssertJSONPathWhere[map[string]any]("errors", hasError("line_changes.0.unit_price"))
+			s.api.Get(path).AssertOK().AssertJSONPath("lines.0.quantity", "1").AssertJSONPath("total", "150.00")
+
 			edit := map[string]any{"id": a, "quantity": "3"}
 			remove := map[string]any{"id": a, "delete": true}
 			s.api.PatchJSON(path, map[string]any{"line_changes": []any{edit}}).AssertOK().AssertJSONCount("lines", 2).AssertJSONPath("lines.0.id", a).AssertJSONPath("lines.1.id", b).AssertJSONPath("lines.1.name", "Second").AssertJSONPath("total", "350.00")

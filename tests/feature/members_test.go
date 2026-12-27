@@ -82,7 +82,7 @@ func TestARemovedMemberLosesTheLoginUnlessItHasAnotherAccount(t *testing.T) {
 	client.AssertDatabaseMissing("users", db.Values{"id": only.ID})
 	client.AssertDatabaseMissing("sessions", db.Values{"user_id": only.ID})
 	onlyBrowser.Get("/invoices").AssertRedirect("/login")
-	submit(t, client.NewBrowser().From("/login"), http.MethodPost, "/login", credentials(only.Email)).AssertInvalid("email")
+	submit(t, client.NewBrowser().From("/login"), http.MethodPost, "/login", credentials(only.Email)).AssertInvalid("password").AssertGuest()
 
 	client.AssertDatabaseHas("users", db.Values{"id": both.ID})
 	client.AssertDatabaseHas("sessions", db.Values{"user_id": both.ID})

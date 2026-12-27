@@ -136,5 +136,5 @@ func validDashboardLink(_ context.Context, field validation.Field) error {
 			return nil
 		}
 	}
-	return field.Fail("Use an app path or an HTTP or HTTPS address.")
+	return field.Fail("validation.dashboard_link")
 }

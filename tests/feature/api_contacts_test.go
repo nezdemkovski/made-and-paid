@@ -92,7 +92,7 @@ func TestTheAPIShowsCreatesUpdatesAndDeletesAContact(t *testing.T) {
 
 func TestTheAPIValidatesContactsWithThePagesRules(t *testing.T) {
 	o := newAPIOwner(t)
-	api := apiAs(t, o, &o.user)
+	api := apiAs(t, o, &o.user).WithHeader("X-Interface-Language", "cs")
 	alfa := apiContact(o, "Alfa")
 
 	for _, tc := range []struct {

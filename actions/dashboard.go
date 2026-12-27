@@ -80,7 +80,7 @@ func (f *DashboardLayoutForm) distinctWidgets(_ context.Context, field validatio
 			k.variant = *variant
 		}
 		if seen[k] {
-			return field.Fail("Choose each widget only once.")
+			return field.Fail("validation.dashboard_duplicate_widget")
 		}
 		seen[k] = true
 	}

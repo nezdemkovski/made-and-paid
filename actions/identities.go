@@ -1,10 +1,12 @@
 package actions
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strings"
 
+	"go.laravel.com/lang"
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
@@ -64,14 +66,14 @@ func retypedIdentities(from, to string, ids models.Identities) models.Identities
 	return NormalizedIdentities(to, out)
 }
 
-func movedIdentities(from, to string, ids models.Identities) (models.Identities, error) {
+func movedIdentities(ctx context.Context, from, to string, ids models.Identities) (models.Identities, error) {
 	var failed validation.Errors
 	for i, id := range ids {
 		if strings.TrimSpace(id.Code) == "" {
 			continue
 		}
 		if _, ok := country.RetypedIdentity(from, to, id.Type); !ok {
-			failed = append(failed, validation.FieldError{Field: fmt.Sprintf("identities.%d.type", i), Messages: []string{unusedIdentityMessage}})
+			failed = append(failed, validation.FieldError{Field: fmt.Sprintf("identities.%d.type", i), Messages: []string{lang.Get(ctx, "validation.identity_type")}})
 		}
 	}
 	if len(failed) > 0 {
@@ -79,8 +81,6 @@ func movedIdentities(from, to string, ids models.Identities) (models.Identities,
 	}
 	return retypedIdentities(from, to, ids), nil
 }
-
-const unusedIdentityMessage = "Choose an identifier used in this country."
 
 func WithRegistration(countryCode string, ids models.Identities, code string) models.Identities {
 	key := registrationKey(countryCode)
@@ -101,7 +101,7 @@ func registrationMatch(countryCode, code string) (models.Identities, bool) {
 	return models.Identities{{Type: key, Code: code}}, true
 }
 
-func checkIdentities(countryCode string, ids models.Identities) error {
+func checkIdentities(ctx context.Context, countryCode string, ids models.Identities) error {
 	declared := country.IdentityTypes(countryCode)
 	var failed validation.Errors
 	seen := map[string]bool{}
@@ -109,15 +109,15 @@ func checkIdentities(countryCode string, ids models.Identities) error {
 		field := fmt.Sprintf("identities.%d.type", i)
 		switch {
 		case !slices.ContainsFunc(declared, func(t country.IdentityType) bool { return t.Key == id.Type }):
-			failed = append(failed, validation.FieldError{Field: field, Messages: []string{unusedIdentityMessage}})
+			failed = append(failed, validation.FieldError{Field: field, Messages: []string{lang.Get(ctx, "validation.identity_type")}})
 		case seen[id.Type] && strings.TrimSpace(id.Code) != "":
-			failed = append(failed, validation.FieldError{Field: field, Messages: []string{"Enter each identifier only once."}})
+			failed = append(failed, validation.FieldError{Field: field, Messages: []string{lang.Get(ctx, "validation.identity_once")}})
 		}
 		if strings.TrimSpace(id.Code) != "" {
 			seen[id.Type] = true
 		}
 		if len(id.Code) > 255 {
-			failed = append(failed, validation.FieldError{Field: fmt.Sprintf("identities.%d.code", i), Messages: []string{"The identifier may not be longer than 255 characters."}})
+			failed = append(failed, validation.FieldError{Field: fmt.Sprintf("identities.%d.code", i), Messages: []string{lang.Get(ctx, "validation.identity_length")}})
 		}
 	}
 	if len(failed) > 0 {

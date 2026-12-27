@@ -146,7 +146,7 @@ func TestClosingTheOnlyAccountDeletesTheLoginAndSignsOut(t *testing.T) {
 	client.AssertDatabaseMissing("users", db.Values{"id": owner.ID})
 	client.AssertDatabaseMissing("sessions", db.Values{"user_id": owner.ID})
 	client.AssertDatabaseHas("contacts", db.Values{"id": foreignContact.ID})
-	submit(t, client.NewBrowser().From("/login"), http.MethodPost, "/login", credentials(owner.Email)).AssertInvalid("email")
+	submit(t, client.NewBrowser().From("/login"), http.MethodPost, "/login", credentials(owner.Email)).AssertInvalid("password").AssertGuest()
 }
 
 func TestClosingTheDefaultAccountSignsOutButKeepsTheOtherAccounts(t *testing.T) {

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
@@ -291,6 +292,40 @@ func TestARolledBackChangeSendsNoWebhook(t *testing.T) {
 	if pushed := len(queued.Pushed[listeners.DeliverWebhook]()); pushed != before {
 		t.Fatalf("%d jobs pushed for %d deliveries", pushed, before)
 	}
+}
+
+func TestStoreContactRollsBackWhenWebhookDeliveryCannotBeRecorded(t *testing.T) {
+	client, account := ownerClient(t, laraveltest.Env(map[string]string{"QUEUE_CONNECTION": "database", "DB_QUEUE_CONNECTION": "", "DB_QUEUE_TABLE": "jobs"}))
+	hook := addWebhook(t, client, webhookForm(map[string]any{"events": []string{"subject_created"}}))
+	ctx := client.Context()
+	if _, err := db.Exec(ctx, "alter table webhook_deliveries add constraint reject_contact_delivery check (false)"); err != nil {
+		t.Fatal(err)
+	}
+
+	form := actions.ContactForm{Name: "Transaction test", Country: "CZ", Type: models.ContactCustomer}
+	failed, err := actions.StoreContact(ctx, account.ID, form)
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); !ok || pgErr.ConstraintName != "reject_contact_delivery" {
+		t.Fatalf("StoreContact error = %v, want reject_contact_delivery", err)
+	}
+	if failed.ID != 0 {
+		t.Fatalf("returned rolled-back contact ID %d", failed.ID)
+	}
+	client.AssertDatabaseEmpty("contacts")
+	client.AssertDatabaseMissing("events", db.Values{"name": models.EventContactCreated})
+	client.AssertDatabaseEmpty("webhook_deliveries")
+	assertDeliveryJobs(t, client, false, false)
+
+	if _, err := db.Exec(ctx, "alter table webhook_deliveries drop constraint reject_contact_delivery"); err != nil {
+		t.Fatal(err)
+	}
+	created, err := actions.StoreContact(ctx, account.ID, form)
+	if err != nil || created.ID == 0 {
+		t.Fatalf("StoreContact returned ID %d and error %v", created.ID, err)
+	}
+	client.AssertDatabaseHas("contacts", db.Values{"id": created.ID, "account_id": account.ID})
+	client.AssertDatabaseHas("events", db.Values{"name": models.EventContactCreated, "contact_id": created.ID, "account_id": account.ID})
+	client.AssertDatabaseHas("webhook_deliveries", db.Values{"webhook_id": hook.ID})
+	assertDeliveryJobs(t, client, true, false)
 }
 
 func queuedDelivery(t *testing.T, client *laraveltest.Client) (webhookView, models.WebhookDelivery, *queuetest.Fake) {
