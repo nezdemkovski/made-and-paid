@@ -40,12 +40,9 @@ type camtStructured struct {
 		Value       string `xml:"Ref"`
 		Code        string `xml:"Tp>CdOrPrtry>Cd"`
 		Proprietary string `xml:"Tp>CdOrPrtry>Prtry"`
+		Issuer      string `xml:"Tp>Issr"`
 	} `xml:"CdtrRefInf"`
-	Other []struct {
-		XMLName xml.Name
-		Number  string `xml:"Nb"`
-		Content string `xml:",innerxml"`
-	} `xml:",any"`
+	Other camtExtras `xml:",any"`
 }
 
 func (d camtDetails) reference() string {
@@ -98,15 +95,9 @@ func (d camtDetails) remittance() []string {
 	var parts []string
 	for _, block := range d.Structured {
 		for _, ref := range block.CreditorRefs {
-			parts = append(parts, strings.TrimSpace(strings.Join([]string{ref.Code, ref.Proprietary, ref.Value}, " ")))
+			parts = append(parts, strings.TrimSpace(strings.Join([]string{ref.Code, ref.Proprietary, ref.Issuer, ref.Value}, " ")))
 		}
-		for _, other := range block.Other {
-			value := other.Content
-			if other.Number != "" {
-				value = other.Number
-			}
-			parts = append(parts, other.XMLName.Local+" "+value)
-		}
+		parts = append(parts, block.Other.notes()...)
 	}
 	return parts
 }
@@ -212,7 +203,7 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 		notes = append(notes, d.Parties.notes()...)
 		notes = append(notes, d.Messages...)
 		fits := hasBankID(ref) && len([]rune(FullReference(ref))) <= country.PaymentReferenceMaxLength
-		if len(d.Structured) > 0 && (ref == "" || !fits) {
+		if len(d.Structured) > 0 && (ref == "" || !fits || len(d.Structured[0].CreditorRefs) > 0 && d.Structured[0].CreditorRefs[0].Issuer != "") {
 			notes = append(notes, d.remittance()...)
 		}
 		if hasBankID(e.Reference) && hasBankID(d.Refs.BankReference) && e.Reference != d.Refs.BankReference {

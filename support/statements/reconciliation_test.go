@@ -423,3 +423,15 @@ func TestCAMTPaymentFactoryKeepsUltimateParties(t *testing.T) {
 		}
 	}
 }
+
+func TestCAMTDocumentNumbersRepeatAcrossYears(t *testing.T) {
+	var first string
+	for _, day := range []string{"2025-01-01", "2026-01-01"} {
+		raw := strings.NewReplacer("<TxId>TX-A</TxId>", "", "<Ustrd>INV-42</Ustrd>", "<Strd><RfrdDocInf><Nb>42</Nb><RltdDt>"+day+"</RltdDt></RfrdDocInf></Strd>").Replace(bookedCredit)
+		lines, err := ParseCAMT(raw, Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || lines[0].ExternalID == first || !strings.Contains(strValue(lines[0].Note), day) {
+			t.Fatal(lines, err)
+		}
+		first = lines[0].ExternalID
+	}
+}
