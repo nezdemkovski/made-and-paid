@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 
 	"app/models"
 )
@@ -46,7 +47,23 @@ type GeneratorChanges struct {
 }
 
 func (f *GeneratorChanges) Rules() validation.Rules {
-	return rulesFor(f, generatorRules, lineChangeRules)
+	return validation.For(f,
+		rule.Field(&f.Name, generatorNameRules...),
+		rule.Field(&f.Lines, documentLineLimitRule),
+		rule.Field(&f.DocumentType, invoiceGeneratorTypeRule),
+		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
+		rule.Field(&f.Due, invoiceDueRules...),
+		rule.Field(&f.Currency, documentCurrencyRule),
+		rule.Field(&f.Language, documentLanguageRule),
+		rule.Field(&f.IbanVisibility, documentIBANVisibilityRule),
+		rule.Field(&f.OrderNumber, documentOrderNumberRule),
+		rule.Field(&f.Theme, documentThemeRule),
+		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
+		rule.Field(&f.PeriodUnit, generatorPeriodUnitRule),
+		rule.Field(&f.PeriodCount, invoiceGeneratorPeriodCountRules...),
+		rule.Field(&f.LineChanges, documentLineLimitRule),
+	)
 }
 
 func ChangeGenerator(ctx context.Context, accountID, id int64, c GeneratorChanges) error {
@@ -130,7 +147,27 @@ type ExpenseGeneratorChanges struct {
 }
 
 func (f *ExpenseGeneratorChanges) Rules() validation.Rules {
-	return rulesFor(f, expenseGeneratorRules, lineChangeRules)
+	return validation.For(f,
+		rule.Field(&f.Name, generatorNameRules...),
+		rule.Field(&f.ContactID, rule.Required),
+		rule.Field(&f.StartOn, rule.Required),
+		rule.Field(&f.Lines, documentLineLimitRule),
+		rule.Field(&f.DocumentType, expenseTypeRule),
+		rule.Field(&f.OriginalNumber, expenseOriginalNumberRule),
+		rule.Field(&f.IBAN, expenseIBANRule),
+		rule.Field(&f.SwiftBIC, expenseBICRule),
+		rule.Field(&f.PaymentReference, documentPaymentReferenceRules...),
+		rule.Field(&f.PeriodCount, expenseGeneratorPeriodCountRules...),
+		rule.Field(&f.PeriodUnit, generatorPeriodUnitRule),
+		rule.Field(&f.Due, expenseGeneratorDueRules...),
+		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
+		rule.Field(&f.Currency, documentCurrencyRule),
+		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
+		rule.Field(&f.VATDeductionPercent, expenseVATDeductionPercentRule),
+		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.Tags, documentTagRules...),
+		rule.Field(&f.LineChanges, documentLineLimitRule),
+	)
 }
 
 func ChangeExpenseGenerator(ctx context.Context, accountID, id int64, c ExpenseGeneratorChanges) error {

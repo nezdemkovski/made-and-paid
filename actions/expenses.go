@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 
 	"app/models"
 	"app/support/apierr"
@@ -77,7 +78,26 @@ type ExpenseForm struct {
 }
 
 func (f *ExpenseForm) Rules() validation.Rules {
-	return rulesFor(f, expenseRules)
+	return validation.For(f,
+		rule.Field(&f.IncomeTaxCost, expenseIncomeTaxCostRule),
+		rule.Field(&f.CustomID, documentCustomIDRule),
+		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
+		rule.Field(&f.VATDeductionPercent, expenseVATDeductionPercentRule),
+		rule.Field(&f.Lines, documentLineLimitRule),
+		rule.Field(&f.IssuedOn, rule.Required),
+		rule.Field(&f.ReceivedOn, rule.Required),
+		rule.Field(&f.Number, documentNumberRule),
+		rule.Field(&f.OriginalNumber, expenseOriginalNumberRule),
+		rule.Field(&f.IBAN, expenseIBANRule),
+		rule.Field(&f.SwiftBIC, expenseBICRule),
+		rule.Field(&f.PaymentReference, documentPaymentReferenceRules...),
+		rule.Field(&f.DocumentType, expenseTypeRule),
+		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
+		rule.Field(&f.Currency, documentCurrencyRule),
+		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.AttachmentIDs, documentAttachmentIDsRule),
+		rule.Field(&f.Tags, documentTagRules...),
+	)
 }
 
 type BuiltExpense struct {
