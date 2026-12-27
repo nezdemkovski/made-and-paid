@@ -17,8 +17,6 @@ import (
 	"app/models"
 )
 
-const apiInboxBodyLimit = 6 << 20
-
 func apiExpenseRoutes(read, write *routing.Router) {
 	accountant := write.Middleware(accountaccess.Can{Section: models.SectionExpenses, AccountantWrites: true})
 	accountant.Post("/bulk-expenses", bulkexpenses.Store).Name("bulk-expenses.store")
@@ -38,7 +36,7 @@ func apiExpenseRoutes(read, write *routing.Router) {
 
 	write.Delete("/inbox", inbox.Destroy).Name("inbox.destroy")
 	read.Prefix("/inbox").Name("inbox-").Resource("files", routing.Resource{Index: inboxfiles.Index, Show: inboxfiles.Show})
-	write.Post("/inbox/files", inboxfiles.Store).Limits(web.Limits{Body: apiInboxBodyLimit, Uploads: uploadLimit}).Name("inbox-files.store")
+	write.Post("/inbox/files", inboxfiles.Store).Limits(web.Limits{Uploads: uploadLimit}).Name("inbox-files.store")
 	write.Prefix("/inbox").Name("inbox-").Resource("files", routing.Resource{Update: inboxfiles.Update, Destroy: inboxfiles.Destroy})
 	write.Post("/inbox/files/{file}/attachment", inboxattachments.Store).Name("inbox-attachments.store")
 }

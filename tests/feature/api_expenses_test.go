@@ -1,9 +1,7 @@
 package feature_test
 
 import (
-	"encoding/base64"
 	"net/http"
-	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +11,7 @@ import (
 	"go.laravel.com/queuetest"
 	"go.laravel.com/webtest"
 
+	"app/actions"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -41,8 +40,8 @@ func apiRecord(t *testing.T, api *laraveltest.Client, account models.Account, fo
 	return api.PostJSON(accountPath(account, "/expenses"), form).AssertCreated().JSON[apiExpense]()
 }
 
-func dataURL(mimeType string, content []byte) string {
-	return "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(content)
+func inboxUpload(name string, content []byte) webtest.File {
+	return webtest.File{Field: "file", Name: name, Content: content}
 }
 
 func TestTheAPIListsExpensesWithThePagesAndChangeWindowFilters(t *testing.T) {
@@ -180,32 +179,24 @@ func TestTheAPIAttachesDownloadsAndRemovesExpenseFiles(t *testing.T) {
 	api.Get(path).AssertOK().AssertJSONPath("attachments", []any{})
 }
 
-func TestTheAPIUploadsInboxFilesAsDataURLsOrFormsAndTurnsThemIntoExpenses(t *testing.T) {
+func TestTheAPIUploadsInboxFilesAndTurnsThemIntoExpenses(t *testing.T) {
 	o := newAPIInboxOwner(t)
 	o.guest.TravelTo(day(t, "2026-12-03"))
 	api := apiAs(t, o, &o.user)
 	files := accountPath(o.account, "/inbox/files")
 
-	isdoc := api.PostJSON(files, map[string]any{"attachment": dataURL("application/xml", isdocInvoice("FV-117", "27082440", "Konzultant s.r.o.", "false")), "filename": "FV-117.isdoc"}).
-		AssertCreated().AssertJSONPath("name", "FV-117.isdoc").AssertJSONPath("structured", true).AssertJSONPath("status", "new").
+	isdoc := api.Upload(files, nil, inboxUpload("FV-117.isdoc", isdocInvoice("FV-117", "27082440", "Konzultant s.r.o.", "false"))).
+		AssertCreated().AssertJSONPath("name", "FV-117.isdoc").AssertJSONPath("mime_type", "text/xml").AssertJSONPath("structured", true).AssertJSONPath("status", "new").
 		JSON[inboxFileView]()
-	unnamed := api.PostJSON(files, map[string]any{"attachment": dataURL("application/pdf", pdf)}).AssertCreated().
-		AssertJSONPath("name", "attachment.pdf").AssertJSONPath("mime_type", "application/pdf").JSON[inboxFileView]()
-	form := api.Upload(files, nil, webtest.File{Field: "file", Name: "uctenka.pdf", Content: pdf}).AssertCreated().
+	misnamed := api.Upload(files, nil, inboxUpload("faktura.txt", pdf)).AssertCreated().
+		AssertJSONPath("name", "faktura.txt").AssertJSONPath("mime_type", "application/pdf").AssertJSONPath("size", float64(len(pdf))).JSON[inboxFileView]()
+	receipt := api.Upload(files, nil, inboxUpload("uctenka.pdf", pdf)).AssertCreated().
 		AssertJSONPath("name", "uctenka.pdf").JSON[inboxFileView]()
-	o.guest.Disk("local").AssertContents(storedFile(t, o.guest, unnamed.ID).Path, string(pdf))
+	o.guest.Disk("local").AssertContents(storedFile(t, o.guest, misnamed.ID).Path, string(pdf))
 
-	api.PostJSON(files, map[string]any{"attachment": "not a data url"}).AssertUnprocessable().AssertJSONPath("error.code", "VALIDATION_FAILED").
-		AssertJSONPathWhere[[]any]("errors.attachment", func(m []any) bool { return len(m) == 1 })
-	api.PostJSON(files, map[string]any{"attachment": "data:application/pdf;base64,***"}).AssertUnprocessable().
-		AssertJSONPathWhere[[]any]("errors.attachment", func(m []any) bool { return len(m) == 1 })
-	api.PostJSON(files, map[string]any{}).AssertUnprocessable().AssertJSONPathWhere[[]any]("errors.file", func(m []any) bool { return len(m) == 1 })
-	api.PostJSON(files, map[string]any{"attachment": dataURL("application/pdf", make([]byte, 4097<<10))}).AssertUnprocessable().
-		AssertJSONPathWhere[[]any]("errors.attachment", func(m []any) bool { return len(m) == 1 })
-
-	api.Get(files).AssertOK().AssertJSONPath("total", float64(3)).AssertJSONPath("data.0.id", float64(form.ID)).AssertJSONPath("data.2.id", float64(isdoc.ID))
-	api.Get(files+"/"+itoa(unnamed.ID)).AssertOK().AssertHeader("Content-Type", "application/pdf").AssertSee("%PDF-1.4")
-	api.PatchJSON(files+"/"+itoa(form.ID), map[string]any{"note": "Zaplatit do pátku"}).AssertOK().AssertJSONPath("note", "Zaplatit do pátku")
+	api.Get(files).AssertOK().AssertJSONPath("total", float64(3)).AssertJSONPath("data.0.id", float64(receipt.ID)).AssertJSONPath("data.2.id", float64(isdoc.ID))
+	api.Get(files+"/"+itoa(misnamed.ID)).AssertOK().AssertHeader("Content-Type", "application/pdf").AssertSee("%PDF-1.4")
+	api.PatchJSON(files+"/"+itoa(receipt.ID), map[string]any{"note": "Zaplatit do pátku"}).AssertOK().AssertJSONPath("note", "Zaplatit do pátku")
 
 	prefill := api.Get(accountPath(o.account, "/expenses/create?inbox_file_id="+itoa(isdoc.ID))).AssertOK().
 		AssertJSONPath("isdoc.currency", "CZK").AssertJSONPath("isdoc.total", "1350").AssertJSONPath("isdoc.vat_total", nil).
@@ -220,26 +211,40 @@ func TestTheAPIUploadsInboxFilesAsDataURLsOrFormsAndTurnsThemIntoExpenses(t *tes
 		AssertCreated().AssertJSONPath("supplier.name", "Konzultant s.r.o.").AssertJSONPath("attachments.0.name", "FV-117.isdoc")
 
 	e := apiRecord(t, api, o.account, expenseForm(supplier.ID, nil))
-	api.PostJSON(files+"/"+itoa(form.ID)+"/attachment", map[string]any{"expense_id": e.ID}).AssertCreated().
+	api.PostJSON(files+"/"+itoa(receipt.ID)+"/attachment", map[string]any{"expense_id": e.ID}).AssertCreated().
 		AssertJSONPath("id", float64(e.ID)).AssertJSONPath("attachments.0.name", "uctenka.pdf")
-	api.PostJSON(files+"/"+itoa(unnamed.ID)+"/attachment", map[string]any{}).AssertUnprocessable().
+	api.PostJSON(files+"/"+itoa(misnamed.ID)+"/attachment", map[string]any{}).AssertUnprocessable().
 		AssertJSONPathWhere[[]any]("errors.expense_id", func(m []any) bool { return len(m) == 1 })
 	api.Get(files).AssertOK().AssertJSONPath("total", float64(1))
 
-	api.Delete(files + "/" + itoa(unnamed.ID)).AssertNoContent()
-	api.Delete(files+"/"+itoa(unnamed.ID)).AssertNotFound().AssertJSONPath("error.code", "INBOX_FILE_NOT_FOUND")
-	api.PostJSON(files, map[string]any{"attachment": dataURL("application/pdf", pdf)}).AssertCreated()
+	api.Delete(files + "/" + itoa(misnamed.ID)).AssertNoContent()
+	api.Delete(files+"/"+itoa(misnamed.ID)).AssertNotFound().AssertJSONPath("error.code", "INBOX_FILE_NOT_FOUND")
+	api.Upload(files, nil, inboxUpload("posledni.pdf", pdf)).AssertCreated()
 	api.Delete(accountPath(o.account, "/inbox")).AssertNoContent()
 	api.Get(files).AssertOK().AssertJSONPath("total", float64(0))
 }
 
-func TestTheAPIEnforcesTheInboxFileLimitEvenWithAnAttachment(t *testing.T) {
+func TestTheAPIRefusesInboxUploadsThatAreNotOneSmallNamedFile(t *testing.T) {
 	o := newAPIInboxOwner(t)
 	api := apiAs(t, o, &o.user)
 	files := accountPath(o.account, "/inbox/files")
-	api.Upload(files, url.Values{"attachment": {dataURL("application/pdf", pdf)}}, webtest.FakeFile("file", "large.pdf", 4097)).
-		AssertUnprocessable().AssertJSONPathWhere[[]any]("errors.file", func(m []any) bool { return len(m) == 1 })
+	limit := actions.InboxMaxFileKilobytes
+	for name, refused := range map[string]struct {
+		res     *webtest.Response
+		message string
+	}{
+		"too large": {api.Upload(files, nil, inboxUpload("large.pdf", make([]byte, limit<<10+1))), "The file field must not be greater than 4096 kilobytes."},
+		"long name": {api.Upload(files, nil, inboxUpload(strings.Repeat("ž", 252)+".pdf", pdf)), "The file name may have at most 255 characters."},
+		"missing":   {api.Upload(files, nil), "The file field is required."},
+		"JSON body": {api.PostJSON(files, map[string]any{"file": "data:application/pdf;base64,JVBERi0="}), "The file field must be a file."},
+	} {
+		t.Run(name, func(t *testing.T) {
+			refused.res.AssertUnprocessable().AssertJSONPath("errors.file", []any{refused.message})
+		})
+	}
 	api.Get(files).AssertOK().AssertJSONPath("total", float64(0))
+	longest := strings.Repeat("ž", 251) + ".pdf"
+	api.Upload(files, nil, webtest.FakeFile("file", longest, limit)).AssertCreated().AssertJSONPath("name", longest)
 }
 
 func TestTheAPIOnlyChangesAnInboxNoteWhenProvided(t *testing.T) {
@@ -248,7 +253,7 @@ func TestTheAPIOnlyChangesAnInboxNoteWhenProvided(t *testing.T) {
 	hook := addWebhook(t, o.web, webhookForm(map[string]any{"events": []string{"inbox_file_updated"}}))
 	api := apiAs(t, o, &o.user)
 	files := accountPath(o.account, "/inbox/files")
-	file := api.PostJSON(files, map[string]any{"attachment": dataURL("application/pdf", pdf)}).AssertCreated().JSON[inboxFileView]()
+	file := api.Upload(files, nil, inboxUpload("uctenka.pdf", pdf)).AssertCreated().JSON[inboxFileView]()
 	path := files + "/" + itoa(file.ID)
 
 	api.PatchJSON(path, map[string]any{"note": "Paid"}).AssertOK().AssertJSONPath("note", "Paid")
@@ -316,7 +321,7 @@ func TestTheAPIExpensesNeedTheExpensesSection(t *testing.T) {
 	api.PatchJSON(accountPath(o.account, "/expenses/"+itoa(e.ID)), map[string]any{"description": "Ne"}).AssertForbidden()
 	api.Post(accountPath(o.account, "/expenses/"+itoa(e.ID)+"/lock"), nil).AssertForbidden()
 	api.PostJSON(accountPath(o.account, "/expenses/"+itoa(e.ID)+"/payments"), map[string]any{"paid_on": "2026-11-05", "amount": "1"}).AssertForbidden()
-	api.PostJSON(accountPath(o.account, "/inbox/files"), map[string]any{"attachment": dataURL("application/pdf", pdf)}).AssertForbidden()
+	api.Upload(accountPath(o.account, "/inbox/files"), nil, inboxUpload("uctenka.pdf", pdf)).AssertForbidden()
 	o.guest.AssertDatabaseHas("expenses", db.Values{"id": e.ID, "locked_at": nil})
 	o.guest.AssertDatabaseCount("expense_payments", 0)
 }

@@ -447,6 +447,7 @@
   "validation.format_sequence": "Formát čísla musí obsahovat právě jedno pořadové číslo #d…#",
   "validation.format_token": "Formát čísla obsahuje neznámou značku #:token#",
   "validation.format_unclosed": "Formát čísla obsahuje neuzavřenou značku #",
+  "validation.file_name_length": "Název souboru může mít nejvýše 255 znaků.",
   "validation.identity_length": "Identifikátor může mít nejvýše 255 znaků.",
   "validation.identity_once": "Každý identifikátor zadejte jen jednou.",
   "validation.identity_type": "Vyberte identifikátor, který se v této zemi používá.",

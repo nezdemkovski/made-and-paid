@@ -442,6 +442,7 @@
   "validation.format_sequence": "Das Nummernformat muss genau eine laufende Nummer #d…# enthalten",
   "validation.format_token": "Unbekannter Platzhalter #:token# im Nummernformat",
   "validation.format_unclosed": "Nicht geschlossener #-Platzhalter im Nummernformat",
+  "validation.file_name_length": "Der Dateiname darf höchstens 255 Zeichen lang sein.",
   "validation.identity_length": "Die Kennung darf höchstens 255 Zeichen lang sein.",
   "validation.identity_once": "Geben Sie jede Kennung nur einmal ein.",
   "validation.identity_type": "Wählen Sie eine Kennung, die in diesem Land verwendet wird.",

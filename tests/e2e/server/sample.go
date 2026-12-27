@@ -28,6 +28,7 @@ import (
 	"app/models"
 	"app/support/statements"
 	"app/support/tax/countries/cz/vat"
+	"app/tests/inboxtest"
 )
 
 const (
@@ -949,7 +950,7 @@ func (b *sampleBooks) pair(bank int64, movements []sampleMovement) error {
 
 func (b *sampleBooks) inbox() error {
 	for i, name := range []string{"faktura-tiskarny-morava.pdf", "uctenka-kancelarske-potreby.pdf", "dobropis-papirnictvi-archa.pdf"} {
-		id, err := actions.StoreInboxData(b.ctx, b.account, name, samplePDF(fmt.Sprintf("Doklad %d k zaúčtování", i+1)))
+		id, err := inboxtest.Store(b.ctx, b.account, name, samplePDF(fmt.Sprintf("Doklad %d k zaúčtování", i+1)))
 		if err != nil {
 			return err
 		}

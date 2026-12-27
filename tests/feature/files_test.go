@@ -23,6 +23,7 @@ import (
 	"app/jobs/cleanup"
 	"app/models"
 	"app/tests"
+	"app/tests/inboxtest"
 )
 
 type fileRef struct {
@@ -458,7 +459,7 @@ func TestRolledBackUploadLeavesCleanupWork(t *testing.T) {
 	rollback := errors.New("cancel upload")
 	var path string
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		id, err := actions.StoreInboxData(ctx, account.ID, "rejected.pdf", pdf)
+		id, err := inboxtest.Store(ctx, account.ID, "rejected.pdf", pdf)
 		if err != nil {
 			return err
 		}
@@ -541,7 +542,7 @@ func TestSweepSkipsAnUploadUntilItsTransactionFinishes(t *testing.T) {
 	ctx := client.Context()
 	var path string
 	err := db.Transaction(ctx, func(tx context.Context) error {
-		id, err := actions.StoreInboxData(tx, account.ID, "pending.pdf", pdf)
+		id, err := inboxtest.Store(tx, account.ID, "pending.pdf", pdf)
 		if err != nil {
 			return err
 		}

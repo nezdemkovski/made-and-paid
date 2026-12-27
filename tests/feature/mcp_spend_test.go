@@ -54,7 +54,7 @@ func TestMCPSpendInboxOnlyExposesMetadata(t *testing.T) {
 	rest := apiAs(t, o, &o.user)
 	api := mcpClient(t, o.web, o.account)
 	files := accountPath(o.account, "/inbox/files")
-	file := rest.PostJSON(files, map[string]any{"attachment": dataURL("application/pdf", pdf), "filename": "receipt.pdf"}).AssertCreated().JSON[inboxFileView]()
+	file := rest.Upload(files, nil, inboxUpload("receipt.pdf", pdf)).AssertCreated().JSON[inboxFileView]()
 	rest.PatchJSON(files+"/"+itoa(file.ID), map[string]any{"note": "hidden-inbox-note"}).AssertOK()
 	mcpCall(t, api, "list_inbox_files", map[string]any{}).AssertJSONCount("result.structuredContent.items", 1).
 		AssertJSONPath("result.structuredContent.items.0.name", "receipt.pdf").AssertJSONPath("result.structuredContent.items.0.status", "new").

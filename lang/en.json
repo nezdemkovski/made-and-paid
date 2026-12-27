@@ -442,6 +442,7 @@
   "validation.format_sequence": "The number format must contain exactly one sequence number #d…#",
   "validation.format_token": "Unknown token #:token# in the number format",
   "validation.format_unclosed": "Unclosed # token in the number format",
+  "validation.file_name_length": "The file name may have at most 255 characters.",
   "validation.identity_length": "The identifier may not be longer than 255 characters.",
   "validation.identity_once": "Enter each identifier only once.",
   "validation.identity_type": "Choose an identifier used in this country.",

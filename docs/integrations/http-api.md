@@ -19,6 +19,23 @@ Company endpoints check the token owner's current membership and role. Company o
 
 Tokens expire after 90 days. A missing, expired or revoked token returns `401`. A token missing the required scope returns `403` with that scope in the `WWW-Authenticate` header. The API allows up to 400 requests per minute per user, shared by that user's tokens. Revoking a token also deletes its API-created webhooks and their delivery records. Those webhooks stop delivering at expiry and are deleted when Laravel prunes the expired token.
 
+## Uploading files
+
+Send files as `multipart/form-data` in a field named `file`. Expense attachments and inbox files take the same request.
+
+```sh
+curl https://your-domain.example/api/accounts/1/inbox/files \
+  -H "Authorization: Bearer ${MADE_AND_PAID_API_TOKEN}" \
+  -H "Accept: application/json" \
+  -F "file=@receipt.pdf"
+```
+
+An inbox file may have up to 4,096 KiB and a name of up to 255 characters. Made & Paid keeps the name from the request and detects the type from the file's content. The response is `201` with the stored file. A file outside the limits returns `422` with the reason under `errors.file`.
+
+### Upgrading from base64 inbox uploads
+
+`POST /api/accounts/{account}/inbox/files` no longer reads the JSON fields `attachment` and `filename`. Send the decoded file in the `file` field instead, and put the old `filename` value in the part's file name: `-F "file=@receipt.pdf;filename=FV-117.isdoc"`. A file name is now required.
+
 ## Upgrading from client credentials
 
 1. Plan a cutover with the operators of any REST integrations. For a self-hosted upgrade, back up the database and stop the app and workers before running the migration. Start them again on the upgraded version.

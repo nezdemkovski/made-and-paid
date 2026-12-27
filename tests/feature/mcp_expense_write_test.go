@@ -103,7 +103,7 @@ func TestMCPExpenseWriteInbox(t *testing.T) {
 	o := newAPIInboxOwner(t)
 	rest := apiAs(t, o, &o.user)
 	api := mcpClient(t, o.web, o.account)
-	file := rest.PostJSON(accountPath(o.account, "/inbox/files"), map[string]any{"attachment": dataURL("application/pdf", pdf), "filename": "receipt.pdf"}).AssertCreated().JSON[inboxFileView]()
+	file := rest.Upload(accountPath(o.account, "/inbox/files"), nil, inboxUpload("receipt.pdf", pdf)).AssertCreated().JSON[inboxFileView]()
 	e := apiRecord(t, rest, o.account, expenseForm(apiContact(o, "Atlas").ID, nil))
 	note := map[string]any{"file_id": file.ID, "note": "Read first"}
 	mcpConfirmed(t, api, o.web, "update_inbox_note", note).AssertJSONPath("result.structuredContent.id", file.ID)

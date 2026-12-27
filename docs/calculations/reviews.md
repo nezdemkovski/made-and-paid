@@ -1084,3 +1084,9 @@ The [German review](de.md) separates statutory checks from format and product de
 | --- | --- | --- | --- |
 | REP-41 | 2026-12-27 | unchanged | [DealBoardOf](../../actions/deals.go#L268) adds the same open amounts as the former SQL sum, as exact decimals of the loaded deals. [Stage totals](../../tests/feature/deals_test.go#L475): 1,000 and 600 yen beside a closed 900 give 1,600; 0.1 and 0.2 give 0.30. |
 | ACT-11 | 2026-12-27 | unchanged | [Deal counts](../../actions/deal_flows.go#L56) come from a model relation and still include every status. [Counts](../../tests/feature/deals_test.go#L159) cover used, unused and stageless pipelines. |
+
+## Multipart inbox uploads on 27 December 2026
+
+| ID | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| OPS-04 | 2026-12-27 | product | The API takes the same multipart form as the web page. [API tests](../../tests/feature/api_expenses_test.go) accept 4,194,304 bytes and a 255-character name, and refuse one byte or one character more. |

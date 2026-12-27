@@ -2,8 +2,6 @@ package inboxfiles
 
 import (
 	"go.laravel.com/storage"
-	"go.laravel.com/validation"
-	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -11,16 +9,8 @@ import (
 	"app/support/toast"
 )
 
-type InboxUpload struct {
-	File *web.Upload `json:"file"`
-}
-
-func (f *InboxUpload) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.File, rule.Required, rule.File, rule.Max(actions.InboxMaxFileKilobytes)))
-}
-
 func Store(r *web.Request) *web.Response {
-	form, err := r.Validate[InboxUpload]()
+	form, err := r.Validate[actions.InboxUploadForm]()
 	if err != nil {
 		return web.Fail(err)
 	}
