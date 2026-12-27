@@ -3,6 +3,7 @@ package actions
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
 	"go.laravel.com/date"
@@ -49,8 +50,22 @@ type BulkForm struct {
 }
 
 func (f *BulkForm) Rules() validation.Rules {
+	return f.rules(rule.In(InvoiceBulkActions...))
+}
+
+type ExpenseBulkForm BulkForm
+
+func (f *ExpenseBulkForm) Rules() validation.Rules {
+	action := rule.In(ExpenseBulkActions...)
+	if slices.Contains(InvoiceBulkActions, f.Action) {
+		action = action.Message("validation.bulk_action")
+	}
+	return (*BulkForm)(f).rules(action)
+}
+
+func (f *BulkForm) rules(action validation.Rule) validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.Action, rule.Required, rule.In(InvoiceBulkActions...)),
+		rule.Field(&f.Action, rule.Required, action),
 		rule.Field(&f.IDs, rule.Required, rule.Min(1), rule.Max(MaxBulkDocuments)),
 		rule.Field(&f.AddTags, rule.Max(MaxDocumentTags), rule.Each(rule.Max(TagNameMaxLength))),
 		rule.Field(&f.RemoveTags, rule.Max(MaxDocumentTags), rule.Each(rule.Max(TagNameMaxLength))),

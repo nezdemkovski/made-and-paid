@@ -21,10 +21,10 @@ func Show[M, D any](r *web.Request, param string, detail func(context.Context, M
 	return web.JSON(view)
 }
 
-func Detail[T any](r *web.Request, id int64, status int, load func(context.Context, int64, int64) (T, error)) *web.Response {
+func Detail[T any](r *web.Request, id int64, respond func(any) *web.Response, load func(context.Context, int64, int64) (T, error)) *web.Response {
 	record, err := load(r, models.CurrentAccountID(r), id)
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(record).WithStatus(status)
+	return respond(record)
 }

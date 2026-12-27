@@ -1,8 +1,6 @@
 package invoicepayments
 
 import (
-	"net/http"
-
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -22,7 +20,7 @@ func Store(r *web.Request) *web.Response {
 	if err := actions.RecordInvoicePayment(r, models.CurrentAccountID(r), invoice.ID, form); err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, invoice.ID, http.StatusCreated, actions.InvoiceDetailOf)
+	return apiresponse.Detail(r, invoice.ID, web.Created, actions.InvoiceDetailOf)
 }
 
 func Destroy(r *web.Request) *web.Response {

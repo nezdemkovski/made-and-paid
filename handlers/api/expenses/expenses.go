@@ -1,8 +1,6 @@
 package expenses
 
 import (
-	"net/http"
-
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -49,7 +47,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, id, http.StatusCreated, actions.ExpenseDetailOf)
+	return apiresponse.Detail(r, id, web.Created, actions.ExpenseDetailOf)
 }
 
 func Update(r *web.Request) *web.Response {
@@ -64,7 +62,7 @@ func Update(r *web.Request) *web.Response {
 	if err := actions.ChangeExpense(r, models.CurrentAccountID(r), expense.ID, changes); err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, expense.ID, http.StatusOK, actions.ExpenseDetailOf)
+	return apiresponse.Detail(r, expense.ID, web.JSON, actions.ExpenseDetailOf)
 }
 
 func Destroy(r *web.Request) *web.Response {

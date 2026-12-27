@@ -1,8 +1,6 @@
 package archivedinventoryitems
 
 import (
-	"net/http"
-
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -26,5 +24,5 @@ func archive(r *web.Request, archived bool) *web.Response {
 	if err := actions.ArchiveInventoryItem(r, models.CurrentAccountID(r), item.ID, archived); err != nil {
 		return web.Fail(err)
 	}
-	return apiresponse.Detail(r, item.ID, http.StatusOK, actions.InventoryItemDetailOf)
+	return apiresponse.Detail(r, item.ID, web.JSON, actions.InventoryItemDetailOf)
 }
