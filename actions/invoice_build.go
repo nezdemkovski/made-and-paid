@@ -63,6 +63,10 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		return BuiltInvoice{}, err
 	}
 	docType := pick(f.DocumentType, existing, func(i models.Invoice) models.DocumentType { return i.DocumentType }, models.DocumentTypeInvoice)
+	if existing != nil && !existing.Draft && company.Country == l10n.DE.String() &&
+		existing.DocumentType == models.DocumentTypeCorrection && docType != existing.DocumentType {
+		return BuiltInvoice{}, errInvoiceRefused.On("document_type")
+	}
 	turnoverClass := f.VATTurnoverClass.Value
 	if turnoverClass != nil && !capabilities.VATThreshold {
 		return BuiltInvoice{}, ErrCountryUnsupported.On("vat_turnover_class")
@@ -322,6 +326,17 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		return BuiltInvoice{}, err
 	}
 	number := assigned.Number
+	if existing != nil && company.Country == l10n.DE.String() &&
+		(existing.IssuedOn != issuedOn || ValueOr(existing.Number, "") != ValueOr(number, "")) {
+		has, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereEq("corrected_invoice_id", existing.ID).
+			WhereEq("draft", false).Exists(ctx)
+		if err != nil {
+			return BuiltInvoice{}, err
+		}
+		if has {
+			return BuiltInvoice{}, errHasCorrection
+		}
+	}
 
 	paymentReference := kept(f.PaymentReference, existing, func(i models.Invoice) *string { return i.PaymentReference }, nil)
 	if existing == nil && paymentReference == nil && corr.invoice != nil {

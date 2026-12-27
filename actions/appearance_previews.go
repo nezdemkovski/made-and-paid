@@ -55,7 +55,7 @@ func AppearancePreviewHTML(ctx context.Context, accountID int64, f AppearanceFor
 			i.PaymentReference = &reference
 		}
 		i.Client.V = sampleClient(dc.company.Country)
-		if html, err = invoiceHTMLWith(ctx, i, look); err != nil {
+		if html, err = invoiceHTMLWith(ctx, i, look, nil); err != nil {
 			return err
 		}
 		return errPreviewRendered

@@ -4,9 +4,9 @@
 
 **Verification status** Verified
 
-**Last verified** 24 December 2026 for the stated scope
+**Last verified** 27 December 2026 for the stated scope
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -24,11 +24,11 @@ The [federal FAQ](https://e-rechnung-bund.de/faq/) distinguishes prefixes 991 an
 
 ## Formula and rounding
 
-The current contact’s federal flag enables the checks for German issuers. Use the invoice order field for BT-10. Require a federal prefix, up to 12 digits in the first component, an optional hyphen followed by 1–30 ASCII letters or digits, then a hyphen and two check digits. Remove separators from the first two components, convert letters case-insensitively to 10 through 35, append 00 and take the remainder modulo 97. Subtract the remainder from 98, preserving a leading zero. All operations use integers. There is no monetary rounding or date threshold.
+The current contact’s federal flag enables the checks for German issuers. Use the invoice order field for BT-10. The first component starts with 991, 992 or 993. It may include a two-digit district code followed optionally by a municipal code of 3, 4 or 7 digits. This gives first component lengths of 3, 5, 8, 9 or 12 digits. An optional hyphen and 1–30 ASCII letters or digits can follow. End with a hyphen and two check digits. Remove separators from the first two components, convert letters case-insensitively to 10 through 35, append 00 and take the remainder modulo 97. Subtract the remainder from 98, preserving a leading zero. All operations use integers. There is no monetary rounding or date threshold.
 
 ## Expected calculation and worked example
 
-For 991-12345, 9911234500 divided by 97 leaves 25. The check digits are 73. The export carries 991-12345-73, the seller email, the transfer IBAN and the due date. Changing 73 to 74 blocks export.
+For 991-12345, 9911234500 divided by 97 leaves 25. The check digits are 73. The export carries 991-12345-73, the seller email, the transfer IBAN and the due date. Changing 73 to 74 blocks export. Moving the first hyphen to produce 9911-2345-73 preserves the check digits but makes the first component invalid.
 
 ## Edge cases
 

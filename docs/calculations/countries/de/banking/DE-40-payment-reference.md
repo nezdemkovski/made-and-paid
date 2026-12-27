@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -17,6 +17,8 @@ Keep payment references distinct during import and pairing. This shared workflow
 The matching policy is a product decision. The bank reference alone cannot establish entitlement to payment.
 
 ## Current implementation
+
+This parser change prepares the import workflow. Preview, persistence and matching for electronic statements follow in #83.
 
 [Pairing and import](../../../../../actions/bank_pairing.go) · [Normalization](../../../../../support/statements/statements.go) · [CSV identity](../../../../../support/statements/csv.go) · [Profile](../../../../../support/tax/country/profile.go)
 

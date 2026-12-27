@@ -13,8 +13,9 @@ import (
 var monthlyData []byte
 
 type publication struct {
-	Source string            `json:"source"`
-	Quotes map[string]string `json:"quotes"`
+	PublishedOn date.Date         `json:"published_on"`
+	Source      string            `json:"source"`
+	Quotes      map[string]string `json:"quotes"`
 }
 
 var monthlyQuotes = mustLoadMonthlyQuotes(monthlyData)
@@ -27,16 +28,17 @@ func mustLoadMonthlyQuotes(raw []byte) map[string]publication {
 	return data
 }
 
-func MonthlyRate(day date.Date, foreign string) (num.Amount, bool) {
-	quote, ok := MonthlyQuote(day, foreign)
+func MonthlyRate(day, today date.Date, foreign string) (num.Amount, bool) {
+	p := monthlyQuotes[fmt.Sprintf("%04d-%02d", day.Year, day.Month)]
+	nextMonth := date.Date{Year: day.Year, Month: day.Month, Day: 1}.AddMonths(1)
+	if p.PublishedOn.IsZero() || p.PublishedOn.Before(nextMonth) || p.PublishedOn.After(today) {
+		return num.Amount{}, false
+	}
+	quote, ok := p.quote(foreign)
 	if !ok {
 		return num.Amount{}, false
 	}
 	return num.MakeAmount(1, 0).Rescale(16).Divide(quote), true
-}
-
-func MonthlyQuote(day date.Date, foreign string) (num.Amount, bool) {
-	return monthlyQuotes[fmt.Sprintf("%04d-%02d", day.Year, day.Month)].quote(foreign)
 }
 
 func (p publication) quote(foreign string) (num.Amount, bool) {

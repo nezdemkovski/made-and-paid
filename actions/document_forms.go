@@ -243,10 +243,10 @@ func fixedRateOn(ctx context.Context, accountID int64, currency string, day date
 }
 
 func monthlyDocumentRate(ctx context.Context, local, currency string, day date.Date) *numeric.Decimal {
-	if local != "EUR" || !CurrentCapabilities(ctx).MonthlyExchangeRates || day.IsZero() || !day.Before(date.Date{Year: models.Today(ctx).Year, Month: models.Today(ctx).Month, Day: 1}) {
+	if local != "EUR" || !CurrentCapabilities(ctx).MonthlyExchangeRates || day.IsZero() {
 		return nil
 	}
-	rate, ok := de.MonthlyRate(day, currency)
+	rate, ok := de.MonthlyRate(day, models.Today(ctx), currency)
 	if !ok {
 		return nil
 	}
