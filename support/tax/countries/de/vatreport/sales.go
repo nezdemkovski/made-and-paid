@@ -74,6 +74,15 @@ func (a *aggregate) AddSale(i models.Invoice, payments []Receipt) {
 		}
 		return
 	}
+	if a.period.Cash && i.DocumentType == models.DocumentTypeCorrection && i.Total.IsZero() {
+		if a.period.contains(on) {
+			a.issue(ReviewPeriod)
+			for _, row := range rows {
+				a.add(source.withLines(i.Lines.V, &row.Rate), on, Review, money.MustAmount(row.BaseLocal), money.MustAmount(row.VatLocal))
+			}
+		}
+		return
+	}
 	if !proforma && !taxDoc {
 		zero := decimal.Zero()
 		for _, row := range i.VatRows.V {
@@ -110,7 +119,7 @@ func (a *aggregate) AddSale(i models.Invoice, payments []Receipt) {
 			continue
 		}
 		refund := i.DocumentType == models.DocumentTypeCorrection && total.IsNegative()
-		a.recognize(on, r, total, payments, i.Currency, a.period.Cash || proforma || refund, Invoice, func(day date.Date, b, t num.Amount) {
+		a.recognize(on, r, total, payments, i.Currency, i.ExchangeRate, a.period.Cash || proforma || refund, Invoice, func(day date.Date, b, t num.Amount) {
 			if proforma {
 				a.issue(ReviewReceipts)
 			}
@@ -142,12 +151,27 @@ func allocate(base, total num.Amount, payments []Receipt, emit func(Receipt, num
 	}
 }
 
-func (a *aggregate) recognize(on date.Date, row models.VatRow, total num.Amount, payments []Receipt, currency string, cash bool, kind SourceKind, emit func(date.Date, num.Amount, num.Amount)) {
+type monthlyConversion struct {
+	foreign num.Amount
+	euros   num.Amount
+}
+
+func (c *monthlyConversion) add(part, quote num.Amount) num.Amount {
+	c.foreign = decimal.Add(c.foreign, part)
+	next := convert(c.foreign, quote)
+	delta := decimal.Sub(next, c.euros)
+	c.euros = next
+	return delta
+}
+
+func (a *aggregate) recognize(on date.Date, row models.VatRow, total num.Amount, payments []Receipt, currency string, rate numeric.Decimal, cash bool, kind SourceKind, emit func(date.Date, num.Amount, num.Amount)) {
 	base, tax := money.MustAmount(row.BaseLocal), money.MustAmount(row.VatLocal)
 	foreign := currency != "" && currency != "EUR"
 	if foreign {
 		base, tax = money.MustAmount(row.Base), money.MustAmount(row.Vat)
 	}
+	var month date.Date
+	var monthlyBase, monthlyTax monthlyConversion
 	processedBase, processedTax, paid := decimal.Zero(), decimal.Zero(), decimal.Zero()
 	for _, p := range payments {
 		if !cash && !p.PaidOn.Before(on) {
@@ -170,22 +194,33 @@ func (a *aggregate) recognize(on date.Date, row models.VatRow, total num.Amount,
 				a.issue(ReviewRate)
 				continue
 			}
-			part = convert(part, quote)
-			vat = convert(vat, quote)
+			if month.Year != p.PaidOn.Year || month.Month != p.PaidOn.Month {
+				month = p.PaidOn
+				monthlyBase, monthlyTax = monthlyConversion{}, monthlyConversion{}
+			}
+			part = monthlyBase.add(part, quote)
+			vat = monthlyTax.add(vat, quote)
 		}
 		emit(p.PaidOn, part, vat)
 	}
 	if cash || !a.period.contains(on) {
 		return
 	}
-	b, t := money.MustAmount(row.BaseLocal), money.MustAmount(row.VatLocal)
-	if foreign {
-		processedBase = fraction(b, paid, total)
-		processedTax = fraction(t, paid, total)
+	b, t := decimal.Sub(base, processedBase), decimal.Sub(tax, processedTax)
+	if foreign && paid.IsZero() {
+		b, t = money.MustAmount(row.BaseLocal), money.MustAmount(row.VatLocal)
 	}
-	if b.Compare(processedBase) != 0 || t.Compare(processedTax) != 0 {
-		emit(on, decimal.Sub(b, processedBase), decimal.Sub(t, processedTax))
+	if b.IsZero() && t.IsZero() {
+		return
 	}
+	if foreign && !paid.IsZero() {
+		if rate.IsZero() {
+			a.issue(ReviewRate)
+			return
+		}
+		b, t = atSupplyRate(b, rate), atSupplyRate(t, rate)
+	}
+	emit(on, b, t)
 }
 
 func convert(amount, quote num.Amount) num.Amount {
@@ -193,7 +228,11 @@ func convert(amount, quote num.Amount) num.Amount {
 }
 
 func supplyValue(amount, rate numeric.Decimal) numeric.Decimal {
-	return money.FromAmount(decimal.Proportion(decimal.Share{Amount: money.MustAmount(amount), Part: money.MustAmount(rate), Total: decimal.Int(1)}))
+	return money.FromAmount(atSupplyRate(money.MustAmount(amount), rate))
+}
+
+func atSupplyRate(amount num.Amount, rate numeric.Decimal) num.Amount {
+	return decimal.Proportion(decimal.Share{Amount: amount, Part: money.MustAmount(rate), Total: decimal.Int(1)})
 }
 
 func (a *aggregate) settlementBands(i models.Invoice, on date.Date, total num.Amount) []models.VatRow {
