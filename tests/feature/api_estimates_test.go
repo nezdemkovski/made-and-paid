@@ -52,7 +52,7 @@ func TestTheAPIListsEstimatesWithThePagesAndChangeWindowFilters(t *testing.T) {
 	logo := s.offer(t, nil)
 	web := s.offer(t, map[string]any{"lines": []any{line("Web na míru", "1", "50000", "0")}, "document_type": "quote"})
 	s.guest.TravelTo(time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC))
-	s.api = s.guest.WithToken(accessToken(t, s.guest, issueCredential(t, s.web, "CLI 2")))
+	s.api = s.guest.WithToken(issueAPIToken(t, s.web, "CLI 2"))
 	s.api.PostJSON(s.onEstimate(logo.ID, "/order"), nil).AssertOK()
 
 	s.api.Get(s.path("/estimates")).AssertOK().AssertJSONPath("total", float64(2)).AssertJSONPath("per_page", float64(40))
@@ -136,7 +136,7 @@ func TestAMemberWithoutInvoicesCannotUseEstimatesThroughTheAPI(t *testing.T) {
 	e := s.offer(t, nil)
 	member := s.guest.Create(factories.User)
 	s.guest.Create(factories.Invitation.For(&s.account).State(factories.Member(member, models.RoleWrite), onlySections(models.SectionContacts)))
-	api := s.guest.WithToken(accessToken(t, s.guest, issueCredential(t, s.guest.ActingAs(&member), "Kontakty")))
+	api := s.guest.WithToken(issueAPIToken(t, s.guest.ActingAs(&member), "Kontakty"))
 
 	for _, res := range []*webtest.Response{
 		api.Get(s.path("/estimates")),
@@ -159,7 +159,7 @@ func TestAReadOnlyMemberReadsEstimatesButCannotChangeThemThroughTheAPI(t *testin
 	e := s.offer(t, nil)
 	reader := s.guest.Create(factories.User)
 	s.guest.Create(factories.Invitation.For(&s.account).State(factories.Member(reader, models.RoleRead), onlySections(models.SectionInvoices)))
-	api := s.guest.WithToken(accessToken(t, s.guest, issueCredential(t, s.guest.ActingAs(&reader), "Čtenář")))
+	api := s.guest.WithToken(issueAPIToken(t, s.guest.ActingAs(&reader), "Čtenář"))
 
 	api.Get(s.path("/estimates")).AssertOK().AssertJSONPath("total", float64(1))
 	api.Get(s.onEstimate(e.ID, "")).AssertOK()

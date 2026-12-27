@@ -68,7 +68,7 @@ function CopyValue({ value }: { value: string }) {
       <code className="min-w-0 grow basis-56 text-sm break-all select-all">{value}</code>
       <Button type="button" size="sm" variant="outline" onClick={() => void copy()}>
         <CopyIcon />
-        {t(copied ? "apiCredentials.copied" : "apiCredentials.copy")}
+        {t(copied ? "apiTokens.copied" : "apiTokens.copy")}
       </Button>
       {failed && (
         <p role="status" className="w-full text-sm">

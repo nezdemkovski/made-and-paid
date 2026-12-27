@@ -35,6 +35,8 @@ const symbols = {
   [UserEventKind.MCPAppDisconnected]: LinkIcon,
   [UserEventKind.APICredentialCreated]: KeyIcon,
   [UserEventKind.APICredentialRevoked]: KeySquareIcon,
+  [UserEventKind.APITokenCreated]: KeyIcon,
+  [UserEventKind.APITokenRevoked]: KeySquareIcon,
   [UserEventKind.MonthlySummaryOn]: MailPlusIcon,
   [UserEventKind.MonthlySummaryOff]: MailMinusIcon,
   [UserEventKind.UserCreated]: UserPlusIcon,

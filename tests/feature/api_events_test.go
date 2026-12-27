@@ -28,7 +28,7 @@ type eventsAPI struct {
 func newEventsAPI(t *testing.T) eventsAPI {
 	t.Helper()
 	o := newAPIOwner(t)
-	token := accessToken(t, o.guest, issueCredential(t, o.web, "Napojení"))
+	token := issueAPIToken(t, o.web, "Napojení")
 	return eventsAPI{apiOwner: o, api: o.guest.WithToken(token), base: "/api/accounts/" + itoa(o.account.ID)}
 }
 
@@ -200,7 +200,7 @@ func TestWebhooksThroughTheAPIAreTheOwnersAlone(t *testing.T) {
 	e := newEventsAPI(t)
 	writer := e.guest.Create(factories.User)
 	e.guest.Create(factories.Invitation.For(&e.account).State(factories.Member(writer, models.RoleWrite)))
-	token := accessToken(t, e.guest, issueCredential(t, e.guest.ActingAs(&writer), "Člen"))
+	token := issueAPIToken(t, e.guest.ActingAs(&writer), "Člen")
 	member := e.guest.WithToken(token)
 	hook := idOfJSON(e.api.PostJSON(e.base+"/webhooks", map[string]any{"url": hookURL, "active": true, "events": []string{"invoice_created"}}).AssertCreated())
 
@@ -269,10 +269,10 @@ func TestRevokingAnIntegrationRemovesOnlyItsWebhooksAndPendingDeliveries(t *test
 	o := newAPIOwner(t)
 	queuetest.New(o.guest)
 	receiver := httpclienttest.New(o.guest).PreventStrayRequests()
-	first := issueCredential(t, o.web, "Shop")
-	second := issueCredential(t, o.web, "Books")
-	a := o.guest.WithToken(accessToken(t, o.guest, first))
-	b := o.guest.WithToken(accessToken(t, o.guest, second))
+	first := issueAPIToken(t, o.web, "Integration")
+	second := issueAPIToken(t, o.web, "Integration")
+	a := o.guest.WithToken(first)
+	b := o.guest.WithToken(second)
 	path := accountPath(o.account, "/webhooks")
 	form := webhookForm(map[string]any{"events": []string{"subject_created"}})
 	web := addWebhook(t, o.web, form)
@@ -282,7 +282,9 @@ func TestRevokingAnIntegrationRemovesOnlyItsWebhooksAndPendingDeliveries(t *test
 	a.Get(path).AssertOK().AssertJSONCount("data", 1).AssertJSONPath("data.0.id", float64(owned))
 	b.Get(path).AssertOK().AssertJSONCount("data", 1).AssertJSONPath("data.0.id", float64(other))
 	a.Get(path + "/" + itoa(web.ID)).AssertNotFound()
-	o.guest.WithToken(accessToken(t, o.guest, first)).Get(item).AssertOK()
+	a.Get(item).AssertOK()
+	another := memberOf(o.guest, o.user, models.RoleOwner, "Other company")
+	a.Get(accountPath(another, "/webhooks/"+itoa(owned))).AssertNotFound()
 	asseco(t, o.web)
 	delivery := deliveriesOf(t, o.guest, owned)[0]
 	b.Get(item).AssertNotFound()
@@ -290,8 +292,8 @@ func TestRevokingAnIntegrationRemovesOnlyItsWebhooksAndPendingDeliveries(t *test
 	b.PostJSON(item+"/deliveries/"+itoa(delivery.ID)+"/retry", nil).AssertNotFound()
 	b.DeleteJSON(item).AssertNotFound()
 	o.guest.AssertDatabaseHas("webhooks", db.Values{"id": owned, "active": true})
-	credentials := o.web.Get("/settings/user/api-credentials").Prop[[]apiCredentialView]("credentials")
-	submit(t, o.web, http.MethodDelete, "/settings/user/api-credentials/"+itoa(credentials[0].ID), nil).AssertRedirect("/settings/user/api-credentials")
+	id := o.web.Get("/settings/user/api-credentials").Prop[int64]("tokens.0.id")
+	submit(t, o.web, http.MethodDelete, "/settings/user/api-credentials/"+itoa(id), nil).AssertRedirect("/settings/user/api-credentials")
 	a.Get(path).AssertUnauthorized()
 	o.guest.AssertDatabaseMissing("webhooks", db.Values{"id": owned})
 	o.guest.AssertDatabaseMissing("webhook_deliveries", db.Values{"webhook_id": owned})
@@ -332,4 +334,27 @@ func TestPaymentReversalsReachTheFeedAndOnlyTheirOwnWebhook(t *testing.T) {
 	if len(deliveries) != 3 || deliveries[0].Event != models.WebhookInvoicePaymentRemoved || deliveries[1].Event != models.WebhookInvoiceUncollectibleRemoved || deliveries[2].Event != models.WebhookExpensePaymentRemoved {
 		t.Fatalf("unexpected reversal deliveries %v", deliveries)
 	}
+}
+
+func TestAnExpiredTokenStopsPendingAndNewWebhookDeliveries(t *testing.T) {
+	o := newAPIOwner(t)
+	queuetest.New(o.guest)
+	receiver := httpclienttest.New(o.guest).PreventStrayRequests()
+	token := issueAPIToken(t, o.web, "Shop", models.APIWebhooks)
+	path := accountPath(o.account, "/webhooks")
+	form := webhookForm(map[string]any{"events": []string{"subject_created"}})
+	hook := idOfJSON(o.guest.WithToken(token).PostJSON(path, form).AssertCreated())
+	asseco(t, o.web)
+	delivery := deliveriesOf(t, o.guest, hook)[0]
+
+	o.guest.Travel(90 * 24 * time.Hour)
+	o.guest.Attempt(listeners.DeliverWebhook{DeliveryID: delivery.ID}).AssertSucceeded()
+	receiver.AssertSentCount(0)
+	o.guest.AssertDatabaseHas("webhook_deliveries", db.Values{"id": delivery.ID, "status": models.DeliveryFailed})
+
+	if err := actions.LogEvent(o.guest.Context(), o.account.ID, models.EventContactCreated, actions.EventRefs{}); err != nil {
+		t.Fatal(err)
+	}
+	o.guest.AssertDatabaseCount("webhook_deliveries", 1)
+	o.guest.AssertDatabaseHas("webhooks", db.Values{"id": hook})
 }

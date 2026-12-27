@@ -116,7 +116,7 @@ func TestTheAPICreatesListsAndChangesTemplatesAndRecurringInvoices(t *testing.T)
 
 	s.api.Post(path+"/pause", nil).AssertOK().AssertJSONPath("state", "paused").AssertJSONPath("active", false)
 	s.guest.TravelTo(day(t, "2027-01-10"))
-	s.api = s.guest.WithToken(accessToken(t, s.guest, issueCredential(t, s.web, "Po měsíci")))
+	s.api = s.guest.WithToken(issueAPIToken(t, s.web, "Po měsíci"))
 	s.api.Delete(path+"/pause").AssertOK().AssertJSONPath("state", "active").AssertJSONPath("next_occurrence_on", "2027-02-05")
 	assertAPIError(s.api.Post(list+"/"+itoa(template)+"/pause", nil), http.StatusBadRequest, "NOT_RECURRING")
 

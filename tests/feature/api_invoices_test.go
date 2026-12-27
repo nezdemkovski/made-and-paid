@@ -31,7 +31,7 @@ func newInvoicesAPI(t *testing.T, with ...laraveltest.Option) invoicesAPI {
 	buyer := o.guest.Create(factories.Contact.For(&o.account), func(c *models.Contact) {
 		c.Name, c.Email = "Odběratel API s.r.o.", new("klient@example.com")
 	})
-	return invoicesAPI{apiOwner: o, api: o.guest.WithToken(accessToken(t, o.guest, issueCredential(t, o.web, "CLI"))), buyer: buyer}
+	return invoicesAPI{apiOwner: o, api: o.guest.WithToken(issueAPIToken(t, o.web, "CLI")), buyer: buyer}
 }
 
 func (s invoicesAPI) path(p string) string {
@@ -81,7 +81,7 @@ func TestTheAPIListsInvoicesWithThePagesAndChangeWindowFilters(t *testing.T) {
 	first := s.create(t, map[string]any{"lines": []any{line("Hosting", "1", "100", "0")}})
 	proforma := s.create(t, map[string]any{"document_type": "proforma", "contact_id": other.ID})
 	s.guest.TravelTo(time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC))
-	s.api = s.guest.WithToken(accessToken(t, s.guest, issueCredential(t, s.web, "CLI 2")))
+	s.api = s.guest.WithToken(issueAPIToken(t, s.web, "CLI 2"))
 	late := s.create(t, map[string]any{"issued_on": "2026-11-20"})
 	s.api.PostJSON(s.on(first.ID, "/paid"), nil).AssertOK()
 	s.api.PostJSON(s.path("/invoices"), invoiceForm(s.buyer.ID, map[string]any{"draft": true})).AssertCreated()
@@ -431,7 +431,7 @@ func TestAMemberWithoutInvoicesCannotUseInvoicesThroughTheAPI(t *testing.T) {
 	inv := s.create(t, nil)
 	member := s.guest.Create(factories.User)
 	s.guest.Create(factories.Invitation.For(&s.account).State(factories.Member(member, models.RoleWrite), onlySections(models.SectionContacts)))
-	api := s.guest.WithToken(accessToken(t, s.guest, issueCredential(t, s.guest.ActingAs(&member), "Kontakty")))
+	api := s.guest.WithToken(issueAPIToken(t, s.guest.ActingAs(&member), "Kontakty"))
 
 	for _, res := range []*webtest.Response{
 		api.Get(s.path("/invoices")),

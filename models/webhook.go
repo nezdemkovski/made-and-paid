@@ -135,17 +135,17 @@ const (
 type Webhook struct {
 	model.Model
 
-	OverdueScannedOn *date.Date              `json:"-"`
-	APICredentialID  *int64                  `json:"-"`
-	ID               int64                   `json:"id"`
-	AccountID        int64                   `json:"-"`
-	URL              string                  `json:"url"`
-	Active           bool                    `json:"active"`
-	AuthHeader       *string                 `json:"auth_header"`
-	Secret           crypt.Encrypted[string] `json:"-"`
-	Events           db.JSON[[]WebhookEvent] `json:"events"`
-	CreatedAt        time.Time               `json:"created_at"`
-	UpdatedAt        time.Time               `json:"updated_at"`
+	OverdueScannedOn      *date.Date              `json:"-"`
+	PersonalAccessTokenID *int64                  `json:"-"`
+	ID                    int64                   `json:"id"`
+	AccountID             int64                   `json:"-"`
+	URL                   string                  `json:"url"`
+	Active                bool                    `json:"active"`
+	AuthHeader            *string                 `json:"auth_header"`
+	Secret                crypt.Encrypted[string] `json:"-"`
+	Events                db.JSON[[]WebhookEvent] `json:"events"`
+	CreatedAt             time.Time               `json:"created_at"`
+	UpdatedAt             time.Time               `json:"updated_at"`
 }
 
 type WebhookDelivery struct {

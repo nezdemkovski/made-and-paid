@@ -101,13 +101,32 @@ func TestTheOwnerManagesWebhooks(t *testing.T) {
 	}
 }
 
+func TestWebhookCreationWithARevokedTokenReturnsNoWebhook(t *testing.T) {
+	o := newAPIOwner(t)
+	issueAPIToken(t, o.web, "Shop", models.APIWebhooks)
+	const settings = "/settings/user/api-credentials"
+	id := o.web.Get(settings).Prop[int64]("tokens.0.id")
+	submit(t, o.web, http.MethodDelete, settings+"/"+itoa(id), nil).AssertRedirect(settings)
+
+	hook, err := actions.CreateWebhook(o.guest.Context(), o.account.ID, &id, actions.WebhookForm{
+		URL: hookURL, Active: true, Events: []models.WebhookEvent{models.WebhookInvoiceCreated},
+	})
+	if !apierr.IsForeignKeyViolation(err) {
+		t.Fatalf("expected the revoked token to prevent webhook creation, got %v", err)
+	}
+	if hook.ID != 0 || hook.Secret.Value != "" {
+		t.Fatal("failed webhook creation returned a record or signing secret")
+	}
+	o.guest.AssertDatabaseMissing("webhooks", db.Values{"account_id": o.account.ID, "url": hookURL})
+}
+
 func TestWebhookListsShowTheLatestDeliveryAndSkipHistoryOnEmptyPages(t *testing.T) {
 	var queries tests.QueryCounter
 	client := tests.New(t, &queries)
 	user := client.Create(factories.User)
 	account := memberOf(client, user, models.RoleOwner, "Moje firma")
 	web := client.ActingAs(&user)
-	api := client.WithToken(accessToken(t, client, issueCredential(t, web, "Skript")))
+	api := client.WithToken(issueAPIToken(t, web, "Skript"))
 	path := accountPath(account, "/webhooks")
 	for range 40 {
 		api.PostJSON(path, webhookForm(nil)).AssertCreated()
@@ -167,7 +186,7 @@ func TestAWebhookPatchKeepsTheAuthorizationChangedBeforeTheWriteLock(t *testing.
 	}))
 	user := client.Create(factories.User)
 	account := memberOf(client, user, models.RoleOwner, "Moje firma")
-	api := client.WithToken(accessToken(t, client, issueCredential(t, client.ActingAs(&user), "Skript")))
+	api := client.WithToken(issueAPIToken(t, client.ActingAs(&user), "Skript"))
 	path := accountPath(account, "/webhooks")
 	hook := api.PostJSON(path, webhookForm(nil)).AssertCreated().JSON[webhookView]()
 	id = hook.ID

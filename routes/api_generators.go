@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"go.laravel.com/auth"
 	"go.laravel.com/routing"
 
 	"app/accountaccess"
@@ -14,21 +15,21 @@ import (
 
 func apiGeneratorRoutes(route *routing.Router) {
 	route.Middleware(accountaccess.Can{Section: models.SectionInvoices}).Group(func(route *routing.Router) {
-		route.Get("/generators", generators.Index).Name("api.generators.index")
+		route.Get("/generators", generators.Index).Middleware(auth.RequireScopes(models.APIRead)).Name("api.generators.index")
 		route.Limits(documentLimits).Post("/generators", generators.Store).Name("api.generators.store")
-		route.Get("/generators/{generator}", generators.Show).Name("api.generators.show")
+		route.Get("/generators/{generator}", generators.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.generators.show")
 		route.Limits(documentLimits).Patch("/generators/{generator}", generators.Update).Name("api.generators.update")
-		route.Delete("/generators/{generator}", generators.Destroy).Name("api.generators.destroy")
-		route.Post("/generators/{generator}/duplicates", generatorduplicates.Store).Name("api.generator-duplicates.store")
-		route.Post("/generators/{generator}/pause", pausedgenerators.Store).Name("api.paused-generators.store")
-		route.Delete("/generators/{generator}/pause", pausedgenerators.Destroy).Name("api.paused-generators.destroy")
-		route.Post("/generators/{generator}/invoices", generatorinvoices.Store).Name("api.generator-invoices.store")
+		route.Delete("/generators/{generator}", generators.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.generators.destroy")
+		route.Post("/generators/{generator}/duplicates", generatorduplicates.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.generator-duplicates.store")
+		route.Post("/generators/{generator}/pause", pausedgenerators.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.paused-generators.store")
+		route.Delete("/generators/{generator}/pause", pausedgenerators.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.paused-generators.destroy")
+		route.Post("/generators/{generator}/invoices", generatorinvoices.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.generator-invoices.store")
 	})
 	route.Middleware(accountaccess.Can{Section: models.SectionExpenses}).Group(func(route *routing.Router) {
-		route.Get("/expense-generators", expensegenerators.Index).Name("api.expense-generators.index")
+		route.Get("/expense-generators", expensegenerators.Index).Middleware(auth.RequireScopes(models.APIRead)).Name("api.expense-generators.index")
 		route.Limits(documentLimits).Post("/expense-generators", expensegenerators.Store).Name("api.expense-generators.store")
-		route.Get("/expense-generators/{expense_generator}", expensegenerators.Show).Name("api.expense-generators.show")
+		route.Get("/expense-generators/{expense_generator}", expensegenerators.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.expense-generators.show")
 		route.Limits(documentLimits).Patch("/expense-generators/{expense_generator}", expensegenerators.Update).Name("api.expense-generators.update")
-		route.Delete("/expense-generators/{expense_generator}", expensegenerators.Destroy).Name("api.expense-generators.destroy")
+		route.Delete("/expense-generators/{expense_generator}", expensegenerators.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.expense-generators.destroy")
 	})
 }

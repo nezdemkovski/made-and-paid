@@ -13,7 +13,7 @@ import (
 
 func scanOverdueWebhooks(ctx context.Context, accountID int64, today date.Date) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		hooks, err := model.Query[models.Webhook]().WhereEq("account_id", accountID).WhereEq("active", true).
+		hooks, err := activeWebhooks(ctx, accountID).
 			WhereGroup(func(q *model.Builder[models.Webhook]) *model.Builder[models.Webhook] {
 				return q.WhereNull("overdue_scanned_on").OrWhereLt("overdue_scanned_on", today)
 			}).

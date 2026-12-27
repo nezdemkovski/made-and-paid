@@ -13,9 +13,9 @@ import (
 	"app/models"
 )
 
-func TestConnectedAppsRevokesOneCompanyAndLeavesOthersAndAPICredentialsIntact(t *testing.T) {
+func TestConnectedAppsRevokesOneCompanyAndLeavesOthersAndAPITokensIntact(t *testing.T) {
 	a := startMCPAuthorization(t)
-	api := accessToken(t, a.guest, issueCredential(t, a.web, "Store"))
+	api := issueAPIToken(t, a.web, "Store")
 	first := a.grant(t, "company:read offline_access")
 	const path = "/settings/user/connected-apps"
 	page := asInertia(a.web).Get(path).AssertOK().AssertInertia("User/ConnectedApps").

@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"go.laravel.com/db"
-
 	"app/models"
 )
 
@@ -36,7 +34,7 @@ func (c inventoryChanges) send(ctx context.Context, accountID int64) error {
 	if len(c) == 0 {
 		return nil
 	}
-	hooks, err := db.Table("webhooks").Select("id", "events").WhereEq("account_id", accountID).WhereEq("active", true).OrderBy("id").Get[models.Webhook](ctx)
+	hooks, err := activeWebhooks(ctx, accountID).Select("id", "events").OrderBy("id").Get[models.Webhook](ctx)
 	if err != nil || len(hooks) == 0 {
 		return err
 	}

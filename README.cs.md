@@ -215,10 +215,9 @@ Při provozu na vlastním serveru ji můžete úplně vynechat.
 
 ## Integrace
 
-**HTTP API** · V lokální instalaci si v nabídce [Nastavení → API přístupy](http://localhost:8000/settings/user/api-credentials)
-vytvořte přístupové údaje. Přes `POST /api/oauth/token` je vyměňte za přístupový token typu Bearer
-a použijte ho pro požadavky na `/api/accounts/{account}`. Projděte si [dostupné cesty API](routes/api.go)
-nebo se přihlaste k odběru webhooků.
+**HTTP API** · V nabídce [Nastavení → API přístupy](http://localhost:8000/settings/user/api-credentials)
+vytvořte token s potřebnými oprávněními a posílejte ho jako Bearer token. Oprávnění, webhooky
+a postup přechodu ze starých přístupových údajů najdete v [příručce HTTP API](docs/integrations/http-api.md).
 
 **MCP** · V [AI asistentovi](#ai-asistenti) nastavte adresu `https://your-domain.example/mcp` a přihlaste se přes OAuth.
 

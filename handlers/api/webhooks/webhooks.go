@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"time"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -44,7 +45,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	h, err := actions.CreateWebhook(r, models.CurrentAccountID(r), new(actions.APICredentialID(r)), form)
+	h, err := actions.CreateWebhook(r, models.CurrentAccountID(r), new(auth.CurrentToken(r).ID), form)
 	if err != nil {
 		return web.Fail(err)
 	}

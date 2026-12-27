@@ -66,20 +66,7 @@ const bearer = async (token: string) => {
   return ctx;
 };
 
-const exchange = async (clientId: string, clientSecret: string) => {
-  const ctx = await playwrightRequest.newContext({ baseURL: webUrl, storageState: noCookies });
-  const sent = await ctx.post("/api/oauth/token", {
-    form: { grant_type: "client_credentials" },
-    headers: {
-      authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`,
-    },
-  });
-  const body = sent.ok() ? await sent.json() : null;
-  await ctx.dispose();
-  return { status: sent.status(), body };
-};
-
-test("API credentials are shown once, give a token and can be revoked", async ({ page }) => {
+test("API tokens are shown once, scoped and revocable", async ({ page }) => {
   await page.goto("/settings");
   await page.getByRole("link", { name: "API access" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(1);
@@ -89,25 +76,23 @@ test("API credentials are shown once, give a token and can be revoked", async ({
   await expect(page.getByRole("heading", { name: "Password confirmation" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "API access", level: 1 })).toBeVisible();
 
-  await page.getByRole("button", { name: "Create credentials" }).click();
+  await page.getByRole("button", { name: "Create token" }).click();
   await page.getByLabel("Name").fill("Eshop");
-  await page.getByRole("button", { name: "Create credentials" }).click();
-  await expect(page.getByText("Credentials created")).toBeVisible();
-  const clientId = await page.getByLabel("Client ID").inputValue();
-  const clientSecret = await page.getByLabel("Client Secret").inputValue();
-  expect(clientId).toMatch(/^[0-9a-f]{40}$/);
-  expect(clientSecret).not.toBe("");
+  await expect(page.getByRole("checkbox", { name: "Read company data" })).toBeChecked();
+  await page.getByRole("checkbox", { name: "Change company data" }).check();
+  await page.getByRole("button", { name: "Create token" }).click();
+  await expect(page.getByText("Token created")).toBeVisible();
+  const token = await page.getByLabel("API token", { exact: true }).inputValue();
+  expect(token.length).toBeGreaterThan(32);
   await expect(page.getByRole("cell", { name: "Eshop", exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole("cell", { name: clientId })).toBeVisible();
-  await expect(page.getByLabel("Client Secret")).toHaveCount(0);
-  await expect(page.getByText(clientSecret)).toHaveCount(0);
+  await expect(
+    page.getByRole("cell", { name: "Read company data, Change company data" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("API token", { exact: true })).toHaveCount(0);
 
-  const token = await exchange(clientId, clientSecret);
-  expect(token.status).toBe(200);
-  expect(token.body).toMatchObject({ token_type: "Bearer", expires_in: 7200 });
-  const client = await bearer(token.body.access_token);
+  const client = await bearer(token);
   const me = await client.get("/api/user");
   expect(me.ok()).toBeTruthy();
   const user = (await me.json()) as { name: string; accounts: { id: number; role: string }[] };
@@ -115,6 +100,9 @@ test("API credentials are shown once, give a token and can be revoked", async ({
   expect(user.accounts).toEqual([expect.objectContaining({ role: "owner" })]);
   const own = await client.get(`/api/accounts/${user.accounts[0].id}`);
   expect(own.ok()).toBeTruthy();
+  const hooks = await client.get(`/api/accounts/${user.accounts[0].id}/webhooks`);
+  expect(hooks.status()).toBe(403);
+  expect(hooks.headers()["www-authenticate"]).toContain("api:webhooks");
   const pages = await client.get("/settings/user/api-credentials", { maxRedirects: 0 });
   expect(pages.headers().location).toMatch(/\/login$/);
 
@@ -126,17 +114,15 @@ test("API credentials are shown once, give a token and can be revoked", async ({
 
   await page.getByRole("button", { name: "Revoke Eshop" }).click();
   await page
-    .getByRole("region", { name: /Revoke credentials/ })
-    .getByRole("button", { name: "Revoke credentials" })
+    .getByRole("region", { name: /Revoke token/ })
+    .getByRole("button", { name: "Revoke token" })
     .click();
-  await expect(page.getByText("Credentials revoked")).toBeVisible();
+  await expect(page.getByText("Token revoked")).toBeVisible();
   await page.goto("/settings/user/events");
-  await expect(page.getByText("API credential created", { exact: true })).toBeVisible();
-  await expect(page.getByText("API credential revoked", { exact: true })).toBeVisible();
-  await expect(page.getByText(clientSecret)).toHaveCount(0);
-  await expect(page.getByText(clientId)).toHaveCount(0);
+  await expect(page.getByText("API token created", { exact: true })).toBeVisible();
+  await expect(page.getByText("API token revoked", { exact: true })).toBeVisible();
   expect((await client.get("/api/user")).status()).toBe(401);
-  expect((await exchange(clientId, clientSecret)).status).toBe(401);
+
   await client.dispose();
 });
 

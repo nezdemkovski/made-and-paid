@@ -56,7 +56,7 @@ func TestCompanyTimeZoneSetsTheWebAndAPIBusinessDayWithoutRewritingHistory(t *te
 		submit(t, o.web.From("/settings/company"), http.MethodPut, "/settings/company", form).AssertRedirectBack().AssertProp("errors", tc.errors)
 		o.web.Get("/settings/company").AssertOK().AssertProp("company.time_zone", "America/Los_Angeles").AssertProp("company.local_currency", "CZK")
 	}
-	api := o.guest.WithToken(accessToken(t, o.guest, issueCredential(t, o.web, "Clock")))
+	api := o.guest.WithToken(issueAPIToken(t, o.web, "Clock"))
 	api.Get(accountPath(o.account, "")).AssertOK().AssertJSONPath("time_zone", "America/Los_Angeles")
 	for _, tc := range []struct{ at, day, period string }{
 		{"2026-04-01T06:59:59Z", "2026-03-31", "2026-03"},

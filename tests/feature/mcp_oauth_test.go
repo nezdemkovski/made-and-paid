@@ -91,7 +91,7 @@ func TestMCPOAuthDelegatesOneCompanyAndRevokesReusedRefreshTokens(t *testing.T) 
 	a.call(pair.Access, "get_company_context").AssertOK().AssertJSONPath("result.structuredContent.name", a.account.Name)
 	a.call(pair.Access, "create_contact").AssertJSONPath("error.code", -32602)
 	a.guest.WithToken(pair.Access).Get("/api/user").AssertUnauthorized()
-	a.call(accessToken(t, a.guest, issueCredential(t, a.web, "Other")), "get_company_context").AssertUnauthorized()
+	a.call(issueAPIToken(t, a.web, "Other"), "get_company_context").AssertUnauthorized()
 	refresh := a.refresh(pair.Refresh)
 	next := a.token(refresh).AssertOK().JSON[delegatedPair]()
 	if next.Refresh == "" || next.Refresh == pair.Refresh {

@@ -17,7 +17,7 @@ import (
 
 func apiAs(t *testing.T, o apiOwner, user *models.User) *laraveltest.Client {
 	t.Helper()
-	return o.guest.WithToken(accessToken(t, o.guest, issueCredential(t, o.guest.ActingAs(user), "Skript")))
+	return o.guest.WithToken(issueAPIToken(t, o.guest.ActingAs(user), "Skript"))
 }
 
 func apiContact(o apiOwner, name string, edit ...func(*models.Contact)) models.Contact {

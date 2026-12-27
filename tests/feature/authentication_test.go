@@ -83,7 +83,7 @@ func TestEveryPrivateAPIRouteAnswersGuestsWith401(t *testing.T) {
 
 	checked := false
 	for _, route := range appRoutes(t, client) {
-		if !strings.HasPrefix(route.Name, "api.") || route.Name == "api.oauth-token.store" || route.Name == "api.progress.show" {
+		if !strings.HasPrefix(route.Name, "api.") || route.Name == "api.progress.show" {
 			continue
 		}
 		path := routeParameter.ReplaceAllString(route.URI, "1")

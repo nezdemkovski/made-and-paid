@@ -520,7 +520,7 @@ resources/js/lib/use-media-query.ts	No independent numerical rule found in sourc
 resources/js/lib/workspace.ts	Route composition and scroll restoration
 resources/js/pages/AcceptedInvitations/Create.tsx	No independent numerical rule found in source scan
 resources/js/pages/Accounts/Index.tsx	Presence, visibility, selection or routing only, no separate arithmetic
-resources/js/pages/ApiCredentials/Index.tsx	Presence, visibility, selection or routing only, no separate arithmetic
+resources/js/pages/ApiTokens/Index.tsx	Presence, visibility, selection or routing only, no separate arithmetic
 resources/js/pages/Auth/ConfirmPassword.tsx	No independent numerical rule found in source scan
 resources/js/pages/Auth/Login.tsx	Presence, visibility, selection or routing only, no separate arithmetic
 resources/js/pages/Auth/TwoFactorChallenge.tsx	No independent numerical rule found in source scan

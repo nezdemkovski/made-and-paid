@@ -9,7 +9,7 @@ import (
 func TestExternalIDsAreScopedToTheAccountAndResource(t *testing.T) {
 	s := newInvoicesAPI(t)
 	other, account := strangerWithAccount(s.guest.NewBrowser())
-	second := invoicesAPI{apiOwner: apiOwner{guest: s.guest, account: account}, api: s.guest.WithToken(accessToken(t, s.guest, issueCredential(t, other, "ERP")))}
+	second := invoicesAPI{apiOwner: apiOwner{guest: s.guest, account: account}, api: s.guest.WithToken(issueAPIToken(t, other, "ERP"))}
 	for _, client := range []invoicesAPI{s, second} {
 		contact := client.guest.Create(factories.Contact.For(&client.account))
 		for path, body := range map[string]map[string]any{

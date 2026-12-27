@@ -3,6 +3,8 @@ package actions
 import (
 	"context"
 
+	"go.laravel.com/auth"
+
 	"app/models"
 )
 
@@ -10,22 +12,11 @@ func EnterAccount(ctx context.Context, membership models.Membership) (context.Co
 	return WithAccountLocation(models.WithMembership(ctx, membership), membership.AccountID)
 }
 
-type apiCredentialKey struct{}
-
-func WithAPICredential(ctx context.Context, id int64) context.Context {
-	return context.WithValue(ctx, apiCredentialKey{}, id)
-}
-
-func APICredentialID(ctx context.Context) int64 {
-	id, _ := ctx.Value(apiCredentialKey{}).(int64)
-	return id
-}
-
 type actorKey struct{ accountID int64 }
 
 func EnterAccountAs(ctx context.Context, m models.Membership, user *models.User) (context.Context, error) {
 	kind := models.EventActorMember
-	if APICredentialID(ctx) != 0 {
+	if auth.CurrentToken(ctx) != nil {
 		kind = models.EventActorAPI
 	}
 	actor := models.EventActor{Kind: kind, MembershipID: m.ID, Name: user.Name}

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/cache"
 	"go.laravel.com/crypt"
 	"go.laravel.com/date"
@@ -91,7 +92,7 @@ func WebhooksOf(ctx context.Context, accountID int64) ([]WebhookSummary, error) 
 }
 
 func WebhookPageOf(ctx context.Context, accountID int64, page pagination.Page) (*pagination.Paginator[WebhookView], error) {
-	return webhookQuery(accountID).WhereEq("api_credential_id", APICredentialID(ctx)).Select("created_at", "updated_at").
+	return webhookQuery(accountID).WhereEq("personal_access_token_id", auth.CurrentToken(ctx).ID).Select("created_at", "updated_at").
 		PaginateFunc(ctx, page, func(ctx context.Context, hooks *db.Query) ([]WebhookView, error) {
 			return webhooksWithStatus(hooks).Get[WebhookView](ctx)
 		})
@@ -120,10 +121,13 @@ func ChangeWebhook(ctx context.Context, accountID, id int64, c WebhookChanges) e
 	})
 }
 
-func CreateWebhook(ctx context.Context, accountID int64, credentialID *int64, f WebhookForm) (models.Webhook, error) {
-	h := models.Webhook{AccountID: accountID, APICredentialID: credentialID, Secret: crypt.Encrypted[string]{Value: rand.Text()}}
-	fillWebhook(&h, f)
-	return h, db.Transaction(ctx, func(ctx context.Context) error { return model.Create(ctx, &h) })
+func CreateWebhook(ctx context.Context, accountID int64, tokenID *int64, f WebhookForm) (models.Webhook, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.Webhook, error) {
+		h := models.Webhook{AccountID: accountID, PersonalAccessTokenID: tokenID, Secret: crypt.Encrypted[string]{Value: rand.Text()}}
+		fillWebhook(&h, f)
+		err := model.Create(ctx, &h)
+		return h, err
+	})
 }
 
 func UpdateWebhook(ctx context.Context, accountID, id int64, f WebhookForm) error {
@@ -176,12 +180,12 @@ func WebhookDeliveriesOf(ctx context.Context, accountID, webhookID int64) ([]mod
 
 func RetryWebhookDelivery(ctx context.Context, accountID, webhookID, id int64) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		hook, err := findForUpdate[models.Webhook](ctx, accountID, webhookID)
+		_, err := activeWebhooks(ctx, accountID).WhereEq("id", webhookID).LockForUpdate().First(ctx)
+		if db.IsNotFound(err) {
+			return apierr.Conflict("WEBHOOK_PAUSED", "Resume the webhook before retrying delivery")
+		}
 		if err != nil {
 			return err
-		}
-		if !hook.Active {
-			return apierr.Conflict("WEBHOOK_PAUSED", "Resume the webhook before retrying delivery")
 		}
 		delivery := func() *model.Builder[models.WebhookDelivery] {
 			return model.Query[models.WebhookDelivery]().WhereEq("account_id", accountID).WhereEq("webhook_id", webhookID).WhereEq("id", id)
@@ -225,9 +229,20 @@ func enqueueWebhooks(ctx context.Context, accountID int64, name models.EventName
 	})
 }
 
+func activeWebhooks(ctx context.Context, accountID int64) *model.Builder[models.Webhook] {
+	token := db.Table("personal_access_tokens").Select("id").
+		WhereColumn("id", "=", "webhooks.personal_access_token_id").
+		WhereGt("expires_at", date.Now(ctx))
+	return model.Query[models.Webhook]().WhereEq("account_id", accountID).WhereEq("active", true).
+		WhereGroup(func(q *model.Builder[models.Webhook]) *model.Builder[models.Webhook] {
+			return q.WhereNull("personal_access_token_id").OrWhereGroup(func(q *model.Builder[models.Webhook]) *model.Builder[models.Webhook] {
+				return q.WhereExists(token)
+			})
+		})
+}
+
 func queueWebhook(ctx context.Context, accountID int64, event models.WebhookEvent, detail *string, snapshot func() (any, error)) error {
-	hooks, err := model.Query[models.Webhook]().WhereEq("account_id", accountID).WhereEq("active", true).
-		WhereJSONContains("events", event).OrderBy("id").Get(ctx)
+	hooks, err := activeWebhooks(ctx, accountID).WhereJSONContains("events", event).OrderBy("id").Get(ctx)
 	if err != nil || len(hooks) == 0 {
 		return err
 	}
@@ -337,6 +352,7 @@ func DeliverWebhook(ctx context.Context, id int64) error {
 }
 
 func sendWebhook(ctx context.Context, id int64, lock *cache.AtomicLock) error {
+	ctx = db.Writer(ctx)
 	d, err := model.Query[models.WebhookDelivery]().WhereEq("id", id).First(ctx)
 	if db.IsNotFound(err) {
 		return nil
@@ -344,12 +360,12 @@ func sendWebhook(ctx context.Context, id int64, lock *cache.AtomicLock) error {
 	if err != nil || d.Status != models.DeliveryPending {
 		return err
 	}
-	h, err := model.Query[models.Webhook]().WhereEq("id", d.WebhookID).WhereEq("account_id", d.AccountID).First(ctx)
+	h, err := activeWebhooks(ctx, d.AccountID).WhereEq("id", d.WebhookID).First(ctx)
+	if db.IsNotFound(err) {
+		return FailPendingWebhookDelivery(ctx, id)
+	}
 	if err != nil {
 		return err
-	}
-	if !h.Active {
-		return FailPendingWebhookDelivery(ctx, id)
 	}
 	raw, err := json.Marshal(d.Payload.V)
 	if err != nil {
