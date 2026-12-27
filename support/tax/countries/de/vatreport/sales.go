@@ -151,12 +151,27 @@ func allocate(base, total num.Amount, payments []Receipt, emit func(Receipt, num
 	}
 }
 
+type monthlyConversion struct {
+	foreign num.Amount
+	euros   num.Amount
+}
+
+func (c *monthlyConversion) add(part, quote num.Amount) num.Amount {
+	c.foreign = decimal.Add(c.foreign, part)
+	next := convert(c.foreign, quote)
+	delta := decimal.Sub(next, c.euros)
+	c.euros = next
+	return delta
+}
+
 func (a *aggregate) recognize(on date.Date, row models.VatRow, total num.Amount, payments []Receipt, currency string, rate numeric.Decimal, cash bool, kind SourceKind, emit func(date.Date, num.Amount, num.Amount)) {
 	base, tax := money.MustAmount(row.BaseLocal), money.MustAmount(row.VatLocal)
 	foreign := currency != "" && currency != "EUR"
 	if foreign {
 		base, tax = money.MustAmount(row.Base), money.MustAmount(row.Vat)
 	}
+	var month date.Date
+	var monthlyBase, monthlyTax monthlyConversion
 	processedBase, processedTax, paid := decimal.Zero(), decimal.Zero(), decimal.Zero()
 	for _, p := range payments {
 		if !cash && !p.PaidOn.Before(on) {
@@ -179,8 +194,12 @@ func (a *aggregate) recognize(on date.Date, row models.VatRow, total num.Amount,
 				a.issue(ReviewRate)
 				continue
 			}
-			part = convert(part, quote)
-			vat = convert(vat, quote)
+			if month.Year != p.PaidOn.Year || month.Month != p.PaidOn.Month {
+				month = p.PaidOn
+				monthlyBase, monthlyTax = monthlyConversion{}, monthlyConversion{}
+			}
+			part = monthlyBase.add(part, quote)
+			vat = monthlyTax.add(vat, quote)
 		}
 		emit(p.PaidOn, part, vat)
 	}
