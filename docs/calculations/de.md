@@ -2,7 +2,7 @@
 
 [Calculation register](README.md) · [Shared document calculations](documents.md) · [Review history](reviews.md#germany-on-24-december-2026)
 
-See [independent validation](../german-invoice-validation.md) and [operating procedures](../german-document-retention.md) for evidence, responsibilities and limitations.
+See [archive and recovery procedures](../german-document-retention.md) for responsibilities and limitations.
 
 ## Scope on 24 December 2026
 
@@ -13,6 +13,8 @@ The issuer's permanent country selects the German module. Of 41 rules, 13 are ve
 The [Federal Ministry of Finance guidance](https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html) and [UStG § 27(38)](https://www.gesetze-im-internet.de/ustg_1980/__27.html) distinguish receipt from issuance. Domestic businesses need to be able to receive structured invoices from 2025. For in-scope domestic B2B sales in 2026, transitional rules still permit paper or, with consent, other electronic invoices. The turnover-based transition through 2027 uses prior-year turnover up to EUR 800,000. Public procurement can impose separate requirements. Format availability in the app does not decide the legal obligation or the recipient's acceptance.
 
 Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-identifiers.md) before issuance. The app supports a Steuernummer or VAT ID. A separate Kleinunternehmer-ID and automated [§ 19 eligibility](countries/de/invoices/DE-03-small-business-status-selection.md) are outside this module. Selecting small-business mode records the seller's classification.
+
+[German corrections](countries/de/einvoicing/DE-26-german-correction-direction.md) keep the original invoice number and date. The worked example covers a VAT change with a zero balance.
 
 ## Cases requiring transaction evidence
 
@@ -63,6 +65,6 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
 | [DE-40](countries/de/banking/DE-40-payment-reference.md) | International references and legacy CSV overlap | Product |
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
-| [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 transaction identity, batches and ambiguous references and reversal identity | Product |
-| [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances and bank IDs and reversal identity | Product |
+| [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 bookings, batches and reversals | Product |
+| [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances, bank IDs and reversals | Product |
 | [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |

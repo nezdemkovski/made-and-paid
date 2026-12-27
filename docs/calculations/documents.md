@@ -66,7 +66,7 @@ R rounds to the result currency’s precision and R₀ rounds to a whole unit. S
 | [DOC-40](shared/documents/DOC-40-printed-balances.md) | Printed balances | Product |
 | [DOC-41](shared/documents/DOC-41-printed-monetary-precision.md) | Printed monetary precision | Product |
 | [DOC-42](shared/documents/DOC-42-payment-qr-amount.md) | Payment QR amount | Verified |
-| [DOC-43](shared/documents/DOC-43-electronic-invoice-preparation.md) | Electronic invoice preparation | Verified |
+| [DOC-43](shared/documents/DOC-43-electronic-invoice-preparation.md) | Electronic invoice preparation and credit signs | Verified |
 
 ## Additional rules from the coverage review
 
@@ -91,7 +91,7 @@ R rounds to the result currency’s precision and R₀ rounds to a whole unit. S
 | [DOC-56](shared/payments/DOC-56-historical-advance-quantity-split.md) | Historical advance quantity split | Product |
 | [DOC-57](shared/payments/DOC-57-combined-settlement-line-summary.md) | Combined settlement line summary | Product |
 
-## German invoice, accounting and banking rules
+## German invoice rules
 
 See [Germany](de.md) for scope, transition dates and evidence requirements.
 
@@ -136,5 +136,5 @@ See [Germany](de.md) for scope, transition dates and evidence requirements.
 | [DE-40](countries/de/banking/DE-40-payment-reference.md) | International references and legacy CSV overlap | Product |
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
 | [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 booked entries and ambiguous references and reversal identity | Product |
-| [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances and bank IDs and reversal identity | Product |
+| [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances, bank IDs and reversals | Product |
 | [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |

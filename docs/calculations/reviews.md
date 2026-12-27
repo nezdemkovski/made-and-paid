@@ -359,9 +359,7 @@ The rows below record a source move or direct test review against `c569ad6`. The
 | TAX-68 | 2026-12-24 | unchanged | [EPO date formatting](countries/cz/vat/TAX-68-epo-date-formatting.md) — source and test reference check. |
 | TAX-69 | 2026-12-24 | unchanged | [EPO address fields](countries/cz/vat/TAX-69-epo-address-fields.md) — source and test reference check. |
 
-## Calculation coverage · 24 December 2026
-
-The [coverage check](../../scripts/financial-coverage.sh) requires every instrumented statement in the nine selected packages to run. This includes PostgreSQL report queries. It does not measure branch coverage or determine legal correctness.
+## Calculation boundary cases · 24 December 2026
 
 The decimal formatter already omits the sign of zero. Discount calculation uses the same fixed exchange rate of one and rejects invalid percentages. Both invoice builds now share the refusal path. Converted totals still reject rounding without a matching exchange rate. The tests below check these boundaries without changing the registered formulas.
 
@@ -916,6 +914,13 @@ The [German review](de.md) separates statutory checks from format and product de
 | WEB-02 | 2026-12-24 | product | [Payment amount equality](shared/browser/WEB-02-payment-amount-equality.md) · [Test](../../tests/e2e/tests/company-country.spec.ts) |
 | DE-25 | 2026-12-24 | partial | [Foreign currency VAT](countries/de/vat/DE-25-foreign-currency-vat.md) · [Two converted bands](../../tests/feature/international_documents_test.go) · [UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) |
 
+## Correction checks on 26 December 2026
+
+| ID | Date | Result | Evidence |
+|---|---|---|---|
+| DOC-43 | 2026-12-26 | product | [Credit sign at zero gross](shared/documents/DOC-43-electronic-invoice-preparation.md) · [EUR 12 net and −12 VAT after import](../../support/documents/german_completeness_test.go) |
+| DE-26 | 2026-12-26 | product | [German corrections](countries/de/einvoicing/DE-26-german-correction-direction.md) · [Original number and date after attempted edits](../../tests/feature/german_completeness_test.go) · [Mixed rates](../../support/documents/german_completeness_test.go) |
+
 ## German cross-border and currency review on 24 December 2026
 
 | ID | Date | Result | Evidence |
@@ -927,51 +932,57 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-25 | 2026-12-24 | verified | [Monthly BMF conversion and stored rate](countries/de/vat/DE-25-foreign-currency-vat.md) · [Test](../../tests/feature/german_rates_test.go) · [UStG § 16](https://www.gesetze-im-internet.de/ustg_1980/__16.html) |
 | DOC-12 | 2026-12-24 | verified | [Country-specific goods declarations](shared/documents/DOC-12-cross-border-zero-rate-classification.md) · [Test](../../support/documents/german_vat_test.go) · [UStG § 6](https://www.gesetze-im-internet.de/ustg_1980/__6.html) |
 | DE-23 | 2026-12-24 | verified | [Both exemption notices on a mixed invoice](countries/de/vat/DE-23-export-goods-treatment.md) · [Print order](../../support/documents/german_vat_test.go) · [UStG § 14(4)](https://www.gesetze-im-internet.de/ustg_1980/__14.html) |
-| DE-05 | 2026-12-24 | product | [Low value invoice warnings](countries/de/invoices/DE-05-low-value-invoice-warnings.md) · [Test](../../tests/feature/german_completeness_test.go) |
-| DE-07 | 2026-12-24 | verified | [XRechnung buyer reference](countries/de/einvoicing/DE-07-xrechnung-buyer-reference.md) · [Test](../../tests/feature/german_completeness_test.go) · [ERechV § 5](https://www.gesetze-im-internet.de/erechv/__5.html) |
+| DE-05 | 2026-12-24 | product | [Low value invoice warnings](countries/de/invoices/DE-05-low-value-invoice-warnings.md) · [Test](../../support/documents/german_completeness_test.go#L124) |
+| DE-07 | 2026-12-24 | verified | [XRechnung buyer reference](countries/de/einvoicing/DE-07-xrechnung-buyer-reference.md) · [Test](../../support/documents/german_completeness_test.go#L158) · [ERechV § 5](https://www.gesetze-im-internet.de/erechv/__5.html) |
 | DE-08 | 2026-12-24 | product | [Electronic delivery date and receiver](countries/de/einvoicing/DE-08-electronic-delivery-date-and-receiver.md) · [Test](../../support/documents/german_completeness_test.go) |
 | DE-14 | 2026-12-24 | product | [Received currency and control totals](countries/de/einvoicing/DE-14-received-currency-and-control-totals.md) · [Test](../../support/documents/german_completeness_test.go) |
 | DE-15 | 2026-12-24 | product | [Received line quantities and rates](countries/de/einvoicing/DE-15-received-line-quantities-and-rates.md) · [Test](../../support/documents/german_completeness_test.go) |
 | DE-16 | 2026-12-24 | product | [Received references dates and payment instructions](countries/de/einvoicing/DE-16-received-references-dates-and-payment-instructions.md) · [Test](../../support/documents/german_completeness_test.go) |
-| DE-22 | 2026-12-24 | verified | [Intra-community goods treatment](countries/de/vat/DE-22-intra-community-goods-treatment.md) · [Test](../../tests/feature/german_validation_test.go) · [BR-IC-12](https://docs.peppol.eu/poac/eu/pint-eu/trn-invoice/rule/BR-IC-12/) |
-| DE-23 | 2026-12-24 | verified | [Export goods treatment](countries/de/vat/DE-23-export-goods-treatment.md) · [Test](../../tests/feature/german_validation_test.go) · [BR-IC-12](https://docs.peppol.eu/poac/eu/pint-eu/trn-invoice/rule/BR-IC-12/) |
+| DE-22 | 2026-12-24 | verified | [Intra-community goods treatment](countries/de/vat/DE-22-intra-community-goods-treatment.md) · [Test](../../support/documents/german_completeness_test.go) · [BR-IC-12](https://docs.peppol.eu/poac/eu/pint-eu/trn-invoice/rule/BR-IC-12/) |
+| DE-23 | 2026-12-24 | verified | [Export goods treatment](countries/de/vat/DE-23-export-goods-treatment.md) · [Test](../../support/documents/german_completeness_test.go) · [BR-IC-12](https://docs.peppol.eu/poac/eu/pint-eu/trn-invoice/rule/BR-IC-12/) |
 | DE-26 | 2026-12-24 | product | [German correction direction](countries/de/einvoicing/DE-26-german-correction-direction.md) · [Test](../../tests/feature/german_completeness_test.go) |
-| DE-27 | 2026-12-24 | product | [Invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) · [Test](../../tests/feature/email_formats_test.go) |
+| DE-27 | 2026-12-26 | product | [Invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) · [Test](../../tests/feature/email_formats_test.go) · [Approval and sender checks](../../tests/feature/mcp_email_test.go) |
 | DE-28 | 2026-12-24 | product | [Document archive and history](countries/de/einvoicing/DE-28-document-archive.md) · [Test](../../tests/feature/german_archive_test.go) |
 | DE-29 | 2026-12-24 | product | [Invoice retention window](countries/de/einvoicing/DE-29-invoice-retention-window.md) · [Test](../../tests/feature/german_archive_test.go) |
-| DE-30 | 2026-12-24 | verified | [Ordinary PDF delivery](countries/de/einvoicing/DE-30-ordinary-pdf-delivery.md) · [Boundary cases](../../support/tax/countries/de/ordinary_pdf_test.go) · [Delivery](../../tests/feature/german_delivery_test.go) · [UStG § 27(38)](https://www.gesetze-im-internet.de/ustg_1980/__27.html) |
-| DE-31 | 2026-12-24 | verified | [Federal routing](countries/de/einvoicing/DE-31-federal-invoice-routing.md) · [Federal export](../../tests/feature/einvoices_test.go) · [ERechV § 5](https://www.gesetze-im-internet.de/erechv/__5.html) |
-| DE-32 | 2026-12-25 | product | [OZG-RE email submission](countries/de/einvoicing/DE-32-ozg-re-email.md) · [Delivery and recovery](../../tests/feature/ozg_re_delivery_test.go) · [Email channel](https://e-rechnung-bund.de/ubertragungskanale/e-mail/) |
+| DE-30 | 2026-12-27 | verified | [Ordinary PDF delivery](countries/de/einvoicing/DE-30-ordinary-pdf-delivery.md) · [Boundary cases](../../support/tax/countries/de/ordinary_pdf_test.go) · [Delivery](../../tests/feature/german_delivery_test.go) · [Consent and federal routing after SMTP refusal](../../tests/feature/email_formats_test.go) on #72 over `66503108` · [UStG § 27(38)](https://www.gesetze-im-internet.de/ustg_1980/__27.html) |
+| DE-31 | 2026-12-27 | verified | [Federal routing](countries/de/einvoicing/DE-31-federal-invoice-routing.md) · [Federal export](../../tests/feature/einvoices_test.go) on #72 over `66503108`. Five invalid component lengths passed the checksum at `547436dd`. The updated check rejects them before archival and preserves all five valid lengths in BT-10. [ERechV § 5](https://www.gesetze-im-internet.de/erechv/__5.html) |
+| DE-32 | 2026-12-27 | product | [OZG-RE email submission](countries/de/einvoicing/DE-32-ozg-re-email.md) · [Delivery and recovery](../../tests/feature/ozg_re_delivery_test.go) and [confirmation from a stale invoice page](../../tests/e2e/tests/ozg-re.spec.ts) on #76 over `8c1ca5c7`. Local SMTP only. Registered portal acceptance remains unverified. · [Email channel](https://e-rechnung-bund.de/ubertragungskanale/e-mail/) |
 | DATE-08 | 2026-12-25 | product | [Federal reminder eligibility](../../tests/feature/german_delivery_test.go) · [Sent count during retries](../../tests/feature/email_retries_test.go) |
 | DE-28 | 2026-12-25 | product | [Refuse stale and missing archive company IDs before streaming](../../tests/feature/german_archive_test.go) |
-| DE-27 | 2026-12-25 | product | [Invoice email attachments](countries/de/einvoicing/DE-27-invoice-email-attachments.md) · [Approval and sender checks](../../tests/feature/mcp_email_test.go) |
-| DE-36 | 2026-12-24 | product | [Monthly quote publication checks](countries/de/vat/DE-36-monthly-quote-publications.md) · [Test](../../scripts/test_bmf.py) |
-| DE-40 | 2026-12-24 | product | [International payment references](countries/de/banking/DE-40-payment-reference.md) · [Test](../../tests/feature/bank_international_test.go) |
-| DE-41 | 2026-12-24 | product | [German IBAN bank lookup](countries/de/banking/DE-41-bank-directory.md) · [Test](../../support/tax/countries/de/de_test.go) |
-| DE-42 | 2026-12-24 | product | [CAMT.053 booked entries](countries/de/banking/DE-42-camt-053.md) · [Test](../../tests/feature/bank_international_test.go) |
-| DE-43 | 2026-12-24 | product | [MT940 balance reconciliation](countries/de/banking/DE-43-mt940.md) · [Test](../../tests/feature/bank_international_test.go) |
+| DE-25 | 2026-12-27 | verified | #77 over `323f1cb6`. [Ordinary accrual VAT and advances](countries/de/vat/DE-25-foreign-currency-vat.md) under [§ 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html). [Supply dates, half cents and payments](../../tests/feature/german_rates_test.go) · [Advance and fixed rate](../../tests/feature/company_currency_test.go). Cash accounting and authorisation of overrides remain outside this scope. |
+| DE-36 | 2026-12-27 | product | #77 over `323f1cb6`. Compared all 319 January–November observations and 11 letter dates with the [BMF table](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Umrechnungskurse/2026-12-01-umsatzsteuer-umrechnungskurse-2026.pdf?__blob=publicationFile&v=2#page=3). The initial branch exposed January on 1 February before the 2 February letter. [Availability tests](../../support/tax/countries/de/monthly_rates_test.go) cover both sides of each date. December is blank. |
+| DE-41 | 2026-12-27 | product | #78 over `cd788c20`. [German IBAN lookup](countries/de/banking/DE-41-bank-directory.md). All 3,503 rows matched the [Bundesbank CSV](https://www.bundesbank.de/resource/blob/926192/f59abcdcf30c13019223134473b74fe8/472B63F073F071307366337C94F8C870/blz-aktuell-csv-data.csv) after filtering. [Both forms](../../tests/feature/banking_test.go) originally suggested the bank before 7 December 2026 and after 7 March 2027. Verify both boundaries and retain manual entry. |
+| DE-40 | 2026-12-27 | product | [International references and legacy CSV overlap](countries/de/banking/DE-40-payment-reference.md) |
+| DE-42 | 2026-12-27 | product | [CAMT.053 booked entries and ambiguous references](countries/de/banking/DE-42-camt-053.md) · [Regression](../../support/statements/electronic_test.go) |
+| DE-43 | 2026-12-27 | product | [MT940 balances and bank IDs](countries/de/banking/DE-43-mt940.md) |
+| BANK-06 | 2026-12-27 | product | [Statement identity and import counts](shared/banking/BANK-06-statement-import-counts.md) |
+| BANK-08 | 2026-12-27 | product | [Unique references and automatic payment pairing](shared/banking/BANK-08-unique-automatic-payment-pairing.md) · [Regression](../../support/statements/electronic_test.go) |
+| SUP-16 | 2026-12-27 | product | [Stop ambiguous historical CSV overlaps regardless of row order](shared/services/SUP-16-csv-movement-identity.md) |
+| DE-42 | 2026-12-27 | product | #79 over `ab7a96ff`. [Regression cases](../../support/statements/reconciliation_test.go) reproduced a partial batch receiving a single invoice reference, conflicting amounts, invalid dates and ignored balance discrepancies. [ISO entry groups](https://www.iso20022.org/message/mdr/12666/download/111#page=190). Parser only. Database replay and matching follow in #83. |
+| DE-43 | 2026-12-27 | product | #79 over `ab7a96ff`. [MT940 tests](../../support/statements/reconciliation_test.go) cover field 86 continuations, reversal identity, invalid dates and excessive precision. [Bank format](https://www.raiffeisen.at/resources/noew/elba-business/unterlagen/Dokumentation%20MT940.pdf#page=12). Single statement only. |
+| DE-42 | 2026-12-27 | product | Review of `db90f06a` exposed loss of a foreign transaction ID when matching was suppressed. Keep the sole transaction ID across corrections. [Regression](../../support/statements/reconciliation_test.go) |
+| DE-43 | 2026-12-27 | product | Review of `db90f06a` exposed ignored supplementary lines in field 61 and cheque numbers used as invoice references. [Regression](../../support/statements/reconciliation_test.go) |
+| DE-42 | 2026-12-27 | product | Review of `c025e3d6` found collisions across different entry references and payment matching despite entry-level aggregate amounts. [Single entries and batches](../../support/statements/reconciliation_test.go) now exercise both levels of identity and amount data. |
+| DE-42 | 2026-12-27 | product | Review of `e9c9ff51` showed that a [return without a reversal flag](../../support/statements/reconciliation_test.go) exposed the original invoice reference for matching. Preserve the reason and transaction ID and require manual reconciliation. |
+| DE-42 | 2026-12-27 | product | Review of `a2890a16` found incomplete checks on original transaction amounts. [Check all five types](../../support/statements/reconciliation_test.go) independently of the transaction ID. |
+| DE-43 | 2026-12-27 | product | Review of `a2890a16` found the value date used when the entry date was absent. [Closing date regression](../../support/statements/reconciliation_test.go) checks the year and replay identity across New Year. |
+| DE-42 | 2026-12-27 | product | Review of `cd199d15` exposed loss of a sole transaction ID for explicit one-item batches. [Compare corrected amounts with one, multiple and unknown counts](../../support/statements/reconciliation_test.go). |
+| DE-42 | 2026-12-27 | product | Review of `53afe26e` found collisions between different clearing references. [Single and batch cases](../../support/statements/reconciliation_test.go) cover supplemental references without creating payment keys. |
+| DE-42 | 2026-12-27 | product | Review of `45e7964b` found a return identified only by RRTN could match a sale. [Tests](../../support/statements/reconciliation_test.go) cover transaction and entry bank codes, both transfer directions and unsupported codes. |
+| DE-42 | 2026-12-27 | product | Review of `368ef748` exposed invoice matching despite charges and loss of distinct receipt details. [Supplementary field regressions](../../support/statements/reconciliation_test.go) cover transaction and entry amounts, standalone and batch notes. |
+| DE-42 | 2026-12-27 | product | Review of `34868f22` found missing creditor details on returned transfers. [Return and reversal tests](../../support/statements/reconciliation_test.go) distinguish otherwise identical credits by original creditor IBAN without matching an invoice. |
+| DE-42 | 2026-12-27 | product | Review of `96bab670` reproduced collisions between statements with the same entry number. [Regression](../../support/statements/reconciliation_test.go) checks local numbering and overlapping transactions. |
+| DE-42 | 2026-12-27 | product | Review of `99b3e0c5` reproduced a collision when the return carried the original UETR. [Regression](../../support/statements/reconciliation_test.go) checks distinct original and return identities and stable replays. |
+| DE-42/43 | 2026-12-27 | product | Review of `2ef7888e` reproduced matching of order references and ambiguous SEPA control numbers. [Tests](../../support/statements/reconciliation_test.go) cover proprietary types, PUOR, SCOR and competing MT940 information. |
+| DE-43 | 2026-12-27 | product | Review of `723b92cd` found a November value date moved a January correction back one year. [Period tests](../../support/statements/electronic_test.go) cover backdating, ambiguity and reversed periods. |
+| DE-42/43 | 2026-12-27 | product | Review of `7ce0ba0f` reproduced collisions between same-day credits with distinct value dates. [Fallback identity](../../support/statements/reconciliation_test.go) preserves the MT940 value date and CAMT booking timestamp without altering the accounting date. |
+| DE-42 | 2026-12-27 | product | Round one on `203bda78` passed. Round two found repeated sender IDs with distinct UETRs. [Regression](../../support/statements/reconciliation_test.go) checks the global reference takes precedence. |
+| DE-42 | 2026-12-27 | product | Round one on `7bd163a6` passed. Round two identified refunds with matching invoice numbers. [Refund regression](../../support/statements/reconciliation_test.go) checks the purpose and reference remain available for manual review. |
+| DE-42 | 2026-12-27 | product | Review of `66ab44ac` found collisions between banks reusing a local transfer number. [Regression](../../support/statements/reconciliation_test.go) checks distinct debtor BICs and replay. |
+| DE-42 | 2026-12-27 | product | Review of `0967aba8` reproduced collisions between local accounts. [Regression](../../support/statements/reconciliation_test.go) checks both directions and reversals. |
+| DE-42 | 2026-12-27 | product | Review of `9f61ddd1` found missing ultimate parties. [Regression](../../support/statements/reconciliation_test.go) checks separate credits made through one central payer. |
+| DE-42 | 2026-12-27 | product | Review of `3c7daf96` found lost dates in referred documents. [Regression](../../support/statements/reconciliation_test.go) checks the same number in different years. |
+| DE-42 | 2026-12-27 | product | Review of `1b9a6318` reproduced collisions between separate charges and the underlying payment. [Regression](../../support/statements/reconciliation_test.go) checks two charges sharing the transfer UETR. |
+| DE-42 | 2026-12-27 | product | Review of `84c34f1b` found missing XRTN and RPCR markers. [Regression](../../support/statements/reconciliation_test.go) checks all three [SWIFT §12.1 codes](https://www.swift.com/sites/default/files/files/pmpg-interbank-statement-creation-market-practice-final-version.pdf#page=38). |
+| DE-42 | 2026-12-27 | product | Review of `814df4ab` found corrections treated as new bookings with only a servicer transaction identifier. [Regression](../../support/statements/reconciliation_test.go) checks amount changes with and without automatic matching. |
 | DE-44 | 2026-12-24 | product | [ECB payment reference rate](countries/de/banking/DE-44-ecb-payment-rate.md) · [Test](../../tests/feature/german_payment_rates_test.go) |
-| ACT-21 | 2026-12-24 | product | [Profile-aware statement references](shared/actions/ACT-21-statement-preview-and-candidate-order.md) · [Evidence](../../tests/feature/bank_international_test.go) |
-| BANK-06 | 2026-12-24 | product | [Reimport across CSV identity versions](shared/banking/BANK-06-statement-import-counts.md) · [Evidence](../../tests/feature/bank_international_test.go) |
-| BANK-08 | 2026-12-24 | product | [Defer foreign matches requiring a payment quote](shared/banking/BANK-08-unique-automatic-payment-pairing.md) · [Evidence](../../tests/feature/german_payment_rates_test.go) |
-| DOC-30 | 2026-12-24 | verified | [Separate payment quotes and stored local amounts](shared/payments/DOC-30-local-value-of-a-payment.md) · [Evidence](../../tests/feature/german_payment_rates_test.go) |
-| SUP-16 | 2026-12-24 | product | [Full references and earlier numeric fingerprints](shared/services/SUP-16-csv-movement-identity.md) · [Evidence](../../tests/feature/bank_international_test.go) |
-| DE-25 | 2026-12-24 | verified | [Monthly quote evidence, large values and exact half cents](countries/de/vat/DE-25-foreign-currency-vat.md) · [Evidence](../../tests/feature/german_rates_test.go) |
-| TAX-39 | 2026-12-24 | verified | [Shared Easter calculation with unchanged Czech publication rules](countries/cz/currency/TAX-39-cnb-rate-per-currency-unit.md) · [Evidence](../../support/tax/calendar/easter.go) |
-| DE-40 | 2026-12-24 | product | [International references and legacy CSV overlap](countries/de/banking/DE-40-payment-reference.md) · [Regression](../../tests/feature/bank_international_test.go) |
-| DE-42 | 2026-12-24 | product | [CAMT.053 booked entries and ambiguous references](countries/de/banking/DE-42-camt-053.md) · [Regression](../../support/statements/electronic_test.go) |
-| DE-43 | 2026-12-24 | product | [MT940 balances and bank IDs](countries/de/banking/DE-43-mt940.md) · [Regression](../../tests/feature/bank_international_test.go) |
-| BANK-06 | 2026-12-24 | product | [Statement identity and import counts](shared/banking/BANK-06-statement-import-counts.md) · [Regression](../../tests/feature/bank_international_test.go) |
-| BANK-08 | 2026-12-24 | product | [Unique references and automatic payment pairing](shared/banking/BANK-08-unique-automatic-payment-pairing.md) · [Regression](../../support/statements/electronic_test.go) |
-| SUP-16 | 2026-12-24 | product | [Stop ambiguous historical CSV overlaps regardless of row order](shared/services/SUP-16-csv-movement-identity.md) · [Evidence](../../tests/feature/bank_international_test.go) |
-
-
-
-
-| ID | Date | Result | Evidence |
-|---|---|---|---|
-
-
-
-| ID | Date | Result | Evidence |
-|---|---|---|---|

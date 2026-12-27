@@ -44,7 +44,8 @@ export const Fiscalization = { None: "none", Eet: "eet" } as const;
 export type Fiscalization = (typeof Fiscalization)[keyof typeof Fiscalization];
 
 export const CountryFeature = {
-  AccountingReports: "accountingReports",
+  EUPurchaseClassification: "euPurchaseClassification",
+  TurnoverExclusion: "turnoverExclusion",
   VatFilings: "vatFilings",
   IncomeTax: "incomeTax",
   VatThreshold: "vatThreshold",
