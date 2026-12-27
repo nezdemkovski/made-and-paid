@@ -2,7 +2,9 @@ package feature_test
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -149,6 +151,56 @@ func TestTheAPIMovesStock(t *testing.T) {
 	price := idOfJSON(s.api.PostJSON(s.base+"/inventory-items", map[string]any{"kind": "price_list", "name": "Montáž", "retail_price": "500"}).AssertStatus(http.StatusCreated))
 	assertAPIError(s.api.PostJSON(s.base+"/inventory-items/"+itoa(price)+"/moves", map[string]any{"direction": "in", "moved_on": "2026-12-02", "quantity": "1"}),
 		http.StatusBadRequest, "INVENTORY_NOT_STOCK")
+}
+
+func TestAPatchedMoveKeepsWhatItLeavesOut(t *testing.T) {
+	s := newInvAPISession(t)
+	item := s.base + "/inventory-items/" + itoa(idOfJSON(s.api.PostJSON(s.base+"/inventory-items", stockItemForm("SR-1", nil)).AssertCreated()))
+	record := func(fields map[string]any) (string, int64) {
+		form := map[string]any{"direction": "out", "moved_on": "2026-12-01", "quantity": "1", "price": "250", "private_note": "Eshop"}
+		maps.Copy(form, fields)
+		id := idOfJSON(s.api.PostJSON(item+"/moves", form).AssertCreated())
+		return s.base + "/inventory-moves/" + itoa(id), id
+	}
+	foreign := map[string]any{"currency": "EUR", "price": "10", "native_price": "255"}
+	for _, tc := range []struct {
+		move, send, want map[string]any
+	}{
+		{nil, map[string]any{}, map[string]any{}},
+		{nil, map[string]any{"price": "0"}, map[string]any{"price": 0.0}},
+		{nil, map[string]any{"price": nil}, map[string]any{"price": 200.0}},
+		{nil, map[string]any{"private_note": nil}, map[string]any{"private_note": nil}},
+		{nil, map[string]any{"currency": "eur", "native_price": "6250"}, map[string]any{"currency": "EUR", "currency_price": 250.0, "price": 6250.0}},
+		{foreign, map[string]any{"quantity": "2"}, map[string]any{"quantity": -2.0}},
+		{foreign, map[string]any{"price": "0"}, map[string]any{"currency_price": 0.0}},
+		{foreign, map[string]any{"native_price": "0"}, map[string]any{"price": 0.0}},
+	} {
+		path, id := record(tc.move)
+		before := storedRow(t, s.guest, "inventory_moves", id)
+		s.api.PatchJSON(path, tc.send).AssertOK()
+		if got := changedColumns(before, storedRow(t, s.guest, "inventory_moves", id)); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("patch %v changed %v, want %v", tc.send, got, tc.want)
+		}
+		s.api.Delete(path).AssertNoContent()
+	}
+
+	path, id := record(foreign)
+	before := storedRow(t, s.guest, "inventory_moves", id)
+	assertAPIError(s.api.PatchJSON(path, map[string]any{"price": nil}), http.StatusBadRequest, "INVENTORY_PRICE_REQUIRED")
+	assertAPIError(s.api.PatchJSON(path, map[string]any{"native_price": nil}), http.StatusBadRequest, "INVENTORY_NATIVE_PRICE_REQUIRED")
+	invAPIInvalid(s.api.PatchJSON(path, map[string]any{"direction": nil, "moved_on": nil, "quantity": nil, "currency": nil}), "direction", "moved_on", "quantity", "currency").
+		AssertJSONPathWhere[map[string]any]("errors", func(fields map[string]any) bool { return len(fields) == 4 })
+	if got := changedColumns(before, storedRow(t, s.guest, "inventory_moves", id)); len(got) != 0 {
+		t.Errorf("refused patches changed %v", got)
+	}
+
+	_, defaulted := record(map[string]any{"currency": nil, "price": nil, "native_price": nil, "private_note": nil})
+	s.guest.AssertDatabaseHas("inventory_moves", db.Values{"id": defaulted, "currency": "CZK", "price": "200", "currency_price": nil, "private_note": nil})
+	page := "/inventory-moves/" + itoa(id)
+	submit(t, s.web.From(page+"/edit"), http.MethodPut, page, map[string]any{"direction": "out", "moved_on": "2026-12-01", "quantity": "1"}).AssertFlash("toast.code", "INVENTORY_MOVE_SAVED")
+	if got, want := changedColumns(before, storedRow(t, s.guest, "inventory_moves", id)), map[string]any{"currency": "CZK", "currency_price": nil, "price": 200.0, "private_note": nil}; !reflect.DeepEqual(got, want) {
+		t.Errorf("web save changed %v, want %v", got, want)
+	}
 }
 
 func TestAMoveMadeByAnInvoiceIsNotChangedThroughTheAPI(t *testing.T) {
