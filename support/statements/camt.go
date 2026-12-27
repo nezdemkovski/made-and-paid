@@ -158,7 +158,7 @@ func (a *camtAmounts) writeNote(note *strings.Builder) {
 }
 
 func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
-	if d != nil && e.Groups[0].Batch == nil && d.matchesEntry(e, line) {
+	if !e.Reversal && d != nil && e.Groups[0].Batch == nil && d.matchesEntry(e, line) {
 		name, iban := d.party(e.Direction)
 		line.Counterparty = optional(name)
 		line.CounterpartyAccount = optional(iban)
@@ -194,14 +194,15 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 			fmt.Fprintf(&note, "\nBatch count=%q MsgId=%q PmtInfId=%q", batch.Count, batch.Message, batch.Payment)
 		}
 		for i, d := range group.Details {
-			name, iban := d.party(e.Direction)
+			debtor, from := d.party(camtCredit)
+			creditor, to := d.party(camtDebit)
 			fmt.Fprintf(&note, "\n%d.", i+1)
 			d.BankCode.writeNote(&note)
 			d.Amounts.writeNote(&note)
 			if r := d.Return; r != nil {
 				fmt.Fprintf(&note, " Return=%q Proprietary=%q Information=%q", r.Code, r.Proprietary, r.Information)
 			}
-			for _, field := range [][2]string{{"AcctSvcrRef", d.Refs.BankReference}, {"Nm", name}, {"IBAN", iban}, {"Amt", d.Booked.Value}, {"Ccy", d.Booked.Currency}, {"CdtDbtInd", string(d.Direction)}} {
+			for _, field := range [][2]string{{"AcctSvcrRef", d.Refs.BankReference}, {"Dbtr", debtor}, {"DbtrAcct", from}, {"Cdtr", creditor}, {"CdtrAcct", to}, {"Amt", d.Booked.Value}, {"Ccy", d.Booked.Currency}, {"CdtDbtInd", string(d.Direction)}} {
 				if field[1] != "" {
 					fmt.Fprintf(&note, " %s=%q", field[0], field[1])
 				}

@@ -267,3 +267,28 @@ func TestCAMTReceiptTextDistinguishesOtherwiseIdenticalPurchases(t *testing.T) {
 		}
 	}
 }
+
+func TestCAMTReturnsKeepBothOriginalPartiesWithoutGuessingThePayee(t *testing.T) {
+	for _, flag := range []string{"<RvslInd>true</RvslInd>", "<RtrInf><Rsn><Cd>AC01</Cd></Rsn></RtrInf>"} {
+		raw := strings.Replace(bookedCredit, "<TxId>TX-A</TxId>", "", 1)
+		if strings.HasPrefix(flag, "<RtrInf>") {
+			raw = strings.Replace(raw, "</TxDtls>", flag+"</TxDtls>", 1)
+		} else {
+			raw = strings.Replace(raw, "<Sts>", flag+"<Sts>", 1)
+		}
+		var id string
+		for _, account := range []string{"DE89370400440532013000", "DE12500105170648489890"} {
+			parties := "<DbtrAcct><Id><IBAN>DE02120300000000202051</IBAN></Id></DbtrAcct><Cdtr><Pty><Nm>Supplier</Nm></Pty></Cdtr><CdtrAcct><Id><IBAN>" + account + "</IBAN></Id></CdtrAcct>"
+			lines, err := ParseCAMT(strings.Replace(raw, "</RltdPties>", parties+"</RltdPties>", 1), Destination{Currency: "EUR"})
+			if err != nil || len(lines) != 1 || lines[0].ExternalID == id || lines[0].PaymentReference != nil || lines[0].Counterparty != nil {
+				t.Fatalf("%+v %v", lines, err)
+			}
+			for _, part := range []string{"Buyer", "Supplier", account, "DE02120300000000202051", "INV-42"} {
+				if !strings.Contains(strValue(lines[0].Note), part) {
+					t.Errorf("missing %s in %s", part, strValue(lines[0].Note))
+				}
+			}
+			id = lines[0].ExternalID
+		}
+	}
+}

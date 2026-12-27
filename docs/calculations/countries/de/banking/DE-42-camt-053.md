@@ -54,6 +54,8 @@ Connected feeds require a separate provider decision. Compare a regulated accoun
 
 Read the servicer reference from the entry first, then from its single transaction. Keep structured reversal references for duplicate detection and leave them out of automatic pairing.
 
+[SIX §3.10](https://www.six-group.com/dam/download/banking-services/standardization/sps/ig-cash-management-sps-2025-en.pdf#page=35) describes original parties on returns. Preserve both names and IBANs in the manual reconciliation note on returns and reversals. The booking direction alone cannot identify the counterparty.
+
 ## Tests
 
 [Format boundaries](../../../../../support/statements/electronic_test.go) · [Reconciliation](../../../../../support/statements/reconciliation_test.go)
