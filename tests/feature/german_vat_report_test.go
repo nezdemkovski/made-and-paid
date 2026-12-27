@@ -59,6 +59,34 @@ func TestGermanReceiptsOnDifferentInvoicesOnTheSameDayHaveNoCrossingLink(t *test
 	}
 }
 
+func TestGermanReceiptsWithSameDayRefundNeverAttributeALaterInvoice(t *testing.T) {
+	for _, amounts := range [][2]string{{"-2000", "24000"}, {"24000", "-2000"}} {
+		t.Run(amounts[0]+" first", func(t *testing.T) {
+			c, a := ownerClient(t)
+			buyer := germanCompany(t, c, a)
+			const path = "/settings/reports"
+			submit(t, c.From(path), http.MethodPut, path, map[string]any{"business_start_year": 2026}).AssertRedirect(path)
+			pay := func(amount, date string) {
+				i := issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", amount, "0")}}))
+				onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": date, "amount": amount}).AssertFlash("toast.code", "PAYMENT_RECORDED")
+			}
+			check := func(total string, status vatreport.Status, above bool) {
+				for _, page := range []*webtest.Response{dashboardPage(c, ""), reportPage(c, "?year=2026")} {
+					page.AssertProp("annualTurnover.current", total).AssertProp("annualTurnover.status", string(status)).
+						AssertProp("annualTurnover.above_limit", above).AssertProp("annualTurnover.crossing_id", 0)
+				}
+			}
+			pay("2000", "2026-11-05")
+			for _, amount := range amounts {
+				pay(amount, "2026-11-06")
+			}
+			check("24000.00", vatreport.ReviewOrder, false)
+			pay("2000", "2026-11-07")
+			check("26000.00", vatreport.Exceeded, true)
+		})
+	}
+}
+
 func TestGermanVATUsesCashOrSupplyForSalesAndReceiptForPartialInput(t *testing.T) {
 	c, a := ownerClient(t)
 	buyer := germanCompany(t, c, a)
@@ -281,4 +309,30 @@ func TestGermanDraftDropsAnUnavailableDeductionBeforeEditing(t *testing.T) {
 	form["draft"] = false
 	submit(t, c, http.MethodPut, path, form).AssertRedirect(path).AssertValid()
 	c.AssertDatabaseHas("expenses", db.Values{"id": draft.ID, "draft": false, "vat_payer": false, "vat_deduction_percent": nil})
+}
+
+func TestGermanDraftDropsTurnoverExclusionAfterVATRegistration(t *testing.T) {
+	s := newInvoicesAPI(t)
+	c, a := s.web, s.account
+	buyer := germanCompany(t, c, a)
+	form := invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "draft": true, "vat_turnover_class": "domestic_excluded", "lines": []any{line("Asset", "1", "100", "0")}})
+	edit := issue(t, c, form)
+	partial := issue(t, c, form)
+	final := issue(t, c, form)
+	path := "/invoices/" + itoa(edit.ID)
+	c.Get(path+"/edit").AssertOK().AssertProp("values.vat_turnover_class", "domestic_excluded")
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
+		t.Fatal(err)
+	}
+	c.Get(path + "/edit").AssertOK().AssertPropMissing("values.vat_turnover_class")
+	c.AssertDatabaseHas("invoices", db.Values{"id": edit.ID, "vat_turnover_class": "domestic_excluded"})
+	form["note"] = "Edited"
+	submit(t, c, http.MethodPut, path, form).AssertValid().AssertRedirect(path)
+	c.AssertDatabaseHas("invoices", db.Values{"id": edit.ID, "draft": true, "note": "Edited", "vat_turnover_class": nil})
+	s.api.PatchJSON(s.on(partial.ID, ""), map[string]any{"note": "Updated"}).AssertOK()
+	c.AssertDatabaseHas("invoices", db.Values{"id": partial.ID, "draft": true, "note": "Updated", "vat_turnover_class": nil})
+	s.api.PatchJSON(s.on(final.ID, ""), map[string]any{"draft": false}).AssertOK()
+	c.AssertDatabaseHas("invoices", db.Values{"id": final.ID, "draft": false, "vat_turnover_class": nil})
+	assertAPIError(s.api.PatchJSON(s.on(partial.ID, ""), map[string]any{"vat_turnover_class": "domestic_excluded"}), http.StatusUnprocessableEntity, "COUNTRY_UNSUPPORTED")
+	c.AssertDatabaseHas("invoices", db.Values{"id": partial.ID, "vat_turnover_class": nil})
 }

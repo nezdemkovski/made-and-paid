@@ -53,12 +53,25 @@ func TestThresholdLinksOnlyOneInvoiceOnTheFirstCrossingDay(t *testing.T) {
 		{[]Receipt{second, first, refund}, "24000.00", 0},
 		{[]Receipt{first, second, refund, later}, "26000.00", 0},
 		{[]Receipt{{1, day, decimal.Int(26000)}, second}, "41000.00", 0},
-		{[]Receipt{{1, day, decimal.Int(26000)}, {2, day, decimal.Int(-2000)}}, "24000.00", 0},
+		{[]Receipt{{1, day, decimal.Int(28000)}, {2, day, decimal.Int(-2000)}}, "26000.00", 0},
 	} {
 		got := Threshold(2026, true, tc.receipts)
 		if got.Status != Exceeded || got.Current != tc.current || got.CrossingID != tc.id {
 			t.Errorf("%+v => %+v", tc, got)
 		}
+	}
+}
+
+func TestSameDayRefundRequiresReviewOnlyWhenReceiptsCouldExceedLimit(t *testing.T) {
+	day := date.Date{Year: 2026, Month: 1, Day: 2}
+	payments := []Receipt{{1, day, decimal.Int(25000)}, {2, day, decimal.Int(-2000)}}
+	if got := Threshold(2026, true, payments); got.Status != Warning || got.Current != "23000.00" {
+		t.Fatal(got)
+	}
+	payments[0].Amount = decimal.MustParse("25000.01")
+	payments = append(payments, Receipt{3, day.AddDays(1), decimal.Int(-1000)})
+	if got := Threshold(2026, true, payments); got.Status != ReviewOrder || got.Current != "22000.01" || got.CrossingID != 0 {
+		t.Fatal(got)
 	}
 }
 
