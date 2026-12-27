@@ -64,7 +64,7 @@ func CurrentCapabilities(ctx context.Context) CountryCapabilities {
 }
 
 func DomesticBankAccountOf(ctx context.Context, number string) *country.BankAccount {
-	a, ok := documents.Registry().DomesticBankAccount(currentCountry(ctx), number)
+	a, ok := documents.Registry().DomesticBankAccount(currentCountry(ctx), number, models.Today(ctx))
 	if !ok {
 		return nil
 	}

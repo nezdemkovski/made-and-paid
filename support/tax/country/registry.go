@@ -181,10 +181,10 @@ func (r *Registry) ExchangeRateOn(ctx context.Context, code, currency string, da
 	return e.ExchangeRateOn(ctx, currency, day)
 }
 
-func (r *Registry) DomesticBankAccount(code, number string) (BankAccount, bool) {
+func (r *Registry) DomesticBankAccount(code, number string, today date.Date) (BankAccount, bool) {
 	d, ok := Capability[BankDirectory](r, code)
 	if !ok {
 		return BankAccount{}, false
 	}
-	return d.DomesticBankAccount(number)
+	return d.DomesticBankAccount(number, today)
 }

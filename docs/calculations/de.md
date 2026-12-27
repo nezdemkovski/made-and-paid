@@ -6,7 +6,7 @@ See [archive and recovery procedures](../german-document-retention.md) for respo
 
 ## Scope on 24 December 2026
 
-The issuer's permanent country selects the German module. The 33 rules below cover invoicing, payments that generate documents, import and export. Twelve rules are verified for the stated cases and twenty-one describe application choices. External facts still require evidence. This review does not cover German tax returns, confirmation by a public authority or certification of the generated files.
+The issuer's permanent country selects the German module. The 34 rules below cover invoicing, payments that generate documents, import and export. Twelve rules are verified for the stated cases and twenty-two describe application choices. External facts still require evidence. This review does not cover German tax returns, confirmation by a public authority or certification of the generated files.
 
 ## Choosing an invoice format
 
@@ -60,3 +60,4 @@ Check the supplier's [identifier](countries/de/invoices/DE-01-german-seller-tax-
 | [DE-31](countries/de/einvoicing/DE-31-federal-invoice-routing.md) | Federal invoice routing | Verified |
 | [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission | Product |
 | [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
+| [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
