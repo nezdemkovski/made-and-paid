@@ -119,7 +119,7 @@ func GeneratorsForList(accountID int64, recurring *bool, search string) *model.B
 		query = query.WhereEq("recurring", *recurring)
 	}
 	if search != "" {
-		pattern := "%" + search + "%"
+		pattern := models.Containing(search)
 		query = query.WhereGroup(func(q *model.Builder[models.Generator]) *model.Builder[models.Generator] {
 			return q.WhereLike("name", pattern, false).OrWhereRaw("lines::text ilike ?", pattern).
 				OrHasWhere("contact", func(contacts *model.Builder[models.Contact]) *model.Builder[models.Contact] {

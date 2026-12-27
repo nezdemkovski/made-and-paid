@@ -357,6 +357,9 @@ func TestSuggestionsFollowTheDocumentKindAndCurrency(t *testing.T) {
 	if len(got) != 1 || got[0].UnitPrice.String() != "8.5" || !got[0].UnitPriceDefinedForCurrency || got[0].Quantity.String() != "10.000" {
 		t.Fatalf("in euros: %+v", got)
 	}
+	if got = suggest(actions.InventorySuggestionQuery{Q: "%"}); len(got) != 0 {
+		t.Fatalf("a percent sign matched every item: %+v", got)
+	}
 	got = suggest(actions.InventorySuggestionQuery{Currency: "USD", Q: "roub"})
 	if len(got) != 1 || got[0].UnitPrice.String() != "200.00" || got[0].UnitPriceDefinedForCurrency {
 		t.Fatalf("in dollars: %+v", got)

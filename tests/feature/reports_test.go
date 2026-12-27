@@ -382,6 +382,12 @@ func TestGoalsCompareThePlanWithWhatHappened(t *testing.T) {
 
 	submit(t, client.From("/reports/goals"), http.MethodPut, "/reports/goals/2026", map[string]any{"basis": "x", "months": []any{map[string]any{"month": 13}}}).
 		AssertRedirectBackWithErrors("basis", "months.0.month")
+	january := map[string]any{"month": 1, "incomes": "5", "expenses": "0"}
+	submit(t, client.From("/reports/goals"), http.MethodPut, "/reports/goals/2026", map[string]any{"basis": "taxable", "months": []any{january, january}}).
+		AssertInvalidMessage("months", "The months field has a duplicate value.")
+	submit(t, client.From("/reports/goals"), http.MethodPut, "/reports/goals/2026", map[string]any{"basis": "taxable", "months": []any{january, map[string]any{"month": "x"}}}).
+		AssertRedirectBackWithErrors("months.1.month")
+	client.Get("/reports/goals?year=2026").AssertProp("goals.series.profits.total.plan", "700.00")
 
 	for _, year := range []string{"invalid", "1989", "2101", "9223372036854775808"} {
 		assertErrorPage(submit(t, client, http.MethodPut, "/reports/goals/"+year, map[string]any{"basis": "paid", "months": []any{}}), http.StatusNotFound)

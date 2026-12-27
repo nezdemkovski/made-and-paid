@@ -22,7 +22,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Formula and rounding
 
-Accept up to 12 rows, numbered 1 through 12, with nonnegative income and expense plans. Within one transaction replace the selected company year and update its goal basis. Reject values exceeding 12 whole digits or issuer currency precision after stripping trailing zeros. Store currency-scaled values and trim notes. Skip a row only when both amounts are zero and the note is empty.
+Accept up to 12 rows, numbered 1 through 12, with nonnegative income and expense plans. Reject a plan that repeats a month, including when every amount is zero. Within one transaction replace the selected company year and update its goal basis. Reject values exceeding 12 whole digits or issuer currency precision after stripping trailing zeros. Store currency-scaled values and trim notes. Skip a row only when both amounts are zero and the note is empty.
 
 ## Expected calculation and worked example
 

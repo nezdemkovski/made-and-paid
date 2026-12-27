@@ -38,7 +38,7 @@ func (q *InventoryMoveListQuery) Rules() validation.Rules {
 func InventoryItemsOf(ctx context.Context, accountID int64, q InventoryItemListQuery, page pagination.Page) (*pagination.Paginator[InventoryItemView], error) {
 	query := inventoryRows(ctx, accountID)
 	if term := strings.TrimSpace(q.Q); len([]rune(term)) >= inventoryMinQuery {
-		pattern := "%" + term + "%"
+		pattern := models.Containing(term)
 		query = query.WhereRaw("(name ilike ? or sku ilike ? or article_number ilike ?)", pattern, pattern, pattern)
 	}
 	if q.Filter == models.InventoryFilterArchived {
