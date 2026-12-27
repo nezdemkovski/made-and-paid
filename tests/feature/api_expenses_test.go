@@ -380,6 +380,8 @@ func TestTheAPIExportsTheReopenedExpenseAndEditsOnlySelectedTags(t *testing.T) {
 	other := record(t, foreign, expenseForm(asseco(t, foreign).ID, map[string]any{"tags": []string{"Alien"}}))
 	s.api.Get(s.base + "/expenses/" + itoa(other.ID) + "/isdoc").AssertNotFound()
 	bulk := s.base + "/bulk-expenses"
+	s.api.PostJSON(bulk, map[string]any{"ids": []int64{first}, "action": "send"}).
+		AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("errors", map[string]any{"action": []any{"The selected action is invalid."}})
 	body := map[string]any{"ids": []int64{first, second, other.ID}, "action": "tags", "add_tags": []string{"Selected"}, "remove_tags": []string{"Old", "Replaced"}}
 	s.api.PostJSON(bulk, body).AssertOK().AssertJSONPath("done", []any{float64(first), float64(second)}).AssertJSONPath("skipped.0.id", float64(other.ID))
 	for _, id := range []int64{first, second} {
