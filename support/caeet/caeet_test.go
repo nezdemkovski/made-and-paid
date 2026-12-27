@@ -15,6 +15,7 @@ import (
 	"time"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/config"
 	"go.laravel.com/httpclient"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
@@ -61,11 +62,17 @@ func decode(t *testing.T, part string, into any) {
 	}
 }
 
+func newTestApp(t *testing.T, options laravel.Options) *laraveltest.Client {
+	t.Helper()
+	options.Env = config.NewEnv(map[string]string{"APP_ENV": string(config.Testing)})
+	return laraveltest.New(t, options)
+}
+
 func TestACertificateIsRenewedThroughTheCA(t *testing.T) {
 	cert, p12 := eettest.Certificate(t, "CZ25596641", time.Now().AddDate(0, 0, 25))
 	_, renewed := eettest.Certificate(t, "CZ25596641", time.Now().AddDate(3, 0, 0))
 	const requestID = "3fa85f64-5717-4562-b3fc-2c963f66afa6"
-	ctx := laraveltest.New(t, laravel.Options{})
+	ctx := newTestApp(t, laravel.Options{})
 	client := caeet.New()
 	path := caeet.TrialURL + "/request/"
 	ca := httpclienttest.New(ctx).PreventStrayRequests().
@@ -149,7 +156,7 @@ func TestCARenewalResponseFailuresAreClassifiedWithoutReplay(t *testing.T) {
 		{"redirect", httpclienttest.Status(http.StatusTemporaryRedirect).WithHeader("Location", redirected), caeet.ErrUnavailable, "HTTP 307"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := laraveltest.New(t, laravel.Options{})
+			ctx := newTestApp(t, laravel.Options{})
 			ca := httpclienttest.New(ctx).PreventStrayRequests().
 				Respond(path, tc.answer).
 				Respond(redirected, httpclienttest.Text(`{"reqId":"replayed"}`))
@@ -167,7 +174,7 @@ func TestCADeadlineAppliesWhileReadingTheBody(t *testing.T) {
 	transport := caRoundTripper(func(req *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: http.StatusOK, Body: &stalledBody{ctx: req.Context()}}, nil
 	})
-	app := laraveltest.New(t, laravel.Options{
+	app := newTestApp(t, laravel.Options{
 		HTTP: func(client *httpclient.Client) *httpclient.Client { return client.Transport(transport) },
 	})
 	ctx, cancel := context.WithTimeout(app.Context(), 250*time.Millisecond)
