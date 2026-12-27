@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
@@ -85,7 +86,7 @@ func TestInvalidEmailSettingsAreRefused(t *testing.T) {
 }
 
 func TestAnEmailTemplateIsSavedPerLanguageAndResetToTheDefault(t *testing.T) {
-	client, _ := ownerClient(t)
+	client, account := ownerClient(t)
 	page := func(language string) *webtest.Response {
 		return client.Get("/settings/email-templates/thank_you/edit?language=" + language).AssertOK().AssertInertia("EmailTemplates/Edit")
 	}
@@ -100,10 +101,32 @@ func TestAnEmailTemplateIsSavedPerLanguageAndResetToTheDefault(t *testing.T) {
 	client.Get("/settings/email-templates/thank_you/edit").AssertOK().AssertProp("template.language", "cs")
 	emailSettingsPage(client).AssertProp("templates.5.custom_languages", []any{"en"})
 
+	createdAt := client.Now()
+	other, otherAccount := strangerWithAccount(client.NewBrowser())
+	path := "/settings/email-templates/thank_you"
+	submit(t, client, http.MethodPut, path, map[string]any{"language": "cs", "subject": "Děkujeme", "body": "Děkujeme za úhradu."}).
+		AssertRedirect(path + "/edit?language=cs")
+	submit(t, other, http.MethodPut, path, map[string]any{"language": "en", "subject": "Other company's invoice", "body": "Payment received."}).
+		AssertRedirect(path + "/edit?language=en")
+
+	client.Travel(time.Minute)
+	submit(t, client, http.MethodPut, path, map[string]any{"language": "en", "subject": "Payment confirmed", "body": "Your invoice has been paid."}).
+		AssertRedirect(path+"/edit?language=en").
+		AssertProp("template.subject", "Payment confirmed").AssertProp("template.body", "Your invoice has been paid.")
+	client.AssertDatabaseHas("email_templates", db.Values{
+		"account_id": account.ID, "kind": models.EmailThankYou, "language": "en", "subject": "Payment confirmed",
+		"body": "Your invoice has been paid.", "created_at": createdAt, "updated_at": client.Now(),
+	})
+	page("cs").AssertProp("template.subject", "Děkujeme").AssertProp("template.body", "Děkujeme za úhradu.")
+	other.Get(path+"/edit?language=en").AssertOK().
+		AssertProp("template.subject", "Other company's invoice").AssertProp("template.body", "Payment received.")
+
 	submit(t, client, http.MethodDelete, "/settings/email-templates/thank_you?language=en", nil).
 		AssertRedirect("/settings/email-templates/thank_you/edit?language=en").AssertFlash("toast.code", "EMAIL_TEMPLATE_RESET").
 		AssertProp("template.subject", "[Paid] Invoice No. #no#").AssertProp("template.custom", false)
-	client.AssertDatabaseCount("email_templates", 0)
+	client.AssertDatabaseMissing("email_templates", db.Values{"account_id": account.ID, "kind": models.EmailThankYou, "language": "en"})
+	client.AssertDatabaseHas("email_templates", db.Values{"account_id": otherAccount.ID, "kind": models.EmailThankYou, "language": "en"})
+	client.AssertDatabaseCount("email_templates", 2)
 }
 
 func TestAnEmailTemplateNeedsAKnownKindASubjectAndABody(t *testing.T) {
