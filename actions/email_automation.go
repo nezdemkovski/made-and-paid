@@ -202,7 +202,7 @@ func sendAutomatic(ctx context.Context, i models.Invoice, kind models.EmailKind,
 	if i.Status == models.InvoiceCancelled || i.Draft || i.DeletedAt != nil {
 		return false, nil
 	}
-	draft, err := emailDraft(ctx, i.AccountID, kind, i.Language, i.ContactID, i.Client.V.Email)
+	draft, err := emailDraft(ctx, i.AccountID, kind, i.Language, i.ContactID, i.Client.V.Email, germanInvoiceDelivery(i))
 	if err != nil || draft.To == "" {
 		return false, err
 	}

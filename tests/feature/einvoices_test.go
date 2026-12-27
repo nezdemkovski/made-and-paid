@@ -416,14 +416,23 @@ func TestFederalRecipientRequiresRoutingAndResetsConsentForANewAddress(t *testin
 	reject(valid+"xrechnung", "DE_FEDERAL_REFERENCES")
 	patch(map[string]any{"federal_references_required": false})
 	reject(export("991-12345-73", "cash")+"xrechnung", "DE_FEDERAL_PAYMENT")
-	for _, ref := range []string{"PO-77", "991-12345-74", "04011000-1234512345-06"} {
+	for _, ref := range []string{"PO-77", "991-12345-74", "04011000-1234512345-06", "9911-2345-73", "991123-70", "9911234-97", "9911234567-16", "99112345678-30"} {
 		reject(export(ref, "bank")+"xrechnung", "DE_FEDERAL_LEITWEG_ID")
+	}
+	validRoutes := map[string]string{}
+	for _, ref := range []string{"991-35", "99112-67", "99112345-73", "991123456-24", "991123456789-70"} {
+		validRoutes[ref] = export(ref, "bank") + "xrechnung"
 	}
 	if _, err := db.Table("companies").WhereEq("account_id", s.account.ID).Update(s.web.Context(), db.Values{"email": nil}); err != nil {
 		t.Fatal(err)
 	}
 	reject(export("992-AZ-85", "bank")+"xrechnung", "DE_FEDERAL_EMAIL")
 	s.web.AssertDatabaseMissing("document_archive", db.Values{"kind": "rendered"})
+	for ref, url := range validRoutes {
+		if !strings.Contains(s.web.Get(url).AssertOK().Body, "<cbc:BuyerReference>"+ref+"</cbc:BuyerReference>") {
+			t.Errorf("missing federal route %s", ref)
+		}
+	}
 	xml := s.web.Get(valid + "xrechnung").AssertOK().Body
 	for _, want := range []string{"<cbc:BuyerReference>991-12345-73</cbc:BuyerReference>", "DE89370400440532013000", "<cbc:DueDate>", "anna@muster.example"} {
 		if !strings.Contains(xml, want) {

@@ -26,8 +26,12 @@ func (f EmailForm) deliveryMessage(ctx context.Context) models.EmailMessage {
 	return m
 }
 
+func germanInvoiceDelivery(i models.Invoice) bool {
+	return ValueOr(i.Supplier.V.Country, "") == l10n.DE.String() && i.DocumentType != models.DocumentTypeProforma
+}
+
 func checkInvoiceDelivery(ctx context.Context, i models.Invoice, m models.EmailMessage) error {
-	if ValueOr(i.Supplier.V.Country, "") != l10n.DE.String() || i.DocumentType == models.DocumentTypeProforma {
+	if !germanInvoiceDelivery(i) {
 		return nil
 	}
 	var c models.Contact

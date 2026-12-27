@@ -529,11 +529,7 @@ export function ExpenseForm({
               values={v}
               set={set}
               errors={errors}
-              showDeduction={
-                defaults.charges_vat &&
-                (!supports(CountryFeature.AccountingReports) || defaults.vat_payer)
-              }
-              showCoefficient
+              defaults={defaults}
               carPeriod={
                 carPeriod &&
                 (v.vat_car_limit || (taxPoint >= carPeriod.from && taxPoint <= carPeriod.to))
