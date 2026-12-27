@@ -4,7 +4,9 @@ import (
 	"net/http"
 	"slices"
 	"testing"
+	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
@@ -13,6 +15,7 @@ import (
 
 	"app/actions"
 	"app/models"
+	"app/support/tax/countries/de"
 )
 
 type bankAccount struct {
@@ -248,7 +251,8 @@ func TestDomesticBankSuggestionsComeOnlyFromTheIssuersCountry(t *testing.T) {
 	for _, country := range []string{"DE", "US"} {
 		t.Run(country, func(t *testing.T) {
 			client, account := ownerClient(t)
-			client.TravelTo(day(t, "2026-12-27"))
+			from, _ := de.BankDirectoryValidity()
+			client.TravelTo(from.AddDays(1).In(time.UTC))
 			companyIn(t, client, account, country)
 			for _, path := range []string{"/contacts/create", "/settings/bank-accounts"} {
 				lookUpOnForm(client, path, "bankDetails", map[string]any{"domestic_account": "2000145399/0800"}).AssertProp("bankDetails", nil)
@@ -301,11 +305,12 @@ func TestSuccessiveExchangeRatesKeepTheirOwnTaxDatesAndRejectOverlap(t *testing.
 func TestGermanBankDirectoryOnlySuggestsDuringItsValidityPeriod(t *testing.T) {
 	client, account := ownerClient(t)
 	companyIn(t, client, account, "DE")
+	from, until := de.BankDirectoryValidity()
 	for _, tc := range []struct {
-		on     string
+		on     date.Date
 		active bool
-	}{{"2026-12-06", false}, {"2026-12-07", true}, {"2027-03-07", true}, {"2027-03-08", false}} {
-		client.TravelTo(day(t, tc.on))
+	}{{from.AddDays(-1), false}, {from, true}, {until, true}, {until.AddDays(1), false}} {
+		client.TravelTo(tc.on.In(time.UTC))
 		for _, path := range []string{"/contacts/create", "/settings/bank-accounts"} {
 			got := lookUpOnForm(client, path, "bankDetails", map[string]any{"domestic_account": "de89 3704 0044 0532 0130 00"})
 			if tc.active {

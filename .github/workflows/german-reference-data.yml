@@ -1,0 +1,95 @@
+name: German reference data
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: german-reference-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: BMF VAT exchange rates
+            source: bmf
+            data: support/tax/countries/de/bmf.json
+            branch: reference-data/bmf-vat-rates
+            scope: tax
+            review: Compare every new quote with the BMF table. `published_on` is the day this workflow first saw the month. You may set it to the date of the BMF letter in the table footnotes, never earlier. See DE-36 in docs/calculations.
+          - name: German bank directory
+            source: banks
+            data: support/tax/countries/de/banks.tsv
+            branch: reference-data/german-bank-directory
+            scope: banking
+            review: Check the validity dates in the first line against the Bundesbank download page. Review deleted bank codes and changed BICs in the diff. See DE-41 in docs/calculations.
+    env:
+      SOURCE: ${{ matrix.source }}
+      DATA: ${{ matrix.data }}
+      BRANCH: ${{ matrix.branch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - name: Test the updater
+        run: go test ./scripts/germandata
+      - name: Fetch and validate the official data
+        id: update
+        run: |
+          args=()
+          if git fetch --quiet --depth=1 origin "$BRANCH" 2>/dev/null; then
+            git show "FETCH_HEAD:$DATA" > "$RUNNER_TEMP/pending"
+            if [ "$SOURCE" = bmf ]; then args=(-pending "$RUNNER_TEMP/pending"); fi
+          fi
+          summary="$(go run ./scripts/germandata "$SOURCE" "${args[@]}")"
+          echo "summary=$summary" >> "$GITHUB_OUTPUT"
+      - name: Open or update the pull request
+        if: steps.update.outputs.summary != ''
+        env:
+          GH_TOKEN: ${{ secrets.REFERENCE_DATA_TOKEN || github.token }}
+          OWN_TOKEN: ${{ secrets.REFERENCE_DATA_TOKEN != '' }}
+          TITLE: "feat(${{ matrix.scope }}): ${{ steps.update.outputs.summary }}"
+          REVIEW: ${{ matrix.review }}
+        run: |
+          open="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
+          if [ -n "$open" ] && cmp -s "$RUNNER_TEMP/pending" "$DATA"; then
+            echo "Pull request #$open already proposes this data."
+            exit 0
+          fi
+          body="The scheduled updater fetched and validated new official data. It stops when the source changes shape or revises a value already in the repository.
+
+          $REVIEW
+
+          Do not merge without review."
+          if [ "$OWN_TOKEN" != true ]; then
+            body="$body
+
+          Pull requests opened with the workflow token do not start CI. Close and reopen this pull request to run the required checks."
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          gh auth setup-git
+          git switch --create "$BRANCH"
+          git commit --quiet --message "$TITLE" -- "$DATA"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          if [ -n "$open" ]; then
+            gh pr edit "$open" --title "$TITLE" --body "$body"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$body"
+          fi

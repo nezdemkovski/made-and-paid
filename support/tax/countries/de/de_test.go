@@ -9,7 +9,6 @@ import (
 	goblde "github.com/invopop/gobl/regimes/de"
 	"go.laravel.com"
 	"go.laravel.com/config"
-	"go.laravel.com/date"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
 
@@ -58,7 +57,7 @@ func TestGermanyOffersXRechnungZUGFeRDAndATaxNumber(t *testing.T) {
 
 func TestGermanBankLookupUsesIBANCheckDigitsAndActiveSortCodes(t *testing.T) {
 	r := tax.NewRegistry()
-	today := date.Date{Year: 2026, Month: 12, Day: 7}
+	today, _ := de.BankDirectoryValidity()
 	number := "DE89 3704 0044 0532 0130 00"
 	bank, ok := r.DomesticBankAccount("DE", number, today)
 	if !ok || bank.Number != number || bank.Name != "Commerzbank" || bank.BIC != "COBADEFFXXX" || bank.IBAN != "DE89370400440532013000" || !bank.Valid {
