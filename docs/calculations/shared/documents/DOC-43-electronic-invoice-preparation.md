@@ -6,7 +6,7 @@
 
 **Last verified** 24 December 2026
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 26 December 2026
 
 ## Purpose
 
@@ -22,7 +22,7 @@ Preserve the difference between deposits and ordinary payments during export.
 
 ## Current implementation
 
-[normalizeCredit](../../../../support/tax/peppol/peppol.go#L24), [accounting VAT](../../../../support/tax/peppol/peppol.go#L56), [accounting.go:13](../../../../support/tax/countries/cz/localcurrency/accounting.go#L13), [formats.go:11](../../../../support/documents/formats.go#L11). · [invoice_exports.go](../../../../actions/invoice_exports.go) · [faults.go](../../../../support/documents/faults.go)
+[NormalizeCreditOwned](../../../../support/tax/peppol/peppol.go#L24), [accounting VAT](../../../../support/tax/peppol/peppol.go#L56), [accounting.go:13](../../../../support/tax/countries/cz/localcurrency/accounting.go#L13), [formats.go:11](../../../../support/documents/formats.go#L11). · [invoice_exports.go](../../../../actions/invoice_exports.go) · [faults.go](../../../../support/documents/faults.go)
 
 ## Formula and rounding
 
@@ -34,10 +34,12 @@ At 25 CZK/EUR and 21%, EUR 1 gross gives CZK 4.34 tax in both files. EUR 0.02 ne
 
 ## Edge cases
 
+A [zero-gross correction](../../countries/de/einvoicing/DE-26-german-correction-direction.md) still uses type 381. Reverse its signed lines once before export. A zero balance can hide a nonzero change in the tax base and VAT.
+
 Complete Peppol Schematron validation and recipient acceptance are outside this arithmetic check.
 
 ## Tests
 
 [document_amounts_regression_test.go:18](../../../../tests/feature/document_amounts_regression_test.go#L18), [settlement_test.go:74](../../../../support/tax/countries/cz/localcurrency/settlement_test.go#L74), [formats_test.go:47](../../../../support/tax/formats_test.go#L47).
 
-[Credit sign and rounding](../../../../tests/feature/document_amounts_regression_test.go#L90) · [Discount quantity and accounting tax](../../../../support/tax/peppol/peppol_test.go#L14).
+[Zero-gross credit through the shared exporter](../../../../support/documents/german_completeness_test.go) · [Credit sign and rounding](../../../../tests/feature/document_amounts_regression_test.go#L90) · [Discount quantity and accounting tax](../../../../support/tax/peppol/peppol_test.go#L14).

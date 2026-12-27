@@ -239,7 +239,7 @@ func reportPreferences(ctx context.Context, accountID int64) (models.ReportSetti
 }
 
 func UpdateReportSettings(ctx context.Context, accountID int64, f ReportSettingsForm) error {
-	if f.BusinessStartYear.Present && !CurrentCapabilities(ctx).AccountingReports {
+	if f.BusinessStartYear.Present && !SupportsAnnualTurnover(ctx) {
 		return ErrCountryUnsupported
 	}
 	stored, err := ReportSettingsOf(ctx, accountID)

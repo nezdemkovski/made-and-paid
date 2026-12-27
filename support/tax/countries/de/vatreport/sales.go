@@ -165,7 +165,7 @@ func (a *aggregate) recognize(on date.Date, row models.VatRow, total num.Amount,
 			a.issue(ReviewReceipts)
 		}
 		if foreign {
-			quote, ok := de.MonthlyQuote(p.PaidOn, currency)
+			quote, ok := de.MonthlyQuote(p.PaidOn, a.period.AsOf, currency)
 			if !ok {
 				a.issue(ReviewRate)
 				continue

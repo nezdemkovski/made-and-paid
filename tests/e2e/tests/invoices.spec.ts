@@ -364,6 +364,16 @@ test("an e-invoice download says what is missing and where to fill it in", async
       return on.getByRole("dialog", { name: "Peppol UBL needs a few more details" });
     };
 
+    await fault(page, invoice.id, "DOCUMENT_SPLIT_EXPORT_REQUIRED");
+    const split = await refuse(page, invoice.id);
+    await expect(split).toContainText(
+      "Issue separate e-invoices for exports and intra-Community supplies.",
+    );
+    await expect(split.getByRole("link", { name: "Edit invoice" })).toHaveAttribute(
+      "href",
+      new RegExp(`/invoices/${invoice.id}/edit$`),
+    );
+
     await fault(page, invoice.id, "SUPPLIER_VAT_ID_INVALID");
     const supplierVat = (await refuse(page, invoice.id))
       .locator("section")

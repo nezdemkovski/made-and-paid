@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 25 December 2026
+**Code reviewed** 26 December 2026
 
 ## Purpose
 
@@ -30,7 +30,9 @@ The company determines which structured formats are available. An invoice contac
 
 A manual `attachment_format` takes precedence for one email. The API can suppress an inherited preference with `attach_pdf: false` and no explicit format. An unavailable public link still requires an attachment when the template contains the link placeholder. MCP sends record the requested format in the approval preview. The queue stores the resolved format. Rendering uses the existing export path without changing amounts or rounding. The migration records `pdf` for older messages that had `attach_pdf` enabled and no stored format.
 
-MCP approval covers the resolved message and document, the selected attachment name and type, the XML or PDF rendering inputs, and the identity, metadata and contents of each extra file. A change before queueing requires a fresh approval. The queue retains a SHA-256 digest of the approved content. The worker checks the original grant, client permission and content before SMTP. A public view preserves approval. Revocation or changed content cancels the queued send. It renders from the checked XML and HTML and attaches the same file bytes it checked.
+MCP approval covers the sender name, sending and reply addresses, the resolved message and document, the selected attachment name and type, the XML or PDF rendering inputs, and the identity, metadata and contents of each extra file. A change before queueing requires a fresh approval. The queue retains a SHA-256 digest of the approved content. The worker checks the original grant, client permission and content before SMTP. A public view preserves approval. Revocation or changed content cancels the queued send. It renders from the checked XML and HTML and attaches the same file bytes it checked.
+
+Manual delivery requires an active sender membership with invoice editing rights. Queued manual messages without an identifiable sender are cancelled. Automatic messages can run without a manual sender.
 
 ## Expected calculation and worked example
 
@@ -38,7 +40,7 @@ A recipient requests XRechnung. A sender selects PDF once. The recipient gets a 
 
 ## Edge cases
 
-Manual sends reject unavailable formats and missing buyer references before queueing. The [send dialog handler](../../../../../handlers/invoiceemails/invoiceemails.go) groups multiple missing fields under the attachment selector. Automatic sends validate at delivery and record a permanent document refusal as a failed message and invoice event without retrying SMTP. Resolve queued messages within their company. Manual emails require an active sender membership with invoice write permission at delivery. Cancel queued manual messages without a verifiable sender, including messages scheduled before sender tracking. Automatic emails follow their own eligibility rules. Recheck the invoice at delivery. A conversion failure cannot substitute a plain PDF. A prepared file alone is not evidence that the mail server accepted it. The sent entry records mail server acceptance, not delivery to the recipient's inbox. Other user-uploaded attachments follow the existing storage lookup.
+Manual sends reject unavailable formats and missing buyer references before queueing. The [send dialog handler](../../../../../handlers/invoiceemails/invoiceemails.go) groups multiple missing fields under the attachment selector. Automatic sends validate at delivery and record a permanent document refusal as a failed message and invoice event without retrying SMTP. Resolve queued messages within their company. Recheck the invoice at delivery. A conversion failure cannot substitute a plain PDF. A prepared file alone is not evidence that the mail server accepted it. The sent entry records mail server acceptance, not delivery to the recipient's inbox. For automatic email with attachments, the first attempt fingerprints the invoice and its appearance before reading images. Once rendering inputs are available, retries compare those inputs. It records each extra file’s identity, name, media type and size. The first successful read fixes the digest of that file before SMTP. A retry sends only the bytes it checked. A changed file or a legacy retry without an inventory cancels the send.
 
 ## Tests
 

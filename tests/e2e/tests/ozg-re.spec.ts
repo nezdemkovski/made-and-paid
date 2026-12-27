@@ -70,9 +70,27 @@ test("the owner configures OZG-RE and sends one XRechnung without copying the cu
       lines: [line("2345", "Beratung")],
     });
     await page.getByRole("button", { name: "Send by email" }).click();
-    const dialog = page.getByRole("dialog");
+    const dialog = page.locator("[data-slot=dialog-content]");
     await expect(dialog.getByText(/2.345[.,]00/)).toBeVisible();
     await expect(dialog.getByText("991-12345-73")).toBeVisible();
+    await page.route(
+      `**${url}/ozg-re`,
+      async (route) => {
+        const invoicePage = await app(request).page(url);
+        await route.fulfill({
+          headers: { "X-Inertia": "true" },
+          json: { ...invoicePage, flash: { error: { code: "OZG_RE_UNCONFIRMED" } } },
+        });
+      },
+      { times: 1 },
+    );
+    await dialog.getByRole("button", { name: "Send to OZG-RE" }).click();
+    await expect(dialog.getByText(/hasn’t confirmed this submission/)).toBeVisible();
+    await expect(dialog.getByRole("link", { name: "Scheduled emails" })).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: /Send to OZG-RE|Only mark as sent/ }),
+    ).toHaveCount(0);
+    await page.goto(path);
     await dialog.getByRole("button", { name: "Send to OZG-RE" }).click();
     await expect(
       page.getByText("Emailed to OZG-RE · Check acceptance in the portal"),
