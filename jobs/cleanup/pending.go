@@ -24,9 +24,7 @@ func Schedule(ctx context.Context, jobs ...Delete) error {
 		return err
 	}
 	return db.AfterCommit(ctx, func(ctx context.Context) error {
-		for _, j := range jobs {
-			j.try(ctx)
-		}
+		tryDeletes(ctx, jobs)
 		return nil
 	})
 }
