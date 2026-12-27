@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"go.laravel.com/db"
-	"go.laravel.com/pagination"
 
 	"app/mcpscope"
 	"app/models"
@@ -40,19 +39,12 @@ type MCPUninvoicedContact struct {
 }
 
 func MCPUninvoicedContacts(ctx context.Context, accountID int64, input MCPPageQuery) (MCPPage[MCPUninvoicedContact], error) {
-	page, err := mcpPage(input.Page)
-	if err != nil {
-		return MCPPage[MCPUninvoicedContact]{}, err
-	}
-	limit := page.Size + 1
-	rows, err := latelyUninvoiced(ctx, accountID, &limit, page.Offset())
+	rows, err := mcpRows[UninvoicedContact](ctx, latelyUninvoicedQuery(ctx, accountID), input.Page)
 	if err != nil {
 		return MCPPage[MCPUninvoicedContact]{}, err
 	}
 	currency := CountryCurrency(currentCountry(ctx))
-	contacts := pagination.NewSimple(rows, page)
-	result := MCPPage[UninvoicedContact]{Items: contacts.Items(), Page: page.Number, HasMore: contacts.HasMorePages() && page.Number < mcpMaxPage}
-	return mcpMapPage(result, func(c UninvoicedContact) MCPUninvoicedContact {
+	return mcpMapPage(rows, func(c UninvoicedContact) MCPUninvoicedContact {
 		return MCPUninvoicedContact{ID: c.ID, Name: c.Name, LastIssuedOn: c.LastIssuedOn, DaysSince: c.DaysSince, AverageInterval: c.AverageInterval, AverageAmount: c.AverageAmount.String(), Currency: currency}
 	}), nil
 }

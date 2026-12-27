@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/lang"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
+	"go.laravel.com/pagination"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
@@ -206,27 +207,28 @@ func sendPendingDigest(ctx context.Context, r digestRecipient, today date.Date) 
 
 func digestSections(ctx context.Context, accountID int64, groups []models.NotificationGroup, today date.Date) ([]notifications.Section, error) {
 	location := models.AccountLocation(ctx)
-	from := today.AddDays(-1).In(location)
-	before, beforeID := today.In(location), int64(0)
+	query := todoQuery(ctx, accountID).WhereNull("t.resolved_at").
+		WhereGe("t.created_at", today.AddDays(-1).In(location)).WhereLt("t.created_at", today.In(location))
+	page := pagination.Page{Size: todosShown}
 	lines := map[models.NotificationGroup][]string{}
 	for {
-		query := todoQuery(ctx, accountID).WhereNull("t.resolved_at").WhereGe("t.created_at", from).
-			WhereRaw("(t.created_at, t.id) < (?, ?)", before, beforeID)
-		todos, err := todoViews(ctx, accountID, query)
+		todos, err := query.CursorPaginate[TodoView](ctx, page)
 		if err != nil {
 			return nil, err
 		}
-		for _, todo := range todos {
+		if err := loadTodoDetails(ctx, accountID, todos.Items()); err != nil {
+			return nil, err
+		}
+		for _, todo := range todos.Items() {
 			t := feedTodo(todo)
 			if g, ok := notifications.GroupOf(t); ok && slices.Contains(groups, g) {
 				lines[g] = append(lines[g], notifications.Describe(ctx, t))
 			}
 		}
-		if len(todos) < todosShown {
+		page.Cursor = todos.NextCursor()
+		if page.Cursor.IsZero() {
 			break
 		}
-		last := todos[len(todos)-1]
-		before, beforeID = last.CreatedAt, last.ID
 	}
 	for _, group := range lines {
 		slices.Reverse(group)
