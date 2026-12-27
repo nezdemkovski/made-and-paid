@@ -35,6 +35,7 @@ import (
 	"app/support/apierr"
 	"app/support/smtp"
 	"app/support/tax/country"
+	"app/workflows"
 )
 
 func Options() laravel.Options {
@@ -101,6 +102,7 @@ func WithServices(build func(*config.Env, *config.Config) (*services.Services, e
 		Schedule:  commands.Schedule,
 		Listeners: listeners.All,
 		Jobs:      jobs.All,
+		Workflows: workflows.All,
 
 		Register: func(app *laravel.Registrar) error {
 			s, err := build(app.Env(), app.Config())

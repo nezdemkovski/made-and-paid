@@ -670,3 +670,4 @@ support/registries/registries.go	registry service contracts and errors
 support/smtp/smtptest/smtptest.go	test SMTP server
 support/tax/documents/errors.go	wraps input and refusal errors
 support/toast/toast.go	flash message delivery only
+workflows/workflows.go	Registers application workflows

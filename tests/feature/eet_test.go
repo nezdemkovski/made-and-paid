@@ -18,6 +18,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/queuetest"
 	"go.laravel.com/webtest"
+	"go.laravel.com/workflow"
 
 	"app/database/factories"
 	"app/listeners"
@@ -29,6 +30,7 @@ import (
 	eetcert "app/support/eet/eettest"
 	"app/tests"
 	"app/tests/eettest"
+	"app/workflows"
 )
 
 type eetSetup struct {
@@ -39,14 +41,14 @@ type eetSetup struct {
 	sent    int
 }
 
-func eetOwner(t *testing.T) *eetSetup {
+func eetOwner(t *testing.T, with ...laraveltest.Option) *eetSetup {
 	t.Helper()
-	client, account := ownerClient(t)
+	client, account := ownerClient(t, with...)
 	client.TravelTo(day(t, "2026-12-10"))
 	fake := &eettest.Fake{}
 	services.From(client.Context()).Eet = fake
 	confirmPassword(t, client)
-	return &eetSetup{client: client, account: account, eet: fake, queued: queuetest.New(client)}
+	return &eetSetup{client: client, account: account, eet: fake, queued: queuetest.New(client, queuetest.Only(listeners.SendEetSale{}))}
 }
 
 func eetFields(overrides map[string]string) url.Values {
@@ -553,7 +555,7 @@ func TestAPlaygroundCertificateIsNotRenewed(t *testing.T) {
 }
 
 func TestTheCertificateIsRenewedAMonthBeforeItExpires(t *testing.T) {
-	s := eetOwner(t)
+	s := eetOwner(t, laraveltest.Env(map[string]string{"WORKFLOW_STORE": "database", "QUEUE_CONNECTION": "database"}))
 	_, p12 := eetcert.Certificate(t, "CZ25596641", day(t, "2027-01-08"))
 	s.client.From("/settings/eet/edit").Upload("/settings/eet", eetFields(map[string]string{"certificate_password": eetcert.Password}),
 		webtest.File{Field: "certificate_file", Name: "CA_EET.p12", Content: p12}).
@@ -574,20 +576,27 @@ func TestTheCertificateIsRenewedAMonthBeforeItExpires(t *testing.T) {
 		})).
 		Respond(path+"request-1/ack-download", httpclienttest.Status(http.StatusNoContent))
 
-	eetCertificateExpiresIn(t, s, 31)
+	eetCertificateExpiresIn(t, s, 30)
 	s.client.Command("eet:send-sales").AssertSuccessful()
+	s.client.AssertDatabaseCount("workflow_runs", 0)
 	ca.AssertNothingSent()
 
 	eetCertificateExpiresIn(t, s, 29)
 	s.client.Command("eet:send-sales").AssertSuccessful()
 	s.client.Command("eet:send-sales").AssertSuccessful()
+	s.client.AssertDatabaseCount("workflow_runs", 1).AssertDatabaseCount("jobs", 1)
+	ca.AssertNothingSent()
+	s.client.Command("queue:work --stop-when-empty").AssertSuccessful()
 	ca.AssertSentCount(3)
 	if settings := eetSettingsOf(t, s); settings.RenewalRequestID == nil || *settings.RenewalRequestID != "request-1" {
 		t.Fatalf("settings %+v", settings)
 	}
 
-	s.client.Travel(3 * time.Minute)
-	s.client.Command("eet:send-sales").AssertSuccessful()
+	s.client.Travel(119 * time.Second)
+	s.client.Command("queue:work --stop-when-empty").AssertSuccessful()
+	ca.AssertSentCount(3)
+	s.client.Travel(time.Second)
+	s.client.Command("queue:work --stop-when-empty").AssertSuccessful()
 	ca.AssertSentCount(6)
 	settings := eetSettingsOf(t, s)
 	if string(settings.Certificate.Value) != "renewed pkcs12" || settings.CertificatePassword.Value != eetcert.Password ||
@@ -608,6 +617,78 @@ func TestARenewalStartedEarlierIsPickedUp(t *testing.T) {
 	if calls := strings.Join(ca.Calls(), ", "); calls != "not-finished, status open-7" {
 		t.Fatalf("calls %s", calls)
 	}
+}
+
+func TestAnEetWorkflowResumesAStoredRequestAndItsPollDeadline(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	ca := renewingCA(t, s, &caeet.Fake{
+		Statuses: []caeet.Status{{State: caeet.Issued}},
+		Issued:   caeet.Certificate{PKCS12: []byte("renewed pkcs12"), Password: "ABcd1234"},
+	})
+	eetCertificateExpiresIn(t, s, 60)
+	settings := eetSettingsOf(t, s)
+	if err := model.Update(s.client.Context(), &settings, db.Values{
+		"renewal_request_id": "legacy-request", "renewal_poll_at": s.client.Now().Add(time.Minute),
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	s.client.Travel(59 * time.Second)
+	s.client.Command("workflow:recover").AssertSuccessful()
+	if calls := ca.Calls(); len(calls) != 0 {
+		t.Fatalf("polled before the stored deadline: %v", calls)
+	}
+	s.client.Travel(time.Second)
+	s.client.Command("workflow:recover").AssertSuccessful()
+	if got := strings.Join(ca.Calls(), ", "); got != "status legacy-request, claim legacy-request, ack legacy-request" {
+		t.Fatalf("calls %s", got)
+	}
+}
+
+func TestALostEetRenewResponseReusesTheCARequest(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	eetCertificateExpiresIn(t, s, 29)
+	ca := renewingCA(t, s, &caeet.Fake{
+		Statuses: []caeet.Status{{State: caeet.InProcess, PollAfter: time.Minute}},
+		Errors:   map[string]error{"renew": caeet.ErrUnavailable},
+	})
+
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	if got := eetSettingsOf(t, s); got.RenewalRequestID != nil {
+		t.Fatal("an unconfirmed request was stored")
+	}
+	ca.Open = []string{"accepted-request"}
+	delete(ca.Errors, "renew")
+	s.client.Travel(time.Minute)
+	s.client.Command("workflow:recover").AssertSuccessful()
+	if got := strings.Join(ca.Calls(), ", "); got != "not-finished, renew, not-finished, status accepted-request" {
+		t.Fatalf("calls %s", got)
+	}
+	s.client.AssertDatabaseHas("eet_settings", db.Values{"account_id": s.account.ID, "renewal_request_id": "accepted-request"})
+}
+
+func TestAnEetWorkflowCannotUseAnotherCompanysSettings(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	eetCertificateExpiresIn(t, s, 10)
+	ca := renewingCA(t, s, &caeet.Fake{})
+	_, other := strangerWithAccount(s.client.NewBrowser())
+	settings := eetSettingsOf(t, s)
+
+	id, err := workflow.Start(s.client.Context(), workflows.RenewEetCertificate{AccountID: other.ID, SettingsID: settings.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run, _, err := workflow.Find(s.client.Context(), id); err != nil || run.Status != workflow.Completed {
+		t.Fatalf("workflow status %s: %v", run.Status, err)
+	}
+	if calls := ca.Calls(); len(calls) != 0 {
+		t.Fatalf("used another company's certificate: %v", calls)
+	}
+	s.client.AssertDatabaseHas("eet_settings", db.Values{"id": settings.ID, "renewal_request_id": nil, "renewal_warned_at": nil})
 }
 
 func TestARefusedRenewalWarnsTheOwnerOnce(t *testing.T) {
@@ -634,8 +715,13 @@ func TestARefusedRenewalWarnsTheOwnerOnce(t *testing.T) {
 	s.client.AssertDatabaseHas("todos", db.Values{"account_id": s.account.ID, "kind": "eet_certificate", "resolved_at": nil})
 	s.client.Get("/dashboard").AssertProp("eetCertificate.reason", *settings.RenewalError)
 
-	s.client.Travel(25 * time.Hour)
+	s.client.Travel(24*time.Hour - time.Second)
 	s.client.Command("eet:send-sales").AssertSuccessful()
+	if got := eetSettingsOf(t, s); got.RenewalFailedAt == nil || !got.RenewalFailedAt.Equal(*settings.RenewalFailedAt) {
+		t.Fatal("renewal retried before 24 hours")
+	}
+	s.client.Travel(time.Second)
+	s.client.Command("workflow:recover").AssertSuccessful()
 	if got := string(eetSettingsOf(t, s).Certificate.Value); got != "renewed pkcs12" {
 		t.Fatalf("certificate after the retry %q", got)
 	}
@@ -654,11 +740,10 @@ func TestNoNewCertificateTwentyDaysAheadWarnsTheOwner(t *testing.T) {
 	if len(emails.Sent[mails.EetCertificateWarning]()) != 0 {
 		t.Fatal("warned three weeks ahead")
 	}
-	eetCertificateExpiresIn(t, s, 19)
-	s.client.Travel(time.Minute)
-	s.client.Command("eet:send-sales").AssertSuccessful()
+	s.client.Travel(24 * time.Hour)
+	s.client.Command("workflow:recover").AssertSuccessful()
 	if len(emails.Sent[mails.EetCertificateWarning]()) != 1 {
-		t.Fatal("no warning 19 days ahead")
+		t.Fatal("no warning 20 days ahead")
 	}
 }
 
@@ -689,6 +774,7 @@ func TestAnEetCertificateWarningKeepsItsTodoOnRetryAndIsScopedToItsCompany(t *te
 	}
 
 	s.client.Travel(time.Minute)
+	s.client.Command("workflow:recover").AssertSuccessful()
 	s.client.Command("eet:send-sales").AssertSuccessful()
 	s.client.AssertDatabaseHas("eet_settings", db.Values{"account_id": s.account.ID, "renewal_warned_at": s.client.Now()}).
 		AssertDatabaseCount("todos", 2).
@@ -828,22 +914,42 @@ func TestARejectionStaysInHistoryAndOnlyAnExplicitCorrectionChangesEnvironment(t
 func TestAClaimedEetCertificateSurvivesALostAcknowledgement(t *testing.T) {
 	for _, state := range []caeet.State{caeet.Delivering, caeet.Finished} {
 		t.Run(string(state), func(t *testing.T) {
-			s := eetOwner(t)
+			s := eetOwner(t, laraveltest.Env(map[string]string{"WORKFLOW_STORE": "database", "QUEUE_CONNECTION": "database"}))
 			setUpEet(t, s)
 			ca := renewingCA(t, s, &caeet.Fake{
 				Statuses: []caeet.Status{{State: caeet.Issued}, {State: state}},
 				Issued:   caeet.Certificate{PKCS12: []byte("renewed pkcs12"), Password: "ABcd1234"},
-				Errors:   map[string]error{"ack": caeet.ErrUnavailable},
+				Errors:   map[string]error{"ack": fmt.Errorf("%w: renewed pkcs12 ABcd1234", caeet.ErrUnavailable)},
 			})
 			eetCertificateExpiresIn(t, s, 29)
-			s.client.Command("eet:send-sales").AssertFailed()
-			if got := eetSettingsOf(t, s); string(got.Certificate.Value) != "renewed pkcs12" {
+			s.client.Command("eet:send-sales").AssertSuccessful()
+			s.client.Command("queue:work --stop-when-empty").AssertSuccessful()
+			if got := eetSettingsOf(t, s); string(got.Certificate.Value) != "renewed pkcs12" || got.RenewalAckID == nil {
 				t.Fatal("replacement was lost")
+			}
+			ctx := s.client.Context()
+			for _, table := range []string{"workflow_runs", "workflow_steps", "jobs"} {
+				rows, err := db.Select[string](ctx, "select to_jsonb(t)::text from "+table+" t")
+				if err != nil || len(rows) == 0 {
+					t.Fatalf("read %s: %v", table, err)
+				}
+				for _, secret := range []string{"renewed pkcs12", "ABcd1234", "cmVuZXdlZCBwa2NzMTI=", "pkcs12 bytes", "heslo"} {
+					if strings.Contains(strings.Join(rows, "\n"), secret) {
+						t.Fatalf("certificate material leaked to %s", table)
+					}
+				}
+			}
+			if _, err := db.Table("jobs").Delete(ctx); err != nil {
+				t.Fatal(err)
 			}
 			delete(ca.Errors, "ack")
 			s.client.Travel(time.Hour)
+			s.client.Command("workflow:recover").AssertSuccessful()
+			s.client.Command("queue:work --stop-when-empty").AssertSuccessful()
 			s.client.Command("eet:send-sales").AssertSuccessful()
-			s.client.Command("eet:send-sales").AssertSuccessful()
+			s.client.AssertDatabaseCount("workflow_runs", 1).
+				AssertDatabaseHas("workflow_runs", db.Values{"status": workflow.Completed}).
+				AssertDatabaseHas("eet_settings", db.Values{"account_id": s.account.ID, "renewal_ack_id": nil})
 			want := "not-finished, renew, status request-1, claim request-1, ack request-1, status request-1"
 			if state == caeet.Delivering {
 				want += ", ack request-1"

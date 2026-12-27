@@ -80,7 +80,7 @@ The [annual schedule](../../support/tax/countries/cz/incometax/constants.go#L64)
 | [TAX-50](countries/cz/eet/TAX-50-eet-reversal-amount.md) | EET reversal amount | Verified |
 | [TAX-51](countries/cz/eet/TAX-51-eet-receipt-amount-and-time.md) | EET receipt amount and time | Verified |
 | [TAX-52](countries/cz/eet/TAX-52-eet-delivery-attempts.md) | EET delivery attempts | Verified |
-| [TAX-53](countries/cz/eet/TAX-53-eet-renewal-window.md) | EET renewal window | Verified |
+| [TAX-53](countries/cz/eet/TAX-53-eet-renewal-window.md) | EET renewal window and polling | Verified |
 | [TAX-54](countries/cz/eet/TAX-54-eet-expiry-warning.md) | EET expiry warning | Product |
 | [TAX-55](countries/cz/eet/TAX-55-abandoned-eet-sale-cleanup.md) | Abandoned EET sale cleanup | Product |
 

@@ -1057,3 +1057,10 @@ The [German review](de.md) separates statutory checks from format and product de
 | OPS-25 | 2026-12-27 | product | [RFC 6238 §§4–6](https://www.rfc-editor.org/rfc/rfc6238.html#section-4.2) and [replay check](../../tests/feature/two_factor_challenge_test.go). After step 3 succeeds, steps 2 and 3 cannot be used. |
 | OPS-26 | 2026-12-27 | product | [Confirmation and regeneration](../../tests/feature/two_factor_test.go) issue eight codes. [Concurrent redemption](../../tests/feature/concurrent_writes_test.go) consumes one. |
 | ACT-60 | 2026-12-27 | unchanged | [Laravel tokens](../../actions/api.go) retain the two-hour lifetime. The [API test](../../tests/feature/api_test.go) checks access one minute before and after expiry. |
+
+## EET renewal workflow on 27 December 2026
+
+| ID | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| TAX-53 | 2026-12-27 | verified | [CA EET v2, pp. 5–7](https://eet.gov.cz/assets/cs/cmsmedia/pro-vyvojare/CAEET_postupy_zadost_certifikat_v2.pdf#page=5). [EET tests](../../tests/feature/eet_test.go) verify the 30-day gate, the deadline from a 120-second poll interval, and the 24-hour refusal retry. |
+| TAX-54 | 2026-12-27 | unchanged | The [owner warning tests](../../tests/feature/eet_test.go) verify the 20-day threshold and a single warning after rejection. |
