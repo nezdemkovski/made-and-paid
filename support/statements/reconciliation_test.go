@@ -292,3 +292,18 @@ func TestCAMTReturnsKeepBothOriginalPartiesWithoutGuessingThePayee(t *testing.T)
 		}
 	}
 }
+
+func TestCAMTEntryNumbersAreLocalToEachStatement(t *testing.T) {
+	id := func(statement, tx string) string {
+		t.Helper()
+		raw := strings.NewReplacer("<Stmt><Ntry>", "<Stmt><Id>"+statement+"</Id><Ntry><NtryRef>1</NtryRef>", "TX-A", tx).Replace(bookedCredit)
+		lines, err := ParseCAMT(raw, Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 {
+			t.Fatal(lines, err)
+		}
+		return lines[0].ExternalID
+	}
+	if id("A", "X") == id("B", "Y") || id("A", "") == id("B", "") || id("A", "X") != id("B", "X") {
+		t.Fatal("local entry number overrides transaction or statement identity")
+	}
+}

@@ -56,6 +56,8 @@ Read the servicer reference from the entry first, then from its single transacti
 
 [SIX §3.10](https://www.six-group.com/dam/download/banking-services/standardization/sps/ig-cash-management-sps-2025-en.pdf#page=35) describes original parties on returns. Preserve both names and IBANs in the manual reconciliation note on returns and reversals. The booking direction alone cannot identify the counterparty.
 
+[Handelsbanken §3.2](https://www.handelsbanken.com/tron/xgpu/info/contents/v1/document/76-111395#page=5) scopes entry numbers to one statement. Prefer transaction identifiers over entry numbers. Pair a fallback entry number with the statement ID or, for incomplete files, the booking date. Identical entry numbers on the same day without statement or transaction IDs remain ambiguous.
+
 ## Tests
 
 [Format boundaries](../../../../../support/statements/electronic_test.go) · [Reconciliation](../../../../../support/statements/reconciliation_test.go)

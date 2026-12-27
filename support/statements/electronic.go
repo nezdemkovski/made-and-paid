@@ -130,6 +130,7 @@ func ParseCAMT(text string, account Destination) ([]StatementLine, error) {
 	var doc struct {
 		XMLName    xml.Name `xml:"Document"`
 		Statements []struct {
+			ID       string        `xml:"Id"`
 			IBAN     string        `xml:"Acct>Id>IBAN"`
 			Currency string        `xml:"Acct>Ccy"`
 			Balances []camtBalance `xml:"Bal"`
@@ -179,7 +180,7 @@ func ParseCAMT(text string, account Destination) ([]StatementLine, error) {
 		line := StatementLine{PaidOn: on, Amount: amount, Note: optional(entry.Note)}
 		detail := entry.singleTransaction()
 		entry.applyDetails(&line, detail)
-		format, id := entry.identity(detail)
+		format, id := entry.identity(detail, stmt.ID, on.String())
 		out.add(format, id, line, entry.Reversal)
 	}
 	if opening != nil && !opening.Equal(*closing) {

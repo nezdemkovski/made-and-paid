@@ -102,20 +102,23 @@ func (e camtEntry) singleTransaction() *camtDetails {
 	return &e.Groups[0].Details[0]
 }
 
-func (e camtEntry) identity(d *camtDetails) (string, string) {
+func (e camtEntry) identity(d *camtDetails, statement, date string) (string, string) {
 	switch {
 	case hasBankID(e.Reference):
 		return "camt", e.Reference
 	case d != nil && hasBankID(d.Refs.BankReference):
 		return "camt", d.Refs.BankReference
-	case hasBankID(e.EntryReference):
-		return "camt-entry", e.EntryReference
 	case d != nil && hasBankID(d.Refs.Transaction):
 		return "camt-tx", d.Refs.Transaction
 	case d != nil && hasBankID(d.Refs.UETR):
 		return "camt-uetr", d.Refs.UETR
 	case d != nil && hasBankID(d.Refs.Clearing):
 		return "camt-clearing", d.Refs.Clearing
+	case hasBankID(e.EntryReference):
+		if !hasBankID(statement) {
+			return "camt-dated-entry", fmt.Sprintf("%q %q", date, e.EntryReference)
+		}
+		return "camt-entry", fmt.Sprintf("%q %q", statement, e.EntryReference)
 	default:
 		return "camt", ""
 	}
