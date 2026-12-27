@@ -67,16 +67,24 @@ func (d camtDetails) reference() string {
 	return ""
 }
 
-func (d camtDetails) party(direction camtDirection) (string, string) {
+func (d camtParties) party(direction camtDirection) (string, string) {
 	party, iban := d.Debtor, d.From
 	if direction == camtDebit {
 		party, iban = d.Creditor, d.To
 	}
-	return party.Name + party.PartyName, iban
+	return party.Name + party.Party.Name, iban
 }
 
-func (d camtDetails) localAccounts() []string {
-	var notes []string
+func (d camtParties) notes() []string {
+	notes := d.Extra.notes()
+	for _, party := range []struct {
+		role string
+		data camtParty
+	}{{"Dbtr", d.Debtor}, {"Cdtr", d.Creditor}} {
+		for _, info := range append(party.data.Extra.notes(), party.data.Party.Extra.notes()...) {
+			notes = append(notes, party.role+"."+info)
+		}
+	}
 	if d.FromLocal != nil {
 		notes = append(notes, fmt.Sprintf("DbtrAcct=%q", d.FromLocal.value))
 	}
@@ -194,14 +202,14 @@ func (a *camtAmounts) writeNote(note *strings.Builder) {
 
 func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 	if !e.Reversal && d != nil && e.Groups[0].Batch == nil && d.matchesEntry(e, line) {
-		name, iban := d.party(e.Direction)
+		name, iban := d.Parties.party(e.Direction)
 		line.Counterparty = optional(name)
 		line.CounterpartyAccount = optional(iban)
 		ref := d.reference()
 		notes := []string{e.Note}
 		notes = append(notes, e.Extra.notes()...)
 		notes = append(notes, d.Extra.notes()...)
-		notes = append(notes, d.localAccounts()...)
+		notes = append(notes, d.Parties.notes()...)
 		notes = append(notes, d.Messages...)
 		fits := hasBankID(ref) && len([]rune(FullReference(ref))) <= country.PaymentReferenceMaxLength
 		if len(d.Structured) > 0 && (ref == "" || !fits) {
@@ -230,8 +238,8 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 			fmt.Fprintf(&note, "\nBatch count=%q MsgId=%q PmtInfId=%q", batch.Count, batch.Message, batch.Payment)
 		}
 		for i, d := range group.Details {
-			debtor, from := d.party(camtCredit)
-			creditor, to := d.party(camtDebit)
+			debtor, from := d.Parties.party(camtCredit)
+			creditor, to := d.Parties.party(camtDebit)
 			fmt.Fprintf(&note, "\n%d.", i+1)
 			d.BankCode.writeNote(&note)
 			d.Amounts.writeNote(&note)
@@ -244,7 +252,7 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 				}
 			}
 			refs := append(d.Refs.notes(), d.Extra.notes()...)
-			for _, ref := range append(refs, d.localAccounts()...) {
+			for _, ref := range append(refs, d.Parties.notes()...) {
 				note.WriteByte(' ')
 				note.WriteString(ref)
 			}

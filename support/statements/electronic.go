@@ -78,16 +78,24 @@ type camtDetails struct {
 	Booked     camtAmount       `xml:"Amt"`
 	Direction  camtDirection    `xml:"CdtDbtInd"`
 	Messages   []string         `xml:"RmtInf>Ustrd"`
-	Debtor     camtParty        `xml:"RltdPties>Dbtr"`
-	Creditor   camtParty        `xml:"RltdPties>Cdtr"`
-	FromLocal  *camtExtra       `xml:"RltdPties>DbtrAcct>Id>Othr"`
-	ToLocal    *camtExtra       `xml:"RltdPties>CdtrAcct>Id>Othr"`
-	From       string           `xml:"RltdPties>DbtrAcct>Id>IBAN"`
-	To         string           `xml:"RltdPties>CdtrAcct>Id>IBAN"`
+	Parties    camtParties      `xml:"RltdPties"`
+}
+type camtParties struct {
+	Extra     camtExtras `xml:",any"`
+	Debtor    camtParty  `xml:"Dbtr"`
+	Creditor  camtParty  `xml:"Cdtr"`
+	FromLocal *camtExtra `xml:"DbtrAcct>Id>Othr"`
+	ToLocal   *camtExtra `xml:"CdtrAcct>Id>Othr"`
+	From      string     `xml:"DbtrAcct>Id>IBAN"`
+	To        string     `xml:"CdtrAcct>Id>IBAN"`
 }
 type camtParty struct {
-	Name      string `xml:"Nm"`
-	PartyName string `xml:"Pty>Nm"`
+	Name  string     `xml:"Nm"`
+	Extra camtExtras `xml:",any"`
+	Party struct {
+		Name  string     `xml:"Nm"`
+		Extra camtExtras `xml:",any"`
+	} `xml:"Pty"`
 }
 type camtDirection string
 

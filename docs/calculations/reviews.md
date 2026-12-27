@@ -980,3 +980,4 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-42 | 2026-12-27 | product | Round one on `7bd163a6` passed. Round two identified refunds with matching invoice numbers. [Refund regression](../../support/statements/reconciliation_test.go) checks the purpose and reference remain available for manual review. |
 | DE-42 | 2026-12-27 | product | Review of `66ab44ac` found collisions between banks reusing a local transfer number. [Regression](../../support/statements/reconciliation_test.go) checks distinct debtor BICs and replay. |
 | DE-42 | 2026-12-27 | product | Review of `0967aba8` reproduced collisions between local accounts. [Regression](../../support/statements/reconciliation_test.go) checks both directions and reversals. |
+| DE-42 | 2026-12-27 | product | Review of `9f61ddd1` found missing ultimate parties. [Regression](../../support/statements/reconciliation_test.go) checks separate credits made through one central payer. |

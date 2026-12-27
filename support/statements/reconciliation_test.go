@@ -409,3 +409,17 @@ func TestCAMTLocalAccountsSeparateUnreferencedBookings(t *testing.T) {
 		}
 	}
 }
+
+func TestCAMTPaymentFactoryKeepsUltimateParties(t *testing.T) {
+	for _, tag := range []string{"UltmtDbtr", "UltmtCdtr"} {
+		var first string
+		for _, party := range []string{"Subsidiary A", "Subsidiary B"} {
+			raw := strings.NewReplacer("<TxId>TX-A</TxId>", "", "</RltdPties>", "<"+tag+"><Pty><Nm>"+party+"</Nm></Pty></"+tag+"></RltdPties>").Replace(bookedCredit)
+			lines, err := ParseCAMT(raw, Destination{Currency: "EUR"})
+			if err != nil || len(lines) != 1 || lines[0].ExternalID == first || !strings.Contains(strValue(lines[0].Note), party) {
+				t.Fatal(lines, err)
+			}
+			first = lines[0].ExternalID
+		}
+	}
+}
