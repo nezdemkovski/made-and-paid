@@ -18,7 +18,7 @@ Compare qualifying cash turnover with the German small business limits.
 
 ## Current implementation
 
-[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Start year](../../../../../database/migrations/2026_12_24_000026_report_start_year.go)
+[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Start year](../../../../../database/migrations/2026_12_24_000026_report_start_year.go)
 
 [Settings](../../../../../actions/reports.go) · [Year entry](../../../../../resources/js/pages/Reports/Settings.tsx)
 

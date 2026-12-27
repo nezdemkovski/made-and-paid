@@ -54,7 +54,7 @@ func BuildInvoice(ctx context.Context, accountID int64, f InvoiceForm, existing 
 func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f InvoiceForm, existing *models.Invoice) (BuiltInvoice, error) {
 	company, defaults, local := dc.company, dc.settings, dc.local
 	profile := documents.Registry().Profile(company.Country)
-	capabilities := profile.Capabilities
+	capabilities := CountryCapabilities(profile.Capabilities)
 	if capabilities.Fiscalization != FiscalizationEET && ValueOr(f.Fiscalization, false) {
 		return BuiltInvoice{}, ErrCountryUnsupported.On("fiscalization")
 	}

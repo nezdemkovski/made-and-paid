@@ -18,7 +18,7 @@ Trace small business progress to cash received across calendar years.
 
 ## Current implementation
 
-[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Exclusion](../../../../../actions/invoice_build.go) · [Invoice editor](../../../../../resources/js/features/invoices/components/invoice-form.tsx)
+[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Exclusion](../../../../../actions/invoice_build.go) · [Invoice editor](../../../../../resources/js/features/invoices/components/invoice-form.tsx)
 
 The VAT and turnover worksheets read live invoices, their qualifying payments and any eligible purchases in one PostgreSQL statement. They see the same statement snapshot, including writes already made in a surrounding transaction. A later payment commit appears on refresh.
 
