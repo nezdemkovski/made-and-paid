@@ -47,21 +47,21 @@ func CreateAccount(ctx context.Context, e identity.UserRegistered) error {
 }
 
 func createAccount(ctx context.Context, userID int64, email, name string, isDefault bool, company models.Company) (models.Account, error) {
-	account := models.Account{Name: name}
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.Account, error) {
 		if !isDefault {
 			current, err := model.Query[models.User]().LockForUpdate().Find(ctx, userID)
 			if err != nil {
-				return err
+				return models.Account{}, err
 			}
 			if err := checkNewAccount(ctx, userID, company.Country, company.Identities.V); err != nil {
-				return err
+				return models.Account{}, err
 			}
 			email = current.Email
 			company.Email = &email
 		}
+		account := models.Account{Name: name}
 		if err := model.Create(ctx, &account); err != nil {
-			return fmt.Errorf("create account: %w", err)
+			return models.Account{}, fmt.Errorf("create account: %w", err)
 		}
 		now := date.Now(ctx)
 		owner := models.Membership{
@@ -69,15 +69,14 @@ func createAccount(ctx context.Context, userID int64, email, name string, isDefa
 			Sections: db.NewJSON(models.DefaultSections), IsDefault: isDefault, InvitedAt: now, AcceptedAt: &now,
 		}
 		if err := model.Create(ctx, &owner); err != nil {
-			return err
+			return models.Account{}, err
 		}
 		company.AccountID = account.ID
 		if company.TimeZone == "" {
 			company.TimeZone = models.CompanyDefaults[company.Country].TimeZone
 		}
-		return model.Create(ctx, &company)
+		return account, model.Create(ctx, &company)
 	})
-	return account, err
 }
 
 func checkOwnershipLimit(ctx context.Context, userID int64) error {

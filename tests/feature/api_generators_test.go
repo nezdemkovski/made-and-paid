@@ -1,17 +1,86 @@
 package feature_test
 
 import (
+	"fmt"
 	"net/http"
+	"net/url"
 	"testing"
 
 	"go.laravel.com/db"
 
 	"app/database/factories"
 	"app/models"
+	"app/tests"
 )
 
 func (s invAPISession) contact(name string) models.Contact {
 	return s.guest.Create(factories.Contact.For(&s.account), func(c *models.Contact) { c.Name = name })
+}
+
+func TestTheAPIPagesRecurringGeneratorsWithScopedContacts(t *testing.T) {
+	var queries tests.QueryCounter
+	s := newInvAPISession(t, &queries)
+	own := s.contact("Local contact")
+	foreign := foreignOf(s.guest)
+	other := s.guest.Create(factories.Contact.For(foreign))
+
+	for i := 1; i <= 81; i++ {
+		s.guest.Create(factories.Generator.For(&s.account), func(g *models.Generator) {
+			g.Name, g.Recurring, g.ContactID = fmt.Sprintf("Schedule %02d", i), true, &own.ID
+			if i == 81 {
+				g.ContactID = &other.ID
+			}
+		})
+		s.guest.Create(factories.ExpenseGenerator.For(&s.account), func(g *models.ExpenseGenerator) {
+			g.Name, g.ContactID = fmt.Sprintf("Schedule %02d", 82-i), &own.ID
+			if i == 1 {
+				g.ContactID = &other.ID
+			}
+		})
+	}
+	s.guest.Create(factories.Generator.For(&s.account))
+	s.guest.Create(factories.ExpenseGenerator.For(&s.account), func(g *models.ExpenseGenerator) { g.Active = false })
+	s.guest.Create(factories.Generator.For(foreign), func(g *models.Generator) { g.Recurring = true })
+	s.guest.Create(factories.ExpenseGenerator.For(foreign))
+
+	for _, endpoint := range []struct{ path, filter string }{
+		{"/generators", "recurring"},
+		{"/expense-generators", "active"},
+	} {
+		t.Run(endpoint.filter, func(t *testing.T) {
+			path := s.base + endpoint.path
+			filtered := path + "?" + endpoint.filter + "=true"
+			before := queries.CountFrom("contacts")
+			middle := s.api.Get(filtered+"&page=2").AssertOK().
+				AssertJSONPath("total", float64(81)).AssertJSONPath("current_page", float64(2)).
+				AssertJSONPath("last_page", float64(3)).AssertJSONPath("per_page", float64(40)).
+				AssertJSONPath("from", float64(41)).AssertJSONPath("to", float64(80)).
+				AssertJSONCount("data", 40).
+				AssertJSONPath("data.0.name", "Schedule 41").AssertJSONPath("data.39.name", "Schedule 80").
+				AssertJSONPath("data.0.contact_name", own.Name).AssertJSONPath("data.39.contact_name", own.Name)
+			if n := queries.CountFrom("contacts") - before; n != 1 {
+				t.Errorf("middle page read contacts %d times, want 1", n)
+			}
+			for field, page := range map[string]string{"first_page_url": "1", "prev_page_url": "1", "next_page_url": "3", "last_page_url": "3"} {
+				middle.AssertJSONPathWhere[string](field, func(link string) bool {
+					u, err := url.Parse(link)
+					return err == nil && u.Path == path && u.Query().Get(endpoint.filter) == "true" && u.Query().Get("page") == page
+				})
+			}
+
+			s.api.Get(filtered+"&page=3").AssertOK().
+				AssertJSONPath("total", float64(81)).AssertJSONPath("current_page", float64(3)).
+				AssertJSONPath("from", float64(81)).AssertJSONPath("to", float64(81)).
+				AssertJSONPath("next_page_url", nil).AssertJSONCount("data", 1).
+				AssertJSONPath("data.0.name", "Schedule 81").AssertJSONPath("data.0.contact_id", float64(other.ID)).
+				AssertJSONPath("data.0.contact_name", nil)
+			s.api.Get(filtered+"&page=4").AssertOK().
+				AssertJSONPath("total", float64(81)).AssertJSONPath("current_page", float64(4)).
+				AssertJSONPath("from", nil).AssertJSONPath("to", nil).AssertJSONCount("data", 0)
+			s.api.Get(path+"?"+endpoint.filter+"=false").AssertOK().
+				AssertJSONPath("total", float64(1)).AssertJSONPath("data.0.contact_name", nil)
+		})
+	}
 }
 
 func TestTheAPICreatesListsAndChangesTemplatesAndRecurringInvoices(t *testing.T) {

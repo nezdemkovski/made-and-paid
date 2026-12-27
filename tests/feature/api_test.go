@@ -144,6 +144,28 @@ func TestTheUserEndpointAnswersOnlyAValidUnexpiredToken(t *testing.T) {
 	o.guest.WithToken(token).Get("/api/user").AssertUnauthorized()
 }
 
+func TestTokenPruningKeepsRecentlyExpiredAndValidTokens(t *testing.T) {
+	o := newAPIOwner(t)
+	inactive := issueCredential(t, o.web, "Inactive integration")
+	active := issueCredential(t, o.web, "Active integration")
+	expiredToken := accessToken(t, o.guest, inactive)
+	accessToken(t, o.guest, active)
+
+	o.guest.Travel(actions.APITokenLifetime + 24*time.Hour)
+	o.guest.WithToken(expiredToken).Get("/api/user").AssertUnauthorized()
+	validToken := accessToken(t, o.guest, active)
+	o.guest.AssertDatabaseCount("personal_access_tokens", 3)
+
+	o.guest.Command("auth:prune-tokens --hours=24").AssertSuccessful()
+	o.guest.AssertDatabaseCount("personal_access_tokens", 3)
+
+	o.guest.Travel(time.Minute)
+	o.guest.Command("auth:prune-tokens --hours=24").AssertSuccessful()
+	o.guest.AssertDatabaseMissing("personal_access_tokens", db.Values{"name": inactive.ClientID})
+	o.guest.AssertDatabaseCount("personal_access_tokens", 1)
+	o.guest.WithToken(validToken).Get("/api/user").AssertOK()
+}
+
 func TestRevokedCredentialsLoseTheirTokens(t *testing.T) {
 	o := newAPIOwner(t)
 	revoked := issueCredential(t, o.web, "Eshop")

@@ -69,9 +69,25 @@ func TestAFileAttachedOnAnInvoicesPageIsListedAndDownloaded(t *testing.T) {
 
 	client.Get("/files/"+itoa(f.ID)).AssertOK().AssertHeader("Content-Type", "application/pdf").
 		AssertHeader("Content-Disposition", `inline; filename=smlouva.pdf`).AssertHeader("X-Content-Type-Options", "nosniff")
-	attach(client, path+"/attachments", "data.csv", []byte("a;b\n1;2\n"))
-	csv := attachmentsOf(client, path, "invoice")[1]
-	client.Get("/files/"+itoa(csv.ID)).AssertOK().AssertHeader("Content-Disposition", "attachment; filename=data.csv")
+	const payload = "a,b\n1,2\n"
+	attach(client, path+"/attachments", "data.csv", []byte(payload)).AssertRedirect(path)
+	attach(client, path+"/attachments", "příloha.csv", []byte(payload)).AssertRedirect(path)
+	files := attachmentsOf(client, path, "invoice")
+	client.Get("/files/"+itoa(files[1].ID)).AssertOK().
+		AssertHeader("Content-Disposition", `attachment; filename="data.csv"`)
+	download := "/files/" + itoa(files[2].ID)
+	response := client.Get(download).AssertOK().AssertDownload("příloha.csv").
+		AssertHeader("Content-Disposition", `attachment; filename="p__loha.csv"; filename*=UTF-8''p%C5%99%C3%ADloha.csv`).
+		AssertHeader("Content-Type", "text/csv").
+		AssertHeader("Cache-Control", "private, max-age=3600").
+		AssertHeader("X-Content-Type-Options", "nosniff")
+	if response.Body != payload {
+		t.Fatalf("downloaded %q, want %q", response.Body, payload)
+	}
+	if err := storage.Delete(client.Context(), storedFile(t, client, files[2].ID).Path); err != nil {
+		t.Fatal(err)
+	}
+	client.Get(download).AssertNotFound()
 
 	stored := storedFile(t, client, f.ID).Path
 	submit(t, client, http.MethodDelete, path+"/attachments/"+itoa(f.ID), nil).AssertRedirect(path).
@@ -362,7 +378,8 @@ func TestTheLogoAndSignatureArePrintedOnDocuments(t *testing.T) {
 func TestAnotherAccountsFilesStayOutOfReach(t *testing.T) {
 	client, _ := inboxOwner(t)
 	inv := issue(t, client, invoiceForm(asseco(t, client).ID, nil))
-	attach(client, "/invoices/"+itoa(inv.ID)+"/attachments", "tajne.pdf", pdf)
+	path := "/invoices/" + itoa(inv.ID)
+	attach(client, path+"/attachments", "tajne.csv", []byte("a,b\n1,2\n")).AssertRedirect(path)
 	f := attachmentsOf(client, "/invoices/"+itoa(inv.ID), "invoice")[0]
 	loose := uploadFile(t, client, "/invoices/create", "volny.pdf", pdf)
 

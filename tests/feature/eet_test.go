@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -11,6 +12,7 @@ import (
 
 	gobleet "github.com/invopop/gobl.cz.eet"
 	"go.laravel.com/db"
+	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
@@ -24,6 +26,7 @@ import (
 	"app/services"
 	"app/support/caeet"
 	"app/support/eet"
+	eetcert "app/support/eet/eettest"
 	"app/tests"
 	"app/tests/eettest"
 )
@@ -551,36 +554,44 @@ func TestAPlaygroundCertificateIsNotRenewed(t *testing.T) {
 
 func TestTheCertificateIsRenewedAMonthBeforeItExpires(t *testing.T) {
 	s := eetOwner(t)
-	setUpEet(t, s)
-	ca := renewingCA(t, s, &caeet.Fake{
-		Statuses: []caeet.Status{{State: caeet.InProcess, PollAfter: 2 * time.Minute}, {State: caeet.Issued}},
-		Issued:   caeet.Certificate{PKCS12: []byte("renewed pkcs12"), Password: "ABcd1234"},
-	})
+	_, p12 := eetcert.Certificate(t, "CZ25596641", day(t, "2027-01-08"))
+	s.client.From("/settings/eet/edit").Upload("/settings/eet", eetFields(map[string]string{"certificate_password": eetcert.Password}),
+		webtest.File{Field: "certificate_file", Name: "CA_EET.p12", Content: p12}).
+		AssertRedirect("/settings/eet").AssertFlash("toast.code", "EET_SAVED")
+	if _, err := model.Query[models.EetSettings]().WhereEq("account_id", s.account.ID).Update(s.client.Context(), db.Values{"playground": false}); err != nil {
+		t.Fatal(err)
+	}
+	path := caeet.ProductionURL + "/request/"
+	ca := httpclienttest.New(s.client).PreventStrayRequests().
+		Respond(path+"not-finished", httpclienttest.Text(`{"data":[]}`)).
+		Respond(path+"renew", httpclienttest.Text(`{"reqId":"request-1"}`).WithStatus(http.StatusCreated)).
+		Respond(path+"request-1/status", httpclienttest.NewSequence(
+			httpclienttest.Text(`{"state":"INPROCESS","pollAfterSeconds":120}`),
+			httpclienttest.Text(`{"state":"ISSUED"}`),
+		)).
+		Respond(path+"request-1/claim-download", httpclienttest.JSON(map[string]string{
+			"pkcs12": base64.StdEncoding.EncodeToString([]byte("renewed pkcs12")), "password": eetcert.Password,
+		})).
+		Respond(path+"request-1/ack-download", httpclienttest.Status(http.StatusNoContent))
 
 	eetCertificateExpiresIn(t, s, 31)
 	s.client.Command("eet:send-sales").AssertSuccessful()
-	if calls := ca.Calls(); len(calls) != 0 {
-		t.Fatalf("calls a month and a day ahead %v", calls)
-	}
+	ca.AssertNothingSent()
 
 	eetCertificateExpiresIn(t, s, 29)
 	s.client.Command("eet:send-sales").AssertSuccessful()
 	s.client.Command("eet:send-sales").AssertSuccessful()
-	if calls := strings.Join(ca.Calls(), ", "); calls != "not-finished, renew, status request-1" {
-		t.Fatalf("calls %s", calls)
-	}
+	ca.AssertSentCount(3)
 	if settings := eetSettingsOf(t, s); settings.RenewalRequestID == nil || *settings.RenewalRequestID != "request-1" {
 		t.Fatalf("settings %+v", settings)
 	}
 
 	s.client.Travel(3 * time.Minute)
 	s.client.Command("eet:send-sales").AssertSuccessful()
-	if calls := strings.Join(ca.Calls(), ", "); calls != "not-finished, renew, status request-1, status request-1, claim request-1, ack request-1" {
-		t.Fatalf("calls %s", calls)
-	}
+	ca.AssertSentCount(6)
 	settings := eetSettingsOf(t, s)
-	if string(settings.Certificate.Value) != "renewed pkcs12" || settings.CertificatePassword.Value != "ABcd1234" ||
-		settings.CertificateExpiresAt.Year() != 2030 || settings.RenewalRequestID != nil {
+	if string(settings.Certificate.Value) != "renewed pkcs12" || settings.CertificatePassword.Value != eetcert.Password ||
+		settings.CertificateExpiresAt.Year() != 2030 || settings.RenewalRequestID != nil || settings.RenewalAckID != nil {
 		t.Fatalf("settings after renewal %+v", settings)
 	}
 	s.client.AssertDatabaseHas("events", db.Values{"account_id": s.account.ID, "name": "eet_certificate_renewed"})
@@ -649,6 +660,43 @@ func TestNoNewCertificateTwentyDaysAheadWarnsTheOwner(t *testing.T) {
 	if len(emails.Sent[mails.EetCertificateWarning]()) != 1 {
 		t.Fatal("no warning 19 days ahead")
 	}
+}
+
+func TestAnEetCertificateWarningKeepsItsTodoOnRetryAndIsScopedToItsCompany(t *testing.T) {
+	s := eetOwner(t)
+	setUpEet(t, s)
+	mailtest.New(s.client)
+	renewingCA(t, s, &caeet.Fake{Statuses: []caeet.Status{{State: caeet.InProcess, PollAfter: time.Second}}})
+	eetCertificateExpiresIn(t, s, 19)
+
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	ctx := s.client.Context()
+	todo, err := model.Query[models.Todo]().WhereEq("account_id", s.account.ID).WhereEq("kind", models.TodoEetCertificate).First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	other, otherAccount := strangerWithAccount(s.client.NewBrowser())
+	confirmPassword(t, other)
+	setUpEet(t, &eetSetup{client: other})
+	if _, err := db.Table("eet_settings").WhereEq("account_id", otherAccount.ID).
+		Update(ctx, db.Values{"playground": false, "certificate_expires_at": eetSettingsOf(t, s).CertificateExpiresAt}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Table("eet_settings").WhereEq("account_id", s.account.ID).
+		Update(ctx, db.Values{"renewal_warned_at": nil, "renewal_error": "Renewal still pending"}); err != nil {
+		t.Fatal(err)
+	}
+
+	s.client.Travel(time.Minute)
+	s.client.Command("eet:send-sales").AssertSuccessful()
+	s.client.AssertDatabaseHas("eet_settings", db.Values{"account_id": s.account.ID, "renewal_warned_at": s.client.Now()}).
+		AssertDatabaseCount("todos", 2).
+		AssertDatabaseHas("todos", db.Values{
+			"id": todo.ID, "account_id": s.account.ID, "key": todo.Key, "detail": nil,
+			"created_at": todo.CreatedAt, "updated_at": todo.UpdatedAt,
+		}).
+		AssertDatabaseHas("todos", db.Values{"account_id": otherAccount.ID, "key": todo.Key, "kind": models.TodoEetCertificate})
 }
 
 func TestASaleWaitingOverADayRaisesATodoUntilItIsRecorded(t *testing.T) {

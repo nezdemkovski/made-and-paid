@@ -72,7 +72,12 @@ test.describe("attachments", () => {
   test("offers the attachments for download on the web invoice", async ({ browser, request }) => {
     const invoice = await newInvoice(request);
     const file = await upload(request, "podklady.pdf");
-    expect((await setAttachments(request, invoice.id, [file.id])).status).toBeLessThan(400);
+    const name = "příloha.csv";
+    const { file: csv } = await uploadFile(request, name, "text/csv", Buffer.from("a,b\n1,2\n"));
+    expect(csv).not.toBeNull();
+    expect((await setAttachments(request, invoice.id, [file.id, csv!.id])).status).toBeLessThan(
+      400,
+    );
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const page = await context.newPage();
 
@@ -82,6 +87,11 @@ test.describe("attachments", () => {
     await expect(link).toBeVisible();
     const res = await page.request.get((await link.getAttribute("href"))!);
     expect(res.status()).toBe(200);
+    expect(res.headers()["content-disposition"]).toBe("inline; filename=podklady.pdf");
+
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("link", { name }).click();
+    expect((await downloading).suggestedFilename()).toBe(name);
     await context.close();
   });
 

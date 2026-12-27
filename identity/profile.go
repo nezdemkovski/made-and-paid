@@ -56,14 +56,13 @@ func CreateUser(ctx context.Context, name, email, password string) (models.User,
 	if err != nil {
 		return models.User{}, err
 	}
-	user := models.User{Name: name, Email: email, Password: hashed}
-	err = db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.User, error) {
+		user := models.User{Name: name, Email: email, Password: hashed}
 		if err := model.Create(ctx, &user); err != nil {
-			return err
+			return models.User{}, err
 		}
-		return Record(ctx, user.ID, UserCreated, "")
+		return user, Record(ctx, user.ID, UserCreated, "")
 	})
-	return user, err
 }
 
 func deleteUser(opts Options) web.Handler {

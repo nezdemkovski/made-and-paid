@@ -92,6 +92,35 @@ func TestADocumentIsTaggedOnItsPageAndFromItsForm(t *testing.T) {
 	client.Get("/invoices/create?from="+itoa(inv.ID)).AssertOK().AssertProp("values.tags", []any{"Zamčeno"})
 }
 
+func TestDocumentFormsKeepOmittedTagsAndClearAnEmptyList(t *testing.T) {
+	client, _ := ownerClient(t)
+	buyer := asseco(t, client)
+	initial := map[string]any{"tags": []string{"Brno", "Praha"}}
+	invoice := issue(t, client, invoiceForm(buyer.ID, initial))
+	estimate := offer(t, client, estimateForm(buyer.ID, initial))
+	expense := record(t, client, expenseForm(buyer.ID, initial))
+
+	for _, doc := range []struct {
+		path string
+		prop string
+		form func(int64, map[string]any) map[string]any
+	}{
+		{"/invoices/" + itoa(invoice.ID), "invoice.tags", invoiceForm},
+		{"/estimates/" + itoa(estimate.ID), "estimate.tags", estimateForm},
+		{"/expenses/" + itoa(expense.ID), "expense.tags", expenseForm},
+	} {
+		t.Run(doc.prop, func(t *testing.T) {
+			original := client.Get(doc.path).AssertOK().Prop[[]tagRef](doc.prop)
+			submit(t, client, http.MethodPut, doc.path, doc.form(buyer.ID, nil)).
+				AssertRedirect(doc.path).AssertProp(doc.prop, original)
+			submit(t, client, http.MethodPut, doc.path, doc.form(buyer.ID, map[string]any{"tags": []string{" praha ", "BRNO", "Praha"}})).
+				AssertRedirect(doc.path).AssertProp(doc.prop, []tagRef{original[1], original[0]})
+			submit(t, client, http.MethodPut, doc.path, doc.form(buyer.ID, map[string]any{"tags": []string{}})).
+				AssertRedirect(doc.path).AssertProp(doc.prop, []any{})
+		})
+	}
+}
+
 func TestListsFilterByTagAndKeepTheTagsInOrder(t *testing.T) {
 	client, _ := ownerClient(t)
 	buyer := asseco(t, client)
@@ -173,7 +202,11 @@ func TestTheTagReportCountsEveryDocumentCarryingTheTag(t *testing.T) {
 
 func TestAnotherAccountsTagsStayItsOwn(t *testing.T) {
 	client, _ := ownerClient(t)
-	inv := issue(t, client, invoiceForm(asseco(t, client).ID, map[string]any{"tags": []string{"Tajné"}}))
+	buyer := asseco(t, client)
+	tags := map[string]any{"tags": []string{"Tajné"}}
+	inv := issue(t, client, invoiceForm(buyer.ID, tags))
+	est := offer(t, client, estimateForm(buyer.ID, tags))
+	exp := record(t, client, expenseForm(buyer.ID, tags))
 	secret := tagsPage(client).Prop[[]tagRef]("tags")[0]
 
 	other := stranger(client)
@@ -181,12 +214,23 @@ func TestAnotherAccountsTagsStayItsOwn(t *testing.T) {
 	assertErrorPage(submit(t, other, http.MethodPut, "/settings/tags/"+itoa(secret.ID), map[string]any{"name": "Ukradeno"}), http.StatusNotFound)
 	assertErrorPage(submit(t, other, http.MethodDelete, "/settings/tags/"+itoa(secret.ID), nil), http.StatusNotFound)
 	assertErrorPage(submit(t, other, http.MethodPut, "/invoices/"+itoa(inv.ID)+"/tags", map[string]any{"tags": []string{"Cizí"}}), http.StatusNotFound)
+	assertErrorPage(submit(t, other, http.MethodPut, "/estimates/"+itoa(est.ID)+"/tags", map[string]any{"tags": []string{"Cizí"}}), http.StatusNotFound)
+	assertErrorPage(submit(t, other, http.MethodPut, "/expenses/"+itoa(exp.ID)+"/tags", map[string]any{"tags": []string{"Cizí"}}), http.StatusNotFound)
 	local := addTag(t, other, "Tajné", "")
-	own := issue(t, other, invoiceForm(asseco(t, other).ID, map[string]any{"tags": []string{local.Name}}))
+	otherBuyer := asseco(t, other)
+	own := issue(t, other, invoiceForm(otherBuyer.ID, tags))
+	ownEstimate := offer(t, other, estimateForm(otherBuyer.ID, tags))
+	ownExpense := record(t, other, expenseForm(otherBuyer.ID, tags))
 	invoiceList(other, "?tag_id="+itoa(local.ID)).AssertProp("invoices.data.0.id", own.ID)
 	invoiceList(other, "?tag_id="+itoa(secret.ID)).AssertProp("invoices.total", 0)
+	estimateList(other, "?tag_id="+itoa(secret.ID)).AssertProp("estimates.total", 0)
+	expenseList(other, "?tag_id="+itoa(secret.ID)).AssertProp("expenses.total", 0)
+	estimatePage(other, ownEstimate.ID).AssertProp("estimate.tags.0.id", local.ID)
+	expensePage(other, ownExpense.ID).AssertProp("expense.tags.0.id", local.ID)
 
 	client.AssertDatabaseHas("tags", db.Values{"id": secret.ID, "name": "Tajné"})
 	invoicePage(client, inv.ID).AssertPropCount("invoice.tags", 1).AssertProp("invoice.tags.0.id", secret.ID)
+	estimatePage(client, est.ID).AssertPropCount("estimate.tags", 1).AssertProp("estimate.tags.0.id", secret.ID)
+	expensePage(client, exp.ID).AssertPropCount("expense.tags", 1).AssertProp("expense.tags.0.id", secret.ID)
 	tagsPage(client).AssertPropCount("tags", 1).AssertProp("tags.0.id", secret.ID)
 }

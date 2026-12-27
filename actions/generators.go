@@ -263,16 +263,13 @@ func generatorFormOf(src models.Generator) GeneratorForm {
 }
 
 func IssueFromGenerator(ctx context.Context, accountID, id int64) (int64, error) {
-	var invoiceID int64
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
 		g, err := findForUpdate[models.Generator](ctx, accountID, id)
 		if err != nil {
-			return err
+			return 0, err
 		}
-		invoiceID, err = issueFromGenerator(ctx, g, models.Today(ctx))
-		return err
+		return issueFromGenerator(ctx, g, models.Today(ctx))
 	})
-	return invoiceID, err
 }
 
 func IssueDueInvoices(ctx context.Context, on *date.Date) (int, error) {

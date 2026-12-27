@@ -139,13 +139,9 @@ func storeInvoice(ctx context.Context, accountID int64, form InvoiceForm, create
 	if form.ProformaID != nil && form.DocumentType != "" && form.DocumentType != models.DocumentTypeInvoice {
 		return 0, errInvoiceRefused.On("proforma_id")
 	}
-	var id int64
-	err := db.Transaction(ctx, func(ctx context.Context) error {
-		var err error
-		id, err = insertInvoice(ctx, accountID, form, nil, created)
-		return err
+	return db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
+		return insertInvoice(ctx, accountID, form, nil, created)
 	})
-	return id, err
 }
 
 func UpdateInvoice(ctx context.Context, accountID, id int64, form InvoiceForm) error {
@@ -348,11 +344,11 @@ func DuplicateInvoice(ctx context.Context, accountID, id int64) (int64, error) {
 	if src.ProformaFollowup != nil {
 		form.ProformaFollowup = *src.ProformaFollowup
 	}
-	tags, err := InvoiceTagsOf(ctx, src.ID)
+	tags, err := model.Related[models.Tag](&src, "tags").Pluck[string](ctx, "tags.name")
 	if err != nil {
 		return 0, err
 	}
-	form.Tags = new(tagNames(tags[src.ID]))
+	form.Tags = &tags
 	return StoreInvoice(ctx, accountID, form)
 }
 
