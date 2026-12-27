@@ -65,13 +65,17 @@ func mcpTrim[T ~string](value T) T {
 	return T(strings.TrimSpace(string(value)))
 }
 
-func mcpTrimTags(tags *[]string) *[]string {
+func (invalid mcpFormErrors) tags(tags *[]string) *[]string {
 	if tags == nil || *tags == nil {
 		return nil
 	}
 	values := slices.Clone(*tags)
 	for i := range values {
 		values[i] = mcpTrim(values[i])
+		if values[i] == "" {
+			path := jsontext.Pointer("/tags/" + strconv.Itoa(i))
+			invalid[path] = validation.Failure{Rule: "required"}
+		}
 	}
 	return &values
 }

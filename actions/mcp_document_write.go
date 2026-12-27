@@ -188,7 +188,7 @@ func (in MCPInvoiceFields) fromPrefill(ctx context.Context, p InvoiceValues) (In
 		VATTurnoverClass: mcpSent(mcpText(p.VATTurnoverClass)), VATTurnoverAmount: mcpSent(p.VATTurnoverAmount),
 		Lines: invalid.prefillLines(in.Lines, p.Lines), ProformaFollowup: mcpTrim(p.ProformaFollowup), ProformaID: p.ProformaID,
 		TaxDocumentIDs: mcpSlicePointer(p.TaxDocumentIDs), CorrectedInvoiceID: p.CorrectedInvoiceID,
-		EstimateID: p.EstimateID, GeneratorID: p.GeneratorID, Tags: mcpTrimTags(mcpSlicePointer(p.Tags)),
+		EstimateID: p.EstimateID, GeneratorID: p.GeneratorID, Tags: invalid.tags(mcpSlicePointer(p.Tags)),
 	}
 	if p.VATDomesticRC {
 		form.VATDomesticRC = sent(true)
@@ -243,7 +243,7 @@ func (in MCPEstimateFields) fromPrefill(ctx context.Context, p EstimateValues) (
 		Number: mcpText(p.Number), NumberSeriesID: sent(p.NumberSeriesID), IssuedOn: p.IssuedOn,
 		Currency: mcpTrim(cmp.Or(in.Currency, p.Currency)), ExchangeRate: invalid.prefillRate(in.ExchangeRate, p.ExchangeRate), Language: mcpTrim(cmp.Or(in.Language, p.Language)),
 		OrderNumber: sent(mcpText(p.OrderNumber)), Note: sent(mcpText(cmp.Or(in.Note, p.Note))), FooterNote: sent(mcpText(p.FooterNote)),
-		RoundTotal: cmp.Or(in.RoundTotal, new(p.RoundTotal)), VatPriceMode: mcpTrim(cmp.Or(in.VatPriceMode, p.VatPriceMode)), Lines: invalid.prefillLines(in.Lines, p.Lines), Tags: mcpTrimTags(mcpSlicePointer(p.Tags)),
+		RoundTotal: cmp.Or(in.RoundTotal, new(p.RoundTotal)), VatPriceMode: mcpTrim(cmp.Or(in.VatPriceMode, p.VatPriceMode)), Lines: invalid.prefillLines(in.Lines, p.Lines), Tags: invalid.tags(mcpSlicePointer(p.Tags)),
 		ExpiresOn: mcpSent(p.ExpiresOn),
 	}
 	if in.IssuedOn != "" {

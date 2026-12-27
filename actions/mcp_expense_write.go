@@ -70,7 +70,7 @@ func mcpExpenseForm(ctx context.Context, accountID int64, input MCPExpenseFields
 		DocumentType: mcpTrim(input.DocumentType), PaymentMethod: mcpTrim(input.PaymentMethod),
 		TaxDeductible: input.TaxDeductible, RemindDueDate: input.RemindDueDate,
 		Currency: mcpTrim(input.Currency), ExchangeRate: invalid.decimal("/exchange_rate", &input.ExchangeRate),
-		VatPriceMode: mcpTrim(input.VatPriceMode), RoundTotal: ValueOr(input.RoundTotal, false), Tags: mcpTrimTags(input.Tags),
+		VatPriceMode: mcpTrim(input.VatPriceMode), RoundTotal: ValueOr(input.RoundTotal, false), Tags: invalid.tags(input.Tags),
 	}
 	if err := validateMCPForm(ctx, &form, invalid); err != nil {
 		return ExpenseForm{}, err
@@ -153,7 +153,7 @@ func mcpExpenseChanges(ctx context.Context, accountID int64, input MCPExpenseEdi
 		Currency:     mcpScalarChange(invalid, "/currency", mcpOptional(input.Currency)),
 		ExchangeRate: invalid.decimalChange("/exchange_rate", mcpOptional(input.ExchangeRate)),
 		VatPriceMode: mcpScalarChange(invalid, "/vat_price_mode", mcpOptional(input.VatPriceMode)),
-		Tags:         mcpSent(mcpTrimTags(input.Tags)),
+		Tags:         mcpSent(invalid.tags(input.Tags)),
 	}
 	if input.RoundTotal != nil {
 		changes.RoundTotal = sent(*input.RoundTotal)
@@ -278,7 +278,7 @@ func (in MCPRecurringExpenseFields) createForm(ctx context.Context) (ExpenseGene
 		DocumentType: mcpTrim(in.DocumentType), PaymentMethod: mcpTrim(in.PaymentMethod),
 		TaxDeductible: in.TaxDeductible, RemindDueDate: in.RemindDueDate,
 		Currency: mcpTrim(in.Currency), ExchangeRate: invalid.decimal("/exchange_rate", &in.ExchangeRate),
-		VatPriceMode: mcpTrim(in.VatPriceMode), RoundTotal: ValueOr(in.RoundTotal, false), Tags: ValueOr(mcpTrimTags(in.Tags), nil),
+		VatPriceMode: mcpTrim(in.VatPriceMode), RoundTotal: ValueOr(in.RoundTotal, false), Tags: ValueOr(invalid.tags(in.Tags), nil),
 	}
 	return form, validateMCPForm(ctx, &form, invalid)
 }
@@ -308,7 +308,7 @@ func (in MCPRecurringExpenseFields) changes(ctx context.Context) (ExpenseGenerat
 		form.RoundTotal = sent(*in.RoundTotal)
 	}
 	if in.Tags != nil {
-		form.Tags = sent(ValueOr(mcpTrimTags(in.Tags), nil))
+		form.Tags = sent(ValueOr(invalid.tags(in.Tags), nil))
 	}
 	return form, validateMCPForm(ctx, &form, invalid)
 }
