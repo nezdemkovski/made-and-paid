@@ -11,7 +11,6 @@ type FiscalizationProvider string
 const FiscalizationNone FiscalizationProvider = "none"
 
 type Capabilities struct {
-	AccountingReports         bool                  `json:"accountingReports"`
 	Fiscalization             FiscalizationProvider `json:"fiscalization"`
 	VATFilings                bool                  `json:"vatFilings"`
 	IncomeTax                 bool                  `json:"incomeTax"`

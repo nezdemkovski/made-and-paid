@@ -31,9 +31,13 @@ func Register(r *country.Registry) {
 
 func (Germany) Code() string { return code.String() }
 
+func (Germany) AnnualTurnoverRule() country.AnnualTurnoverRule {
+	return country.GermanSmallBusiness
+}
+
 func (Germany) Profile() country.Profile {
 	return country.Profile{
-		Capabilities: country.Capabilities{DocumentArchive: true, IBANBankLookup: true, AccountingReports: true, MonthlyExchangeRates: true, CrossBorderGoods: true, SmallBusinessExemption: true},
+		Capabilities: country.Capabilities{DocumentArchive: true, IBANBankLookup: true, MonthlyExchangeRates: true, CrossBorderGoods: true, SmallBusinessExemption: true},
 		Defaults:     country.Defaults{DocumentLanguage: string(models.LanguageGerman)},
 	}
 }
