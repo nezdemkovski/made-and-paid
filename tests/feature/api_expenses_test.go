@@ -437,3 +437,12 @@ func TestExpenseDraftCannotBePaidOrLocked(t *testing.T) {
 	api.Get(path).AssertOK().AssertJSONPath("draft", true).AssertJSONPath("locked_at", nil).AssertJSONPath("status", "open")
 	o.guest.AssertDatabaseCount("expense_payments", 0)
 }
+
+func TestCzechNonPayerKeepsDraftDeductionWhenOnlyDescriptionChanges(t *testing.T) {
+	s := newInvoicesAPI(t)
+	companyIn(t, s.web, s.account, "CZ")
+	e := apiRecord(t, s.api, s.account, expenseForm(s.buyer.ID, map[string]any{"draft": true, "vat_deduction_percent": 40}))
+	s.web.Get("/expenses/"+itoa(e.ID)+"/edit").AssertOK().AssertProp("values.vat_deduction_percent", 40)
+	s.api.PatchJSON(s.path("/expenses/"+itoa(e.ID)), map[string]any{"description": "Office"}).AssertOK()
+	s.web.AssertDatabaseHas("expenses", db.Values{"id": e.ID, "description": "Office", "vat_deduction_percent": 40})
+}
