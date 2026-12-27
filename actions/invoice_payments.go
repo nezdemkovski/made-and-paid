@@ -354,6 +354,13 @@ func recordPaymentAmong(ctx context.Context, i models.Invoice, related []models.
 	return laravelevent.Dispatch(ctx, paidEvent)
 }
 
+func proformaDocumentRate(issuer string, saved numeric.Decimal, quote *numeric.Decimal) *numeric.Decimal {
+	if quote == nil && !CapabilitiesFor(issuer).HasDocumentRates() {
+		return &saved
+	}
+	return quote
+}
+
 func issueTaxDocument(ctx context.Context, company models.Company, p models.Invoice, payment models.InvoicePayment, selected *numeric.Decimal, transactionAt string) (int64, error) {
 	issuedOn := payment.PaidOn
 	if documents.Registry().Profile(company.Country).Invoice.IssueAdvancesToday {
@@ -381,17 +388,14 @@ func issueTaxDocument(ctx context.Context, company models.Company, p models.Invo
 	if err != nil {
 		return 0, err
 	}
-	if rate.Rate == nil && !CapabilitiesFor(company.Country).HasDocumentRates() {
-		rate.Rate = &p.ExchangeRate
-	}
-	if rate.Rate == nil {
+	f.ExchangeRate = proformaDocumentRate(company.Country, p.ExchangeRate, rate.Rate)
+	if f.ExchangeRate == nil {
 		return 0, apierr.BadRequest("TAX_DOCUMENT_EXCHANGE_RATE_REQUIRED", "No exchange rate for the payment date. Set a fixed rate or try again later.")
 	}
 	f.EetTransactionAt = transactionAt
 	f.Fiscalization = new(transactionAt != "")
 	f.IssuedOn = issuedOn
 	f.DueOn = &issuedOn
-	f.ExchangeRate = rate.Rate
 	id, err := insertInvoice(ctx, p.AccountID, f, db.Values{"status": models.InvoicePaid, "paid_on": payment.PaidOn, "paid_amount": payment.Amount}, invoiceCreated)
 	if err != nil {
 		return 0, err
@@ -431,7 +435,7 @@ func proformaFollowups(ctx context.Context, company models.Company, payment mode
 			if err != nil {
 				return nil, nil, err
 			}
-			final.ExchangeRate = quote.Rate
+			final.ExchangeRate = proformaDocumentRate(company.Country, p.ExchangeRate, quote.Rate)
 		}
 		id, err := insertInvoice(ctx, accountID, final, db.Values{"status": models.InvoicePaid, "paid_on": *p.PaidOn}, invoiceCreated)
 		if err != nil {

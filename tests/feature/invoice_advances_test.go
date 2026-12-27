@@ -406,19 +406,26 @@ func TestIssuingATaxDocumentFromAnExistingPaymentOpensTheNewDocument(t *testing.
 }
 
 func TestPaidFinalInvoiceKeepsTheSupplyDateSeparateFromPaymentAndIssue(t *testing.T) {
-	for _, tc := range []struct{ country, currency, buyer string }{
-		{"DE", "EUR", "DE"}, {"US", "USD", "CZ"},
+	for _, tc := range []struct{ country, currency, buyer, rate, local string }{
+		{"DE", "EUR", "DE", "", "100.00"}, {"US", "USD", "CZ", "", "100.00"}, {"US", "EUR", "CZ", "1.10", "110.00"},
 	} {
-		t.Run(tc.country, func(t *testing.T) {
+		t.Run(tc.country+"-"+tc.currency, func(t *testing.T) {
 			s := newInvoicesAPI(t)
 			companyIn(t, s.web, s.account, tc.country)
 			buyer := addContact(t, s.web, map[string]any{"name": "Buyer", "country": tc.buyer})
-			p := s.create(t, map[string]any{
+			form := map[string]any{
 				"document_type": "proforma", "proforma_followup": "final_invoice_paid", "contact_id": buyer.ID,
 				"currency": tc.currency, "lines": []any{line("Work", "1", "100", "0")},
-			})
+			}
+			if tc.rate != "" {
+				form["exchange_rate"] = tc.rate
+			}
+			p := s.create(t, form)
 			invoicePage(s.web, p.ID).AssertProp("invoice.proforma_payment_fields.final_invoice_paid.supply_date", true)
 			input := map[string]any{"paid_on": "2026-11-04", "amount": "100", "supply_date": "2026-11-05"}
+			if tc.rate != "" {
+				input["local_amount"] = tc.local
+			}
 			assertAPIError(s.api.PostJSON(s.on(p.ID, "/payments"), input), http.StatusBadRequest, "PROFORMA_SUPPLY_DATE_INVALID").AssertJSONCount("errors.supply_date", 1)
 			s.guest.AssertDatabaseCount("invoices", 1)
 			s.guest.AssertDatabaseCount("invoice_payments", 0)
@@ -428,8 +435,11 @@ func TestPaidFinalInvoiceKeepsTheSupplyDateSeparateFromPaymentAndIssue(t *testin
 			if len(finals) != 1 {
 				t.Fatalf("final invoices: %v", finals)
 			}
-			s.api.Get(s.on(finals[0], "")).AssertOK().AssertJSONPath("issued_on", "2026-11-05").
-				AssertJSONPath("taxable_fulfillment_due", "2026-11-03").AssertJSONPath("paid_on", "2026-11-04").AssertJSONPath("total", "100.00")
+			final := s.api.Get(s.on(finals[0], "")).AssertOK().AssertJSONPath("issued_on", "2026-11-05").
+				AssertJSONPath("taxable_fulfillment_due", "2026-11-03").AssertJSONPath("paid_on", "2026-11-04").AssertJSONPath("total", "100.00").AssertJSONPath("total_local", tc.local)
+			if tc.rate != "" {
+				final.AssertJSONPath("exchange_rate", "1.100000")
+			}
 		})
 	}
 }
