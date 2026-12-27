@@ -327,3 +327,19 @@ func TestCAMTReturnCanReuseOriginalTransferIdentifiers(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyPaymentReferencesCanMatchInvoices(t *testing.T) {
+	for _, code := range []string{"<Cd>PUOR</Cd>", "<Prtry>ORDER</Prtry>", "<Cd>SCOR</Cd>"} {
+		raw := strings.Replace(bookedCredit, "<Ustrd>INV-42</Ustrd>", "<Strd><CdtrRefInf><Tp><CdOrPrtry>"+code+"</CdOrPrtry></Tp><Ref>2026001</Ref></CdtrRefInf></Strd>", 1)
+		lines, err := ParseCAMT(raw, Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || (lines[0].PaymentReference != nil) != (code == "<Cd>SCOR</Cd>") || lines[0].PaymentReference == nil && !strings.Contains(strValue(lines[0].Note), "2026001") {
+			t.Errorf("%s %+v %v", code, lines, err)
+		}
+	}
+	for _, ref := range []string{"2026001", "EREF", "KREF+"} {
+		lines, err := ParseMT940(":25:DE89\n:60F:C261201EUR0,00\n:61:261201C100,00NTRF"+ref+"//BANK42\n:86:Invoice 2026002\n:62F:C261201EUR100,00", Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || !strings.Contains(strValue(lines[0].Note), ref) || !strings.Contains(strValue(lines[0].Note), "2026002") {
+			t.Errorf("%s %+v %v", ref, lines, err)
+		}
+	}
+}

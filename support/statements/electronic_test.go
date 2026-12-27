@@ -89,7 +89,7 @@ func TestMT940ChecksOverdraftPrecisionAndPriorYearBooking(t *testing.T) {
 -`
 	a := Destination{"EUR", "DE89"}
 	lines, err := ParseMT940(text, a)
-	if !IsMT940(text) || err != nil || len(lines) != 1 || lines[0].PaidOn.String() != "2026-12-31" || strValue(lines[0].Note) != "Payment" {
+	if !IsMT940(text) || err != nil || len(lines) != 1 || lines[0].PaidOn.String() != "2026-12-31" || strValue(lines[0].Note) != "Payment\nNTRF=\"REF\"" {
 		t.Fatalf("%v %v", lines, err)
 	}
 	for _, pair := range [][2]string{{":25:", ":25:DE89\n:25:"}, {":60F:", ":60F:D270102EUR1,00\n:60F:"}, {"EUR1,00", "EUR1,001"}, {"2701021231", "2702301231"}, {":61:", ":61:bad\n:61:"}, {"D270102EUR1,00", "C270102EUR999999999999,99"}} {

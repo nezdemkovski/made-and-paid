@@ -208,6 +208,13 @@ func ParseMT940(text string, account Destination) ([]StatementLine, error) {
 	var notes strings.Builder
 	flush := func() {
 		if current != nil {
+			if ref := current.PaymentReference; ref != nil && !reversal {
+				marker := strings.TrimSuffix(*ref, "+")
+				if notes.Len() > 0 || marker == "EREF" || marker == "KREF" || marker == "MARF" {
+					fmt.Fprintf(&notes, "\nNTRF=%q", *ref)
+					current.PaymentReference = nil
+				}
+			}
 			current.Note = optional(strings.TrimSpace(notes.String()))
 			notes.Reset()
 			out.add("mt940", reference, *current, reversal)

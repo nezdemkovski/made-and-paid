@@ -36,8 +36,12 @@ func (r camtReferences) notes() []string {
 }
 
 type camtStructured struct {
-	CreditorRefs []string `xml:"CdtrRefInf>Ref"`
-	Other        []struct {
+	CreditorRefs []struct {
+		Value       string `xml:"Ref"`
+		Code        string `xml:"Tp>CdOrPrtry>Cd"`
+		Proprietary string `xml:"Tp>CdOrPrtry>Prtry"`
+	} `xml:"CdtrRefInf"`
+	Other []struct {
 		XMLName xml.Name
 		Number  string `xml:"Nb"`
 		Content string `xml:",innerxml"`
@@ -47,7 +51,10 @@ type camtStructured struct {
 func (d camtDetails) reference() string {
 	if len(d.Structured) > 0 {
 		if len(d.Messages) == 0 && len(d.Structured) == 1 && len(d.Structured[0].CreditorRefs) == 1 && len(d.Structured[0].Other) == 0 {
-			return d.Structured[0].CreditorRefs[0]
+			ref := d.Structured[0].CreditorRefs[0]
+			if ref.Proprietary == "" && (ref.Code == "" || ref.Code == "SCOR") {
+				return ref.Value
+			}
 		}
 		return ""
 	}
@@ -71,7 +78,9 @@ func (d camtDetails) party(direction camtDirection) (string, string) {
 func (d camtDetails) remittance() []string {
 	var parts []string
 	for _, block := range d.Structured {
-		parts = append(parts, block.CreditorRefs...)
+		for _, ref := range block.CreditorRefs {
+			parts = append(parts, strings.TrimSpace(strings.Join([]string{ref.Code, ref.Proprietary, ref.Value}, " ")))
+		}
 		for _, other := range block.Other {
 			value := other.Content
 			if other.Number != "" {
