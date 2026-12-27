@@ -87,15 +87,15 @@ func MCPRecordInventoryMove(ctx context.Context, accountID int64, input MCPNewIn
 		MovedOn:   ValueOr(invalid.date("/moved_on", &input.MovedOn), date.Date{}),
 		Quantity:  ValueOr(invalid.decimal("/quantity", &input.Quantity), numeric.Decimal{}),
 		Currency:  strings.ToUpper(mcpTrim(input.Currency)),
-		Price:     invalid.decimal("/price", &input.Price), NativePrice: invalid.decimal("/native_price", input.NativePrice),
+		Price:     sent(invalid.decimal("/price", &input.Price)), NativePrice: sent(invalid.decimal("/native_price", input.NativePrice)),
 	}
 	if err := validateMCPForm(ctx, &form, invalid); err != nil {
 		return 0, err
 	}
-	if form.Price == nil {
+	if form.Price.Value == nil {
 		return 0, errMovePriceRequired
 	}
-	if form.Currency == "" || (form.Currency == CountryCurrency(currentCountry(ctx)) && form.NativePrice != nil) {
+	if form.Currency == "" || (form.Currency == CountryCurrency(currentCountry(ctx)) && form.NativePrice.Value != nil) {
 		return 0, apierr.BadRequest("INVALID_MOVEMENT_CURRENCY", "Supply a currency and only include a local price for foreign movements")
 	}
 	if money.Trim(form.Quantity).Scale() > decimal.QuantityScale {

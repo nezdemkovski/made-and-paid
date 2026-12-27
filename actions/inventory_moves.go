@@ -64,25 +64,33 @@ func InventoryLocalPriceOf(ctx context.Context, accountID int64, q InventoryPric
 }
 
 type InventoryMoveForm struct {
-	Direction   models.InventoryMoveDirection `json:"direction"`
-	MovedOn     date.Date                     `json:"moved_on"`
-	Quantity    numeric.Decimal               `json:"quantity"`
-	Currency    string                        `json:"currency,omitempty" transform:"uppercase"`
-	Price       *numeric.Decimal              `json:"price,omitempty"`
-	NativePrice *numeric.Decimal              `json:"native_price,omitempty"`
-	PrivateNote *string                       `json:"private_note,omitempty"`
+	Direction   models.InventoryMoveDirection          `json:"direction"`
+	MovedOn     date.Date                              `json:"moved_on"`
+	Quantity    numeric.Decimal                        `json:"quantity"`
+	Currency    string                                 `json:"currency,omitempty" transform:"uppercase"`
+	Price       validation.Sometimes[*numeric.Decimal] `json:"price,omitzero"`
+	NativePrice validation.Sometimes[*numeric.Decimal] `json:"native_price,omitzero"`
+	PrivateNote validation.Sometimes[*string]          `json:"private_note,omitzero"`
 }
 
 func (f *InventoryMoveForm) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.Direction, rule.Required, rule.In(models.InventoryMoveDirections...)),
-		rule.Field(&f.MovedOn, rule.Required),
-		rule.Field(&f.Quantity, rule.Required, rule.Min(0.001)),
-		rule.Field(&f.Currency, rule.Func(ValidCurrency)),
+	return validation.For(f, f.rules(rule.Required, nil)...)
+}
+
+func (f *InventoryMoveForm) ChangeRules() []validation.FieldRules {
+	return f.rules(notNull{}, notNull{})
+}
+
+func (f *InventoryMoveForm) rules(required, given validation.Rule) []validation.FieldRules {
+	return []validation.FieldRules{
+		rule.Field(&f.Direction, required, rule.In(models.InventoryMoveDirections...)),
+		rule.Field(&f.MovedOn, required),
+		rule.Field(&f.Quantity, required, rule.Min(0.001)),
+		rule.Field(&f.Currency, given, rule.Func(ValidCurrency)),
 		rule.Field(&f.Price, models.InventoryPrice{}),
 		rule.Field(&f.NativePrice, models.InventoryPrice{}),
 		rule.Field(&f.PrivateNote, rule.Max(5000)),
-	)
+	}
 }
 
 type InventoryBatchLine struct {
@@ -196,7 +204,7 @@ type moveInput struct {
 }
 
 func (f InventoryMoveForm) input() moveInput {
-	return moveInput{f.Direction, f.MovedOn, f.Quantity, f.Currency, f.Price, f.NativePrice, f.PrivateNote}
+	return moveInput{f.Direction, f.MovedOn, f.Quantity, f.Currency, f.Price.Value, f.NativePrice.Value, f.PrivateNote.Value}
 }
 
 func setMove(move *models.InventoryMove, item models.InventoryItem, in moveInput, local string) error {
@@ -304,6 +312,13 @@ func UpdateInventoryMove(ctx context.Context, accountID, id int64, f InventoryMo
 	return updateInventoryMove(ctx, accountID, id, func(models.InventoryMove, string) InventoryMoveForm { return f })
 }
 
+func ChangeInventoryMove(ctx context.Context, accountID, id int64, f InventoryMoveForm) error {
+	_, err := updateInventoryMove(ctx, accountID, id, func(m models.InventoryMove, local string) InventoryMoveForm {
+		return overStored(f, inventoryMoveFormOf(m, local))
+	})
+	return err
+}
+
 func updateInventoryMove(ctx context.Context, accountID, id int64, formOf func(models.InventoryMove, string) InventoryMoveForm) (int64, error) {
 	local, err := LocalCurrency(ctx, accountID)
 	if err != nil {
@@ -381,8 +396,8 @@ func InventoryMoveValuesOf(ctx context.Context, accountID, itemID, fromMoveID in
 		return values, notFound[models.InventoryMove](err)
 	}
 	f := inventoryMoveFormOf(m, local)
-	own := InventoryMovePrice{Currency: f.Currency, Price: f.Price, NativePrice: f.NativePrice}
-	values.Direction, values.Quantity, values.PrivateNote = f.Direction, &f.Quantity, f.PrivateNote
+	own := InventoryMovePrice{Currency: f.Currency, Price: f.Price.Value, NativePrice: f.NativePrice.Value}
+	values.Direction, values.Quantity, values.PrivateNote = f.Direction, &f.Quantity, f.PrivateNote.Value
 	other := InventoryMovePrice{Currency: local}
 	if m.Direction() == models.MoveOut {
 		values.Retail = own
@@ -403,10 +418,10 @@ func InventoryMoveValuesOf(ctx context.Context, accountID, itemID, fromMoveID in
 
 func inventoryMoveFormOf(m models.InventoryMove, local string) InventoryMoveForm {
 	f := InventoryMoveForm{
-		Direction: m.Direction(), Quantity: m.Quantity.Abs(), MovedOn: m.MovedOn, Currency: m.Currency, Price: &m.Price, PrivateNote: m.PrivateNote,
+		Direction: m.Direction(), Quantity: m.Quantity.Abs(), MovedOn: m.MovedOn, Currency: m.Currency, Price: sent(&m.Price), PrivateNote: sent(m.PrivateNote),
 	}
 	if m.Currency != local {
-		f.Price, f.NativePrice = m.CurrencyPrice, &m.Price
+		f.Price, f.NativePrice = sent(m.CurrencyPrice), sent(&m.Price)
 	}
 	return f
 }

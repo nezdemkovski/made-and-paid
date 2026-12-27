@@ -154,6 +154,10 @@ func validateSampleForm[T any](ctx context.Context, form *T, rules ...validation
 	return err
 }
 
+func sent[T any](value T) validation.Sometimes[T] {
+	return validation.Sometimes[T]{Value: value, Present: true}
+}
+
 func dec(s string) numeric.Decimal { return numeric.MustParse(s) }
 
 func line(name, quantity, unit, price, vat string) models.DocumentLine {
@@ -328,7 +332,7 @@ func (b *sampleBooks) restock(on date.Date, lines []models.DocumentLine) error {
 }
 
 func (b *sampleBooks) move(item int64, on date.Date, quantity, price string) error {
-	form, err := valid(b.ctx, actions.InventoryMoveForm{Direction: models.MoveIn, MovedOn: on, Quantity: dec(quantity), Price: new(dec(price)), PrivateNote: new("Naskladnění od dodavatele")})
+	form, err := valid(b.ctx, actions.InventoryMoveForm{Direction: models.MoveIn, MovedOn: on, Quantity: dec(quantity), Price: sent(new(dec(price))), PrivateNote: sent(new("Naskladnění od dodavatele"))})
 	if err != nil {
 		return err
 	}
