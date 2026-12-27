@@ -107,3 +107,33 @@ func TestGermanCashExportStopsAtAnOverpaymentIncludingEarlierYears(t *testing.T)
 		})
 	}
 }
+
+func TestGermanCashRatesWhenVATIsZero(t *testing.T) {
+	c, a := ownerClient(t)
+	buyer := germanCompany(t, c, a)
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
+		t.Fatal(err)
+	}
+	paid := func(amount string, lines ...any) int64 {
+		t.Helper()
+		i := issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": lines}))
+		onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2026-11-07", "amount": amount}).AssertFlash("toast.code", "PAYMENT_RECORDED")
+		return i.ID
+	}
+	paid("1200", line("Books", "1", "1900", "7"), line("Credit", "1", "-700", "19"))
+	paid("0.02", line("Sample", "1", "0.02", "19"))
+	paid("10", line("Exempt", "1", "10", "0"))
+	client := c.WithHeader("X-Account-ID", itoa(a.ID))
+	const path = "/reports/accounting/eur?year=2026"
+	files := zipped(t, client.Get(path).AssertOK().Body)
+	for _, want := range []string{";112;1200,00;0,00;1200,00;", ";112;0,02;0,00;0,02;", ";103;10,00;0,00;10,00;"} {
+		if !strings.Contains(files["Zahlungen.csv"], want) {
+			t.Error(files["Zahlungen.csv"])
+		}
+	}
+	if !strings.Contains(files["Anlage-EUER.csv"], "15;112;Steuerpflichtige Erlöse;1200,02") {
+		t.Error(files["Anlage-EUER.csv"])
+	}
+	id := paid("10.02", line("Exempt", "1", "10", "0"), line("Sample", "1", "0.02", "19"))
+	client.GetJSON(path).AssertStatus(422).AssertJSONPath("code", "GERMAN_ACCOUNTING_REVIEW").AssertJSONPath("kind", "invoice").AssertJSONPath("id", id).AssertHeaderMissing("Content-Disposition")
+}
