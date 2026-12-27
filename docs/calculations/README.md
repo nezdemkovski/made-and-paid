@@ -44,11 +44,11 @@ Run `node scripts/calculations.mjs --inventory` from the repository root for a t
 
 | Source group | Files screened | Direct links | No separate rule recorded |
 |---|---:|---:|---:|
-| Go application actions | 159 | 131 | 28 |
+| Go application actions | 161 | 133 | 28 |
 | Go support packages | 174 | 163 | 11 |
-| Other Go including migrations and handlers | 442 | 147 | 295 |
-| Browser JS, TypeScript, templates and CSS | 570 | 232 | 338 |
-| Total | 1,345 | 673 | 672 |
+| Other Go including migrations and handlers | 442 | 148 | 294 |
+| Browser JS, TypeScript, templates and CSS | 571 | 232 | 339 |
+| Total | 1,348 | 676 | 672 |
 
 The screen covered Go files except those under `tests/` or `.railway/` and those ending in `_test.go`. It also covered JS, TS, TSX, HTML, TXT and CSS in `resources/`. SQL embedded in Go was included. Test helpers and factories within those paths are classified separately from production logic. JSON catalogs, static assets, test data, external libraries, deployment and build tools are outside this source count.
 
@@ -703,7 +703,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 bookings, batches and reversals | Product |
 | [DE-43](countries/de/banking/DE-43-mt940.md) | MT940 balances, bank IDs and reversals | Product |
 | [DE-44](countries/de/banking/DE-44-ecb-payment-rate.md) | ECB payment reference rate | Product |
-| [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings, § 19 accounts, correction snapshot, tax keys and precision | Partial |
+| [DE-50](countries/de/accounting/DE-50-datev-postings.md) | DATEV monthly postings, § 19 accounts and exclusion review, correction snapshot, per-band tax keys and precision | Partial |
 | [DE-51](countries/de/accounting/DE-51-eur-cash-timing.md) | EÜR cash timing and overpayment review | Partial |
-| [DE-52](countries/de/accounting/DE-52-eur-fields.md) | EÜR field assignment and input VAT | Partial |
-| [DE-53](countries/de/accounting/DE-53-domestic-input-review.md) | Domestic input VAT review | Product |
+| [DE-52](countries/de/accounting/DE-52-eur-fields.md) | EÜR receipt fields by VAT rate, § 19 exclusion review and input VAT | Partial |
+| [DE-53](countries/de/accounting/DE-53-domestic-input-review.md) | Domestic input VAT review by purchase band | Product |

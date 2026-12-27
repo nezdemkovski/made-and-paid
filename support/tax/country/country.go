@@ -42,6 +42,8 @@ type AccountingReport string
 
 const (
 	GermanVATWorksheet AccountingReport = "de-vat"
+	DATEV              AccountingReport = "datev"
+	GermanCashLedger   AccountingReport = "de-eur"
 )
 
 type Accounting interface {

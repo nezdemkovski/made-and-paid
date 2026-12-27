@@ -45,6 +45,8 @@ export type Fiscalization = (typeof Fiscalization)[keyof typeof Fiscalization];
 
 export const AccountingReport = {
   GermanVATWorksheet: "de-vat",
+  DATEV: "datev",
+  GermanCashLedger: "de-eur",
 } as const;
 export type AccountingReport = (typeof AccountingReport)[keyof typeof AccountingReport];
 

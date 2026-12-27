@@ -20,7 +20,7 @@ This is an interchange format. See the [DATEV header](https://developer.datev.de
 
 [Domestic input review](DE-53-domestic-input-review.md) · [Supplier check](../../../../../support/tax/countries/de/accounting/input_vat.go) · [GOBL posting bands](../../../../../support/tax/countries/de/accounting/postings.go)
 
-[Invoice appearance](../../../../../actions/appearance.go) · [Posting rules and EXTF writer](../../../../../support/tax/countries/de/accounting/datev.go) · [Download](../../../../../handlers/accountingreports/accountingreports.go)
+[Invoice appearance](../../../../../actions/appearance.go) · [Company numbering](../../../../../database/migrations/2026_12_24_000030_datev_accounts.go) · [Issuer and document selection, evidence and ZIP](../../../../../actions/german_accounting.go) · [Posting rules and EXTF writer](../../../../../support/tax/countries/de/accounting/datev.go) · [Download](../../../../../handlers/accountingreports/accountingreports.go)
 
 The export takes a repeatable-read snapshot of the monthly documents, correction references, company numbering, registration note, appearance and receipt metadata before requesting PDFs. The EXTF posting and correction PDF use the same original invoice number from this snapshot. The PDF also uses the original issue date captured there. The database transaction ends before rendering. If attachment content becomes unavailable, retry the export after checking the source. A new receipt added during rendering belongs to the next export.
 
@@ -37,6 +37,8 @@ Select issued invoices and expenses by issue date for a German account in 2025 o
 
 For domestic small-business sales under § 19(1) from 1 January 2025, use the accounts in the [DATEV accounting release notes](https://apps.datev.de/myupdates/delivery/products/del.delivery.765/product/del.delivery.765_product.27206). The 2026 charts confirm [SKR03 account 8192](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11174%20SKR03%20BilrUg.pdf#page=26) and [SKR04 account 4184](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11175%20SKR04%20BilrUg.pdf#page=14).
 
+For 2025 and 2026, check the proposed revenue account when a small-business invoice explicitly excludes a sale from [§ 19 turnover](https://www.gesetze-im-internet.de/ustg_1980/__19.html). The exclusion alone cannot establish the VAT treatment. A EUR 100 sale still posts once to 8192 or 4184. Its document in `reconciliation.json` carries a `Review` message. An unset class or `outside_cz` leaves the message absent.
+
 ## Expected calculation and worked example
 
 A credit reducing two gross bands by EUR 119 and EUR 107 credits customer 10015 twice for company contact number 15. SKR04 offsets 4400 and 4300. Its contribution to sales is −226.00. An expense for the same contact uses supplier 70015.
@@ -45,12 +47,15 @@ A credit reducing two gross bands by EUR 119 and EUR 107 credits customer 10015 
 
 A batch containing a 5% sale or a gross amount of EUR 0.001 fails even when the sum of all bands matches the document total. The batch retains no rows from the rejected document.
 
-For a payer with nonzero charged tax, a foreign or missing supplier country stops the download for review under [DE-53](DE-53-domestic-input-review.md).
+For VAT payers, check each purchase band before export. A foreign or missing supplier country stops the download even when positive and negative VAT cancel or a taxable amount rounds to zero VAT. See [DE-53](DE-53-domestic-input-review.md).
 
 Personal account numbers use 10000 or 70000 plus a company-specific ordinal (1–29999). The migration numbers existing contacts by ascending ID per German company. Each new contact receives the next number under a transaction lock. Deleting a contact leaves its number reserved. Verify any contacts merged since the original posting. Verify against the client's ledger before import. All expenses use a general expense proposal. Reclassify specific costs. Foreign currencies, unsupported taxes, advance settlements, partial deductions, invalid references, missing personal accounts and unreconciled amounts stop export. Source files are limited to 128 MiB per batch. A missing expense attachment leaves an empty file list. Reconcile all manifest amounts, names and evidence including separately retained original electronic invoices. PDF renders reflect current application output. The draft file creates no DATEV connection, import acknowledgement or evidence of submission.
 
 ## Tests
 
+[Signed purchase bands, rounded VAT and supplier review](../../../../../tests/feature/german_input_vat_test.go)
+
+[Correction reference during concurrent edits](../../../../../tests/feature/datev_snapshot_test.go)
 
 [Accounting boundaries](../../../../../support/tax/countries/de/accounting/exports_test.go)
 

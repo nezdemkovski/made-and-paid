@@ -449,7 +449,10 @@
     "EET_NUMBER_FORMAT": "Čísla faktur musí pro EET mít nejvýše 25 znaků: písmena bez diakritiky, číslice, mezery a . , : ; / # - _. Upravte formát číselné řady.",
     "EET_REFUND_TIME_INVALID": "Zadejte čas vrácení peněz včetně posunu vůči UTC od evidované tržby do současnosti.",
     "EET_SALE_RECORDED": "Fakturu evidovanou v EET nelze smazat ani u ní změnit částku, číslo, měnu nebo DPH.",
-    "GERMAN_ACCOUNTING_PERIOD": "Vyberte podporované období."
+    "GERMAN_ACCOUNTING_PERIOD": "Vyberte podporované období.",
+    "GERMAN_ACCOUNTING_EMPTY": "Za toto období nebyly nalezeny vhodné doklady.",
+    "GERMAN_ACCOUNTING_REVIEW": "Zkontrolujte doklad a zaúčtování.",
+    "GERMAN_DATEV_SETTINGS": "Ověřte čísla DATEV a účtovou osnovu."
   },
   "attachments": {
     "label": "Přílohy",

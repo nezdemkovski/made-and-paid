@@ -1,7 +1,6 @@
 accountaccess/middleware.go	Company and membership access checks
 actions/account_context.go	Enters the selected membership and company, no numeric derivation
 actions/api_lists.go	Delegates to or consumes results from ACT-08 DATE-11
-actions/appearance.go	Stores branding and validates color syntax
 actions/appearance_previews.go	Synthetic preview amounts and example invoice number only
 actions/ares.go	Registry lookup and contact refresh by identifier
 actions/bank_codes.go	Delegates IBAN and BIC validation to GOBL, no local arithmetic
