@@ -42,10 +42,7 @@ func MCPInventoryItems(ctx context.Context, accountID int64, input MCPInventoryQ
 		if utf8.RuneCountInString(term) > 255 || strings.ContainsRune(term, 0) {
 			return MCPPage[MCPInventoryItem]{}, apierr.BadRequest("INVALID_INVENTORY_QUERY", "Invalid inventory query")
 		}
-		pattern := models.Containing(term)
-		q = q.WhereGroup(func(q *db.Query) *db.Query {
-			return q.WhereLike("name", pattern, false).OrWhereLike("sku", pattern, false).OrWhereLike("article_number", pattern, false)
-		})
+		q = q.Scope(inventoryMatching(term))
 	}
 	rows, err := mcpRows[inventoryRow](ctx, q.OrderBy("name").OrderBy("id"), input.Page)
 	if err != nil {
