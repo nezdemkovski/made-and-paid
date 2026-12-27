@@ -118,7 +118,7 @@ func TestProfileFollowsTheRegisteredModule(t *testing.T) {
 	t.Parallel()
 	r := registry()
 	base := Profile{
-		Capabilities:     Capabilities{Fiscalization: FiscalizationNone, InvoiceFormats: []FormatKey{"omega"}},
+		Capabilities:     Capabilities{Fiscalization: FiscalizationNone, AccountingReports: []AccountingReport{}, InvoiceFormats: []FormatKey{"omega"}},
 		Defaults:         Defaults{DocumentLanguage: "en", CashRegisterName: "Cash register"},
 		PaymentReference: PaymentReference{MaxLength: PaymentReferenceMaxLength},
 	}

@@ -44,11 +44,11 @@ Run `node scripts/calculations.mjs --inventory` from the repository root for a t
 
 | Source group | Files screened | Direct links | No separate rule recorded |
 |---|---:|---:|---:|
-| Go application actions | 158 | 129 | 29 |
+| Go application actions | 159 | 130 | 29 |
 | Go support packages | 171 | 160 | 11 |
-| Other Go including migrations and handlers | 441 | 145 | 296 |
-| Browser JS, TypeScript, templates and CSS | 567 | 230 | 337 |
-| Total | 1,337 | 664 | 673 |
+| Other Go including migrations and handlers | 442 | 147 | 295 |
+| Browser JS, TypeScript, templates and CSS | 570 | 232 | 338 |
+| Total | 1,342 | 669 | 673 |
 
 The screen covered Go files except those under `tests/` or `.railway/` and those ending in `_test.go`. It also covered JS, TS, TSX, HTML, TXT and CSS in `resources/`. SQL embedded in Go was included. Test helpers and factories within those paths are classified separately from production logic. JSON catalogs, static assets, test data, external libraries, deployment and build tools are outside this source count.
 
@@ -691,7 +691,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DE-30](countries/de/einvoicing/DE-30-ordinary-pdf-delivery.md) | Ordinary PDF delivery | Verified |
 | [DE-31](countries/de/einvoicing/DE-31-federal-invoice-routing.md) | Federal invoice routing | Verified |
 | [DE-32](countries/de/einvoicing/DE-32-ozg-re-email.md) | OZG-RE email submission and unconfirmed delivery | Product |
-| [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business thresholds and current turnover gauge | Verified |
+| [DE-37](countries/de/vat/DE-37-small-business-turnover-thresholds.md) | Small business thresholds, same-day refunds and crossing invoice | Verified |
 | [DE-38](countries/de/vat/DE-38-qualifying-receipts.md) | Qualifying receipts and saved exclusions | Partial |
 | [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates, published payment quotes, linked advances and refunds, including monthly receipt rounding, foreign balances and zero-gross corrections | Partial |
 | [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return and prepaid supplies | Partial |

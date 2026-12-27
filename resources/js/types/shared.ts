@@ -43,6 +43,11 @@ export interface SignedInUser {
 export const Fiscalization = { None: "none", Eet: "eet" } as const;
 export type Fiscalization = (typeof Fiscalization)[keyof typeof Fiscalization];
 
+export const AccountingReport = {
+  GermanVATWorksheet: "de-vat",
+} as const;
+export type AccountingReport = (typeof AccountingReport)[keyof typeof AccountingReport];
+
 export const CountryFeature = {
   EUPurchaseClassification: "euPurchaseClassification",
   TurnoverExclusion: "turnoverExclusion",
@@ -75,6 +80,7 @@ export interface CountryCapabilities extends Record<CountryFeature, boolean> {
   fiscalization: Fiscalization;
   exchangeRateSource?: string;
   paymentAdjustment?: PaymentAdjustment;
+  accountingReports: AccountingReport[];
   invoiceFormats: string[];
   readableFormat?: string;
   expenseFormat?: string;

@@ -19,6 +19,10 @@ func (c CountryCapabilities) SupportsFormat(format country.FormatKey) bool {
 	return slices.Contains(c.InvoiceFormats, format)
 }
 
+func (c CountryCapabilities) SupportsReport(report country.AccountingReport) bool {
+	return slices.Contains(c.AccountingReports, report)
+}
+
 func CapabilitiesFor(code string) CountryCapabilities {
 	return CountryCapabilities(documents.Registry().Profile(code).Capabilities)
 }

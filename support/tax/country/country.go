@@ -38,6 +38,16 @@ type AnnualTurnover interface {
 	AnnualTurnoverRule() AnnualTurnoverRule
 }
 
+type AccountingReport string
+
+const (
+	GermanVATWorksheet AccountingReport = "de-vat"
+)
+
+type Accounting interface {
+	AccountingReports() []AccountingReport
+}
+
 type File struct {
 	ContentType string
 	Data        []byte

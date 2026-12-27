@@ -36,6 +36,10 @@ func (Germany) AnnualTurnoverRule() country.AnnualTurnoverRule {
 	return country.GermanSmallBusiness
 }
 
+func (Germany) AccountingReports() []country.AccountingReport {
+	return []country.AccountingReport{country.GermanVATWorksheet}
+}
+
 func (Germany) Profile() country.Profile {
 	return country.Profile{
 		Capabilities: country.Capabilities{
