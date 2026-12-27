@@ -4,6 +4,7 @@ import (
 	"context"
 	"strconv"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
@@ -28,7 +29,7 @@ func ChildFromRoute[T any](r model.Request, parentColumn string, parentID int64,
 
 func APIWebhookFromRoute(r model.Request) (models.Webhook, error) {
 	h, err := model.Query[models.Webhook]().Scope(models.InAccount[models.Webhook](models.CurrentAccountID(r))).
-		WhereEq("api_credential_id", APICredentialID(r)).FromRoute(r)
+		WhereEq("personal_access_token_id", auth.CurrentToken(r).ID).FromRoute(r)
 	return h, notFound[models.Webhook](err)
 }
 

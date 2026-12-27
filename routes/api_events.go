@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"go.laravel.com/auth"
 	"go.laravel.com/routing"
 
 	"app/accountaccess"
@@ -10,15 +11,16 @@ import (
 	"app/handlers/api/todos"
 	"app/handlers/api/webhookretries"
 	"app/handlers/api/webhooks"
+	"app/models"
 )
 
 func apiEventRoutes(route *routing.Router) {
-	route.Get("/events", events.Index).Name("api.events.index")
-	route.Get("/todos", todos.Index).Name("api.todos.index")
-	route.Post("/todos/{todo}/resolution", todoresolutions.Store).Name("api.todo-resolutions.store")
-	route.Delete("/todos/{todo}/resolution", todoresolutions.Destroy).Name("api.todo-resolutions.destroy")
-	route.Post("/resolved-todos", resolvedtodos.Store).Name("api.resolved-todos.store")
-	route.Middleware(accountaccess.OwnerOnly{}).Group(func(route *routing.Router) {
+	route.Get("/events", events.Index).Middleware(auth.RequireScopes(models.APIRead)).Name("api.events.index")
+	route.Get("/todos", todos.Index).Middleware(auth.RequireScopes(models.APIRead)).Name("api.todos.index")
+	route.Post("/todos/{todo}/resolution", todoresolutions.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.todo-resolutions.store")
+	route.Delete("/todos/{todo}/resolution", todoresolutions.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.todo-resolutions.destroy")
+	route.Post("/resolved-todos", resolvedtodos.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.resolved-todos.store")
+	route.Middleware(auth.RequireScopes(models.APIWebhooks), accountaccess.OwnerOnly{}).Group(func(route *routing.Router) {
 		route.Get("/webhooks", webhooks.Index).Name("api.webhooks.index")
 		route.Post("/webhooks", webhooks.Store).Name("api.webhooks.store")
 		route.Get("/webhooks/{webhook}", webhooks.Show).Name("api.webhooks.show")

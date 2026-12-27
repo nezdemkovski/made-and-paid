@@ -220,10 +220,9 @@ Für das Selbst-Hosting können Sie sie komplett ignorieren.
 
 ## Integrationen
 
-**HTTP-API** · Erstellen Sie in Ihrer lokalen Instanz Zugangsdaten unter
-[Einstellungen → API-Zugangsdaten](http://localhost:8000/settings/user/api-credentials). Tauschen Sie sie über
-`POST /api/oauth/token` gegen ein Bearer-Token und verwenden Sie es für `/api/accounts/{account}`.
-Sehen Sie sich die [API-Routen](routes/api.go) an oder abonnieren Sie Webhooks.
+**HTTP-API** · Erstellen Sie unter [Einstellungen → API-Zugang](http://localhost:8000/settings/user/api-credentials)
+ein Token mit den nötigen Berechtigungen und senden Sie es als Bearer-Token. Im [HTTP-API-Leitfaden](docs/integrations/http-api.md)
+finden Sie die Berechtigungen, die Webhook-Verwaltung und die Anleitung zur Umstellung Ihrer Zugangsdaten.
 
 **MCP** · Richten Sie Ihren [KI-Assistenten](#ki-assistenten) auf `https://your-domain.example/mcp` ein und melden Sie sich per OAuth an.
 

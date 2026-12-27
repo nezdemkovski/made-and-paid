@@ -143,19 +143,19 @@ func TestMCPRegisteredClientsCannotExchangeOrRevokeEachOthersTokens(t *testing.T
 	a.call(pair.Access, "get_company_context").AssertOK()
 }
 
-func TestMCPRolloutLeavesMachineCredentialsAvailable(t *testing.T) {
+func TestMCPRolloutLeavesRESTTokensAvailable(t *testing.T) {
 	for _, enabled := range []bool{false, true} {
 		t.Run(fmt.Sprintf("enabled=%t", enabled), func(t *testing.T) {
 			env := map[string]string{}
 			if !enabled {
 				env["MCP_ENABLED"] = "false"
 			}
-			c := tests.New(t, laraveltest.Env(env)).WithoutRedirects()
+			c := tests.New(t, laraveltest.Env(env))
 			user := c.Create(factories.User)
 			memberOf(c, user, models.RoleOwner, "Moje firma")
-			if res := c.PostJSON("/api/oauth/token", map[string]any{}); res.Status == http.StatusNotFound {
-				t.Fatal("the REST token endpoint is missing")
-			}
+			token := issueAPIToken(t, c.ActingAs(&user), "REST integration")
+			c.WithToken(token).Get("/api/user").AssertOK()
+			c = c.WithoutRedirects()
 			for _, res := range []*webtest.Response{
 				c.Get("/.well-known/oauth-authorization-server"),
 				c.Get("/.well-known/oauth-protected-resource/mcp"),

@@ -106,7 +106,7 @@ func TestWebhookListsShowTheLatestDeliveryAndSkipHistoryOnEmptyPages(t *testing.
 	user := client.Create(factories.User)
 	account := memberOf(client, user, models.RoleOwner, "Moje firma")
 	web := client.ActingAs(&user)
-	api := client.WithToken(accessToken(t, client, issueCredential(t, web, "Skript")))
+	api := client.WithToken(issueAPIToken(t, web, "Skript"))
 	path := accountPath(account, "/webhooks")
 	for range 40 {
 		api.PostJSON(path, webhookForm(nil)).AssertCreated()
@@ -166,7 +166,7 @@ func TestAWebhookPatchKeepsTheAuthorizationChangedBeforeTheWriteLock(t *testing.
 	}))
 	user := client.Create(factories.User)
 	account := memberOf(client, user, models.RoleOwner, "Moje firma")
-	api := client.WithToken(accessToken(t, client, issueCredential(t, client.ActingAs(&user), "Skript")))
+	api := client.WithToken(issueAPIToken(t, client.ActingAs(&user), "Skript"))
 	path := accountPath(account, "/webhooks")
 	hook := api.PostJSON(path, webhookForm(nil)).AssertCreated().JSON[webhookView]()
 	id = hook.ID

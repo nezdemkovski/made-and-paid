@@ -1,29 +1,17 @@
 package feature_test
 
 import (
-	"encoding/base64"
 	"net/http"
-	"net/url"
-	"strings"
 	"testing"
 	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
-	"go.laravel.com/model"
 
-	"app/actions"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
 )
-
-type apiCredentialView struct {
-	ID         int64   `json:"id"`
-	Name       string  `json:"name"`
-	ClientID   string  `json:"client_id"`
-	LastUsedAt *string `json:"last_used_at"`
-}
 
 type apiOwner struct {
 	guest   *laraveltest.Client
@@ -40,92 +28,91 @@ func newAPIOwner(t *testing.T, with ...laraveltest.Option) apiOwner {
 	return apiOwner{guest: client, web: client.ActingAs(&user), user: user, account: account}
 }
 
-func issueCredential(t *testing.T, web *laraveltest.Client, name string) actions.IssuedAPICredential {
+func issueAPIToken(t *testing.T, web *laraveltest.Client, name string, scopes ...string) string {
 	t.Helper()
+	if len(scopes) == 0 {
+		scopes = []string{models.APIRead, models.APIWrite, models.APIWebhooks}
+	}
 	confirmPassword(t, web)
-	res := submit(t, web, http.MethodPost, "/settings/user/api-credentials", map[string]any{"name": name}).
-		AssertRedirect("/settings/user/api-credentials").AssertFlash("toast.code", "API_CREDENTIAL_CREATED")
-	return res.Flash[actions.IssuedAPICredential]("issuedCredential")
+	res := submit(t, web, http.MethodPost, "/settings/user/api-credentials", map[string]any{"name": name, "scopes": scopes}).
+		AssertRedirect("/settings/user/api-credentials").AssertFlash("toast.code", "API_TOKEN_CREATED").AssertFlash("issuedAPIToken.name", name)
+	token := res.Flash[string]("issuedAPIToken.token")
+	if token == "" {
+		t.Fatal("missing issued token")
+	}
+	return token
 }
 
-func basic(id, secret string) string {
-	return "Basic " + base64.StdEncoding.EncodeToString([]byte(id+":"+secret))
-}
-
-func accessToken(t *testing.T, guest *laraveltest.Client, c actions.IssuedAPICredential) string {
-	t.Helper()
-	res := guest.WithHeader("Authorization", basic(c.ClientID, c.ClientSecret)).
-		Post("/api/oauth/token", url.Values{"grant_type": {"client_credentials"}}).AssertOK()
-	return res.JSON[actions.AccessToken]().AccessToken
-}
-
-func TestAPICredentialsAreBehindThePasswordAndTheSecretIsShownOnce(t *testing.T) {
+func TestAPITokensRequirePasswordConfirmationAndAreShownOnce(t *testing.T) {
 	o := newAPIOwner(t)
-	o.web.Get("/settings/user/api-credentials").AssertRedirect("/settings/user/confirm-password")
+	const settings = "/settings/user/api-credentials"
+	o.web.Get(settings).AssertRedirect("/settings/user/confirm-password")
 
-	issued := issueCredential(t, o.web, "Eshop")
-	if issued.Name != "Eshop" || issued.ClientID == "" || issued.ClientSecret == "" {
-		t.Fatal("missing credential name, client ID or secret")
+	token := issueAPIToken(t, o.web, "Eshop", models.APIRead)
+	page := o.web.Get(settings).AssertOK().AssertInertia("ApiTokens/Index").
+		AssertFlashMissing("issuedAPIToken").AssertPropMissing("tokens.0.token").AssertPropMissing("tokens.0.token_hash").
+		AssertProp("tokens.0.name", "Eshop").AssertProp("tokens.0.scopes", []string{models.APIRead}).
+		AssertProp("tokens.0.last_used_at", nil)
+	expiry := page.Prop[time.Time]("tokens.0.expires_at")
+	if want := o.guest.Now().AddDate(0, 0, 90); !expiry.Equal(want) {
+		t.Fatalf("expires at %v, want %v", expiry, want)
 	}
+	o.guest.AssertDatabaseMissing("personal_access_tokens", db.Values{"token": token})
+	o.guest.AssertDatabaseCount("personal_access_tokens", 1)
 
-	page := o.web.Get("/settings/user/api-credentials").AssertOK().AssertInertia("ApiCredentials/Index").
-		AssertFlashMissing("issuedCredential").AssertPropMissing("credentials.0.client_secret").AssertPropMissing("credentials.0.secret_hash")
-	listed := page.Prop[[]apiCredentialView]("credentials")
-	if len(listed) != 1 || listed[0].Name != "Eshop" || listed[0].ClientID != issued.ClientID || listed[0].LastUsedAt != nil {
-		t.Fatalf("listed = %+v", listed)
-	}
-	stored, err := model.Query[models.APICredential]().WhereEq("client_id", issued.ClientID).First(o.guest.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if stored.SecretHash == "" || strings.Contains(stored.SecretHash, issued.ClientSecret) {
-		t.Fatal("missing hash or secret stored in plain text")
-	}
-
-	submit(t, o.web, http.MethodPost, "/settings/user/api-credentials", map[string]any{"name": ""}).AssertInvalid("name")
-	o.guest.AssertDatabaseCount("api_credentials", 1)
+	o.guest.Travel(2 * time.Minute)
+	o.guest.WithToken(token).Get("/api/user").AssertOK()
+	o.web.Get(settings).AssertProp("tokens.0.last_used_at", o.guest.Now().UTC().Format(time.RFC3339))
 }
 
-func TestClientCredentialsAreExchangedForATwoHourBearerToken(t *testing.T) {
+func TestAPITokenIssuanceRejectsMissingAndUnknownScopes(t *testing.T) {
 	o := newAPIOwner(t)
-	issued := issueCredential(t, o.web, "Skript")
+	confirmPassword(t, o.web)
+	const settings = "/settings/user/api-credentials"
+	submit(t, o.web, http.MethodPost, settings, map[string]any{"name": "", "scopes": []string{models.APIRead}}).AssertInvalid("name")
+	submit(t, o.web, http.MethodPost, settings, map[string]any{"name": "Test", "scopes": []string{}}).AssertInvalid("scopes")
+	submit(t, o.web, http.MethodPost, settings, map[string]any{"name": "Test", "scopes": []string{"*"}}).AssertInvalid("scopes.0")
+	o.guest.AssertDatabaseCount("personal_access_tokens", 0)
+	o.guest.AssertDatabaseMissing("user_events", db.Values{"user_id": o.user.ID, "kind": "api_token_created"})
+}
 
-	o.guest.WithHeader("Authorization", basic(issued.ClientID, issued.ClientSecret)).
-		Post("/api/oauth/token", url.Values{"grant_type": {"client_credentials"}}).
-		AssertOK().AssertHeader("Cache-Control", "no-store").
-		AssertJSONPath("token_type", "Bearer").AssertJSONPath("expires_in", 7200).
-		AssertJSONPathWhere[string]("access_token", func(s string) bool { return s != "" })
+func TestRESTTokenScopesAreIndependentOfCompanyPermissions(t *testing.T) {
+	o := newAPIOwner(t)
+	contact := apiContact(o, "Original")
+	path := accountPath(o.account, "/contacts/"+itoa(contact.ID))
+	hooks := accountPath(o.account, "/webhooks")
+	read := o.guest.WithToken(issueAPIToken(t, o.web, "Reports", models.APIRead))
+	write := o.guest.WithToken(issueAPIToken(t, o.web, "Importer", models.APIWrite))
+	webhooks := o.guest.WithToken(issueAPIToken(t, o.web, "Subscriptions", models.APIWebhooks))
 
-	o.guest.Post("/api/oauth/token", url.Values{
-		"grant_type": {"client_credentials"}, "client_id": {issued.ClientID}, "client_secret": {issued.ClientSecret},
-	}).AssertOK().AssertJSONPath("token_type", "Bearer")
-	o.guest.PostJSON("/api/oauth/token", map[string]any{
-		"grant_type": "client_credentials", "client_id": issued.ClientID, "client_secret": issued.ClientSecret,
-	}).AssertOK()
+	read.Get(path).AssertOK()
+	read.PatchJSON(path, map[string]any{"name": "Denied"}).AssertForbidden().
+		AssertHeader("WWW-Authenticate", `Bearer error="insufficient_scope", scope="api:write"`)
+	read.Get(hooks).AssertForbidden().AssertHeader("WWW-Authenticate", `Bearer error="insufficient_scope", scope="api:webhooks"`)
+	o.guest.AssertDatabaseHas("contacts", db.Values{"id": contact.ID, "name": "Original"})
+	write.Get(path).AssertForbidden().AssertHeader("WWW-Authenticate", `Bearer error="insufficient_scope", scope="api:read"`)
+	write.PatchJSON(path, map[string]any{"name": "Imported"}).AssertOK().AssertJSONPath("name", "Imported")
+	webhooks.Get(hooks).AssertOK()
+	webhooks.Get(path).AssertForbidden()
+}
 
-	o.guest.WithHeader("Authorization", basic(issued.ClientID, "wrong")).
-		Post("/api/oauth/token", url.Values{"grant_type": {"client_credentials"}}).
-		AssertUnauthorized().AssertJSONPath("error.code", "INVALID_CLIENT")
-	o.guest.WithHeader("Authorization", basic("unknown", issued.ClientSecret)).
-		Post("/api/oauth/token", url.Values{"grant_type": {"client_credentials"}}).
-		AssertUnauthorized().AssertJSONPath("error.code", "INVALID_CLIENT")
-	o.guest.WithHeader("Authorization", basic(issued.ClientID, issued.ClientSecret)).
-		Post("/api/oauth/token", url.Values{"grant_type": {"password"}}).
-		AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED").
-		AssertJSONPathWhere[[]any]("errors.grant_type", func(m []any) bool { return len(m) == 1 })
-
-	listed := o.web.Get("/settings/user/api-credentials").Prop[[]apiCredentialView]("credentials")
-	if listed[0].LastUsedAt == nil {
-		t.Fatal("the exchange did not set last_used_at")
+func TestRESTRequestThrottleCountsRequestsAcrossTokensOfTheSameUser(t *testing.T) {
+	o := newAPIOwner(t)
+	a := o.guest.WithToken(issueAPIToken(t, o.web, "First"))
+	b := o.guest.WithToken(issueAPIToken(t, o.web, "Second"))
+	for range 400 {
+		a.Get("/api/user").AssertOK()
 	}
+	b.Get("/api/user").AssertStatus(http.StatusTooManyRequests).AssertHeader("X-RateLimit-Remaining", "0")
+	o.guest.Travel(time.Minute)
+	b.Get("/api/user").AssertOK()
 }
 
 func TestTheUserEndpointAnswersOnlyAValidUnexpiredToken(t *testing.T) {
 	o := newAPIOwner(t)
 	other := o.guest.Create(factories.Account, func(a *models.Account) { a.Name = "Druhá firma" })
 	o.guest.Create(factories.Invitation.For(&other).State(factories.Member(o.user, models.RoleRead)))
-	issued := issueCredential(t, o.web, "Eshop")
-	token := accessToken(t, o.guest, issued)
+	token := issueAPIToken(t, o.web, "Eshop")
 
 	o.guest.WithToken(token).Get("/api/user").AssertOK().
 		AssertJSONPath("id", float64(o.user.ID)).AssertJSONPath("name", "Napojení").AssertJSONPath("email", o.user.Email).
@@ -136,9 +123,10 @@ func TestTheUserEndpointAnswersOnlyAValidUnexpiredToken(t *testing.T) {
 	o.guest.Get("/api/user").AssertUnauthorized().AssertHeader("WWW-Authenticate", "Bearer").
 		AssertExactJSON(map[string]any{"error": map[string]any{"code": "UNAUTHORIZED", "message": "Unauthorized"}})
 	o.guest.WithToken("not-a-real-token").Get("/api/user").AssertUnauthorized()
-	o.guest.WithHeader("Authorization", basic(issued.ClientID, issued.ClientSecret)).Get("/api/user").AssertUnauthorized()
+	o.guest.WithHeader("Authorization", "Basic dGVzdDp0ZXN0").Get("/api/user").AssertUnauthorized()
+	o.guest.PostJSON("/api/oauth/token", map[string]any{"grant_type": "client_credentials"}).AssertNotFound()
 
-	o.guest.Travel(actions.APITokenLifetime - time.Minute)
+	o.guest.Travel(90*24*time.Hour - time.Minute)
 	o.guest.WithToken(token).Get("/api/user").AssertOK()
 	o.guest.Travel(2 * time.Minute)
 	o.guest.WithToken(token).Get("/api/user").AssertUnauthorized()
@@ -146,58 +134,50 @@ func TestTheUserEndpointAnswersOnlyAValidUnexpiredToken(t *testing.T) {
 
 func TestTokenPruningKeepsRecentlyExpiredAndValidTokens(t *testing.T) {
 	o := newAPIOwner(t)
-	inactive := issueCredential(t, o.web, "Inactive integration")
-	active := issueCredential(t, o.web, "Active integration")
-	expiredToken := accessToken(t, o.guest, inactive)
-	accessToken(t, o.guest, active)
-
-	o.guest.Travel(actions.APITokenLifetime + 24*time.Hour)
-	o.guest.WithToken(expiredToken).Get("/api/user").AssertUnauthorized()
-	validToken := accessToken(t, o.guest, active)
-	o.guest.AssertDatabaseCount("personal_access_tokens", 3)
+	expired := issueAPIToken(t, o.web, "Inactive integration")
+	o.guest.Travel(90 * 24 * time.Hour)
+	o.guest.WithToken(expired).Get("/api/user").AssertUnauthorized()
+	valid := issueAPIToken(t, o.web, "Active integration")
+	o.guest.Travel(24 * time.Hour)
 
 	o.guest.Command("auth:prune-tokens --hours=24").AssertSuccessful()
-	o.guest.AssertDatabaseCount("personal_access_tokens", 3)
+	o.guest.AssertDatabaseCount("personal_access_tokens", 2)
 
 	o.guest.Travel(time.Minute)
 	o.guest.Command("auth:prune-tokens --hours=24").AssertSuccessful()
-	o.guest.AssertDatabaseMissing("personal_access_tokens", db.Values{"name": inactive.ClientID})
+	o.guest.AssertDatabaseMissing("personal_access_tokens", db.Values{"name": "Inactive integration"})
 	o.guest.AssertDatabaseCount("personal_access_tokens", 1)
-	o.guest.WithToken(validToken).Get("/api/user").AssertOK()
+	o.guest.WithToken(valid).Get("/api/user").AssertOK()
 }
 
-func TestRevokedCredentialsLoseTheirTokens(t *testing.T) {
+func TestRevokingOneAPITokenLeavesOtherTokensWorking(t *testing.T) {
 	o := newAPIOwner(t)
-	revoked := issueCredential(t, o.web, "Eshop")
-	kept := issueCredential(t, o.web, "Účetní")
-	revokedToken, keptToken := accessToken(t, o.guest, revoked), accessToken(t, o.guest, kept)
+	revoked := issueAPIToken(t, o.web, "Eshop")
+	kept := issueAPIToken(t, o.web, "Účetní")
+	id := o.web.Get("/settings/user/api-credentials").Prop[int64]("tokens.0.id")
+	submit(t, o.web, http.MethodDelete, "/settings/user/api-credentials/"+itoa(id), nil).
+		AssertRedirect("/settings/user/api-credentials").AssertFlash("toast.code", "API_TOKEN_REVOKED")
 
-	listed := o.web.Get("/settings/user/api-credentials").Prop[[]apiCredentialView]("credentials")
-	submit(t, o.web, http.MethodDelete, "/settings/user/api-credentials/"+itoa(listed[0].ID), nil).
-		AssertRedirect("/settings/user/api-credentials").AssertFlash("toast.code", "API_CREDENTIAL_REVOKED")
-
-	o.guest.WithToken(revokedToken).Get("/api/user").AssertUnauthorized()
-	o.guest.WithHeader("Authorization", basic(revoked.ClientID, revoked.ClientSecret)).
-		Post("/api/oauth/token", url.Values{"grant_type": {"client_credentials"}}).AssertUnauthorized()
-	o.guest.WithToken(keptToken).Get("/api/user").AssertOK()
+	o.guest.WithToken(revoked).Get("/api/user").AssertUnauthorized()
+	o.guest.WithToken(kept).Get("/api/user").AssertOK()
 	o.guest.AssertDatabaseCount("personal_access_tokens", 1)
 }
 
-func TestAnotherLoginCannotRevokeCredentials(t *testing.T) {
+func TestAnotherLoginCannotListOrRevokeAPITokens(t *testing.T) {
 	o := newAPIOwner(t)
-	issueCredential(t, o.web, "Eshop")
-	listed := o.web.Get("/settings/user/api-credentials").Prop[[]apiCredentialView]("credentials")
+	token := issueAPIToken(t, o.web, "Eshop")
+	id := o.web.Get("/settings/user/api-credentials").Prop[int64]("tokens.0.id")
 
 	intruder := stranger(o.guest)
 	confirmPassword(t, intruder)
-	intruder.Get("/settings/user/api-credentials").AssertOK().AssertProp("credentials", []any{})
-	assertErrorPage(submit(t, intruder, http.MethodDelete, "/settings/user/api-credentials/"+itoa(listed[0].ID), nil), http.StatusNotFound)
-	o.guest.AssertDatabaseHas("api_credentials", db.Values{"id": listed[0].ID, "name": "Eshop"})
+	intruder.Get("/settings/user/api-credentials").AssertOK().AssertProp("tokens", []any{})
+	assertErrorPage(submit(t, intruder, http.MethodDelete, "/settings/user/api-credentials/"+itoa(id), nil), http.StatusNotFound)
+	o.guest.WithToken(token).Get("/api/user").AssertOK()
 }
 
 func TestTheAccountEndpointServesOnlyTheTokenHoldersAccounts(t *testing.T) {
 	o := newAPIOwner(t)
-	token := accessToken(t, o.guest, issueCredential(t, o.web, "Eshop"))
+	token := issueAPIToken(t, o.web, "Eshop")
 	api := o.guest.WithToken(token)
 
 	api.Get("/api/accounts/"+itoa(o.account.ID)).AssertOK().
@@ -243,7 +223,7 @@ func TestIssuedTokenFollowsRoleChangesAndRemovalInOneCompany(t *testing.T) {
 func TestAPIRequestsAreCountedPerAccountAndMonth(t *testing.T) {
 	o := newAPIOwner(t)
 	o.guest.TravelTo(time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC))
-	token := accessToken(t, o.guest, issueCredential(t, o.web, "Eshop"))
+	token := issueAPIToken(t, o.web, "Eshop")
 	api := o.guest.WithToken(token)
 
 	api.Get("/api/accounts/" + itoa(o.account.ID)).AssertOK()
@@ -252,20 +232,20 @@ func TestAPIRequestsAreCountedPerAccountAndMonth(t *testing.T) {
 	o.web.Get("/settings/webhooks").AssertOK().AssertProp("apiRequests", map[string]any{"this_month": 2, "last_month": 0})
 
 	o.guest.TravelTo(time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC))
-	token = accessToken(t, o.guest, issueCredential(t, o.web, "Eshop 2"))
+	token = issueAPIToken(t, o.web, "Eshop 2")
 	o.guest.WithToken(token).Get("/api/accounts/" + itoa(o.account.ID)).AssertOK()
 	o.web.Get("/settings/webhooks").AssertOK().AssertProp("apiRequests", map[string]any{"this_month": 1, "last_month": 2})
 }
 
-func TestCredentialHistoryRecordsOnlySuccessfulChangesWithoutSecrets(t *testing.T) {
+func TestAPITokenHistoryRecordsOnlySuccessfulChangesWithoutSecrets(t *testing.T) {
 	o := newAPIOwner(t)
-	issueCredential(t, o.web, "Accounting")
-	id := o.web.Get("/settings/user/api-credentials").Prop[int64]("credentials.0.id")
+	issueAPIToken(t, o.web, "Accounting")
+	id := o.web.Get("/settings/user/api-credentials").Prop[int64]("tokens.0.id")
 	path := "/settings/user/api-credentials/" + itoa(id)
 	submit(t, o.web, http.MethodDelete, path, nil).AssertRedirect("/settings/user/api-credentials")
 	assertErrorPage(submit(t, o.web, http.MethodDelete, path, nil), http.StatusNotFound)
 	o.web.Get("/settings/user/events").AssertOK().AssertProp("events.total", 2).
-		AssertProp("events.data.0.kind", "api_credential_revoked").AssertProp("events.data.0.detail", nil).
-		AssertProp("events.data.1.kind", "api_credential_created").AssertProp("events.data.1.detail", nil)
+		AssertProp("events.data.0.kind", "api_token_revoked").AssertProp("events.data.0.detail", nil).
+		AssertProp("events.data.1.kind", "api_token_created").AssertProp("events.data.1.detail", nil)
 	stranger(o.guest.NewBrowser()).Get("/settings/user/events").AssertProp("events.total", 0)
 }

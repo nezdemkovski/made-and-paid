@@ -69,10 +69,10 @@ func TestLeavingConfirmationDoesNotApplyPendingChangesForATwoFactorOwner(t *test
 	client.Get("/settings/company").AssertOK()
 	change := companyForm(map[string]any{"name": "Unconfirmed"})
 	submit(t, client.From("/settings/company"), http.MethodPut, "/settings/company", change).AssertRedirect("/settings/user/confirm-password")
-	submit(t, client.From("/settings/user/api-credentials"), http.MethodPost, "/settings/user/api-credentials", map[string]any{"name": "Unconfirmed"}).AssertRedirect("/settings/user/confirm-password")
+	submit(t, client.From("/settings/user/api-credentials"), http.MethodPost, "/settings/user/api-credentials", map[string]any{"name": "Unconfirmed", "scopes": []string{"api:read"}}).AssertRedirect("/settings/user/confirm-password")
 	client.Get("/settings").AssertOK()
 	submit(t, client, http.MethodPost, "/settings/user/confirm-password", password("invalid")).AssertInvalid("password")
 	client.Get("/settings/user/api-credentials").AssertRedirect("/settings/user/confirm-password")
 	client.AssertDatabaseHas("accounts", db.Values{"id": o.account.ID, "name": o.account.Name})
-	client.AssertDatabaseMissing("api_credentials", db.Values{"user_id": o.user.ID})
+	client.AssertDatabaseMissing("personal_access_tokens", db.Values{"user_id": o.user.ID})
 }

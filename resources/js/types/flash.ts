@@ -14,10 +14,9 @@ export interface Toast {
   params?: Record<string, unknown>;
 }
 
-export interface IssuedCredential {
+export interface IssuedAPIToken {
   name: string;
-  client_id: string;
-  client_secret: string;
+  token: string;
 }
 
 export type UploadedFile = Attachment & { structured: boolean };
@@ -34,7 +33,7 @@ export interface FlashData {
   importErrors?: ImportError[];
   removed?: InventoryRemoved;
   invitation?: SentInvitation;
-  issuedCredential?: IssuedCredential;
+  issuedAPIToken?: IssuedAPIToken;
   ownershipTransferEmailed?: boolean;
   ownershipTransferLinks?: TransferLinks;
   recoveryCodes?: string[];

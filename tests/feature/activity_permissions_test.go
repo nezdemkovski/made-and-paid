@@ -18,7 +18,7 @@ func activityMember(t *testing.T, o apiOwner, role models.Role, section models.S
 	member := o.guest.Create(factories.User)
 	o.guest.Create(factories.Invitation.For(&o.account).State(factories.Member(member, role), onlySections(section)))
 	web := o.guest.NewBrowser().ActingAs(&member)
-	token := accessToken(t, o.guest, issueCredential(t, web, "Test"))
+	token := issueAPIToken(t, web, "Test")
 	return web, o.guest.WithToken(token)
 }
 

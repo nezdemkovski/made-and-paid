@@ -24,7 +24,7 @@ func newInvAPISession(t *testing.T) invAPISession {
 	t.Helper()
 	o := newAPIOwner(t)
 	o.guest.TravelTo(day(t, "2026-12-03"))
-	token := accessToken(t, o.guest, issueCredential(t, o.web, "Sklad"))
+	token := issueAPIToken(t, o.web, "Sklad")
 	return invAPISession{apiOwner: o, api: o.guest.WithToken(token), base: "/api/accounts/" + itoa(o.account.ID)}
 }
 
@@ -32,7 +32,7 @@ func (s invAPISession) memberAPI(t *testing.T, role models.Role, sections ...mod
 	t.Helper()
 	member := s.guest.Create(factories.User)
 	s.guest.Create(factories.Invitation.For(&s.account).State(factories.Member(member, role), onlySections(sections...)))
-	return s.guest.WithToken(accessToken(t, s.guest, issueCredential(t, s.guest.ActingAs(&member), "Člen")))
+	return s.guest.WithToken(issueAPIToken(t, s.guest.ActingAs(&member), "Člen"))
 }
 
 func invAPIInvalid(res *webtest.Response, fields ...string) *webtest.Response {

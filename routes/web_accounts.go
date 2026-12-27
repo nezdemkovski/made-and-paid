@@ -8,7 +8,7 @@ import (
 	"app/handlers/acceptedinvitations"
 	"app/handlers/accountmemberships"
 	"app/handlers/accounts"
-	"app/handlers/apicredentials"
+	"app/handlers/apitokens"
 	"app/handlers/currentaccount"
 	"app/handlers/members"
 	"app/handlers/ownershiptransfers"
@@ -31,9 +31,9 @@ func accountRoutes(route *routing.Router) {
 				Update: preferences.Update,
 			})
 			route.Middleware(auth.RequirePassword{}).Group(func(route *routing.Router) {
-				route.Get("/user/api-credentials", apicredentials.Index).Name("api-credentials.index")
-				route.Post("/user/api-credentials", apicredentials.Store).Name("api-credentials.store")
-				route.Delete("/user/api-credentials/{credential}", apicredentials.Destroy).Name("api-credentials.destroy")
+				route.Get("/user/api-credentials", apitokens.Index).Name("api-tokens.index")
+				route.Post("/user/api-credentials", apitokens.Store).Name("api-tokens.store")
+				route.Delete("/user/api-credentials/{token}", apitokens.Destroy).Name("api-tokens.destroy")
 			})
 
 			route.Middleware(accountaccess.OwnerOnly{}).Group(func(route *routing.Router) {

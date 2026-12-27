@@ -213,9 +213,9 @@ You can skip it entirely for self-hosting.
 
 ## Integrations
 
-**HTTP API** · Create credentials in [Settings → API credentials](http://localhost:8000/settings/user/api-credentials)
-on your local instance. Exchange them at `POST /api/oauth/token` and use the bearer token with
-`/api/accounts/{account}`. Browse the [API routes](routes/api.go) or subscribe to webhooks.
+**HTTP API** · Create a scoped token in [Settings → API access](http://localhost:8000/settings/user/api-credentials)
+and send it as a bearer token. See the [HTTP API guide](docs/integrations/http-api.md) for permissions,
+webhooks and the client credentials upgrade.
 
 **MCP** · Point your [AI assistant](#ai-assistants) at `https://your-domain.example/mcp` and sign in via OAuth.
 

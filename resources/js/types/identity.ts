@@ -1,6 +1,8 @@
 export const UserEventKind = {
   APICredentialCreated: "api_credential_created",
   APICredentialRevoked: "api_credential_revoked",
+  APITokenCreated: "api_token_created",
+  APITokenRevoked: "api_token_revoked",
   MCPAppConnected: "mcp_app_connected",
   MCPAppDisconnected: "mcp_app_disconnected",
   UserCreated: "user_created",

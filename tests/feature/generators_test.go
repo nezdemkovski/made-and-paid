@@ -416,7 +416,7 @@ func TestRecurringInvoiceTemplateRoundTrip(t *testing.T) {
 	id := idOfJSON(s.api.PostJSON(list, recurringForm(buyer.ID, map[string]any{"start_on": "2026-12-03", "send_email": true, "lines": []any{sale}})).AssertCreated())
 	path := list + "/" + itoa(id)
 	s.guest.TravelTo(day(t, "2027-02-04"))
-	s.api = s.guest.WithToken(accessToken(t, s.guest, issueCredential(t, s.web, "Recurring invoices")))
+	s.api = s.guest.WithToken(issueAPIToken(t, s.web, "Recurring invoices"))
 	s.guest.Command("invoices:issue-recurring").AssertSuccessful()
 	s.guest.AssertDatabaseCount("invoices", 3)
 	s.api.Get(path).AssertOK().AssertJSONPath("next_occurrence_on", "2027-03-03")
@@ -427,7 +427,7 @@ func TestRecurringInvoiceTemplateRoundTrip(t *testing.T) {
 
 	s.api.PatchJSON(path, map[string]any{"recurring": false}).AssertOK()
 	s.guest.TravelTo(day(t, "2027-04-04"))
-	s.api = s.guest.WithToken(accessToken(t, s.guest, issueCredential(t, s.web, "Resumed invoices")))
+	s.api = s.guest.WithToken(issueAPIToken(t, s.web, "Resumed invoices"))
 	s.api.PatchJSON(path, map[string]any{"recurring": true}).AssertOK().AssertJSONPath("next_occurrence_on", "2027-05-03")
 	s.guest.Command("invoices:issue-recurring").AssertSuccessful()
 	s.guest.AssertDatabaseCount("invoices", 3)
