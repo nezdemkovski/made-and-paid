@@ -77,27 +77,26 @@ func taggedCount(d TagDocuments) *db.Query {
 }
 
 func StoreTag(ctx context.Context, accountID int64, f TagForm) (models.Tag, error) {
-	var t models.Tag
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.Tag, error) {
 		if err := lockTags(ctx, accountID); err != nil {
-			return err
+			return models.Tag{}, err
 		}
 		name := cleanTagName(f.Name)
 		if err := assertFreeTagName(ctx, accountID, name, 0); err != nil {
-			return err
+			return models.Tag{}, err
 		}
 		color := f.Color
 		if color == "" {
 			next, err := nextTagColor(ctx, accountID)
 			if err != nil {
-				return err
+				return models.Tag{}, err
 			}
 			color = next
 		}
-		t = models.Tag{AccountID: accountID, Name: name, Color: color}
-		return model.Create(ctx, &t)
+		t := models.Tag{AccountID: accountID, Name: name, Color: color}
+		err := model.Create(ctx, &t)
+		return t, err
 	})
-	return t, err
 }
 
 func UpdateTag(ctx context.Context, accountID, id int64, f TagForm) error {

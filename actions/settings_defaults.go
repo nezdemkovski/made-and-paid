@@ -98,29 +98,28 @@ func (f *BankAccountForm) Rules() validation.Rules {
 }
 
 func CreateBankAccount(ctx context.Context, accountID int64, form BankAccountForm) (models.BankAccount, error) {
-	a := models.BankAccount{
-		AccountID: accountID, Name: form.Name, Number: form.Number, IBAN: form.IBAN, SwiftBIC: form.SwiftBIC,
-		Currency: form.Currency, Kind: models.BankAccountKindBank, BalanceVisibility: models.BalanceDoNotRecord, Pairing: true, Active: true,
-	}
 	balance, err := openingBalance(ValueOr(form.InitialBalance, numeric.Decimal{}), form.Currency)
 	if err != nil {
-		return a, err
+		return models.BankAccount{}, err
 	}
-	a.InitialBalance = balance
-	err = db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.BankAccount, error) {
 		existing, err := ActiveBankAccounts(ctx, accountID)
 		if err != nil {
-			return err
+			return models.BankAccount{}, err
 		}
-		a.IsDefault = form.IsDefault || len(existing) == 0
+		a := models.BankAccount{
+			AccountID: accountID, Name: form.Name, Number: form.Number, IBAN: form.IBAN, SwiftBIC: form.SwiftBIC,
+			Currency: form.Currency, Kind: models.BankAccountKindBank, BalanceVisibility: models.BalanceDoNotRecord, Pairing: true, Active: true,
+			InitialBalance: balance, IsDefault: form.IsDefault || len(existing) == 0,
+		}
 		if a.IsDefault {
 			if err := clearDefaultBankAccount(ctx, accountID); err != nil {
-				return err
+				return models.BankAccount{}, err
 			}
 		}
-		return model.Create(ctx, &a)
+		err = model.Create(ctx, &a)
+		return a, err
 	})
-	return a, err
 }
 
 func ChangeBankAccount(ctx context.Context, a models.BankAccount, form BankAccountForm) error {

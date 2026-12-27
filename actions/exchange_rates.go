@@ -92,14 +92,14 @@ func StoreExchangeRate(ctx context.Context, accountID int64, f ExchangeRateForm)
 	if err := validateRatePeriod(f.ValidFrom, f.ValidUntil); err != nil {
 		return 0, err
 	}
-	rate := models.ExchangeRate{AccountID: accountID, Currency: f.Currency, Rate: f.Rate, ValidFrom: f.ValidFrom, ValidUntil: f.ValidUntil}
-	err = db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
+		rate := models.ExchangeRate{AccountID: accountID, Currency: f.Currency, Rate: f.Rate, ValidFrom: f.ValidFrom, ValidUntil: f.ValidUntil}
 		if err := checkRateWindow(ctx, rate, rate.ValidFrom, rate.ValidUntil); err != nil {
-			return err
+			return 0, err
 		}
-		return model.Create(ctx, &rate)
+		err := model.Create(ctx, &rate)
+		return rate.ID, err
 	})
-	return rate.ID, err
 }
 
 func checkRateWindow(ctx context.Context, rate models.ExchangeRate, from, until *date.Date) error {
