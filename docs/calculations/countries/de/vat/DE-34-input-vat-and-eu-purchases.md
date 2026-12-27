@@ -6,7 +6,7 @@
 
 **Last verified** 24 December 2026 for ordinary domestic and declared intra-EU purchases in 2026
 
-**Code reviewed** 25 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -28,9 +28,13 @@ Separate tax due on self-assessed purchases from the deductible share.
 
 For charged tax, require a German supplier country and recorded payer status for automatic inclusion. A foreign or unknown supplier country sends the transaction for review across UStVA, DATEV and EÜR. This conservative screening rule cannot establish the legal place of supply or the right to deduct. It does not apply to classified self-assessed purchases. For domestic input use the later of supply and receipt, with issue as supply fallback. Apply the declared percentage to stored VAT, rounding half away from zero to cents. Include in 66. For declared EU goods use invoice issue, bounded by acquisition and the following month end. Use 89 or 93 and deductible VAT in 61. For declared EU services use 46, 47 and 67. Recognise advances at payment under the recipient simplification in [UStAE 13b.12](https://usth.bundesfinanzministerium.de/usth/2024/A-Umsatzsteuergesetz/IV-Steuer-und-Vorsteuer/Paragraf-13b/inhalt.html) implementing § 13b(4) sentence 2. Split the remaining portion at supply. For each purchase sum recognised tax across supported bands on each date. Apply the declared percentage to the cumulative tax, round to cents and subtract the preceding rounded deduction. Include earlier dates before filtering to the reporting period. This allocation convention keeps monthly and quarterly credits consistent. The statute governs timing and entitlement, leaving this rounding implementation as a product choice. Goods retain the acquisition timing. The [BMF 2026 instructions](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2025-12-29-muster-USt-erklaerung-2026.pdf?__blob=publicationFile&v=5#page=16) explain liability for small businesses. Their worksheet keeps declared recipient tax due without ordinary sales or input deduction. Self-assessment keeps the entire tax due even when only part is deductible.
 
+For a foreign EU service, allocate the advance in the original currency. Divide its base and tax by the payment month's BMF quote. Subtract the allocated foreign amounts from the full band before multiplying the remainder by the expense's stored EUR rate at supply. Round each conversion half away from zero to cents. A missing rate on a foreign balance triggers review and excludes that balance. [UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) sets the monthly conversion rule. Check authorised daily rates and differences between payment and supplier receipt months separately.
+
 ## Expected calculation and worked example
 
 An acquisition and a service, each EUR 100 at 19%, create EUR 38 output tax. A declared 50% deduction contributes EUR 9.50 in each of 61 and 67. Net liability is EUR 19. A EUR 40 January advance on a EUR 100 February service at 19% creates EUR 7.60 and EUR 11.40 tax due respectively. For a small business both amounts remain payable. A EUR 10 service with a EUR 5 January advance, February supply and 50% deductible share yields EUR 0.95 tax on each date. January deducts EUR 0.48. February deducts EUR 0.95 less EUR 0.48, or EUR 0.47. The quarter deducts EUR 0.95.
+
+An Austrian supplier charges USD 82.76 for a February 2026 service. The German recipient self-assesses USD 15.72 at [19%](https://www.gesetze-im-internet.de/ustg_1980/__12.html) and claims no deduction. A USD 41.38 advance paid and received in January splits the base and tax equally. At the [BMF rates](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Umrechnungskurse/2026-11-02-umsatzsteuer-umrechnungskurse-2026.pdf?__blob=publicationFile&v=4#page=3) of 1.1738 and 1.1824 USD per EUR, the January source shows EUR 35.25 base and EUR 6.70 tax. February shows EUR 35.00 and EUR 6.65.
 
 ## Edge cases
 

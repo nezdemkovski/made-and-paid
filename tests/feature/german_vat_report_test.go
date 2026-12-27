@@ -167,6 +167,35 @@ func TestGermanCashSalesUseReceiptMonthAndEUServiceAdvancesUsePaymentDate(t *tes
 	}
 }
 
+func TestGermanForeignEUServiceConvertsOnlyTheBalanceAtSupply(t *testing.T) {
+	c, a := ownerClient(t)
+	c.TravelTo(day(t, "2026-12-24"))
+	germanCompany(t, c, a)
+	_, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer})
+	if err != nil {
+		t.Fatal(err)
+	}
+	supplier := addContact(t, c, map[string]any{"country": "AT", "name": "Lieferant", "vat_no": "ATU12345675", "city": "Wien", "street": "Ring 2", "zip": "1010"})
+	e := record(t, c, expenseForm(supplier.ID, map[string]any{
+		"issued_on": "2026-02-05", "taxable_fulfillment_due": "2026-02-05", "currency": "USD",
+		"transferred_tax_liability": true, "eu_purchase": models.EUService, "vat_deduction_percent": 0,
+		"lines": []any{line("Design", "1", "82.76", "19")},
+	}))
+	onExpense(t, c, http.MethodPost, e.ID, "/payments", map[string]any{
+		"paid_on": "2026-01-08", "amount": "41.38", "local_amount": "35", "account_amount": "35",
+	}, "PAYMENT_RECORDED")
+
+	for _, want := range []struct {
+		month     int
+		base, tax string
+	}{{1, "35.25", "6.70"}, {2, "35.00", "6.65"}} {
+		r, err := actions.GermanVAT(c.Context(), a.ID, 2026, want.month, 1, false)
+		if err != nil || len(r.Issues) != 0 || len(r.Sources) != 1 || r.Sources[0].Base != want.base || r.Balance != want.tax {
+			t.Errorf("month %d: %+v %v", want.month, r, err)
+		}
+	}
+}
+
 func TestGermanPrepaidServiceAppearsInZMAtSupply(t *testing.T) {
 	c, a := ownerClient(t)
 	c.TravelTo(day(t, "2026-12-24"))

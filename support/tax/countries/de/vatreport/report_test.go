@@ -132,7 +132,7 @@ func TestTaxSourcesKeepAllAndOnlyTheLinesOfTheirGOBLBands(t *testing.T) {
 
 func TestForeignAdvanceAndBalanceUseTheirOwnMonths(t *testing.T) {
 	jan := date.Date{Year: Year, Month: 1, Day: 8}
-	i := models.Invoice{ID: 1, DocumentType: models.DocumentTypeInvoice, IssuedOn: jan.AddMonths(1), Currency: "USD", Total: numeric.MustParse("2793.64")}
+	i := models.Invoice{ID: 1, DocumentType: models.DocumentTypeInvoice, IssuedOn: jan.AddMonths(1), Currency: "USD", ExchangeRate: numeric.MustParse("0.8457374830852503"), Total: numeric.MustParse("2793.64")}
 	i.Supplier.V.VatPayer = true
 	i.VatRows.V = []models.VatRow{{Rate: numeric.FromInt(19), Base: numeric.MustParse("2347.60"), Vat: numeric.MustParse("446.04"), BaseLocal: numeric.MustParse("1985.45"), VatLocal: numeric.MustParse("377.24")}}
 	payments := []Receipt{{1, jan, decimal.MustParse("1396.82")}, {1, jan.AddMonths(11), decimal.MustParse("1396.82")}}
@@ -380,6 +380,88 @@ func TestForeignAdvanceTaxDocumentAndFinalBalanceUseTheirOwnStoredRates(t *testi
 	i.VatRowsAfterAdvances = &db.JSON[[]models.AdvanceVatRow]{V: []models.AdvanceVatRow{{Rate: numeric.FromInt(19), Base: numeric.FromInt(100), Vat: numeric.FromInt(19), BaseLocal: numeric.FromInt(70), VatLocal: numeric.MustParse("13.30")}}}
 	a.AddSale(i, nil)
 	if r := a.Finish(); r.Balance != "32.30" || len(r.Sources) != 2 || r.Sources[1].Base != "80.00" || r.Sources[1].Tax != "15.20" {
+		t.Fatal(r)
+	}
+}
+
+func TestZeroGrossCorrectionKeepsBothVATBandsForCashPeriodReview(t *testing.T) {
+	on := date.Date{Year: Year, Month: 3, Day: 12}
+	i := models.Invoice{ID: 42, DocumentType: models.DocumentTypeCorrection, IssuedOn: on, Currency: "EUR"}
+	i.Supplier.V.VatPayer = true
+	i.Lines.V = []models.DocumentLine{{VatRate: numeric.FromInt(19)}, {VatRate: numeric.FromInt(7)}}
+	i.VatRows.V = []models.VatRow{
+		{Rate: numeric.FromInt(19), BaseLocal: numeric.FromInt(-107), VatLocal: numeric.MustParse("-20.33")},
+		{Rate: numeric.FromInt(7), BaseLocal: numeric.FromInt(119), VatLocal: numeric.MustParse("8.33")},
+	}
+	report := func(month int, cash bool) Report {
+		a := New(Period{Year: Year, Month: month, Months: 1, Cash: cash, Worksheet: true})
+		a.AddSale(i, nil)
+		return a.Finish()
+	}
+	cash := report(3, true)
+	if cash.Balance != "0.00" || len(cash.Lines) != 0 || len(cash.Issues) != 1 || cash.Issues[0] != ReviewPeriod || len(cash.Sources) != 2 {
+		t.Fatalf("cash basis without a set-off date: %+v", cash)
+	}
+	for j, want := range []Line{{Box: Review, Base: "-107.00", Tax: "-20.33"}, {Box: Review, Base: "119.00", Tax: "8.33"}} {
+		s := cash.Sources[j]
+		if s.ID != i.ID || s.Position != j+1 || s.Date != on.String() || s.Line != want {
+			t.Fatalf("correction source: %+v", s)
+		}
+	}
+	if next := report(4, true); len(next.Sources) != 0 || len(next.Issues) != 0 {
+		t.Fatalf("unrelated month: %+v", next)
+	}
+	if accrual := report(3, false); accrual.Balance != "-12.00" || len(accrual.Lines) != 2 || len(accrual.Issues) != 1 || accrual.Issues[0] != ReviewPeriod {
+		t.Fatalf("accrual basis: %+v", accrual)
+	}
+}
+
+func TestForeignAdvanceLeavesUnroundedSupplyShareBeforeEuroConversion(t *testing.T) {
+	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	feb := jan.AddMonths(1)
+	n := numeric.MustParse
+	i := models.Invoice{ID: 1, DocumentType: models.DocumentTypeInvoice, IssuedOn: feb, Currency: "USD", Total: n("98.48"), ExchangeRate: n("0.8457374830852503")}
+	i.Supplier.V.VatPayer = true
+	i.VatRows.V = []models.VatRow{{Rate: n("19"), Base: n("82.76"), Vat: n("15.72"), BaseLocal: n("69.99"), VatLocal: n("13.29")}}
+	run := func(amount string) Report {
+		a := New(Period{Year: Year, Month: 2, Months: 1, Worksheet: true, AsOf: feb.AddMonths(1)})
+		a.AddSale(i, []Receipt{{1, jan, decimal.MustParse(amount)}})
+		return a.Finish()
+	}
+	if r := run("49.24"); r.Balance != "6.65" || len(r.Issues) > 0 || len(r.Sources) != 1 || r.Sources[0].Base != "35.00" || r.Sources[0].Tax != "6.65" {
+		t.Fatal(r)
+	}
+	i.ExchangeRate = n("0")
+	if r := run("49.24"); len(r.Issues) != 1 || r.Issues[0] != ReviewRate || len(r.Lines) > 0 {
+		t.Fatal(r)
+	}
+	if r := run("98.48"); len(r.Issues)+len(r.Lines) > 0 {
+		t.Fatal(r)
+	}
+}
+
+func TestForeignCashVATIsIndependentOfReceiptOrderWithinMonth(t *testing.T) {
+	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	n := numeric.MustParse
+	i := models.Invoice{ID: 1, DocumentType: models.DocumentTypeInvoice, IssuedOn: jan, Currency: "USD", Total: n("1396.82"), ExchangeRate: n("0.8519338899301414")}
+	i.Supplier.V.VatPayer = true
+	i.VatRows.V = []models.VatRow{{Rate: n("19"), Base: n("1173.80"), Vat: n("223.02"), BaseLocal: n("1000"), VatLocal: n("190")}}
+	for _, amounts := range [][]string{{"1396.82"}, {"101", "123", "1172.82"}, {"123", "101", "1172.82"}} {
+		a := New(Period{Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true, AsOf: jan.AddMonths(1)})
+		var ps []Receipt
+		for _, v := range amounts {
+			ps = append(ps, Receipt{1, jan, decimal.MustParse(v)})
+		}
+		a.AddSale(i, ps)
+		r := a.Finish()
+		if r.Balance != "190.00" || len(r.Issues) != 0 || len(r.Lines) != 1 || r.Lines[0].Base != "1000" || len(r.Sources) != len(ps) {
+			t.Errorf("%v: %+v", amounts, r)
+		}
+	}
+	a := New(Period{Year: Year, Month: 1, Months: 3, Worksheet: true, Cash: true, AsOf: jan.AddMonths(3)})
+	half := decimal.MustParse("698.41")
+	a.AddSale(i, []Receipt{{1, jan, half}, {1, jan.AddMonths(1), half}})
+	if r := a.Finish(); len(r.Issues) != 0 || len(r.Sources) != 2 || r.Sources[0].Base != "500.00" || r.Sources[1].Base != "496.36" || r.Sources[1].Tax != "94.31" || r.Balance != "189.24" {
 		t.Fatal(r)
 	}
 }
