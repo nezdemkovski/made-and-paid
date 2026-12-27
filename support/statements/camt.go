@@ -72,8 +72,23 @@ func (e camtEntry) singleTransaction() *camtDetails {
 	return &e.Groups[0].Details[0]
 }
 
+func (e camtEntry) identity(d *camtDetails) (string, string) {
+	switch {
+	case hasBankID(e.Reference):
+		return "camt", e.Reference
+	case d != nil && hasBankID(d.BankReference):
+		return "camt", d.BankReference
+	case hasBankID(e.EntryReference):
+		return "camt-entry", e.EntryReference
+	case d != nil && hasBankID(d.Transaction):
+		return "camt-tx", d.Transaction
+	default:
+		return "camt", ""
+	}
+}
+
 func (d camtDetails) matchesEntry(e camtEntry, line *StatementLine) bool {
-	if d.Direction != "" && d.Direction != e.Direction {
+	if e.Aggregate != nil || d.Direction != "" && d.Direction != e.Direction {
 		return false
 	}
 	for _, a := range []camtAmount{d.Booked, d.Amount} {
@@ -116,6 +131,9 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 	}
 	var note strings.Builder
 	note.WriteString(e.Note)
+	if a := e.Aggregate; a != nil {
+		fmt.Fprintf(&note, "\nAggregate TxAmt=%q InstdAmt=%q CntrValAmt=%q", a.Transaction, a.Instructed, a.CounterValue)
+	}
 	for _, group := range e.Groups {
 		if batch := group.Batch; batch != nil {
 			fmt.Fprintf(&note, "\nBatch count=%q MsgId=%q PmtInfId=%q", batch.Count, batch.Message, batch.Payment)

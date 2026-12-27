@@ -95,6 +95,12 @@ type camtAmount struct {
 }
 
 type camtEntry struct {
+	EntryReference string `xml:"NtryRef"`
+	Aggregate      *struct {
+		Transaction  camtAmount `xml:"TxAmt>Amt"`
+		Instructed   camtAmount `xml:"InstdAmt>Amt"`
+		CounterValue camtAmount `xml:"CntrValAmt>Amt"`
+	} `xml:"AmtDtls"`
 	Amount    camtAmount    `xml:"Amt"`
 	Direction camtDirection `xml:"CdtDbtInd"`
 	Reversal  bool          `xml:"RvslInd"`
@@ -162,14 +168,7 @@ func ParseCAMT(text string, account Destination) ([]StatementLine, error) {
 		line := StatementLine{PaidOn: on, Amount: amount, Note: optional(entry.Note)}
 		detail := entry.singleTransaction()
 		entry.applyDetails(&line, detail)
-		format, id := "camt", entry.Reference
-		if !hasBankID(id) && detail != nil {
-			if hasBankID(detail.BankReference) {
-				id = detail.BankReference
-			} else if hasBankID(detail.Transaction) {
-				format, id = "camt-tx", detail.Transaction
-			}
-		}
+		format, id := entry.identity(detail)
 		out.add(format, id, line, entry.Reversal)
 	}
 	if opening != nil && !opening.Equal(*closing) {

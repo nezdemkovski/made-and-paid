@@ -130,3 +130,29 @@ func TestMT940ChequeNumberIsNotAnInvoiceReference(t *testing.T) {
 		t.Fatalf("%+v %v", lines, err)
 	}
 }
+
+func TestCAMTEntryReferencesSeparateOtherwiseIdenticalBookings(t *testing.T) {
+	for _, group := range []string{"", "<Btch><NbOfTxs>2</NbOfTxs></Btch>"} {
+		raw := strings.NewReplacer("<Ntry>", "<Ntry><NtryRef>A</NtryRef>", "<NtryDtls>", "<NtryDtls>"+group, "<TxId>TX-A</TxId>", "").Replace(bookedCredit)
+		var id string
+		for i, body := range []string{raw, strings.Replace(raw, ">A<", ">B<", 1), strings.Replace(raw, "100.00", "101.00", 1)} {
+			lines, err := ParseCAMT(body, Destination{Currency: "EUR"})
+			if err != nil || len(lines) != 1 {
+				t.Fatal(lines, err)
+			}
+			if i == 0 {
+				id = lines[0].ExternalID
+			} else if (id == lines[0].ExternalID) != (i == 2) {
+				t.Errorf("entry reference ignored: %s", lines[0].ExternalID)
+			}
+		}
+	}
+}
+
+func TestCAMTAggregateAmountPreventsMatchingTheOnlyVisibleDetail(t *testing.T) {
+	raw := strings.Replace(bookedCredit, "<NtryDtls>", `<AmtDtls><TxAmt><Amt Ccy="USD">110</Amt></TxAmt></AmtDtls><NtryDtls>`, 1)
+	lines, err := ParseCAMT(raw, Destination{Currency: "EUR"})
+	if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || lines[0].Counterparty != nil || !strings.Contains(strValue(lines[0].Note), "INV-42") || !strings.Contains(strValue(lines[0].Note), "USD") {
+		t.Fatalf("%+v %v", lines, err)
+	}
+}
