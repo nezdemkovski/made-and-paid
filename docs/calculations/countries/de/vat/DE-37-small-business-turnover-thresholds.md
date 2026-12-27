@@ -4,9 +4,9 @@
 
 **Verification status** Verified
 
-**Last verified** 24 December 2026 for 2025 and 2026 threshold comparisons
+**Last verified** 27 December 2026 for 2025 and 2026 threshold comparisons
 
-**Code reviewed** 25 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -24,13 +24,17 @@ Compare qualifying cash turnover with the German small business limits.
 
 ## Formula and rounding
 
-Use EUR 25,000 in the start year and EUR 100,000 otherwise. Prior-year turnover above EUR 25,000 rules out the exemption. Compare the signed cumulative total to the limit before rounding progress. Keep the first crossing ID. The 90% warning is a product choice. The gauge caps at 100%, with two decimal places. Only German non-payers receive progress.
+Use EUR 25,000 in the start year and EUR 100,000 otherwise. Prior-year turnover above EUR 25,000 rules out the exemption. Compare the signed cumulative total to the limit before rounding progress. Keep the first crossing date even if a later refund reduces turnover. The 90% warning is a product choice. The gauge caps at 100%, with two decimal places. Only German non-payers receive progress.
 
 ## Expected calculation and worked example
 
 EUR 90,000 triggers a warning in an established business. EUR 100,000 remains at the threshold. Another cent crosses it and the entire crossing transaction requires review. A new business reaches its threshold at EUR 25,000.
 
+Two first-year receipts of EUR 15,000 on the same day bring turnover to EUR 30,000. The business exceeds the limit. If the receipts belong to different invoices, the payment date alone cannot identify which invoice crossed it.
+
 ## Edge cases
+
+Dashboard and Reports link an invoice only when the start year is known and all qualifying receipts on the first crossing date belong to one invoice. Invoice IDs give the calculation a consistent order within a day, but cannot establish payment order. The calculator returns `crossing_id` zero for an ambiguous date and never substitutes a later invoice. It also omits the link when prior-year turnover already ruled out the exemption. These link rules are product choices.
 
 The gauge marks an excess only when the current total is strictly above its limit. A business with EUR 25,001 in the previous year and no current receipts sees the prior-year warning and a 0% gauge. After a refund brings EUR 100,001 down to EUR 80,001, the first crossing stays visible while the gauge returns below 100%.
 

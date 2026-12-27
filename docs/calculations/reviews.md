@@ -993,3 +993,9 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-35 | 2026-12-24 | partial | [2026 ZM grouping and split destinations](countries/de/vat/DE-35-recapitulative-statement.md) · [Test](../../tests/feature/german_vat_report_test.go) · [UStG § 18a](https://www.gesetze-im-internet.de/ustg_1980/__18a.html) |
 | DE-44 | 2026-12-24 | product | [ECB payment reference rate](countries/de/banking/DE-44-ecb-payment-rate.md) · [Test](../../tests/feature/german_payment_rates_test.go) |
 | DE-39 | 2026-12-24 | partial | [Receipt-month conversion and signed refunds](countries/de/vat/DE-39-vat-recognition-dates.md) · [Evidence](../../tests/feature/german_vat_report_test.go) |
+
+## Germany on 27 December 2026
+
+| ID | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| DE-37 | 2026-12-27 | verified | [2025–26 thresholds](countries/de/vat/DE-37-small-business-turnover-thresholds.md) · [UStG § 19(1)–(2)](https://www.gesetze-im-internet.de/ustg_1980/__19.html) · [BMF 19.1(2)–(3)](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2025-03-18-sonderregelung-kleinunternehmer.pdf?__blob=publicationFile&v=3) · [Two same-day EUR 15,000 receipts exceed the start-year limit. The app withholds an ambiguous invoice link.](../../tests/feature/german_vat_report_test.go) |

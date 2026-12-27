@@ -28,7 +28,7 @@ func TestPriorYearAndStartupThresholdsStayInclusiveUntilFirstCentAbove(t *testin
 		{"0", "-1", false, Normal, "0.00", false},
 	} {
 		r := Threshold(2026, x.start, []Receipt{{1, date.Date{Year: 2025, Month: 12, Day: 31}, decimal.MustParse(x.prior)}, {2, date.Date{Year: 2026, Month: 1, Day: 1}, decimal.MustParse(x.now)}})
-		if r.Status != x.status || r.Share != x.share || r.AboveLimit != x.aboveLimit {
+		if r.Status != x.status || r.Share != x.share || r.AboveLimit != x.aboveLimit || x.status == Ineligible && r.CrossingID != 0 {
 			t.Fatalf("%+v => %+v", x, r)
 		}
 	}
