@@ -18,9 +18,11 @@ Separate tax due on self-assessed purchases from the deductible share.
 
 ## Current implementation
 
-[Expense defaults](../../../../../actions/document_forms.go) · [Purchase entry](../../../../../actions/expenses.go) · [Purchase field](../../../../../models/expense.go) · [Migration](../../../../../database/migrations/2026_12_24_000027_classify_eu_purchases.go) · [Edit](../../../../../actions/expense_changes.go) · [Prefill](../../../../../actions/expense_prefills.go) · [Editor](../../../../../resources/js/features/expenses/components/expense-form.tsx) · [Deduction](../../../../../resources/js/features/vat-reporting/components/expense-vat-fields.tsx) · [Types](../../../../../resources/js/types/expenses.ts)
+[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Expense defaults](../../../../../actions/document_forms.go) · [Purchase entry](../../../../../actions/expenses.go) · [Purchase field](../../../../../models/expense.go) · [Migration](../../../../../database/migrations/2026_12_24_000027_classify_eu_purchases.go) · [Edit](../../../../../actions/expense_changes.go) · [Prefill](../../../../../actions/expense_prefills.go) · [Editor](../../../../../resources/js/features/expenses/components/expense-form.tsx) · [Deduction](../../../../../resources/js/features/vat-reporting/components/expense-vat-fields.tsx) · [Types](../../../../../resources/js/types/expenses.ts)
 
 [Recurring expense schema](../../../../../database/migrations/2026_12_24_000028_classify_recurring_eu_purchases.go) · [Template](../../../../../models/expense_generator.go) · [Create and run](../../../../../actions/expense_generators.go) · [Edit](../../../../../actions/expense_generator_values.go) · [Partial updates](../../../../../actions/generator_changes.go) · [Recurring editor](../../../../../resources/js/features/expenses/components/recurring-expense-form.tsx) · [Template values](../../../../../resources/js/types/expense-generators.ts)
+
+[Purchase tax allocation](../../../../../support/tax/countries/de/vatreport/purchases.go) · [Domestic input review](../../../../../support/tax/countries/de/accounting/input_vat.go) · [Advance allocation](../../../../../support/tax/countries/de/vatreport/sales.go)
 
 ## Formula and rounding
 
@@ -38,4 +40,4 @@ A later change to VAT payer status cannot create an input credit on an expense c
 
 ## Tests
 
-[Recurring service after editing](../../../../../tests/feature/expense_generators_test.go) · [PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go)
+[Recurring service after editing](../../../../../tests/feature/expense_generators_test.go) · [PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)

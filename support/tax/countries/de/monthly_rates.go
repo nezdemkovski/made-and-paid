@@ -29,16 +29,20 @@ func mustLoadMonthlyQuotes(raw []byte) map[string]publication {
 }
 
 func MonthlyRate(day, today date.Date, foreign string) (num.Amount, bool) {
+	quote, ok := MonthlyQuote(day, today, foreign)
+	if !ok {
+		return num.Amount{}, false
+	}
+	return num.MakeAmount(1, 0).Rescale(16).Divide(quote), true
+}
+
+func MonthlyQuote(day, today date.Date, foreign string) (num.Amount, bool) {
 	p := monthlyQuotes[fmt.Sprintf("%04d-%02d", day.Year, day.Month)]
 	nextMonth := date.Date{Year: day.Year, Month: day.Month, Day: 1}.AddMonths(1)
 	if p.PublishedOn.IsZero() || p.PublishedOn.Before(nextMonth) || p.PublishedOn.After(today) {
 		return num.Amount{}, false
 	}
-	quote, ok := p.quote(foreign)
-	if !ok {
-		return num.Amount{}, false
-	}
-	return num.MakeAmount(1, 0).Rescale(16).Divide(quote), true
+	return p.quote(foreign)
 }
 
 func (p publication) quote(foreign string) (num.Amount, bool) {

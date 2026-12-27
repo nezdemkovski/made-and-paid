@@ -18,7 +18,7 @@ Trace small business progress to cash received across calendar years.
 
 ## Current implementation
 
-[Exclusion](../../../../../actions/invoice_build.go) · [Invoice editor](../../../../../resources/js/features/invoices/components/invoice-form.tsx)
+[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Exclusion](../../../../../actions/invoice_build.go) · [Invoice editor](../../../../../resources/js/features/invoices/components/invoice-form.tsx)
 
 The VAT and turnover worksheets read live invoices, their qualifying payments and any eligible purchases in one PostgreSQL statement. They see the same statement snapshot, including writes already made in a surrounding transaction. A later payment commit appears on refresh.
 
@@ -38,4 +38,4 @@ A negative receipt on a negative invoice reduces turnover unless that document i
 
 ## Tests
 
-[PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go)
+[PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)
