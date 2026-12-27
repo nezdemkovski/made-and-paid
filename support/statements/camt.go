@@ -103,17 +103,23 @@ func (e camtEntry) singleTransaction() *camtDetails {
 }
 
 func (e camtEntry) identity(d *camtDetails, statement, date string) (string, string) {
+	transactionID := func(id string) string {
+		if e.Reversal || d.Return != nil || e.BankCode.isReturn() || d.BankCode.isReturn() {
+			return "return\x00" + strings.TrimSpace(id)
+		}
+		return id
+	}
 	switch {
 	case hasBankID(e.Reference):
 		return "camt", e.Reference
 	case d != nil && hasBankID(d.Refs.BankReference):
 		return "camt", d.Refs.BankReference
 	case d != nil && hasBankID(d.Refs.Transaction):
-		return "camt-tx", d.Refs.Transaction
+		return "camt-tx", transactionID(d.Refs.Transaction)
 	case d != nil && hasBankID(d.Refs.UETR):
-		return "camt-uetr", d.Refs.UETR
+		return "camt-uetr", transactionID(d.Refs.UETR)
 	case d != nil && hasBankID(d.Refs.Clearing):
-		return "camt-clearing", d.Refs.Clearing
+		return "camt-clearing", transactionID(d.Refs.Clearing)
 	case hasBankID(e.EntryReference):
 		if !hasBankID(statement) {
 			return "camt-dated-entry", fmt.Sprintf("%q %q", date, e.EntryReference)
@@ -230,6 +236,10 @@ type camtBankCode struct {
 	Family      string `xml:"Domn>Fmly>Cd"`
 	Subfamily   string `xml:"Domn>Fmly>SubFmlyCd"`
 	Proprietary string `xml:"Prtry>Cd"`
+}
+
+func (code *camtBankCode) isReturn() bool {
+	return code != nil && code.Subfamily == "RRTN"
 }
 
 func (code *camtBankCode) permitsMatching(direction camtDirection) bool {

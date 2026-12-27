@@ -307,3 +307,23 @@ func TestCAMTEntryNumbersAreLocalToEachStatement(t *testing.T) {
 		t.Fatal("local entry number overrides transaction or statement identity")
 	}
 }
+
+func TestCAMTReturnCanReuseOriginalTransferIdentifiers(t *testing.T) {
+	for _, ref := range []string{"<UETR>5b8d290f-cbe6-4b6f-8c4e-e86632f426af</UETR>", "<TxId>TX-A</TxId>", "<ClrSysRef>ABC</ClrSysRef>"} {
+		raw := strings.Replace(bookedCredit, "<TxId>TX-A</TxId>", ref, 1)
+		id := func(body string) string {
+			t.Helper()
+			lines, err := ParseCAMT(body, Destination{Currency: "EUR"})
+			if err != nil || len(lines) != 1 {
+				t.Fatal(lines, err)
+			}
+			return lines[0].ExternalID
+		}
+		original := id(strings.Replace(raw, "CRDT", "DBIT", 1))
+		for _, returned := range []string{strings.Replace(raw, "</TxDtls>", "<RtrInf/></TxDtls>", 1), strings.Replace(raw, "<Sts>", "<RvslInd>true</RvslInd><Sts>", 1), strings.Replace(raw, "<NtryDtls>", "<BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>ICDT</Cd><SubFmlyCd>RRTN</SubFmlyCd></Fmly></Domn></BkTxCd><NtryDtls>", 1)} {
+			if got := id(returned); got == original || got != id(returned) {
+				t.Errorf("return identity collision %s", got)
+			}
+		}
+	}
+}

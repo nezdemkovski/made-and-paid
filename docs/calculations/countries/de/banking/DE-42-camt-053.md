@@ -58,6 +58,8 @@ Read the servicer reference from the entry first, then from its single transacti
 
 [Handelsbanken §3.2](https://www.handelsbanken.com/tron/xgpu/info/contents/v1/document/76-111395#page=5) scopes entry numbers to one statement. Prefer transaction identifiers over entry numbers. Pair a fallback entry number with the statement ID or, for incomplete files, the booking date. Identical entry numbers on the same day without statement or transaction IDs remain ambiguous.
 
+The [SWIFT return example, page 39](https://www.swift.com/sites/default/files/files/pmpg-interbank-statement-creation-market-practice-final-version.pdf#page=39) carries the original UETR. Separate returns and reversals from original transfers when falling back to transaction references.
+
 ## Tests
 
 [Format boundaries](../../../../../support/statements/electronic_test.go) · [Reconciliation](../../../../../support/statements/reconciliation_test.go)
