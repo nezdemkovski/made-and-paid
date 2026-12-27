@@ -133,7 +133,7 @@ See [Germany](de.md) for scope, transition dates and evidence requirements.
 | [DE-38](countries/de/vat/DE-38-qualifying-receipts.md) | Qualifying receipts | Partial |
 | [DE-39](countries/de/vat/DE-39-vat-recognition-dates.md) | VAT recognition dates, including zero-gross corrections | Partial |
 | [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return | Partial |
-| [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT and EU purchases | Partial |
+| [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT, EU purchases and foreign service advances | Partial |
 | [DE-35](countries/de/vat/DE-35-recapitulative-statement.md) | Recapitulative statement | Partial |
 | [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
 | [DE-40](countries/de/banking/DE-40-payment-reference.md) | Electronic reference validation and legacy CSV overlap | Product |
