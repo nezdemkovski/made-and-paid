@@ -45,11 +45,41 @@ func TestCompanySettingsExcludeUnsupportedRegistryUpdates(t *testing.T) {
 	client.AssertDatabaseHas("document_settings", db.Values{"account_id": account.ID, "due": 14})
 }
 
-func TestReportSettingsOnlySendApplicableLimits(t *testing.T) {
+func TestGermanReportSettingsKeepTheStartYearUntilExplicitlyCleared(t *testing.T) {
 	client, account := ownerClient(t)
 	companyIn(t, client, account, "DE")
-	client.Get("/settings/reports").AssertOK().AssertProp("settings", map[string]any{"goal_basis": "issued", "business_start_year": nil})
-	submit(t, client.From("/settings/reports"), http.MethodPatch, "/settings/reports", map[string]any{"goal_basis": "paid"}).AssertProp("settings", map[string]any{"goal_basis": "paid", "business_start_year": nil})
+	const path = "/settings/reports"
+	client.Get(path).AssertOK().AssertProp("settings", map[string]any{"goal_basis": "issued", "business_start_year": nil})
+	submit(t, client.From(path), http.MethodPut, path, map[string]any{"business_start_year": 2026}).AssertRedirect(path)
+	submit(t, client.From(path), http.MethodPatch, path, map[string]any{"goal_basis": "paid"}).
+		AssertProp("settings", map[string]any{"goal_basis": "paid", "business_start_year": 2026})
+
+	for _, year := range []int{0, 1799, 2101} {
+		submit(t, client.From(path), http.MethodPut, path, map[string]any{"business_start_year": year}).
+			AssertRedirectBackWithErrors("business_start_year")
+		client.AssertDatabaseHas("report_settings", db.Values{"account_id": account.ID, "business_start_year": 2026})
+	}
+
+	reader := joined(client, account, models.RoleRead)
+	reader.Get(path).AssertOK().AssertProp("settings.business_start_year", 2026)
+	assertErrorPage(submit(t, reader, http.MethodPut, path, map[string]any{"business_start_year": 2024}), http.StatusForbidden)
+	client.AssertDatabaseHas("report_settings", db.Values{"account_id": account.ID, "business_start_year": 2026})
+
+	submit(t, client.From(path), http.MethodPut, path, map[string]any{"business_start_year": nil}).AssertRedirect(path)
+	client.Get(path).AssertProp("settings", map[string]any{"goal_basis": "paid", "business_start_year": nil})
+}
+
+func TestReportSettingsRejectStartYearOutsideGermany(t *testing.T) {
+	for _, country := range []string{"CZ", "US"} {
+		t.Run(country, func(t *testing.T) {
+			client, account := ownerClient(t)
+			companyIn(t, client, account, country)
+			const path = "/settings/reports"
+			client.Get(path).AssertOK().AssertPropMissing("settings.business_start_year")
+			assertFlashedError(submit(t, client.From(path), http.MethodPatch, path, map[string]any{"business_start_year": 2026}), "COUNTRY_UNSUPPORTED")
+			client.AssertDatabaseHas("report_settings", db.Values{"account_id": account.ID, "business_start_year": nil})
+		})
+	}
 }
 
 func TestAPIUsesIssuerCapabilitiesEvenWithACzechCounterparty(t *testing.T) {

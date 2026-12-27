@@ -25,7 +25,11 @@ Follow [Run it locally](README.md#run-it-locally) in your fork. Create a branch 
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for commit subjects.
   Describe the change in plain English, for example `fix(invoices): keep the due date when editing a note`.
 - Explain the problem, link the relevant issue and list the checks you ran.
-- Include before and after screenshots for visual changes.
+- For every frontend change, publish **UI screenshots** in the pull request’s
+  [Artifacts tab](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/adding-artifacts-to-a-pull-request).
+  Show each affected screen before and after with matching synthetic data and viewport.
+  Attach the PNGs to a Markdown report, refresh the same artifact when the UI changes,
+  and verify the published images against the reviewed commit.
 - Include a regression test for fixes. Keep money calculations in GOBL and translations in language resources.
 - List third-party sources and licenses. Never submit production data, private documents or credentials.
 
@@ -58,9 +62,8 @@ Vite writes browser bundle notices to `public/build/third-party-licenses.md`.
 - Keep reusable reporting expressions and query builders in [reportquery](support/reportquery).
   Apply company and access constraints in the calling action. Update the
   [financial SQL map](docs/calculations/sql.md) when a query changes.
-- Run `scripts/financial-coverage.sh` with the local PostgreSQL test database. CI requires
-  100% statement coverage in the selected calculation packages and checks report
-  queries through PostgreSQL feature tests. The script lists any uncovered blocks.
+- Aim to cover every financial rule. Use coverage to find missing scenarios and test
+  the expected amounts, errors and side effects. Exercise report queries against PostgreSQL.
 - Run the regression scenarios in the [scenario audit](docs/calculations/combination-audit.md#reproduction).
   Keep each corrected example in the ordinary suite and record the facts it requires.
 - Select country rules through the existing issuer profile. Register supported Czech

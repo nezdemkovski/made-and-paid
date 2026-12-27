@@ -27,7 +27,7 @@ func (formatted) Profile() Profile {
 	return Profile{Defaults: Defaults{DocumentLanguage: "de"}}
 }
 
-func (formatted) DomesticBankAccount(number string) (BankAccount, bool) {
+func (formatted) DomesticBankAccount(number string, _ date.Date) (BankAccount, bool) {
 	return BankAccount{Number: number, IBAN: "XA00" + number, Valid: true}, number != ""
 }
 
@@ -116,7 +116,7 @@ func TestProfileFollowsTheRegisteredModule(t *testing.T) {
 	t.Parallel()
 	r := registry()
 	base := Profile{
-		Capabilities:     Capabilities{Fiscalization: FiscalizationNone, InvoiceFormats: []FormatKey{"omega"}},
+		Capabilities:     Capabilities{Fiscalization: FiscalizationNone, AccountingReports: []AccountingReport{}, InvoiceFormats: []FormatKey{"omega"}},
 		Defaults:         Defaults{DocumentLanguage: "en", CashRegisterName: "Cash register"},
 		PaymentReference: PaymentReference{MaxLength: PaymentReferenceMaxLength},
 	}
@@ -303,10 +303,10 @@ func TestExchangeRatesComeFromTheIssuersCountry(t *testing.T) {
 func TestDomesticBankAccountsComeFromTheIssuersCountry(t *testing.T) {
 	t.Parallel()
 	r := registry()
-	if got, ok := r.DomesticBankAccount("xa", "123"); !ok || got.IBAN != "XA00123" {
+	if got, ok := r.DomesticBankAccount("xa", "123", date.Date{}); !ok || got.IBAN != "XA00123" {
 		t.Errorf("XA: got %+v, %v", got, ok)
 	}
-	if got, ok := r.DomesticBankAccount("XB", "123"); ok {
+	if got, ok := r.DomesticBankAccount("XB", "123", date.Date{}); ok {
 		t.Errorf("XB has no bank directory, got %+v", got)
 	}
 }

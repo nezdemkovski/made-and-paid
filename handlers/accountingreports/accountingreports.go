@@ -12,6 +12,7 @@ import (
 	"app/models"
 	"app/support/apierr"
 	"app/support/tax/countries/de/vatreport"
+	"app/support/tax/country"
 )
 
 type Period struct {
@@ -43,7 +44,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	props := inertia.Props{"payer": company.VatPayer()}
-	if models.Today(r).Year >= vatreport.Year {
+	if actions.CurrentCapabilities(r).SupportsReport(country.GermanVATWorksheet) && models.Today(r).Year >= vatreport.Year {
 		p, err := period(r)
 		if err != nil {
 			return web.Fail(err)
@@ -56,7 +57,7 @@ func Index(r *web.Request) *web.Response {
 		props["period"] = p
 		props["vat"] = report
 	}
-	if !company.VatPayer() {
+	if !company.VatPayer() && actions.SupportsAnnualTurnover(r) {
 		progress, err := actions.AnnualTurnover(r, id, min(vatreport.Year, models.Today(r).Year))
 		if err != nil {
 			return web.Fail(err)

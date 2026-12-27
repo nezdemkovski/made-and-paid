@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -18,11 +18,11 @@ Use the [Bundesbank bank sort codes](https://www.bundesbank.de/en/tasks/payment-
 
 ## Current implementation
 
-[Directory](../../../../../support/tax/countries/de/banks.go) · [Data](../../../../../support/tax/countries/de/banks.tsv) · [Refresh](../../../../../scripts/update-german-banks.py) · [Schedule](../../../../../.github/workflows/german-bank-directory.yml) · [Profile](../../../../../support/tax/country/profile.go) · [Suggestion](../../../../../resources/js/features/bank-lookup/components/bank-suggestion.tsx) · [Accounts](../../../../../resources/js/pages/BankAccounts/Index.tsx) · [Contacts](../../../../../resources/js/features/subjects/components/subject-form.tsx)
+[Directory](../../../../../support/tax/countries/de/banks.go) · [Data](../../../../../support/tax/countries/de/banks.tsv) · [Profile](../../../../../support/tax/country/profile.go) · [Suggestion](../../../../../resources/js/features/bank-lookup/components/bank-suggestion.tsx) · [Accounts](../../../../../resources/js/pages/BankAccounts/Index.tsx) · [Contacts](../../../../../resources/js/features/subjects/components/subject-form.tsx)
 
 ## Formula and rounding
 
-Remove whitespace, uppercase and require DE followed by twenty digits with a valid GOBL IBAN checksum. Positions 5–12 give the BLZ. Use the record with attribute 1, BIC present and change code other than D. Show a suggestion for explicit confirmation. Preserve an existing account label.
+Use the company date to check the inclusive directory dates. Follow the [German IBAN structure](https://www.bundesbank.de/en/tasks/payment-systems/services/iban-rules/iban-rules-626476). Remove whitespace, uppercase and require DE followed by twenty digits with a valid GOBL IBAN checksum. Positions 5–12 give the BLZ. Use the record with attribute 1, BIC present and change code other than D. Show a suggestion for explicit confirmation. Preserve an existing account label.
 
 ## Expected calculation and worked example
 
@@ -30,7 +30,7 @@ DE89 3704 0044 0532 0130 00 gives BLZ 37040044, Commerzbank and COBADEFFXXX.
 
 ## Edge cases
 
-Invalid or unknown IBANs leave manual entry available. The lookup cannot verify account ownership. The quarterly workflow compares the active directory on Mondays in March, June, September and December. Run `python3 scripts/update-german-banks.py`, check the validity dates and diff, update this page and release the reviewed snapshot.
+Invalid or unknown IBANs leave manual entry available. The lookup cannot verify account ownership. Outside the validity period, enter details manually. For each [quarterly release](https://www.bundesbank.de/en/tasks/payment-systems/services/bank-sort-codes), compare the new CSV with the snapshot. Review the primary records, deleted codes and BICs. Update the TSV, date bounds, tests and source link together.
 
 ## Tests
 

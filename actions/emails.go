@@ -125,10 +125,10 @@ func InvoiceEmailDraftOf(ctx context.Context, accountID, id int64, kind models.E
 	if err != nil {
 		return EmailDraft{}, err
 	}
-	if kind == "" || !slices.Contains(models.InvoiceEmailKinds, kind) {
+	if !slices.Contains(models.InvoiceEmailKinds, kind) || i.DocumentType == models.DocumentTypeProforma && kind.DeliversDocument() {
 		kind = models.DocumentEmailKind(i.DocumentType)
 	}
-	draft, err := emailDraft(ctx, accountID, kind, i.Language, i.ContactID, i.Client.V.Email)
+	draft, err := emailDraft(ctx, accountID, kind, i.Language, i.ContactID, i.Client.V.Email, germanInvoiceDelivery(i))
 	if err != nil {
 		return EmailDraft{}, err
 	}
@@ -159,10 +159,10 @@ func EstimateEmailDraftOf(ctx context.Context, accountID, id int64) (EmailDraft,
 	if err != nil {
 		return EmailDraft{}, err
 	}
-	return emailDraft(ctx, accountID, models.EmailEstimate, e.Language, e.ContactID, e.Client.V.Email)
+	return emailDraft(ctx, accountID, models.EmailEstimate, e.Language, e.ContactID, e.Client.V.Email, false)
 }
 
-func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, language models.Language, contactID *int64, snapshotEmail *string) (EmailDraft, error) {
+func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, language models.Language, contactID *int64, snapshotEmail *string, germanInvoice bool) (EmailDraft, error) {
 	t, err := EmailTemplateOf(ctx, accountID, kind, language)
 	if err != nil {
 		return EmailDraft{}, err
@@ -193,9 +193,9 @@ func emailDraft(ctx context.Context, accountID int64, kind models.EmailKind, lan
 		consentAddress = ValueOr(c.Email, "")
 	}
 	return EmailDraft{
-		OZGReEnabled:     c.FederalRecipient && ozgDomainConfigured(ctx),
-		OZGReConfigured:  c.FederalRecipient && ValidOZGReAddress(ctx, ValueOr(s.OZGReAddress, "")),
-		FederalRecipient: c.FederalRecipient && kind != models.EmailProforma && kind != models.EmailEstimate,
+		OZGReEnabled:     germanInvoice && c.FederalRecipient && ozgDomainConfigured(ctx),
+		OZGReConfigured:  germanInvoice && c.FederalRecipient && ValidOZGReAddress(ctx, ValueOr(s.OZGReAddress, "")),
+		FederalRecipient: c.FederalRecipient && germanInvoice,
 		ConsentAddress:   consentAddress,
 		AttachmentFormat: format, LinkAttachmentFormat: linkFormat,
 		Kind: kind, To: ValueOr(c.Email, ValueOr(snapshotEmail, "")), Cc: ValueOr(c.EmailCopy, ""),
@@ -488,8 +488,15 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 		if err != nil {
 			return err
 		}
+		var from sender
+		if due {
+			from, err = senderOf(ctx, s)
+			if err != nil {
+				return err
+			}
+		}
 		if due && m.ApprovedContentHash != "" {
-			digest, err := doc.prepareApprovedEmail(ctx, m)
+			digest, err := doc.prepareApprovedEmail(ctx, m, from)
 			if refusal, ok := errors.AsType[*apierr.Error](err); ok && refusal.Code == documents.ErrDocumentInvalid.Code {
 				due = false
 			} else if err != nil {
@@ -497,6 +504,15 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 			} else {
 				due = digest == m.ApprovedContentHash
 			}
+		}
+		var retry *models.RetryAttachments
+		var preparationErr error
+		if due && m.Automatic && m.AttachPdf {
+			retry, preparationErr = doc.prepareRetryAttachments(ctx, m)
+			if retry == nil && preparationErr != nil {
+				return preparationErr
+			}
+			due = retry != nil
 		}
 		if !due {
 			if err := model.Update(ctx, &m, db.Values{"status": models.EmailCancelled}); err != nil {
@@ -507,10 +523,14 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 			}
 			return errEmailCancelled
 		}
-		if err := recordEmailAttempt(ctx, &m); err != nil {
+		if err := recordEmailAttempt(ctx, &m, retry); err != nil {
 			return err
 		}
-		if err := sendEmail(ctx, m, s, doc); err != nil {
+		err = preparationErr
+		if err == nil {
+			err = sendEmail(ctx, m, s, doc, from)
+		}
+		if err != nil {
 			if errors.Is(err, smtp.ErrDeliveryUnknown) {
 				if m.OZGRe {
 					if failure := announceChange(ctx, m.AccountID); failure != nil {
@@ -577,11 +597,8 @@ func deliverEmail(ctx context.Context, m models.EmailMessage) error {
 	})
 }
 
-func sendEmail(ctx context.Context, m models.EmailMessage, s models.EmailSettings, doc emailDocument) error {
-	mailer, sender, err := accountMail(ctx, s)
-	if err != nil {
-		return err
-	}
+func sendEmail(ctx context.Context, m models.EmailMessage, s models.EmailSettings, doc emailDocument, from sender) error {
+	mailer, sender := accountMail(s, from)
 	if m.OZGRe {
 		file, err := ozgReAttachment(ctx, m, s, doc)
 		if err != nil {
@@ -633,19 +650,15 @@ func ownSmtpServer(s models.EmailSettings) *smtp.Server {
 	return server
 }
 
-func accountMail(ctx context.Context, s models.EmailSettings) (*mail.Mailer, mails.Sender, error) {
-	from, err := senderOf(ctx, s)
-	if err != nil {
-		return nil, mails.Sender{}, err
-	}
+func accountMail(s models.EmailSettings, from sender) (*mail.Mailer, mails.Sender) {
 	sender := mails.Sender{From: mail.Addr(from.address, from.name), Smtp: ownSmtpServer(s)}
 	if from.replyTo != nil {
 		sender.ReplyTo = new(mail.Addr(*from.replyTo))
 	}
 	if s.OwnSmtp() {
-		return mail.Use("smtp"), sender, nil
+		return mail.Use("smtp"), sender
 	}
-	return mail.To(), sender, nil
+	return mail.To(), sender
 }
 
 func smtpPort(s models.EmailSettings) int {
@@ -698,7 +711,7 @@ func emailDocumentFor(ctx context.Context, m models.EmailMessage, s models.Email
 				}
 			}
 		}
-		if m.Attempts > 0 {
+		if !m.Automatic && m.Attempts > 0 {
 			current, err := preparedVersionMatches(ctx, m, i)
 			if err != nil || !current {
 				return emailDocument{}, false, err
@@ -733,15 +746,18 @@ func (doc emailDocument) loadFiles(ctx context.Context) ([]emailFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := make([]emailFile, 0, len(files))
-	for _, f := range files {
+	out := make([]emailFile, len(files))
+	var readErr error
+	for i, f := range files {
+		out[i].ref = f.Ref()
 		raw, err := storage.GetWithLimit(ctx, f.Path, attachmentsMaxBytes)
 		if err != nil {
-			return nil, fmt.Errorf("read attachment %d: %w", f.ID, err)
+			readErr = errors.Join(readErr, fmt.Errorf("read attachment %d: %w", f.ID, err))
+			continue
 		}
-		out = append(out, emailFile{ref: f.Ref(), data: raw})
+		out[i].data = raw
 	}
-	return out, nil
+	return out, readErr
 }
 
 func (doc *emailDocument) approvalDocument() any {
@@ -755,10 +771,10 @@ func (doc *emailDocument) approvalDocument() any {
 	return e
 }
 
-func (doc *emailDocument) prepareApprovedEmail(ctx context.Context, m models.EmailMessage) (string, error) {
+func (doc *emailDocument) prepareApprovedEmail(ctx context.Context, m models.EmailMessage, from sender) (string, error) {
 	hash := sha256.New()
 	encoder := json.NewEncoder(hash)
-	if err := encoder.Encode([]any{m.Kind, m.To, m.Cc, m.Subject, m.Body, m.AttachPdf, m.AttachmentFormat, m.PDFBasis, m.PDFConsent, m.InvoiceID, m.EstimateID, doc.approvalDocument()}); err != nil {
+	if err := encoder.Encode([]any{from.name, from.address, from.replyTo, m.Kind, m.To, m.Cc, m.Subject, m.Body, m.AttachPdf, m.AttachmentFormat, m.InvoiceID, m.EstimateID, doc.approvalDocument()}); err != nil {
 		return "", err
 	}
 	if m.AttachPdf {
@@ -773,7 +789,9 @@ func (doc *emailDocument) prepareApprovedEmail(ctx context.Context, m models.Ema
 			return "", err
 		}
 		doc.primary = &source
-		hash.Write([]byte(source.fingerprint()))
+		if err := encoder.Encode([]any{source.name, source.contentType, sha256.Sum256(source.data), sha256.Sum256(source.html)}); err != nil {
+			return "", err
+		}
 		doc.files, err = doc.loadFiles(ctx)
 		if err != nil {
 			return "", err
@@ -787,6 +805,64 @@ func (doc *emailDocument) prepareApprovedEmail(ctx context.Context, m models.Ema
 		}
 	}
 	return fmt.Sprintf("%x", hash.Sum(nil)), nil
+}
+
+func (doc *emailDocument) prepareRetryAttachments(ctx context.Context, m models.EmailMessage) (*models.RetryAttachments, error) {
+	var previous *models.RetryAttachments
+	if m.Attempts > 0 {
+		if m.RetryAttachments == nil {
+			return nil, nil
+		}
+		previous = &m.RetryAttachments.V
+	}
+	next := &models.RetryAttachments{}
+	var sourceErr error
+	if doc.invoice != nil {
+		source, err := invoiceEmailSource(ctx, m, *doc.invoice)
+		next.Inputs = source.inputs
+		if err == nil && previous != nil && previous.Source == "" && (previous.Inputs == "" || previous.Inputs != next.Inputs) {
+			return nil, nil
+		}
+		if err == nil {
+			doc.primary = &source
+			next.Source = source.fingerprint()
+			if previous != nil && previous.Source != "" && previous.Source != next.Source {
+				return nil, nil
+			}
+		} else {
+			if previous != nil {
+				next.Inputs, next.Source = previous.Inputs, previous.Source
+			}
+			sourceErr = err
+		}
+	}
+	files, err := doc.loadFiles(ctx)
+	if files == nil {
+		return nil, err
+	}
+	if previous != nil && len(previous.Files) != len(files) {
+		return nil, nil
+	}
+	next.Files = make([]models.RetryFile, len(files))
+	for i, file := range files {
+		saved := models.RetryFile{FileRef: file.ref}
+		if previous != nil {
+			saved = previous.Files[i]
+			if file.ref != saved.FileRef {
+				return nil, nil
+			}
+		}
+		if file.data != nil {
+			digest := fmt.Sprintf("%x", sha256.Sum256(file.data))
+			if saved.Digest != "" && saved.Digest != digest {
+				return nil, nil
+			}
+			saved.Digest = digest
+		}
+		next.Files[i] = saved
+	}
+	doc.files = files
+	return next, errors.Join(sourceErr, err)
 }
 
 func emailAttachments(ctx context.Context, m models.EmailMessage, doc emailDocument) ([]mail.Attachment, error) {
@@ -806,7 +882,7 @@ func emailAttachments(ctx context.Context, m models.EmailMessage, doc emailDocum
 	if err != nil {
 		return nil, err
 	}
-	if doc.primary == nil {
+	if doc.files == nil {
 		doc.files, err = doc.loadFiles(ctx)
 		if err != nil {
 			return nil, err
@@ -819,9 +895,12 @@ func emailAttachments(ctx context.Context, m models.EmailMessage, doc emailDocum
 	return out, nil
 }
 
-func recordEmailAttempt(ctx context.Context, m *models.EmailMessage) error {
+func recordEmailAttempt(ctx context.Context, m *models.EmailMessage, retry *models.RetryAttachments) error {
 	attempts := m.Attempts + 1
 	values := db.Values{"attempts": attempts}
+	if retry != nil {
+		values["retry_attachments"] = new(db.NewJSON(*retry))
+	}
 	if pause, again := emails.Retries(attempts); m.Automatic && again {
 		values["scheduled_for"] = date.Now(ctx).Add(pause)
 	}

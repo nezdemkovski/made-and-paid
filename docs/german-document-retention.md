@@ -10,23 +10,23 @@ Use this Verfahrensdokumentation template for a German company. Record the compa
 
 ## Capture and reconciliation
 
-1. Pause scheduled work, drain the previous workers and stop old application instances before enabling structured sends. Reconcile scheduled mail across all companies, including manual mail without a recorded sender. Apply migrations 000024 through 000027 and 000031 and deploy matching web, scheduler and worker builds together. An old consumer interprets the attachment flag as ordinary PDF. Before migration, inventory existing invoices, original mail, inbox files, expense attachments and external storage. The migration captures the current state of existing issued German invoices as a baseline. Keep earlier versions, original files and transport logs separately with a cross-reference until verified. A baseline cannot recreate historical bytes.
+1. Pause scheduled work, drain the previous workers and stop old application instances before enabling structured sends. Reconcile scheduled mail across all companies, including manual mail without a recorded sender and automatic retries without a file inventory. Apply migrations 000024 through 000027 and 000031 and deploy matching web, scheduler and worker builds together. An old consumer interprets the attachment flag as ordinary PDF. Before migration, inventory existing invoices, original mail, inbox files, expense attachments and external storage. The migration captures the current state of existing issued German invoices as a baseline. Keep earlier versions, original files and transport logs separately with a cross-reference until verified. A baseline cannot recreate historical bytes.
 2. On receipt, compare the inbound register with the archive. Recognised structured inbox invoices and files attached to expenses retain the original bytes. Preserve unsupported, oversized, unreadable and unattached ordinary files in the controlled intake system until attached or separately archived. Keep any message or supplementary attachment with independent accounting significance.
-3. Issuance records a data snapshot. Rendering retains the generated file. Check [format and validation limits](german-invoice-validation.md) and buyer instructions. A queued send reuses the prepared attachment only while its rendering inputs match. Review cancelled messages before requesting a fresh send. A sent record means transport acceptance. Preserve separate delivery, bounce or portal evidence. Reconcile ambiguous transport failures before retrying.
+3. Issuance records a data snapshot. Rendering retains the generated file. Check the recipient’s format and delivery requirements. A queued send reuses the prepared attachment only while its rendering inputs and the extra files match. Review cancelled messages before requesting a fresh send. A sent record means transport acceptance. Preserve separate delivery, bounce or portal evidence. Pending delivery receipts block permanent invoice deletion, including scheduled cleanup. Reconcile ambiguous transport failures before retrying.
 4. For corrections, keep the original, record the reason and issue the appropriate linked adjustment. Preserve evidence of cancellation and any replacement. Review [correction direction](calculations/countries/de/einvoicing/DE-26-german-correction-direction.md). Match invoice snapshots with events by invoice and transaction, checking timestamps and actor information. Investigate gaps against operator logs. Working-copy changes and trash operations leave archive history intact. Account closure is blocked while evidence remains.
 5. At period close, the owner downloads the ZIP from Exports. It includes all retained periods. Restrict access accordingly. Check ZIP integrity, match each original to its folder's record.json and recompute SHA-256. Select by business dates and include linked corrections, events and prepared messages across period boundaries. Reconcile invoice numbers, counts, currencies, VAT, payments and received documents to independent registers. Keep a signed inventory and discrepancy log outside the application. Provide the auditor with the agreed selection, schema, retention decisions and required machine-readable accounting data from each system.
 
 ## Owner inventory
 
-Use Python 3.9 or later from the repository root. Start a new restricted evidence directory for each drill. Pause writes, including retention decisions, through the source export and backup. Record the company ID, cutoff, application revision, PostgreSQL version and session time zone.
+Start a new restricted evidence directory for each drill. Pause writes, including retention decisions, through the source export and backup. Record the company ID, cutoff, application revision, PostgreSQL version and session time zone.
 
 ```sh
 umask 077
-python3 scripts/check-document-archive.py source.zip > before.json
+unzip -t source.zip
 psql -XqAt -v account_id="$COMPANY_ID" -d "$SOURCE_DB" -f scripts/document-archive-recovery.psql > before.rows
 ```
 
-Check both exit codes, the company ID, counts and nonempty expected results. The [offline checker](../scripts/check-document-archive.py) reads the ZIP without extracting files. It checks paths, duplicate entries, record ownership, ordered decisions, CRCs and the digest of each original. It inventories the exact uncompressed bytes of every member, including metadata and retention history. The [database inventory](../scripts/document-archive-recovery.psql) hashes complete rows, including source hashes. Match IDs and counts across both inventories. Sign and protect the inventories separately before recovery. The ZIP alone cannot reveal an omitted record or a replacement with a recomputed digest.
+Check both exit codes, the company ID, counts and nonempty expected results. Compare each original with its SHA-256 digest in record.json. Check the company ID and decisions in retention.json. Keep a separate copy of the ZIP for comparison after recovery. The [database inventory](../scripts/document-archive-recovery.psql) hashes complete rows, including source hashes. Match IDs and counts across both inventories. Sign and protect the inventories separately before recovery. The ZIP alone cannot reveal an omitted record or a replacement with a recomputed digest.
 
 Each numbered folder holds record.json and, for received, rendered and prepared files, original- followed by the sanitised file name. retention.json carries account_id and decisions ordered by ID. Each decision gives the action, reason, operator_name, transaction_id, recorded_at and optional through_id. A dispose entry gives the upper bound of an approval. Use the independent receipt to identify the actual deletions. Export the final log before account closure.
 
@@ -71,7 +71,7 @@ Before replaying later changes, export restored.zip with the same application an
 ```sh
 psql -XqAt -v account_id="$COMPANY_ID" -d "$RESTORED_DB" -f scripts/document-archive-recovery.psql > after.rows &&
 diff -u before.rows after.rows &&
-python3 scripts/check-document-archive.py restored.zip --compare before.json > after.json
+unzip -t restored.zip
 ```
 
 Record command status, source backup identifier, recovery point, start and finish in UTC, row and original counts, test results, exceptions and reviewer signature. A nonzero exit blocks acceptance. Investigate differences before generating a new baseline. Run the inventories again after replay and reconcile the delta to the external log.

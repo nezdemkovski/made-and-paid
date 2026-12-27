@@ -26,16 +26,20 @@ func invoiceEmailSource(ctx context.Context, m models.EmailMessage, i models.Inv
 		file, err := ozgReFile(ctx, i, m.To)
 		return documentSource{name: file.Name, contentType: file.ContentType, data: file.Data}, err
 	}
-	if m.AttachmentFormat == mailPDF {
+	key := m.AttachmentFormat
+	if key == "" {
+		key = mailPDF
+	}
+	if !emailFormatSupported(CapabilitiesFor(ValueOr(i.Supplier.V.Country, "")), key) {
+		return documentSource{}, ErrCountryUnsupported.On("attachment_format")
+	}
+	if key == mailPDF {
 		return invoicePDFSource(ctx, i)
 	}
-	return invoiceExportSource(ctx, i, m.AttachmentFormat)
+	return invoiceExportSource(ctx, i, key)
 }
 
 func invoiceEmailAttachment(ctx context.Context, m models.EmailMessage, i models.Invoice, approved *documentSource) (ExportedDocument, error) {
-	if !emailFormatSupported(CapabilitiesFor(ValueOr(i.Supplier.V.Country, "")), m.AttachmentFormat) {
-		return ExportedDocument{}, ErrCountryUnsupported.On("attachment_format")
-	}
 	archived, err := archivedInvoiceEmail(ctx, m)
 	if err != nil {
 		return ExportedDocument{}, err

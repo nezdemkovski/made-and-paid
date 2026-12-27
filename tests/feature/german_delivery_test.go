@@ -20,7 +20,7 @@ func TestGermanPDFRequiresConsentAndRechecksTheDeliveryYear(t *testing.T) {
 	saveEmailSettings(t, client, map[string]any{"scheduled_emails_enabled": true, "send_emails_since": "08:00", "send_emails_until": "18:00"})
 	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"issued_on": "2026-12-31", "currency": "EUR", "lines": []any{line("Design", "1", "180", "0")}}))
 	form := draftForm(emailDraftOf(client, "/invoices/"+itoa(inv.ID)))
-	form["attachment_format"] = "pdf"
+	form["attach_pdf"], form["attachment_format"] = true, "pdf"
 	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/emails", form), "DE_PDF_CONSENT")
 	client.AssertDatabaseCount("email_messages", 0)
 	form["pdf_consent"] = true
@@ -43,7 +43,7 @@ func TestGermanPDFUsesOnlyTheConsentingRecipientAndRequires2027Evidence(t *testi
 	}
 	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"issued_on": "2027-03-03", "currency": "EUR", "lines": []any{line("Design", "1", "180", "0")}}))
 	form := draftForm(emailDraftOf(client, "/invoices/"+itoa(inv.ID)))
-	form["attachment_format"] = "pdf"
+	form["attach_pdf"], form["attachment_format"] = true, "pdf"
 	assertFlashedError(onInvoice(t, client, http.MethodPost, inv.ID, "/emails", form), "DE_PDF_TURNOVER")
 	form["pdf_basis"] = "turnover_2026"
 	form["cc"] = "someone@example.org"

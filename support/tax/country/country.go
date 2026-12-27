@@ -30,6 +30,24 @@ type Country interface {
 	Profile() Profile
 }
 
+type AnnualTurnoverRule string
+
+const GermanSmallBusiness AnnualTurnoverRule = "de-small-business"
+
+type AnnualTurnover interface {
+	AnnualTurnoverRule() AnnualTurnoverRule
+}
+
+type AccountingReport string
+
+const (
+	GermanVATWorksheet AccountingReport = "de-vat"
+)
+
+type Accounting interface {
+	AccountingReports() []AccountingReport
+}
+
 type File struct {
 	ContentType string
 	Data        []byte
@@ -393,7 +411,7 @@ type BankAccount struct {
 
 type BankDirectory interface {
 	Country
-	DomesticBankAccount(number string) (BankAccount, bool)
+	DomesticBankAccount(number string, today date.Date) (BankAccount, bool)
 }
 
 type VATSupplement struct {
