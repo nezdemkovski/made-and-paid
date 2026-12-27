@@ -100,6 +100,25 @@ func TestTheOwnerManagesWebhooks(t *testing.T) {
 	}
 }
 
+func TestWebhookCreationWithARevokedTokenReturnsNoWebhook(t *testing.T) {
+	o := newAPIOwner(t)
+	issueAPIToken(t, o.web, "Shop", models.APIWebhooks)
+	const settings = "/settings/user/api-credentials"
+	id := o.web.Get(settings).Prop[int64]("tokens.0.id")
+	submit(t, o.web, http.MethodDelete, settings+"/"+itoa(id), nil).AssertRedirect(settings)
+
+	hook, err := actions.CreateWebhook(o.guest.Context(), o.account.ID, &id, actions.WebhookForm{
+		URL: hookURL, Active: true, Events: []models.WebhookEvent{models.WebhookInvoiceCreated},
+	})
+	if !apierr.IsForeignKeyViolation(err) {
+		t.Fatalf("expected the revoked token to prevent webhook creation, got %v", err)
+	}
+	if hook.ID != 0 || hook.Secret.Value != "" {
+		t.Fatal("failed webhook creation returned a record or signing secret")
+	}
+	o.guest.AssertDatabaseMissing("webhooks", db.Values{"account_id": o.account.ID, "url": hookURL})
+}
+
 func TestWebhookListsShowTheLatestDeliveryAndSkipHistoryOnEmptyPages(t *testing.T) {
 	var queries tests.QueryCounter
 	client := tests.New(t, &queries)

@@ -122,9 +122,12 @@ func ChangeWebhook(ctx context.Context, accountID, id int64, c WebhookChanges) e
 }
 
 func CreateWebhook(ctx context.Context, accountID int64, tokenID *int64, f WebhookForm) (models.Webhook, error) {
-	h := models.Webhook{AccountID: accountID, PersonalAccessTokenID: tokenID, Secret: crypt.Encrypted[string]{Value: rand.Text()}}
-	fillWebhook(&h, f)
-	return h, db.Transaction(ctx, func(ctx context.Context) error { return model.Create(ctx, &h) })
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.Webhook, error) {
+		h := models.Webhook{AccountID: accountID, PersonalAccessTokenID: tokenID, Secret: crypt.Encrypted[string]{Value: rand.Text()}}
+		fillWebhook(&h, f)
+		err := model.Create(ctx, &h)
+		return h, err
+	})
 }
 
 func UpdateWebhook(ctx context.Context, accountID, id int64, f WebhookForm) error {
