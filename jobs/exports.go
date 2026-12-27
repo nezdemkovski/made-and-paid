@@ -28,7 +28,7 @@ func EnqueueExport(ctx context.Context, accountID, userID int64, form actions.Ex
 		if err != nil {
 			return err
 		}
-		return dispatch.Job(ctx, GenerateExport{ExportID: e.ID, Today: today, Language: prefs.Language})
+		return dispatch.Job(ctx, GenerateExport{ExportID: e.ID, Today: today})
 	}
 	if dispatch.UsesDatabase(ctx) {
 		err := db.Transaction(ctx, enqueue)
@@ -46,7 +46,6 @@ func EnqueueExport(ctx context.Context, accountID, userID int64, form actions.Ex
 type GenerateExport struct {
 	ExportID int64
 	Today    date.Date
-	Language models.Language
 }
 
 func (GenerateExport) JobOptions() queue.Options {
@@ -54,7 +53,7 @@ func (GenerateExport) JobOptions() queue.Options {
 }
 
 func (j GenerateExport) Handle(ctx context.Context) error {
-	return actions.GeneratePendingExport(actions.WithNoticeLanguage(ctx, j.Language), j.ExportID, j.Today)
+	return actions.GeneratePendingExport(ctx, j.ExportID, j.Today)
 }
 
 func (j GenerateExport) Failed(ctx context.Context, _ error) error {

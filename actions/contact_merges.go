@@ -64,16 +64,15 @@ func ContactMergeOf(ctx context.Context, c models.Contact) (ContactMerge, error)
 }
 
 func withContactCounts(ctx context.Context, accountID int64, contacts []models.Contact) ([]ContactWithCounts, error) {
-	ids := make([]any, 0, len(contacts))
+	ids := make([]int64, 0, len(contacts))
 	for _, c := range contacts {
 		ids = append(ids, c.ID)
 	}
-	in := placeholders(len(ids))
-	counts, err := db.Select[contactCounts](ctx, fmt.Sprintf(`select c.id as contact_id,
+	counts, err := db.Select[contactCounts](ctx, `select c.id as contact_id,
 		(select count(*) from invoices i where i.account_id = c.account_id and i.contact_id = c.id and i.deleted_at is null)::int as invoice_count,
 		(select count(*) from expenses e where e.account_id = c.account_id and e.contact_id = c.id and e.deleted_at is null)::int as expense_count,
 		(select count(*) from generators g where g.account_id = c.account_id and g.contact_id = c.id and g.recurring)::int as recurring_count
-		from contacts c where c.account_id = ? and c.id in (%s)`, in), append([]any{accountID}, ids...)...)
+		from contacts c where c.account_id = ? and c.id in (?)`, accountID, db.In(ids))
 	if err != nil {
 		return nil, err
 	}

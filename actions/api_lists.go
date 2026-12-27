@@ -130,16 +130,13 @@ type GeneratorListQuery struct {
 
 func GeneratorPageOf(ctx context.Context, accountID int64, q GeneratorListQuery, page pagination.Page) (*pagination.Paginator[models.GeneratorView], error) {
 	query := GeneratorsForList(accountID, q.Recurring, q.Q).
-		WhereEqIf(q.ContactID != 0, "contact_id", q.ContactID)
+		WhereEqIf(q.ContactID != 0, "contact_id", q.ContactID).
+		WithWhere("contact", models.InAccount[models.Contact](accountID))
 	list, err := query.Scope(models.ChangedWithin[models.Generator](q.ChangeWindow)).Paginate(ctx, page)
 	if err != nil {
 		return nil, err
 	}
-	views, err := GeneratorViews(ctx, accountID, list.Items())
-	if err != nil {
-		return nil, err
-	}
-	return pagination.New(views, list.Total(), page), nil
+	return list.Map(models.Generator.View), nil
 }
 
 type ExpenseGeneratorListQuery struct {
@@ -151,14 +148,11 @@ type ExpenseGeneratorListQuery struct {
 func ExpenseGeneratorPageOf(ctx context.Context, accountID int64, q ExpenseGeneratorListQuery, page pagination.Page) (*pagination.Paginator[models.ExpenseGeneratorView], error) {
 	query := ExpenseGeneratorsForList(accountID).
 		WhereEqIf(q.Active != nil, "active", q.Active).
-		WhereEqIf(q.ContactID != 0, "contact_id", q.ContactID)
+		WhereEqIf(q.ContactID != 0, "contact_id", q.ContactID).
+		WithWhere("contact", models.InAccount[models.Contact](accountID))
 	list, err := query.Scope(models.ChangedWithin[models.ExpenseGenerator](q.ChangeWindow)).Paginate(ctx, page)
 	if err != nil {
 		return nil, err
 	}
-	views, err := ExpenseGeneratorViews(ctx, accountID, list.Items())
-	if err != nil {
-		return nil, err
-	}
-	return pagination.New(views, list.Total(), page), nil
+	return list.Map(models.ExpenseGenerator.View), nil
 }
