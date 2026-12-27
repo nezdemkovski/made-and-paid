@@ -11,7 +11,6 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
-	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/identity/internal/useragent"
@@ -86,15 +85,11 @@ func endSession(r *web.Request) *web.Response {
 }
 
 func endOtherSessions(r *web.Request) *web.Response {
-	var form struct {
-		Password string `json:"password"`
-	}
-	if err := r.ValidateInto(&form, rule.Field(&form.Password, rule.Required)); err != nil {
+	user := r.User[models.User]()
+	if err := rotateRememberToken(r, user); err != nil {
 		return web.Fail(err)
 	}
-	if err := auth.LogoutOtherDevices(r, form.Password); err != nil {
-		return web.Fail(err)
-	}
+	r.Session().DestroyOtherSessions(user.AuthIdentifier())
 	toast.Flash(r, "OTHER_SESSIONS_ENDED")
 	return web.RedirectRoute("user.sessions.index")
 }
@@ -109,10 +104,14 @@ func revokeSession(r *web.Request, id string) error {
 		if ended == 0 {
 			return apierr.NotFound("SESSION_NOT_FOUND", "Session not found")
 		}
-		token := rand.Text() + rand.Text()
-		if generation, _, ok := strings.Cut(user.AuthRememberToken(), ":"); ok {
-			token = generation + ":" + token
-		}
-		return auth.ModelUsers[models.User]{}.UpdateRememberToken(ctx, user, token)
+		return rotateRememberToken(ctx, user)
 	})
+}
+
+func rotateRememberToken(ctx context.Context, user *models.User) error {
+	token := rand.Text() + rand.Text()
+	if generation, _, ok := strings.Cut(user.AuthRememberToken(), ":"); ok {
+		token = generation + ":" + token
+	}
+	return auth.ModelUsers[models.User]{}.UpdateRememberToken(ctx, user, token)
 }

@@ -55,7 +55,7 @@ The hooks are Fortify's shape: the app's actions decide, and `actions` imports `
 | `GET`/`POST /settings/user/confirm-password` (`password.confirm`) | password, inline? | Laravel confirms the password for three hours within the current session. Inline forms return via `web.Back()`. The standalone page uses `auth.RedirectIntendedRoute`. |
 | `GET /settings/user/sessions` | | `User/Sessions` (`device` named from the user agent, e.g. `Firefox 140.0 Windows`) |
 | `DELETE /settings/user/sessions/{id}` | | revoke one other session |
-| `DELETE /settings/user/sessions` | password | `auth.LogoutOtherDevices` keeps the current browser signed in |
+| `DELETE /settings/user/sessions` | | `DestroyOtherSessions` signs out all other devices and keeps the current browser signed in |
 | `GET /settings/user/events` | | `User/Events`, the last 20 |
 | `GET /settings/user/two-factor` | | `User/TwoFactor` (`enabled`, `enrolment` while unconfirmed) |
 | `POST /settings/user/two-factor` |  | start setup and display the QR code and manual key |

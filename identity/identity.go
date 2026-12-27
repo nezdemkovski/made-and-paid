@@ -49,7 +49,7 @@ func Routes(route *routing.Router, opts Options) {
 			route.Get("/user/confirm-password", showConfirmPassword).Name("password.confirm")
 			route.Post("/user/confirm-password", confirmPassword).Middleware(throttle).Name("password.confirm.store")
 			route.Get("/user/sessions", listSessions).Name("user.sessions.index")
-			route.Delete("/user/sessions", endOtherSessions).Middleware(throttle).Name("user.sessions.destroy-others")
+			route.Delete("/user/sessions", endOtherSessions).Name("user.sessions.destroy-others")
 			route.Delete("/user/sessions/{session}", endSession).Name("user.sessions.destroy")
 			route.Get("/user/events", listEvents).Name("user.events.index")
 			route.Middleware(auth.RequirePassword{}).Group(func(route *routing.Router) {

@@ -635,22 +635,14 @@ test("pages through devices and keeps this session when removing the others", as
     await expect(devices).toHaveCount(6);
     await expect(page.getByRole("link", { name: "Older" })).toHaveCount(0);
     const others = page.getByRole("button", { name: "Sign out of other sessions" });
-    const dialog = page.getByRole("dialog", { name: /Sign out of all other sessions/ });
-    const password = dialog.getByLabel("Current password", { exact: true });
-    const submit = dialog.getByRole("button", { name: "Sign out of other sessions" });
     await others.click();
-    await password.fill(ACCOUNT_PASSWORD);
     await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
     await expect(devices).toHaveCount(6);
     await others.click();
-    await expect(password).toHaveValue("");
-    await password.fill("wrong-password");
-    await submit.click();
-    await expect(password).toHaveAttribute("aria-invalid", "true");
-    await expect(password).toHaveValue("");
-    await password.fill(ACCOUNT_PASSWORD);
-    await submit.click();
+    await page
+      .getByRole("region", { name: /Sign out of all other sessions/ })
+      .getByRole("button", { name: "Sign out of other sessions" })
+      .click();
     await expect(page.getByText("You’re only signed in here.")).toBeVisible();
     await page.reload();
     await expect(page.getByText("This session")).toBeVisible();
