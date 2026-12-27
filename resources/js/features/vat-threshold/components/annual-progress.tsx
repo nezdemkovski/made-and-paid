@@ -8,6 +8,7 @@ import { Gauge } from "./vat-turnover-widget";
 
 const TurnoverStatus = {
   Normal: "normal",
+  ReviewOrder: "reviewOrder",
   Warning: "warning",
   Exceeded: "exceeded",
   Ineligible: "ineligible",
@@ -28,7 +29,8 @@ export interface AnnualProgress {
 export function AnnualTurnover({ progress: p }: { progress: AnnualProgress }) {
   const { t } = useTranslation("reports");
   const canEdit = useAccess().writes(Section.Reports);
-  const exceeded = p.status === TurnoverStatus.Exceeded || p.status === TurnoverStatus.Ineligible;
+  const provisional =
+    !p.start_known && (p.status === TurnoverStatus.Normal || p.status === TurnoverStatus.Warning);
   return (
     <Panel className="mb-5 flex flex-wrap items-center justify-between gap-4 p-5">
       <div className="grid gap-2">
@@ -43,7 +45,7 @@ export function AnnualTurnover({ progress: p }: { progress: AnnualProgress }) {
           {t("accounting.previous")} · {money(p.previous, "EUR")}
         </p>
         <strong role="status">
-          {!p.start_known && !exceeded ? t("accounting.provisional") : t(`accounting.${p.status}`)}
+          {provisional ? t("accounting.provisional") : t(`accounting.${p.status}`)}
         </strong>
         {!p.start_known && canEdit && (
           <Link className="underline" href="/settings/reports">

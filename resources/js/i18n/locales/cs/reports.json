@@ -218,6 +218,7 @@
     "previous": "Předchozí rok",
     "normal": "Evidované příjmy jsou v limitu.",
     "warning": "Blížíte se k limitu obratu.",
+    "reviewOrder": "Možná jste překročili limit. Ověřte pořadí přijatých a vrácených plateb ve stejný den.",
     "exceeded": "Limit byl překročen. Ověřte DPH od plnění, které překročilo limit.",
     "ineligible": "Překročili jste loňský limit. Ověřte DPH od ledna.",
     "askYear": "Požádejte někoho s oprávněním upravovat přehledy o zadání roku zahájení podnikání.",

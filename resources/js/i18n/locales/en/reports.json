@@ -214,6 +214,7 @@
     "previous": "Previous year",
     "normal": "Recorded receipts are within the limit.",
     "warning": "You are approaching the turnover limit.",
+    "reviewOrder": "You may have exceeded the limit. Check the order of payments and refunds on the same day.",
     "exceeded": "Limit exceeded. Check VAT from the crossing transaction onward.",
     "ineligible": "Previous year exceeded the limit. Check VAT from January.",
     "askYear": "Ask someone who can edit reports to set the business start year.",
