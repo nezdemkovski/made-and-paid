@@ -75,7 +75,8 @@ func TestTheAPIShowsCreatesUpdatesAndDeletesAContact(t *testing.T) {
 	o.guest.AssertDatabaseHas("events", db.Values{"account_id": o.account.ID, "contact_id": id, "name": string(models.EventContactCreated)})
 
 	path := accountPath(o.account, "/contacts/"+itoa(id))
-	api.Get(path).AssertOK().AssertJSONPath("id", float64(id)).AssertJSONPath("city", "Praha")
+	api.Get(path).AssertOK().AssertJSONPath("id", float64(id)).AssertJSONPath("city", "Praha").
+		AssertJSONMissingPath("invoice_count").AssertJSONMissingPath("expense_count").AssertJSONMissingPath("recurring_count")
 
 	api.PatchJSON(path, map[string]any{"name": "Přejmenovaný", "type": "both", "street": nil}).AssertOK().
 		AssertJSONPath("name", "Přejmenovaný").AssertJSONPath("type", "both").AssertJSONPath("street", nil).

@@ -77,7 +77,13 @@ type Contact struct {
 	CreatedAt                    time.Time           `json:"created_at"`
 	UpdatedAt                    time.Time           `json:"updated_at"`
 
-	Account *Account `json:"-" model:"belongs_to"`
+	Account         *Account    `json:"-" model:"belongs_to"`
+	Invoices        []Invoice   `json:"-" model:"has_many"`
+	InvoicesCount   *int        `json:"invoice_count,omitzero" model:"count"`
+	Expenses        []Expense   `json:"-" model:"has_many"`
+	ExpensesCount   *int        `json:"expense_count,omitzero" model:"count"`
+	Generators      []Generator `json:"-" model:"has_many"`
+	GeneratorsCount *int        `json:"recurring_count,omitzero" model:"count"`
 }
 
 var contactSearchColumns = []string{"name", "full_name", "email", "vat_no"}

@@ -21,23 +21,9 @@ var (
 	contactLinks = []string{"invoices", "estimates", "expenses", "generators", "expense_generators", "bank_movements", "deals", "events"}
 )
 
-type ContactWithCounts struct {
-	models.Contact
-	InvoiceCount   int `json:"invoice_count"`
-	ExpenseCount   int `json:"expense_count"`
-	RecurringCount int `json:"recurring_count"`
-}
-
 type ContactMerge struct {
-	Contact    ContactWithCounts   `json:"contact"`
-	Candidates []ContactWithCounts `json:"candidates"`
-}
-
-type contactCounts struct {
-	ContactID      int64 `db:"contact_id"`
-	InvoiceCount   int   `db:"invoice_count"`
-	ExpenseCount   int   `db:"expense_count"`
-	RecurringCount int   `db:"recurring_count"`
+	Contact    models.Contact   `json:"contact"`
+	Candidates []models.Contact `json:"candidates"`
 }
 
 func ContactMergeOf(ctx context.Context, c models.Contact) (ContactMerge, error) {
@@ -52,40 +38,22 @@ func ContactMergeOf(ctx context.Context, c models.Contact) (ContactMerge, error)
 		}
 		return g
 	})
-	others, err := q.OrderBy("id").Get(ctx)
+	candidates, err := withDocumentCounts(q, c.AccountID).OrderBy("id").Get(ctx)
 	if err != nil {
 		return ContactMerge{}, err
 	}
-	all, err := withContactCounts(ctx, c.AccountID, append([]models.Contact{c}, others...))
-	if err != nil {
-		return ContactMerge{}, err
-	}
-	return ContactMerge{Contact: all[0], Candidates: all[1:]}, nil
+	c, err = withDocumentCounts(model.Query[models.Contact]().WhereEq("account_id", c.AccountID), c.AccountID).Find(ctx, c.ID)
+	return ContactMerge{Contact: c, Candidates: candidates}, err
 }
 
-func withContactCounts(ctx context.Context, accountID int64, contacts []models.Contact) ([]ContactWithCounts, error) {
-	ids := make([]int64, 0, len(contacts))
-	for _, c := range contacts {
-		ids = append(ids, c.ID)
-	}
-	counts, err := db.Select[contactCounts](ctx, `select c.id as contact_id,
-		(select count(*) from invoices i where i.account_id = c.account_id and i.contact_id = c.id and i.deleted_at is null)::int as invoice_count,
-		(select count(*) from expenses e where e.account_id = c.account_id and e.contact_id = c.id and e.deleted_at is null)::int as expense_count,
-		(select count(*) from generators g where g.account_id = c.account_id and g.contact_id = c.id and g.recurring)::int as recurring_count
-		from contacts c where c.account_id = ? and c.id in (?)`, accountID, db.In(ids))
-	if err != nil {
-		return nil, err
-	}
-	byID := map[int64]contactCounts{}
-	for _, n := range counts {
-		byID[n.ContactID] = n
-	}
-	out := make([]ContactWithCounts, 0, len(contacts))
-	for _, c := range contacts {
-		n := byID[c.ID]
-		out = append(out, ContactWithCounts{Contact: c, InvoiceCount: n.InvoiceCount, ExpenseCount: n.ExpenseCount, RecurringCount: n.RecurringCount})
-	}
-	return out, nil
+func withDocumentCounts(q *model.Builder[models.Contact], accountID int64) *model.Builder[models.Contact] {
+	return q.WithCountWhere("invoices", func(q *model.Builder[models.Invoice]) *model.Builder[models.Invoice] {
+		return q.WhereEq("account_id", accountID).WhereNull("deleted_at")
+	}).WithCountWhere("expenses", func(q *model.Builder[models.Expense]) *model.Builder[models.Expense] {
+		return q.WhereEq("account_id", accountID).WhereNull("deleted_at")
+	}).WithCountWhere("generators", func(q *model.Builder[models.Generator]) *model.Builder[models.Generator] {
+		return q.WhereEq("account_id", accountID).WhereEq("recurring", true)
+	})
 }
 
 func MergeContacts(ctx context.Context, accountID, keptID, otherID int64) error {

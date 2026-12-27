@@ -47,7 +47,8 @@ func TestAContactMergesAnotherWithEverythingItHas(t *testing.T) {
 	submit(t, client, http.MethodPost, "/contacts/"+itoa(keep.ID)+"/merges", map[string]any{"other_id": other.ID}).
 		AssertRedirect("/contacts/"+itoa(keep.ID)).AssertFlash("toast.code", "CONTACTS_MERGED").
 		AssertProp("contact.name", "Dvojnik s.r.o.").AssertProp("contact.type", "both").AssertProp("contact.city", "Praha").
-		AssertProp("contact.email", nil).AssertProp("contact.phone", nil).AssertProp("contact.due", 30).AssertProp("contact.identities.0.code", "24680133")
+		AssertProp("contact.email", nil).AssertProp("contact.phone", nil).AssertProp("contact.due", 30).AssertProp("contact.identities.0.code", "24680133").
+		AssertPropMissing("contact.invoice_count").AssertPropMissing("contact.expense_count").AssertPropMissing("contact.recurring_count")
 	estimatePage(client, est.ID).AssertProp("estimate.client.city", "Brno").AssertProp("estimate.total", "121.00")
 	for table, id := range map[string]int64{"invoices": inv.ID, "estimates": est.ID, "expenses": exp.ID, "generators": gen.ID, "deals": deal.ID} {
 		client.AssertDatabaseHas(table, db.Values{"id": id, "contact_id": keep.ID})
