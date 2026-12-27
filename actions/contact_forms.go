@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"errors"
-	"net/http"
 	"strings"
 
 	"go.laravel.com/date"
@@ -16,13 +15,10 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
-	"app/support/apierr"
 	"app/support/emails"
 	"app/support/tax/countries/de/xinvoice"
 	"app/support/tax/country"
 )
-
-var errTooManyCopies = apierr.New(http.StatusUnprocessableEntity, "EMAIL_COPY_TOO_MANY", "Copies go to at most three addresses").On("email_copy")
 
 type ContactForm struct {
 	EditVersion string `json:"edit_version,omitempty"`
@@ -110,7 +106,7 @@ func emailCopies(_ context.Context, field validation.Field) error {
 	_, err := emails.ParseAddresses(field.String(), emails.MaxCopies)
 	switch {
 	case errors.Is(err, emails.ErrTooManyAddresses):
-		return errTooManyCopies
+		return field.Fail("validation.email_copies")
 	case err != nil:
 		return field.Fail("validation.email_list")
 	}

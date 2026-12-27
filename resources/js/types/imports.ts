@@ -9,3 +9,9 @@ export interface ImportError {
   field: string;
   code: string;
 }
+
+export interface ContactImportError {
+  row: number;
+  field: string;
+  message: string;
+}

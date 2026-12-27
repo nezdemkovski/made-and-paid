@@ -303,7 +303,10 @@ func TestStoreContactRollsBackWhenWebhookDeliveryCannotBeRecorded(t *testing.T) 
 		t.Fatal(err)
 	}
 
-	form := actions.ContactForm{Name: validation.Sometimes[string]{Value: "Transaction test", Present: true}}
+	form := actions.ContactForm{
+		Name:    validation.Sometimes[string]{Value: "Transaction test", Present: true},
+		Country: validation.Sometimes[string]{Value: "CZ", Present: true},
+	}
 	failed, err := actions.StoreContact(ctx, account.ID, form)
 	if pgErr, ok := errors.AsType[*pgconn.PgError](err); !ok || pgErr.ConstraintName != "reject_contact_delivery" {
 		t.Fatalf("StoreContact error = %v, want reject_contact_delivery", err)

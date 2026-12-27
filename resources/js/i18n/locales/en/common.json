@@ -226,8 +226,6 @@
     "VAT_PERIOD_INVALID": "Invalid period",
     "VAT_PAYER_REQUIRED": "Only VAT payers file VAT returns",
     "SUBJECT_NAME_TOO_SHORT": "The name is too short (min. 2 characters)",
-    "EMAIL_COPY_TOO_MANY": "Send a copy to up to three addresses",
-    "EMAIL_COPY_INVALID": "Check the email addresses in Cc",
     "SUBJECT_HAS_DOCUMENTS": "The contact has documents and can't be deleted. You can merge it with another contact.",
     "SUBJECT_MERGE_SELF": "A contact can't be merged with itself",
     "DEAL_NOT_FOUND": "The deal doesn't exist",

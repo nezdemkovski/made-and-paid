@@ -205,8 +205,10 @@ func TestAContactCopiesEmailsToAtMostThreeAddresses(t *testing.T) {
 
 	page := "/contacts/" + itoa(c.ID) + "/edit"
 	four := map[string]any{"name": "Kopie", "email_copy": "a@example.com, b@example.com, c@example.com, d@example.com"}
-	assertFlashedError(submit(t, client.From(page), http.MethodPut, "/contacts/"+itoa(c.ID), four).AssertRedirectBackWithErrors("email_copy"), "EMAIL_COPY_TOO_MANY")
-	client.PutJSON("/contacts/"+itoa(c.ID), four).AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("code", "EMAIL_COPY_TOO_MANY")
+	submit(t, client.From(page), http.MethodPut, "/contacts/"+itoa(c.ID), four).AssertRedirect(page).
+		AssertInvalidMessage("email_copy", "The email copy may contain up to three email addresses.")
+	client.PutJSON("/contacts/"+itoa(c.ID), four).AssertUnprocessable().
+		AssertInvalidMessage("email_copy", "The email copy may contain up to three email addresses.")
 	submit(t, client.From(page), http.MethodPut, "/contacts/"+itoa(c.ID), map[string]any{"name": "Kopie", "email_copy": "a@example.com, nikdo"}).
 		AssertRedirectBackWithErrors("email_copy")
 	client.AssertDatabaseHas("contacts", db.Values{"id": c.ID, "email_copy": "a@example.com, b@example.com, c@example.com"})

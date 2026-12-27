@@ -20,6 +20,12 @@ type importError struct {
 	Code  string `json:"code"`
 }
 
+type contactImportError struct {
+	Row     int    `json:"row"`
+	Field   string `json:"field"`
+	Message string `json:"message"`
+}
+
 func importCsv(client *laraveltest.Client, page, path, separator, content string) *webtest.Response {
 	return client.From(page).Upload(path, url.Values{"separator": {separator}}, webtest.File{Field: "file", Name: "data.csv", Content: []byte(content)})
 }
@@ -35,6 +41,14 @@ func assertImportErrors(t *testing.T, res *webtest.Response, want ...importError
 		if !slices.Contains(got, w) {
 			t.Errorf("missing %+v in %+v", w, got)
 		}
+	}
+}
+
+func assertContactImportErrors(t *testing.T, res *webtest.Response, want ...contactImportError) {
+	t.Helper()
+	assertFlashedError(res, "IMPORT_INVALID")
+	if got := res.Flash[[]contactImportError]("contactImportErrors"); !slices.Equal(got, want) {
+		t.Fatalf("import errors %+v, want %+v", got, want)
 	}
 }
 
@@ -57,19 +71,59 @@ func TestAContactImportWithErrorsImportsNothing(t *testing.T) {
 	res := importCsv(client, "/contact-imports/create", "/contact-imports", "comma",
 		"name,type,email,currency,vat_no,iban\nImport OK,customer,,,CZ24680133,CZ65 0800 0000 1920 0014 5399\n,customer,,,,\nImport Z,nobody,bad,EURO,CZ12345678,CZ6508000000192000145398\n").
 		AssertRedirect("/contact-imports/create").AssertInertia("ContactImports/Create")
-	assertImportErrors(t, res, importError{3, "name", "required"}, importError{4, "type", "invalid"}, importError{4, "currency", "invalid"},
-		importError{4, "email", "invalid"}, importError{4, "vat_no", "invalid"}, importError{4, "iban", "invalid"})
+	assertContactImportErrors(t, res,
+		contactImportError{3, "name", "The name field is required."},
+		contactImportError{4, "type", "The selected type is invalid."},
+		contactImportError{4, "email", "The email field must be a valid email address."},
+		contactImportError{4, "vat_no", "The vat no is not a valid VAT number."},
+		contactImportError{4, "currency", "The currency is not a known currency."},
+		contactImportError{4, "iban", "The iban is not a valid IBAN."})
 
 	res = importCsv(client, "/contact-imports/create", "/contact-imports", "semicolon",
-		"name;country;due;language;email_copy\nCompany;DE;14;en;a@example.test\nBad;USA;net30;xx;invalid\nToo many;;;;a@example.test,b@example.test,c@example.test,d@example.test\n")
-	assertImportErrors(t, res, importError{3, "country", "invalid"}, importError{3, "due", "not_a_number"},
-		importError{3, "language", "invalid"}, importError{3, "email_copy", "invalid"}, importError{4, "email_copy", "too_many"})
+		"name;country;due;language;email_copy\nCompany;DE;14;en;a@example.test\nBad;USA;net30;xx;invalid\nToo many;;;;a@example.test,b@example.test,c@example.test,d@example.test\nLocal code;ČR;;;\n")
+	assertContactImportErrors(t, res,
+		contactImportError{3, "email_copy", "The email copy must be email addresses separated by commas."},
+		contactImportError{3, "country", "The country field format is invalid."},
+		contactImportError{3, "due", "The due field must be an integer."},
+		contactImportError{3, "language", "The selected language is invalid."},
+		contactImportError{4, "email_copy", "The email copy may contain up to three email addresses."},
+		contactImportError{5, "country", "The country field format is invalid."})
 	client.AssertDatabaseCount("contacts", 0)
 
-	importCsv(client, "/contact-imports/create", "/contact-imports", "comma", "city\nBrno\n").
-		AssertFlash("importErrors", []any{map[string]any{"row": 1, "field": "name", "code": "missing_column"}})
-	importCsv(client, "/contact-imports/create", "/contact-imports", "comma", "name\n").
-		AssertFlash("importErrors", []any{map[string]any{"row": 2, "field": "name", "code": "empty"}})
+	assertContactImportErrors(t, importCsv(client, "/contact-imports/create", "/contact-imports", "comma", "city\nBrno\n"),
+		contactImportError{1, "name", "The column is missing from the header."})
+	assertContactImportErrors(t, importCsv(client, "/contact-imports/create", "/contact-imports", "comma", "name\n"),
+		contactImportError{2, "name", "The file has no contacts."})
+}
+
+func TestAContactImportAppliesTheFormsLimitsInTheReadersLanguage(t *testing.T) {
+	client, _ := ownerClient(t)
+	client = client.WithHeader("X-Interface-Language", "cs")
+	columns := []string{"name", "due", "currency", "identities", "registration_no"}
+	valid := []string{strings.Repeat("a", 255), "365", "eur", "", strings.Repeat("1", 255)}
+	for column, bad := range map[string]struct{ field, value, message string }{
+		"name":            {"name", strings.Repeat("a", 256), "Pole název smí mít nejvýše 255 znaků."},
+		"due":             {"due", "366", "Pole splatnost smí být nejvýše 365."},
+		"currency":        {"currency", "XYZ", "V poli měna vyberte platnou měnu."},
+		"identities":      {"identities", "24680133", "Pole identifikátory má neplatný formát."},
+		"registration_no": {"identities", strings.Repeat("1", 256), "Identifikátor může mít nejvýše 255 znaků."},
+	} {
+		row := slices.Clone(valid)
+		row[slices.Index(columns, column)] = bad.value
+		res := importCsv(client, "/contact-imports/create", "/contact-imports", "comma", strings.Join(columns, ",")+"\n"+strings.Join(valid, ",")+"\n"+strings.Join(row, ",")+"\n")
+		assertContactImportErrors(t, res, contactImportError{3, bad.field, bad.message})
+	}
+	client.AssertDatabaseCount("contacts", 0)
+
+	importCsv(client, "/contact-imports/create", "/contact-imports", "comma", strings.Join(columns, ",")+"\n"+strings.Join(valid, ",")+"\n").AssertRedirect("/contacts")
+	client.AssertDatabaseHas("contacts", db.Values{"name": valid[0], "due": 365, "currency": "EUR"})
+}
+
+func TestAContactImportNormalizesCase(t *testing.T) {
+	client, _ := ownerClient(t)
+	importCsv(client, "/contact-imports/create", "/contact-imports", "comma",
+		"name,type,country,vat_no,currency,language,iban\nAlfa,Supplier,sk,sk2020317068,eur,EN,cz65 0800 0000 1920 0014 5399\n").AssertRedirect("/contacts")
+	client.AssertDatabaseHas("contacts", db.Values{"name": "Alfa", "type": "supplier", "country": "SK", "vat_no": "SK2020317068", "currency": "EUR", "language": "en", "iban": "CZ65 0800 0000 1920 0014 5399"})
 }
 
 func TestContactsExportAsCsvXmlAndVcards(t *testing.T) {
@@ -199,11 +253,11 @@ func TestContactCSVPreservesEveryIdentifierOfTheContactsCountry(t *testing.T) {
 	importCsv(dest, "/contact-imports/create", "/contact-imports", "comma", csv).AssertRedirect("/contacts")
 	dest.AssertDatabaseHas("contacts", db.Values{"account_id": account.ID, "identities": db.NewJSON(models.Identities{{Type: "sk-ico", Code: "12345678"}, {Type: "sk-dic", Code: "001238"}})})
 
-	importCsv(dest, "/contact-imports/create", "/contact-imports", "comma", "name,country,identities\nWrong,SK,cz-ico=12345678\n").
-		AssertFlash("importErrors", []any{map[string]any{"row": 2, "field": "identities", "code": "invalid"}})
+	assertContactImportErrors(t, importCsv(dest, "/contact-imports/create", "/contact-imports", "comma", "name,country,identities\nWrong,SK,cz-ico=12345678\nWrong,SK,sk-dic=1;sk-dic=2\n"),
+		contactImportError{2, "identities", "Choose an identifier used in this country."}, contactImportError{3, "identities", "Enter each identifier only once."})
 	dest.AssertDatabaseMissing("contacts", db.Values{"name": "Wrong"})
 
-	importCsv(dest, "/contact-imports/create", "/contact-imports", "comma", "name,payment_reference\nSlashed,2024/07\n").
-		AssertFlash("importErrors", []any{map[string]any{"row": 2, "field": "payment_reference", "code": "invalid"}})
+	assertContactImportErrors(t, importCsv(dest, "/contact-imports/create", "/contact-imports", "comma", "name,payment_reference\nSlashed,2024/07\n"),
+		contactImportError{2, "payment_reference", "The payment reference field format is invalid."})
 	dest.AssertDatabaseMissing("contacts", db.Values{"name": "Slashed"})
 }

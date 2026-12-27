@@ -1,17 +1,17 @@
 package actions
 
 import (
+	"cmp"
 	"context"
+	"encoding/json/jsontext"
 	"encoding/xml"
+	"errors"
 	"io"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/invopop/gobl/pay"
-	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/lang"
 	"go.laravel.com/model"
@@ -21,9 +21,6 @@ import (
 
 	"app/models"
 	"app/support/apierr"
-	"app/support/documents"
-	"app/support/emails"
-	"app/support/registries"
 	"app/support/spreadsheet"
 	"app/support/statements"
 )
@@ -51,13 +48,7 @@ var ContactCsvColumns = []string{
 	"full_name", "phone", "email", "email_copy", "private_note", "type", "due", "currency", "language",
 }
 
-var (
-	errImportUnreadable = apierr.BadRequest("IMPORT_UNREADABLE", "The file is not a CSV").On("file")
-	countryCode         = regexp.MustCompile(`^[A-Z]{2}$`)
-	currencyCode        = regexp.MustCompile(`^[A-Z]{3}$`)
-	digits              = regexp.MustCompile(`^\d+$`)
-	emailAddress        = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
-)
+var errImportUnreadable = apierr.BadRequest("IMPORT_UNREADABLE", "The file is not a CSV").On("file")
 
 type ImportForm struct {
 	File      *web.Upload  `json:"file"`
@@ -116,124 +107,85 @@ func orNil(v string) *string {
 	return &v
 }
 
-func ImportContacts(ctx context.Context, accountID int64, f ImportForm) (ImportResult, error) {
+type ContactImportError struct {
+	Row     int    `json:"row"`
+	Field   string `json:"field"`
+	Message string `json:"message"`
+}
+
+func ImportContacts(ctx context.Context, accountID int64, f ImportForm) (int, []ContactImportError, error) {
 	keys, records, err := readImport(f)
 	if err != nil {
-		return ImportResult{}, err
+		return 0, nil, err
 	}
 	if !slices.Contains(keys, "name") {
-		return ImportResult{Errors: []ImportError{{Row: 1, Field: "name", Code: "missing_column"}}}, nil
+		return 0, []ContactImportError{{Row: 1, Field: "name", Message: lang.Get(ctx, "validation.import_column")}}, nil
 	}
 	if len(records) == 0 {
-		return ImportResult{Errors: []ImportError{{Row: 2, Field: "name", Code: "empty"}}}, nil
+		return 0, []ContactImportError{{Row: 2, Field: "name", Message: lang.Get(ctx, "validation.import_empty")}}, nil
 	}
-	errors := []ImportError{}
-	rows := make([]db.Values, 0, len(records))
+	forms := make([]ContactForm, len(records))
+	var failed []ContactImportError
 	for i, rec := range records {
-		rows = append(rows, contactValues(ctx, currentCountry(ctx), rec, importRow{row: i + 2, errors: &errors}))
-	}
-	if len(errors) > 0 {
-		return ImportResult{Errors: errors}, nil
-	}
-	err = db.Transaction(ctx, func(ctx context.Context) error {
-		now := date.Now(ctx)
-		for _, values := range rows {
-			values["account_id"], values["created_at"], values["updated_at"] = accountID, now, now
-			id, err := db.Table("contacts").InsertGetID(ctx, values)
-			if err != nil {
-				return err
+		form, invalid := importedContact(ctx, rec)
+		err := form.validateNew(ctx, invalid)
+		if input, ok := errors.AsType[*web.InputError](err); ok {
+			for _, field := range input.Fields {
+				failed = append(failed, ContactImportError{Row: i + 2, Field: field.Field, Message: strings.Join(field.Messages, " ")})
 			}
-			if err := LogEvent(ctx, accountID, models.EventContactCreated, EventRefs{ContactID: &id}); err != nil {
+		} else if err != nil {
+			return 0, nil, err
+		}
+		forms[i] = form
+	}
+	if len(failed) > 0 {
+		return 0, failed, nil
+	}
+	return len(forms), nil, db.Transaction(ctx, func(ctx context.Context) error {
+		for _, form := range forms {
+			if _, err := insertContact(ctx, accountID, form); err != nil {
 				return err
 			}
 		}
 		return nil
 	})
-	return ImportResult{Created: len(rows), Errors: []ImportError{}}, err
 }
 
-func contactValues(ctx context.Context, defaultCountry string, rec spreadsheet.Record, r importRow) db.Values {
-	values := db.Values{}
-	for _, column := range []string{
-		"street", "city", "zip", "vat_no", "bank_account", "iban", "web", "payment_reference", "full_name", "phone",
-		"email", "private_note",
-	} {
-		values[column] = orNil(rec[column])
+func importedContact(ctx context.Context, rec spreadsheet.Record) (ContactForm, map[jsontext.Pointer]validation.Failure) {
+	invalid := map[jsontext.Pointer]validation.Failure{}
+	text := func(column string) validation.Sometimes[*string] { return sent(orNil(rec[column])) }
+	upper := func(column string) validation.Sometimes[*string] { return sent(orNil(strings.ToUpper(rec[column]))) }
+	form := ContactForm{
+		Name: sent(rec["name"]), Type: sent(models.ContactType(strings.ToLower(rec["type"]))),
+		FullName: text("full_name"), Email: text("email"), EmailCopy: text("email_copy"), Phone: text("phone"), Web: text("web"),
+		Street: text("street"), City: text("city"), Zip: text("zip"), Country: sent(cmp.Or(strings.ToUpper(rec["country"]), currentCountry(ctx))),
+		VatNo: upper("vat_no"), BankAccount: text("bank_account"), IBAN: upper("iban"), PaymentReference: text("payment_reference"),
+		Currency: upper("currency"), PrivateNote: text("private_note"),
 	}
-	name := rec["name"]
-	if name == "" {
-		r.fail("name", "required")
+	if language := models.Language(strings.ToLower(rec["language"])); language != "" {
+		form.Language = sent(&language)
 	}
-	if reference := rec["payment_reference"]; reference != "" && !documents.Registry().Profile(defaultCountry).PaymentReference.Accepts(reference) {
-		r.fail("payment_reference", "invalid")
-	}
-	values["name"] = name
-
-	kind := models.ContactType(strings.ToLower(rec["type"]))
-	if kind == "" {
-		kind = models.ContactCustomer
-	} else if !slices.Contains(models.ContactTypes, kind) {
-		r.fail("type", "invalid")
-	}
-	values["type"] = kind
-
-	values["due"] = nil
 	if due := rec["due"]; due != "" {
-		if n, err := strconv.Atoi(due); err != nil || !digits.MatchString(due) {
-			r.fail("due", "not_a_number")
-		} else {
-			values["due"] = n
+		days, err := strconv.Atoi(due)
+		if err != nil {
+			invalid["/due"] = validation.Failure{Rule: "integer"}
 		}
+		form.Due = sent(&days)
 	}
-
-	country := strings.ToUpper(rec["country"])
-	if country == "" {
-		country = defaultCountry
-	} else if !countryCode.MatchString(country) {
-		r.fail("country", "invalid")
-	}
-	values["country"] = country
 	ids, ok := parseIdentities(rec["identities"])
-	if !ok || checkIdentities(ctx, country, ids) != nil {
-		r.fail("identities", "invalid")
+	if !ok {
+		invalid["/identities"] = validation.Failure{Rule: "regex"}
 	}
-	if registration := rec["registration_no"]; registration != "" {
-		ids = WithRegistration(country, ids, registration)
+	err := checkIdentities(ctx, form.Country.Value, ids)
+	if registration := rec["registration_no"]; registration != "" && err == nil {
+		ids = WithRegistration(form.Country.Value, ids, registration)
+		err = checkIdentities(ctx, form.Country.Value, ids)
 	}
-	values["identities"] = db.NewJSON(NormalizedIdentities(country, ids))
-	if iban := strings.Join(strings.Fields(rec["iban"]), ""); iban != "" && !pay.IsIBAN.Check(strings.ToUpper(iban)) {
-		r.fail("iban", "invalid")
+	if failed, ok := errors.AsType[*web.InputError](err); ok {
+		invalid["/identities"] = validation.Failure{Message: failed.Fields[0].Messages[0]}
 	}
-	if vatNo := rec["vat_no"]; vatNo != "" {
-		if _, err := registries.ParseVatNo(country, vatNo); err != nil {
-			r.fail("vat_no", "invalid")
-		}
-	}
-
-	currency := strings.ToUpper(rec["currency"])
-	if currency != "" && !currencyCode.MatchString(currency) {
-		r.fail("currency", "invalid")
-	}
-	values["currency"] = orNil(currency)
-
-	language := strings.ToLower(rec["language"])
-	if language != "" && !slices.Contains(models.Languages, models.Language(language)) {
-		r.fail("language", "invalid")
-	}
-	values["language"] = orNil(language)
-
-	if email := rec["email"]; email != "" && !emailAddress.MatchString(email) {
-		r.fail("email", "invalid")
-	}
-	copies, err := emails.ParseAddresses(rec["email_copy"], emails.MaxCopies)
-	switch {
-	case err == emails.ErrTooManyAddresses:
-		r.fail("email_copy", "too_many")
-	case err != nil:
-		r.fail("email_copy", "invalid")
-	}
-	values["email_copy"] = orNil(strings.Join(copies, ", "))
-	return values
+	form.Identities = sent(ids)
+	return form, invalid
 }
 
 func contactsOf(ctx context.Context, accountID int64) ([]models.Contact, error) {

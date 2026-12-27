@@ -235,8 +235,6 @@
     "VAT_PERIOD_INVALID": "Neplatné období",
     "VAT_PAYER_REQUIRED": "Přiznání k DPH podává jen plátce DPH",
     "SUBJECT_NAME_TOO_SHORT": "Název je příliš krátký (min. 2 znaky)",
-    "EMAIL_COPY_TOO_MANY": "Kopii můžete poslat nejvýš na tři adresy",
-    "EMAIL_COPY_INVALID": "Zkontrolujte adresy v poli Kopie",
     "SUBJECT_HAS_DOCUMENTS": "Kontakt má doklady, nelze ho smazat. Můžete ho sloučit s jiným kontaktem.",
     "SUBJECT_MERGE_SELF": "Kontakt nelze sloučit sám se sebou",
     "DEAL_NOT_FOUND": "Obchodní případ neexistuje",

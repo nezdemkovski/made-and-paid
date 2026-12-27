@@ -242,14 +242,6 @@
     "failed": "Contact import failed",
     "fixAndRetry": "Fix the errors in the CSV and upload it again.",
     "errorLine": "Row {{row}} / {{field}} – {{message}}",
-    "codes": {
-      "required": "is required",
-      "invalid": "is not a valid value",
-      "not_a_number": "is not a number",
-      "too_many": "can contain up to three email addresses",
-      "missing_column": "column missing from the header",
-      "empty": "the file has no contacts"
-    },
     "sample": "Download a sample file",
     "sideTitle": "Importing contacts from CSV",
     "sideText": "Download the sample and open it in a spreadsheet. Add your contacts, save the file as CSV and upload it here."

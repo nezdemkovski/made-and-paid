@@ -227,8 +227,6 @@
     "VAT_PERIOD_INVALID": "Ungültiger Zeitraum",
     "VAT_PAYER_REQUIRED": "Nur umsatzsteuerpflichtige Unternehmen geben Umsatzsteuererklärungen ab",
     "SUBJECT_NAME_TOO_SHORT": "Der Name ist zu kurz (mind. 2 Zeichen)",
-    "EMAIL_COPY_TOO_MANY": "Senden Sie eine Kopie an höchstens drei Adressen",
-    "EMAIL_COPY_INVALID": "Prüfen Sie die E-Mail-Adressen in Cc",
     "SUBJECT_HAS_DOCUMENTS": "Der Kontakt hat Belege und kann nicht gelöscht werden. Sie können ihn mit einem anderen Kontakt zusammenführen.",
     "SUBJECT_MERGE_SELF": "Ein Kontakt kann nicht mit sich selbst zusammengeführt werden",
     "DEAL_NOT_FOUND": "Der Deal existiert nicht",

@@ -88,7 +88,7 @@ test.describe("contact overrides", () => {
       email_copy: "a@x.cz, b@x.cz, c@x.cz, d@x.cz",
     });
     expect(res.status).toBe(422);
-    expect(res.text).toContain("EMAIL_COPY_TOO_MANY");
+    expect(res.text).toContain("up to three email addresses");
   });
 
   test("a fixed variable symbol goes on the contact's new invoices", async ({ request }) => {
@@ -197,8 +197,8 @@ test.describe("contacts import and export", () => {
     await page.getByRole("button", { name: "Upload file" }).click();
 
     await expect(page.getByText("Contact import failed")).toBeVisible();
-    await expect(page.getByText("Row 3 / name – is required")).toBeVisible();
-    await expect(page.getByText("Row 4 / type – is not a valid value")).toBeVisible();
+    await expect(page.getByText("Row 3 / name – The name field is required.")).toBeVisible();
+    await expect(page.getByText("Row 4 / type – The selected type is invalid.")).toBeVisible();
     const list = await findContacts(request, ok);
     expect(list).toHaveLength(0);
   });

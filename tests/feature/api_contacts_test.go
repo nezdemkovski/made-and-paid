@@ -106,6 +106,7 @@ func TestTheAPIValidatesContactsWithThePagesRules(t *testing.T) {
 		{"due", 400, "The due field must not be greater than 365."},
 		{"currency", "XXX", "The currency is not a known currency."},
 		{"vat_no", "DE123456789", "The vat no is not a valid VAT number."},
+		{"email_copy", "a@x.cz,b@x.cz,c@x.cz,d@x.cz", "The email copy may contain up to three email addresses."},
 	} {
 		form := map[string]any{"name": "Nový", "email": "info@novy.cz", "due": 30, "currency": "EUR"}
 		form[tc.field] = tc.value
@@ -116,9 +117,6 @@ func TestTheAPIValidatesContactsWithThePagesRules(t *testing.T) {
 			AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED").
 			AssertJSONPath("errors", map[string]any{tc.field: []any{tc.message}})
 	}
-	api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{"name": "Kopie", "email_copy": "a@x.cz,b@x.cz,c@x.cz,d@x.cz"}).
-		AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "EMAIL_COPY_TOO_MANY").
-		AssertJSONPathWhere[[]any]("errors.email_copy", func(m []any) bool { return len(m) == 1 })
 	o.guest.AssertDatabaseCount("contacts", 1)
 
 	api.PatchJSON(accountPath(o.account, "/contacts/"+itoa(alfa.ID)), map[string]any{"name": ""}).
