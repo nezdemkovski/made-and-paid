@@ -20,9 +20,9 @@ type invAPISession struct {
 	base string
 }
 
-func newInvAPISession(t *testing.T) invAPISession {
+func newInvAPISession(t *testing.T, with ...laraveltest.Option) invAPISession {
 	t.Helper()
-	o := newAPIOwner(t)
+	o := newAPIOwner(t, with...)
 	o.guest.TravelTo(day(t, "2026-12-03"))
 	token := accessToken(t, o.guest, issueCredential(t, o.web, "Sklad"))
 	return invAPISession{apiOwner: o, api: o.guest.WithToken(token), base: "/api/accounts/" + itoa(o.account.ID)}
