@@ -163,9 +163,11 @@ func syncPaidAmount(ctx context.Context, k paymentKind, id int64) (numeric.Decim
 	type paidRow struct {
 		PaidAmount numeric.Decimal `db:"paid_amount"`
 	}
-	sums, err := db.Select[paidRow](ctx, fmt.Sprintf(
-		"update %s set paid_amount = coalesce((select sum(amount) from %s where %s = ?), round(0, scale(total))), updated_at = ? where id = ? returning paid_amount",
-		k.documents, k.payments, k.documentID), id, date.Now(ctx), id)
+	sums, err := db.Table(k.documents).WhereEq("id", id).Select("paid_amount").
+		UpdateReturning[[]paidRow](ctx, db.Values{
+		"paid_amount": db.Raw(fmt.Sprintf("coalesce((select sum(amount) from %s where %s = ?), round(0, scale(total)))", k.payments, k.documentID), id),
+		"updated_at":  date.Now(ctx),
+	})
 	if err != nil || len(sums) == 0 {
 		return numeric.Decimal{}, err
 	}

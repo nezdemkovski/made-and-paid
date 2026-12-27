@@ -59,8 +59,12 @@ func archiveInvoiceEmail(ctx context.Context, m models.EmailMessage, i models.In
 		evidence["pdf_basis"] = m.PDFBasis
 		evidence["pdf_consent"] = m.PDFConsent
 	}
-	_, err := db.Exec(ctx, `insert into document_archive(account_id,invoice_id,message_id,kind,filename,content_type,payload,metadata)
- values(?,?,?,?,?,?,?,jsonb_build_object('issued_on',?::date,'recipient',?::text,'cc',?::text,'actor',?::jsonb) || ?::jsonb) on conflict do nothing`, m.AccountID, i.ID, m.ID, archivePrepared, file.Name, file.ContentType, file.Data, i.IssuedOn, m.To, m.Cc, db.NewJSON(eventActor(ctx, i.AccountID)), db.NewJSON(evidence))
+	_, err := db.Table("document_archive").InsertOrIgnore(ctx, db.Values{
+		"account_id": m.AccountID, "invoice_id": i.ID, "message_id": m.ID, "kind": archivePrepared,
+		"filename": file.Name, "content_type": file.ContentType, "payload": file.Data,
+		"metadata": db.Raw("jsonb_build_object('issued_on',?::date,'recipient',?::text,'cc',?::text,'actor',?::jsonb) || ?::jsonb",
+			i.IssuedOn, m.To, m.Cc, db.NewJSON(eventActor(ctx, i.AccountID)), db.NewJSON(evidence)),
+	})
 	return err
 }
 
@@ -102,8 +106,12 @@ func retainRendered(ctx context.Context, i models.Invoice, file ExportedDocument
 		return file, nil
 	}
 	sum := sha256.Sum256(source)
-	_, err := db.Exec(ctx, `insert into document_archive(account_id,invoice_id,kind,filename,content_type,payload,source_hash,metadata)
- values(?,?,?,?,?,?,?,jsonb_build_object('issued_on',?::date,'actor',?::jsonb)) on conflict do nothing`, i.AccountID, i.ID, archiveRendered, file.Name, file.ContentType, file.Data, sum[:], i.IssuedOn, db.NewJSON(eventActor(ctx, i.AccountID)))
+	_, err := db.Table("document_archive").InsertOrIgnore(ctx, db.Values{
+		"account_id": i.AccountID, "invoice_id": i.ID, "kind": archiveRendered,
+		"filename": file.Name, "content_type": file.ContentType, "payload": file.Data, "source_hash": sum[:],
+		"metadata": db.Raw("jsonb_build_object('issued_on',?::date,'actor',?::jsonb)",
+			i.IssuedOn, db.NewJSON(eventActor(ctx, i.AccountID))),
+	})
 	if err != nil {
 		return ExportedDocument{}, err
 	}
@@ -137,8 +145,12 @@ func retainIncoming(ctx context.Context, f models.File, expenseID *int64) error 
 			issued = new(doc.IssuedOn.String())
 		}
 	}
-	_, err = db.Exec(ctx, `insert into document_archive(account_id,file_id,kind,filename,content_type,payload,metadata)
- values(?,?,?,?,?,?,jsonb_build_object('actor',?::jsonb,'issued_on',?::date,'received_at',?::timestamptz)) on conflict do nothing`, f.AccountID, f.ID, archiveReceived, f.Name, f.MimeType, data, db.NewJSON(eventActor(ctx, f.AccountID)), issued, f.CreatedAt)
+	_, err = db.Table("document_archive").InsertOrIgnore(ctx, db.Values{
+		"account_id": f.AccountID, "file_id": f.ID, "kind": archiveReceived,
+		"filename": f.Name, "content_type": f.MimeType, "payload": data,
+		"metadata": db.Raw("jsonb_build_object('actor',?::jsonb,'issued_on',?::date,'received_at',?::timestamptz)",
+			db.NewJSON(eventActor(ctx, f.AccountID)), issued, f.CreatedAt),
+	})
 	return err
 }
 

@@ -876,7 +876,8 @@ func PurgeExports(ctx context.Context) (int, error) {
 		}
 	}
 	cutoff := now.Add(-exportsKeptFor)
-	files := model.Query[models.File]().WhereRaw("id in (select file_id from exports where created_at < ?)", cutoff)
+	expiredExports := db.Table("exports").Select("file_id").WhereLt("created_at", cutoff)
+	files := model.Query[models.File]().WhereIn("id", expiredExports)
 	removed := 0
 	for batch, err := range files.ChunkByID(ctx, sweepPageSize) {
 		if err != nil {

@@ -266,9 +266,11 @@ func PurgeOrphanFiles(ctx context.Context) (int, error) {
 
 func unreferencedFiles() *model.Builder[models.File] {
 	return model.Query[models.File]().
-		WhereRaw("not exists (select 1 from appearances a where a.logo_file_id = files.id or a.signature_file_id = files.id)").
-		WhereRaw("not exists (select 1 from invoices i where i.logo_file_id = files.id or i.signature_file_id = files.id)").
-		WhereRaw("not exists (select 1 from exports where exports.file_id = files.id)")
+		WhereNotExists(db.Table("appearances").WhereColumn("logo_file_id", "=", "files.id")).
+		WhereNotExists(db.Table("appearances").WhereColumn("signature_file_id", "=", "files.id")).
+		WhereNotExists(db.Table("invoices").WhereColumn("logo_file_id", "=", "files.id")).
+		WhereNotExists(db.Table("invoices").WhereColumn("signature_file_id", "=", "files.id")).
+		WhereNotExists(db.Table("exports").WhereColumn("file_id", "=", "files.id"))
 }
 
 func lockUnreferencedFiles(ctx context.Context, candidates *model.Builder[models.File]) ([]models.File, error) {
