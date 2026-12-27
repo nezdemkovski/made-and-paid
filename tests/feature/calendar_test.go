@@ -30,7 +30,6 @@ func TestBusinessDayAcrossClockChanges(t *testing.T) {
 				t.Fatal(err)
 			}
 			o.guest.TravelTo(moment(t, "2024-01-01T00:00:00Z"))
-			token := issueAPIToken(t, o.web, "Calendar")
 			buyer := apiContact(o, "Buyer")
 			var boundaries []time.Time
 			for _, date := range append([]string{"2024-02-29", "2024-03-01", "2027-01-01"}, zone.days...) {
@@ -46,6 +45,7 @@ func TestBusinessDayAcrossClockChanges(t *testing.T) {
 			slices.SortFunc(boundaries, time.Time.Compare)
 			for _, boundary := range boundaries {
 				o.guest.TravelTo(boundary.Add(-time.Second))
+				token := issueAPIToken(t, o.web, "Calendar")
 				api := o.guest.WithToken(token)
 				for _, at := range []time.Time{boundary.Add(-time.Second), boundary} {
 					t.Run(at.Format(time.RFC3339), func(t *testing.T) {
