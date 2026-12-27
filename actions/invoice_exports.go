@@ -105,6 +105,10 @@ func invoiceExportable(ctx context.Context, i models.Invoice, key country.Format
 }
 
 func invoiceDocument(ctx context.Context, i models.Invoice, key country.FormatKey) (country.Format, country.File, error) {
+	return invoiceDocumentForDelivery(ctx, i, key, false)
+}
+
+func invoiceDocumentForDelivery(ctx context.Context, i models.Invoice, key country.FormatKey, requireFederal bool) (country.Format, country.File, error) {
 	format, ok := documents.Registry().Format(key)
 	if !ok || !CapabilitiesFor(ValueOr(i.Supplier.V.Country, "")).SupportsFormat(key) {
 		return country.Format{}, country.File{}, ErrFormatNotFound
@@ -117,7 +121,7 @@ func invoiceDocument(ctx context.Context, i models.Invoice, key country.FormatKe
 		}
 		corrected = &original
 	}
-	if err := withCurrentContacts(ctx, &i, key); err != nil {
+	if err := withCurrentContacts(ctx, &i, key, requireFederal); err != nil {
 		return format, country.File{}, err
 	}
 	calc := invoiceCalculation(i, corrected)
@@ -156,7 +160,7 @@ func InvoiceEInvoiceBlocked(i models.Invoice) *EInvoiceBlock {
 	return &EInvoiceBlock{Context: documents.TaxNumberDueContext(code, supplier.VatMode)}
 }
 
-func withCurrentContacts(ctx context.Context, i *models.Invoice, key country.FormatKey) error {
+func withCurrentContacts(ctx context.Context, i *models.Invoice, key country.FormatKey, requireFederal bool) error {
 	company, err := CompanyOf(ctx, i.AccountID)
 	if err != nil {
 		return err
@@ -169,6 +173,9 @@ func withCurrentContacts(ctx context.Context, i *models.Invoice, key country.For
 		return nil
 	}
 	contact, err := Find[models.Contact](ctx, i.AccountID, *i.ContactID)
+	if requireFederal && (errors.Is(err, ErrContactNotFound) || err == nil && !contact.FederalRecipient) {
+		return errOZGReUnavailable
+	}
 	if errors.Is(err, ErrContactNotFound) {
 		return nil
 	}
