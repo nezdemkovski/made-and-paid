@@ -51,6 +51,7 @@ func (Czechia) Code() string { return code.String() }
 
 func (Czechia) Profile() country.Profile {
 	return country.Profile{
+		Invoice:          country.InvoiceRules{DomesticReverseChargeBuyerID: true},
 		IdentifiedPerson: true,
 		Capabilities: country.Capabilities{
 			Fiscalization:             FiscalizationEET,
@@ -59,7 +60,6 @@ func (Czechia) Profile() country.Profile {
 			VATThreshold:              true,
 			AutomaticPaymentReference: true,
 			PaymentQRCode:             true,
-			CrossBorderGoods:          true,
 			VATReportingFields:        true,
 			RegistrationGuidance:      true,
 			CompanyRegistry:           true,
@@ -108,6 +108,11 @@ func (Czechia) VATFilingProfileDefaults(name string) country.VATProfileDefaults 
 	return country.VATProfileDefaults{
 		LegalPerson: legalForm.MatchString(strings.TrimSpace(name)), ReverseChargeCode: "4",
 	}
+}
+
+func (Czechia) AssessGoods(f country.GoodsFacts) country.GoodsDecision {
+	member := vat.IntraCommunityGoodsBuyer(f.Buyer.String(), f.BuyerVATID, f.On.String())
+	return country.GoodsDecision{CrossBorder: f.Treatment(code, member), AllowedDeclaration: country.VATExemptWithoutDeduction}
 }
 
 func (Czechia) IssuedSupplyNote(d country.VATDocument) country.SupplyNote {

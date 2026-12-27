@@ -153,7 +153,7 @@ func TestCzechZeroRatesRequireExplicitExemptionAndEligibleBuyer(t *testing.T) {
 				},
 			}
 			if tt.want == "intra-community" || tt.want == "export" {
-				if calc.CrossBorderTreatment() != tt.treatment {
+				if calc.Goods().CrossBorder != tt.treatment {
 					t.Fatalf("expected %s", tt.want)
 				}
 			}
@@ -292,11 +292,11 @@ func TestUKGoodsUseTheSupplyDateAtTheEndOfTransition(t *testing.T) {
 	issued, _ := date.Parse("2021-01-03")
 	supplied, _ := date.Parse("2020-12-31")
 	c := documents.Calculation{Regime: "CZ", IssuedOn: issued, Client: &models.PartySnapshot{Country: ptr("GB"), VatNo: ptr("GB123456789")}}
-	if c.CrossBorderTreatment() != models.VatExport {
+	if c.Goods().CrossBorder != models.VatExport {
 		t.Fatal("Expected export after transition")
 	}
 	c.TaxPointDate = &supplied
-	if c.CrossBorderTreatment() != models.VatIntraCommunity {
+	if c.Goods().CrossBorder != models.VatIntraCommunity {
 		t.Fatal("Expected intra-community supply during transition")
 	}
 }

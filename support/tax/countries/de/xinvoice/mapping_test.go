@@ -11,6 +11,7 @@ import (
 	"github.com/invopop/gobl/tax"
 
 	"app/support/tax/country"
+	"app/support/tax/documents"
 )
 
 func TestReceivedInvoiceRejectsOtherEnvelopeDocuments(t *testing.T) {
@@ -31,11 +32,11 @@ func TestExportDeliveryUsesTheTaxPointWithoutABuyerAddress(t *testing.T) {
 		Customer:      &org.Party{Name: "Buyer"},
 		Lines:         []*bill.Line{{Taxes: tax.Set{{Category: tax.CategoryVAT, Key: tax.KeyExport}}}},
 	}
-	SetDeliveryOwned(inv, false)
+	documents.SetDeliveryOwned(inv, false)
 	if d := inv.Delivery; d == nil || d.Receiver != nil || d.Date == nil || *d.Date != on {
 		t.Fatalf("export delivery: %+v", d)
 	}
-	SetDeliveryOwned(inv, true)
+	documents.SetDeliveryOwned(inv, true)
 	if inv.Delivery != nil || inv.Ordering == nil || inv.Ordering.Period == nil {
 		t.Fatalf("expected only an invoice period: %+v", inv)
 	}
@@ -61,7 +62,7 @@ func TestSupplierTaxNumberOnlyFillsAMissingLegalIdentifier(t *testing.T) {
 
 func TestMissingPartiesDoNotCreateDeliveryOrSupplierRecords(t *testing.T) {
 	inv := &bill.Invoice{IssueDate: cal.MakeDate(2026, 12, 1)}
-	SetDeliveryOwned(inv, false)
+	documents.SetDeliveryOwned(inv, false)
 	if inv.Delivery != nil || inv.Ordering != nil {
 		t.Fatalf("delivery without a buyer: %+v", inv)
 	}

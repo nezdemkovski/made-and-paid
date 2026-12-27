@@ -4,9 +4,7 @@ import (
 	"context"
 	"slices"
 	"strings"
-	"time"
 
-	"github.com/invopop/gobl/cal"
 	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -18,7 +16,6 @@ import (
 	"app/support/documents"
 	"app/support/numbering"
 	"app/support/tax/countries/cz/vat"
-	"app/support/tax/countries/de"
 	"app/support/tax/country"
 	"app/support/tax/reports"
 )
@@ -51,7 +48,8 @@ func BuildInvoice(ctx context.Context, accountID int64, f InvoiceForm, existing 
 
 func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f InvoiceForm, existing *models.Invoice) (BuiltInvoice, error) {
 	company, defaults, local := dc.company, dc.settings, dc.local
-	capabilities := CapabilitiesFor(company.Country)
+	profile := documents.Registry().Profile(company.Country)
+	capabilities := profile.Capabilities
 	if capabilities.Fiscalization != FiscalizationEET && ValueOr(f.Fiscalization, false) {
 		return BuiltInvoice{}, ErrCountryUnsupported.On("fiscalization")
 	}
@@ -147,7 +145,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 	if domesticRC && supplyCount != nil {
 		return BuiltInvoice{}, errInvoiceRefused.On("vat_supply_count")
 	}
-	if reverse && !draft && company.Country == l10n.CZ.String() && ValueOr(client.Country, "") == company.Country && strings.TrimSpace(ValueOr(client.VatNo, "")) == "" {
+	if reverse && !draft && profile.Invoice.DomesticReverseChargeBuyerID && ValueOr(client.Country, "") == company.Country && strings.TrimSpace(ValueOr(client.VatNo, "")) == "" {
 		return BuiltInvoice{}, apierr.BadRequest("CONTACT_VAT_ID_INVALID", "Domestic reverse charge requires the buyer's VAT ID.").On("contact_id")
 	}
 	taxable, present := f.TaxableFulfillmentDue.Get()
@@ -239,19 +237,12 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 	}
 	calc := invoiceCalculation(source, corr.invoice)
 	if (!draft || f.validateAsIssued) && capabilities.CrossBorderGoods {
-		german := company.Country == l10n.DE.String()
-		if german && reverse {
-			day := cal.DateOf(ValueOr(taxable, issuedOn).In(time.UTC))
-			buyer := ValueOr(client.Country, "")
-			if de.ReverseChargeIDsRequired(day, buyer) && !de.EUIdentifiers(day, ValueOr(supplier.VatNo, ""), buyer, ValueOr(client.VatNo, "")) {
-				return BuiltInvoice{}, errInvoiceRefused.On("transferred_tax_liability")
-			}
+		goods := calc.Goods()
+		if goods.MissingReverseChargeIDs {
+			return BuiltInvoice{}, errInvoiceRefused.On("transferred_tax_liability")
 		}
-		candidate := calc.CrossBorderTreatment()
 		for _, line := range lines {
-			domesticExemption := capabilities.VATReportingFields && line.VatTreatment == models.VatExemptWithoutDeduction
-			declaredExport := german && line.VatTreatment == models.VatExport
-			if line.OutsideVAT || line.VatTreatment != "" && (!supplier.VatPayer || reverse || !line.VatRate.IsZero() || !domesticExemption && !declaredExport && line.VatTreatment != candidate) {
+			if line.OutsideVAT || line.VatTreatment != "" && (!supplier.VatPayer || reverse || !line.VatRate.IsZero() || goods.Line(line.VatTreatment) == "") {
 				return BuiltInvoice{}, errInvoiceRefused.On("lines")
 			}
 		}

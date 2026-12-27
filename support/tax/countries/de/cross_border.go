@@ -1,10 +1,10 @@
 package de
 
 import (
-	"github.com/invopop/gobl/cal"
 	"github.com/invopop/gobl/l10n"
 
 	"app/support/registries"
+	"app/support/tax/country"
 )
 
 func germanSeller(sellerID string) bool {
@@ -12,11 +12,11 @@ func germanSeller(sellerID string) bool {
 	return err == nil && seller.Country == l10n.TaxCountryCode(code)
 }
 
-func NorthernIrelandGoods(on cal.Date, sellerID, buyerID string) bool {
-	if on.Year < 2021 || !germanSeller(sellerID) {
+func northernIrelandGoods(f country.GoodsFacts) bool {
+	if f.On.Year < 2021 || !germanSeller(f.SellerVATID) {
 		return false
 	}
-	buyer, err := registries.ParseVatNo(l10n.GB.String(), buyerID)
+	buyer, err := registries.ParseVatNo(l10n.GB.String(), f.BuyerVATID)
 	if err != nil || buyer.Country.Code() != l10n.XI {
 		return false
 	}
@@ -24,15 +24,28 @@ func NorthernIrelandGoods(on cal.Date, sellerID, buyerID string) bool {
 	return err == nil
 }
 
-func EUIdentifiers(on cal.Date, sellerID, buyerCountry, buyerID string) bool {
-	if !germanSeller(sellerID) {
+func euIdentifiers(f country.GoodsFacts) bool {
+	if !germanSeller(f.SellerVATID) {
 		return false
 	}
-	buyer, err := registries.ParseVatNo(buyerCountry, buyerID)
-	return err == nil && buyer.Country.Code() != code && l10n.Union(l10n.EU).HasMemberOn(on, buyer.Country.Code())
+	buyer, err := registries.ParseVatNo(f.Buyer.String(), f.BuyerVATID)
+	return err == nil && buyer.Country.Code() != code && l10n.Union(l10n.EU).HasMemberOn(f.On, buyer.Country.Code())
 }
 
-func ReverseChargeIDsRequired(on cal.Date, buyerCountry string) bool {
-	buyer := l10n.Code(buyerCountry)
-	return buyer != code && l10n.Union(l10n.EU).HasMemberOn(on, buyer)
+func (Germany) AssessGoods(f country.GoodsFacts) country.GoodsDecision {
+	d := country.GoodsDecision{AllowedDeclaration: country.VATExport}
+	member := l10n.Union(l10n.EU).HasMemberOn(f.On, f.Buyer)
+	if f.ReverseCharge {
+		d.MissingReverseChargeIDs = member && f.Buyer != code && !euIdentifiers(f)
+		return d
+	}
+	if f.Buyer == l10n.GB && northernIrelandGoods(f) {
+		d.CrossBorder = country.VATIntraCommunity
+		return d
+	}
+	d.CrossBorder = f.Treatment(code, member)
+	if d.CrossBorder == country.VATIntraCommunity && !euIdentifiers(f) {
+		d.CrossBorder = ""
+	}
+	return d
 }
