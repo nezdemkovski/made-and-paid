@@ -18,13 +18,13 @@ Keep only positive contributions when saving a deduction category.
 
 [ITA § 15](https://www.zakonyprolidi.cz/cs/1992-586#p15) defines eligibility by category. Positive amounts alone do not establish eligibility.
 
-[SaveTaxDeductions](../../../../../actions/taxes.go#L278) keeps 500 from inputs 0 and 500. Check corrected certificates separately.
+[SaveTaxDeductions](../../../../../actions/taxes.go#L275) keeps 500 from inputs 0 and 500. Check corrected certificates separately.
 
 See [annual inputs, statute abbreviations and sources](../../../cz-income.md#period-and-source-conventions).
 
 ## Current implementation
 
-[positive](../../../../../actions/taxes.go#L268)
+[positive](../../../../../actions/taxes.go#L265)
 
 ## Formula and rounding
 

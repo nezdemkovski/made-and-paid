@@ -38,4 +38,4 @@ Check 25 and 26 consecutive ASCII digits as transaction numbers. A 21-character 
 
 [Scenario review](../../../combination-audit.md#eet-for-2027) · 24 December 2026
 
-See [eet_test.go](../../../../../support/tax/countries/cz/eet/eet_test.go#L73) and [eet_test.go](../../../../../tests/feature/eet_test.go#L173) for related scenarios. The worked example and edge case are independent checks.
+See [eet_test.go](../../../../../support/tax/countries/cz/eet/eet_test.go#L73) and [eet_test.go](../../../../../tests/feature/eet_test.go#L176) for related scenarios. The worked example and edge case are independent checks.

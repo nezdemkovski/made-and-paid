@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[incomeEntries](../../../../actions/report_ledger.go#L69), [invoiceAmounts](../../../../support/reportquery/amounts.go#L10), [VAT after advances](../../../../support/reportquery/amounts.go#L16)
+[incomeEntries](../../../../actions/report_ledger.go#L67), [invoiceAmounts](../../../../support/reportquery/amounts.go#L10), [VAT after advances](../../../../support/reportquery/amounts.go#L16)
 
 ## Formula and rounding
 

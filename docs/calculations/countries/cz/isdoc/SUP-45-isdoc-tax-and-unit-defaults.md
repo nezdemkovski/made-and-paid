@@ -20,7 +20,7 @@ Interpret imported tax flags and generic piece units consistently.
 
 ## Current implementation
 
-[parse.go line 132](../../../../../support/tax/countries/cz/isdoc/parse.go#L132), [parse.go line 214](../../../../../support/tax/countries/cz/isdoc/parse.go#L227)
+[parse.go line 132](../../../../../support/tax/countries/cz/isdoc/parse.go#L132), [parse.go line 227](../../../../../support/tax/countries/cz/isdoc/parse.go#L227)
 
 [Received line](../../../../../support/tax/country/received.go) · [Expense prefill](../../../../../actions/expense_prefills.go) · [Stored line](../../../../../models/document.go) · [GOBL tax category](../../../../../support/documents/gobl.go) · [Edit](../../../../../resources/js/features/invoices/components/lines-editor.tsx) · [Browser line type](../../../../../resources/js/types/documents.ts)
 

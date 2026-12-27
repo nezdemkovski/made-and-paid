@@ -13,10 +13,12 @@ import (
 	"sync"
 
 	"go.laravel.com/date"
+	"go.laravel.com/lang"
 	"go.laravel.com/numeric"
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
 
+	"app/languages"
 	"app/models"
 	"app/resources"
 	"app/support/money"
@@ -39,15 +41,10 @@ type PageParty struct {
 	Note    string
 }
 
-type PageLabels struct {
-	Supplier, Customer, AmountDue, QR, Signature, SupplierTitle string
-	IssuedOn, TaxableOn, DueOn, BankAccount, PaymentReference   string
-	PaymentMethod                                               string
-}
-
 type PageRaw struct {
-	BankAccount, PaymentReference, PaymentMethod, IssuedOn, TaxableOn, DueOn string
-	OriginalInvoice                                                          *Field
+	BankAccount, ReferenceLabel, PaymentReference, PaymentMethod string
+	IssuedOn, TaxableOn, DueOn                                   string
+	OriginalInvoice                                              *Field
 }
 
 type PageNote struct {
@@ -61,9 +58,8 @@ type PageLine struct {
 }
 
 type PageLines struct {
-	Condensed, Detailed, VatPayer                          bool
-	Item, Quantity, UnitPrice, VatRate, Base, Total, Price string
-	Rows                                                   []PageLine
+	Condensed, Detailed, VatPayer bool
+	Rows                          []PageLine
 }
 
 type PageVatRow struct {
@@ -71,17 +67,16 @@ type PageVatRow struct {
 }
 
 type PageVatTable struct {
-	LocalColumns                                   bool
-	VatRate, Base, Vat, Total, BaseLocal, VatLocal string
-	Rows                                           []PageVatRow
+	LocalColumns  bool
+	LocalCurrency string
+	Rows          []PageVatRow
 }
 
 type PageAdvances struct {
-	TotalLabel, Total, Label, PayableLabel string
-	Items                                  []Field
-	VatRate, Base, Vat                     string
-	VatRows                                []PageVatRow
-	ShowVat                                bool
+	Total   string
+	Items   []Field
+	VatRows []PageVatRow
+	ShowVat bool
 }
 
 type CoverPath struct {
@@ -90,7 +85,6 @@ type CoverPath struct {
 }
 
 type InvoicePage struct {
-	Lang          string
 	Theme         models.Theme
 	Title         string
 	Number        string
@@ -98,7 +92,7 @@ type InvoicePage struct {
 	OnColor       template.CSS
 	FontFace      template.CSS
 	Logo          template.URL
-	Labels        PageLabels
+	SupplierTitle string
 	Supplier      PageParty
 	Customer      PageParty
 	Payment       []Field
@@ -110,12 +104,11 @@ type InvoicePage struct {
 	Lines         PageLines
 	VatTable      *PageVatTable
 	Rounding      string
-	RoundingLabel string
 	Advances      *PageAdvances
 	Total         string
 	LocalTotal    string
-	AlreadyPaid   string
-	ProformaNote  string
+	AlreadyPaid   bool
+	Proforma      bool
 	ReverseCharge string
 	QrSvg         template.HTML
 	Signature     template.URL
@@ -139,10 +132,9 @@ type PageEstimate struct {
 
 func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 	inv, look := in.Invoice, in.Appearance
-	t := issuerTexts(ctx, inv)
-	lang := inv.Language
-	inCurrency := func(d numeric.Decimal) string { return FormatMoney(d, inv.Currency, lang) }
-	inLocal := func(d numeric.Decimal) string { return FormatMoney(d, in.LocalCurrency, lang) }
+	ctx = languages.In(ctx, inv.Language.Tag())
+	inCurrency := func(d numeric.Decimal) string { return FormatMoney(d, inv.Currency, inv.Language) }
+	inLocal := func(d numeric.Decimal) string { return FormatMoney(d, in.LocalCurrency, inv.Language) }
 	s, c := inv.Supplier.V, inv.Client.V
 	crossBorder := value(s.Country) != "" && value(c.Country) != "" && value(s.Country) != value(c.Country)
 	vatPayer := s.VatPayer
@@ -157,7 +149,7 @@ func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 	estimate := in.Estimate
 	showBank := estimate == nil && inv.PaymentMethod == models.PaymentMethodBank && !inv.HideBankAccount
 	showIban := showBank && (inv.IbanVisibility == models.IbanAlways || foreign || value(inv.BankAccountNumber) == "")
-	method := t.PaymentMethodLabel(inv.PaymentMethod, inv.CustomPaymentMethod)
+	method := paymentMethodLabel(ctx, inv.PaymentMethod, inv.CustomPaymentMethod)
 
 	var qr template.HTML
 	if look.ShowQr && estimate == nil {
@@ -170,57 +162,61 @@ func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 		}
 	}
 
-	registered, other := t.identityFields(s)
+	registered, other := identityFields(ctx, s)
 	supplierIDs := registered
 	displayVATID := vatPayer || (s.VatMode == models.VatModeIdentifiedPerson && value(s.VatNo) != "")
 	if displayVATID || s.SmallBusiness {
-		supplierIDs = append(supplierIDs, fields(Field{Label: t.partyLabel("vatNo", value(s.Country)), Value: value(s.VatNo)})...)
+		supplierIDs = append(supplierIDs, fields(Field{Label: partyLabel(ctx, "documents.vatNo", value(s.Country)), Value: value(s.VatNo)})...)
 	}
-	if !displayVATID {
-		supplierIDs = append(supplierIDs, Field{Value: t.NotVatPayer})
+	switch {
+	case displayVATID:
+	case s.SmallBusiness:
+		supplierIDs = append(supplierIDs, Field{Value: partyLabel(ctx, "documents.smallBusinessExemption", value(s.Country))})
+	default:
+		supplierIDs = append(supplierIDs, Field{Value: lang.Get(ctx, "documents.notVatPayer")})
 	}
 	supplierIDs = append(supplierIDs, other...)
 
 	paymentRest := []Field{}
 	if showIban {
-		paymentRest = append(paymentRest, Field{Label: t.Iban, Value: value(inv.IBAN)}, Field{Label: t.Swift, Value: value(inv.SwiftBIC)})
+		paymentRest = append(paymentRest, Field{Label: lang.Get(ctx, "documents.iban"), Value: value(inv.IBAN)}, Field{Label: lang.Get(ctx, "documents.swift"), Value: value(inv.SwiftBIC)})
 	}
 	if estimate == nil {
-		paymentRest = append(paymentRest, Field{Label: t.PaymentReference, Value: value(inv.PaymentReference)}, Field{Label: t.PaymentMethod, Value: method})
+		paymentRest = append(paymentRest, Field{Label: referenceLabel(ctx, s), Value: value(inv.PaymentReference)}, Field{Label: lang.Get(ctx, "documents.paymentMethod"), Value: method})
 	}
-	paymentRest = fields(append(paymentRest, Field{Label: t.OrderNumber, Value: value(inv.OrderNumber)})...)
+	paymentRest = fields(append(paymentRest, Field{Label: lang.Get(ctx, "documents.orderNumber"), Value: value(inv.OrderNumber)})...)
 	rules := Registry().Profile(value(s.Country)).Invoice
 	var originalInvoice *Field
 	if in.Corrects != nil && isCorrection && rules.PrintCorrectionReference {
-		originalInvoice = &Field{Label: t.Invoice, Value: value(in.Corrects.Number) + " (" + FormatDate(in.Corrects.IssuedOn, lang) + ")"}
+		originalInvoice = &Field{Label: lang.Get(ctx, "documents.invoice"), Value: value(in.Corrects.Number) + " (" + FormatDate(in.Corrects.IssuedOn, inv.Language) + ")"}
 		paymentRest = append(paymentRest, *originalInvoice)
 	}
 	payment := paymentRest
 	if showBank {
-		payment = append(fields(Field{Label: t.BankAccount, Value: value(inv.BankAccountNumber)}), paymentRest...)
+		payment = append(fields(Field{Label: lang.Get(ctx, "documents.bankAccount"), Value: value(inv.BankAccountNumber)}), paymentRest...)
 	}
 
 	taxPoint := inv.TaxableFulfillmentDue
 	if taxPoint == nil && rules.DefaultSupplyToIssueDate && estimate == nil && (inv.DocumentType == models.DocumentTypeInvoice || isCorrection) {
 		taxPoint = &inv.IssuedOn
 	}
-	dates := []Field{{Label: t.IssuedOn, Value: FormatDate(inv.IssuedOn, lang), Wide: true}}
+	dates := []Field{{Label: lang.Get(ctx, "documents.issuedOn"), Value: FormatDate(inv.IssuedOn, inv.Language), Wide: true}}
 	if vatPayer && !isProforma && estimate == nil {
-		dates = append(dates, Field{Label: t.TaxableOn, Value: formatDatePtr(taxPoint, lang), Wide: true})
+		dates = append(dates, Field{Label: lang.Get(ctx, "documents.taxableOn"), Value: formatDatePtr(taxPoint, inv.Language), Wide: true})
 	}
 	switch {
 	case estimate != nil:
-		dates = append(dates, Field{Label: t.ValidUntil, Value: FormatDate(estimate.ExpiresOn, lang), Wide: true})
+		dates = append(dates, Field{Label: lang.Get(ctx, "documents.validUntil"), Value: FormatDate(estimate.ExpiresOn, inv.Language), Wide: true})
 	case isTaxDocument:
-		dates = append(dates, Field{Label: t.PaymentReceivedOn, Value: formatDatePtr(inv.PaidOn, lang), Wide: true})
+		dates = append(dates, Field{Label: lang.Get(ctx, "documents.paymentReceivedOn"), Value: formatDatePtr(inv.PaidOn, inv.Language), Wide: true})
 	default:
-		dates = append(dates, Field{Label: t.DueOn, Value: FormatDate(inv.DueOn, lang), Wide: true})
+		dates = append(dates, Field{Label: lang.Get(ctx, "documents.dueOn"), Value: FormatDate(inv.DueOn, inv.Language), Wide: true})
 	}
 
 	raw := PageRaw{
-		OriginalInvoice:  originalInvoice,
-		PaymentReference: value(inv.PaymentReference), PaymentMethod: method,
-		IssuedOn: FormatDate(inv.IssuedOn, lang), DueOn: FormatDate(inv.DueOn, lang),
+		OriginalInvoice: originalInvoice,
+		ReferenceLabel:  referenceLabel(ctx, s), PaymentReference: value(inv.PaymentReference), PaymentMethod: method,
+		IssuedOn: FormatDate(inv.IssuedOn, inv.Language), DueOn: FormatDate(inv.DueOn, inv.Language),
 	}
 	if showBank {
 		raw.BankAccount = value(inv.BankAccountNumber)
@@ -229,68 +225,59 @@ func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 		}
 	}
 	if vatPayer && !isProforma {
-		raw.TaxableOn = formatDatePtr(taxPoint, lang)
+		raw.TaxableOn = formatDatePtr(taxPoint, inv.Language)
 	}
-	title, amountDue := titleOf(t, inv.DocumentType), inv.Remaining
+	title, amountDue := titleOf(ctx, inv.DocumentType), inv.Remaining
 	if estimate != nil {
-		raw.DueOn, title, amountDue = FormatDate(estimate.ExpiresOn, lang), t.Estimate, inv.Total
+		raw.DueOn, title, amountDue = FormatDate(estimate.ExpiresOn, inv.Language), lang.Get(ctx, "documents.estimate"), inv.Total
 		if estimate.Quote {
-			title = t.Quote
+			title = lang.Get(ctx, "documents.quote")
 		}
 	}
 
 	page := InvoicePage{
-		Lang:     htmlLang(lang),
-		Theme:    themeOf(inv.Theme),
-		Title:    title,
-		Number:   value(inv.Number),
-		Color:    template.CSS(color),
-		OnColor:  template.CSS(textOn(color)),
-		FontFace: fontFace(),
-		Labels: PageLabels{
-			Supplier: t.Supplier, Customer: t.Customer, AmountDue: t.AmountDue, QR: t.Qr, Signature: t.Signature,
-			SupplierTitle: t.SupplierTitles[look.SupplierTitle], IssuedOn: t.IssuedOn, TaxableOn: t.TaxableOn, DueOn: t.DueOn,
-			BankAccount: t.BankAccount, PaymentReference: t.PaymentReference, PaymentMethod: t.PaymentMethod,
-		},
-		Supplier:    PageParty{Name: s.Name, Address: addressOf(s, lang, crossBorder), IDs: supplierIDs, Note: value(in.RegistrationNote)},
-		Customer:    PageParty{Name: c.Name, Address: addressOf(c, lang, crossBorder), IDs: customerIDs(t, c)},
-		Payment:     payment,
-		PaymentRest: paymentRest,
-		Dates:       fields(dates...),
-		Raw:         raw,
-		AmountDue:   inCurrency(amountDue),
-		Lines:       linesOf(inv, t, look.CondensedLines, inCurrency),
-		Total:       inCurrency(inv.Total),
-		QrSvg:       qr,
-		Footer:      lines(value(inv.FooterNote)),
-		Cover:       coverOf(look.HeaderCover),
+		Theme:         themeOf(inv.Theme),
+		Title:         title,
+		Number:        value(inv.Number),
+		Color:         template.CSS(color),
+		OnColor:       template.CSS(textOn(color)),
+		FontFace:      fontFace(),
+		SupplierTitle: lang.Get(ctx, "documents.supplierTitles."+string(look.SupplierTitle)),
+		Supplier:      PageParty{Name: s.Name, Address: addressOf(ctx, s, crossBorder), IDs: supplierIDs, Note: value(in.RegistrationNote)},
+		Customer:      PageParty{Name: c.Name, Address: addressOf(ctx, c, crossBorder), IDs: customerIDs(ctx, c)},
+		Payment:       payment,
+		PaymentRest:   paymentRest,
+		Dates:         fields(dates...),
+		Raw:           raw,
+		AmountDue:     inCurrency(amountDue),
+		Lines:         linesOf(inv, look.CondensedLines, inCurrency),
+		Total:         inCurrency(inv.Total),
+		QrSvg:         qr,
+		Footer:        lines(value(inv.FooterNote)),
+		Cover:         coverOf(look.HeaderCover),
 	}
 	if note := value(inv.Note); note != "" {
 		page.Note = &PageNote{Lines: lines(note)}
 		if isCorrection {
-			page.Note.Label = t.CorrectionReason
+			page.Note.Label = lang.Get(ctx, "documents.correctionReason")
 		}
 	}
 	if vatPayer && len(inv.VatRows.V) > 0 {
-		page.VatTable = vatTableOf(inv, t, foreign && !isProforma, in.LocalCurrency, inCurrency, inLocal)
+		page.VatTable = vatTableOf(inv, foreign && !isProforma, in.LocalCurrency, inCurrency, inLocal)
 	}
 	if !inv.Rounding.IsZero() {
-		page.Rounding, page.RoundingLabel = inCurrency(inv.Rounding), t.Rounding
+		page.Rounding = inCurrency(inv.Rounding)
 	}
 	if len(inv.Advances.V) > 0 {
-		page.Advances = advancesOf(inv, t, vatPayer, inCurrency, inLocal)
+		page.Advances = advancesOf(ctx, inv, vatPayer, inCurrency, inLocal)
 		page.Total = inCurrency(inv.Payable)
 	}
 	if foreign && look.DomesticTotals && !inv.ExchangeRate.IsZero() {
-		page.LocalTotal = t.message("localTotal", "total", inCurrency(inv.Total), "local", inLocal(inv.TotalLocal), "rate", formatRate(inv.ExchangeRate, lang), "currency", inv.Currency)
+		page.LocalTotal = lang.Get(ctx, "documents.localTotal", "total", inCurrency(inv.Total), "local", inLocal(inv.TotalLocal), "rate", formatRate(inv.ExchangeRate, inv.Language), "currency", inv.Currency)
 	}
-	if inv.Status == models.InvoicePaid && inv.ShowAlreadyPaidNote {
-		page.AlreadyPaid = t.AlreadyPaid
-	}
-	if isProforma {
-		page.ProformaNote = t.ProformaNote
-	}
-	page.ReverseCharge = t.supplyNote(SupplyNoteOf(inv))
+	page.AlreadyPaid = inv.Status == models.InvoicePaid && inv.ShowAlreadyPaidNote
+	page.Proforma = isProforma
+	page.ReverseCharge = supplyNote(ctx, SupplyNoteOf(inv))
 	return page, nil
 }
 
@@ -298,17 +285,13 @@ func (p InvoicePage) View() string {
 	return "documents.themes." + string(p.Theme)
 }
 
-func linesOf(inv models.Invoice, t Texts, condensed bool, inCurrency func(numeric.Decimal) string) PageLines {
+func linesOf(inv models.Invoice, condensed bool, inCurrency func(numeric.Decimal) string) PageLines {
 	vatPayer := inv.Supplier.V.VatPayer
 	detailed := vatPayer
 	for _, l := range inv.Lines.V {
 		detailed = detailed || !l.Quantity.Equal(numeric.FromInt(1)) || l.UnitName != ""
 	}
-	out := PageLines{
-		Condensed: condensed, Detailed: detailed, VatPayer: vatPayer,
-		Item: t.Item, Quantity: t.Quantity, UnitPrice: t.UnitPrice, VatRate: t.VatRate, Base: t.Base, Total: t.Total, Price: t.Price,
-		Rows: make([]PageLine, 0, len(inv.Lines.V)),
-	}
+	out := PageLines{Condensed: condensed, Detailed: detailed, VatPayer: vatPayer, Rows: make([]PageLine, 0, len(inv.Lines.V))}
 	for i, l := range inv.Lines.V {
 		var summary models.LineSummary
 		if i < len(inv.LineSummaries.V) {
@@ -326,11 +309,8 @@ func linesOf(inv models.Invoice, t Texts, condensed bool, inCurrency func(numeri
 	return out
 }
 
-func vatTableOf(inv models.Invoice, t Texts, local bool, localCurrency string, inCurrency, inLocal func(numeric.Decimal) string) *PageVatTable {
-	table := &PageVatTable{
-		LocalColumns: local, VatRate: t.VatRate, Base: t.Base, Vat: t.Vat, Total: t.Total,
-		BaseLocal: t.message("baseIn", "currency", localCurrency), VatLocal: t.message("vatIn", "currency", localCurrency),
-	}
+func vatTableOf(inv models.Invoice, local bool, localCurrency string, inCurrency, inLocal func(numeric.Decimal) string) *PageVatTable {
+	table := &PageVatTable{LocalColumns: local, LocalCurrency: localCurrency}
 	for _, r := range inv.VatRows.V {
 		table.Rows = append(table.Rows, PageVatRow{
 			Rate: money.Plain(r.Rate) + " %", Base: inCurrency(r.Base), Vat: inCurrency(r.Vat), Total: inCurrency(r.Total),
@@ -340,15 +320,12 @@ func vatTableOf(inv models.Invoice, t Texts, local bool, localCurrency string, i
 	return table
 }
 
-func advancesOf(inv models.Invoice, t Texts, vatPayer bool, inCurrency, inLocal func(numeric.Decimal) string) *PageAdvances {
-	a := &PageAdvances{
-		TotalLabel: t.Total, Total: inCurrency(inv.Total), Label: t.Advances, PayableLabel: t.Payable,
-		VatRate: t.VatRate, Base: t.Base, Vat: t.Vat,
-	}
+func advancesOf(ctx context.Context, inv models.Invoice, vatPayer bool, inCurrency, inLocal func(numeric.Decimal) string) *PageAdvances {
+	a := &PageAdvances{Total: inCurrency(inv.Total)}
 	for _, adv := range inv.Advances.V {
-		label := t.message("advanceProforma", "number", value(adv.Number))
+		label := lang.Get(ctx, "documents.advanceProforma", "number", value(adv.Number))
 		if len(adv.VatRows) > 0 {
-			label = t.message("advanceTaxDocument", "number", value(adv.Number), "date", FormatDate(adv.IssuedOn, inv.Language), "reference", t.reference(adv.PaymentReference))
+			label = lang.Get(ctx, "documents.advanceTaxDocument", "number", value(adv.Number), "date", FormatDate(adv.IssuedOn, inv.Language), "reference", referencePhrase(ctx, inv.Supplier.V, adv.PaymentReference))
 			a.ShowVat = true
 		}
 		a.Items = append(a.Items, Field{Label: label, Value: "−" + inCurrency(adv.Total)})
@@ -364,20 +341,16 @@ func advancesOf(inv models.Invoice, t Texts, vatPayer bool, inCurrency, inLocal 
 	return a
 }
 
-func titleOf(t Texts, docType models.DocumentType) string {
+func titleOf(ctx context.Context, docType models.DocumentType) string {
 	switch docType {
 	case models.DocumentTypeProforma:
-		return t.Proforma
+		return lang.Get(ctx, "documents.proforma")
 	case models.DocumentTypeTaxDocument:
-		return t.TaxDocument
+		return lang.Get(ctx, "documents.taxDocument")
 	case models.DocumentTypeCorrection:
-		return t.Correction
+		return lang.Get(ctx, "documents.correction")
 	}
-	return t.Invoice
-}
-
-func htmlLang(l models.Language) string {
-	return string(l.Tag().Language().Tag)
+	return lang.Get(ctx, "documents.invoice")
 }
 
 func themeOf(theme models.Theme) models.Theme {
@@ -399,7 +372,7 @@ func fields(list ...Field) []Field {
 	return out
 }
 
-func addressOf(p models.PartySnapshot, lang models.Language, crossBorder bool) []string {
+func addressOf(ctx context.Context, p models.PartySnapshot, crossBorder bool) []string {
 	out := []string{}
 	if street := value(p.Street); street != "" {
 		out = append(out, street)
@@ -412,7 +385,7 @@ func addressOf(p models.PartySnapshot, lang models.Language, crossBorder bool) [
 		code := value(p.Country)
 		region, err := language.ParseRegion(code)
 		if err == nil {
-			if name := display.Regions(language.Make(htmlLang(lang))).Name(region); name != "" {
+			if name := display.Regions(language.Make(lang.Locale(ctx))).Name(region); name != "" {
 				code = name
 			}
 		}

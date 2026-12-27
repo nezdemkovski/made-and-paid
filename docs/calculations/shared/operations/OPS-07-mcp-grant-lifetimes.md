@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[Consent](../../../../handlers/mcpconsent/consent.go#L37), [code](../../../../mcpoauth/provider.go#L51), [grant and company](../../../../mcpoauth/provider.go#L166), [lifetime](../../../../mcpoauth/clients/registry.go#L23)
+[Consent](../../../../handlers/mcpconsent/consent.go#L34), [code](../../../../mcpoauth/provider.go#L51), [grant and company](../../../../mcpoauth/provider.go#L166), [lifetime](../../../../mcpoauth/clients/registry.go#L23)
 
 ## Formula and rounding
 

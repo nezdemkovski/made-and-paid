@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[expense ZIP](../../../../actions/exports.go#L721), [lockExportedDocuments](../../../../actions/exports.go#L373)
+[expense ZIP](../../../../actions/exports.go#L721), [lockExportedDocuments](../../../../actions/exports.go#L375)
 
 ## Formula and rounding
 

@@ -123,7 +123,7 @@ func TestTheAPIListsResolvesAndReopensTodos(t *testing.T) {
 	e.api.Get(e.base+"/todos").AssertOK().AssertJSONCount("data", 0)
 
 	e.api.PostJSON(e.base+"/resolved-todos", map[string]any{"category": "everything"}).
-		AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED").
+		AssertStatus(http.StatusUnprocessableEntity).AssertJSONMissingPath("code").
 		AssertJSONPathWhere[[]any]("errors.category", func(m []any) bool { return len(m) == 1 })
 }
 
@@ -149,7 +149,7 @@ func TestTheAPIManagesWebhooks(t *testing.T) {
 	e.guest.AssertDatabaseHas("webhooks", db.Values{"id": id, "active": false, "auth_header": nil})
 
 	e.api.DeleteJSON(path).AssertNoContent()
-	e.api.Get(path).AssertNotFound().AssertJSONPath("error.code", "WEBHOOK_NOT_FOUND")
+	e.api.Get(path).AssertNotFound().AssertJSONPath("code", "WEBHOOK_NOT_FOUND")
 	e.guest.AssertDatabaseMissing("webhooks", db.Values{"id": id})
 }
 
@@ -162,7 +162,7 @@ func idOfJSON(res *webtest.Response) int64 {
 func TestTheAPIValidatesWebhooksWithThePagesRules(t *testing.T) {
 	e := newEventsAPI(t)
 	e.api.PostJSON(e.base+"/webhooks", map[string]any{"url": "not a url", "events": []string{"invoice_created", "nonsense"}}).
-		AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED").
+		AssertStatus(http.StatusUnprocessableEntity).AssertJSONMissingPath("code").
 		AssertJSONPathWhere[[]any]("errors.url", func(m []any) bool { return len(m) == 1 }).
 		AssertJSONPathWhere[map[string]any]("errors", func(m map[string]any) bool { _, ok := m["events.1"]; return ok })
 	id := idOfJSON(e.api.PostJSON(e.base+"/webhooks", map[string]any{"url": hookURL, "events": []string{"invoice_created"}}).AssertCreated())
@@ -183,7 +183,7 @@ func TestTheAPIRetriesAWebhookDeliveryOnceItIsNoLongerBeingSent(t *testing.T) {
 	e.api.Get(e.base+"/webhooks/"+itoa(id)).AssertOK().AssertJSONCount("deliveries", 1).
 		AssertJSONPath("deliveries.0.idempotency_key", delivery.IdempotencyKey.String()).
 		AssertJSONPath("deliveries.0.event", "subject_created").AssertJSONPath("deliveries.0.status", "pending")
-	e.api.PostJSON(retry, nil).AssertStatus(http.StatusConflict).AssertJSONPath("error.code", "WEBHOOK_DELIVERY_PENDING")
+	e.api.PostJSON(retry, nil).AssertStatus(http.StatusConflict).AssertJSONPath("code", "WEBHOOK_DELIVERY_PENDING")
 
 	if _, err := db.Table("webhook_deliveries").WhereEq("id", delivery.ID).Update(e.guest.Context(), db.Values{"status": models.DeliveryFailed, "attempts": 6}); err != nil {
 		t.Fatal(err)
@@ -193,7 +193,7 @@ func TestTheAPIRetriesAWebhookDeliveryOnceItIsNoLongerBeingSent(t *testing.T) {
 	queued.AssertPushed(func(job queuetest.Job[listeners.DeliverWebhook]) bool { return job.Job.DeliveryID == delivery.ID })
 	other := idOfJSON(e.api.PostJSON(e.base+"/webhooks", map[string]any{"url": hookURL, "active": true, "events": []string{"invoice_paid"}}).AssertCreated())
 	e.api.PostJSON(e.base+"/webhooks/"+itoa(other)+"/deliveries/"+itoa(delivery.ID)+"/retry", nil).
-		AssertNotFound().AssertJSONPath("error.code", "WEBHOOK_DELIVERY_NOT_FOUND")
+		AssertNotFound().AssertJSONPath("code", "WEBHOOK_DELIVERY_NOT_FOUND")
 }
 
 func TestWebhooksThroughTheAPIAreTheOwnersAlone(t *testing.T) {
@@ -204,7 +204,7 @@ func TestWebhooksThroughTheAPIAreTheOwnersAlone(t *testing.T) {
 	member := e.guest.WithToken(token)
 	hook := idOfJSON(e.api.PostJSON(e.base+"/webhooks", map[string]any{"url": hookURL, "active": true, "events": []string{"invoice_created"}}).AssertCreated())
 
-	member.Get(e.base+"/webhooks").AssertForbidden().AssertJSONPath("error.code", "FORBIDDEN")
+	member.Get(e.base + "/webhooks").AssertForbidden().AssertJSONMissingPath("code")
 	member.PostJSON(e.base+"/webhooks", map[string]any{"url": hookURL}).AssertForbidden()
 	member.PatchJSON(e.base+"/webhooks/"+itoa(hook), map[string]any{"active": false}).AssertForbidden()
 	member.DeleteJSON(e.base + "/webhooks/" + itoa(hook)).AssertForbidden()
@@ -230,14 +230,14 @@ func TestTheAPIKeepsEventsTodosAndWebhooksWithinTheirAccount(t *testing.T) {
 	e.api.Get(e.base+"/events").AssertOK().AssertJSONCount("data", 0)
 	e.api.Get(e.base+"/todos").AssertOK().AssertJSONCount("data", 0)
 	e.api.Get(e.base+"/webhooks").AssertOK().AssertJSONCount("data", 0)
-	e.api.PostJSON(e.base+"/todos/"+itoa(todos[0].ID)+"/resolution", nil).AssertNotFound().AssertJSONPath("error.code", "TODO_NOT_FOUND")
-	e.api.DeleteJSON(e.base+"/todos/"+itoa(todos[0].ID)+"/resolution").AssertNotFound().AssertJSONPath("error.code", "TODO_NOT_FOUND")
+	e.api.PostJSON(e.base+"/todos/"+itoa(todos[0].ID)+"/resolution", nil).AssertNotFound().AssertJSONPath("code", "TODO_NOT_FOUND")
+	e.api.DeleteJSON(e.base+"/todos/"+itoa(todos[0].ID)+"/resolution").AssertNotFound().AssertJSONPath("code", "TODO_NOT_FOUND")
 	e.api.PostJSON(e.base+"/resolved-todos", map[string]any{}).AssertNoContent()
 	hook := e.base + "/webhooks/" + itoa(foreignHook.ID)
-	e.api.Get(hook).AssertNotFound().AssertJSONPath("error.code", "WEBHOOK_NOT_FOUND")
+	e.api.Get(hook).AssertNotFound().AssertJSONPath("code", "WEBHOOK_NOT_FOUND")
 	e.api.PatchJSON(hook, map[string]any{"active": false, "url": "https://evil.example.com"}).AssertNotFound()
 	e.api.DeleteJSON(hook).AssertNotFound()
-	e.api.Get("/api/accounts/"+itoa(account.ID)+"/events").AssertNotFound().AssertJSONPath("error.code", "ACCOUNT_NOT_FOUND")
+	e.api.Get("/api/accounts/"+itoa(account.ID)+"/events").AssertNotFound().AssertJSONPath("code", "ACCOUNT_NOT_FOUND")
 
 	e.guest.AssertDatabaseHas("webhooks", db.Values{"id": foreignHook.ID, "url": hookURL, "active": true})
 	e.guest.AssertDatabaseHas("todos", db.Values{"id": todos[0].ID, "resolved_at": nil})

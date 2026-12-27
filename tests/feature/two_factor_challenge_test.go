@@ -51,7 +51,7 @@ func TestARecoveryCodeLogsInOnce(t *testing.T) {
 	submit(t, client, http.MethodPost, "/login", credentials(user.Email)).AssertRedirect("/two-factor-challenge")
 	submit(t, client, http.MethodPost, "/two-factor-challenge", map[string]any{"code": used}).AssertRedirect("/dashboard").AssertAuthenticated()
 
-	left := reload(t, client, user).TwoFactorCredentials().RecoveryCodes()
+	left := client.Find[models.User](user.ID).TwoFactorCredentials().RecoveryCodes()
 	if len(left) != len(codes)-1 || slices.Contains(left, used) {
 		t.Fatal("the redeemed recovery code was not removed from the set")
 	}

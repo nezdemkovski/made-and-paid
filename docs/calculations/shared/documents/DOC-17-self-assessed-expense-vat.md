@@ -20,7 +20,7 @@ For an eligible domestic reverse-charge purchase, [VAT Act § 92a(1, 5)](https:/
 
 ## Current implementation
 
-[buildExpense](../../../../actions/expenses.go#L145), [totalsOf](../../../../support/documents/totals.go#L72)
+[buildExpense](../../../../actions/expenses.go#L161), [totalsOf](../../../../support/documents/totals.go#L47)
 
 ## Formula and rounding
 

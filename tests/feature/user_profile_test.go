@@ -64,7 +64,7 @@ func TestAUserWithoutAnAccountDeletesTheirLogin(t *testing.T) {
 	user := client.Create(factories.User)
 	client.Create(factories.Invitation.For(&account).State(factories.Member(user, models.RoleWrite)))
 	logIn(t, client, user.Email)
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 
 	client.Delete("/settings/user").AssertRedirect("/login").AssertGuest().AssertFlash("toast.code", "USER_DELETED")
 
@@ -81,7 +81,7 @@ func TestDeletingTheLoginNeedsTheConfirmedPasswordAndNoOwnedAccount(t *testing.T
 	as := client.ActingAs(&owner)
 
 	as.From("/settings/user").Delete("/settings/user").AssertRedirect("/settings/user/confirm-password")
-	confirmPassword(t, as)
+	as.PasswordConfirmed()
 	assertFlashedError(as.From("/settings/user").Delete("/settings/user").AssertRedirect("/settings/user"), "USER_OWNS_ACCOUNTS")
 
 	client.AssertDatabaseHas("users", db.Values{"id": owner.ID})

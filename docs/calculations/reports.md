@@ -53,7 +53,7 @@ See [Czech registration turnover](cz-vat.md) for REP-20 through REP-22.
 | [REP-27](shared/reports/REP-27-scheduled-cash-flow-dates.md) | Scheduled cash-flow dates | Product |
 | [REP-28](shared/reports/REP-28-recurring-plan-totals.md) | Recurring plan totals | Product |
 
-Test examples cover [unpaid documents](../../tests/feature/dashboard_test.go#L75), [bank balances](../../tests/feature/dashboard_test.go#L121) and [forecasting](../../tests/feature/dashboard_test.go#L189). The [tax card](../../actions/dashboard.go#L512) calls the shared estimate for this year and hides unsupported countries and years.
+Test examples cover [unpaid documents](../../tests/feature/dashboard_test.go#L75), [bank balances](../../tests/feature/dashboard_test.go#L121) and [forecasting](../../tests/feature/dashboard_test.go#L189). The [tax card](../../actions/dashboard.go#L508) calls the shared estimate for this year and hides unsupported countries and years.
 
 ## Rankings and contacts
 
@@ -80,7 +80,7 @@ Test examples cover [rankings](../../tests/feature/reports_test.go#L324) and [co
 | [REP-40](shared/reports/REP-40-deal-currency-conversion.md) | Deal currency conversion | Product |
 | [REP-41](shared/reports/REP-41-pipeline-stage-value.md) | Pipeline stage value | Product |
 
-Test examples cover [correction summaries](../../tests/feature/correction_summary_test.go) and [deals](../../tests/feature/deals_test.go#L156).
+Test examples cover [correction summaries](../../tests/feature/correction_summary_test.go) and [deals](../../tests/feature/deals_test.go#L193).
 
 ## Inventory
 

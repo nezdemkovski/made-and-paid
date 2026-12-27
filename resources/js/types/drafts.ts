@@ -15,3 +15,8 @@ export interface Drafts {
   manual: DraftRow[];
   autosaved: DraftRow[];
 }
+
+export interface Conflict {
+  message: string;
+  latest: string;
+}

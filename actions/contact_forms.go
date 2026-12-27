@@ -1,9 +1,10 @@
 package actions
 
 import (
+	"cmp"
 	"context"
+	"encoding/json/jsontext"
 	"errors"
-	"net/http"
 	"strings"
 
 	"go.laravel.com/date"
@@ -14,84 +15,70 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
-	"app/support/apierr"
 	"app/support/emails"
 	"app/support/tax/countries/de/xinvoice"
 	"app/support/tax/country"
 )
 
-var errTooManyCopies = apierr.New(http.StatusUnprocessableEntity, "EMAIL_COPY_TOO_MANY", "Copies go to at most three addresses").On("email_copy")
-
 type ContactForm struct {
 	EditVersion string `json:"edit_version,omitempty"`
 
-	CustomID                  validation.Sometimes[*string]            `json:"custom_id,omitzero"`
-	InvoiceEmailFormat        validation.Sometimes[*country.FormatKey] `json:"invoice_email_format,omitzero"`
-	FederalRecipient          validation.Sometimes[bool]               `json:"federal_recipient"`
-	FederalReferencesRequired validation.Sometimes[bool]               `json:"federal_references_required"`
-	PDFConsent                validation.Sometimes[bool]               `json:"pdf_consent"`
-
-	Type                         models.ContactType        `json:"type"`
-	Name                         string                    `json:"name"`
-	FullName                     *string                   `json:"full_name,omitempty"`
-	Email                        *string                   `json:"email,omitempty"`
-	EmailCopy                    *string                   `json:"email_copy,omitempty"`
-	Phone                        *string                   `json:"phone,omitempty"`
-	Web                          *string                   `json:"web,omitempty"`
-	Street                       *string                   `json:"street,omitempty"`
-	City                         *string                   `json:"city,omitempty"`
-	Zip                          *string                   `json:"zip,omitempty"`
-	Country                      string                    `json:"country" transform:"uppercase"`
-	Identities                   models.Identities         `json:"identities"`
-	VatNo                        *string                   `json:"vat_no,omitempty" transform:"uppercase"`
-	PaymentReference             *string                   `json:"payment_reference,omitempty"`
-	Due                          *int                      `json:"due,omitempty"`
-	Currency                     *string                   `json:"currency,omitempty" transform:"uppercase"`
-	Language                     *models.Language          `json:"language,omitempty"`
-	BankAccount                  *string                   `json:"bank_account,omitempty"`
-	IBAN                         *string                   `json:"iban,omitempty" transform:"uppercase"`
-	SwiftBIC                     *string                   `json:"swift_bic,omitempty" transform:"uppercase"`
-	HasDeliveryAddress           bool                      `json:"has_delivery_address,omitempty"`
-	DeliveryName                 *string                   `json:"delivery_name,omitempty"`
-	DeliveryStreet               *string                   `json:"delivery_street,omitempty"`
-	DeliveryCity                 *string                   `json:"delivery_city,omitempty"`
-	DeliveryZip                  *string                   `json:"delivery_zip,omitempty"`
-	DeliveryCountry              *string                   `json:"delivery_country,omitempty" transform:"uppercase"`
-	PrivateNote                  *string                   `json:"private_note,omitempty"`
-	Archived                     bool                      `json:"archived,omitempty"`
-	SuggestionEnabled            *bool                     `json:"suggestion_enabled,omitempty"`
-	UpdateFromAres               *bool                     `json:"update_from_ares,omitempty"`
-	DueReminders                 *bool                     `json:"due_reminders,omitempty"`
-	OverdueReminders             *bool                     `json:"overdue_reminders,omitempty"`
-	PdfAttachments               *bool                     `json:"pdf_attachments,omitempty"`
-	EstimatePdfAttachments       *bool                     `json:"estimate_pdf_attachments,omitempty"`
-	WebinvoiceHistory            *models.WebinvoiceHistory `json:"webinvoice_history,omitempty"`
-	CustomEmailText              *string                   `json:"custom_email_text,omitempty"`
-	ProformaEmailText            *string                   `json:"proforma_email_text,omitempty"`
-	DueDateReminderEmailText     *string                   `json:"due_date_reminder_email_text,omitempty"`
-	OverdueEmailText             *string                   `json:"overdue_email_text,omitempty"`
-	InvoiceFromProformaEmailText *string                   `json:"invoice_from_proforma_email_text,omitempty"`
-	ThankYouEmailText            *string                   `json:"thank_you_email_text,omitempty"`
-	CustomEstimateEmailText      *string                   `json:"custom_estimate_email_text,omitempty"`
+	Type                         validation.Sometimes[models.ContactType]        `json:"type,omitzero"`
+	Name                         validation.Sometimes[string]                    `json:"name,omitzero"`
+	FullName                     validation.Sometimes[*string]                   `json:"full_name,omitzero"`
+	Email                        validation.Sometimes[*string]                   `json:"email,omitzero"`
+	FederalRecipient             validation.Sometimes[bool]                      `json:"federal_recipient,omitzero"`
+	FederalReferencesRequired    validation.Sometimes[bool]                      `json:"federal_references_required,omitzero"`
+	PDFConsent                   validation.Sometimes[bool]                      `json:"pdf_consent,omitzero"`
+	InvoiceEmailFormat           validation.Sometimes[*country.FormatKey]        `json:"invoice_email_format,omitzero"`
+	EmailCopy                    validation.Sometimes[*string]                   `json:"email_copy,omitzero"`
+	Phone                        validation.Sometimes[*string]                   `json:"phone,omitzero"`
+	Web                          validation.Sometimes[*string]                   `json:"web,omitzero"`
+	Street                       validation.Sometimes[*string]                   `json:"street,omitzero"`
+	City                         validation.Sometimes[*string]                   `json:"city,omitzero"`
+	Zip                          validation.Sometimes[*string]                   `json:"zip,omitzero"`
+	Country                      validation.Sometimes[string]                    `json:"country,omitzero" transform:"uppercase"`
+	Identities                   validation.Sometimes[models.Identities]         `json:"identities,omitzero"`
+	VatNo                        validation.Sometimes[*string]                   `json:"vat_no,omitzero" transform:"uppercase"`
+	PaymentReference             validation.Sometimes[*string]                   `json:"payment_reference,omitzero"`
+	Due                          validation.Sometimes[*int]                      `json:"due,omitzero"`
+	Currency                     validation.Sometimes[*string]                   `json:"currency,omitzero" transform:"uppercase"`
+	Language                     validation.Sometimes[*models.Language]          `json:"language,omitzero"`
+	BankAccount                  validation.Sometimes[*string]                   `json:"bank_account,omitzero"`
+	IBAN                         validation.Sometimes[*string]                   `json:"iban,omitzero" transform:"uppercase"`
+	SwiftBIC                     validation.Sometimes[*string]                   `json:"swift_bic,omitzero" transform:"uppercase"`
+	HasDeliveryAddress           validation.Sometimes[bool]                      `json:"has_delivery_address,omitzero"`
+	DeliveryName                 validation.Sometimes[*string]                   `json:"delivery_name,omitzero"`
+	DeliveryStreet               validation.Sometimes[*string]                   `json:"delivery_street,omitzero"`
+	DeliveryCity                 validation.Sometimes[*string]                   `json:"delivery_city,omitzero"`
+	DeliveryZip                  validation.Sometimes[*string]                   `json:"delivery_zip,omitzero"`
+	DeliveryCountry              validation.Sometimes[*string]                   `json:"delivery_country,omitzero" transform:"uppercase"`
+	CustomID                     validation.Sometimes[*string]                   `json:"custom_id,omitzero"`
+	PrivateNote                  validation.Sometimes[*string]                   `json:"private_note,omitzero"`
+	Archived                     validation.Sometimes[bool]                      `json:"archived,omitzero"`
+	SuggestionEnabled            validation.Sometimes[*bool]                     `json:"suggestion_enabled,omitzero"`
+	UpdateFromAres               validation.Sometimes[*bool]                     `json:"update_from_ares,omitzero"`
+	DueReminders                 validation.Sometimes[*bool]                     `json:"due_reminders,omitzero"`
+	OverdueReminders             validation.Sometimes[*bool]                     `json:"overdue_reminders,omitzero"`
+	PdfAttachments               validation.Sometimes[*bool]                     `json:"pdf_attachments,omitzero"`
+	EstimatePdfAttachments       validation.Sometimes[*bool]                     `json:"estimate_pdf_attachments,omitzero"`
+	WebinvoiceHistory            validation.Sometimes[*models.WebinvoiceHistory] `json:"webinvoice_history,omitzero"`
+	CustomEmailText              validation.Sometimes[*string]                   `json:"custom_email_text,omitzero"`
+	ProformaEmailText            validation.Sometimes[*string]                   `json:"proforma_email_text,omitzero"`
+	DueDateReminderEmailText     validation.Sometimes[*string]                   `json:"due_date_reminder_email_text,omitzero"`
+	OverdueEmailText             validation.Sometimes[*string]                   `json:"overdue_email_text,omitzero"`
+	InvoiceFromProformaEmailText validation.Sometimes[*string]                   `json:"invoice_from_proforma_email_text,omitzero"`
+	ThankYouEmailText            validation.Sometimes[*string]                   `json:"thank_you_email_text,omitzero"`
+	CustomEstimateEmailText      validation.Sometimes[*string]                   `json:"custom_estimate_email_text,omitzero"`
 }
 
-func (f *ContactForm) Rules(r *web.Request) (validation.Rules, error) {
-	return validation.For(f, f.RulesFor(r)...), nil
-}
-
-func (f *ContactForm) RulesFor(ctx context.Context) []validation.FieldRules {
-	if f.Type == "" {
-		f.Type = models.ContactCustomer
-	}
-	if f.Country == "" {
-		f.Country = currentCountry(ctx)
-	}
-	return []validation.FieldRules{
+func (f *ContactForm) Rules() validation.Rules {
+	return validation.For(f,
 		rule.Field(&f.CustomID, rule.Max(255)),
-		rule.Field(&f.Type, rule.In(models.ContactTypes...)),
+		rule.Field(&f.Type, rule.Required, rule.In(models.ContactTypes...)),
 		rule.Field(&f.Name, rule.Required, rule.Max(255)),
-		rule.Field(&f.Country, rule.Size(2)),
-		rule.Field(&f.VatNo, ValidVatNo(f.Country)),
+		rule.Field(&f.Country, rule.Required, rule.Regex(`^[A-Z]{2}$`)),
+		rule.Field(&f.VatNo, rule.When(f.Country.Present, ValidVatNo(f.Country.Value))),
 		rule.Field(&f.IBAN, rule.Func(ValidIBAN)),
 		rule.Field(&f.SwiftBIC, rule.Func(ValidBIC)),
 		rule.Field(&f.PaymentReference, paymentReferenceLength, paymentReferencePattern),
@@ -101,50 +88,32 @@ func (f *ContactForm) RulesFor(ctx context.Context) []validation.FieldRules {
 		rule.Field(&f.Currency, rule.Func(ValidCurrency)),
 		rule.Field(&f.Language, rule.In(models.Languages...)),
 		rule.Field(&f.WebinvoiceHistory, rule.In(models.WebinvoiceHistories...)),
+	)
+}
+
+func (f *ContactForm) validateNew(ctx context.Context, invalid map[jsontext.Pointer]validation.Failure) error {
+	f.Name.Present = true
+	f.Type = sent(cmp.Or(f.Type.Value, models.ContactCustomer))
+	f.Country = sent(cmp.Or(f.Country.Value, currentCountry(ctx)))
+	failed, err := (validation.Validator{}).Validate(ctx, validation.Input{Target: f, Invalid: invalid})
+	if err == nil && len(failed) > 0 {
+		return &web.InputError{Fields: failed}
 	}
+	return err
 }
 
 func emailCopies(_ context.Context, field validation.Field) error {
 	_, err := emails.ParseAddresses(field.String(), emails.MaxCopies)
 	switch {
 	case errors.Is(err, emails.ErrTooManyAddresses):
-		return errTooManyCopies
+		return field.Fail("validation.email_copies")
 	case err != nil:
 		return field.Fail("validation.email_list")
 	}
 	return nil
 }
 
-func (f *ContactForm) changes() ContactChanges {
-	return ContactChanges{
-		Type: sent(f.Type), Name: sent(f.Name), FullName: sent(f.FullName), Email: sent(f.Email),
-		InvoiceEmailFormat: f.InvoiceEmailFormat, EmailCopy: sent(f.EmailCopy), Phone: sent(f.Phone), Web: sent(f.Web), Street: sent(f.Street),
-		FederalRecipient:          f.FederalRecipient,
-		FederalReferencesRequired: f.FederalReferencesRequired,
-		PDFConsent:                f.PDFConsent,
-		City:                      sent(f.City), Zip: sent(f.Zip), Country: sent(f.Country),
-		Identities: sent(f.Identities), VatNo: sent(f.VatNo),
-		PaymentReference: sent(f.PaymentReference), Due: sent(f.Due), Currency: sent(f.Currency),
-		Language: sent(f.Language), BankAccount: sent(f.BankAccount), IBAN: sent(f.IBAN),
-		SwiftBIC: sent(f.SwiftBIC), HasDeliveryAddress: sent(f.HasDeliveryAddress),
-		DeliveryName: sent(f.DeliveryName), DeliveryStreet: sent(f.DeliveryStreet),
-		DeliveryCity: sent(f.DeliveryCity), DeliveryZip: sent(f.DeliveryZip),
-		DeliveryCountry: sent(f.DeliveryCountry), CustomID: f.CustomID, PrivateNote: sent(f.PrivateNote),
-		Archived: sent(f.Archived), SuggestionEnabled: sent(f.SuggestionEnabled),
-		UpdateFromAres: sent(f.UpdateFromAres), DueReminders: sent(f.DueReminders),
-		OverdueReminders: sent(f.OverdueReminders), PdfAttachments: sent(f.PdfAttachments),
-		EstimatePdfAttachments: sent(f.EstimatePdfAttachments),
-		WebinvoiceHistory:      sent(f.WebinvoiceHistory), CustomEmailText: sent(f.CustomEmailText),
-		ProformaEmailText:            sent(f.ProformaEmailText),
-		DueDateReminderEmailText:     sent(f.DueDateReminderEmailText),
-		OverdueEmailText:             sent(f.OverdueEmailText),
-		InvoiceFromProformaEmailText: sent(f.InvoiceFromProformaEmailText),
-		ThankYouEmailText:            sent(f.ThankYouEmailText),
-		CustomEstimateEmailText:      sent(f.CustomEstimateEmailText),
-	}
-}
-
-func (f ContactChanges) values(ctx context.Context, country string) (db.Values, error) {
+func (f ContactForm) values(ctx context.Context, country string) (db.Values, error) {
 	if !CurrentCapabilities(ctx).SupportsFormat(xinvoice.FormatXRechnung) {
 		if f.FederalRecipient.Value {
 			return nil, ErrCountryUnsupported.On("federal_recipient")
@@ -211,18 +180,11 @@ func (f ContactChanges) values(ctx context.Context, country string) (db.Values, 
 }
 
 func StoreContact(ctx context.Context, accountID int64, form ContactForm) (models.Contact, error) {
-	values, err := form.changes().values(ctx, form.Country)
-	if err != nil {
+	if err := form.validateNew(ctx, nil); err != nil {
 		return models.Contact{}, err
 	}
-	now := date.Now(ctx)
-	values["account_id"], values["created_at"], values["updated_at"] = accountID, now, now
 	id, err := db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
-		id, err := db.Table("contacts").InsertGetID(ctx, values)
-		if err != nil {
-			return 0, err
-		}
-		return id, LogEvent(ctx, accountID, models.EventContactCreated, EventRefs{ContactID: &id})
+		return insertContact(ctx, accountID, form)
 	})
 	if err != nil {
 		return models.Contact{}, err
@@ -230,8 +192,59 @@ func StoreContact(ctx context.Context, accountID int64, form ContactForm) (model
 	return Find[models.Contact](ctx, accountID, id)
 }
 
+func insertContact(ctx context.Context, accountID int64, form ContactForm) (int64, error) {
+	values, err := form.values(ctx, form.Country.Value)
+	if err != nil {
+		return 0, err
+	}
+	now := date.Now(ctx)
+	values["account_id"], values["created_at"], values["updated_at"] = accountID, now, now
+	id, err := db.Table("contacts").InsertGetID(ctx, values)
+	if err != nil {
+		return 0, err
+	}
+	return id, LogEvent(ctx, accountID, models.EventContactCreated, EventRefs{ContactID: &id})
+}
+
 func UpdateContact(ctx context.Context, accountID, id int64, form ContactForm) (models.Contact, error) {
-	return changeContact(ctx, accountID, id, form.changes(), form.EditVersion)
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.Contact, error) {
+		contact, err := findForUpdate[models.Contact](ctx, accountID, id)
+		if err != nil {
+			return models.Contact{}, err
+		}
+		if err := checkEditVersion(form.EditVersion, contact.EditVersion); err != nil {
+			return models.Contact{}, err
+		}
+		country := orStored(form.Country, contact.Country)
+		if form.Country.Present != form.VatNo.Present {
+			failed, err := validation.Validate(ctx, &ContactForm{Country: sent(country), VatNo: sent(orStored(form.VatNo, contact.VatNo))})
+			if err != nil {
+				return models.Contact{}, err
+			}
+			if len(failed) != 0 {
+				return models.Contact{}, &web.InputError{Fields: failed}
+			}
+		}
+		if form.Country.Present && !form.Identities.Present {
+			moved, err := movedIdentities(ctx, contact.Country, country, contact.Identities.V)
+			if err != nil {
+				return models.Contact{}, err
+			}
+			form.Identities = sent(moved)
+		}
+		if form.Email.Present && !form.PDFConsent.Present && ValueOr(form.Email.Value, "") != ValueOr(contact.Email, "") {
+			form.PDFConsent = sent(false)
+		}
+		values, err := form.values(ctx, country)
+		if err != nil {
+			return models.Contact{}, err
+		}
+		values["edit_version"] = nextEditVersion(false, "")
+		if err := model.Update(ctx, &contact, values); err != nil {
+			return models.Contact{}, err
+		}
+		return contact, LogEvent(ctx, accountID, models.EventContactUpdated, EventRefs{ContactID: &id})
+	})
 }
 
 type ContactListQuery struct {

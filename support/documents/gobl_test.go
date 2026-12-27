@@ -276,7 +276,7 @@ func TestPrintedPaymentReferencesFollowTheIssuer(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if page.Labels.PaymentReference != tc.label || page.Payment[0].Label != tc.label || page.Payment[0].Value != "00123" {
+		if page.Raw.ReferenceLabel != tc.label || page.Payment[0].Label != tc.label || page.Payment[0].Value != "00123" {
 			t.Errorf("%s: %+v", tc.country, page.Payment)
 		}
 		if got := documents.TaxDocumentLine(ctx, inv, issued, inv.PaymentReference); got != "Tax document for the payment received on 01/12/2026 "+tc.reference+" for proforma invoice No. P1." {

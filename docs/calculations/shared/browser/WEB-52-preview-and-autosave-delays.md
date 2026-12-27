@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[use-debounced.ts:4](../../../../resources/js/lib/use-debounced.ts#L4), [lookups.ts:58](../../../../resources/js/lib/lookups.ts#L58), [list-search.tsx:27](../../../../resources/js/features/lists/components/list-search.tsx#L27), [preview.ts:48](../../../../resources/js/features/documents/lib/preview.ts#L48), [invoice-preview.tsx:31](../../../../resources/js/features/appearance/components/invoice-preview.tsx#L31), [use-autosave.ts:14](../../../../resources/js/features/drafts/hooks/use-autosave.ts#L14)
+[use-debounced.ts:4](../../../../resources/js/lib/use-debounced.ts#L4), [lookups.ts:54](../../../../resources/js/lib/lookups.ts#L54), [list-search.tsx:27](../../../../resources/js/features/lists/components/list-search.tsx#L27), [preview.ts:48](../../../../resources/js/features/documents/lib/preview.ts#L48), [invoice-preview.tsx:31](../../../../resources/js/features/appearance/components/invoice-preview.tsx#L31), [use-autosave.ts:15](../../../../resources/js/features/drafts/hooks/use-autosave.ts#L15)
 
 ## Formula and rounding
 

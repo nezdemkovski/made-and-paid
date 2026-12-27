@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[preview](../../../../actions/bank_pairing.go#L132), [PairingCandidates](../../../../actions/bank_pairing.go#L425)
+[preview](../../../../actions/bank_pairing.go#L132), [PairingCandidates](../../../../actions/bank_pairing.go#L528)
 
 ## Formula and rounding
 

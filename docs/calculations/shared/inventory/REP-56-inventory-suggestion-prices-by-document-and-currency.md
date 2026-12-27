@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[InventorySuggestionsOf](../../../../actions/inventory_moves.go#L525), [documentLookup](../../../../handlers/documentforms/documentforms.go#L93), [limit](../../../../actions/inventory_moves.go#L33)
+[InventorySuggestionsOf](../../../../actions/inventory_moves.go#L518), [documentLookup](../../../../handlers/documentforms/documentforms.go#L93), [limit](../../../../actions/inventory_moves.go#L32)
 
 ## Formula and rounding
 

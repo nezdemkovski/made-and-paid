@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[IDList](../../../../actions/exports.go#L55), [exportedInvoices](../../../../actions/exports.go#L236), [exportedExpenses](../../../../actions/exports.go#L263)
+[IDList](../../../../actions/exports.go#L54), [exportedInvoices](../../../../actions/exports.go#L239), [exportedExpenses](../../../../actions/exports.go#L266)
 
 ## Formula and rounding
 

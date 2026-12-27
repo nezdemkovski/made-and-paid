@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[within](../../../../models/scopes.go#L55)
+[within](../../../../models/scopes.go#L54)
 
 ## Formula and rounding
 
@@ -34,4 +34,4 @@ Two inclusive windows can both return a record at the shared boundary.
 
 ## Tests
 
-See [api inventory](../../../../tests/feature/api_inventory_test.go#L134) for the related workflow. Coverage of the exact example and boundary above has not been established.
+See [api inventory](../../../../tests/feature/api_inventory_test.go#L136) for the related workflow. Coverage of the exact example and boundary above has not been established.

@@ -2,11 +2,11 @@ package actions
 
 import (
 	"context"
-	"regexp"
 	"strings"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/str"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
@@ -22,7 +22,6 @@ const (
 var (
 	ErrTagNotFound = apierr.NotFound("TAG_NOT_FOUND", "Tag not found")
 	errTagExists   = apierr.Conflict("TAG_EXISTS", "A tag of that name already exists").On("name")
-	spaces         = regexp.MustCompile(`\s+`)
 )
 
 type TagForm struct {
@@ -81,7 +80,7 @@ func StoreTag(ctx context.Context, accountID int64, f TagForm) (models.Tag, erro
 		if err := lockTags(ctx, accountID); err != nil {
 			return models.Tag{}, err
 		}
-		name := cleanTagName(f.Name)
+		name := str.Squish(f.Name)
 		if err := assertFreeTagName(ctx, accountID, name, 0); err != nil {
 			return models.Tag{}, err
 		}
@@ -108,7 +107,7 @@ func UpdateTag(ctx context.Context, accountID, id int64, f TagForm) error {
 		if err != nil {
 			return err
 		}
-		name := cleanTagName(f.Name)
+		name := str.Squish(f.Name)
 		if err := assertFreeTagName(ctx, accountID, name, t.ID); err != nil {
 			return err
 		}
@@ -135,7 +134,7 @@ func SetInvoiceTags(ctx context.Context, accountID, id int64, names []string) er
 		if _, err := Find[models.Invoice](ctx, accountID, id); err != nil {
 			return err
 		}
-		if err := setTags(ctx, accountID, invoiceTags, id, &names); err != nil {
+		if err := setTags(ctx, accountID, &models.Invoice{ID: id}, &names); err != nil {
 			return err
 		}
 		return LogEvent(ctx, accountID, models.EventInvoiceUpdated, EventRefs{InvoiceID: &id})
@@ -147,7 +146,7 @@ func SetEstimateTags(ctx context.Context, accountID, id int64, names []string) e
 		if _, err := Find[models.Estimate](ctx, accountID, id); err != nil {
 			return err
 		}
-		return setTags(ctx, accountID, estimateTags, id, &names)
+		return setTags(ctx, accountID, &models.Estimate{ID: id}, &names)
 	})
 }
 
@@ -156,7 +155,7 @@ func SetExpenseTags(ctx context.Context, accountID, id int64, names []string) er
 		if _, err := Find[models.Expense](ctx, accountID, id); err != nil {
 			return err
 		}
-		if err := setTags(ctx, accountID, expenseTags, id, &names); err != nil {
+		if err := setTags(ctx, accountID, &models.Expense{ID: id}, &names); err != nil {
 			return err
 		}
 		return LogEvent(ctx, accountID, models.EventExpenseUpdated, EventRefs{ExpenseID: &id})
@@ -189,7 +188,7 @@ func CleanTagNames(names []string) []string {
 	seen := map[string]bool{}
 	out := []string{}
 	for _, n := range names {
-		n = cleanTagName(n)
+		n = str.Squish(n)
 		key := strings.ToLower(n)
 		if n == "" || seen[key] {
 			continue
@@ -200,7 +199,7 @@ func CleanTagNames(names []string) []string {
 	return out
 }
 
-func setTags(ctx context.Context, accountID int64, d TagDocuments, id int64, names *[]string) error {
+func setTags[T any](ctx context.Context, accountID int64, document *T, names *[]string) error {
 	if names == nil {
 		return nil
 	}
@@ -208,14 +207,12 @@ func setTags(ctx context.Context, accountID int64, d TagDocuments, id int64, nam
 	if err != nil {
 		return err
 	}
-	if _, err := db.Table(d.table).WhereEq(d.column, id).Delete(ctx); err != nil {
-		return err
-	}
-	rows := make([]db.Values, len(tags))
+	links := make(map[int64]db.Values, len(tags))
 	for position, t := range tags {
-		rows[position] = db.Values{d.column: id, "tag_id": t.ID, "position": position}
+		links[t.ID] = db.Values{"position": position}
 	}
-	return db.Table(d.table).Insert(ctx, rows...)
+	_, err = model.SyncWith(ctx, document, "tags", links)
+	return err
 }
 
 func resolveTags(ctx context.Context, accountID int64, names []string) ([]models.Tag, error) {
@@ -269,8 +266,4 @@ func assertFreeTagName(ctx context.Context, accountID int64, name string, except
 func nextTagColor(ctx context.Context, accountID int64) (string, error) {
 	n, err := model.Query[models.Tag]().WhereEq("account_id", accountID).Count(ctx)
 	return models.TagColors[n%len(models.TagColors)], err
-}
-
-func cleanTagName(name string) string {
-	return spaces.ReplaceAllString(strings.TrimSpace(name), " ")
 }

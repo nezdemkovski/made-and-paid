@@ -26,7 +26,7 @@ See [annual inputs, statute abbreviations and sources](../../../cz-income.md#per
 
 [Annual options](../../../../../support/tax/countries/cz/incometax/schedule.go) · [Form data](../../../../../support/tax/countries/cz/records.go) · [Advance form](../../../../../resources/js/features/countries/cz/income-tax/components/advances-form.tsx)
 
-[flatTaxRows](../../../../../support/tax/countries/cz/incometax/flattax.go#L13), [2027 surcharge](../../../../../support/tax/countries/cz/incometax/rules_2027.go#L15)
+[flatTaxRows](../../../../../support/tax/countries/cz/incometax/flattax.go#L8), [2027 surcharge](../../../../../support/tax/countries/cz/incometax/rules_2027.go#L15)
 
 The server lists the bands with a surcharge in the selected year. The flat-tax form offers the EET switch for a listed band, using the first band when the setting is empty.
 

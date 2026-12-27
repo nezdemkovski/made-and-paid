@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[InventoryItemForm](../../../../actions/inventory.go#L577), [StoreInventoryItem](../../../../actions/inventory.go#L290)
+[InventoryItemForm](../../../../actions/inventory.go#L81), [StoreInventoryItem](../../../../actions/inventory.go#L296)
 
 ## Formula and rounding
 

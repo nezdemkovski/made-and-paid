@@ -18,8 +18,10 @@ import (
 	"github.com/invopop/gobl/pay"
 	"github.com/invopop/gobl/tax"
 	"go.laravel.com/date"
+	"go.laravel.com/lang"
 	"go.laravel.com/numeric"
 
+	"app/languages"
 	"app/models"
 	"app/support/money"
 	"app/support/registries"
@@ -130,7 +132,7 @@ func advance(description string, d numeric.Decimal, kind taxdocs.AdvanceKind) (*
 	return r, nil
 }
 
-func toGoblPayment(d Details, t Texts) (*bill.PaymentDetails, error) {
+func toGoblPayment(ctx context.Context, d Details) (*bill.PaymentDetails, error) {
 	number, clearing, _ := strings.Cut(value(d.BankAccountNumber), "/")
 	transfer := pay.CreditTransfer{
 		IBAN:     cbc.Code(whitespace.ReplaceAllString(value(d.IBAN), "")),
@@ -156,14 +158,14 @@ func toGoblPayment(d Details, t Texts) (*bill.PaymentDetails, error) {
 		payment.Terms = &pay.Terms{DueDates: []*pay.DueDate{{Date: &due, Percent: &whole}}}
 	}
 	if !d.Deposits.IsZero() {
-		r, err := advance(t.Deposits, d.Deposits, taxdocs.AdvanceDeposit)
+		r, err := advance(lang.Get(ctx, "documents.deposits"), d.Deposits, taxdocs.AdvanceDeposit)
 		if err != nil {
 			return nil, err
 		}
 		payment.Advances = append(payment.Advances, r)
 	}
 	if !d.Paid.IsZero() {
-		r, err := advance(t.PaidSoFar, d.Paid, taxdocs.AdvancePayment)
+		r, err := advance(lang.Get(ctx, "documents.paidSoFar"), d.Paid, taxdocs.AdvancePayment)
 		if err != nil {
 			return nil, err
 		}
@@ -248,10 +250,11 @@ func smallBusinessMeta(ctx context.Context, c Calculation) cbc.Meta {
 	if !c.Supplier.SmallBusiness {
 		return nil
 	}
-	return cbc.Meta{country.MetaSmallBusiness: TextsFor(ctx, c.Language).partyLabel("smallBusinessExemption", c.country())}
+	return cbc.Meta{country.MetaSmallBusiness: partyLabel(ctx, "documents.smallBusinessExemption", c.country())}
 }
 
 func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
+	ctx = languages.In(ctx, c.Language.Tag())
 	regime := c.country()
 	inv := &bill.Invoice{
 		Regime:    tax.WithRegime(l10n.TaxCountryCode(regime)),
@@ -325,7 +328,7 @@ func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 		if order := value(d.OrderNumber); order != "" {
 			inv.Ordering = &bill.Ordering{Code: cbc.Code(order)}
 		}
-		payment, err := toGoblPayment(*d, TextsFor(ctx, c.Language))
+		payment, err := toGoblPayment(ctx, *d)
 		if err != nil {
 			return nil, err
 		}
@@ -340,7 +343,7 @@ func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 		if d.Total.IsZero() {
 			continue
 		}
-		r, err := advance(TextsFor(ctx, c.Language).Deposit, d.Total, "")
+		r, err := advance(lang.Get(ctx, "documents.deposit"), d.Total, "")
 		if err != nil {
 			return nil, err
 		}

@@ -40,7 +40,7 @@ Reviewed 24 December 2026. The checks use a Czech VAT payer, domestic taxable su
 
 ## ISDOC 6.0.2 protocol review
 
-The [ISDOC specification, §§ 4.1.2–5 and annexes A.6–7](https://isdoc.cz/6.0.2/doc/isdoc.html) governs currency, taxable status, arithmetic, signs and identity. The [invoice schema documentation](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) defines types and multiplicity. These technical findings cover the thirteen non-product rules. A reconciled XML total can still contain the wrong tax. The review compared the [reader](../../support/tax/countries/cz/isdoc/parse.go#L86), [writer](../../support/tax/countries/cz/isdoc/isdoc.go#L163) and [amounts](../../support/tax/countries/cz/isdoc/amounts.go#L88) to the protocol. Linked rule pages retain the earlier isolated probes.
+The [ISDOC specification, §§ 4.1.2–5 and annexes A.6–7](https://isdoc.cz/6.0.2/doc/isdoc.html) governs currency, taxable status, arithmetic, signs and identity. The [invoice schema documentation](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) defines types and multiplicity. These technical findings cover the thirteen non-product rules. A reconciled XML total can still contain the wrong tax. The review compared the [reader](../../support/tax/countries/cz/isdoc/parse.go#L86), [writer](../../support/tax/countries/cz/isdoc/isdoc.go#L55) and [amounts](../../support/tax/countries/cz/isdoc/amounts.go#L88) to the protocol. Linked rule pages retain the earlier isolated probes.
 
 | Rule | Protocol result | Evidence and limits |
 | --- | --- | --- |

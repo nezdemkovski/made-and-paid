@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[ReportYearsOf](../../../../actions/reports.go#L256), [export years](../../../../actions/exports.go#L126), [inventory](../../../../actions/inventory_moves.go#L441)
+[ReportYearsOf](../../../../actions/reports.go#L276), [export years](../../../../actions/exports.go#L126), [inventory](../../../../actions/inventory_moves.go#L436)
 
 ## Formula and rounding
 

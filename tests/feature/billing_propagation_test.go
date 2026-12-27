@@ -21,7 +21,7 @@ func TestNewBillingDetailsAreWrittenOntoDocumentsIssuedSinceADate(t *testing.T) 
 	other := stranger(client)
 	theirs := issue(t, other, invoiceForm(asseco(t, other).ID, map[string]any{"issued_on": "2026-12-01"}))
 
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"name": "Propsaná s.r.o.", "street": "Nová 2", "vat_mode": "non_vat_payer", "vat_no": nil})).
 		AssertRedirect("/settings/company")
 
@@ -52,7 +52,7 @@ func TestDocumentsOfAnotherVatStatusAreLeftAsTheyAre(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-03"))
 	inv := issue(t, client, invoiceForm(asseco(t, client).ID, map[string]any{"issued_on": "2026-12-01"}))
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	becomeVatPayer(t, client)
 
 	client.Get("/settings/company/documents/edit?since=2026-12-01").
@@ -67,7 +67,7 @@ func TestWritingTheDetailsOntoDocumentsNeedsTheConfirmedPassword(t *testing.T) {
 	client, _ := ownerClient(t, fourHourSession)
 	client.TravelTo(day(t, "2026-12-03"))
 	inv := issue(t, client, invoiceForm(asseco(t, client).ID, map[string]any{"issued_on": "2026-12-01"}))
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(map[string]any{"name": "Nová", "vat_mode": "non_vat_payer", "vat_no": nil}))
 	client.Travel(3 * time.Hour)
 
@@ -77,7 +77,7 @@ func TestWritingTheDetailsOntoDocumentsNeedsTheConfirmedPassword(t *testing.T) {
 		AssertRedirect("/settings/user/confirm-password")
 	invoicePage(client, inv.ID).AssertProp("invoice.supplier.name", "Moje firma")
 
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client.From("/settings/company/documents/edit"), http.MethodPut, "/settings/company/documents", map[string]any{}).
 		AssertRedirectBackWithErrors("since")
 }

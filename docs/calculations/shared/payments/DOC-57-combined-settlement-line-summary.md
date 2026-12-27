@@ -18,7 +18,7 @@ Provide one summary for the original line after GOBL has priced two internal por
 
 ## Current implementation
 
-[settlementSummary](../../../../support/documents/settlement_summary.go) combines the GOBL totals. [Calculate](../../../../support/documents/calculate.go#L89) replaces the summaries from [totalsOf](../../../../support/documents/totals.go) only when the [historical split](DOC-56-historical-advance-quantity-split.md) changed the number of lines.
+[settlementSummary](../../../../support/documents/settlement_summary.go) combines the GOBL totals. [Calculate](../../../../support/documents/calculate.go#L57) replaces the summaries from [totalsOf](../../../../support/documents/totals.go) only when the [historical split](DOC-56-historical-advance-quantity-split.md) changed the number of lines.
 
 ## Formula and rounding
 

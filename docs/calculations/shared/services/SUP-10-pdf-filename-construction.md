@@ -34,4 +34,4 @@ Check that a company name containing only punctuation uses company as the prefix
 
 ## Tests
 
-Related scenarios: [test](../../../../support/documents/format_test.go#L55).
+Related scenarios: [test](../../../../support/documents/format_test.go#L54).

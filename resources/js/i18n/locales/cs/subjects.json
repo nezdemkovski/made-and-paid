@@ -256,14 +256,6 @@
     "failed": "Import kontaktů se nezdařil",
     "fixAndRetry": "Opravte uvedené chyby v CSV a zkuste soubor nahrát ještě jednou.",
     "errorLine": "Řádek {{row}} / {{field}} – {{message}}",
-    "codes": {
-      "required": "je povinná položka",
-      "invalid": "je neplatná hodnota",
-      "not_a_number": "není číslo",
-      "too_many": "může obsahovat nejvýš tři adresy",
-      "missing_column": "chybí sloupec v záhlaví",
-      "empty": "soubor neobsahuje žádné kontakty"
-    },
     "sample": "Stáhnout vzorový soubor",
     "sideTitle": "Import kontaktů z CSV",
     "sideText": "Stáhněte si vzor, otevřete ho v tabulkovém editoru a doplňte kontakty. Uložte tabulku jako CSV a nahrajte ji sem."

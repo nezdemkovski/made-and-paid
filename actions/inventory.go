@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"slices"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -219,14 +218,17 @@ type inventoryMoveRow struct {
 	ExpenseNumber *string `db:"expense_number"`
 }
 
+func numberedMoves(accountID int64) *db.Query {
+	return db.Table("inventory_moves as m").LeftJoin("invoices as inv", "inv.id", "=", "m.invoice_id").LeftJoin("expenses as exp", "exp.id", "=", "m.expense_id").
+		Select("m.*", "inv.number as invoice_number", "exp.number as expense_number").WhereEq("m.account_id", accountID)
+}
+
 func InventoryItemDetailOf(ctx context.Context, accountID, id int64) (InventoryItemDetail, error) {
 	item, err := Find[models.InventoryItem](ctx, accountID, id)
 	if err != nil {
 		return InventoryItemDetail{}, err
 	}
-	moves, err := db.Select[inventoryMoveRow](ctx, `select m.*, i.number as invoice_number, e.number as expense_number from inventory_moves m
-		left join invoices i on i.id = m.invoice_id left join expenses e on e.id = m.expense_id
-		where m.account_id = ? and m.inventory_item_id = ? order by m.moved_on desc, m.id desc`, accountID, id)
+	moves, err := numberedMoves(accountID).WhereEq("m.inventory_item_id", id).OrderByDesc("m.moved_on").OrderByDesc("m.id").Get[inventoryMoveRow](ctx)
 	if err != nil {
 		return InventoryItemDetail{}, err
 	}
@@ -318,12 +320,10 @@ func StoreInventoryItem(ctx context.Context, accountID int64, f InventoryItemFor
 		if item.PurchasePrice != nil {
 			price = *item.PurchasePrice
 		}
-		now := date.Now(ctx)
-		move, err := db.Table("inventory_moves").InsertReturning[models.InventoryMove](ctx, db.Values{
-			"account_id": accountID, "inventory_item_id": item.ID, "moved_on": models.Today(ctx), "quantity": *f.Quantity,
-			"price": price, "currency": local, "opening": true, "created_at": now, "updated_at": now,
-		})
-		if err != nil {
+		move := models.InventoryMove{
+			AccountID: accountID, InventoryItemID: item.ID, MovedOn: models.Today(ctx), Quantity: *f.Quantity, Price: price, Currency: local, Opening: true,
+		}
+		if err := model.Create(ctx, &move); err != nil {
 			return err
 		}
 		if err := assertNotBelowZero(ctx, []int64{item.ID}); err != nil {
@@ -468,8 +468,8 @@ func clearItems(ctx context.Context, accountID int64, priceListOnly bool) (Inven
 		if priceListOnly {
 			remove = remove.WhereEq("kind", models.InventoryPriceList)
 		} else {
-			moved := "id in (select inventory_item_id from inventory_moves where account_id = ?)"
-			archived, err := db.Table("inventory_items").Select("id").WhereEq("account_id", accountID).WhereNull("archived_at").WhereRaw(moved, accountID).UpdateReturning[[]int64](ctx, db.Values{"archived_at": date.Now(ctx)})
+			moved := db.Table("inventory_moves").Select("inventory_item_id").WhereEq("account_id", accountID)
+			archived, err := db.Table("inventory_items").Select("id").WhereEq("account_id", accountID).WhereNull("archived_at").WhereIn("id", moved).UpdateReturning[[]int64](ctx, db.Values{"archived_at": date.Now(ctx)})
 			if err != nil {
 				return err
 			}
@@ -477,7 +477,7 @@ func clearItems(ctx context.Context, accountID int64, priceListOnly bool) (Inven
 			for _, id := range archived {
 				changes.item(models.WebhookInventoryItemArchived, id)
 			}
-			remove = remove.WhereRaw("not "+moved, accountID)
+			remove = remove.WhereNotIn("id", moved)
 		}
 		deleted, err := remove.DeleteReturning[[]models.InventoryItem](ctx)
 		if err != nil {
@@ -492,17 +492,13 @@ func clearItems(ctx context.Context, accountID int64, priceListOnly bool) (Inven
 
 type stockLevel struct {
 	ID       int64           `db:"id"`
-	Name     string          `db:"name"`
 	Quantity numeric.Decimal `db:"quantity"`
 }
 
 func stockLevels(ctx context.Context, ids []int64) (map[int64]numeric.Decimal, error) {
 	levels := map[int64]numeric.Decimal{}
-	if len(ids) == 0 {
-		return levels, nil
-	}
-	rows, err := db.Select[stockLevel](ctx, `select i.id, i.name, coalesce(sum(m.quantity), 0) as quantity from inventory_items i
-		left join inventory_moves m on m.inventory_item_id = i.id where i.id in (?) group by i.id`, db.In(ids))
+	rows, err := db.Table("inventory_moves").WhereIn("inventory_item_id", ids).
+		Select("inventory_item_id as id").SelectRaw("sum(quantity) as quantity").GroupBy("inventory_item_id").Get[stockLevel](ctx)
 	for _, r := range rows {
 		levels[r.ID] = r.Quantity
 	}
@@ -510,21 +506,19 @@ func stockLevels(ctx context.Context, ids []int64) (map[int64]numeric.Decimal, e
 }
 
 func assertNotBelowZero(ctx context.Context, ids []int64) error {
-	if len(ids) == 0 {
-		return nil
-	}
-	ids = slices.Compact(slices.Sorted(slices.Values(ids)))
 	if _, err := db.Table("inventory_items").WhereIn("id", ids).OrderBy("id").LockForNoKeyUpdate().Pluck[int64](ctx, "id"); err != nil {
 		return err
 	}
-	below, err := db.Select[stockLevel](ctx, `select i.id, i.name, sum(m.quantity) as quantity from inventory_items i
-		join inventory_moves m on m.inventory_item_id = i.id
-		where i.id in (?) and i.kind = ? and not i.allow_below_zero
-		group by i.id having sum(m.quantity) < 0 order by i.id limit 1`, db.In(ids), models.InventoryStock)
-	if err != nil || len(below) == 0 {
+	below, err := db.Table("inventory_items as i").Join("inventory_moves as m", "m.inventory_item_id", "=", "i.id").
+		WhereIn("i.id", ids).WhereEq("i.kind", models.InventoryStock).WhereEq("i.allow_below_zero", false).
+		Select("i.*").GroupBy("i.id").HavingRaw("sum(m.quantity) < 0").OrderBy("i.id").First[models.InventoryItem](ctx)
+	if db.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
 		return err
 	}
-	return apierr.BadRequest("INVENTORY_BELOW_ZERO", fmt.Sprintf("The quantity of %s would drop below zero", below[0].Name)).With("item_id", below[0].ID)
+	return apierr.BadRequest("INVENTORY_BELOW_ZERO", fmt.Sprintf("The quantity of %s would drop below zero", below.Name)).With("item_id", below.ID)
 }
 
 func (f *InventoryFilters) Rules() validation.Rules {

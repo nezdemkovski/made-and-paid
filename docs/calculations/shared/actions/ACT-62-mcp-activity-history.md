@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[RecordMCPActivity](../../../../actions/connected_apps.go#L123)
+[RecordMCPActivity](../../../../actions/connected_apps.go#L124)
 
 ## Formula and rounding
 

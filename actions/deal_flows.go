@@ -18,18 +18,6 @@ var (
 	errDealStageInUse   = apierr.Conflict("DEAL_STAGE_IN_USE", "A stage that deals are in cannot be deleted")
 )
 
-type DealStageView struct {
-	models.DealStage
-	InUse bool `json:"in_use"`
-}
-
-type DealFlowView struct {
-	ID        int64           `json:"id"`
-	Name      string          `json:"name"`
-	Stages    []DealStageView `json:"stages"`
-	DealCount int             `json:"deal_count"`
-}
-
 type DealFlowPrefill struct {
 	Name   string `json:"name"`
 	Number int    `json:"number"`
@@ -56,57 +44,20 @@ func (f *DealFlowForm) Rules() validation.Rules {
 	)
 }
 
-type dealFlowRow struct {
-	models.DealFlow
-	DealCount int
+func DealFlowsOf(ctx context.Context, accountID int64) ([]models.DealFlow, error) {
+	return accountDealFlows(accountID).OrderBy("id").Get(ctx)
 }
 
-func DealFlowsOf(ctx context.Context, accountID int64) ([]DealFlowView, error) {
-	rows, err := dealFlowQuery(accountID).OrderBy("deal_flows.id").Get[dealFlowRow](ctx)
-	if err != nil {
-		return nil, err
-	}
-	flows := make([]models.DealFlow, len(rows))
-	for i, row := range rows {
-		flows[i] = row.DealFlow
-	}
-	if err := model.LoadManyWhere(ctx, flows, "stages", dealFlowStages); err != nil {
-		return nil, err
-	}
-	views := make([]DealFlowView, len(flows))
-	for i, flow := range flows {
-		views[i] = dealFlowView(flow, rows[i].DealCount)
-	}
-	return views, nil
+func DealFlowOf(ctx context.Context, accountID, id int64) (models.DealFlow, error) {
+	flow, err := accountDealFlows(accountID).Find(ctx, id)
+	return flow, notFound[models.DealFlow](err)
 }
 
-func DealFlowOf(ctx context.Context, accountID, id int64) (DealFlowView, error) {
-	row, err := dealFlowQuery(accountID).WhereEq("deal_flows.id", id).First[dealFlowRow](ctx)
-	if err != nil {
-		return DealFlowView{}, notFound[models.DealFlow](err)
-	}
-	if err := model.LoadWhere(ctx, &row.DealFlow, "stages", dealFlowStages); err != nil {
-		return DealFlowView{}, err
-	}
-	return dealFlowView(row.DealFlow, row.DealCount), nil
-}
-
-func dealFlowQuery(accountID int64) *db.Query {
-	return model.Query[models.DealFlow]().Scope(models.InAccount[models.DealFlow](accountID)).Select("id", "name").
-		LeftJoin("deals", "deals.deal_flow_id", "=", "deal_flows.id").
-		SelectRaw("count(deals.id) as deal_count").GroupBy("deal_flows.id")
-}
-
-func dealFlowStages(q *model.Builder[models.DealStage]) *model.Builder[models.DealStage] {
-	return q.OrderBy("position").OrderBy("id").WithExists("deals")
-}
-
-func dealFlowView(flow models.DealFlow, dealCount int) DealFlowView {
-	stages := make([]DealStageView, 0, len(flow.Stages))
-	for _, stage := range flow.Stages {
-		stages = append(stages, DealStageView{DealStage: stage, InUse: stage.HasDeals})
-	}
-	return DealFlowView{ID: flow.ID, Name: flow.Name, Stages: stages, DealCount: dealCount}
+func accountDealFlows(accountID int64) *model.Builder[models.DealFlow] {
+	return model.Query[models.DealFlow]().Scope(models.InAccount[models.DealFlow](accountID)).WithCount("deals").
+		WithWhere("stages", func(q *model.Builder[models.DealStage]) *model.Builder[models.DealStage] {
+			return q.OrderBy("position").OrderBy("id").WithExists("deals")
+		})
 }
 
 func DealFlowPrefillOf(ctx context.Context, accountID int64) (DealFlowPrefill, error) {

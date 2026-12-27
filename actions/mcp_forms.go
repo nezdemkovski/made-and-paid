@@ -112,6 +112,12 @@ func mcpScalarChange[T ~string](invalid mcpFormErrors, path jsontext.Pointer, va
 	return sent(trimmed)
 }
 
+func (invalid mcpFormErrors) blank[T ~string](path jsontext.Pointer, value T) {
+	if value != "" && mcpTrim(value) == "" {
+		invalid[path] = validation.Failure{Rule: "required"}
+	}
+}
+
 func (invalid mcpFormErrors) date(path jsontext.Pointer, value *string) *date.Date {
 	text := mcpText(value)
 	if text == nil {
@@ -123,13 +129,6 @@ func (invalid mcpFormErrors) date(path jsontext.Pointer, value *string) *date.Da
 		return nil
 	}
 	return &parsed
-}
-
-func (invalid mcpFormErrors) dateValueChange(path jsontext.Pointer, value string) validation.Sometimes[date.Date] {
-	if value == "" {
-		return validation.Sometimes[date.Date]{}
-	}
-	return sent(ValueOr(invalid.date(path, &value), date.Date{}))
 }
 
 func (invalid mcpFormErrors) decimal(path jsontext.Pointer, value *string) *numeric.Decimal {

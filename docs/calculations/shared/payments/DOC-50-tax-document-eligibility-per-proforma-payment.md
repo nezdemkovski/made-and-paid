@@ -20,7 +20,7 @@ Determine which individual advances can generate tax documents.
 
 ## Current implementation
 
-[Manual issuance](../../../../actions/invoice_payments.go#L84), [payment actions](../../../../actions/invoice_details.go#L119), [MCP preview](../../../../actions/mcp_delivery.go#L108), [automatic follow-up](../../../../actions/invoice_payments.go#L382), [receipt detail](../../../../resources/js/pages/Invoices/Show.tsx), [invoices.go:244](../../../../actions/invoices.go#L244)
+[Manual issuance](../../../../actions/invoice_payments.go#L84), [payment actions](../../../../actions/invoice_details.go#L122), [MCP preview](../../../../actions/mcp_delivery.go#L108), [automatic follow-up](../../../../actions/invoice_payments.go#L370), [receipt detail](../../../../resources/js/pages/Invoices/Show.tsx), [invoices.go:244](../../../../actions/invoices.go#L244)
 
 ## Formula and rounding
 
@@ -36,4 +36,4 @@ A draft final invoice still counts in the manual existence check. A linked payme
 
 ## Tests
 
-[Unspecified advance refusal](../../../../tests/feature/cash_records_test.go#L83). Related scenarios include [invoice_advances_test.go:139](../../../../tests/feature/invoice_advances_test.go#L139), [api_invoices_test.go:301](../../../../tests/feature/api_invoices_test.go#L301), [api_invoices_test.go:313](../../../../tests/feature/api_invoices_test.go#L313).
+[Unspecified advance refusal](../../../../tests/feature/cash_records_test.go#L83). Related scenarios include [invoice_advances_test.go:139](../../../../tests/feature/invoice_advances_test.go#L139), [api_invoices_test.go:305](../../../../tests/feature/api_invoices_test.go#L305), [api_invoices_test.go:317](../../../../tests/feature/api_invoices_test.go#L317).

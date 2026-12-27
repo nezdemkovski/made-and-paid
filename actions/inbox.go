@@ -2,15 +2,12 @@ package actions
 
 import (
 	"archive/zip"
-	"bytes"
 	"context"
 	"fmt"
 	"io"
-	"mime"
-	"net/http"
-	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -28,6 +25,7 @@ import (
 const (
 	InboxMaxFiles         = 250
 	InboxMaxFileKilobytes = 4096
+	inboxMaxFileName      = 255
 
 	structuredReadLimit = 16 << 20
 )
@@ -124,34 +122,20 @@ func InboxFilesOf(accountID int64) *model.Builder[models.File] {
 	return inboxFiles(accountID).Latest().OrderByDesc("id")
 }
 
-func StoreInboxFile(ctx context.Context, accountID int64, upload *web.Upload) (int64, error) {
-	return storeInboxFile(ctx, accountID, upload.Extension(), func(ctx context.Context, path string, set db.Values) (models.File, error) {
-		return storeFile(ctx, accountID, upload, path, set)
-	})
+type InboxUploadForm struct {
+	File *web.Upload `json:"file"`
 }
 
-func StoreInboxData(ctx context.Context, accountID int64, name string, data []byte) (int64, error) {
-	mimeType, _, _ := strings.Cut(http.DetectContentType(data), ";")
-	if name == "" {
-		name = "attachment" + extensionOf(mimeType)
-	}
-	return storeInboxFile(ctx, accountID, strings.TrimPrefix(filepath.Ext(name), "."), func(ctx context.Context, path string, set db.Values) (models.File, error) {
-		f := models.File{Name: name, MimeType: mimeType, Size: int64(len(data)), Path: path}
-		return storeStream(ctx, accountID, f, bytes.NewReader(data), set)
-	})
+func (f *InboxUploadForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.File, rule.Required, rule.File, rule.Max(InboxMaxFileKilobytes), rule.Func(shortFileName)))
 }
 
-func extensionOf(mimeType string) string {
-	if ext, ok := preferredExtensions[mimeType]; ok {
-		return ext
+func shortFileName(_ context.Context, field validation.Field) error {
+	if file, ok := field.File(); ok && utf8.RuneCountInString(file.Name()) > inboxMaxFileName {
+		return field.Fail("validation.file_name_length")
 	}
-	if exts, _ := mime.ExtensionsByType(mimeType); len(exts) > 0 {
-		return exts[0]
-	}
-	return ".bin"
+	return nil
 }
-
-var preferredExtensions = map[string]string{"application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp", "text/xml": ".xml", "text/plain": ".txt"}
 
 func reserveInboxSpace(ctx context.Context, accountID int64, incoming int) error {
 	if _, err := model.Query[models.Account]().WhereEq("id", accountID).LockForUpdate().First(ctx); err != nil {
@@ -167,13 +151,13 @@ func reserveInboxSpace(ctx context.Context, accountID int64, incoming int) error
 	return nil
 }
 
-func storeInboxFile(ctx context.Context, accountID int64, extension string, put func(context.Context, string, db.Values) (models.File, error)) (int64, error) {
+func StoreInboxFile(ctx context.Context, accountID int64, upload *web.Upload) (int64, error) {
 	var id int64
-	err := withUpload(ctx, accountID, extension, func(ctx context.Context, path string) error {
+	err := withUpload(ctx, accountID, upload.Extension(), func(ctx context.Context, path string) error {
 		if err := reserveInboxSpace(ctx, accountID, 1); err != nil {
 			return err
 		}
-		file, err := put(ctx, path, db.Values{"inbox_status": models.InboxFileNew})
+		file, err := storeFile(ctx, accountID, upload, path, db.Values{"inbox_status": models.InboxFileNew})
 		if err != nil {
 			return err
 		}

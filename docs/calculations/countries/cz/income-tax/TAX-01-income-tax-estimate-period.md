@@ -18,7 +18,7 @@ Separate results to date from the full tax year.
 
 [ITA § 16b](https://www.zakonyprolidi.cz/cs/1992-586#p16b) defines the calendar tax year. The dashboard snapshot and access to earlier verified schedules are product choices.
 
-[TaxEstimateOf](../../../../../actions/taxes.go#L314) counts June as six months even on 1 June. Annual amounts include later entries. Other years are rejected.
+[TaxEstimateOf](../../../../../actions/taxes.go#L311) counts June as six months even on 1 June. Annual amounts include later entries. Other years are rejected.
 
 See [annual inputs, statute abbreviations and sources](../../../cz-income.md#period-and-source-conventions).
 
@@ -26,7 +26,7 @@ See [annual inputs, statute abbreviations and sources](../../../cz-income.md#per
 
 [Panel visibility](../../../../../actions/dashboard_panels.go) follows issuer capability. [Dashboard data](../../../../../actions/dashboard.go) separates an unavailable year from an estimate. [Widget](../../../../../resources/js/features/income-tax/components/tax-overview-widget.tsx) and [year selector](../../../../../resources/js/pages/Taxes/Index.tsx) keep verified years accessible.
 
-[TaxEstimateOf](../../../../../actions/taxes.go#L314), [year selection](../../../../../support/tax/countries/cz/incometax/constants.go#L64)
+[TaxEstimateOf](../../../../../actions/taxes.go#L311), [year selection](../../../../../support/tax/countries/cz/incometax/constants.go#L64)
 
 ## Formula and rounding
 

@@ -18,7 +18,7 @@ The application sets these limits for this workflow. No statutory threshold appl
 
 ## Current implementation
 
-[inventory.go](../../../../actions/inventory.go#L106) · [inventory.go](../../../../actions/inventory.go#L144) · [inventory_move_changes.go](../../../../actions/inventory_move_changes.go#L32) · [inventory_moves.go](../../../../actions/inventory_moves.go#L85) · [inventory_moves.go](../../../../actions/inventory_moves.go#L118)
+[inventory.go](../../../../actions/inventory.go#L105) · [inventory.go](../../../../actions/inventory.go#L143) · [inventory_moves.go](../../../../actions/inventory_moves.go#L92) · [inventory_moves.go](../../../../actions/inventory_moves.go#L125)
 
 ## Formula and rounding
 

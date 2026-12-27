@@ -22,7 +22,7 @@ This review covers first transmission identification. Recovery deadlines depend 
 
 ## Current implementation
 
-[sendEetSale](../../../../../actions/eet.go#L509) · [eet.go](../../../../../support/eet/eet.go)
+[sendEetSale](../../../../../actions/eet.go#L510) · [eet.go](../../../../../support/eet/eet.go)
 
 ## Formula and rounding
 

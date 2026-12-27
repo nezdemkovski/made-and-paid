@@ -20,7 +20,7 @@ For a Czech payment rounded to whole crowns, [VAT Act § 36(5)](https://www.zako
 
 ## Current implementation
 
-[PrepareOwned](../../../../support/tax/documents/documents.go#L54), [applyRounding](../../../../support/tax/documents/documents.go#L74)
+[PrepareOwned](../../../../support/tax/documents/documents.go#L55), [applyRounding](../../../../support/tax/documents/documents.go#L78)
 
 ## Formula and rounding
 

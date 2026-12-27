@@ -1,13 +1,8 @@
 package inboxfiles
 
 import (
-	"context"
-	"encoding/base64"
 	"net/http"
-	"strings"
 
-	"go.laravel.com/validation"
-	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -15,40 +10,6 @@ import (
 )
 
 const perPage = 40
-
-type InboxUpload struct {
-	File       *web.Upload `json:"file"`
-	Attachment string      `json:"attachment"`
-	Filename   string      `json:"filename"`
-	data       []byte
-}
-
-func (f *InboxUpload) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.File, rule.When(f.Attachment == "", rule.Required), rule.File, rule.Max(actions.InboxMaxFileKilobytes)),
-		rule.Field(&f.Attachment, rule.Func(func(_ context.Context, field validation.Field) error {
-			data, ok := decodeDataURL(field.String())
-			if !ok {
-				return field.Fail("The :attribute must be a base64 data URL.")
-			}
-			if len(data) > actions.InboxMaxFileKilobytes<<10 {
-				return field.Fail("The :attribute may not be greater than 4096 kilobytes.")
-			}
-			f.data = data
-			return nil
-		})),
-		rule.Field(&f.Filename, rule.Max(255)),
-	)
-}
-
-func decodeDataURL(s string) ([]byte, bool) {
-	meta, payload, found := strings.Cut(strings.TrimPrefix(s, "data:"), ",")
-	if !found || !strings.HasPrefix(s, "data:") || !strings.HasSuffix(meta, ";base64") {
-		return nil, false
-	}
-	data, err := base64.StdEncoding.DecodeString(payload)
-	return data, err == nil && len(data) > 0
-}
 
 func Index(r *web.Request) *web.Response {
 	page, err := actions.InboxFilesOf(models.CurrentAccountID(r)).Paginate(r, r.Page(perPage))
@@ -60,17 +21,11 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Store(r *web.Request) *web.Response {
-	form, err := r.Validate[InboxUpload]()
+	form, err := r.Validate[actions.InboxUploadForm]()
 	if err != nil {
 		return web.Fail(err)
 	}
-	accountID := models.CurrentAccountID(r)
-	var id int64
-	if form.File != nil {
-		id, err = actions.StoreInboxFile(r, accountID, form.File)
-	} else {
-		id, err = actions.StoreInboxData(r, accountID, form.Filename, form.data)
-	}
+	id, err := actions.StoreInboxFile(r, models.CurrentAccountID(r), form.File)
 	if err != nil {
 		return web.Fail(err)
 	}

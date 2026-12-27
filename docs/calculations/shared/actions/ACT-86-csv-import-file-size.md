@@ -18,7 +18,7 @@ The application sets these limits for this workflow. No statutory threshold appl
 
 ## Current implementation
 
-[contact_exchange.go](../../../../actions/contact_exchange.go#L31) · [contact_exchange.go](../../../../actions/contact_exchange.go#L69) · [inventory_exchange.go](../../../../actions/inventory_exchange.go)
+[contact_exchange.go](../../../../actions/contact_exchange.go#L28) · [contact_exchange.go](../../../../actions/contact_exchange.go#L60) · [inventory_exchange.go](../../../../actions/inventory_exchange.go)
 
 ## Formula and rounding
 

@@ -51,15 +51,15 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	changes, err := r.Validate[actions.ExpenseChanges]()
-	if err != nil {
+	var form actions.ExpenseForm
+	if err := r.ValidateInto(&form, form.ChangeRules()...); err != nil {
 		return web.Fail(err)
 	}
 	expense, err := actions.FromRoute[models.Expense](r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := actions.ChangeExpense(r, models.CurrentAccountID(r), expense.ID, changes); err != nil {
+	if err := actions.ChangeExpense(r, models.CurrentAccountID(r), expense.ID, form); err != nil {
 		return web.Fail(err)
 	}
 	return apiresponse.Detail(r, expense.ID, web.JSON, actions.ExpenseDetailOf)

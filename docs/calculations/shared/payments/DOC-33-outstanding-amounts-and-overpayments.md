@@ -20,7 +20,7 @@ Under [Civil Code § 1908](https://www.zakonyprolidi.cz/cs/2012-89#p1908) perfor
 
 ## Current implementation
 
-[createMonetaryColumns](../../../../database/migrations/schema_money.go#L26)
+[createMonetaryColumns](../../../../database/migrations/schema_money.go#L9)
 
 ## Formula and rounding
 

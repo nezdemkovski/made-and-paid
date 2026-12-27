@@ -16,7 +16,7 @@ Assign payments to periods at their local currency value.
 
 **Review on 24 December 2026** · Czech rules in force in December 2026.
 
-The payment date and recorded bank amount describe cash movement. The [single-entry estimate](../../../../actions/taxes.go#L348) reuses these amounts for tax records. Under [Income Taxes Act § 38(1)(b), (5)–(7)](https://www.zakonyprolidi.cz/cs/1992-586#p38), a non-accounting taxpayer converting foreign income uses the applicable daily rate or the uniform rate consistently for the period. [§ 7b](https://www.zakonyprolidi.cz/cs/1992-586#p7b) also requires asset and debt records. The [Financial Administration guidance for 2025](https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/dotazy-a-odpovedi/dan-z-prijmu-fyzickych-osob/aktualne-k-dani-z-prijmu-fyzickych-osob-2025) identifies daily ČNB rates and the annual rates in GFŘ D-75.
+The payment date and recorded bank amount describe cash movement. The [single-entry estimate](../../../../actions/taxes.go#L345) reuses these amounts for tax records. Under [Income Taxes Act § 38(1)(b), (5)–(7)](https://www.zakonyprolidi.cz/cs/1992-586#p38), a non-accounting taxpayer converting foreign income uses the applicable daily rate or the uniform rate consistently for the period. [§ 7b](https://www.zakonyprolidi.cz/cs/1992-586#p7b) also requires asset and debt records. The [Financial Administration guidance for 2025](https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/dotazy-a-odpovedi/dan-z-prijmu-fyzickych-osob/aktualne-k-dani-z-prijmu-fyzickych-osob-2025) identifies daily ČNB rates and the annual rates in GFŘ D-75.
 
 ## Current implementation
 

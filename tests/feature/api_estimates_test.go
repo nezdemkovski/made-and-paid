@@ -39,7 +39,7 @@ func TestTheAPICreatesShowsUpdatesAndTrashesAnEstimate(t *testing.T) {
 	s.api.Get(s.onEstimate(id, "")).AssertOK().AssertJSONPath("lines.0.name", "Návrh loga")
 	s.api.PatchJSON(s.onEstimate(id, ""), map[string]any{"order_number": "OBJ-1"}).AssertOK().
 		AssertJSONPath("order_number", "OBJ-1").AssertJSONPath("lines.0.name", "Návrh loga").AssertJSONPath("issued_on", "2026-11-02")
-	assertAPIError(s.api.PostJSON(s.path("/estimates"), map[string]any{"currency": "XXX"}), http.StatusUnprocessableEntity, "VALIDATION_FAILED").
+	assertUncodedAPIError(s.api.PostJSON(s.path("/estimates"), map[string]any{"currency": "XXX"}), http.StatusUnprocessableEntity).
 		AssertJSONPathWhere[[]any]("errors.issued_on", func(m []any) bool { return len(m) == 1 })
 
 	s.api.Delete(s.onEstimate(id, "")).AssertStatus(http.StatusNoContent)
@@ -98,7 +98,7 @@ func TestTheAPIEmailsAndPrintsAnEstimate(t *testing.T) {
 	emails.AssertSent(func(_ mails.Document, email *mail.Email) bool {
 		return email.HasTo("klient@example.com") && email.HasCC("sef@example.com") && strings.Contains(email.Text, "/public/estimates/"+e.Token)
 	})
-	assertAPIError(s.api.PostJSON(s.onEstimate(e.ID, "/emails"), map[string]any{"body": ""}), http.StatusUnprocessableEntity, "VALIDATION_FAILED")
+	assertUncodedAPIError(s.api.PostJSON(s.onEstimate(e.ID, "/emails"), map[string]any{"body": ""}), http.StatusUnprocessableEntity)
 
 	res := s.api.Get(s.onEstimate(e.ID, "/pdf")).AssertOK().AssertHeader("Content-Type", "application/pdf")
 	if string(res.Body) != "%PDF-1.7 fake" {
@@ -148,7 +148,7 @@ func TestAMemberWithoutInvoicesCannotUseEstimatesThroughTheAPI(t *testing.T) {
 		api.PostJSON(s.onEstimate(e.ID, "/order"), nil),
 		api.Get(s.onEstimate(e.ID, "/pdf")),
 	} {
-		assertAPIError(res, http.StatusForbidden, "FORBIDDEN")
+		assertUncodedAPIError(res, http.StatusForbidden)
 	}
 	s.guest.AssertDatabaseCount("estimates", 1)
 	s.guest.AssertDatabaseHas("estimates", db.Values{"id": e.ID, "status": "open", "order_number": nil, "deleted_at": nil})
@@ -169,7 +169,7 @@ func TestAReadOnlyMemberReadsEstimatesButCannotChangeThemThroughTheAPI(t *testin
 		api.Delete(s.onEstimate(e.ID, "")),
 		api.PostJSON(s.onEstimate(e.ID, "/rejection"), nil),
 	} {
-		assertAPIError(res, http.StatusForbidden, "FORBIDDEN")
+		assertUncodedAPIError(res, http.StatusForbidden)
 	}
 	s.guest.AssertDatabaseCount("estimates", 1)
 	s.guest.AssertDatabaseHas("estimates", db.Values{"id": e.ID, "status": "open", "order_number": nil, "deleted_at": nil})

@@ -242,14 +242,6 @@
     "failed": "Kontaktimport fehlgeschlagen",
     "fixAndRetry": "Beheben Sie die Fehler in der CSV-Datei und laden Sie sie erneut hoch.",
     "errorLine": "Zeile {{row}} / {{field}} – {{message}}",
-    "codes": {
-      "required": "ist ein Pflichtfeld",
-      "invalid": "ist kein gültiger Wert",
-      "not_a_number": "ist keine Zahl",
-      "too_many": "darf höchstens drei E-Mail-Adressen enthalten",
-      "missing_column": "Spalte fehlt in der Kopfzeile",
-      "empty": "die Datei enthält keine Kontakte"
-    },
     "sample": "Beispieldatei herunterladen",
     "sideTitle": "Kontakte aus CSV importieren",
     "sideText": "Laden Sie die Beispieldatei herunter und öffnen Sie sie in einer Tabellenkalkulation. Ergänzen Sie Ihre Kontakte, speichern Sie die Datei als CSV und laden Sie sie hier hoch."

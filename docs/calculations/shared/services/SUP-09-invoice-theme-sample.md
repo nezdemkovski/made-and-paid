@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[samples.go](../../../../support/documents/samples.go#L14)
+[samples.go](../../../../support/documents/samples.go#L16)
 
 ## Formula and rounding
 

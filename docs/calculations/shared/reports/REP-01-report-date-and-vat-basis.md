@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[ReportOptionsOf](../../../../actions/reports.go#L280), [documentDate](../../../../support/reportquery/ledger.go#L46)
+[ReportOptionsOf](../../../../actions/reports.go#L300), [documentDate](../../../../support/reportquery/ledger.go#L46)
 
 ## Formula and rounding
 

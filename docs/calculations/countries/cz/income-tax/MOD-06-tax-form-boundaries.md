@@ -22,7 +22,7 @@ See [TAX-10](TAX-10-personal-and-spouse-credits.md).
 
 ## Current implementation
 
-[Settings and yearly forms](../../../../../actions/taxes.go#L40), [TaxAdvance](../../../../../models/tax.go#L245), [deductions](../../../../../models/tax.go#L186), [children](../../../../../models/tax.go#L240)
+[Settings and yearly forms](../../../../../actions/taxes.go#L40), [TaxAdvance](../../../../../models/tax.go#L102), [deductions](../../../../../models/tax.go#L186), [children](../../../../../models/tax.go#L240)
 
 ## Formula and rounding
 

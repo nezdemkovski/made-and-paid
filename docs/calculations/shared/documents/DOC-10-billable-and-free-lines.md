@@ -16,11 +16,11 @@ Preserve meaningful items while removing blank rows.
 
 **Scope** Czech transactions, December 2026
 
-[VAT Act § 29(1)(f, i–l)](https://www.zakonyprolidi.cz/cs/2004-235#p29) requires the extent and subject of supply and applicable pricing and tax details on an ordinary tax invoice. [Accounting Act § 11(1)](https://www.zakonyprolidi.cz/cs/1991-563#p11) also requires transaction details. Keeping an unnamed CZK 50 line preserves the arithmetic, but its [placeholder name](../../../../support/documents/gobl.go#L202) cannot establish what was supplied. Filtering empty rows is an editor choice. A zero price alone does not determine VAT treatment.
+[VAT Act § 29(1)(f, i–l)](https://www.zakonyprolidi.cz/cs/2004-235#p29) requires the extent and subject of supply and applicable pricing and tax details on an ordinary tax invoice. [Accounting Act § 11(1)](https://www.zakonyprolidi.cz/cs/1991-563#p11) also requires transaction details. Keeping an unnamed CZK 50 line preserves the arithmetic, but its [placeholder name](../../../../support/documents/gobl.go#L204) cannot establish what was supplied. Filtering empty rows is an editor choice. A zero price alone does not determine VAT treatment.
 
 ## Current implementation
 
-[CleanLines](../../../../support/documents/documents.go#L71), [Calculate](../../../../support/documents/calculate.go#L54)
+[CleanLines](../../../../support/documents/documents.go#L71), [Calculate](../../../../support/documents/calculate.go#L57)
 
 ## Formula and rounding
 

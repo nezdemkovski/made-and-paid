@@ -17,7 +17,7 @@ func TestAFailingAccountDoesNotHoldBackTheOthersScheduledEmails(t *testing.T) {
 	prague, _ := time.LoadLocation("Europe/Prague")
 	client.TravelTo(time.Date(2026, 12, 3, 23, 10, 0, 0, prague))
 	stub := smtptest.Start(t, "tajne-heslo")
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
 	saveEmailSettings(t, client, map[string]any{"scheduled_emails_enabled": true})
 	failing := issue(t, client, invoiceForm(emailedCustomer(t, client).ID, nil))

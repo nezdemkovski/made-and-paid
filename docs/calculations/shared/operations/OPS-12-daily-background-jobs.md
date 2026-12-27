@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[Schedule](../../../../commands/schedule.go#L19), [refresh](../../../../jobs/refresh_ares.go#L19)
+[Schedule](../../../../commands/schedule.go#L13), [refresh](../../../../jobs/refresh_ares.go#L19)
 
 ## Formula and rounding
 
@@ -34,4 +34,4 @@ Saturday has no scheduled ARES refresh.
 
 ## Tests
 
-See [exports](../../../../tests/feature/exports_test.go#L438) for the related workflow. Coverage of the exact example and boundary above has not been established.
+See [exports](../../../../tests/feature/exports_test.go#L434) for the related workflow. Coverage of the exact example and boundary above has not been established.

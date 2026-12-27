@@ -20,7 +20,7 @@ The [ISDOC schema](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd) uses [
 
 ## Current implementation
 
-[parse.go line 290](../../../../../support/tax/countries/cz/isdoc/parse.go#L303)
+[parse.go line 303](../../../../../support/tax/countries/cz/isdoc/parse.go#L303)
 
 ## Formula and rounding
 
@@ -36,6 +36,6 @@ An invalid suffix, a timezone beyond ±14:00 or a non-leap 29 February returns n
 
 ## Tests
 
-[protocol_test.go line 68](../../../../../support/tax/countries/cz/isdoc/protocol_test.go#L77), [parse_test.go line 112](../../../../../support/tax/countries/cz/isdoc/parse_test.go#L112).
+[protocol_test.go line 77](../../../../../support/tax/countries/cz/isdoc/protocol_test.go#L77), [parse_test.go line 112](../../../../../support/tax/countries/cz/isdoc/parse_test.go#L112).
 
 [Scenario review](../../../../../docs/calculations/document-audit.md) · 24 December 2026

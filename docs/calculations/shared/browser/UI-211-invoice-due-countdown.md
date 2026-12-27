@@ -18,7 +18,7 @@ This is a display rule.
 
 ## Current implementation
 
-[Calendar days](../../../../models/invoice.go#L284) · [List hint](../../../../resources/js/features/invoices/components/invoice-row.tsx#L220) · [Invoice summary](../../../../resources/js/pages/Invoices/Show.tsx#L215)
+[Calendar days](../../../../models/invoice.go#L293) · [List hint](../../../../resources/js/features/invoices/components/invoice-row.tsx#L220) · [Invoice summary](../../../../resources/js/pages/Invoices/Show.tsx#L215)
 
 ## Formula and rounding
 

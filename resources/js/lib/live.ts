@@ -2,6 +2,7 @@ import type { HttpRequestConfig, LiveTransport } from "@inertiajs/core";
 import { createEchoTransport } from "@inertiajs/core/echo";
 import { http, router } from "@inertiajs/react";
 import { useEffect } from "react";
+import { languageHeader } from "@/i18n";
 import { useInBackground } from "@/lib/workspace";
 import { VisitMethod } from "@/types/shared";
 import { configureEcho, echo, echoIsConfigured } from "@laravel/echo-react";
@@ -15,7 +16,7 @@ type AccountRevision = { accountId: number; revision: number };
 async function hasChanged(snapshot: AccountRevision) {
   try {
     const response = await fetch("/account-revision", {
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", ...languageHeader() },
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });

@@ -34,4 +34,4 @@ Separately dispatched resends can increase the attempt count under [TAX-52](TAX-
 
 ## Tests
 
-[eet_test.go](../../../../../tests/feature/eet_test.go#L251) covers the related workflow. A test of this exact timeout was not established.
+[eet_test.go](../../../../../tests/feature/eet_test.go#L254) covers the related workflow. A test of this exact timeout was not established.

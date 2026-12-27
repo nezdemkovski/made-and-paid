@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
-import { lookupError, lookupValue, problemMessage, useCandidates } from "@/lib/lookups";
+import { lookupError, lookupValue, useCandidates } from "@/lib/lookups";
 import { date, money } from "@/lib/format";
 import type { Movement, PairingCandidate } from "@/types/bank";
 import type { Lookup } from "@/types/shared";
@@ -76,7 +76,7 @@ export function PairingCandidates({ movement: m }: { movement: Movement }) {
       </InputGroup>
       {problem ? (
         <p role="alert" className="py-4 text-destructive">
-          {problemMessage(problem)}
+          {problem.message}
         </p>
       ) : !data ? (
         <Spinner />

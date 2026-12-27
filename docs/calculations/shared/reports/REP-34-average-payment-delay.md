@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[ContactOverviewOf](../../../../actions/contact_details.go#L110)
+[ContactOverviewOf](../../../../actions/contact_details.go#L103)
 
 ## Formula and rounding
 

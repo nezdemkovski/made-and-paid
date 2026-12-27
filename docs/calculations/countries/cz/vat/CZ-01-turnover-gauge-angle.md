@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[Gauge](../../../../../resources/js/features/vat-threshold/components/vat-turnover-widget.tsx#L12)
+[Gauge](../../../../../resources/js/features/vat-threshold/components/vat-turnover-widget.tsx#L11)
 
 ## Formula and rounding
 

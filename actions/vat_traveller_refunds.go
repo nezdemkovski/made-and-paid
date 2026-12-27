@@ -40,7 +40,7 @@ func SaveTravellerRefunds(ctx context.Context, accountID int64, year int, f Trav
 		return errVatPeriodInvalid.On("month")
 	}
 	return changeAccountData(ctx, accountID, func(ctx context.Context) error {
-		_, err := db.Table("vat_traveller_refunds").Upsert(ctx, []db.Values{{"account_id": accountID, "year": year, "month": f.Month, "amount": *f.Amount}}, []string{"account_id", "year", "month"}, []string{"amount"})
+		_, err := db.Table("vat_traveller_refunds").Upsert(ctx, []db.Values{{"account_id": accountID, "year": year, "month": f.Month, "amount": *f.Amount}}, []string{"account_id", "year", "month"}, nil)
 		return err
 	})
 }
@@ -49,10 +49,10 @@ type monthlyTravellerRefunds [monthsInVat]decimal.Money
 
 func travellerRefundsOf(ctx context.Context, accountID int64, year int) (monthlyTravellerRefunds, error) {
 	var refunds monthlyTravellerRefunds
-	rows, err := db.Select[struct {
+	rows, err := db.Table("vat_traveller_refunds").WhereEq("account_id", accountID).WhereEq("year", year).Get[struct {
 		Month  int             `db:"month"`
 		Amount numeric.Decimal `db:"amount"`
-	}](ctx, "select month,amount from vat_traveller_refunds where account_id=? and year=?", accountID, year)
+	}](ctx)
 	if err != nil {
 		return refunds, err
 	}

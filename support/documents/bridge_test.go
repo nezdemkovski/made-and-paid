@@ -35,7 +35,7 @@ func TestTransferInstructions(t *testing.T) {
 		{"custom", Details{PaymentMethod: models.PaymentMethodCustom, BankAccountNumber: &number}, pay.MeansKeyAny, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			p, err := toGoblPayment(tc.details, Texts{})
+			p, err := toGoblPayment(t.Context(), tc.details)
 			if err != nil {
 				t.Fatal(err)
 			}

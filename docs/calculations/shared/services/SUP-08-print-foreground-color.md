@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[page.go](../../../../support/documents/page.go#L428)
+[page.go](../../../../support/documents/page.go#L401)
 
 ## Formula and rounding
 

@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[ScanTodos](../../../../actions/todos.go#L290), [settleTodos](../../../../actions/todos.go#L336), [announceChange](../../../../actions/live.go#L24)
+[ScanTodos](../../../../actions/todos.go#L252), [settleTodos](../../../../actions/todos.go#L309), [announceChange](../../../../actions/live.go#L24)
 
 ## Formula and rounding
 

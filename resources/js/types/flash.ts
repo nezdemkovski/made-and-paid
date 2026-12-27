@@ -2,7 +2,7 @@ import type { StatementPreview } from "@/types/bank";
 import type { BulkResult } from "@/types/bulk";
 import type { Attachment } from "@/types/documents";
 import type { Export } from "@/types/exports";
-import type { ImportError } from "@/types/imports";
+import type { ContactImportError, ImportError } from "@/types/imports";
 import type { InventoryRemoved } from "@/types/inventory";
 import type { SentInvitation } from "@/types/members";
 import type { TransferLinks } from "@/types/ownership";
@@ -28,6 +28,7 @@ export interface FlashData {
   savedFlowId?: number;
   bulkResult?: BulkResult;
   createdExport?: Export;
+  contactImportErrors?: ContactImportError[];
   createdContactId?: number;
   createdSettingId?: number;
   importErrors?: ImportError[];

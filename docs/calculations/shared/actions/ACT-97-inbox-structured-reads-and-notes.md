@@ -18,7 +18,7 @@ The application sets these limits for this workflow. No statutory threshold appl
 
 ## Current implementation
 
-[inbox.go](../../../../actions/inbox.go#L32) · [inbox.go](../../../../actions/inbox.go#L191) · [inbox.go](../../../../actions/inbox.go#L381)
+[inbox.go](../../../../actions/inbox.go#L30) · [inbox.go](../../../../actions/inbox.go#L175) · [inbox.go](../../../../actions/inbox.go#L374)
 
 ## Formula and rounding
 

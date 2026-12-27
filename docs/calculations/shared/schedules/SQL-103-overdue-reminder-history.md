@@ -18,7 +18,7 @@ The reminder history policy is a product choice.
 
 ## Current implementation
 
-[SendReminders](../../../../actions/email_automation.go#L54) selects [live statuses](../../../../models/email.go#L71) and automatic messages for the company. The [history query](../../../../actions/email_automation.go#L85) groups overdue reminders by invoice. The [automatic email request](../../../../actions/email_automation.go#L198) receives the prior message ID.
+[SendReminders](../../../../actions/email_automation.go#L51) selects [live statuses](../../../../models/email.go#L71) and automatic messages for the company. The [history query](../../../../actions/email_automation.go#L85) groups overdue reminders by invoice. The [automatic email request](../../../../actions/email_automation.go#L198) receives the prior message ID.
 
 ## Formula and rounding
 

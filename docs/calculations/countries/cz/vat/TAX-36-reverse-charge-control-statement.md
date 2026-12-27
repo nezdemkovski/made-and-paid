@@ -28,7 +28,7 @@ The [Financial Administration control statement instructions, A.1 and B.1](https
 
 ## Formula and rounding
 
-Issued domestic reverse charge uses A.1. On a CZK invoice without advances each supplied line code overrides the document code. Sum stored GOBL bases by code and retain the same invoice number. Require the bases to reconcile to the local subtotal. Section C uses the full line 25 base once. For received domestic reverse charge, [expenseVATBreakdown](../../../../../actions/expense_vat_breakdown.go#L23) computes GOBL totals per code in CZK and compares the base and tax per rate to the original document. B.1 displays each code’s full bands before any deduction adjustment. Foreign reverse charge enters A.2 and C except intermediary acquisitions.
+Issued domestic reverse charge uses A.1. On a CZK invoice without advances each supplied line code overrides the document code. Sum stored GOBL bases by code and retain the same invoice number. Require the bases to reconcile to the local subtotal. Section C uses the full line 25 base once. For received domestic reverse charge, [expenseVATBreakdown](../../../../../actions/expense_vat_breakdown.go#L24) computes GOBL totals per code in CZK and compares the base and tax per rate to the original document. B.1 displays each code’s full bands before any deduction adjustment. Foreign reverse charge enters A.2 and C except intermediary acquisitions.
 
 ## Expected calculation and worked example
 

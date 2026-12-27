@@ -20,7 +20,7 @@ Value remaining units without changing the prior average acquisition price.
 
 ## Current implementation
 
-[Issues](../../../../support/tax/inventory/valuation.go#L48) · [Stocktake value](../../../../support/tax/inventory/valuation.go#L18) · [Item form](../../../../resources/js/features/inventory/components/item-form.tsx#L295) · [Item detail](../../../../actions/inventory.go#L247) · [MCP detail](../../../../actions/mcp_sales_inventory.go#L57) · [2026_12_24_000005_stock_valuation.go](../../../../database/migrations/2026_12_24_000005_stock_valuation.go)
+[Issues](../../../../support/tax/inventory/valuation.go#L48) · [Stocktake value](../../../../support/tax/inventory/valuation.go#L18) · [Item form](../../../../resources/js/features/inventory/components/item-form.tsx#L295) · [Item detail](../../../../actions/inventory.go#L247) · [MCP detail](../../../../actions/mcp_sales_inventory.go#L54) · [2026_12_24_000005_stock_valuation.go](../../../../database/migrations/2026_12_24_000005_stock_valuation.go)
 
 ## Formula and rounding
 

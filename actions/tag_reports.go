@@ -83,7 +83,7 @@ func TagReportOf(ctx context.Context, accountID int64, year int, period models.R
 	if out.Tags, err = namedTagSums(ctx, accountID, y.Tags); err != nil {
 		return TagReport{}, err
 	}
-	var invoiceIDs, expenseIDs []int64
+	var invoiceIDs, expenseIDs []any
 	for _, d := range y.Documents {
 		out.Documents = append(out.Documents, TagReportDocument{Kind: d.Kind, ID: int64(d.ID), Date: d.Date, AmountLocal: fromMoney(d.AmountLocal)})
 		if d.Kind == reports.EntryInvoice {
@@ -95,46 +95,25 @@ func TagReportOf(ctx context.Context, accountID int64, year int, period models.R
 	return out, tagReportDocuments(ctx, accountID, &out, invoiceIDs, expenseIDs)
 }
 
-func tagReportDocuments(ctx context.Context, accountID int64, out *TagReport, invoiceIDs, expenseIDs []int64) error {
+func tagReportDocuments(ctx context.Context, accountID int64, out *TagReport, invoiceIDs, expenseIDs []any) error {
 	today := models.Today(ctx)
-	if len(invoiceIDs) > 0 {
-		invoices, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereIn("id", invoiceIDs).With("tags").Get(ctx)
-		if err != nil {
-			return err
-		}
-		followups, err := InvoiceFollowupsOf(ctx, accountID, invoices)
-		if err != nil {
-			return err
-		}
-		byID := map[int64]models.Invoice{}
-		for _, i := range invoices {
-			byID[i.ID] = i
-		}
-		for _, id := range invoiceIDs {
-			if i, ok := byID[id]; ok {
-				item := i.ListItem(today, followups[id])
-				item.Tags = tagRefs(i.Tags)
-				out.Invoices = append(out.Invoices, item)
-			}
-		}
-	}
-	if len(expenseIDs) == 0 {
-		return nil
-	}
-	expenses, err := model.Query[models.Expense]().WhereEq("account_id", accountID).WhereIn("id", expenseIDs).With("tags").Get(ctx)
+	invoices, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereIn("id", invoiceIDs).InOrderOf("id", invoiceIDs...).With("tags").WithExists("corrections", "followups").Get(ctx)
 	if err != nil {
 		return err
 	}
-	byID := map[int64]models.Expense{}
-	for _, e := range expenses {
-		byID[e.ID] = e
+	for _, i := range invoices {
+		item := i.ListItem(today)
+		item.Tags = tagRefs(i.Tags)
+		out.Invoices = append(out.Invoices, item)
 	}
-	for _, id := range expenseIDs {
-		if e, ok := byID[id]; ok {
-			view := e.View(today)
-			view.Tags = tagRefs(e.Tags)
-			out.Expenses = append(out.Expenses, view)
-		}
+	expenses, err := model.Query[models.Expense]().WhereEq("account_id", accountID).WhereIn("id", expenseIDs).InOrderOf("id", expenseIDs...).With("tags").Get(ctx)
+	if err != nil {
+		return err
+	}
+	for _, e := range expenses {
+		view := e.View(today)
+		view.Tags = tagRefs(e.Tags)
+		out.Expenses = append(out.Expenses, view)
 	}
 	return nil
 }

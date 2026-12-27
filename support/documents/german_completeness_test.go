@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"go.laravel.com/date"
+	"go.laravel.com/lang"
 	"go.laravel.com/numeric"
 
 	"app/languages"
@@ -34,7 +35,7 @@ func TestGermanPrintKeepsTheSupplyDateWhenItMatchesIssueOrFallsEarlier(t *testin
 			inv.TaxableFulfillmentDue = tc.day
 			page, err := NewInvoicePage(ctx, PageInput{Invoice: inv, LocalCurrency: "EUR"})
 			want := FormatDate(tc.want, inv.Language)
-			if err != nil || page.Raw.TaxableOn != want || !slices.Contains(page.Dates, Field{Label: TextsFor(ctx, inv.Language).TaxableOn, Value: want, Wide: true}) {
+			if err != nil || page.Raw.TaxableOn != want || !slices.Contains(page.Dates, Field{Label: lang.Get(languages.In(ctx, language), "documents.taxableOn"), Value: want, Wide: true}) {
 				t.Fatalf("%s dates %v, error %v", language, page.Dates, err)
 			}
 		}
@@ -61,7 +62,7 @@ func TestGermanCreditAndDebitNotesKeepTheOriginalAndRoundTripTheAdjustmentSign(t
 	for _, language := range languages.Documents() {
 		inv.Language = models.Language(language)
 		page, err := NewInvoicePage(ctx, PageInput{Invoice: inv, LocalCurrency: "EUR", Corrects: &Corrected{Number: new("2026-ORIGINAL"), IssuedOn: original}})
-		want := Field{Label: TextsFor(ctx, inv.Language).Invoice, Value: "2026-ORIGINAL (" + FormatDate(original, inv.Language) + ")"}
+		want := Field{Label: lang.Get(languages.In(ctx, language), "documents.invoice"), Value: "2026-ORIGINAL (" + FormatDate(original, inv.Language) + ")"}
 		if err != nil || !slices.Contains(page.PaymentRest, want) || !slices.Contains(page.Payment, want) {
 			t.Fatalf("missing original for %s: %v %v", language, page.Payment, err)
 		}

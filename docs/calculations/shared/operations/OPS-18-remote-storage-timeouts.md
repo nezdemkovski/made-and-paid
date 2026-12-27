@@ -18,7 +18,7 @@ This is an operational choice. It does not establish a statutory deadline.
 
 ## Current implementation
 
-[app.go](../../../../bootstrap/app.go#L54)
+[app.go](../../../../bootstrap/app.go#L53)
 
 ## Formula and rounding
 

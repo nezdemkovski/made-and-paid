@@ -13,7 +13,7 @@ import (
 )
 
 func withBankAccount(client *laraveltest.Client) {
-	client.Post("/settings/user/confirm-password", url.Values{"password": {factoryPassword}}).AssertValid()
+	client.PasswordConfirmed()
 	client.Post("/settings/bank-accounts", url.Values{"name": {"Fio"}, "currency": {"CZK"}, "number": {"2001234567/2010"}, "iban": {"CZ4720100000002001234567"}}).
 		AssertRedirect("/settings/bank-accounts").AssertValid()
 }

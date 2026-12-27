@@ -10,7 +10,7 @@ import { InvoiceAttachmentErrors } from "@/features/invoices/components/e-invoic
 import { useAccess } from "@/features/navigation/lib/shell-props";
 import { ButtonLink } from "@/components/common/button-link";
 import { EmailFields } from "@/features/email/components/email-fields";
-import { lookupError, lookupValue, problemMessage, reloadLookup } from "@/lib/lookups";
+import { lookupError, lookupValue, reloadLookup } from "@/lib/lookups";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -76,7 +76,7 @@ function EmailLoader({ kind, ...props }: LoadedDialogProps & { kind?: EmailKind 
   if (problem) {
     return (
       <Alert variant="destructive">
-        <AlertDescription>{problemMessage(problem)}</AlertDescription>
+        <AlertDescription>{problem.message}</AlertDescription>
       </Alert>
     );
   }
@@ -139,7 +139,7 @@ function EmailForm({
         </DialogHeader>
         <Alert>
           <AlertDescription>
-            {submissionError ? problemMessage(submissionError) : tc("errors.OZG_RE_PENDING")}
+            {submissionError?.message ?? tc("errors.OZG_RE_PENDING")}
           </AlertDescription>
         </Alert>
         <DialogFooter>

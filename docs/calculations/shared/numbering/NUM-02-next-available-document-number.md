@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[NextNumber](../../../../actions/numbering.go#L132), [MaxSequence](../../../../support/numbering/format.go#L158)
+[NextNumber](../../../../actions/numbering.go#L132), [MaxSequence](../../../../support/numbering/format.go#L159)
 
 ## Formula and rounding
 

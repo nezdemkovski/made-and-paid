@@ -28,7 +28,7 @@ func TestTheAPIChangesOneLineWithoutReplacingItsNeighbours(t *testing.T) {
 			}
 			path := s.base + resource.path + "/" + itoa(created.ID)
 			invalid := map[string]any{"id": a, "quantity": "3", "unit_price": nil}
-			assertAPIError(s.api.PatchJSON(path, map[string]any{"line_changes": []any{invalid}}), http.StatusUnprocessableEntity, "VALIDATION_FAILED").
+			assertUncodedAPIError(s.api.PatchJSON(path, map[string]any{"line_changes": []any{invalid}}), http.StatusUnprocessableEntity).
 				AssertJSONPathWhere[map[string]any]("errors", hasError("line_changes.0.unit_price"))
 			s.api.Get(path).AssertOK().AssertJSONPath("lines.0.quantity", "1").AssertJSONPath("total", "150.00")
 

@@ -159,11 +159,12 @@ func TestContactsComeFiftyAPage(t *testing.T) {
 
 func TestAContactIsChangedAndDeleted(t *testing.T) {
 	client, _ := ownerClient(t)
-	c := addContact(t, client, map[string]any{"name": "Alfa", "phone": "123"})
+	c := addContact(t, client, map[string]any{"name": "Alfa", "phone": "123", "city": "Praha", "due": 14})
 
-	submit(t, client, http.MethodPut, "/contacts/"+itoa(c.ID), map[string]any{"name": "Alfa 2", "type": "both"}).
+	submit(t, client, http.MethodPut, "/contacts/"+itoa(c.ID), map[string]any{"name": "Alfa 2", "type": "both", "phone": "", "due": nil}).
 		AssertRedirect("/contacts/"+itoa(c.ID)).AssertFlash("toast.code", "CONTACT_SAVED").
-		AssertProp("contact.name", "Alfa 2").AssertProp("contact.phone", nil).AssertProp("contact.type", "both")
+		AssertProp("contact.name", "Alfa 2").AssertProp("contact.type", "both").
+		AssertProp("contact.phone", nil).AssertProp("contact.due", nil).AssertProp("contact.city", "Praha")
 	client.Delete("/contacts/"+itoa(c.ID)).AssertRedirect("/contacts").AssertFlash("toast.code", "CONTACT_DELETED")
 
 	client.AssertDatabaseMissing("contacts", db.Values{"id": c.ID})
@@ -204,8 +205,10 @@ func TestAContactCopiesEmailsToAtMostThreeAddresses(t *testing.T) {
 
 	page := "/contacts/" + itoa(c.ID) + "/edit"
 	four := map[string]any{"name": "Kopie", "email_copy": "a@example.com, b@example.com, c@example.com, d@example.com"}
-	assertFlashedError(submit(t, client.From(page), http.MethodPut, "/contacts/"+itoa(c.ID), four).AssertRedirectBackWithErrors("email_copy"), "EMAIL_COPY_TOO_MANY")
-	client.PutJSON("/contacts/"+itoa(c.ID), four).AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("code", "EMAIL_COPY_TOO_MANY")
+	submit(t, client.From(page), http.MethodPut, "/contacts/"+itoa(c.ID), four).AssertRedirect(page).
+		AssertInvalidMessage("email_copy", "The email copy may contain up to three email addresses.")
+	client.PutJSON("/contacts/"+itoa(c.ID), four).AssertUnprocessable().
+		AssertInvalidMessage("email_copy", "The email copy may contain up to three email addresses.")
 	submit(t, client.From(page), http.MethodPut, "/contacts/"+itoa(c.ID), map[string]any{"name": "Kopie", "email_copy": "a@example.com, nikdo"}).
 		AssertRedirectBackWithErrors("email_copy")
 	client.AssertDatabaseHas("contacts", db.Values{"id": c.ID, "email_copy": "a@example.com, b@example.com, c@example.com"})

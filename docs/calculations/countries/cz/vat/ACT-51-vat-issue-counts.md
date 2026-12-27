@@ -18,7 +18,7 @@ Count all occurrences while restricting visible document links.
 
 ## Current implementation
 
-[vatPeriodIssues](../../../../../actions/vat_statements.go#L404), [vatSummary](../../../../../actions/vat_statements.go#L433)
+[vatPeriodIssues](../../../../../actions/vat_statements.go#L456), [vatSummary](../../../../../actions/vat_statements.go#L476)
 
 ## Formula and rounding
 

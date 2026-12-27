@@ -10,13 +10,13 @@
 <table class="layout">
 <tr>
 <td class="col-l f-pay">
-<span class="gray">{{.Labels.AmountDue}}</span>
+<span class="gray">{{__ "documents.amountDue"}}</span>
 <div class="f-due accent">{{.AmountDue}}</div>
-{{with .Raw.BankAccount}}<span class="gray">{{$.Labels.BankAccount}}</span><div class="f-account accent">{{.}}</div>{{end}}
+{{with .Raw.BankAccount}}<span class="gray">{{__ "documents.bankAccount"}}</span><div class="f-account accent">{{.}}</div>{{end}}
 {{template "documents.fields" .PaymentRest}}
 </td>
 <td class="col-r">
-<div class="f-customer">{{template "documents.label" (dict "Text" .Labels.Customer "Color" .Color)}}{{template "documents.party" .Customer}}</div>
+<div class="f-customer">{{template "documents.label" (dict "Text" (__ "documents.customer") "Color" .Color)}}{{template "documents.party" .Customer}}</div>
 <div class="f-dates">{{template "documents.fields" .Dates}}</div>
 </td>
 </tr>

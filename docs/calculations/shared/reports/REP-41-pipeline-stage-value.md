@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[DealBoardOf](../../../../actions/deals.go#L288)
+[DealBoardOf](../../../../actions/deals.go#L268)
 
 ## Formula and rounding
 
@@ -34,4 +34,4 @@ Check the same stage label in another pipeline and an empty stage.
 
 ## Tests
 
-See [deals](../../../../tests/feature/deals_test.go) for the related workflow. Coverage of the exact example and boundary above has not been established.
+[Stage totals](../../../../tests/feature/deals_test.go#L475) cover two priced deals, an unpriced deal, a closed deal and an empty stage in CZK, EUR, USD and JPY.

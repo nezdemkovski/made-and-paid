@@ -2,6 +2,8 @@ package feature_test
 
 import (
 	"net/http"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -33,7 +35,7 @@ func issueAPIToken(t *testing.T, web *laraveltest.Client, name string, scopes ..
 	if len(scopes) == 0 {
 		scopes = []string{models.APIRead, models.APIWrite, models.APIWebhooks}
 	}
-	confirmPassword(t, web)
+	web.PasswordConfirmed()
 	res := submit(t, web, http.MethodPost, "/settings/user/api-credentials", map[string]any{"name": name, "scopes": scopes}).
 		AssertRedirect("/settings/user/api-credentials").AssertFlash("toast.code", "API_TOKEN_CREATED").AssertFlash("issuedAPIToken.name", name)
 	token := res.Flash[string]("issuedAPIToken.token")
@@ -67,7 +69,7 @@ func TestAPITokensRequirePasswordConfirmationAndAreShownOnce(t *testing.T) {
 
 func TestAPITokenIssuanceRejectsMissingAndUnknownScopes(t *testing.T) {
 	o := newAPIOwner(t)
-	confirmPassword(t, o.web)
+	o.web.PasswordConfirmed()
 	const settings = "/settings/user/api-credentials"
 	submit(t, o.web, http.MethodPost, settings, map[string]any{"name": "", "scopes": []string{models.APIRead}}).AssertInvalid("name")
 	submit(t, o.web, http.MethodPost, settings, map[string]any{"name": "Test", "scopes": []string{}}).AssertInvalid("scopes")
@@ -120,8 +122,8 @@ func TestTheUserEndpointAnswersOnlyAValidUnexpiredToken(t *testing.T) {
 		AssertJSONPath("accounts.0.id", float64(o.account.ID)).AssertJSONPath("accounts.0.role", "owner").
 		AssertJSONPath("accounts.1.name", "Druhá firma").AssertJSONPath("accounts.1.role", "read")
 
-	o.guest.Get("/api/user").AssertUnauthorized().AssertHeader("WWW-Authenticate", "Bearer").
-		AssertExactJSON(map[string]any{"error": map[string]any{"code": "UNAUTHORIZED", "message": "Unauthorized"}})
+	o.guest.Get("/api/user").AssertUnauthorized().AssertHeader("WWW-Authenticate", `Bearer scope="api:read"`).
+		AssertExactJSON(map[string]any{"message": "Unauthenticated."})
 	o.guest.WithToken("not-a-real-token").Get("/api/user").AssertUnauthorized()
 	o.guest.WithHeader("Authorization", "Basic dGVzdDp0ZXN0").Get("/api/user").AssertUnauthorized()
 	o.guest.PostJSON("/api/oauth/token", map[string]any{"grant_type": "client_credentials"}).AssertNotFound()
@@ -132,13 +134,24 @@ func TestTheUserEndpointAnswersOnlyAValidUnexpiredToken(t *testing.T) {
 	o.guest.WithToken(token).Get("/api/user").AssertUnauthorized()
 }
 
+func TestTheRESTAPIKeepsInternalErrorTextOutOfItsAnswers(t *testing.T) {
+	o := newAPIOwner(t, laraveltest.Env(map[string]string{"APP_DEBUG": "false"}))
+	api := o.guest.WithToken(issueAPIToken(t, o.web, "Eshop"))
+	contacts := accountPath(o.account, "/contacts")
+	api.Get(contacts).AssertOK()
+	if _, err := db.Exec(o.guest.Context(), "alter table contacts rename to hidden_contacts"); err != nil {
+		t.Fatal(err)
+	}
+	api.Get(contacts).AssertStatus(http.StatusInternalServerError).AssertExactJSON(map[string]any{"message": "Server Error"})
+}
+
 func TestWebLoginCookiesCannotAuthenticateToTheRESTAPI(t *testing.T) {
 	o := newAPIOwner(t)
 	logIn(t, o.guest, o.user.Email)
 	o.guest.Get("/settings/user").AssertOK()
 
 	hooks := accountPath(o.account, "/webhooks")
-	o.guest.Get("/api/user").AssertUnauthorized().AssertHeader("WWW-Authenticate", "Bearer")
+	o.guest.Get("/api/user").AssertUnauthorized().AssertHeader("WWW-Authenticate", `Bearer scope="api:read"`)
 	o.guest.Get(hooks).AssertUnauthorized()
 	o.guest.PostJSON(hooks, map[string]any{"url": "https://example.test/events"}).AssertUnauthorized()
 	o.guest.AssertDatabaseCount("webhooks", 0)
@@ -181,7 +194,7 @@ func TestAnotherLoginCannotListOrRevokeAPITokens(t *testing.T) {
 	id := o.web.Get("/settings/user/api-credentials").Prop[int64]("tokens.0.id")
 
 	intruder := stranger(o.guest)
-	confirmPassword(t, intruder)
+	intruder.PasswordConfirmed()
 	intruder.Get("/settings/user/api-credentials").AssertOK().AssertProp("tokens", []any{})
 	assertErrorPage(submit(t, intruder, http.MethodDelete, "/settings/user/api-credentials/"+itoa(id), nil), http.StatusNotFound)
 	o.guest.WithToken(token).Get("/api/user").AssertOK()
@@ -200,8 +213,8 @@ func TestTheAccountEndpointServesOnlyTheTokenHoldersAccounts(t *testing.T) {
 		AssertJSONPathWhere[[]any]("writable_sections", func(s []any) bool { return len(s) == len(models.AllSections) })
 
 	_, foreign := strangerWithAccount(o.guest)
-	api.Get("/api/accounts/"+itoa(foreign.ID)).AssertNotFound().AssertJSONPath("error.code", "ACCOUNT_NOT_FOUND")
-	api.Get("/api/accounts/abc").AssertNotFound().AssertJSONPath("error.code", "ACCOUNT_NOT_FOUND")
+	api.Get("/api/accounts/"+itoa(foreign.ID)).AssertNotFound().AssertJSONPath("code", "ACCOUNT_NOT_FOUND")
+	api.Get("/api/accounts/abc").AssertNotFound().AssertJSONPath("code", "ACCOUNT_NOT_FOUND")
 	o.guest.Get("/api/accounts/" + itoa(o.account.ID)).AssertUnauthorized()
 	o.guest.AssertDatabaseMissing("api_request_counts", db.Values{"account_id": foreign.ID})
 }
@@ -222,11 +235,11 @@ func TestIssuedTokenFollowsRoleChangesAndRemovalInOneCompany(t *testing.T) {
 	api.Get(accountPath(o.account, "")).AssertOK().
 		AssertJSONPath("role", "read").AssertJSONPath("writable_sections", []any{}).
 		AssertJSONPath("sections", []any{"invoices", "contacts", "settings"})
-	api.PatchJSON(contactPath, map[string]any{"name": "Blocked"}).AssertForbidden().AssertJSONPath("error.code", "FORBIDDEN")
+	api.PatchJSON(contactPath, map[string]any{"name": "Blocked"}).AssertForbidden().AssertJSONMissingPath("code")
 
 	o.web.Delete(memberPath).AssertRedirect("/settings/members").AssertFlash("toast.code", "MEMBER_REMOVED")
-	api.Get(contactPath).AssertNotFound().AssertJSONPath("error.code", "ACCOUNT_NOT_FOUND")
-	api.PatchJSON(contactPath, map[string]any{"name": "Removed"}).AssertNotFound().AssertJSONPath("error.code", "ACCOUNT_NOT_FOUND")
+	api.Get(contactPath).AssertNotFound().AssertJSONPath("code", "ACCOUNT_NOT_FOUND")
+	api.PatchJSON(contactPath, map[string]any{"name": "Removed"}).AssertNotFound().AssertJSONPath("code", "ACCOUNT_NOT_FOUND")
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": contact.ID, "name": "Edited"})
 	api.Get(accountPath(other, "")).AssertOK().AssertJSONPath("role", "owner")
 	api.Get("/api/user").AssertOK().AssertJSONCount("accounts", 1).AssertJSONPath("accounts.0.id", float64(other.ID))
@@ -260,6 +273,43 @@ func TestAPITokenHistoryRecordsOnlySuccessfulChangesWithoutSecrets(t *testing.T)
 		AssertProp("events.data.0.kind", "api_token_revoked").AssertProp("events.data.0.detail", nil).
 		AssertProp("events.data.1.kind", "api_token_created").AssertProp("events.data.1.detail", nil)
 	stranger(o.guest.NewBrowser()).Get("/settings/user/events").AssertProp("events.total", 0)
+}
+
+func TestEveryRESTRouteRequiresTheScopeOfItsKind(t *testing.T) {
+	o := newAPIOwner(t)
+	unscoped := []string{"/api/health/progress", "/api/{fallback...}"}
+	without := map[string]*laraveltest.Client{
+		models.APIRead:     o.guest.WithToken(issueAPIToken(t, o.web, "Without read", models.APIWrite, models.APIWebhooks)),
+		models.APIWrite:    o.guest.WithToken(issueAPIToken(t, o.web, "Without write", models.APIRead, models.APIWebhooks)),
+		models.APIWebhooks: o.guest.WithToken(issueAPIToken(t, o.web, "Without webhooks", models.APIRead, models.APIWrite)),
+	}
+	checked := map[string]bool{}
+	for _, route := range appRoutes(t, o.guest) {
+		if !strings.HasPrefix(route.URI, "/api/") || slices.Contains(unscoped, route.URI) {
+			continue
+		}
+		path := strings.Replace(route.URI, "{account}", itoa(o.account.ID), 1)
+		path = routeParameter.ReplaceAllString(path, "1")
+		for _, method := range route.Methods {
+			if method == http.MethodHead {
+				continue
+			}
+			scope := models.APIWrite
+			if strings.Contains(route.URI, "/webhooks") {
+				scope = models.APIWebhooks
+			} else if method == http.MethodGet {
+				scope = models.APIRead
+			}
+			t.Run(method+" "+route.URI, func(t *testing.T) {
+				submit(t, without[scope], method, path, map[string]any{}).AssertForbidden().
+					AssertHeader("WWW-Authenticate", `Bearer error="insufficient_scope", scope="`+scope+`"`)
+			})
+			checked[scope] = true
+		}
+	}
+	if len(checked) != len(without) {
+		t.Fatalf("checked only the scopes %v", checked)
+	}
 }
 
 func TestRESTDocumentWritesRequireTheWriteScope(t *testing.T) {

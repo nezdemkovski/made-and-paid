@@ -20,7 +20,7 @@ The [federal FAQ](https://e-rechnung-bund.de/faq/) distinguishes prefixes 991 an
 
 ## Current implementation
 
-[Contact settings](../../../../../actions/contact_forms.go) · [Contact changes](../../../../../actions/contact_changes.go) · [Merging contacts](../../../../../actions/contact_merges.go) · [Export](../../../../../actions/invoice_exports.go) · [Delivery](../../../../../actions/invoice_delivery_policy.go)
+[Contact settings](../../../../../actions/contact_forms.go) · [Merging contacts](../../../../../actions/contact_merges.go) · [Export](../../../../../actions/invoice_exports.go) · [Delivery](../../../../../actions/invoice_delivery_policy.go)
 
 ## Formula and rounding
 

@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[Unpaid](../../../../models/invoice.go#L263), [ReopenedStatus](../../../../models/invoice.go#L292), [View](../../../../models/invoice.go#L352)
+[Unpaid](../../../../models/invoice.go#L287), [ReopenedStatus](../../../../models/invoice.go#L316), [View](../../../../models/invoice.go#L372)
 
 ## Formula and rounding
 

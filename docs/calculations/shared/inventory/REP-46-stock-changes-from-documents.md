@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[syncInvoiceStock](../../../../actions/inventory_moves.go#L585), [syncExpenseStock](../../../../actions/inventory_moves.go#L599), [LocalUnitPrice](../../../../support/tax/reports/conversion.go#L23)
+[syncInvoiceStock](../../../../actions/inventory_moves.go#L575), [syncExpenseStock](../../../../actions/inventory_moves.go#L589), [LocalUnitPrice](../../../../support/tax/reports/conversion.go#L23)
 
 ## Formula and rounding
 

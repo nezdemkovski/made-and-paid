@@ -59,41 +59,28 @@ type MCPTemplatePreview struct {
 	TaxNumberDue      bool                  `json:"tax_number_due,omitempty"`
 }
 
-func (in MCPInvoiceTemplateFields) createForm(ctx context.Context) (GeneratorForm, error) {
+func (in MCPInvoiceTemplateFields) templateForm(ctx context.Context, source *models.Generator) (GeneratorForm, error) {
 	invalid := mcpFormErrors{}
-	form := GeneratorForm{
-		Name: mcpTrim(in.Name), Lines: invalid.lines(in.Lines), ContactID: mcpOptional(in.ContactID),
-		DocumentType: mcpTrim(in.DocumentType), Due: in.Due, BankAccountID: mcpOptional(in.BankAccountID),
+	f := GeneratorForm{
+		Name: mcpTrim(in.Name), Lines: invalid.lines(in.Lines), ContactID: mcpSent(mcpOptional(in.ContactID)),
+		DocumentType: mcpTrim(in.DocumentType), Due: in.Due, BankAccountID: mcpSent(mcpOptional(in.BankAccountID)),
 		PaymentMethod: mcpTrim(in.PaymentMethod), Currency: mcpTrim(in.Currency), ExchangeRate: invalid.decimal("/exchange_rate", &in.ExchangeRate),
 		Language: mcpTrim(in.Language), Note: mcpTextChange(in.Note), RoundTotal: in.RoundTotal, VatPriceMode: mcpTrim(in.VatPriceMode),
-		Recurring: in.Recurring, StartOn: invalid.date("/start_on", &in.StartOn), EndOn: invalid.date("/end_on", &in.EndOn),
+		Recurring: in.Recurring, StartOn: invalid.dateChange("/start_on", mcpOptional(in.StartOn)), EndOn: invalid.dateChange("/end_on", mcpOptional(in.EndOn)),
 		PeriodUnit: mcpTrim(in.PeriodUnit), PeriodCount: in.PeriodCount, LastDayInMonth: in.LastDayInMonth, SendEmail: in.SendEmail,
 	}
-	return form, validateMCPForm(ctx, &form, invalid)
-}
-
-func (in MCPInvoiceTemplateFields) changes(ctx context.Context) (GeneratorChanges, error) {
-	invalid := mcpFormErrors{}
-	form := GeneratorChanges{
-		Name:         mcpScalarChange(invalid, "/name", mcpOptional(in.Name)),
-		ContactID:    mcpSent(mcpOptional(in.ContactID)),
-		DocumentType: mcpScalarChange(invalid, "/document_type", mcpOptional(in.DocumentType)),
-		Due:          mcpSent(in.Due), BankAccountID: mcpSent(mcpOptional(in.BankAccountID)),
-		PaymentMethod: mcpScalarChange(invalid, "/payment_method", mcpOptional(in.PaymentMethod)),
-		Currency:      mcpScalarChange(invalid, "/currency", mcpOptional(in.Currency)),
-		ExchangeRate:  invalid.decimalChange("/exchange_rate", mcpOptional(in.ExchangeRate)),
-		Language:      mcpScalarChange(invalid, "/language", mcpOptional(in.Language)),
-		Note:          mcpTextChange(in.Note), RoundTotal: mcpSent(in.RoundTotal),
-		VatPriceMode: mcpScalarChange(invalid, "/vat_price_mode", mcpOptional(in.VatPriceMode)),
-		Recurring:    mcpSent(in.Recurring), StartOn: invalid.dateChange("/start_on", mcpOptional(in.StartOn)),
-		EndOn:       invalid.dateChange("/end_on", mcpOptional(in.EndOn)),
-		PeriodUnit:  mcpScalarChange(invalid, "/period_unit", mcpOptional(in.PeriodUnit)),
-		PeriodCount: mcpSent(in.PeriodCount), LastDayInMonth: mcpSent(in.LastDayInMonth), SendEmail: mcpSent(in.SendEmail),
+	if source == nil {
+		return f, validateMCPForm(ctx, &f, invalid)
 	}
-	if in.Lines != nil {
-		form.Lines = sent(invalid.lines(in.Lines))
+	in.refuseBlanks(invalid)
+	invalid.blank("/name", in.Name)
+	invalid.blank("/document_type", in.DocumentType)
+	invalid.blank("/payment_method", in.PaymentMethod)
+	invalid.blank("/period_unit", in.PeriodUnit)
+	if err := validateMCPForm(ctx, &f, invalid, f.rules(nil, nil)...); err != nil {
+		return f, err
 	}
-	return form, validateMCPForm(ctx, &form, invalid)
+	return f.over(*source)
 }
 
 func (in MCPInvoiceTemplateInput) form(ctx context.Context, accountID int64, existing *models.Generator) (GeneratorForm, error) {
@@ -110,22 +97,12 @@ func (in MCPInvoiceTemplateInput) form(ctx context.Context, accountID int64, exi
 		g.StartOn, g.EndOn, g.PeriodUnit, g.PeriodCount = nil, nil, models.RecurrenceMonth, 1
 		source = &g
 	}
-	var f GeneratorForm
-	var err error
-	if source == nil {
-		f, err = in.createForm(ctx)
-	} else {
-		c, e := in.changes(ctx)
-		if e != nil {
-			return GeneratorForm{}, e
-		}
-		f, err = c.over(*source)
-	}
+	f, err := in.templateForm(ctx, source)
 	if err != nil {
 		return f, err
 	}
 	if ValueOr(f.Recurring, false) {
-		if f.ContactID == nil {
+		if f.ContactID.Value == nil {
 			return f, errClientRequired
 		}
 		if (existing == nil || !existing.Recurring) && in.StartOn == "" {
@@ -135,7 +112,7 @@ func (in MCPInvoiceTemplateInput) form(ctx context.Context, accountID int64, exi
 		if in.StartOn != "" || in.EndOn != "" || in.PeriodUnit != "" || in.PeriodCount != nil || in.LastDayInMonth != nil || ValueOr(in.SendEmail, false) {
 			return f, errNotRecurring
 		}
-		f.StartOn, f.EndOn, f.SendEmail = nil, nil, new(false)
+		f.StartOn, f.EndOn, f.SendEmail = sent[*date.Date](nil), sent[*date.Date](nil), new(false)
 	}
 	return f, ValidateMCPInventoryLines(ctx, accountID, f.Lines)
 }
@@ -169,9 +146,9 @@ func MCPPreviewInvoiceTemplate(ctx context.Context, accountID int64, in MCPInvoi
 		if err != nil {
 			return MCPTemplatePreview{}, err
 		}
-		p := MCPTemplatePreview{Name: f.Name, ContactID: f.ContactID, Currency: v["currency"].(string), Total: v["total"].(numeric.Decimal).String(), Recurring: ValueOr(f.Recurring, false), SendEmail: ValueOr(f.SendEmail, false), Fiscalization: v["fiscalization"].(bool)}
+		p := MCPTemplatePreview{Name: f.Name, ContactID: f.ContactID.Value, Currency: v["currency"].(string), Total: v["total"].(numeric.Decimal).String(), Recurring: ValueOr(f.Recurring, false), SendEmail: ValueOr(f.SendEmail, false), Fiscalization: v["fiscalization"].(bool)}
 		p.PeriodUnit, p.PeriodCount = v["period_unit"].(models.RecurrenceUnit), v["period_count"].(int)
-		p.EndOn, p.LastDayInMonth = dateText(f.EndOn), v["last_day_in_month"].(bool)
+		p.EndOn, p.LastDayInMonth = dateText(f.EndOn.Value), v["last_day_in_month"].(bool)
 		p.Lines = mcpDocumentLines(f.Lines, f.VatPriceMode).Lines
 		p.ChangesAutomation = p.Recurring
 		if existing != nil && existing.Recurring {

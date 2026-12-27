@@ -48,15 +48,15 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	changes, err := r.Validate[actions.InventoryMoveChanges]()
-	if err != nil {
+	var form actions.InventoryMoveForm
+	if err := r.ValidateInto(&form, form.ChangeRules()...); err != nil {
 		return web.Fail(err)
 	}
 	m, err := actions.FromRoute[models.InventoryMove](r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := actions.ChangeInventoryMove(r, models.CurrentAccountID(r), m.ID, changes); err != nil {
+	if err := actions.ChangeInventoryMove(r, models.CurrentAccountID(r), m.ID, form); err != nil {
 		return web.Fail(err)
 	}
 	return move(r, m.ID, http.StatusOK)

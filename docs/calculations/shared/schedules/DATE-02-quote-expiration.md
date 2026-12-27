@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[quote](../../../../actions/estimates.go#L154)
+[quote](../../../../actions/estimates.go#L167)
 
 ## Formula and rounding
 

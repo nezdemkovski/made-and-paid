@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[StoreExpenseGenerator](../../../../actions/expense_generators.go#L124), [updateExpenseGenerator](../../../../actions/expense_generators.go#L150), [schedule](../../../../actions/expense_generators.go#L299)
+[StoreExpenseGenerator](../../../../actions/expense_generators.go#L158), [updateExpenseGenerator](../../../../actions/expense_generators.go#L201), [schedule](../../../../actions/expense_generators.go#L351)
 
 ## Formula and rounding
 

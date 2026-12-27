@@ -20,7 +20,7 @@ Reverse amounts using the relevant advance rates before applying the invoice rat
 
 ## Current implementation
 
-[invoice_settlements.go line 64](../../../../../actions/invoice_settlements.go#L68), [invoice_settlements.go line 107](../../../../../actions/invoice_settlements.go#L111), [localcurrency.go line 19](../../../../../support/tax/countries/cz/localcurrency/localcurrency.go#L19)
+[invoice_settlements.go line 68](../../../../../actions/invoice_settlements.go#L68), [invoice_settlements.go line 111](../../../../../actions/invoice_settlements.go#L111), [localcurrency.go line 19](../../../../../support/tax/countries/cz/localcurrency/localcurrency.go#L19)
 
 ## Formula and rounding
 

@@ -25,7 +25,7 @@ type Services struct {
 	Pdf                 gotenberg.Client
 	Smtp                *smtp.Server
 	Eet                 eet.Client
-	CaEet               caeet.Client
+	CaEet               caeet.Service
 }
 
 func New(env *config.Env, cfg *config.Config) (*Services, error) {

@@ -38,4 +38,4 @@ A refused verification must leave the installation unconfigured on first setup.
 
 [Scenario review](../../../combination-audit.md#eet-for-2027) · 24 December 2026
 
-See [eet_test.go](../../../../../tests/feature/eet_test.go#L93) for related scenarios. The worked example and edge case are independent checks.
+See [eet_test.go](../../../../../tests/feature/eet_test.go#L96) for related scenarios. The worked example and edge case are independent checks.

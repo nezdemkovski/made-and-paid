@@ -146,7 +146,6 @@ export interface SharedProps {
 export interface Problem {
   code: string;
   message: string;
-  context?: string;
 }
 
 export type Lookup<T> = T | { error: Problem; errors?: Record<string, string[]> };

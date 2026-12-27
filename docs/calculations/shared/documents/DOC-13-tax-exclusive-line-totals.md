@@ -20,7 +20,7 @@ For a Czech taxable sale with a known net base and rate, [VAT Act § 36(1)](http
 
 ## Current implementation
 
-[lineTotal](../../../../support/tax/documents/lines.go#L50)
+[lineTotal](../../../../support/tax/documents/lines.go#L72)
 
 ## Formula and rounding
 

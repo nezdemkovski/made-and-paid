@@ -22,7 +22,7 @@ The checked path uses same-day ČNB fixings when available.
 
 ## Current implementation
 
-[localPaymentAmount](../../../../actions/payment_accounts.go#L145), [LocalAmount](../../../../support/tax/reports/conversion.go#L18) · [document_forms.go](../../../../actions/document_forms.go)
+[localPaymentAmount](../../../../actions/payment_accounts.go#L155), [LocalAmount](../../../../support/tax/reports/conversion.go#L18) · [document_forms.go](../../../../actions/document_forms.go)
 
 ## Formula and rounding
 

@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[Period](../../../../support/numbering/format.go#L175), [series defaults](../../../../models/number_series.go#L21)
+[Period](../../../../support/numbering/format.go#L176), [series defaults](../../../../models/number_series.go#L21)
 
 ## Formula and rounding
 

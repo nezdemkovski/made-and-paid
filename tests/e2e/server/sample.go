@@ -28,6 +28,7 @@ import (
 	"app/models"
 	"app/support/statements"
 	"app/support/tax/countries/cz/vat"
+	"app/tests/inboxtest"
 )
 
 const (
@@ -154,6 +155,10 @@ func validateSampleForm[T any](ctx context.Context, form *T, rules ...validation
 	return err
 }
 
+func sent[T any](value T) validation.Sometimes[T] {
+	return validation.Sometimes[T]{Value: value, Present: true}
+}
+
 func dec(s string) numeric.Decimal { return numeric.MustParse(s) }
 
 func line(name, quantity, unit, price, vat string) models.DocumentLine {
@@ -180,25 +185,25 @@ func (b *sampleBooks) monthStart(ago int) date.Date {
 func (b *sampleBooks) contacts() error {
 	for i, c := range sampleCustomers {
 		form := actions.ContactForm{
-			Type: models.ContactCustomer, Name: c.name, Street: new(c.street), City: new(c.city), Zip: new(c.zip), Country: c.country,
-			Email: new(c.email), Phone: new(c.phone), Due: new(c.due),
+			Type: sent(models.ContactCustomer), Name: sent(c.name), Street: sent(&c.street), City: sent(&c.city), Zip: sent(&c.zip), Country: sent(c.country),
+			Email: sent(&c.email), Phone: sent(&c.phone), Due: sent(&c.due),
 		}
 		switch {
 		case c.vatNo != "":
-			form.VatNo = new(c.vatNo)
+			form.VatNo = sent(&c.vatNo)
 		case c.country == "CZ" && !c.person:
 			code := ico(2400000 + 7919*i)
-			form.Identities, form.VatNo = models.Identities{{Type: "cz-ico", Code: code}}, new("CZ"+code)
+			form.Identities, form.VatNo = sent(models.Identities{{Type: "cz-ico", Code: code}}), sent(new("CZ"+code))
 		}
 		if c.person {
-			form.FullName = new(c.name)
+			form.FullName = sent(&c.name)
 		}
 		code := cmp.Or(c.currency, currency.CZK)
 		if c.language != "" {
-			form.Language = &c.language
+			form.Language = sent(&c.language)
 		}
 		if code != currency.CZK {
-			form.Currency = new(code.String())
+			form.Currency = sent(new(code.String()))
 		}
 		saved, err := b.saveContact(form)
 		if err != nil {
@@ -214,8 +219,8 @@ func (b *sampleBooks) contacts() error {
 	for i, s := range sampleSuppliers {
 		code := ico(4600000 + 6151*i)
 		id, err := b.saveContact(actions.ContactForm{
-			Type: models.ContactSupplier, Name: s.name, Street: new(s.street), City: new(s.city), Zip: new(s.zip), Country: "CZ",
-			Identities: models.Identities{{Type: "cz-ico", Code: code}}, VatNo: new("CZ" + code), Email: new(s.email),
+			Type: sent(models.ContactSupplier), Name: sent(s.name), Street: sent(&s.street), City: sent(&s.city), Zip: sent(&s.zip), Country: sent("CZ"),
+			Identities: sent(models.Identities{{Type: "cz-ico", Code: code}}), VatNo: sent(new("CZ" + code)), Email: sent(&s.email),
 		})
 		if err != nil {
 			return err
@@ -226,11 +231,11 @@ func (b *sampleBooks) contacts() error {
 }
 
 func (b *sampleBooks) saveContact(form actions.ContactForm) (int64, error) {
-	if err := validateSampleForm(b.ctx, &form, form.RulesFor(b.ctx)...); err != nil {
-		return 0, fmt.Errorf("contact %s: %w", form.Name, err)
-	}
 	c, err := actions.StoreContact(b.ctx, b.account, form)
-	return c.ID, err
+	if err != nil {
+		return 0, fmt.Errorf("contact %s: %w", form.Name.Value, err)
+	}
+	return c.ID, nil
 }
 
 func (b *sampleBooks) ledgers() error {
@@ -328,7 +333,7 @@ func (b *sampleBooks) restock(on date.Date, lines []models.DocumentLine) error {
 }
 
 func (b *sampleBooks) move(item int64, on date.Date, quantity, price string) error {
-	form, err := valid(b.ctx, actions.InventoryMoveForm{Direction: models.MoveIn, MovedOn: on, Quantity: dec(quantity), Price: new(dec(price)), PrivateNote: new("Naskladnění od dodavatele")})
+	form, err := valid(b.ctx, actions.InventoryMoveForm{Direction: models.MoveIn, MovedOn: on, Quantity: dec(quantity), Price: sent(new(dec(price))), PrivateNote: sent(new("Naskladnění od dodavatele"))})
 	if err != nil {
 		return err
 	}
@@ -467,7 +472,7 @@ func (b *sampleBooks) invoice(customer sampleContact, issued date.Date, lines []
 		form.BankAccountID = validation.Sometimes[*int64]{Value: &b.eurBank, Present: true}
 	}
 	if customer.reverse {
-		form.TransferredTaxLiability, form.ReverseChargeCode = new(true), new(string(b.supplyCode(lines)))
+		form.TransferredTaxLiability, form.ReverseChargeCode = new(true), sent(new(string(b.supplyCode(lines))))
 		for i := range form.Lines {
 			form.Lines[i].VatRate = numeric.Decimal{}
 		}
@@ -559,8 +564,8 @@ func (b *sampleBooks) recurring() error {
 	for _, r := range sampleRetainers {
 		customer := b.named[r.customer]
 		form := actions.GeneratorForm{
-			Name: r.name, Lines: []models.DocumentLine{line(r.line, "1", "měsíc", r.price, "21")}, ContactID: &customer.id,
-			Recurring: new(true), StartOn: new(b.today.AddDays(1)), PeriodUnit: models.RecurrenceMonth, PeriodCount: new(cmp.Or(r.every, 1)), Due: new(14),
+			Name: r.name, Lines: []models.DocumentLine{line(r.line, "1", "měsíc", r.price, "21")}, ContactID: sent(&customer.id),
+			Recurring: new(true), StartOn: sent(new(b.today.AddDays(1))), PeriodUnit: models.RecurrenceMonth, PeriodCount: new(cmp.Or(r.every, 1)), Due: new(14),
 			SendEmail: new(false), Currency: currency.CZK.String(),
 		}
 		form, err := valid(b.ctx, form)
@@ -612,9 +617,9 @@ func (b *sampleBooks) backdate(table string, id int64, start date.Date, end *dat
 func (b *sampleBooks) expenses() error {
 	for _, r := range sampleCosts {
 		form := actions.ExpenseGeneratorForm{
-			Name: r.name, ContactID: b.suppliers[r.supplier], StartOn: b.today.AddDays(1),
+			Name: r.name, ContactID: new(b.suppliers[r.supplier]), StartOn: b.today.AddDays(1),
 			Lines: []models.DocumentLine{line(r.line, "1", "měsíc", r.price, r.vat)}, Draft: new(false), PeriodUnit: models.RecurrenceMonth,
-			PeriodCount: new(1), Due: new(10), Currency: currency.CZK.String(), Description: validation.Sometimes[*string]{Value: new(r.line), Present: true},
+			PeriodCount: new(1), Due: new(10), Currency: currency.CZK.String(), Description: sent(new(r.line)),
 			Tags: []string{"provoz"},
 		}
 		form, err := valid(b.ctx, form)
@@ -644,15 +649,15 @@ func (b *sampleBooks) expenses() error {
 			number++
 			price := strconv.Itoa(b.between(p.low, p.high))
 			form := actions.ExpenseForm{
-				Lines: []models.DocumentLine{line(p.line, "1", "", price, p.vat)}, IssuedOn: on, ContactID: new(b.suppliers[p.supplier]),
-				DocumentType: models.ExpenseTypeInvoice, TaxableFulfillmentDue: &on, DueOn: new(on.AddDays(14)), Currency: currency.CZK.String(),
-				Description: validation.Sometimes[*string]{Value: new(p.line), Present: true}, Tags: new([]string{p.tag}),
-				OriginalNumber:   validation.Sometimes[*string]{Value: new(fmt.Sprintf("FV%d%04d", on.Year, 311+number*7)), Present: true},
-				PaymentReference: validation.Sometimes[*string]{Value: new(fmt.Sprintf("%d%04d", on.Year, 311+number*7)), Present: true},
-				ReceivedOn:       validation.Sometimes[*date.Date]{Value: new(on.AddDays(2)), Present: true},
+				Lines: []models.DocumentLine{line(p.line, "1", "", price, p.vat)}, IssuedOn: on, ContactID: sent(new(b.suppliers[p.supplier])),
+				DocumentType: models.ExpenseTypeInvoice, TaxableFulfillmentDue: sent(&on), DueOn: sent(new(on.AddDays(14))), Currency: currency.CZK.String(),
+				Description: sent(new(p.line)), Tags: new([]string{p.tag}),
+				OriginalNumber:   sent(new(fmt.Sprintf("FV%d%04d", on.Year, 311+number*7))),
+				PaymentReference: sent(new(fmt.Sprintf("%d%04d", on.Year, 311+number*7))),
+				ReceivedOn:       sent(new(on.AddDays(2))),
 			}
 			if p.cash {
-				form.DocumentType, form.PaymentMethod, form.DueOn = models.ExpenseTypeBill, models.PaymentMethodCash, &on
+				form.DocumentType, form.PaymentMethod, form.DueOn = models.ExpenseTypeBill, models.PaymentMethodCash, sent(&on)
 				form.OriginalNumber, form.PaymentReference = validation.Sometimes[*string]{}, validation.Sometimes[*string]{}
 			}
 			purchases = append(purchases, form)
@@ -945,7 +950,7 @@ func (b *sampleBooks) pair(bank int64, movements []sampleMovement) error {
 
 func (b *sampleBooks) inbox() error {
 	for i, name := range []string{"faktura-tiskarny-morava.pdf", "uctenka-kancelarske-potreby.pdf", "dobropis-papirnictvi-archa.pdf"} {
-		id, err := actions.StoreInboxData(b.ctx, b.account, name, samplePDF(fmt.Sprintf("Doklad %d k zaúčtování", i+1)))
+		id, err := inboxtest.Store(b.ctx, b.account, name, samplePDF(fmt.Sprintf("Doklad %d k zaúčtování", i+1)))
 		if err != nil {
 			return err
 		}

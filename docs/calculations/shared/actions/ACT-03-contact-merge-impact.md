@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[withContactCounts](../../../../actions/contact_merges.go#L67)
+[withDocumentCounts](../../../../actions/contact_merges.go#L49)
 
 ## Formula and rounding
 

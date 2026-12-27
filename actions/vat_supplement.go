@@ -86,16 +86,16 @@ func SaveVATSupplement(ctx context.Context, accountID int64, year int, f VATSupp
 			"reduced_base":        *f.ReducedBase,
 			"reduced_claim":       *f.ReducedClaim,
 			"correction":          *f.Correction,
-			"asset_change":        *f.AssetChange}}, []string{"account_id", "year", "period"}, []string{"import_standard_base", "import_standard_tax", "import_reduced_base", "import_reduced_tax", "vehicle_base", "vehicle_tax", "additional_tax", "customs_base", "customs_claim", "standard_base", "standard_claim", "reduced_base", "reduced_claim", "correction", "asset_change"})
+			"asset_change":        *f.AssetChange}}, []string{"account_id", "year", "period"}, nil)
 		return err
 	})
 }
 
 func vatSupplementsOf(ctx context.Context, accountID int64, year int) (map[string]*country.VATSupplement, error) {
-	rows, err := db.Select[struct {
+	rows, err := db.Table("vat_supplements").WhereEq("account_id", accountID).WhereEq("year", year).Get[struct {
 		Period string `db:"period"`
 		country.VATSupplement
-	}](ctx, "select period,import_standard_base,import_standard_tax,import_reduced_base,import_reduced_tax,vehicle_base,vehicle_tax,additional_tax,customs_base,customs_claim,standard_base,standard_claim,reduced_base,reduced_claim,correction,asset_change from vat_supplements where account_id=? and year=?", accountID, year)
+	}](ctx)
 	out := make(map[string]*country.VATSupplement)
 	for _, row := range rows {
 		out[row.Period] = &row.VATSupplement

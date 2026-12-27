@@ -90,7 +90,7 @@ func TestTrashExpiresAfter120DaysWithOnlyItsOwnAttachments(t *testing.T) {
 			path := "/" + doc.table + "/" + itoa(doc.id)
 			attach(client, path+"/attachments", "test.pdf", pdf).AssertRedirect(path)
 			doc.fileID = attachmentsOf(client, path, strings.TrimSuffix(doc.table, "s"))[0].ID
-			doc.stored = storedFile(t, client, doc.fileID).Path
+			doc.stored = client.Find[models.File](doc.fileID).Path
 			submit(t, client, http.MethodDelete, path, nil).AssertRedirect("/" + doc.table)
 			if age == 122 {
 				submit(t, client, http.MethodPut, "/trashed-"+doc.table+"/"+itoa(doc.id), nil).AssertRedirect(path)

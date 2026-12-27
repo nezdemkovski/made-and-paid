@@ -9,7 +9,6 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/factory"
 	"go.laravel.com/laraveltest"
-	"go.laravel.com/model"
 
 	"app/models"
 )
@@ -31,29 +30,15 @@ func logIn(t *testing.T, client *laraveltest.Client, email string) {
 	submit(t, client, http.MethodPost, "/login", credentials(email)).AssertRedirect("/dashboard").AssertAuthenticated()
 }
 
-func confirmPassword(t *testing.T, client *laraveltest.Client) {
-	t.Helper()
-	submit(t, client, http.MethodPost, "/settings/user/confirm-password", password(factoryPassword)).AssertValid()
-}
-
 func enableTwoFactor(t *testing.T, client *laraveltest.Client, user models.User) ([]string, *laraveltest.Client) {
 	t.Helper()
 	as := client.NewBrowser()
 	logIn(t, as, user.Email)
-	confirmPassword(t, as)
+	as.PasswordConfirmed()
 	setup := as.Post("/settings/user/two-factor", nil).AssertRedirect("/settings/user/two-factor")
 	codes := submit(t, as, http.MethodPost, "/settings/user/two-factor/confirm", map[string]any{"code": setup.TwoFactorCode()}).
 		AssertRedirect("/settings/user/two-factor").AssertProp("enabled", true).Flash[[]string]("recoveryCodes")
 	return codes, as
-}
-
-func reload(t *testing.T, client *laraveltest.Client, user models.User) models.User {
-	t.Helper()
-	fresh, err := model.Find[models.User](client.Context(), user.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return fresh
 }
 
 func itoa(id int64) string { return strconv.FormatInt(id, 10) }

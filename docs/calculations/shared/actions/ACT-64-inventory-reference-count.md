@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[ValidateMCPInventoryLines](../../../../actions/mcp_forms.go#L85)
+[ValidateMCPInventoryLines](../../../../actions/mcp_forms.go#L211)
 
 ## Formula and rounding
 

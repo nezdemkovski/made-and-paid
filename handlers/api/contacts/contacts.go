@@ -42,7 +42,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	changes, err := r.Validate[actions.ContactChanges]()
+	form, err := r.Validate[actions.ContactForm]()
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -50,7 +50,8 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	c, err := actions.ChangeContact(r, models.CurrentAccountID(r), contact.ID, changes)
+	form.EditVersion = ""
+	c, err := actions.UpdateContact(r, models.CurrentAccountID(r), contact.ID, form)
 	if err != nil {
 		return web.Fail(err)
 	}

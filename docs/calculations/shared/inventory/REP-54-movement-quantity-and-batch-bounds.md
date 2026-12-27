@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[single](../../../../actions/inventory_moves.go#L81), [line](../../../../actions/inventory_moves.go#L100), [batch](../../../../actions/inventory_moves.go#L119), [edit](../../../../actions/inventory_move_changes.go#L28)
+[single and edit](../../../../actions/inventory_moves.go#L88), [line](../../../../actions/inventory_moves.go#L107), [batch](../../../../actions/inventory_moves.go#L126)
 
 ## Formula and rounding
 

@@ -20,7 +20,7 @@ Record tax paid in the months relevant to the selected regime.
 
 ## Current implementation
 
-[Allowed months](../../../../../actions/taxes.go#L190) · [Save](../../../../../actions/taxes.go#L251) · [Form](../../../../../resources/js/features/countries/cz/income-tax/components/advances-form.tsx#L304)
+[Allowed months](../../../../../actions/taxes.go#L187) · [Save](../../../../../actions/taxes.go#L249) · [Form](../../../../../resources/js/features/countries/cz/income-tax/components/advances-form.tsx#L304)
 
 ## Formula and rounding
 

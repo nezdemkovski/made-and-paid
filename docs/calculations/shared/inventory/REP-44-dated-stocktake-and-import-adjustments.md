@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[stockLevelsOn](../../../../actions/inventory_exchange.go#L39), [saveInventoryRows](../../../../actions/inventory_exchange.go#L272)
+[stockLevelsOn](../../../../actions/inventory_exchange.go#L39), [saveInventoryRows](../../../../actions/inventory_exchange.go#L273)
 
 ## Formula and rounding
 
@@ -34,4 +34,4 @@ Check an unchanged count and a snapshot before a later movement.
 
 ## Tests
 
-Related scenarios include [dated stocktake](../../../../tests/feature/exchange_test.go#L97) and [correcting movements](../../../../tests/feature/exchange_test.go#L128).
+Related scenarios include [dated stocktake](../../../../tests/feature/exchange_test.go#L151) and [correcting movements](../../../../tests/feature/exchange_test.go#L182).

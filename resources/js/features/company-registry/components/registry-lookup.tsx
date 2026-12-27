@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { companyValues, type ContactValues } from "@/features/subjects/lib/contact-values";
-import { lookupError, lookupValue, problemMessage, useLookup, useReload } from "@/lib/lookups";
+import { lookupError, lookupValue, useLookup, useReload } from "@/lib/lookups";
 import { notifyError } from "@/lib/notify";
 import type { ContactFormProps, RegistryCompany } from "@/types/contacts";
 import type { Lookup } from "@/types/shared";
@@ -24,7 +24,7 @@ function useRegistryLookup(onPick: OnPick) {
         onSuccess: (page) => {
           const found = page.props.registryCompany as Lookup<RegistryCompany> | null;
           const problem = lookupError(found);
-          if (problem) notifyError(problemMessage(problem));
+          if (problem) notifyError(problem.message);
           const company = lookupValue(found);
           if (company) onPick(companyValues(company));
         },

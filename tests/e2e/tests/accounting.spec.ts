@@ -45,7 +45,14 @@ test("German VAT payer can change the reporting basis and download the same work
     await expect(page).toHaveURL(/cash=true/);
     await page.route(
       "**/reports/accounting/vat?*",
-      (route) => route.fulfill({ status: 422, json: { code: "GERMAN_ACCOUNTING_PERIOD" } }),
+      (route) =>
+        route.fulfill({
+          status: 422,
+          json: {
+            code: "GERMAN_ACCOUNTING_PERIOD",
+            message: "Select a supported reporting period.",
+          },
+        }),
       { times: 1 },
     );
     await downloadButton.click();

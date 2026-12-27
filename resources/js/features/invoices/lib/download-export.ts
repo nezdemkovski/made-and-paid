@@ -1,6 +1,5 @@
 import { saveAttachment } from "@/lib/save-attachment";
-import { t } from "@/i18n";
-import { problemMessage } from "@/lib/lookups";
+import { languageHeader, t } from "@/i18n";
 import { dismissToast, notifyError, notifyLoading } from "@/lib/notify";
 
 export type Refusal = { format: string; codes: string[]; context?: string };
@@ -15,7 +14,7 @@ export async function downloadExport(url: string, format: string): Promise<Refus
   const preparing = notifyLoading(t("invoices:eInvoice.preparing", { format }));
   try {
     const res = await fetch(url, {
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", ...languageHeader() },
       credentials: "same-origin",
     });
     if (res.ok) {
@@ -26,7 +25,7 @@ export async function downloadExport(url: string, format: string): Promise<Refus
     if (body?.code === "DOCUMENT_INVALID") {
       return { format, codes: body.faults ?? ["DOCUMENT_INVALID"], context: body.context };
     }
-    notifyError(problemMessage({ code: body?.code ?? "generic", message: body?.message ?? "" }));
+    notifyError((body?.code && body.message) || t("errors.generic"));
   } catch {
     notifyError(t("errors.generic"));
   } finally {

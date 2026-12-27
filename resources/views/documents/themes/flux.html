@@ -10,13 +10,13 @@
 <div class="v-band">
 <table class="layout">
 <tr>
-<td class="col-l"><span>{{.Labels.AmountDue}}</span><div class="v-due">{{.AmountDue}}</div></td>
+<td class="col-l"><span>{{__ "documents.amountDue"}}</span><div class="v-due">{{.AmountDue}}</div></td>
 <td class="col-r">{{template "documents.fields" .Payment}}<div class="v-gap"></div>{{template "documents.fields" .Dates}}</td>
 </tr>
 </table>
 </div>
 <div class="v-customer">
-<div>{{template "documents.label" (dict "Text" .Labels.Customer "Color" .Color)}}<h3 class="party-name">{{.Customer.Name}}</h3>
+<div>{{template "documents.label" (dict "Text" (__ "documents.customer") "Color" .Color)}}<h3 class="party-name">{{.Customer.Name}}</h3>
 <table class="layout"><tr><td class="col-l"><address>{{template "documents.text" .Customer.Address}}</address></td><td class="col-r">{{template "documents.fields" .Customer.IDs}}</td></tr></table>
 </div>
 {{with .QrSvg}}<div class="qr v-qr">{{.}}</div>{{end}}

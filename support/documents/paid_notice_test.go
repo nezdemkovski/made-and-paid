@@ -19,8 +19,8 @@ func TestPaidNotice(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if (page.AlreadyPaid != "") != (enabled && status == models.InvoicePaid) {
-				t.Errorf("status %s, notice enabled %t, got %q", status, enabled, page.AlreadyPaid)
+			if page.AlreadyPaid != (enabled && status == models.InvoicePaid) {
+				t.Errorf("status %s, notice enabled %t, got %t", status, enabled, page.AlreadyPaid)
 			}
 		}
 	}

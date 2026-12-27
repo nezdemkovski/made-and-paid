@@ -1,7 +1,6 @@
 package routes
 
 import (
-	"go.laravel.com/auth"
 	"go.laravel.com/routing"
 
 	"app/accountaccess"
@@ -27,46 +26,38 @@ import (
 	"app/models"
 )
 
-func apiInvoiceRoutes(route *routing.Router) {
-	route.Middleware(accountaccess.Can{Section: models.SectionInvoices, AccountantWrites: true}).Group(func(route *routing.Router) {
-		route.Post("/invoices/{invoice}/lock", lockedinvoices.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.locked-invoices.store")
-		route.Delete("/invoices/{invoice}/lock", lockedinvoices.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.locked-invoices.destroy")
-	})
-	route.Middleware(accountaccess.Can{Section: models.SectionInvoices}).Group(func(route *routing.Router) {
-		route.Get("/invoices", invoices.Index).Middleware(auth.RequireScopes(models.APIRead)).Name("api.invoices.index")
-		route.Get("/invoices/create", invoices.Create).Middleware(auth.RequireScopes(models.APIRead)).Name("api.invoices.create")
-		route.Limits(documentLimits).Post("/invoices", invoices.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.invoices.store")
-		route.Get("/invoices/{invoice}", invoices.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.invoices.show")
-		route.Get("/invoices/{invoice}/attachments/{file}", invoiceattachments.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.invoice-attachments.show")
-		route.Limits(documentLimits).Patch("/invoices/{invoice}", invoices.Update).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.invoices.update")
-		route.Delete("/invoices/{invoice}", invoices.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.invoices.destroy")
-		route.Post("/invoices/{invoice}/payments", invoicepayments.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.invoice-payments.store")
-		route.Post("/invoices/{invoice}/payments/{payment}/tax-document", paymenttaxdocuments.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.payment-tax-documents.store")
-		route.Delete("/invoices/{invoice}/payments/{payment}", invoicepayments.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.invoice-payments.destroy")
-		route.Post("/invoices/{invoice}/paid", paidinvoices.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.paid-invoices.store")
-		route.Delete("/invoices/{invoice}/paid", paidinvoices.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.paid-invoices.destroy")
-		route.Post("/invoices/{invoice}/sent", sentinvoices.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.sent-invoices.store")
-		route.Post("/invoices/{invoice}/emails", invoiceemails.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.invoice-emails.store")
-		route.Post("/invoices/{invoice}/cancellation", cancelledinvoices.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.cancelled-invoices.store")
-		route.Delete("/invoices/{invoice}/cancellation", cancelledinvoices.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.cancelled-invoices.destroy")
-		route.Post("/invoices/{invoice}/uncollectible", uncollectibleinvoices.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.uncollectible-invoices.store")
-		route.Delete("/invoices/{invoice}/uncollectible", uncollectibleinvoices.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.uncollectible-invoices.destroy")
-		route.Post("/invoices/{invoice}/duplicates", invoiceduplicates.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.invoice-duplicates.store")
-		route.Get("/invoices/{invoice}/pdf", invoicepdfs.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.invoice-pdfs.show")
+func apiInvoiceRoutes(read, write *routing.Router) {
+	accountant := write.Middleware(accountaccess.Can{Section: models.SectionInvoices, AccountantWrites: true})
+	accountant.Post("/invoices/{invoice}/lock", lockedinvoices.Store).Name("locked-invoices.store")
+	accountant.Delete("/invoices/{invoice}/lock", lockedinvoices.Destroy).Name("locked-invoices.destroy")
 
-		route.Get("/estimates", estimates.Index).Middleware(auth.RequireScopes(models.APIRead)).Name("api.estimates.index")
-		route.Get("/estimates/create", estimates.Create).Middleware(auth.RequireScopes(models.APIRead)).Name("api.estimates.create")
-		route.Limits(documentLimits).Post("/estimates", estimates.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.estimates.store")
-		route.Get("/estimates/{estimate}", estimates.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.estimates.show")
-		route.Get("/estimates/{estimate}/attachments/{file}", estimateattachments.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.estimate-attachments.show")
-		route.Limits(documentLimits).Patch("/estimates/{estimate}", estimates.Update).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.estimates.update")
-		route.Delete("/estimates/{estimate}", estimates.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.estimates.destroy")
-		route.Post("/estimates/{estimate}/sent", sentestimates.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.sent-estimates.store")
-		route.Post("/estimates/{estimate}/emails", estimateemails.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.estimate-emails.store")
-		route.Post("/estimates/{estimate}/order", orderedestimates.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.ordered-estimates.store")
-		route.Delete("/estimates/{estimate}/order", orderedestimates.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.ordered-estimates.destroy")
-		route.Post("/estimates/{estimate}/rejection", rejectedestimates.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.rejected-estimates.store")
-		route.Delete("/estimates/{estimate}/rejection", rejectedestimates.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.rejected-estimates.destroy")
-		route.Get("/estimates/{estimate}/pdf", estimatepdfs.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.estimate-pdfs.show")
-	})
+	section := accountaccess.Can{Section: models.SectionInvoices}
+	read, write = read.Middleware(section), write.Middleware(section)
+
+	read.Resource("invoices", routing.Resource{Index: invoices.Index, Create: invoices.Create, Show: invoices.Show})
+	write.Limits(documentLimits).Resource("invoices", routing.Resource{Store: invoices.Store, Update: invoices.Update, Destroy: invoices.Destroy})
+	read.Get("/invoices/{invoice}/attachments/{file}", invoiceattachments.Show).Name("invoice-attachments.show")
+	read.Get("/invoices/{invoice}/pdf", invoicepdfs.Show).Name("invoice-pdfs.show")
+	write.Prefix("/invoices/{invoice}").Name("invoice-").Resource("payments", routing.Resource{Store: invoicepayments.Store, Destroy: invoicepayments.Destroy})
+	write.Post("/invoices/{invoice}/payments/{payment}/tax-document", paymenttaxdocuments.Store).Name("payment-tax-documents.store")
+	write.Post("/invoices/{invoice}/paid", paidinvoices.Store).Name("paid-invoices.store")
+	write.Delete("/invoices/{invoice}/paid", paidinvoices.Destroy).Name("paid-invoices.destroy")
+	write.Post("/invoices/{invoice}/sent", sentinvoices.Store).Name("sent-invoices.store")
+	write.Post("/invoices/{invoice}/emails", invoiceemails.Store).Name("invoice-emails.store")
+	write.Post("/invoices/{invoice}/cancellation", cancelledinvoices.Store).Name("cancelled-invoices.store")
+	write.Delete("/invoices/{invoice}/cancellation", cancelledinvoices.Destroy).Name("cancelled-invoices.destroy")
+	write.Post("/invoices/{invoice}/uncollectible", uncollectibleinvoices.Store).Name("uncollectible-invoices.store")
+	write.Delete("/invoices/{invoice}/uncollectible", uncollectibleinvoices.Destroy).Name("uncollectible-invoices.destroy")
+	write.Post("/invoices/{invoice}/duplicates", invoiceduplicates.Store).Name("invoice-duplicates.store")
+
+	read.Resource("estimates", routing.Resource{Index: estimates.Index, Create: estimates.Create, Show: estimates.Show})
+	write.Limits(documentLimits).Resource("estimates", routing.Resource{Store: estimates.Store, Update: estimates.Update, Destroy: estimates.Destroy})
+	read.Get("/estimates/{estimate}/attachments/{file}", estimateattachments.Show).Name("estimate-attachments.show")
+	read.Get("/estimates/{estimate}/pdf", estimatepdfs.Show).Name("estimate-pdfs.show")
+	write.Post("/estimates/{estimate}/sent", sentestimates.Store).Name("sent-estimates.store")
+	write.Post("/estimates/{estimate}/emails", estimateemails.Store).Name("estimate-emails.store")
+	write.Post("/estimates/{estimate}/order", orderedestimates.Store).Name("ordered-estimates.store")
+	write.Delete("/estimates/{estimate}/order", orderedestimates.Destroy).Name("ordered-estimates.destroy")
+	write.Post("/estimates/{estimate}/rejection", rejectedestimates.Store).Name("rejected-estimates.store")
+	write.Delete("/estimates/{estimate}/rejection", rejectedestimates.Destroy).Name("rejected-estimates.destroy")
 }

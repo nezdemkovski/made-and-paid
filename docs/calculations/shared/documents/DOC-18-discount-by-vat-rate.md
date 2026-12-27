@@ -22,7 +22,7 @@ For gross prices of 121 and 112, a 10% discount creates −12.10 and −11.20. R
 
 ## Current implementation
 
-[DiscountLines](../../../../support/documents/discount.go#L32), [DiscountOwned](../../../../support/tax/documents/allocations.go#L87)
+[DiscountLines](../../../../support/documents/discount.go#L34), [DiscountOwned](../../../../support/tax/documents/allocations.go#L87)
 
 ## Formula and rounding
 

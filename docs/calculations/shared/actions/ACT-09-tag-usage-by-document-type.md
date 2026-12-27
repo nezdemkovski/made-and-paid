@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[TagUsagesOf](../../../../actions/tags.go#L63)
+[TagUsagesOf](../../../../actions/tags.go#L62)
 
 ## Formula and rounding
 

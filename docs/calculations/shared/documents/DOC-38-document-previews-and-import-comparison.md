@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[InvoicePreviewOf](../../../../actions/document_previews.go#L50), [Mismatch](../../../../actions/document_previews.go#L98)
+[InvoicePreviewOf](../../../../actions/document_previews.go#L52), [Mismatch](../../../../actions/document_previews.go#L100)
 
 ## Formula and rounding
 

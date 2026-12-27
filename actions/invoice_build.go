@@ -58,7 +58,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 	if capabilities.Fiscalization != FiscalizationEET && ValueOr(f.Fiscalization, false) {
 		return BuiltInvoice{}, ErrCountryUnsupported.On("fiscalization")
 	}
-	if !capabilities.VATReportingFields && f.ReverseChargeCode != nil {
+	if !capabilities.VATReportingFields && f.ReverseChargeCode.Value != nil {
 		return BuiltInvoice{}, ErrCountryUnsupported.On("reverse_charge_code")
 	}
 	look, err := AppearanceOf(ctx, accountID)
@@ -122,8 +122,8 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 	issuedOn := f.IssuedOn
 	due := pickPtr(f.Due, existing, func(i models.Invoice) int { return i.Due }, defaults.Due)
 	dueOn := issuedOn.AddDays(due)
-	if f.DueOn != nil {
-		dueOn = *f.DueOn
+	if f.DueOn.Value != nil {
+		dueOn = *f.DueOn.Value
 	}
 	currency := pick(f.Currency, existing, func(i models.Invoice) string { return i.Currency }, defaults.Currency)
 	roundTotal := pickPtr(f.RoundTotal, existing, func(i models.Invoice) bool { return i.RoundTotal }, defaults.RoundTotal)
@@ -241,7 +241,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		IssuedOn: issuedOn, TaxableFulfillmentDue: taxable, Currency: currency, ExchangeRate: exchangeRate, Supplier: db.NewJSON(supplier), Client: db.NewJSON(client),
 		Lines: db.NewJSON(lines), VatPriceMode: vatPriceMode, TransferredTaxLiability: reverse,
 		RoundTotal: roundTotal, DocumentType: docType, Note: corr.reason,
-		VATDomesticRC: domesticRC, ReverseChargeCode: f.ReverseChargeCode,
+		VATDomesticRC: domesticRC, ReverseChargeCode: f.ReverseChargeCode.Value,
 	}
 	calc := invoiceCalculation(source, corr.invoice)
 	if (!draft || f.validateAsIssued) && capabilities.CrossBorderGoods {
@@ -266,7 +266,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		if notified.Year < models.MinYear || notified.Year > models.MaxYear {
 			return BuiltInvoice{}, errInvoiceRefused.On("vat_adjustment_notified_on")
 		}
-		goods := reverse && !domesticRC && vat.SupplyCode(ValueOr(f.ReverseChargeCode, "")) == vat.SupplyGoods ||
+		goods := reverse && !domesticRC && vat.SupplyCode(ValueOr(f.ReverseChargeCode.Value, "")) == vat.SupplyGoods ||
 			!reverse && slices.ContainsFunc(lines, func(l models.DocumentLine) bool { return l.VatTreatment == models.VatIntraCommunity })
 		if corr.invoice == nil || !goods || !vat.IntraCommunityGoodsBuyer(ValueOr(client.Country, ""), ValueOr(client.VatNo, ""), ValueOr(taxable, issuedOn).String()) {
 			return BuiltInvoice{}, errInvoiceRefused.On("vat_adjustment_notified_on")
@@ -288,7 +288,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		}
 		sum := totals.SubtotalLocal
 		for i, l := range lines {
-			if l.VATRCCode == "" && ValueOr(f.ReverseChargeCode, "") == "" {
+			if l.VATRCCode == "" && ValueOr(f.ReverseChargeCode.Value, "") == "" {
 				return BuiltInvoice{}, errVATBreakdown.On("reverse_charge_code")
 			}
 			sum = sum.Sub(totals.LineSummaries[i].Base)
@@ -412,7 +412,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		"round_total":                roundTotal,
 		"vat_price_mode":             vatPriceMode,
 		"transferred_tax_liability":  reverse,
-		"reverse_charge_code":        f.ReverseChargeCode,
+		"reverse_charge_code":        f.ReverseChargeCode.Value,
 		"vat_turnover_class":         turnoverClass,
 		"vat_turnover_amount":        turnoverAmount,
 		"vat_adjustment_notified_on": notified,

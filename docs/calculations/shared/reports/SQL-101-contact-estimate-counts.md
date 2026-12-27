@@ -18,7 +18,7 @@ The preview size and the scope of the contact detail panel are product choices.
 
 ## Current implementation
 
-[ContactEstimateSectionOf](../../../../actions/contact_details.go#L267) counts matching rows before applying the [view limits](../../../../actions/contact_details.go#L16). The [contact handler](../../../../handlers/contacts/detail.go#L60) exposes the preview and expanded list to members with invoice access.
+[ContactEstimateSectionOf](../../../../actions/contact_details.go#L263) counts matching rows before applying the [view limits](../../../../actions/contact_details.go#L16). The [contact handler](../../../../handlers/contacts/detail.go#L60) exposes the preview and expanded list to members with invoice access.
 
 ## Formula and rounding
 

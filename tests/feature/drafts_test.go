@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"app/jobs"
+	"app/models"
 )
 
 type draftKind struct {
@@ -102,7 +103,7 @@ func TestADraftIsDeletedForGood(t *testing.T) {
 		draft := draftSaved(t, client, kind, kind.form(buyer.ID, map[string]any{"draft": true, "autosave": true}))
 		file := uploadFile(t, client, kind.path+"/create", "priloha.pdf", pdf)
 		submit(t, client, http.MethodPut, kind.path+"/"+itoa(draft), kind.form(buyer.ID, map[string]any{"draft": true, "attachment_ids": []int64{file.ID}}))
-		path := storedFile(t, client, file.ID).Path
+		path := client.Find[models.File](file.ID).Path
 
 		foreign := stranger(client)
 		assertErrorPage(submit(t, foreign, http.MethodDelete, "/drafts"+kind.path+"/"+itoa(draft), nil), http.StatusNotFound)

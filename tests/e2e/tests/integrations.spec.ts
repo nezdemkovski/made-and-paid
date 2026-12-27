@@ -130,7 +130,7 @@ test("a wrong token is rejected", async () => {
   const client = await bearer("not-a-real-token");
   const sent = await client.get("/api/user");
   expect(sent.status()).toBe(401);
-  expect(await sent.json()).toEqual({ error: { code: "UNAUTHORIZED", message: "Unauthorized" } });
+  expect(await sent.json()).toEqual({ message: "Unauthenticated." });
   await client.dispose();
 });
 

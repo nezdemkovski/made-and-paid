@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[stepView](../../../../actions/deals.go#L227), [ScanTodos](../../../../actions/todos.go#L262)
+[stepView](../../../../actions/deals.go#L217), [ScanTodos](../../../../actions/todos.go#L252)
 
 ## Formula and rounding
 

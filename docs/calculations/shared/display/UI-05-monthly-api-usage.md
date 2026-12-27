@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[CountAPIRequest](../../../../actions/api.go#L137)
+[CountAPIRequest](../../../../actions/api.go#L15)
 
 ## Formula and rounding
 
@@ -34,4 +34,4 @@ Check January with no previous December record.
 
 ## Tests
 
-Related workflow: [api_test.go](../../../../tests/feature/api_test.go#L221). Coverage of the exact example and boundary above has not been established.
+Related workflow: [api_test.go](../../../../tests/feature/api_test.go#L232). Coverage of the exact example and boundary above has not been established.

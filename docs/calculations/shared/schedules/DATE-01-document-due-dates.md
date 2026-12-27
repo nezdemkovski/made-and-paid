@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[invoice](../../../../actions/invoice_build.go#L100), [recurrence](../../../../actions/generators.go#L456), [expense](../../../../actions/expense_generators.go#L352)
+[invoice](../../../../actions/invoice_build.go#L100), [recurrence](../../../../actions/generators.go#L491), [expense](../../../../actions/expense_generators.go#L383)
 
 ## Formula and rounding
 

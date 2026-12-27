@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[inboxFiles](../../../../actions/inbox.go#L58), [InboxOverviewOf](../../../../actions/inbox.go#L82), [reserveInboxSpace](../../../../actions/inbox.go#L156), [detachment](../../../../actions/files.go#L304)
+[inboxFiles](../../../../actions/inbox.go#L56), [InboxOverviewOf](../../../../actions/inbox.go#L80), [reserveInboxSpace](../../../../actions/inbox.go#L140), [detachment](../../../../actions/files.go#L304)
 
 ## Formula and rounding
 

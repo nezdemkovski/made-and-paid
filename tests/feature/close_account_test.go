@@ -52,7 +52,7 @@ func TestTheOwnerClosesTheAccountWithEverythingInIt(t *testing.T) {
 		t.Fatal(paths, err)
 	}
 	client.Disk("local").AssertExists(paths[0])
-	confirmPassword(t, as)
+	as.PasswordConfirmed()
 
 	as.Delete("/settings/current-account").AssertRedirect("/settings/accounts").AssertFlash("toast.code", "ACCOUNT_CLOSED").
 		AssertCookieExpired("account").AssertProp("accounts.0.id", second.ID).AssertPropCount("accounts", 1)
@@ -86,7 +86,7 @@ func TestClosingAnAccountRetriesOnlyItsOwnDirectory(t *testing.T) {
 	if err := os.Symlink("files", blocked); err != nil {
 		t.Fatal(err)
 	}
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	client.Delete("/settings/current-account").AssertRedirect("/login")
 	client.AssertDatabaseMissing("accounts", db.Values{"id": account.ID})
 	retries := queued.Pushed[cleanup.Delete]()
@@ -117,7 +117,7 @@ func TestClosingNeedsTheConfirmedPasswordAndTheOwner(t *testing.T) {
 	as := client.ActingAs(&owner)
 
 	as.From("/settings").Delete("/settings/current-account").AssertRedirect("/settings/user/confirm-password")
-	confirmPassword(t, writer)
+	writer.PasswordConfirmed()
 	assertErrorPage(writer.Delete("/settings/current-account"), http.StatusForbidden)
 
 	client.AssertDatabaseHas("accounts", db.Values{"id": account.ID})
@@ -137,7 +137,7 @@ func TestClosingTheOnlyAccountDeletesTheLoginAndSignsOut(t *testing.T) {
 	browser := client.NewBrowser()
 	logIn(t, browser, owner.Email)
 	client.AssertDatabaseHas("sessions", db.Values{"user_id": owner.ID})
-	confirmPassword(t, browser)
+	browser.PasswordConfirmed()
 
 	browser.Delete("/settings/current-account").AssertRedirect("/login").AssertFlash("toast.code", "ACCOUNT_CLOSED").
 		AssertCookieExpired("account").AssertGuest()
@@ -159,7 +159,7 @@ func TestClosingTheDefaultAccountSignsOutButKeepsTheOtherAccounts(t *testing.T) 
 	logIn(t, browser, owner.Email)
 	client.AssertDatabaseHas("sessions", db.Values{"user_id": owner.ID})
 	submit(t, browser, http.MethodPut, "/settings/current-account", map[string]any{"account_id": first.ID})
-	confirmPassword(t, browser)
+	browser.PasswordConfirmed()
 
 	browser.Delete("/settings/current-account").AssertRedirect("/login").AssertGuest()
 
@@ -185,7 +185,7 @@ func TestConcurrentAccountClosureAndMemberRemovalDeleteTheLastLogin(t *testing.T
 	removeCommittedRow(t, client, "accounts", kept.ID)
 	m := client.Create(factories.Invitation.For(&kept).State(factories.Member(member, models.RoleRead)))
 	closing := client.NewBrowser().ActingAs(&owner)
-	confirmPassword(t, closing)
+	closing.PasswordConfirmed()
 	removing := client.NewBrowser().ActingAs(&other)
 	contendForRow(t, client, "users", member.ID, func() {
 		closing.WithoutRedirects().Delete("/settings/current-account").AssertRedirect("/login")
@@ -233,7 +233,7 @@ func TestOwnershipHandoffDuringAccountClosure(t *testing.T) {
 				return
 			}
 			closing := c.NewBrowser().ActingAs(&owner)
-			confirmPassword(t, closing)
+			closing.PasswordConfirmed().Get("/dashboard").AssertOK()
 			err = overlappingWrites(t, ctx, confirm, func(ctx context.Context) error {
 				res := closing.WithoutRedirects().Delete("/settings/current-account")
 				if res.Status != http.StatusNotFound {

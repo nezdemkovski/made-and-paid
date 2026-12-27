@@ -1,12 +1,12 @@
 <table class="lines{{if .Condensed}} lines--condensed{{end}}">
 <thead>{{if .Detailed}}<tr>
-<th class="num">{{.Quantity}}</th>
+<th class="num">{{__ "documents.quantity"}}</th>
 <th></th>
-<th class="desc" aria-label="{{.Item}}"></th>
-<th class="num">{{.UnitPrice}}</th>
-{{if .VatPayer}}<th class="num">{{.VatRate}}</th><th class="num">{{.Base}}</th>{{end}}
-<th class="num">{{if .VatPayer}}{{.Total}}{{else}}{{.Price}}{{end}}</th>
-</tr>{{else}}<tr><th class="desc" aria-label="{{.Item}}"></th><th class="num">{{.Price}}</th></tr>{{end}}</thead>
+<th class="desc" aria-label="{{__ "documents.item"}}"></th>
+<th class="num">{{__ "documents.unitPrice"}}</th>
+{{if .VatPayer}}<th class="num">{{__ "documents.vatRate"}}</th><th class="num">{{__ "documents.base"}}</th>{{end}}
+<th class="num">{{if .VatPayer}}{{__ "documents.total"}}{{else}}{{__ "documents.price"}}{{end}}</th>
+</tr>{{else}}<tr><th class="desc" aria-label="{{__ "documents.item"}}"></th><th class="num">{{__ "documents.price"}}</th></tr>{{end}}</thead>
 <tbody>{{range .Rows}}{{if $.Detailed}}<tr>
 <td class="num nowrap">{{.Quantity}}</td>
 <td class="nowrap gray">{{.Unit}}</td>

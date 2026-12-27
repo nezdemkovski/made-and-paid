@@ -22,7 +22,7 @@ Reverse the original recorded sale without recalculating the invoice.
 
 ## Current implementation
 
-[recordEetStorno](../../../../../actions/eet.go#L405) · [invoices.go](../../../../../actions/invoices.go) · [cancelledinvoices.go](../../../../../handlers/cancelledinvoices/cancelledinvoices.go) · [cancelledinvoices.go](../../../../../handlers/api/cancelledinvoices/cancelledinvoices.go) · [Show.tsx](../../../../../resources/js/pages/Invoices/Show.tsx)
+[recordEetStorno](../../../../../actions/eet.go#L406) · [invoices.go](../../../../../actions/invoices.go) · [cancelledinvoices.go](../../../../../handlers/cancelledinvoices/cancelledinvoices.go) · [cancelledinvoices.go](../../../../../handlers/api/cancelledinvoices/cancelledinvoices.go) · [Show.tsx](../../../../../resources/js/pages/Invoices/Show.tsx)
 
 For a fiscalized negative correction, [recordEetSale](../../../../../actions/eet.go) writes the signed correction total at the supplied transaction instant. A full [cancellation](../../../../../actions/invoices.go) follows the separate reversal path.
 

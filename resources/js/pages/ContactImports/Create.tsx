@@ -12,7 +12,7 @@ import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "cn";
-import type { ImportError } from "@/types/imports";
+import type { ContactImportError } from "@/types/imports";
 import { CsvSeparator } from "@/types/imports";
 
 interface Props {
@@ -20,17 +20,9 @@ interface Props {
   separators: CsvSeparator[];
 }
 
-function ErrorLine({ e }: { e: ImportError }) {
-  const { t } = useTranslation("subjects");
-  const message = t(`import.codes.${e.code}` as "import.codes.invalid", {
-    defaultValue: t("import.codes.invalid"),
-  });
-  return <li>{t("import.errorLine", { row: e.row, field: e.field, message })}</li>;
-}
-
 export default function Create({ columns, separators }: Props) {
   const { t } = useTranslation("subjects");
-  const [importErrors, setImportErrors] = useState<ImportError[]>([]);
+  const [importErrors, setImportErrors] = useState<ContactImportError[]>([]);
   const form = useForm<{ file: File | null; separator: CsvSeparator }>({
     file: null,
     separator: separators[0] ?? CsvSeparator.Comma,
@@ -49,7 +41,7 @@ export default function Create({ columns, separators }: Props) {
             form.post("/contact-imports", {
               forceFormData: true,
               preserveScroll: true,
-              onFlash: (flash) => setImportErrors(flash.importErrors ?? []),
+              onFlash: (flash) => setImportErrors(flash.contactImportErrors ?? []),
             });
           }}
         >
@@ -60,7 +52,7 @@ export default function Create({ columns, separators }: Props) {
                 <AlertDescription>
                   <ul className="list-disc pl-5">
                     {importErrors.slice(0, 50).map((e) => (
-                      <ErrorLine key={`${e.row}-${e.field}-${e.code}`} e={e} />
+                      <li key={`${e.row}-${e.field}`}>{t("import.errorLine", { ...e })}</li>
                     ))}
                   </ul>
                   <p className="mt-2">{t("import.fixAndRetry")}</p>

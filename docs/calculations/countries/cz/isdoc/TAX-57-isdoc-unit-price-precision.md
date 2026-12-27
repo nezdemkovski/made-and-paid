@@ -18,11 +18,11 @@ Preserve useful unit-price digits without dropping currency precision.
 
 [XSD, UnitPrice and AmountType](https://isdoc.cz/6.0.2/doc-en/isdoc-invoice-6_0_2_xsd). [AmountType](../../../../../support/tax/countries/cz/isdoc/testdata/isdoc-invoice-6.0.2.xsd#L1308) is decimal without a five-place constraint.
 
-[linePrice](../../../../../support/tax/countries/cz/isdoc/isdoc.go#L71) rounds to five places and trims trailing zeroes down to the currency scale. CZK 1.23000 becomes 1.23. Check precision loss on reimport for high quantities.
+[linePrice](../../../../../support/tax/countries/cz/isdoc/isdoc.go#L70) rounds to five places and trims trailing zeroes down to the currency scale. CZK 1.23000 becomes 1.23. Check precision loss on reimport for high quantities.
 
 ## Current implementation
 
-[linePrice](../../../../../support/tax/countries/cz/isdoc/isdoc.go#L71)
+[linePrice](../../../../../support/tax/countries/cz/isdoc/isdoc.go#L70)
 
 ## Formula and rounding
 

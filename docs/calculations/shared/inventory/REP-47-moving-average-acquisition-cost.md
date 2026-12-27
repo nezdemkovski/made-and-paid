@@ -20,7 +20,7 @@ Update inventory cost after each receipt in movement order.
 
 ## Current implementation
 
-[Receipt form](../../../../resources/js/features/expenses/components/expense-form.tsx#L708) · [Stock synchronization](../../../../actions/inventory_moves.go#L599) · [Movement order](../../../../support/tax/inventory/inventory.go#L56) · [Receipt cost](../../../../support/tax/inventory/valuation.go#L32)
+[Receipt form](../../../../resources/js/features/expenses/components/expense-form.tsx#L708) · [Stock synchronization](../../../../actions/inventory_moves.go#L589) · [Movement order](../../../../support/tax/inventory/inventory.go#L56) · [Receipt cost](../../../../support/tax/inventory/valuation.go#L32)
 
 ## Formula and rounding
 

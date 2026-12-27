@@ -22,7 +22,7 @@ The check covers conservation of the known unrecoverable amount under the paid r
 
 ## Current implementation
 
-[PaymentCost.Share](../../../../support/tax/reports/payment_cost.go#L26), [payment SQL](../../../../support/reportquery/payments.go#L29), [Proportion](../../../../support/tax/decimal/proportion.go#L15), [income estimate](../../../../actions/taxes.go#L370), [payment mapping](../../../../actions/report_payments.go#L26)
+[PaymentCost.Share](../../../../support/tax/reports/payment_cost.go#L26), [payment SQL](../../../../support/reportquery/payments.go#L29), [Proportion](../../../../support/tax/decimal/proportion.go#L15), [income estimate](../../../../actions/taxes.go#L367), [payment mapping](../../../../actions/report_payments.go#L26)
 
 ## Formula and rounding
 

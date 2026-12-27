@@ -20,7 +20,7 @@ Choose whether a correction credits or debits the customer.
 
 ## Current implementation
 
-[gobl.go line 295](../../../../support/documents/gobl.go#L308), [invoice_prefills.go line 214](../../../../actions/invoice_prefills.go#L216)
+[gobl.go line 308](../../../../support/documents/gobl.go#L308), [invoice_prefills.go line 216](../../../../actions/invoice_prefills.go#L216)
 
 ## Formula and rounding
 

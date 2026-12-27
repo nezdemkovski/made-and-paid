@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[paymentForm](../../../../actions/mcp_delivery.go#L37), [MCPInvoicePaymentPreview](../../../../actions/mcp_delivery.go#L46)
+[paymentForm](../../../../actions/mcp_delivery.go#L37), [MCPInvoicePaymentPreview](../../../../actions/mcp_delivery.go#L53)
 
 ## Formula and rounding
 

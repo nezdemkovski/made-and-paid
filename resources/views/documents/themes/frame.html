@@ -7,8 +7,8 @@
 </div>
 <table class="layout o-parties">
 <tr>
-<td class="col-l">{{template "documents.label" (dict "Text" .Labels.Supplier "Color" .Color)}}{{template "documents.party" .Supplier}}</td>
-<td class="col-r">{{template "documents.label" (dict "Text" .Labels.Customer "Color" .Color)}}{{template "documents.party" .Customer}}</td>
+<td class="col-l">{{template "documents.label" (dict "Text" (__ "documents.supplier") "Color" .Color)}}{{template "documents.party" .Supplier}}</td>
+<td class="col-r">{{template "documents.label" (dict "Text" (__ "documents.customer") "Color" .Color)}}{{template "documents.party" .Customer}}</td>
 </tr>
 </table>
 <table class="layout o-info">

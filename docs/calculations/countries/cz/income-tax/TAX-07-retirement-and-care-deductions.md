@@ -24,7 +24,7 @@ See [annual inputs, statute abbreviations and sources](../../../cz-income.md#per
 
 ## Current implementation
 
-[taxBase](../../../../../support/tax/countries/cz/incometax/deductions.go#L99), [2025 parameters](../../../../../support/tax/countries/cz/incometax/rules_2025.go#L13), [2026 parameters](../../../../../support/tax/countries/cz/incometax/rules_2026.go#L13), [2027 parameters](../../../../../support/tax/countries/cz/incometax/rules_2027.go#L14)
+[taxBase](../../../../../support/tax/countries/cz/incometax/deductions.go#L91), [2025 parameters](../../../../../support/tax/countries/cz/incometax/rules_2025.go#L13), [2026 parameters](../../../../../support/tax/countries/cz/incometax/rules_2026.go#L13), [2027 parameters](../../../../../support/tax/countries/cz/incometax/rules_2027.go#L14)
 
 ## Formula and rounding
 

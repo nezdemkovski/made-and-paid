@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[schedule](../../../../actions/emails.go#L261), [recordEmailAttempt](../../../../actions/emails.go#L523), [Retries](../../../../support/emails/retries.go#L7)
+[schedule](../../../../actions/emails.go#L261), [recordEmailAttempt](../../../../actions/emails.go#L898), [Retries](../../../../support/emails/retries.go#L7)
 
 ## Formula and rounding
 

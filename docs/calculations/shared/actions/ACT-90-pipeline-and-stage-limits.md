@@ -18,7 +18,7 @@ The application sets these limits for this workflow. No statutory threshold appl
 
 ## Current implementation
 
-[deal_flows.go](../../../../actions/deal_flows.go#L44) · [deal_flows.go](../../../../actions/deal_flows.go#L54)
+[deal_flows.go](../../../../actions/deal_flows.go#L32) · [deal_flows.go](../../../../actions/deal_flows.go#L42)
 
 ## Formula and rounding
 

@@ -91,7 +91,7 @@ func ThemeOptions(ctx context.Context, accountID int64) ([]ThemeOption, error) {
 	options := make([]ThemeOption, 0, len(models.ThemeDesigns))
 	for _, design := range models.ThemeDesigns {
 		page := documents.ThemeSample(ctx, design, dc.settings.Language, dc.local, today)
-		html, err := view.Render(ctx, page.View(), page)
+		html, err := view.Render(languages.In(ctx, dc.settings.Language.Tag()), page.View(), page)
 		if err != nil {
 			return nil, err
 		}

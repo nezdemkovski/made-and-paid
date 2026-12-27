@@ -68,7 +68,7 @@ func TestStatementAndManualEntriesUseTheBankCurrency(t *testing.T) {
 
 func TestOpeningBalancesMustFitTheSelectedCurrency(t *testing.T) {
 	client, _ := ownerClient(t)
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	for _, path := range []string{"/settings/bank-accounts", "/bank/cash-registers"} {
 		submit(t, client, http.MethodPost, path, map[string]any{"name": "Yen", "currency": "JPY", "initial_balance": "0.01"}).AssertInvalid("initial_balance")
 	}

@@ -20,7 +20,7 @@ Put business income and deductible costs in the selected accounting period.
 
 ## Current implementation
 
-[Ledger](../../../../../actions/taxes.go#L348) · [Accrual](../../../../../support/tax/countries/cz/incometax/earnings.go#L24) · [Adjustment month](../../../../../models/tax.go#L191)
+[Ledger](../../../../../actions/taxes.go#L345) · [Accrual](../../../../../support/tax/countries/cz/incometax/earnings.go#L24) · [Adjustment month](../../../../../models/tax.go#L191)
 
 ## Formula and rounding
 

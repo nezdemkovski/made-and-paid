@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[clearItems](../../../../actions/inventory.go#L459)
+[clearItems](../../../../actions/inventory.go#L463)
 
 ## Formula and rounding
 

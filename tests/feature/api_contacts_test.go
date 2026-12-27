@@ -75,9 +75,10 @@ func TestTheAPIShowsCreatesUpdatesAndDeletesAContact(t *testing.T) {
 	o.guest.AssertDatabaseHas("events", db.Values{"account_id": o.account.ID, "contact_id": id, "name": string(models.EventContactCreated)})
 
 	path := accountPath(o.account, "/contacts/"+itoa(id))
-	api.Get(path).AssertOK().AssertJSONPath("id", float64(id)).AssertJSONPath("city", "Praha")
+	api.Get(path).AssertOK().AssertJSONPath("id", float64(id)).AssertJSONPath("city", "Praha").
+		AssertJSONMissingPath("invoice_count").AssertJSONMissingPath("expense_count").AssertJSONMissingPath("recurring_count")
 
-	api.PatchJSON(path, map[string]any{"name": "Přejmenovaný", "type": "both", "street": nil}).AssertOK().
+	api.PatchJSON(path, map[string]any{"name": "Přejmenovaný", "type": "both", "street": nil, "edit_version": "ignored"}).AssertOK().
 		AssertJSONPath("name", "Přejmenovaný").AssertJSONPath("type", "both").AssertJSONPath("street", nil).
 		AssertJSONPath("city", "Praha").AssertJSONPath("email", "info@novy.cz").AssertJSONPath("due", float64(30)).
 		AssertJSONPath("identities.0.code", "12345678")
@@ -85,9 +86,9 @@ func TestTheAPIShowsCreatesUpdatesAndDeletesAContact(t *testing.T) {
 
 	api.DeleteJSON(path).AssertNoContent()
 	o.guest.AssertDatabaseMissing("contacts", db.Values{"id": id})
-	api.Get(path).AssertNotFound().AssertJSONPath("error.code", "CONTACT_NOT_FOUND")
-	api.PatchJSON(path, map[string]any{"name": "X"}).AssertNotFound().AssertJSONPath("error.code", "CONTACT_NOT_FOUND")
-	api.DeleteJSON(path).AssertNotFound().AssertJSONPath("error.code", "CONTACT_NOT_FOUND")
+	api.Get(path).AssertNotFound().AssertJSONPath("code", "CONTACT_NOT_FOUND")
+	api.PatchJSON(path, map[string]any{"name": "X"}).AssertNotFound().AssertJSONPath("code", "CONTACT_NOT_FOUND")
+	api.DeleteJSON(path).AssertNotFound().AssertJSONPath("code", "CONTACT_NOT_FOUND")
 }
 
 func TestTheAPIValidatesContactsWithThePagesRules(t *testing.T) {
@@ -104,6 +105,8 @@ func TestTheAPIValidatesContactsWithThePagesRules(t *testing.T) {
 		{"email", "not-an-email", "The email field must be a valid email address."},
 		{"due", 400, "The due field must not be greater than 365."},
 		{"currency", "XXX", "The currency is not a known currency."},
+		{"vat_no", "DE123456789", "The vat no is not a valid VAT number."},
+		{"email_copy", "a@x.cz,b@x.cz,c@x.cz,d@x.cz", "The email copy may contain up to three email addresses."},
 	} {
 		form := map[string]any{"name": "Nový", "email": "info@novy.cz", "due": 30, "currency": "EUR"}
 		form[tc.field] = tc.value
@@ -111,16 +114,13 @@ func TestTheAPIValidatesContactsWithThePagesRules(t *testing.T) {
 			delete(form, tc.field)
 		}
 		api.PostJSON(accountPath(o.account, "/contacts"), form).
-			AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED").
+			AssertStatus(http.StatusUnprocessableEntity).AssertJSONMissingPath("code").
 			AssertJSONPath("errors", map[string]any{tc.field: []any{tc.message}})
 	}
-	api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{"name": "Kopie", "email_copy": "a@x.cz,b@x.cz,c@x.cz,d@x.cz"}).
-		AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "EMAIL_COPY_TOO_MANY").
-		AssertJSONPathWhere[[]any]("errors.email_copy", func(m []any) bool { return len(m) == 1 })
 	o.guest.AssertDatabaseCount("contacts", 1)
 
 	api.PatchJSON(accountPath(o.account, "/contacts/"+itoa(alfa.ID)), map[string]any{"name": ""}).
-		AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED").
+		AssertStatus(http.StatusUnprocessableEntity).AssertJSONMissingPath("code").
 		AssertJSONPathWhere[[]any]("errors.name", func(m []any) bool { return len(m) == 1 })
 	for _, tc := range []struct {
 		field   string
@@ -133,7 +133,7 @@ func TestTheAPIValidatesContactsWithThePagesRules(t *testing.T) {
 		form := map[string]any{"name": "Beta", "due": 14, "archived": false}
 		form[tc.field] = tc.value
 		api.PatchJSON(accountPath(o.account, "/contacts/"+itoa(alfa.ID)), form).
-			AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED").
+			AssertStatus(http.StatusUnprocessableEntity).AssertJSONMissingPath("code").
 			AssertJSONPath("errors", map[string]any{tc.field: []any{tc.message}})
 	}
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": alfa.ID, "name": "Alfa"})
@@ -150,7 +150,7 @@ func TestContactChangesValidateBankCodesAndUseTheEffectiveVatCountry(t *testing.
 	path := accountPath(o.account, "/contacts/"+itoa(c.ID))
 	for key, bad := range map[string]string{"iban": "CZ6508000000192000145398", "swift_bic": "FIO", "vat_no": "24680133"} {
 		api.PatchJSON(path, map[string]any{key: bad, "name": "Changed"}).AssertUnprocessable().
-			AssertJSONPath("error.code", "VALIDATION_FAILED").
+			AssertJSONMissingPath("code").
 			AssertJSONPathWhere[[]any]("errors."+key, func(m []any) bool { return len(m) == 1 })
 	}
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": c.ID, "name": "Alfa", "iban": nil, "swift_bic": nil, "vat_no": nil})
@@ -180,7 +180,7 @@ func TestMovingAContactToAnotherCountryKeepsItsRegistrationNumber(t *testing.T) 
 	slovak := []map[string]any{{"type": "sk-ico", "code": "24680133"}, {"type": "sk-dic", "code": "2020123456"}}
 	api.PatchJSON(path, map[string]any{"identities": slovak}).AssertOK()
 	api.PatchJSON(path, map[string]any{"country": "CZ"}).AssertUnprocessable().
-		AssertJSONPath("error.code", "VALIDATION_FAILED").
+		AssertJSONMissingPath("code").
 		AssertInvalidMessage("identities.1.type", "Choose an identifier used in this country.").
 		AssertJSONPathWhere[map[string]any]("errors", func(m map[string]any) bool { return !hasError("identities.0.type")(m) })
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": c.ID, "country": "SK"})
@@ -196,7 +196,7 @@ func TestTheAPIRefusesToDeleteAContactWithDocuments(t *testing.T) {
 	o.guest.Create(factories.Invoice.For(&o.account), func(i *models.Invoice) { i.ContactID = &buyer.ID })
 
 	api.DeleteJSON(accountPath(o.account, "/contacts/"+itoa(buyer.ID))).
-		AssertStatus(http.StatusConflict).AssertJSONPath("error.code", "CONTACT_IN_USE")
+		AssertStatus(http.StatusConflict).AssertJSONPath("code", "CONTACT_IN_USE")
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": buyer.ID, "name": "Odběratel"})
 }
 
@@ -209,10 +209,10 @@ func TestTheAPIKeepsContactsWithinTheirAccount(t *testing.T) {
 	path := accountPath(o.account, "/contacts/"+itoa(theirs.ID))
 
 	api.Get(accountPath(o.account, "/contacts")).AssertOK().AssertJSONPath("total", float64(1)).AssertJSONPath("data.0.name", "Vlastní")
-	api.Get(path).AssertNotFound().AssertJSONPath("error.code", "CONTACT_NOT_FOUND")
-	api.PatchJSON(path, map[string]any{"name": "Ukradený"}).AssertNotFound().AssertJSONPath("error.code", "CONTACT_NOT_FOUND")
-	api.DeleteJSON(path).AssertNotFound().AssertJSONPath("error.code", "CONTACT_NOT_FOUND")
-	api.Get(accountPath(foreign, "/contacts")).AssertNotFound().AssertJSONPath("error.code", "ACCOUNT_NOT_FOUND")
+	api.Get(path).AssertNotFound().AssertJSONPath("code", "CONTACT_NOT_FOUND")
+	api.PatchJSON(path, map[string]any{"name": "Ukradený"}).AssertNotFound().AssertJSONPath("code", "CONTACT_NOT_FOUND")
+	api.DeleteJSON(path).AssertNotFound().AssertJSONPath("code", "CONTACT_NOT_FOUND")
+	api.Get(accountPath(foreign, "/contacts")).AssertNotFound().AssertJSONPath("code", "ACCOUNT_NOT_FOUND")
 	api.PostJSON(accountPath(foreign, "/contacts"), map[string]any{"name": "Podstrčený"}).AssertNotFound()
 
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": theirs.ID, "account_id": foreign.ID, "name": "Cizí kontakt"})
@@ -230,9 +230,9 @@ func TestAReadOnlyMemberReadsContactsButCannotChangeThemThroughTheAPI(t *testing
 
 	api.Get(accountPath(o.account, "/contacts")).AssertOK().AssertJSONPath("total", float64(1))
 	api.Get(path).AssertOK()
-	api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{"name": "Nový"}).AssertForbidden().AssertJSONPath("error.code", "FORBIDDEN")
-	api.PatchJSON(path, map[string]any{"name": "Změněný"}).AssertForbidden().AssertJSONPath("error.code", "FORBIDDEN")
-	api.DeleteJSON(path).AssertForbidden().AssertJSONPath("error.code", "FORBIDDEN")
+	api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{"name": "Nový"}).AssertForbidden().AssertJSONMissingPath("code")
+	api.PatchJSON(path, map[string]any{"name": "Změněný"}).AssertForbidden().AssertJSONMissingPath("code")
+	api.DeleteJSON(path).AssertForbidden().AssertJSONMissingPath("code")
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": alfa.ID, "name": "Alfa"})
 	o.guest.AssertDatabaseCount("contacts", 1)
 }
@@ -266,7 +266,7 @@ func TestTheAPIListsBankAccountsAndCashRegisters(t *testing.T) {
 		AssertJSONFragment(map[string]any{"name": "Hlavní účet", "kind": "bank", "balance": "1000.50"})
 	api.Get(accountPath(o.account, "/bank/accounts/"+itoa(main.ID))).AssertOK().
 		AssertJSONPath("name", "Hlavní účet").AssertJSONPath("balance", "1000.50").AssertJSONPath("movement_count", float64(0))
-	api.Get(accountPath(o.account, "/bank/accounts/0")).AssertNotFound().AssertJSONPath("error.code", "BANK_ACCOUNT_NOT_FOUND")
+	api.Get(accountPath(o.account, "/bank/accounts/0")).AssertNotFound().AssertJSONPath("code", "BANK_ACCOUNT_NOT_FOUND")
 }
 
 func TestTheAPIKeepsBankAccountsWithinTheirAccount(t *testing.T) {
@@ -283,8 +283,8 @@ func TestTheAPIKeepsBankAccountsWithinTheirAccount(t *testing.T) {
 
 	api.Get(accountPath(o.account, "/bank-accounts")).AssertOK().AssertJSONCount("", 0)
 	api.Get(accountPath(o.account, "/bank/accounts")).AssertOK().AssertJSONCount("", 1).AssertJSONPath("0.name", "Pokladna")
-	api.Get(accountPath(o.account, "/bank/accounts/"+itoa(theirs.ID))).AssertNotFound().AssertJSONPath("error.code", "BANK_ACCOUNT_NOT_FOUND")
-	api.Get(accountPath(foreign, "/bank-accounts")).AssertNotFound().AssertJSONPath("error.code", "ACCOUNT_NOT_FOUND")
+	api.Get(accountPath(o.account, "/bank/accounts/"+itoa(theirs.ID))).AssertNotFound().AssertJSONPath("code", "BANK_ACCOUNT_NOT_FOUND")
+	api.Get(accountPath(foreign, "/bank-accounts")).AssertNotFound().AssertJSONPath("code", "ACCOUNT_NOT_FOUND")
 	o.guest.AssertDatabaseHas("bank_accounts", db.Values{"id": theirs.ID, "account_id": foreign.ID, "name": "Cizí účet"})
 	o.guest.AssertDatabaseCount("bank_accounts", 3)
 }
@@ -295,7 +295,7 @@ func TestAMemberWithoutExpensesCannotReadTheBankButReadsTheSettingsListsThroughT
 	o.guest.Create(factories.Invitation.For(&o.account).State(factories.Member(member, models.RoleWrite), onlySections(models.SectionInvoices)))
 	api := apiAs(t, o, &member)
 
-	api.Get(accountPath(o.account, "/bank/accounts")).AssertForbidden().AssertJSONPath("error.code", "FORBIDDEN")
+	api.Get(accountPath(o.account, "/bank/accounts")).AssertForbidden().AssertJSONMissingPath("code")
 	api.Get(accountPath(o.account, "/bank-accounts")).AssertOK()
 	api.Get(accountPath(o.account, "/number-series")).AssertOK()
 	api.Get(accountPath(o.account, "/contacts")).AssertOK()
@@ -353,14 +353,14 @@ func TestContactIdentitiesAreTypedByTheContactsCountry(t *testing.T) {
 		AssertJSONPath("identities", []any{map[string]any{"type": "sk-ico", "code": "12345678"}})
 
 	api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{"name": "Wrong", "country": "SK", "identities": []map[string]any{{"type": "sk-dic", "code": "1"}, {"type": "cz-ico", "code": "12345678"}}}).
-		AssertUnprocessable().AssertJSONPath("error.code", "VALIDATION_FAILED").
+		AssertUnprocessable().AssertJSONMissingPath("code").
 		AssertInvalidMessage("identities.1.type", "Choose an identifier used in this country.").
 		AssertJSONPathWhere[map[string]any]("errors", func(m map[string]any) bool { return !hasError("identities.0.type")(m) })
 	api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{"name": "Twice", "country": "SK", "identities": []map[string]any{{"type": "sk-dic", "code": "1"}, {"type": "sk-dic", "code": "2"}}}).
-		AssertUnprocessable().AssertJSONPath("error.code", "VALIDATION_FAILED").
+		AssertUnprocessable().AssertJSONMissingPath("code").
 		AssertInvalidMessage("identities.1.type", "Enter each identifier only once.")
 	api.PostJSON(accountPath(o.account, "/contacts"), map[string]any{"name": "Long", "country": "SK", "identities": partyIdentity("sk-dic", strings.Repeat("1", 256))}).
-		AssertUnprocessable().AssertJSONPath("error.code", "VALIDATION_FAILED").
+		AssertUnprocessable().AssertJSONMissingPath("code").
 		AssertInvalidMessage("identities.0.code", "The identifier may not be longer than 255 characters.")
 	o.guest.AssertDatabaseCount("contacts", 1)
 }

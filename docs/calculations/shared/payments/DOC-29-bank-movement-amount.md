@@ -20,7 +20,7 @@ Record the actual movement in the bank account currency.
 
 ## Current implementation
 
-[paymentAmountsOf](../../../../actions/payment_accounts.go#L86), [paymentMovement](../../../../actions/payments.go#L172)
+[paymentAmountsOf](../../../../actions/payment_accounts.go#L89), [paymentMovement](../../../../actions/payments.go#L177)
 
 ## Formula and rounding
 

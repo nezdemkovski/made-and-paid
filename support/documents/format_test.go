@@ -1,7 +1,6 @@
 package documents_test
 
 import (
-	"strings"
 	"testing"
 
 	"go.laravel.com/date"
@@ -69,7 +68,8 @@ func TestDocumentsDefaultToEnglish(t *testing.T) {
 	t.Parallel()
 	ctx := languagestest.Context(t, models.LanguageCzech.Tag())
 	for _, lang := range []models.Language{"", "fr"} {
-		if documents.TextsFor(ctx, lang).Invoice != "Invoice" || documents.FormatMoney(numeric.FromInt(1), "EUR", lang) != "€1.00" {
+		page, err := documents.NewInvoicePage(ctx, documents.PageInput{Invoice: models.Invoice{Language: lang}})
+		if err != nil || page.Title != "Invoice" || documents.FormatMoney(numeric.FromInt(1), "EUR", lang) != "€1.00" {
 			t.Errorf("unexpected document locale %q", lang)
 		}
 	}
@@ -77,14 +77,14 @@ func TestDocumentsDefaultToEnglish(t *testing.T) {
 
 func TestEveryPaymentMethodAndSupplierTitleHasALabel(t *testing.T) {
 	t.Parallel()
-	texts := documents.TextsFor(languagestest.Context(t, languages.English), models.LanguageEnglish)
+	ctx := languagestest.Context(t, languages.English)
 	for _, method := range models.PaymentMethods {
-		if label := texts.Methods[method]; method != models.PaymentMethodCustom && (label == "" || strings.HasPrefix(label, "documents.")) {
+		if method != models.PaymentMethodCustom && !languages.Has(ctx, "documents.methods."+string(method)) {
 			t.Errorf("payment method %s has no label", method)
 		}
 	}
 	for _, title := range models.SupplierTitles {
-		if label := texts.SupplierTitles[title]; strings.HasPrefix(label, "documents.") {
+		if !languages.Has(ctx, "documents.supplierTitles."+string(title)) {
 			t.Errorf("supplier title %s has no label", title)
 		}
 	}

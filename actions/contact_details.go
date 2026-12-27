@@ -189,17 +189,13 @@ func ContactInvoiceSectionOf(ctx context.Context, c models.Contact, scope Contac
 	if s.Count == 0 {
 		return s, nil
 	}
-	rows, err := contactInvoices(c, scope).OrderByDesc("issued_on").OrderByDesc("id").Limit(limit).Get(ctx)
-	if err != nil {
-		return ContactInvoiceSection{}, err
-	}
-	followups, err := InvoiceFollowupsOf(ctx, c.AccountID, rows)
+	rows, err := contactInvoices(c, scope).WithExists("corrections", "followups").OrderByDesc("issued_on").OrderByDesc("id").Limit(limit).Get(ctx)
 	if err != nil {
 		return ContactInvoiceSection{}, err
 	}
 	today := models.Today(ctx)
 	for _, i := range rows {
-		s.Items = append(s.Items, i.ListItem(today, followups[i.ID]))
+		s.Items = append(s.Items, i.ListItem(today))
 	}
 	return s, nil
 }
@@ -288,7 +284,7 @@ func ContactEstimateSectionOf(ctx context.Context, c models.Contact, limit int) 
 }
 
 func ContactDealsOf(ctx context.Context, c models.Contact) ([]DealListItem, error) {
-	return dealList(ctx, c.AccountID, func(q *db.Query) *db.Query { return newestDeals(q.WhereEq("deals.contact_id", c.ID)) })
+	return dealList(ctx, newestDeals(accountDeals(c.AccountID).WhereEq("contact_id", c.ID)))
 }
 
 func ContactGeneratorsOf(ctx context.Context, c models.Contact) (ContactGenerators, error) {

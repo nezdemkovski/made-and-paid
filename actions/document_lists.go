@@ -160,11 +160,7 @@ func ExpensesForList(ctx context.Context, filter models.ExpenseFilter, match Doc
 }
 
 func PaginateInvoices(ctx context.Context, q *model.Builder[models.Invoice], page pagination.Page) (*pagination.Paginator[models.InvoiceListItem], error) {
-	p, err := q.With("tags").Paginate(ctx, page)
-	if err != nil {
-		return nil, err
-	}
-	followups, err := InvoiceFollowupsOf(ctx, models.CurrentAccountID(ctx), p.Items())
+	p, err := q.With("tags").WithExists("corrections", "followups").Paginate(ctx, page)
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +170,7 @@ func PaginateInvoices(ctx context.Context, q *model.Builder[models.Invoice], pag
 	}
 	today := models.Today(ctx)
 	return p.Map(func(i models.Invoice) models.InvoiceListItem {
-		item := i.ListItem(today, followups[i.ID])
+		item := i.ListItem(today)
 		item.Tags = tagRefs(i.Tags)
 		if sale, ok := sales[i.ID]; ok {
 			item.EetSale = &sale

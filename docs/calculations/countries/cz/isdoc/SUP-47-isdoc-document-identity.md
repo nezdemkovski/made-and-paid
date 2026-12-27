@@ -20,7 +20,7 @@ Keep repeat exports tied to the same invoice identity.
 
 ## Current implementation
 
-[isdoc.go line 193](../../../../../support/tax/countries/cz/isdoc/isdoc.go#L193), [country.go line 226](../../../../../support/tax/country/country.go#L254)
+[isdoc.go line 193](../../../../../support/tax/countries/cz/isdoc/isdoc.go#L193), [country.go line 254](../../../../../support/tax/country/country.go#L254)
 
 ## Formula and rounding
 

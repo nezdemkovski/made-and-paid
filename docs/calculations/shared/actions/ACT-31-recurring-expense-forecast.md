@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[RecurringExpenseStatsOf](../../../../actions/expense_generators.go#L215), [occurrencesUntil](../../../../actions/recurring.go#L106)
+[RecurringExpenseStatsOf](../../../../actions/expense_generators.go#L271), [occurrencesUntil](../../../../actions/recurring.go#L104)
 
 ## Formula and rounding
 

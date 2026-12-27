@@ -20,7 +20,7 @@ Not applicable. This entry describes an internal product rule.
 
 [Tag editor](../../../../resources/js/pages/Tags/Index.tsx#L152)
 
-[nextTagColor](../../../../actions/tags.go#L299)
+[nextTagColor](../../../../actions/tags.go#L266)
 
 ## Formula and rounding
 

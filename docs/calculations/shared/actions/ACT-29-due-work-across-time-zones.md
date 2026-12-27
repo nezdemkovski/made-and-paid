@@ -24,7 +24,7 @@ Not applicable. This entry describes an internal product rule.
 
 The due sweep preselects next dates through tomorrow in UTC, then processes due occurrences through company-local today and schedule end. An explicit run date replaces both cutoffs. Sum returned work counts across accounts and pages, retaining partial counts on error.
 
-**Dates and rates for ACT-29.** [Recurring invoices](../../../../actions/generators.go#L450) use occurrence day for the taxable date unless configured to use the previous month’s last day. [Recurring expenses](../../../../actions/expense_generators.go#L351) use occurrence day for both receipt and tax. An occurrence on the [company-local creation day](../../../../actions/recurring.go#L23) keeps the saved rate. Other occurrences [look up the taxable date](../../../../actions/generators.go#L439) under [DOC-08](../documents/DOC-08-exchange-rate-lookup.md). If there is no quote, the helper falls back to the saved rate only when daily rates are unsupported. Provider errors propagate.
+**Dates and rates for ACT-29.** [Recurring invoices](../../../../actions/generators.go#L450) use occurrence day for the taxable date unless configured to use the previous month’s last day. [Recurring expenses](../../../../actions/expense_generators.go#L351) use occurrence day for both receipt and tax. An occurrence on the [company-local creation day](../../../../actions/recurring.go#L23) keeps the saved rate. Other occurrences [look up the taxable date](../../../../actions/generators.go#L474) under [DOC-08](../documents/DOC-08-exchange-rate-lookup.md). If there is no quote, the helper falls back to the saved rate only when daily rates are unsupported. Provider errors propagate.
 
 ## Expected calculation and worked example
 

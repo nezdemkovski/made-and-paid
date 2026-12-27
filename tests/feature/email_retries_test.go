@@ -25,7 +25,7 @@ func thankingThroughOwnSmtp(t *testing.T) (*laraveltest.Client, *smtptest.Server
 	client, _ := ownerClient(t)
 	client.TravelTo(retriesStart)
 	stub := smtptest.Start(t, "tajne-heslo")
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
 	saveEmailSettings(t, client, map[string]any{"thank_you_email": "automatic"})
 	inv := issue(t, client, invoiceForm(emailedCustomer(t, client).ID, nil))

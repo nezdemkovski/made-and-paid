@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[GoalsForm](../../../../actions/reports.go#L378), [SaveGoals](../../../../actions/report_goals.go#L88), [GoalsOf](../../../../actions/report_goals.go#L53), [FitsCurrency](../../../../support/money/money.go#L57)
+[GoalsForm](../../../../actions/reports.go#L189), [SaveGoals](../../../../actions/report_goals.go#L87), [GoalsOf](../../../../actions/report_goals.go#L52), [FitsCurrency](../../../../support/money/money.go#L57)
 
 ## Formula and rounding
 

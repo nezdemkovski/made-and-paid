@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[inventoryRows](../../../../actions/inventory.go#L186)
+[inventoryRows](../../../../actions/inventory.go#L189)
 
 ## Formula and rounding
 

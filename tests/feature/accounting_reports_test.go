@@ -82,8 +82,8 @@ func TestGermanDownloadsRejectMissingOrStaleCompanyWithoutAnAttachment(t *testin
 	c.TravelTo(day(t, "2026-12-24"))
 	companyIn(t, c, first, "DE")
 	companyIn(t, c, second, "DE")
-	confirmPassword(t, c)
-	submit(t, c, http.MethodPut, "/settings/current-account", map[string]any{"account_id": second.ID}).AssertRedirect("/dashboard")
+	c.PasswordConfirmed()
+	submit(t, c.From("/dashboard"), http.MethodPut, "/settings/current-account", map[string]any{"account_id": second.ID}).AssertRedirect("/dashboard")
 	c.WithHeader("X-Account-ID", itoa(second.ID)).GetJSON("/reports/accounting/vat?month=11").AssertOK()
 	for _, path := range []string{"/reports/accounting/vat?month=11", "/reports/accounting/eur?year=2026", "/reports/accounting/datev?year=2026&month=11&chart=SKR03&advisor=1234&client=1"} {
 		for _, expected := range []string{itoa(first.ID), ""} {

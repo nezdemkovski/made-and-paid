@@ -3,7 +3,6 @@ package actions
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"net/http"
 	"time"
 
@@ -65,25 +64,33 @@ func InventoryLocalPriceOf(ctx context.Context, accountID int64, q InventoryPric
 }
 
 type InventoryMoveForm struct {
-	Direction   models.InventoryMoveDirection `json:"direction"`
-	MovedOn     date.Date                     `json:"moved_on"`
-	Quantity    numeric.Decimal               `json:"quantity"`
-	Currency    string                        `json:"currency,omitempty" transform:"uppercase"`
-	Price       *numeric.Decimal              `json:"price,omitempty"`
-	NativePrice *numeric.Decimal              `json:"native_price,omitempty"`
-	PrivateNote *string                       `json:"private_note,omitempty"`
+	Direction   models.InventoryMoveDirection          `json:"direction"`
+	MovedOn     date.Date                              `json:"moved_on"`
+	Quantity    numeric.Decimal                        `json:"quantity"`
+	Currency    string                                 `json:"currency,omitempty" transform:"uppercase"`
+	Price       validation.Sometimes[*numeric.Decimal] `json:"price,omitzero"`
+	NativePrice validation.Sometimes[*numeric.Decimal] `json:"native_price,omitzero"`
+	PrivateNote validation.Sometimes[*string]          `json:"private_note,omitzero"`
 }
 
 func (f *InventoryMoveForm) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.Direction, rule.Required, rule.In(models.InventoryMoveDirections...)),
-		rule.Field(&f.MovedOn, rule.Required),
-		rule.Field(&f.Quantity, rule.Required, rule.Min(0.001)),
-		rule.Field(&f.Currency, rule.Func(ValidCurrency)),
+	return validation.For(f, f.rules(rule.Required, nil)...)
+}
+
+func (f *InventoryMoveForm) ChangeRules() []validation.FieldRules {
+	return f.rules(notNull{}, notNull{})
+}
+
+func (f *InventoryMoveForm) rules(required, given validation.Rule) []validation.FieldRules {
+	return []validation.FieldRules{
+		rule.Field(&f.Direction, required, rule.In(models.InventoryMoveDirections...)),
+		rule.Field(&f.MovedOn, required),
+		rule.Field(&f.Quantity, required, rule.Min(0.001)),
+		rule.Field(&f.Currency, given, rule.Func(ValidCurrency)),
 		rule.Field(&f.Price, models.InventoryPrice{}),
 		rule.Field(&f.NativePrice, models.InventoryPrice{}),
 		rule.Field(&f.PrivateNote, rule.Max(5000)),
-	)
+	}
 }
 
 type InventoryBatchLine struct {
@@ -197,44 +204,31 @@ type moveInput struct {
 }
 
 func (f InventoryMoveForm) input() moveInput {
-	return moveInput{f.Direction, f.MovedOn, f.Quantity, f.Currency, f.Price, f.NativePrice, f.PrivateNote}
+	return moveInput{f.Direction, f.MovedOn, f.Quantity, f.Currency, f.Price.Value, f.NativePrice.Value, f.PrivateNote.Value}
 }
 
-func moveValues(item models.InventoryItem, in moveInput, local string) (db.Values, error) {
+func setMove(move *models.InventoryMove, item models.InventoryItem, in moveInput, local string) error {
 	out := in.Direction == models.MoveOut
-	currency := cmp.Or(in.Currency, local)
-	foreign := currency != local
-	if foreign && in.Price == nil {
-		return nil, errMovePriceRequired
-	}
-	if foreign && in.NativePrice == nil {
-		return nil, errMoveNativePriceRequired
-	}
-	var price any = in.Price
-	switch {
-	case foreign:
-		price = *in.NativePrice
-	case in.Price != nil:
-		price = *in.Price
-	case out:
-		price = item.RetailPrice
-	case item.PurchasePrice != nil:
-		price = *item.PurchasePrice
-	default:
-		price = numeric.FromInt(0)
-	}
-	var currencyPrice any
-	if foreign {
-		currencyPrice = inventoryPrice(*in.Price, currency)
-	}
-	sign := 1
+	move.MovedOn, move.Quantity, move.PrivateNote = in.MovedOn, in.Quantity, in.PrivateNote
 	if out {
-		sign = -1
+		move.Quantity = in.Quantity.Neg()
 	}
-	return db.Values{
-		"moved_on": in.MovedOn, "quantity": db.Raw("?::numeric * ?", in.Quantity, sign), "price": price, "currency": currency,
-		"currency_price": currencyPrice, "private_note": in.PrivateNote,
-	}, nil
+	move.Currency, move.CurrencyPrice = cmp.Or(in.Currency, local), nil
+	switch {
+	case move.Currency != local && in.Price == nil:
+		return errMovePriceRequired
+	case move.Currency != local && in.NativePrice == nil:
+		return errMoveNativePriceRequired
+	case move.Currency != local:
+		move.Price, move.CurrencyPrice = *in.NativePrice, new(inventoryPrice(*in.Price, move.Currency))
+	case in.Price != nil:
+		move.Price = *in.Price
+	case out:
+		move.Price = item.RetailPrice
+	default:
+		move.Price = ValueOr(item.PurchasePrice, numeric.FromInt(0))
+	}
+	return nil
 }
 
 func moveSnapshot(move models.InventoryMove, item InventoryItemView) any {
@@ -246,14 +240,11 @@ func moveSnapshot(move models.InventoryMove, item InventoryItemView) any {
 }
 
 func (changes *inventoryChanges) insertMove(ctx context.Context, accountID int64, item models.InventoryItem, in moveInput, local string) (int64, error) {
-	values, err := moveValues(item, in, local)
-	if err != nil {
+	move := models.InventoryMove{AccountID: accountID, InventoryItemID: item.ID}
+	if err := setMove(&move, item, in, local); err != nil {
 		return 0, err
 	}
-	now := date.Now(ctx)
-	values["account_id"], values["inventory_item_id"], values["created_at"], values["updated_at"] = accountID, item.ID, now, now
-	move, err := db.Table("inventory_moves").InsertReturning[models.InventoryMove](ctx, values)
-	if err != nil {
+	if err := model.Create(ctx, &move); err != nil {
 		return 0, err
 	}
 	changes.move(models.WebhookInventoryMoveCreated, move)
@@ -321,6 +312,13 @@ func UpdateInventoryMove(ctx context.Context, accountID, id int64, f InventoryMo
 	return updateInventoryMove(ctx, accountID, id, func(models.InventoryMove, string) InventoryMoveForm { return f })
 }
 
+func ChangeInventoryMove(ctx context.Context, accountID, id int64, f InventoryMoveForm) error {
+	_, err := updateInventoryMove(ctx, accountID, id, func(m models.InventoryMove, local string) InventoryMoveForm {
+		return overStored(f, inventoryMoveFormOf(m, local))
+	})
+	return err
+}
+
 func updateInventoryMove(ctx context.Context, accountID, id int64, formOf func(models.InventoryMove, string) InventoryMoveForm) (int64, error) {
 	local, err := LocalCurrency(ctx, accountID)
 	if err != nil {
@@ -341,20 +339,17 @@ func updateInventoryMove(ctx context.Context, accountID, id int64, formOf func(m
 			return errDirectionFixed
 		}
 		itemID = item.ID
-		values, err := moveValues(item, f.input(), local)
-		if err != nil {
+		if err := setMove(&m, item, f.input(), local); err != nil {
 			return err
 		}
-		values["updated_at"] = date.Now(ctx)
-		move, err := db.Table("inventory_moves").WhereEq("id", m.ID).UpdateReturning[models.InventoryMove](ctx, values)
-		if err != nil {
+		if err := model.Save(ctx, &m); err != nil {
 			return err
 		}
 		if err := assertNotBelowZero(ctx, []int64{item.ID}); err != nil {
 			return err
 		}
 		var changes inventoryChanges
-		changes.move(models.WebhookInventoryMoveUpdated, move)
+		changes.move(models.WebhookInventoryMoveUpdated, m)
 		return changes.send(ctx, accountID)
 	})
 	return itemID, err
@@ -401,8 +396,8 @@ func InventoryMoveValuesOf(ctx context.Context, accountID, itemID, fromMoveID in
 		return values, notFound[models.InventoryMove](err)
 	}
 	f := inventoryMoveFormOf(m, local)
-	own := InventoryMovePrice{Currency: f.Currency, Price: f.Price, NativePrice: f.NativePrice}
-	values.Direction, values.Quantity, values.PrivateNote = f.Direction, &f.Quantity, f.PrivateNote
+	own := InventoryMovePrice{Currency: f.Currency, Price: f.Price.Value, NativePrice: f.NativePrice.Value}
+	values.Direction, values.Quantity, values.PrivateNote = f.Direction, &f.Quantity, f.PrivateNote.Value
 	other := InventoryMovePrice{Currency: local}
 	if m.Direction() == models.MoveOut {
 		values.Retail = own
@@ -423,10 +418,10 @@ func InventoryMoveValuesOf(ctx context.Context, accountID, itemID, fromMoveID in
 
 func inventoryMoveFormOf(m models.InventoryMove, local string) InventoryMoveForm {
 	f := InventoryMoveForm{
-		Direction: m.Direction(), Quantity: m.Quantity.Abs(), MovedOn: m.MovedOn, Currency: m.Currency, Price: &m.Price, PrivateNote: m.PrivateNote,
+		Direction: m.Direction(), Quantity: m.Quantity.Abs(), MovedOn: m.MovedOn, Currency: m.Currency, Price: sent(&m.Price), PrivateNote: sent(m.PrivateNote),
 	}
 	if m.Currency != local {
-		f.Price, f.NativePrice = m.CurrencyPrice, &m.Price
+		f.Price, f.NativePrice = sent(m.CurrencyPrice), sent(&m.Price)
 	}
 	return f
 }
@@ -448,10 +443,7 @@ func InventoryMovesOverviewOf(ctx context.Context, accountID int64, q InventoryM
 	if q.Month != 0 {
 		month = q.Month
 	}
-	from, err := date.Parse(fmt.Sprintf("%04d-%02d-01", year, month))
-	if err != nil {
-		return InventoryMovesOverview{}, err
-	}
+	from := date.Date{Year: year, Month: time.Month(month), Day: 1}
 	to := from.AddMonths(1).AddDays(-1)
 	o := InventoryMovesOverview{
 		InventoryMonth: InventoryMonth{year, month}, Previous: monthOf(from.AddMonths(-1)), Next: monthOf(from.AddMonths(1)),
@@ -461,11 +453,9 @@ func InventoryMovesOverviewOf(ctx context.Context, accountID int64, q InventoryM
 		o.Years = append(o.Years, y)
 	}
 
-	rows, err := db.Select[overviewRow](ctx, `select m.*, inv.number as invoice_number, exp.number as expense_number, i.name as item_name,
-		i.unit_name as item_unit, i.retail_price as item_retail_price
-		from inventory_moves m join inventory_items i on i.id = m.inventory_item_id left join invoices inv on inv.id = m.invoice_id
-		left join expenses exp on exp.id = m.expense_id
-		where m.account_id = ? and m.moved_on between ? and ? order by lower(i.name), i.id, m.moved_on, m.id`, accountID, from, to)
+	rows, err := numberedMoves(accountID).Join("inventory_items as i", "i.id", "=", "m.inventory_item_id").
+		Select("i.name as item_name", "i.unit_name as item_unit", "i.retail_price as item_retail_price").WhereBetween("m.moved_on", from, to).
+		OrderByRaw("lower(i.name)").OrderBy("i.id").OrderBy("m.moved_on").OrderBy("m.id").Get[overviewRow](ctx)
 	if err != nil || len(rows) == 0 {
 		return o, err
 	}
@@ -513,13 +503,16 @@ func InventoryMovesOverviewOf(ctx context.Context, accountID int64, q InventoryM
 }
 
 func monthOf(d date.Date) InventoryMonth {
-	t := d.In(time.UTC)
-	return InventoryMonth{t.Year(), int(t.Month())}
+	return InventoryMonth{d.Year, int(d.Month)}
 }
 
-type suggestionRow struct {
-	models.InventoryItem
-	OnStock numeric.Decimal `db:"on_stock"`
+func inventoryMatching(term string) func(*db.Query) *db.Query {
+	pattern := models.Containing(term)
+	return func(q *db.Query) *db.Query {
+		return q.WhereGroup(func(q *db.Query) *db.Query {
+			return q.WhereLike("name", pattern, false).OrWhereLike("sku", pattern, false).OrWhereLike("article_number", pattern, false)
+		})
+	}
 }
 
 func InventorySuggestionsOf(ctx context.Context, accountID int64, q InventorySuggestionQuery) ([]InventorySuggestion, error) {
@@ -527,21 +520,18 @@ func InventorySuggestionsOf(ctx context.Context, accountID int64, q InventorySug
 	if err != nil {
 		return nil, err
 	}
-	where, args := "", []any{accountID}
+	query := inventoryRows(ctx, accountID).WhereNull("archived_at")
 	if q.Context != "" {
 		wanted := models.SuggestForInvoices
 		if q.Context == models.InventoryForExpenses {
 			wanted = models.SuggestForExpenses
 		}
-		where, args = where+" and i.suggest_for in (?, ?)", append(args, wanted, models.SuggestForBoth)
+		query = query.WhereIn("suggest_for", []models.InventorySuggestFor{wanted, models.SuggestForBoth})
 	}
 	if q.Q != "" {
-		p := models.Containing(q.Q)
-		where, args = where+" and (i.name ilike ? or i.sku ilike ? or i.article_number ilike ?)", append(args, p, p, p)
+		query = query.Scope(inventoryMatching(q.Q))
 	}
-	rows, err := db.Select[suggestionRow](ctx, `select i.*, coalesce((select sum(quantity) from inventory_moves m where m.inventory_item_id = i.id), 0) as on_stock
-		from inventory_items i where i.account_id = ? and i.archived_at is null`+where+` order by lower(i.name), i.id limit ?`,
-		append(args, inventorySuggested)...)
+	rows, err := query.OrderByRaw("lower(name)").OrderBy("id").Limit(inventorySuggested).Get[inventoryRow](ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -641,21 +631,20 @@ func syncStockMoves(ctx context.Context, accountID int64, column string, documen
 		values := db.Values{
 			"inventory_item_id": w.InventoryItemID, "moved_on": w.MovedOn, "quantity": w.Quantity, "price": money.FromAmount(price.Amount),
 			"acquisition_cost": w.AcquisitionCost,
-			"currency":         local, "currency_price": nil, "line_position": w.LinePosition, "updated_at": now,
+			"currency":         local, "currency_price": nil, "line_position": w.LinePosition,
 		}
 		if i < len(existing) {
 			old := existing[i]
 			if old.InventoryItemID == w.InventoryItemID && old.MovedOn == w.MovedOn && old.Quantity.Cmp(w.Quantity) == 0 && old.Price.Cmp(money.FromAmount(price.Amount)) == 0 && old.AcquisitionCost.Cmp(w.AcquisitionCost) == 0 && old.Currency == local && old.LinePosition != nil && *old.LinePosition == w.LinePosition {
 				continue
 			}
-			move, err := db.Table("inventory_moves").WhereEq("id", old.ID).UpdateReturning[models.InventoryMove](ctx, values)
-			if err != nil {
+			if err := model.Update(ctx, &old, values); err != nil {
 				return err
 			}
-			changes.move(models.WebhookInventoryMoveUpdated, move)
+			changes.move(models.WebhookInventoryMoveUpdated, old)
 			continue
 		}
-		values["account_id"], values[column], values["created_at"] = accountID, documentID, now
+		values["account_id"], values[column], values["created_at"], values["updated_at"] = accountID, documentID, now, now
 		move, err := db.Table("inventory_moves").InsertReturning[models.InventoryMove](ctx, values)
 		if err != nil {
 			return err

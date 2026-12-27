@@ -24,11 +24,11 @@ The [2026 wording of § 37(b)](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20
 
 ## Current implementation
 
-[toGobl](../../../../support/documents/gobl.go#L254), [CalculateOwned](../../../../support/tax/documents/documents.go#L94), [totalsOf](../../../../support/documents/totals.go#L47)
+[toGobl](../../../../support/documents/gobl.go#L256), [CalculateOwned](../../../../support/tax/documents/documents.go#L98), [totalsOf](../../../../support/documents/totals.go#L47)
 
 ## Formula and rounding
 
-GOBL groups bases and tax by rate using RoundingRuleCurrency. For VAT-inclusive invoices [PrepareOwned](../../../../support/tax/documents/documents.go#L54) defaults an omitted rule to currency rounding, matching the invoice builder. GOBL rounds the tax on the combined gross per rate, then derives the group base by subtraction. The [line allocation](../../../../support/tax/documents/lines.go) follows the change in cumulative VAT within each group. GOBL invoice totals remain authoritative. For a single CZK 0.14 gross line at 12%, both paths give 0.12 base and 0.02 VAT under the [line rounding convention](DOC-14-tax-inclusive-line-bases.md#edge-cases). Group total = base + tax. Application Subtotal maps to GOBL Total, VatTotal to Tax, Total to Payable and Payable to Due if present, otherwise Payable.
+GOBL groups bases and tax by rate using RoundingRuleCurrency. For VAT-inclusive invoices [PrepareOwned](../../../../support/tax/documents/documents.go#L55) defaults an omitted rule to currency rounding, matching the invoice builder. GOBL rounds the tax on the combined gross per rate, then derives the group base by subtraction. The [line allocation](../../../../support/tax/documents/lines.go) follows the change in cumulative VAT within each group. GOBL invoice totals remain authoritative. For a single CZK 0.14 gross line at 12%, both paths give 0.12 base and 0.02 VAT under the [line rounding convention](DOC-14-tax-inclusive-line-bases.md#edge-cases). Group total = base + tax. Application Subtotal maps to GOBL Total, VatTotal to Tax, Total to Payable and Payable to Due if present, otherwise Payable.
 
 ## Expected calculation and worked example
 

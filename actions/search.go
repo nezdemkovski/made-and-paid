@@ -117,16 +117,12 @@ func QuickSearch(ctx context.Context, accountID int64, term string, sections []m
 	today, location := models.Today(ctx), models.AccountLocation(ctx)
 	match := DocumentListMatch{Search: term}
 	if slices.Contains(sections, models.SectionInvoices) {
-		invoices, err := InvoicesForList(ctx, nil, match).With("tags").OrderByDesc("issued_on").OrderByDesc("id").Limit(quickSearchLimit).Get(ctx)
-		if err != nil {
-			return out, err
-		}
-		followups, err := InvoiceFollowupsOf(ctx, accountID, invoices)
+		invoices, err := InvoicesForList(ctx, nil, match).With("tags").WithExists("corrections", "followups").OrderByDesc("issued_on").OrderByDesc("id").Limit(quickSearchLimit).Get(ctx)
 		if err != nil {
 			return out, err
 		}
 		for _, i := range invoices {
-			item := i.ListItem(today, followups[i.ID])
+			item := i.ListItem(today)
 			item.Tags = tagRefs(i.Tags)
 			out.Invoices = append(out.Invoices, item)
 		}

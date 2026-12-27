@@ -11,13 +11,13 @@
 <table class="layout a-title">
 <tr>
 <td class="col-l"><h1 class="title">{{.Title}} {{.Number}}</h1></td>
-<td class="col-r ta-r"><span class="a-due-label">{{.Labels.AmountDue}}</span><div class="a-due">{{.AmountDue}}</div></td>
+<td class="col-r ta-r"><span class="a-due-label">{{__ "documents.amountDue"}}</span><div class="a-due">{{.AmountDue}}</div></td>
 </tr>
 </table>
 <table class="layout parties">
 <tr>
-<td class="col-l">{{template "documents.label" (dict "Text" .Labels.Supplier "Color" .OnColor)}}{{template "documents.party" .Supplier}}</td>
-<td class="col-r">{{template "documents.label" (dict "Text" .Labels.Customer "Color" .OnColor)}}{{template "documents.party" .Customer}}</td>
+<td class="col-l">{{template "documents.label" (dict "Text" (__ "documents.supplier") "Color" .OnColor)}}{{template "documents.party" .Supplier}}</td>
+<td class="col-r">{{template "documents.label" (dict "Text" (__ "documents.customer") "Color" .OnColor)}}{{template "documents.party" .Customer}}</td>
 </tr>
 <tr>
 <td class="col-l pt">{{template "documents.fields" .Payment}}</td>

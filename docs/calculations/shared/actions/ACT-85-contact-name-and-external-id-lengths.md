@@ -10,7 +10,7 @@
 
 ## Purpose
 
-Keep the same limits for contact creation and changes.
+Keep the same limits for contact creation, changes and CSV imports.
 
 ## Legal basis
 
@@ -18,7 +18,7 @@ The application sets these limits for this workflow. No statutory threshold appl
 
 ## Current implementation
 
-[contact_forms.go](../../../../actions/contact_forms.go#L80) · [contact_changes.go](../../../../actions/contact_changes.go#L63)
+[contact_forms.go](../../../../actions/contact_forms.go#L77)
 
 ## Formula and rounding
 
@@ -34,6 +34,6 @@ A 256-character custom ID fails even with a short name.
 
 ## Tests
 
-[contacts_test.go](../../../../tests/feature/contacts_test.go) · [api_contacts_test.go](../../../../tests/feature/api_contacts_test.go)
+[exchange_test.go](../../../../tests/feature/exchange_test.go#L98) checks a 255-character name and rejects 256 characters. [contacts_test.go](../../../../tests/feature/contacts_test.go) · [api_contacts_test.go](../../../../tests/feature/api_contacts_test.go)
 
-These tests exercise related workflows. Direct coverage of each boundary has not been established.
+The last two exercise related workflows. Direct coverage of the custom ID boundary has not been established.

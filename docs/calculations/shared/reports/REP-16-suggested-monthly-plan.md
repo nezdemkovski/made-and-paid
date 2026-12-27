@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[GoalPlansOf](../../../../actions/report_goals.go#L127), [adjust](../../../../support/tax/reports/monthly.go#L29)
+[GoalPlansOf](../../../../actions/report_goals.go#L118), [adjust](../../../../support/tax/reports/monthly.go#L29)
 
 ## Formula and rounding
 

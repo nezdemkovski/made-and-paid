@@ -18,7 +18,7 @@ This is an operational choice. It does not establish a statutory deadline.
 
 ## Current implementation
 
-[caeet.go](../../../../../support/caeet/caeet.go#L131)
+[caeet.go](../../../../../support/caeet/caeet.go#L126)
 
 ## Formula and rounding
 

@@ -31,7 +31,7 @@ func TestEachProfileRequestReadsTheSessionAndUserOnce(t *testing.T) {
 	client := tests.New(t, databaseSessions, &queries)
 	user := client.Create(factories.User)
 	logIn(t, client, user.Email)
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	for _, url := range []string{"/settings/user", "/settings/user/two-factor", "/settings/user"} {
 		sessions, users := queries.CountFrom("sessions"), queries.CountFrom("users")
 		client.Get(url).AssertOK()

@@ -62,6 +62,9 @@ func InvoiceDetailOf(ctx context.Context, accountID, id int64) (InvoiceDetail, e
 
 func InvoiceDetailFrom(ctx context.Context, i models.Invoice) (InvoiceDetail, error) {
 	today := models.Today(ctx)
+	if err := model.LoadExists(ctx, &i, "corrections", "followups"); err != nil {
+		return InvoiceDetail{}, err
+	}
 	related, err := relatedInvoices(ctx, i, today)
 	if err != nil {
 		return InvoiceDetail{}, err
@@ -70,7 +73,7 @@ func InvoiceDetailFrom(ctx context.Context, i models.Invoice) (InvoiceDetail, er
 	if err != nil {
 		return InvoiceDetail{}, err
 	}
-	actions := i.Actions(today, related)
+	actions := i.Actions(today)
 	var fields map[models.ProformaFollowup]ProformaPaymentFields
 	if i.DeletedAt == nil && models.Can(ctx, models.ChangeSection(models.SectionInvoices)) {
 		var company models.Company
@@ -173,32 +176,6 @@ func correctionSummaryOf(ctx context.Context, i models.Invoice) (*CorrectionSumm
 		return nil, nil
 	}
 	return InvoiceCorrectionSummary(ctx, &original, CorrectionFigures{Base: i.Subtotal, Vat: i.VatTotal, Total: i.Total}, i.ID)
-}
-
-func InvoiceFollowupsOf(ctx context.Context, accountID int64, invoices []models.Invoice) (map[int64][]models.RelatedInvoice, error) {
-	out := map[int64][]models.RelatedInvoice{}
-	if len(invoices) == 0 {
-		return out, nil
-	}
-	ids := idsOf(invoices, func(i models.Invoice) int64 { return i.ID })
-	rows, err := model.Query[models.Invoice]().WhereEq("account_id", accountID).WhereNull("deleted_at").
-		WhereGroup(func(g *model.Builder[models.Invoice]) *model.Builder[models.Invoice] {
-			return g.WhereIn("corrected_invoice_id", ids).OrWhereGroup(func(g *model.Builder[models.Invoice]) *model.Builder[models.Invoice] {
-				return g.WhereIn("proforma_id", ids)
-			})
-		}).OrderBy("issued_on").OrderBy("id").Get(ctx)
-	if err != nil {
-		return nil, err
-	}
-	today := models.Today(ctx)
-	for _, r := range rows {
-		for _, origin := range []*int64{r.CorrectedInvoiceID, r.ProformaID} {
-			if origin != nil {
-				out[*origin] = append(out[*origin], r.Related(today))
-			}
-		}
-	}
-	return out, nil
 }
 
 func relatedInvoices(ctx context.Context, i models.Invoice, today date.Date) ([]models.RelatedInvoice, error) {

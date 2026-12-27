@@ -43,15 +43,15 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	changes, err := r.Validate[actions.GeneratorChanges]()
-	if err != nil {
+	var form actions.GeneratorForm
+	if err := r.ValidateInto(&form, form.ChangeRules()...); err != nil {
 		return web.Fail(err)
 	}
 	generator, err := actions.FromRoute[models.Generator](r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := actions.ChangeGenerator(r, models.CurrentAccountID(r), generator.ID, changes); err != nil {
+	if err := actions.ChangeGenerator(r, models.CurrentAccountID(r), generator.ID, form); err != nil {
 		return web.Fail(err)
 	}
 	return apiresponse.Detail(r, generator.ID, web.JSON, actions.GeneratorViewOf)

@@ -28,7 +28,7 @@ The Court of Justice left VAT rounding methods to Member States subject to fisca
 
 ## Current implementation
 
-[rounded](../../../../../support/tax/countries/cz/vat/return_totals.go#L12), [returnXML](../../../../../support/tax/countries/cz/vat/epo_forms.go#L55), [EPO](../../../../../support/tax/countries/cz/vat/epo.go#L44)
+[rounded](../../../../../support/tax/countries/cz/vat/return_totals.go#L12), [returnXML](../../../../../support/tax/countries/cz/vat/epo_forms.go#L55), [EPO](../../../../../support/tax/countries/cz/vat/epo.go#L46)
 
 The summary checks the exact aggregate for each line before rescaling. A negative half-crown tie such as −20.50 triggers a review notice. The exported value remains −21. Neither −20.49 nor −20.51 triggers the notice. [Summary](../../../../../support/tax/countries/cz/vat/return_totals.go) · [Quarter and month data](../../../../../actions/vat_statements.go) · [Filing review](../../../../../resources/js/pages/VatStatements/Index.tsx)
 

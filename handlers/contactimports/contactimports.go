@@ -21,15 +21,15 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	result, err := actions.ImportContacts(r, models.CurrentAccountID(r), form)
+	created, failed, err := actions.ImportContacts(r, models.CurrentAccountID(r), form)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if len(result.Errors) > 0 {
+	if len(failed) > 0 {
 		errImportInvalid.Flash(r)
-		inertia.Flash(r, "importErrors", result.Errors)
+		inertia.Flash(r, "contactImportErrors", failed)
 		return web.Back()
 	}
-	toast.FlashWith(r, "CONTACTS_IMPORTED", map[string]any{"count": result.Created})
+	toast.FlashWith(r, "CONTACTS_IMPORTED", map[string]any{"count": created})
 	return web.RedirectRoute("contacts.index")
 }

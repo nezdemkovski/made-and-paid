@@ -31,7 +31,6 @@ import (
 	"app/resources"
 	"app/routes"
 	"app/services"
-	"app/support/apierr"
 	"app/support/smtp"
 	"app/support/tax/country"
 	"app/workflows"
@@ -87,8 +86,6 @@ func WithServices(build func(*config.Env, *config.Config) (*services.Services, e
 			m.Web.Append(broadcastingView(reverbClientOf(cfg)))
 			m.Web.Append(analyticsView(plausible))
 		},
-
-		Errors: web.Errors{Respond: apierr.RenderAPI},
 
 		Views:        resources.Views,
 		Translations: lang.Files,

@@ -24,7 +24,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	inertia.Flash(r, "bulkResult", result)
+	inertia.Flash(r, "bulkResult", result.Translated(r))
 	toast.FlashWith(r, "BULK_DONE", map[string]any{"action": form.Action, "done": len(result.Done), "skipped": len(result.Skipped)})
 	return web.Back()
 }

@@ -9,8 +9,8 @@
 </table>
 <table class="layout parties">
 <tr>
-<th class="col-l">{{template "documents.label" (dict "Text" .Labels.Supplier "Color" .Color)}}</th>
-<th class="col-r">{{template "documents.label" (dict "Text" .Labels.Customer "Color" .Color)}}</th>
+<th class="col-l">{{template "documents.label" (dict "Text" (__ "documents.supplier") "Color" .Color)}}</th>
+<th class="col-r">{{template "documents.label" (dict "Text" (__ "documents.customer") "Color" .Color)}}</th>
 </tr>
 <tr>
 <td class="col-l">{{template "documents.party" .Supplier}}</td>

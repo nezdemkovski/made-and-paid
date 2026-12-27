@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[checkOwnershipLimit](../../../../actions/accounts.go#L81), [transfer](../../../../actions/ownership.go#L81), [expiry](../../../../actions/ownership.go#L147)
+[checkOwnershipLimit](../../../../actions/accounts.go#L82), [transfer](../../../../actions/ownership.go#L81), [expiry](../../../../actions/ownership.go#L147)
 
 ## Formula and rounding
 

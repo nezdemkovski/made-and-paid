@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[CashflowForecastOf](../../../../actions/dashboard.go#L430), [CashflowOf](../../../../support/tax/reports/cashflow.go#L35)
+[CashflowForecastOf](../../../../actions/dashboard.go#L426), [CashflowOf](../../../../support/tax/reports/cashflow.go#L35)
 
 ## Formula and rounding
 

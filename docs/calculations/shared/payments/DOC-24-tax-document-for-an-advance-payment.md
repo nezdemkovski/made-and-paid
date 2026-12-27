@@ -20,7 +20,7 @@ For a sufficiently identified supply, [VAT Act § 20a(2–3)](https://www.zakony
 
 ## Current implementation
 
-[invoice_payments.go:84](../../../../actions/invoice_payments.go#L84), [invoice_payments.go:336](../../../../actions/invoice_payments.go#L336), [invoice_payments.go:449](../../../../actions/invoice_payments.go#L449).
+[invoice_payments.go:84](../../../../actions/invoice_payments.go#L84), [invoice_payments.go:324](../../../../actions/invoice_payments.go#L324), [invoice_payments.go:437](../../../../actions/invoice_payments.go#L437).
 
 ## Formula and rounding
 
@@ -36,6 +36,6 @@ An unlisted AED payment for 121 fails without a payment-day quote and leaves no 
 
 ## Tests
 
-[api_invoices_test.go:197](../../../../tests/feature/api_invoices_test.go#L197), [api_invoices_test.go:215](../../../../tests/feature/api_invoices_test.go#L215).
+[api_invoices_test.go:201](../../../../tests/feature/api_invoices_test.go#L201), [api_invoices_test.go:219](../../../../tests/feature/api_invoices_test.go#L219).
 
-[Unlisted currency and backfilled payment](../../../../tests/feature/api_invoices_test.go#L531) · [Issued and taxable reports](../../../../tests/feature/invoice_advances_test.go#L336).
+[Unlisted currency and backfilled payment](../../../../tests/feature/api_invoices_test.go#L535) · [Issued and taxable reports](../../../../tests/feature/invoice_advances_test.go#L336).

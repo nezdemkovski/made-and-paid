@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[RecurringInvoiceStatsOf](../../../../actions/generators.go#L267)
+[RecurringInvoiceStatsOf](../../../../actions/generators.go#L315)
 
 ## Formula and rounding
 

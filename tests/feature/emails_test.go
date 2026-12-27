@@ -133,7 +133,7 @@ func TestMissingInvoiceAttachmentStopsTheWholeEmail(t *testing.T) {
 	path := "/invoices/" + itoa(inv.ID)
 	attach(client, path+"/attachments", "terms.pdf", pdf).AssertRedirect(path)
 	file := attachmentsOf(client, path, "invoice")[0]
-	if err := storage.Delete(client.Context(), storedFile(t, client, file.ID).Path); err != nil {
+	if err := storage.Delete(client.Context(), client.Find[models.File](file.ID).Path); err != nil {
 		t.Fatal(err)
 	}
 	draft := emailDraftOf(client, path)
@@ -361,7 +361,7 @@ func TestAScheduledEmailBeingDeliveredCannotBeSentAgainOrCancelled(t *testing.T)
 func TestOwnSmtpSendsTheEmailUnderTheSenderNameAndARejectedLoginTurnsItOff(t *testing.T) {
 	client, _ := ownerClient(t)
 	stub := smtptest.Start(t, "tajne-heslo")
-	confirmPassword(t, client)
+	client.PasswordConfirmed()
 	submit(t, client, http.MethodPut, "/settings/smtp", smtpForm(stub, nil)).AssertRedirect("/settings/emails")
 	inv := issue(t, client, invoiceForm(emailedCustomer(t, client).ID, nil))
 	form := draftForm(emailDraftOf(client, "/invoices/"+itoa(inv.ID)))
