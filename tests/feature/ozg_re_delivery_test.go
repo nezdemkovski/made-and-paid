@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/mailtest"
 
 	"app/actions"
+	"app/models"
 	"app/support/smtp/smtptest"
 )
 
@@ -301,4 +302,27 @@ func TestOZGReRefusedMailboxStaysPrivateOnImmediateAndScheduledSends(t *testing.
 	if len(stub.Messages()) != 0 {
 		t.Fatal("a refused portal address received an invoice")
 	}
+}
+
+func TestOZGReRechecksOriginalSenderBeforeScheduledDelivery(t *testing.T) {
+	client, buyer := federalSeller(t, map[string]any{"ozg_re_address": "seller@ozg.example", "scheduled_emails_enabled": true, "send_emails_since": "08:00", "send_emails_until": "18:00"})
+	client.TravelTo(time.Date(2026, 12, 3, 22, 10, 0, 0, time.UTC))
+	emails := mailtest.New(client)
+	inv := federalBill(t, client, buyer, "991-12345-73")
+	ctx := client.Context()
+	id, err := db.Table("invoices").WhereEq("id", inv.ID).Value[int64](ctx, "account_id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writer := joined(client.NewBrowser(), models.Account{ID: id}, models.RoleWrite)
+	onInvoice(t, writer, http.MethodPost, inv.ID, "/ozg-re", portalForm(writer, inv.ID)).AssertFlash("toast.code", "OZG_RE_SCHEDULED")
+	if _, err := db.Table("memberships").WhereEq("account_id", id).WhereEq("role", models.RoleWrite).Update(ctx, db.Values{"role": models.RoleRead}); err != nil {
+		t.Fatal(err)
+	}
+	deliverScheduled(client, time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)).AssertSucceeded()
+	emails.AssertNothingSent()
+	client.AssertDatabaseHas("email_messages", db.Values{"invoice_id": inv.ID, "status": models.EmailCancelled, "attempts": 0})
+	client.AssertDatabaseHas("document_archive", db.Values{"invoice_id": inv.ID, "kind": "prepared"})
+	client.AssertDatabaseMissing("document_archive", db.Values{"invoice_id": inv.ID, "kind": "sent"})
+	client.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "sent_at": nil})
 }

@@ -30,8 +30,8 @@ type ExportedDocument struct {
 }
 
 type documentSource struct {
-	name, contentType string
-	data, html        []byte
+	name, contentType, inputs string
+	data, html                []byte
 }
 
 func (s documentSource) render(ctx context.Context, invoice *models.Invoice) (ExportedDocument, error) {
@@ -71,7 +71,12 @@ func invoiceExportSource(ctx context.Context, i models.Invoice, key country.Form
 	}
 	source := documentSource{name: format.FileName(numberOr(i.Number, i.ID)), contentType: format.ContentType, data: file.Data}
 	if format.EmbedInPDF {
-		source.html, err = InvoiceHTML(ctx, i)
+		look, err := IssuedLookOf(ctx, i)
+		if err != nil {
+			return documentSource{}, err
+		}
+		source.html, err = invoiceHTMLWith(ctx, i, look, &source)
+		return source, err
 	}
 	return source, err
 }
@@ -231,7 +236,7 @@ func knownExportFormats() []models.ExportFormat {
 	return formats
 }
 
-var federalRouting = regexp.MustCompile(`^(99[123][0-9]{0,9})(?:-([a-zA-Z0-9]{1,30}))?-([0-9]{2})$`)
+var federalRouting = regexp.MustCompile(`^(99[123](?:[0-9]{2}(?:[0-9]{3,4}|[0-9]{7})?)?)(?:-([a-zA-Z0-9]{1,30}))?-([0-9]{2})$`)
 
 func validFederalRouting(reference string) bool {
 	parts := federalRouting.FindStringSubmatch(strings.TrimSpace(reference))

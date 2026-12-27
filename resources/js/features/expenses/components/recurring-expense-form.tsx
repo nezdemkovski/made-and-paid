@@ -1,6 +1,4 @@
 import { EUPurchase } from "@/types/expenses";
-import { CountryFeature } from "@/types/shared";
-import { useAccess } from "@/features/navigation/lib/shell-props";
 import { usePaymentReference } from "@/features/payments/lib/use-payment-reference";
 import { usePreview } from "@/features/documents/lib/preview";
 import { SelectChoice } from "@/lib/select-choice";
@@ -96,7 +94,6 @@ export function RecurringExpenseForm({
   onSubmit: (otherAccount: boolean, wantEnd: boolean) => void;
 }) {
   const today = useToday();
-  const { supports } = useAccess();
   const { t } = useTranslation("expenses");
   const { t: tc } = useTranslation();
   const { t: tt } = useTranslation("tags");
@@ -393,17 +390,7 @@ export function RecurringExpenseForm({
                 />
               </FormRow>
             )}
-            <ExpenseVatFields
-              values={v}
-              set={set}
-              errors={errors}
-              showDeduction={
-                chargesVat &&
-                (supports(CountryFeature.AccountingReports)
-                  ? defaults.vat_payer
-                  : !v.transferred_tax_liability || v.vat_deduction_percent != null)
-              }
-            />
+            <ExpenseVatFields values={v} set={set} errors={errors} defaults={defaults} recurring />
           </FieldGroup>
         </section>
       )}

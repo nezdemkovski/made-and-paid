@@ -196,10 +196,10 @@ func (in MCPDocumentEmail) schedule(ctx context.Context, accountID int64) (model
 }
 
 type MCPMailEffect struct {
-	contentHash string
-	PDFBasis    models.PDFBasis `json:"pdf_basis,omitempty"`
-	PDFConsent  bool            `json:"pdf_consent,omitempty"`
+	PDFBasis   models.PDFBasis `json:"pdf_basis,omitempty"`
+	PDFConsent bool            `json:"pdf_consent,omitempty"`
 
+	contentHash      string
 	AttachmentFormat country.FormatKey `json:"attachment_format,omitempty"`
 	To               string            `json:"to"`
 	Cc               *string           `json:"cc,omitempty"`
@@ -222,14 +222,22 @@ func MCPMailPreview(ctx context.Context, accountID int64, in MCPDocumentEmail) (
 			out.ScheduledFor = m.ScheduledFor
 			out.NextDelivery = false
 		}
-		doc, due, err := emailDocumentFor(ctx, m, models.EmailSettings{})
+		settings, err := EmailSettingsOf(ctx, accountID)
+		if err != nil {
+			return MCPMailEffect{}, err
+		}
+		doc, due, err := emailDocumentFor(ctx, m, settings)
 		if err != nil {
 			return MCPMailEffect{}, err
 		}
 		if !due {
 			return MCPMailEffect{}, errMCPUnavailable
 		}
-		out.contentHash, err = doc.prepareApprovedEmail(ctx, m)
+		from, err := senderOf(ctx, settings)
+		if err != nil {
+			return MCPMailEffect{}, err
+		}
+		out.contentHash, err = doc.prepareApprovedEmail(ctx, m, from)
 		for _, file := range doc.files {
 			out.Attachments = append(out.Attachments, file.ref)
 		}

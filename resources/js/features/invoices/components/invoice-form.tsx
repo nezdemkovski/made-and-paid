@@ -622,7 +622,8 @@ export function InvoiceForm<T extends InvoiceValues>({
             )}
             {!template &&
               !vatPayer &&
-              supports(CountryFeature.AccountingReports) &&
+              supports(CountryFeature.TurnoverExclusion) &&
+              !supports(CountryFeature.VatThreshold) &&
               (v.document_type === DocumentType.Invoice ||
                 v.document_type === DocumentType.Correction) && (
                 <FormRow
