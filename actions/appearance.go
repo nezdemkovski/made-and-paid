@@ -70,11 +70,15 @@ func SaveAppearance(ctx context.Context, accountID int64, f AppearanceForm) erro
 
 func IssuedLookOf(ctx context.Context, i models.Invoice) (models.Appearance, error) {
 	look, err := AppearanceOf(ctx, i.AccountID)
-	if err != nil || i.Appearance == nil {
-		return look, err
+	return invoiceRenderLook(i, look), err
+}
+
+func invoiceRenderLook(i models.Invoice, look models.Appearance) models.Appearance {
+	if i.Appearance == nil {
+		return look
 	}
 	look.LogoFileID, look.SignatureFileID = i.LogoFileID, i.SignatureFileID
-	return look.WithLook(i.Appearance.V), nil
+	return look.WithLook(i.Appearance.V)
 }
 
 type AppearanceImages struct {

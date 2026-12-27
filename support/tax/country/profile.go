@@ -79,7 +79,7 @@ func (r *Registry) Profile(code string) Profile {
 	if provider, ok := Capability[Accounting](r, code); ok {
 		for _, report := range provider.AccountingReports() {
 			switch report {
-			case GermanVATWorksheet:
+			case GermanVATWorksheet, DATEV, GermanCashLedger:
 				p.Capabilities.AccountingReports = append(p.Capabilities.AccountingReports, report)
 			}
 		}

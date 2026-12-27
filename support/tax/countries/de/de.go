@@ -37,7 +37,7 @@ func (Germany) AnnualTurnoverRule() country.AnnualTurnoverRule {
 }
 
 func (Germany) AccountingReports() []country.AccountingReport {
-	return []country.AccountingReport{country.GermanVATWorksheet}
+	return []country.AccountingReport{country.GermanVATWorksheet, country.DATEV, country.GermanCashLedger}
 }
 
 func (Germany) Profile() country.Profile {

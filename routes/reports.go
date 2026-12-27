@@ -32,6 +32,8 @@ func reportRoutes(route *routing.Router) {
 		route.Middleware(accountaccess.AccountingReports, accountaccess.Can{Section: models.SectionInvoices}, accountaccess.Can{Section: models.SectionExpenses}).Group(func(route *routing.Router) {
 			route.Get("/reports/accounting", accountingreports.Index).Name("accounting.index")
 			route.Get("/reports/accounting/vat", accountingreports.VAT).Middleware(accountaccess.AccountingReport(country.GermanVATWorksheet), accountaccess.PinnedAccount{}).Name("accounting.vat")
+			route.Get("/reports/accounting/datev", accountingreports.DATEV).Middleware(accountaccess.AccountingReport(country.DATEV), accountaccess.PinnedAccount{}).Name("accounting.datev")
+			route.Get("/reports/accounting/eur", accountingreports.EUR).Middleware(accountaccess.AccountingReport(country.GermanCashLedger), accountaccess.PinnedAccount{}).Name("accounting.eur")
 		})
 		route.Get("/reports", reports.Index).Name("reports.index")
 		route.Get("/reports/period", reportperiods.Show).Name("report-periods.show")

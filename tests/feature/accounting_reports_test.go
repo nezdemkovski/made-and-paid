@@ -6,6 +6,8 @@ import (
 
 	"app/database/factories"
 	"app/models"
+	"app/support/documents"
+	"app/support/tax/country"
 	"app/tests"
 	"go.laravel.com/db"
 )
@@ -14,7 +16,7 @@ func TestAccountingReportUsesTheDeclaredStartYearAcrossDashboardAndAnnualReport(
 	c, a := ownerClient(t)
 	downloads := c.WithHeader("X-Account-ID", itoa(a.ID))
 	c.TravelTo(day(t, "2026-12-24"))
-	paths := []string{"/reports/accounting", "/reports/accounting/vat"}
+	paths := []string{"/reports/accounting", "/reports/accounting/vat", "/reports/accounting/eur?year=2026", "/reports/accounting/datev?year=2026&month=1&chart=SKR03&advisor=1234&client=1"}
 	for _, path := range paths {
 		downloads.GetJSON(path).AssertStatus(422)
 	}
@@ -83,9 +85,69 @@ func TestGermanDownloadsRejectMissingOrStaleCompanyWithoutAnAttachment(t *testin
 	confirmPassword(t, c)
 	submit(t, c, http.MethodPut, "/settings/current-account", map[string]any{"account_id": second.ID}).AssertRedirect("/dashboard")
 	c.WithHeader("X-Account-ID", itoa(second.ID)).GetJSON("/reports/accounting/vat?month=11").AssertOK()
-	for _, path := range []string{"/reports/accounting/vat?month=11"} {
+	for _, path := range []string{"/reports/accounting/vat?month=11", "/reports/accounting/eur?year=2026", "/reports/accounting/datev?year=2026&month=11&chart=SKR03&advisor=1234&client=1"} {
 		for _, expected := range []string{itoa(first.ID), ""} {
 			c.WithHeader("X-Account-ID", expected).GetJSON(path).AssertStatus(http.StatusConflict).AssertJSONPath("code", "ACCOUNT_CHANGED").AssertHeaderMissing("Content-Disposition")
 		}
+	}
+}
+
+type reportModule struct {
+	code   string
+	report country.AccountingReport
+}
+
+func (m reportModule) Code() string           { return m.code }
+func (reportModule) Profile() country.Profile { return country.Profile{} }
+func (m reportModule) AccountingReports() []country.AccountingReport {
+	return []country.AccountingReport{m.report}
+}
+
+func useReportModule(t *testing.T, module reportModule) {
+	t.Helper()
+	original := documents.Registry
+	registry := country.NewRegistry()
+	registry.Register(module)
+	documents.Registry = func() *country.Registry { return registry }
+	t.Cleanup(func() { documents.Registry = original })
+}
+
+func TestVATWorksheetAloneGrantsNoOtherAccountingOperations(t *testing.T) {
+	useReportModule(t, reportModule{"DE", country.GermanVATWorksheet})
+	s := newInvoicesAPI(t)
+	companyIn(t, s.web, s.account, "DE")
+
+	s.web.Get("/reports/accounting").AssertOK().AssertProp("account.capabilities.accountingReports", []country.AccountingReport{country.GermanVATWorksheet}).
+		AssertProp("account.capabilities.euPurchaseClassification", false).AssertProp("account.capabilities.turnoverExclusion", false).
+		AssertProp("vat.balance", "0.00").AssertPropMissing("annualTurnover")
+	downloads := s.web.WithHeader("X-Account-ID", itoa(s.account.ID))
+	downloads.GetJSON("/reports/accounting/vat").AssertOK().AssertJSONPath("worksheet.balance", "0.00")
+	for _, path := range []string{"/reports/accounting/eur?year=2026", "/reports/accounting/datev?year=2026&month=1&chart=SKR03&advisor=1234&client=1"} {
+		downloads.GetJSON(path).AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("code", "COUNTRY_UNSUPPORTED").AssertHeaderMissing("Content-Disposition")
+	}
+	dashboardPage(s.web, "").AssertPropMissing("annualTurnover")
+	reportPage(s.web, "?year=2026").AssertProp("annualTurnover", nil)
+	s.web.Get("/settings/reports").AssertOK().AssertPropMissing("settings.business_start_year")
+	assertFlashedError(submit(t, s.web.From("/settings/reports"), http.MethodPatch, "/settings/reports", map[string]any{"business_start_year": 2026}), "COUNTRY_UNSUPPORTED")
+	s.guest.AssertDatabaseHas("report_settings", db.Values{"account_id": s.account.ID, "business_start_year": nil})
+
+	invoice := s.create(t, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", "100", "0")}})
+	assertAPIError(s.api.PatchJSON(s.on(invoice.ID, ""), map[string]any{"vat_turnover_class": "domestic_excluded"}), http.StatusUnprocessableEntity, "COUNTRY_UNSUPPORTED")
+	s.guest.AssertDatabaseHas("invoices", db.Values{"id": invoice.ID, "vat_turnover_class": nil})
+	expense := apiRecord(t, s.api, s.account, expenseForm(s.buyer.ID, map[string]any{"currency": "EUR"}))
+	assertAPIError(s.api.PatchJSON(s.path("/expenses/"+itoa(expense.ID)), map[string]any{"eu_purchase": models.EUService}), http.StatusUnprocessableEntity, "COUNTRY_UNSUPPORTED")
+	s.guest.AssertDatabaseHas("expenses", db.Values{"id": expense.ID, "eu_purchase": models.EUUnclassified})
+}
+
+func TestUnknownReportCannotOpenGermanAccounting(t *testing.T) {
+	useReportModule(t, reportModule{"AT", "at-local"})
+	client, account := ownerClient(t)
+	companyIn(t, client, account, "AT")
+	client.Get("/settings/reports").AssertOK().AssertPropMissing("settings.business_start_year").AssertProp("account.capabilities.accountingReports", []any{})
+	assertFlashedError(submit(t, client.From("/settings/reports"), http.MethodPut, "/settings/reports", map[string]any{"business_start_year": 2026}), "COUNTRY_UNSUPPORTED")
+	client.AssertDatabaseHas("report_settings", db.Values{"account_id": account.ID, "business_start_year": nil})
+	dashboardPage(client, "").AssertPropMissing("annualTurnover")
+	for _, path := range []string{"/reports/accounting", "/reports/accounting/vat", "/reports/accounting/eur", "/reports/accounting/datev"} {
+		client.WithHeader("X-Account-ID", itoa(account.ID)).GetJSON(path).AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("code", "COUNTRY_UNSUPPORTED").AssertHeaderMissing("Content-Disposition")
 	}
 }
