@@ -192,3 +192,20 @@ func TestMT940MissingBookingDateUsesClosingDateBeforeFingerprinting(t *testing.T
 		id = lines[0].ExternalID
 	}
 }
+
+func TestCAMTSingleItemBatchKeepsTransactionIdentityButCannotMatch(t *testing.T) {
+	for _, count := range []string{"1", "001", "2", ""} {
+		raw := strings.Replace(bookedCredit, "<NtryDtls>", "<NtryDtls><Btch><NbOfTxs>"+count+"</NbOfTxs></Btch>", 1)
+		var id string
+		for _, amount := range []string{"100.00", "101.00"} {
+			lines, err := ParseCAMT(strings.Replace(raw, "100.00", amount, 1), Destination{Currency: "EUR"})
+			if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || lines[0].Counterparty != nil {
+				t.Fatalf("%+v %v", lines, err)
+			}
+			if id != "" && (id == lines[0].ExternalID) != (count == "1" || count == "001") {
+				t.Errorf("wrong identity for batch count %q", count)
+			}
+			id = lines[0].ExternalID
+		}
+	}
+}

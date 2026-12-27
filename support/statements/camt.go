@@ -66,7 +66,10 @@ type camtGroup struct {
 }
 
 func (e camtEntry) singleTransaction() *camtDetails {
-	if len(e.Groups) != 1 || len(e.Groups[0].Details) != 1 || e.Groups[0].Batch != nil {
+	if len(e.Groups) != 1 || len(e.Groups[0].Details) != 1 {
+		return nil
+	}
+	if batch := e.Groups[0].Batch; batch != nil && strings.TrimLeft(batch.Count, "0") != "1" {
 		return nil
 	}
 	return &e.Groups[0].Details[0]
@@ -118,7 +121,7 @@ func (a *camtAmounts) writeNote(note *strings.Builder) {
 }
 
 func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
-	if d != nil && d.matchesEntry(e, line) {
+	if d != nil && e.Groups[0].Batch == nil && d.matchesEntry(e, line) {
 		name, iban := d.party(e.Direction)
 		line.Counterparty = optional(name)
 		line.CounterpartyAccount = optional(iban)
