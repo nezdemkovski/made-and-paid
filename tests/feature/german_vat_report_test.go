@@ -59,6 +59,34 @@ func TestGermanReceiptsOnDifferentInvoicesOnTheSameDayHaveNoCrossingLink(t *test
 	}
 }
 
+func TestGermanReceiptsWithSameDayRefundNeverAttributeALaterInvoice(t *testing.T) {
+	for _, amounts := range [][2]string{{"-2000", "24000"}, {"24000", "-2000"}} {
+		t.Run(amounts[0]+" first", func(t *testing.T) {
+			c, a := ownerClient(t)
+			buyer := germanCompany(t, c, a)
+			const path = "/settings/reports"
+			submit(t, c.From(path), http.MethodPut, path, map[string]any{"business_start_year": 2026}).AssertRedirect(path)
+			pay := func(amount, date string) {
+				i := issue(t, c, invoiceForm(buyer.ID, map[string]any{"currency": "EUR", "lines": []any{line("Design", "1", amount, "0")}}))
+				onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": date, "amount": amount}).AssertFlash("toast.code", "PAYMENT_RECORDED")
+			}
+			check := func(total string, status vatreport.Status, above bool) {
+				for _, page := range []*webtest.Response{dashboardPage(c, ""), reportPage(c, "?year=2026")} {
+					page.AssertProp("annualTurnover.current", total).AssertProp("annualTurnover.status", string(status)).
+						AssertProp("annualTurnover.above_limit", above).AssertProp("annualTurnover.crossing_id", 0)
+				}
+			}
+			pay("2000", "2026-11-05")
+			for _, amount := range amounts {
+				pay(amount, "2026-11-06")
+			}
+			check("24000.00", vatreport.ReviewOrder, false)
+			pay("2000", "2026-11-07")
+			check("26000.00", vatreport.Exceeded, true)
+		})
+	}
+}
+
 func TestGermanVATUsesCashOrSupplyForSalesAndReceiptForPartialInput(t *testing.T) {
 	c, a := ownerClient(t)
 	buyer := germanCompany(t, c, a)

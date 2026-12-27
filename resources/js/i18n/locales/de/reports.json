@@ -198,6 +198,7 @@
     "previous": "Vorjahr",
     "normal": "Die erfassten Einnahmen liegen innerhalb der Grenze.",
     "warning": "Sie nähern sich der Umsatzgrenze.",
+    "reviewOrder": "Sie haben die Grenze möglicherweise überschritten. Prüfen Sie die Reihenfolge der Zahlungen und Erstattungen am selben Tag.",
     "exceeded": "Grenze überschritten. Prüfen Sie die Umsatzsteuer ab dem auslösenden Umsatz.",
     "ineligible": "Vorjahresgrenze überschritten. Prüfen Sie die Umsatzsteuer ab Januar.",
     "askYear": "Bitten Sie jemanden mit Bearbeitungsrechten für Berichte, das Gründungsjahr einzutragen.",
