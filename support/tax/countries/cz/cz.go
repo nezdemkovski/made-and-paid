@@ -51,7 +51,7 @@ func (Czechia) Code() string { return code.String() }
 
 func (Czechia) Profile() country.Profile {
 	return country.Profile{
-		Invoice:          country.InvoiceRules{DomesticReverseChargeBuyerID: true},
+		Invoice:          country.InvoiceRules{DomesticReverseChargeBuyerID: true, IssueAdvancesToday: true, UnspecifiedAdvance: true},
 		IdentifiedPerson: true,
 		Capabilities: country.Capabilities{
 			Fiscalization:             FiscalizationEET,

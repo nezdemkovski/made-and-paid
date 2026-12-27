@@ -1,9 +1,9 @@
 import { expect, test } from "../fixtures/test";
 import type { APIRequestContext } from "@playwright/test";
 
-import { createAccount } from "../fixtures/accounts";
+import { createAccount, pageFor } from "../fixtures/accounts";
 import type { Account } from "../fixtures/accounts";
-import { app, today } from "../fixtures/app";
+import { app, inDays, today } from "../fixtures/app";
 import { createContact } from "../fixtures/contacts";
 import {
   cases,
@@ -117,6 +117,48 @@ test.describe("proforma flow (non-VAT payer)", () => {
     const unpaid = await app(request).send("DELETE", `/invoices/${proforma.id}/paid`);
     expect(unpaid.text).toMatch(/PROFORMA_HAS_DOCUMENTS/);
   });
+});
+
+test("a German payer can switch from a supply date to a partial advance at one VAT rate", async ({
+  browser,
+}) => {
+  const account = await createAccount("Studio", {
+    country: "DE",
+    vat_mode: "vat_payer",
+    vat_no: "DE123456788",
+  });
+  const page = await pageFor(browser, account);
+  const { request } = account;
+  try {
+    const buyer = await createContact(request, { country: "AT", identities: [] });
+    const proforma = await createInvoice(request, {
+      contact_id: buyer.id,
+      document_type: "proforma",
+      proforma_followup: "final_invoice_paid",
+      currency: "EUR",
+      lines: [line("100", "Design", { vat_rate: "19" }), line("200", "Books", { vat_rate: "7" })],
+    });
+    await page.goto(`/invoices/${proforma.id}?dialog=payment`);
+    const supply = page.getByLabel("Taxable supply date");
+    await supply.fill(inDays(-2).split("-").toReversed().join("."));
+    const dialog = page.getByRole("dialog");
+    await dialog.getByText("None", { exact: true }).click();
+    await expect(supply).toHaveCount(0);
+    await expect(page.getByLabel("Supply not yet identified")).toHaveCount(0);
+    await dialog.getByText("Tax document", { exact: true }).click();
+    await page.locator("#amount").fill("107");
+    await page.getByLabel("VAT allocation").selectOption("7");
+    await page.getByRole("button", { name: /Paid today|Record payment/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/invoices/${proforma.id}$`));
+    const source = await invoiceOf(request, proforma.id);
+    expect(source.remaining).toBe("226.00");
+    const taxDocument = await invoiceOf(request, source.related[0].id);
+    expect(taxDocument.document_type).toBe("tax_document");
+    expect(taxDocument.vat_rows).toMatchObject([{ rate: "7", base: "100.00", vat: "7.00" }]);
+  } finally {
+    await page.context().close();
+    await request.dispose();
+  }
 });
 
 const web = (price: string, name = "Website") => line(price, name, { vat_rate: "21" });

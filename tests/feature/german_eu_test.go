@@ -26,9 +26,11 @@ func TestGermanIntraCommunityGoodsNeedSellerVATIDAtIssueAndActivation(t *testing
 	assertContains(t, htmlOf(s.web, inv.ID), "Exempt intra-Community supply of goods", "ATU12345675")
 	xml := s.web.Get("/invoices/" + itoa(inv.ID) + "/exports/xrechnung").AssertOK().Body
 	assertContains(t, xml, "VATEX-EU-IC", "ATU12345675", `<cbc:PayableAmount currencyID="EUR">100.00</cbc:PayableAmount>`)
-	submit(t, s.web, http.MethodPut, "/settings/interface", map[string]any{"app_theme": "auto", "language": "cs"}).AssertOK()
-	form["language"] = "de"
-	lookUpOnForm(s.web, "/invoices/create", "preview", form).AssertProp("preview.supply_note", "exempt_eu_goods").AssertProp("preview.total", "100.00")
+	for _, languages := range []struct{ ui, document string }{{"en", "en"}, {"cs", "en"}, {"cs", "de"}} {
+		submit(t, s.web, http.MethodPut, "/settings/interface", map[string]any{"app_theme": "auto", "language": languages.ui}).AssertOK()
+		form["language"] = languages.document
+		lookUpOnForm(s.web, "/invoices/create", "preview", form).AssertProp("preview.supply_note", "exempt_eu_goods").AssertProp("preview.total", "100.00")
+	}
 	northern := addContact(t, s.web, map[string]any{"country": "GB", "name": "Belfast", "vat_no": "XI123456782", "city": "Belfast", "street": "Road 2", "zip": "BT1 1AA"})
 	s.api.PostJSON(s.path("/invoices"), invoiceForm(northern.ID, fields)).AssertCreated().AssertJSONPath("total", "100.00")
 	export := line("Export", "1", "75", "0")

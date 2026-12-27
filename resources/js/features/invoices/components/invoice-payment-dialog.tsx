@@ -22,8 +22,7 @@ import type { InvoiceDetail, PaymentAccount } from "@/types/invoices";
 import { ProformaFollowup } from "@/types/invoices";
 import { DateInput } from "@/components/common/date-input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { CountryFeature } from "@/types/shared";
-import { useAccess, useToday } from "@/features/navigation/lib/shell-props";
+import { useToday } from "@/features/navigation/lib/shell-props";
 import { useFollowupIssuesDocument } from "@/features/invoices/lib/invoice-values";
 import { TaxNumberDueIssue } from "@/features/settings/components/tax-number-due";
 import { DocumentType } from "@/types/invoices";
@@ -63,8 +62,6 @@ interface InvoicePaymentValues extends PaymentValues {
 
 function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose }: PaymentProps) {
   const today = useToday();
-  const { supports } = useAccess();
-  const vatFields = supports(CountryFeature.VatReportingFields);
   const { t } = useTranslation("invoices");
   const proforma = inv.document_type === DocumentType.Proforma;
   const choosesFollowup = proforma && followups.length > 0;
@@ -96,24 +93,22 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
     inv.eet_payment_available &&
     (thanksWithTaxDocument ||
       (inv.document_type === DocumentType.Invoice && sameAmount(data.amount, inv.payable)));
-  const canDefer =
-    vatFields &&
-    proforma &&
-    inv.supplier.vat_payer &&
-    data.proforma_followup === ProformaFollowup.None;
+  const fields = inv.proforma_payment_fields?.[data.proforma_followup];
+  const canChooseRate = fields?.advance_vat_rate && inv.vat_rows.length > 1;
+  const canSetSupplyDate = fields?.supply_date && markAsPaid;
   const submit = (paidOn: string) => {
     form.transform((values) => ({
       ...paymentPayload(values, paidOn, accounts),
       ...(canReport && values.eet_transaction_at.trim()
         ? { eet_transaction_at: values.eet_transaction_at.trim() }
         : {}),
-      ...(canDefer && values.unspecified_advance ? { unspecified_advance: true } : {}),
-      ...(thanksWithTaxDocument && values.advance_vat_rate
+      ...(fields?.unspecified_advance && values.unspecified_advance
+        ? { unspecified_advance: true }
+        : {}),
+      ...(canChooseRate && values.advance_vat_rate
         ? { advance_vat_rate: values.advance_vat_rate }
         : {}),
-      ...(thanksWithInvoice && markAsPaid && values.supply_date
-        ? { supply_date: values.supply_date }
-        : {}),
+      ...(canSetSupplyDate && values.supply_date ? { supply_date: values.supply_date } : {}),
       ...(choosesFollowup ? { proforma_followup: values.proforma_followup } : {}),
       ...((canThank || values.send_thank_you === false) && values.send_thank_you !== null
         ? { send_thank_you: values.send_thank_you }
@@ -202,7 +197,7 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
               {errors.eet_transaction_at && <FieldError>{errors.eet_transaction_at}</FieldError>}
             </FormRow>
           )}
-          {canDefer && (
+          {fields?.unspecified_advance && (
             <FormRow
               toggle
               label={t("payment.unspecifiedAdvance")}
@@ -217,7 +212,7 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
               {errors.unspecified_advance && <FieldError>{errors.unspecified_advance}</FieldError>}
             </FormRow>
           )}
-          {vatFields && thanksWithTaxDocument && inv.vat_rows.length > 1 && (
+          {canChooseRate && (
             <FormRow label={t("payment.advanceRate")} htmlFor="advanceRate">
               <NativeSelect
                 id="advanceRate"
@@ -234,7 +229,7 @@ function PaymentForm({ invoice: inv, accounts, followups, emailDefaults, onClose
               {errors.advance_vat_rate && <FieldError>{errors.advance_vat_rate}</FieldError>}
             </FormRow>
           )}
-          {vatFields && thanksWithInvoice && markAsPaid && (
+          {canSetSupplyDate && (
             <FormRow
               label={t("form.taxableFulfillment")}
               htmlFor="supplyDate"

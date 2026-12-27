@@ -59,6 +59,8 @@ func (p PaymentReference) Accepts(reference string) bool {
 const PaymentReferenceMaxLength = 35
 
 type InvoiceRules struct {
+	IssueAdvancesToday           bool
+	UnspecifiedAdvance           bool
 	DomesticReverseChargeBuyerID bool
 	PrintCorrectionReference     bool
 	ReportGoodsDestination       bool

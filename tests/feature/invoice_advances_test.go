@@ -417,6 +417,7 @@ func TestPaidFinalInvoiceKeepsTheSupplyDateSeparateFromPaymentAndIssue(t *testin
 				"document_type": "proforma", "proforma_followup": "final_invoice_paid", "contact_id": buyer.ID,
 				"currency": tc.currency, "lines": []any{line("Work", "1", "100", "0")},
 			})
+			invoicePage(s.web, p.ID).AssertProp("invoice.proforma_payment_fields.final_invoice_paid.supply_date", true)
 			input := map[string]any{"paid_on": "2026-11-04", "amount": "100", "supply_date": "2026-11-05"}
 			assertAPIError(s.api.PostJSON(s.on(p.ID, "/payments"), input), http.StatusBadRequest, "PROFORMA_SUPPLY_DATE_INVALID").AssertJSONCount("errors.supply_date", 1)
 			s.guest.AssertDatabaseCount("invoices", 1)

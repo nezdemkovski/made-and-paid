@@ -24,10 +24,11 @@ type InvoiceDetail struct {
 	Attachments []models.FileRef `json:"attachments"`
 	Tags        []models.TagRef  `json:"tags"`
 
-	CorrectionSummary   *CorrectionSummary `json:"correction_summary"`
-	EetPaymentAvailable bool               `json:"eet_payment_available"`
-	EetSale             *models.InvoiceEet `json:"eet_sale"`
-	SupplyNote          country.SupplyNote `json:"supply_note"`
+	ProformaPaymentFields map[models.ProformaFollowup]ProformaPaymentFields `json:"proforma_payment_fields,omitempty"`
+	CorrectionSummary     *CorrectionSummary                                `json:"correction_summary"`
+	EetPaymentAvailable   bool                                              `json:"eet_payment_available"`
+	EetSale               *models.InvoiceEet                                `json:"eet_sale"`
+	SupplyNote            country.SupplyNote                                `json:"supply_note"`
 }
 
 type InvoicePaymentView struct {
@@ -69,10 +70,20 @@ func InvoiceDetailFrom(ctx context.Context, i models.Invoice) (InvoiceDetail, er
 	if err != nil {
 		return InvoiceDetail{}, err
 	}
-	if len(payments) > 0 && i.DeletedAt == nil && models.Can(ctx, models.ChangeSection(models.SectionInvoices)) {
-		if err := paymentActions(ctx, i, related, payments); err != nil {
-			return InvoiceDetail{}, err
+	actions := i.Actions(today, related)
+	var fields map[models.ProformaFollowup]ProformaPaymentFields
+	if i.DeletedAt == nil && models.Can(ctx, models.ChangeSection(models.SectionInvoices)) {
+		var company models.Company
+		if i.DocumentType == models.DocumentTypeProforma && (actions.RecordPayment || len(payments) > 0) {
+			company, err = CompanyOf(ctx, i.AccountID)
+			if err != nil {
+				return InvoiceDetail{}, err
+			}
+			if actions.RecordPayment {
+				fields = proformaPaymentFields(i, company)
+			}
 		}
+		paymentActions(i, related, payments, company.VatPayer())
 	}
 	summary, err := correctionSummaryOf(ctx, i)
 	if err != nil {
@@ -102,35 +113,28 @@ func InvoiceDetailFrom(ctx context.Context, i models.Invoice) (InvoiceDetail, er
 		}
 	}
 	return InvoiceDetail{
-		EetPaymentAvailable: canReport,
-		EetSale:             sale,
-		InvoiceView:         view, Payments: payments, Related: related, Actions: i.Actions(today, related),
+		ProformaPaymentFields: fields,
+		EetPaymentAvailable:   canReport,
+		EetSale:               sale,
+		InvoiceView:           view, Payments: payments, Related: related, Actions: actions,
 		CorrectionSummary: summary, Attachments: attachments, Tags: tags[i.ID], SupplyNote: documents.SupplyNoteOf(i),
 	}, nil
 }
 
-func paymentActions(ctx context.Context, i models.Invoice, related []models.RelatedInvoice, payments []InvoicePaymentView) error {
+func paymentActions(i models.Invoice, related []models.RelatedInvoice, payments []InvoicePaymentView, vatPayer bool) {
 	if i.DocumentType == models.DocumentTypeProforma {
 		for _, doc := range related {
 			if doc.DocumentType == models.DocumentTypeInvoice {
-				return nil
+				return
 			}
 		}
 	}
-	issue := taxableProforma(i)
-	if issue {
-		company, err := CompanyOf(ctx, i.AccountID)
-		if err != nil {
-			return err
-		}
-		issue = company.VatPayer()
-	}
+	issue := taxableProforma(i) && vatPayer
 	for j := range payments {
 		p := &payments[j]
 		p.CanRemove = p.TaxDocumentID == nil
 		p.CanIssueTaxDocument = issue && !p.UnspecifiedAdvance && p.TaxDocumentID == nil && p.Amount.Sign() > 0 && splitsIntoTaxDocument(i, p.Amount)
 	}
-	return nil
 }
 
 func InvoiceCorrectionSummary(ctx context.Context, original *models.Invoice, own CorrectionFigures, ownID int64) (*CorrectionSummary, error) {

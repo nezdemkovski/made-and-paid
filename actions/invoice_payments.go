@@ -5,7 +5,6 @@ import (
 	"errors"
 	"strconv"
 
-	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	laravelevent "go.laravel.com/event"
@@ -116,6 +115,24 @@ func IssuePaymentTaxDocument(ctx context.Context, accountID, invoiceID, paymentI
 func splitsIntoTaxDocument(i models.Invoice, amount numeric.Decimal) bool {
 	_, err := documents.SplitPayment(i.Currency, amount, i.VatRows.V)
 	return !errors.Is(err, taxdocs.ErrMixedRateSigns)
+}
+
+type ProformaPaymentFields struct {
+	SupplyDate         bool `json:"supply_date,omitempty"`
+	AdvanceVATRate     bool `json:"advance_vat_rate,omitempty"`
+	UnspecifiedAdvance bool `json:"unspecified_advance,omitempty"`
+}
+
+func proformaPaymentFields(i models.Invoice, company models.Company) map[models.ProformaFollowup]ProformaPaymentFields {
+	if i.DocumentType != models.DocumentTypeProforma {
+		return nil
+	}
+	rules := documents.Registry().Profile(company.Country).Invoice
+	return map[models.ProformaFollowup]ProformaPaymentFields{
+		models.FollowupFinalInvoicePaid: {SupplyDate: true},
+		models.FollowupTaxDocument:      {AdvanceVATRate: company.VatPayer()},
+		models.FollowupNone:             {UnspecifiedAdvance: rules.UnspecifiedAdvance && company.VatPayer() && taxableProforma(i)},
+	}
 }
 
 func taxableProforma(i models.Invoice) bool {
@@ -233,19 +250,22 @@ func recordPaymentAmong(ctx context.Context, i models.Invoice, related []models.
 			return apierr.BadRequest("EET_NOT_CONFIGURED", "Set up EET before reporting a payment.").On("eet_transaction_at")
 		}
 	}
-	if f.UnspecifiedAdvance {
-		company, err := CompanyOf(ctx, accountID)
+	var company models.Company
+	if i.DocumentType == models.DocumentTypeProforma {
+		var err error
+		company, err = CompanyOf(ctx, accountID)
 		if err != nil {
 			return err
 		}
-		if company.Country != l10n.CZ.String() || !company.VatPayer() || !taxableProforma(i) || followup != models.FollowupNone {
-			return apierr.BadRequest("UNSPECIFIED_ADVANCE_INVALID", "An unspecified advance requires a Czech VAT proforma without a follow-up document.").On("unspecified_advance")
-		}
 	}
-	if f.AdvanceVatRate != nil && (i.DocumentType != models.DocumentTypeProforma || followup != models.FollowupTaxDocument) {
+	fields := proformaPaymentFields(i, company)[followup]
+	if f.UnspecifiedAdvance && !fields.UnspecifiedAdvance {
+		return apierr.BadRequest("UNSPECIFIED_ADVANCE_INVALID", "An unspecified advance requires a Czech VAT proforma without a follow-up document.").On("unspecified_advance")
+	}
+	if f.AdvanceVatRate != nil && !fields.AdvanceVATRate {
 		return errAdvanceRate
 	}
-	if f.SupplyDate != nil && (i.DocumentType != models.DocumentTypeProforma || followup != models.FollowupFinalInvoicePaid || f.SupplyDate.IsZero() || f.SupplyDate.After(models.Today(ctx))) {
+	if f.SupplyDate != nil && (!fields.SupplyDate || f.SupplyDate.IsZero() || f.SupplyDate.After(models.Today(ctx))) {
 		return errSupplyDate
 	}
 	if i.DocumentType == models.DocumentTypeProforma && f.ProformaFollowup != "" {
@@ -309,7 +329,7 @@ func recordPaymentAmong(ctx context.Context, i models.Invoice, related []models.
 	}
 	if i.DocumentType == models.DocumentTypeProforma {
 		received := models.InvoicePayment{ID: paymentID, InvoiceID: id, PaidOn: paidOn, Amount: value, PaymentReference: reference}
-		if paidEvent.FinalInvoiceID, paidEvent.TaxDocumentID, err = proformaFollowups(ctx, accountID, received, f); err != nil {
+		if paidEvent.FinalInvoiceID, paidEvent.TaxDocumentID, err = proformaFollowups(ctx, company, received, f); err != nil {
 			return err
 		}
 		if full && paidEvent.FinalInvoiceID == nil {
@@ -335,7 +355,7 @@ func recordPaymentAmong(ctx context.Context, i models.Invoice, related []models.
 
 func issueTaxDocument(ctx context.Context, company models.Company, p models.Invoice, payment models.InvoicePayment, selected *numeric.Decimal, transactionAt string) (int64, error) {
 	issuedOn := payment.PaidOn
-	if company.Country == l10n.CZ.String() {
+	if documents.Registry().Profile(company.Country).Invoice.IssueAdvancesToday {
 		issuedOn = models.Today(ctx)
 	}
 	if len(p.VatRows.V) > 1 || selected != nil {
@@ -379,17 +399,11 @@ func issueTaxDocument(ctx context.Context, company models.Company, p models.Invo
 	return id, err
 }
 
-func proformaFollowups(ctx context.Context, accountID int64, payment models.InvoicePayment, options InvoicePaymentForm) (finalID, taxDocumentID *int64, err error) {
+func proformaFollowups(ctx context.Context, company models.Company, payment models.InvoicePayment, options InvoicePaymentForm) (finalID, taxDocumentID *int64, err error) {
+	accountID := company.AccountID
 	p, err := Find[models.Invoice](ctx, accountID, payment.InvoiceID)
 	if err != nil || p.DocumentType != models.DocumentTypeProforma || p.ProformaFollowup == nil {
 		return nil, nil, err
-	}
-	company, err := CompanyOf(ctx, accountID)
-	if err != nil {
-		return nil, nil, err
-	}
-	if options.AdvanceVatRate != nil && !company.VatPayer() {
-		return nil, nil, errAdvanceRate
 	}
 	if options.SupplyDate != nil && (p.Status != models.InvoicePaid || p.PaidOn == nil || options.SupplyDate.After(*p.PaidOn)) {
 		return nil, nil, errSupplyDate
@@ -405,7 +419,7 @@ func proformaFollowups(ctx context.Context, accountID int64, payment models.Invo
 	}
 	if p.Status == models.InvoicePaid && p.PaidOn != nil && *p.ProformaFollowup == models.FollowupFinalInvoicePaid {
 		final := finalInvoiceForm(p, *p.PaidOn)
-		if options.SupplyDate != nil || company.Country == l10n.CZ.String() && company.VatPayer() {
+		if options.SupplyDate != nil || company.VatPayer() && documents.Registry().Profile(company.Country).Invoice.IssueAdvancesToday {
 			supply := options.SupplyDate
 			if supply == nil {
 				supply = p.PaidOn
