@@ -142,7 +142,7 @@ func (c InvoiceChanges) over(i models.Invoice) (InvoiceForm, error) {
 	change(&f.GeneratorID, c.GeneratorID)
 	change(&f.AttachmentIDs, c.AttachmentIDs)
 	change(&f.Tags, c.Tags)
-	lines, err := changedLines(f.Lines, c.Lines, c.LineChanges)
+	lines, err := changedLines(f.Lines, sentLines(c.Lines), c.LineChanges)
 	f.Lines = lines
 	return f, err
 }
@@ -218,7 +218,14 @@ func (c EstimateChanges) over(e models.Estimate) (EstimateForm, error) {
 	changeSent(&f.DealID, c.DealID)
 	change(&f.AttachmentIDs, c.AttachmentIDs)
 	change(&f.Tags, c.Tags)
-	lines, err := changedLines(f.Lines, c.Lines, c.LineChanges)
+	lines, err := changedLines(f.Lines, sentLines(c.Lines), c.LineChanges)
 	f.Lines = lines
 	return f, err
+}
+
+func sentLines(lines validation.Sometimes[[]models.DocumentLine]) []models.DocumentLine {
+	if lines.Present && lines.Value == nil {
+		return []models.DocumentLine{}
+	}
+	return lines.Value
 }

@@ -44,7 +44,7 @@ var (
 	expenseIBANRule                = rule.Func(ValidIBAN)
 	expenseBICRule                 = rule.Func(ValidBIC)
 
-	generatorNameRules               = []validation.Rule{rule.Required, rule.Max(255)}
+	generatorNameRule                = rule.Max(255)
 	generatorPeriodUnitRule          = rule.In(models.RecurrenceUnits...)
 	invoiceGeneratorTypeRule         = rule.In(models.DocumentTypeInvoice, models.DocumentTypeProforma)
 	invoiceGeneratorPeriodCountRules = []validation.Rule{rule.Min(1), rule.Max(1000)}

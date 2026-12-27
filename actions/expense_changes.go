@@ -131,7 +131,7 @@ func (c ExpenseChanges) over(e models.Expense) (ExpenseForm, error) {
 	changeSent(&f.PrivateNote, c.PrivateNote)
 	change(&f.AttachmentIDs, c.AttachmentIDs)
 	change(&f.Tags, c.Tags)
-	lines, err := changedLines(f.Lines, c.Lines, c.LineChanges)
+	lines, err := changedLines(f.Lines, sentLines(c.Lines), c.LineChanges)
 	f.Lines = lines
 	return f, err
 }

@@ -39,11 +39,14 @@ func storedLines(lines []models.DocumentLine) db.JSON[[]models.DocumentLine] {
 	return db.NewJSON(lines)
 }
 
-func changedLines(existing []models.DocumentLine, replacement validation.Sometimes[[]models.DocumentLine], changes []LineChange) ([]models.DocumentLine, error) {
+func changedLines(existing []models.DocumentLine, replacement []models.DocumentLine, changes []LineChange) ([]models.DocumentLine, error) {
 	if len(changes) == 0 {
-		return orStored(replacement, existing), nil
+		if replacement == nil {
+			return existing, nil
+		}
+		return replacement, nil
 	}
-	if replacement.Present {
+	if replacement != nil {
 		return nil, apierr.New(http.StatusUnprocessableEntity, "CONFLICTING_LINE_CHANGES", "Send either lines or line_changes").On("line_changes")
 	}
 	pending := make(map[string]LineChange, len(changes))

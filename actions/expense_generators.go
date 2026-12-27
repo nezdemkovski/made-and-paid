@@ -26,60 +26,81 @@ var (
 )
 
 type ExpenseGeneratorForm struct {
-	Name                    string                        `json:"name"`
-	ContactID               int64                         `json:"contact_id"`
-	StartOn                 date.Date                     `json:"start_on"`
-	Lines                   []models.DocumentLine         `json:"lines"`
-	Draft                   *bool                         `json:"draft,omitempty"`
-	DocumentType            models.ExpenseDocumentType    `json:"document_type,omitempty"`
-	OriginalNumber          validation.Sometimes[*string] `json:"original_number,omitzero"`
-	PaymentReference        validation.Sometimes[*string] `json:"payment_reference,omitzero"`
-	Description             validation.Sometimes[*string] `json:"description,omitzero"`
-	LastDayInMonth          *bool                         `json:"last_day_in_month,omitempty"`
-	PeriodCount             *int                          `json:"period_count,omitempty"`
-	PeriodUnit              models.RecurrenceUnit         `json:"period_unit,omitempty"`
-	EndOn                   *date.Date                    `json:"end_on,omitempty"`
-	Due                     *int                          `json:"due,omitempty"`
-	RemindDueDate           *bool                         `json:"remind_due_date,omitempty"`
-	TaxDeductible           *bool                         `json:"tax_deductible,omitempty"`
-	PaymentMethod           models.PaymentMethod          `json:"payment_method,omitempty"`
-	CustomPaymentMethod     validation.Sometimes[*string] `json:"custom_payment_method,omitzero"`
-	BankAccountNumber       validation.Sometimes[*string] `json:"bank_account_number,omitzero"`
-	IBAN                    validation.Sometimes[*string] `json:"iban,omitzero"`
-	SwiftBIC                validation.Sometimes[*string] `json:"swift_bic,omitzero"`
-	Currency                string                        `json:"currency,omitempty"`
-	ExchangeRate            *numeric.Decimal              `json:"exchange_rate,omitempty"`
-	RoundTotal              bool                          `json:"round_total"`
-	VatPriceMode            models.VatPriceMode           `json:"vat_price_mode,omitempty"`
-	TransferredTaxLiability *bool                         `json:"transferred_tax_liability,omitempty"`
-	ReverseChargeCode       *string                       `json:"reverse_charge_code"`
-	EUPurchase              models.EUPurchase             `json:"eu_purchase,omitzero"`
-	VATDeductionPercent     *int                          `json:"vat_deduction_percent"`
-	Active                  *bool                         `json:"active,omitempty"`
-	Tags                    []string                      `json:"tags,omitempty"`
+	Name                    string                                 `json:"name"`
+	ContactID               *int64                                 `json:"contact_id"`
+	StartOn                 date.Date                              `json:"start_on"`
+	Lines                   []models.DocumentLine                  `json:"lines"`
+	LineChanges             []LineChange                           `json:"line_changes,omitempty"`
+	Draft                   *bool                                  `json:"draft,omitempty"`
+	DocumentType            models.ExpenseDocumentType             `json:"document_type,omitempty"`
+	OriginalNumber          validation.Sometimes[*string]          `json:"original_number,omitzero"`
+	PaymentReference        validation.Sometimes[*string]          `json:"payment_reference,omitzero"`
+	Description             validation.Sometimes[*string]          `json:"description,omitzero"`
+	LastDayInMonth          *bool                                  `json:"last_day_in_month,omitempty"`
+	PeriodCount             *int                                   `json:"period_count,omitempty"`
+	PeriodUnit              models.RecurrenceUnit                  `json:"period_unit,omitempty"`
+	EndOn                   validation.Sometimes[*date.Date]       `json:"end_on,omitzero"`
+	Due                     *int                                   `json:"due,omitempty"`
+	RemindDueDate           *bool                                  `json:"remind_due_date,omitempty"`
+	TaxDeductible           *bool                                  `json:"tax_deductible,omitempty"`
+	PaymentMethod           models.PaymentMethod                   `json:"payment_method,omitempty"`
+	CustomPaymentMethod     validation.Sometimes[*string]          `json:"custom_payment_method,omitzero"`
+	BankAccountNumber       validation.Sometimes[*string]          `json:"bank_account_number,omitzero"`
+	IBAN                    validation.Sometimes[*string]          `json:"iban,omitzero"`
+	SwiftBIC                validation.Sometimes[*string]          `json:"swift_bic,omitzero"`
+	Currency                string                                 `json:"currency,omitempty"`
+	ExchangeRate            validation.Sometimes[*numeric.Decimal] `json:"exchange_rate,omitzero"`
+	RoundTotal              *bool                                  `json:"round_total,omitempty"`
+	VatPriceMode            models.VatPriceMode                    `json:"vat_price_mode,omitempty"`
+	TransferredTaxLiability *bool                                  `json:"transferred_tax_liability,omitempty"`
+	ReverseChargeCode       validation.Sometimes[*string]          `json:"reverse_charge_code,omitzero"`
+	EUPurchase              models.EUPurchase                      `json:"eu_purchase,omitzero"`
+	VATDeductionPercent     validation.Sometimes[*int]             `json:"vat_deduction_percent,omitzero"`
+	Active                  *bool                                  `json:"active,omitempty"`
+	Tags                    []string                               `json:"tags,omitempty"`
 }
 
 func (f *ExpenseGeneratorForm) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.Name, generatorNameRules...),
-		rule.Field(&f.ContactID, rule.Required),
-		rule.Field(&f.StartOn, rule.Required),
-		rule.Field(&f.Lines, documentLineLimitRule),
-		rule.Field(&f.DocumentType, expenseTypeRule),
+	return validation.For(f, f.rules(rule.Required, nil)...)
+}
+
+func (f *ExpenseGeneratorForm) ChangeRules() []validation.FieldRules {
+	return f.rules(notNull{}, notNull{})
+}
+
+func (f *ExpenseGeneratorForm) rules(required, given validation.Rule) []validation.FieldRules {
+	return []validation.FieldRules{
+		rule.Field(&f.Name, required, generatorNameRule),
+		rule.Field(&f.ContactID, required),
+		rule.Field(&f.StartOn, required),
+		rule.Field(&f.Lines, given, documentLineLimitRule),
+		rule.Field(&f.LineChanges, documentLineLimitRule),
+		rule.Field(&f.Draft, given),
+		rule.Field(&f.DocumentType, given, expenseTypeRule),
 		rule.Field(&f.OriginalNumber, expenseOriginalNumberRule),
 		rule.Field(&f.IBAN, expenseIBANRule),
 		rule.Field(&f.SwiftBIC, expenseBICRule),
 		rule.Field(&f.PaymentReference, documentPaymentReferenceRules...),
+		rule.Field(&f.LastDayInMonth, given),
+		rule.Field(&f.PeriodCount, given),
 		rule.Field(&f.PeriodCount, expenseGeneratorPeriodCountRules...),
-		rule.Field(&f.PeriodUnit, generatorPeriodUnitRule),
+		rule.Field(&f.PeriodUnit, given, generatorPeriodUnitRule),
+		rule.Field(&f.Due, given),
 		rule.Field(&f.Due, expenseGeneratorDueRules...),
-		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
-		rule.Field(&f.Currency, documentCurrencyRule),
+		rule.Field(&f.RemindDueDate, given),
+		rule.Field(&f.TaxDeductible, given),
+		rule.Field(&f.PaymentMethod, given, documentPaymentMethodRule),
+		rule.Field(&f.Currency, given, documentCurrencyRule),
+		rule.Field(&f.RoundTotal, given),
+		rule.Field(&f.VatPriceMode, given, documentVATPriceModeRule),
+		rule.Field(&f.TransferredTaxLiability, given),
 		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
+		rule.Field(&f.EUPurchase, given),
 		rule.Field(&f.VATDeductionPercent, expenseVATDeductionPercentRule),
-		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.Active, given),
+		rule.Field(&f.Tags, given),
 		rule.Field(&f.Tags, documentTagRules...),
-	)
+	}
 }
 
 type RecurringExpenseSum struct {
@@ -95,20 +116,16 @@ type RecurringExpenseStats struct {
 }
 
 func expenseGeneratorFormOf(g models.ExpenseGenerator) ExpenseGeneratorForm {
-	f := ExpenseGeneratorForm{
-		Name: g.Name, StartOn: g.StartOn, Lines: g.Lines.V, Draft: &g.Draft, DocumentType: g.DocumentType,
+	return ExpenseGeneratorForm{
+		Name: g.Name, ContactID: new(ValueOr(g.ContactID, 0)), StartOn: g.StartOn, Lines: g.Lines.V, Draft: &g.Draft, DocumentType: g.DocumentType,
 		OriginalNumber: sent(g.OriginalNumber), PaymentReference: sent(g.PaymentReference), Description: sent(g.Description),
-		LastDayInMonth: &g.LastDayInMonth, PeriodCount: &g.PeriodCount, PeriodUnit: g.PeriodUnit, EndOn: g.EndOn, Due: &g.Due,
+		LastDayInMonth: &g.LastDayInMonth, PeriodCount: &g.PeriodCount, PeriodUnit: g.PeriodUnit, EndOn: sent(g.EndOn), Due: &g.Due,
 		RemindDueDate: &g.RemindDueDate, TaxDeductible: &g.TaxDeductible, PaymentMethod: g.PaymentMethod,
 		CustomPaymentMethod: sent(g.CustomPaymentMethod), BankAccountNumber: sent(g.BankAccountNumber), IBAN: sent(g.IBAN),
-		SwiftBIC: sent(g.SwiftBIC), Currency: g.Currency, ExchangeRate: &g.ExchangeRate, RoundTotal: g.RoundTotal, VatPriceMode: g.VatPriceMode,
-		TransferredTaxLiability: &g.TransferredTaxLiability, ReverseChargeCode: g.ReverseChargeCode, VATDeductionPercent: g.VATDeductionPercent, EUPurchase: g.EUPurchase,
+		SwiftBIC: sent(g.SwiftBIC), Currency: g.Currency, ExchangeRate: sent(&g.ExchangeRate), RoundTotal: &g.RoundTotal, VatPriceMode: g.VatPriceMode,
+		TransferredTaxLiability: &g.TransferredTaxLiability, ReverseChargeCode: sent(g.ReverseChargeCode), VATDeductionPercent: sent(g.VATDeductionPercent), EUPurchase: g.EUPurchase,
 		Active: &g.Active, Tags: g.Tags.V,
 	}
-	if g.ContactID != nil {
-		f.ContactID = *g.ContactID
-	}
-	return f
 }
 
 func ExpenseGeneratorViewOf(ctx context.Context, accountID, id int64) (models.ExpenseGeneratorView, error) {
@@ -165,6 +182,20 @@ func StoreExpenseGenerator(ctx context.Context, accountID int64, f ExpenseGenera
 
 func UpdateExpenseGenerator(ctx context.Context, accountID, id int64, f ExpenseGeneratorForm) error {
 	return updateExpenseGenerator(ctx, accountID, id, func(models.ExpenseGenerator) (ExpenseGeneratorForm, error) { return f, nil })
+}
+
+func ChangeExpenseGenerator(ctx context.Context, accountID, id int64, f ExpenseGeneratorForm) error {
+	return updateExpenseGenerator(ctx, accountID, id, f.over)
+}
+
+func (f ExpenseGeneratorForm) over(g models.ExpenseGenerator) (ExpenseGeneratorForm, error) {
+	stored := expenseGeneratorFormOf(g)
+	if f.Currency != "" && f.Currency != g.Currency {
+		stored.ExchangeRate = validation.Sometimes[*numeric.Decimal]{}
+	}
+	lines, err := changedLines(stored.Lines, f.Lines, f.LineChanges)
+	f.Lines, f.LineChanges = lines, nil
+	return overStored(f, stored), err
 }
 
 func updateExpenseGenerator(ctx context.Context, accountID, id int64, formOf func(models.ExpenseGenerator) (ExpenseGeneratorForm, error)) error {
@@ -276,15 +307,15 @@ func RecurringExpenseStatsOf(ctx context.Context, accountID int64) (RecurringExp
 }
 
 func expenseGeneratorValues(ctx context.Context, dc documentContext, accountID int64, f ExpenseGeneratorForm) (db.Values, error) {
-	if f.EndOn != nil && f.EndOn.Before(f.StartOn) {
+	if end := f.EndOn.Value; end != nil && end.Before(f.StartOn) {
 		return nil, errEndBeforeStart
 	}
 	defaults := dc.settings
 	b, err := buildExpense(ctx, dc, accountID, ExpenseForm{
-		Lines: f.Lines, IssuedOn: f.StartOn, ContactID: &f.ContactID, DocumentType: f.DocumentType,
+		Lines: f.Lines, IssuedOn: f.StartOn, ContactID: f.ContactID, DocumentType: f.DocumentType,
 		PaymentMethod: f.PaymentMethod, CustomPaymentMethod: f.CustomPaymentMethod, Currency: f.Currency,
-		ExchangeRate: f.ExchangeRate, RoundTotal: f.RoundTotal, VatPriceMode: f.VatPriceMode, TransferredTaxLiability: f.TransferredTaxLiability,
-		ReverseChargeCode: f.ReverseChargeCode, VATDeductionPercent: f.VATDeductionPercent, EUPurchase: f.EUPurchase,
+		ExchangeRate: f.ExchangeRate.Value, RoundTotal: ValueOr(f.RoundTotal, false), VatPriceMode: f.VatPriceMode, TransferredTaxLiability: f.TransferredTaxLiability,
+		ReverseChargeCode: f.ReverseChargeCode.Value, VATDeductionPercent: f.VATDeductionPercent.Value, EUPurchase: f.EUPurchase,
 	}, nil)
 	if err != nil {
 		return nil, err
@@ -300,7 +331,7 @@ func expenseGeneratorValues(ctx context.Context, dc documentContext, accountID i
 		"last_day_in_month":   f.schedule().LastDayInMonth,
 		"period_count":        f.schedule().Count,
 		"period_unit":         f.schedule().Unit,
-		"end_on":              f.EndOn,
+		"end_on":              f.EndOn.Value,
 		"due":                 ValueOr(f.Due, defaults.Due),
 		"remind_due_date":     ValueOr(f.RemindDueDate, true),
 		"tax_deductible":      ValueOr(f.TaxDeductible, true),
@@ -332,7 +363,7 @@ func expenseStartIndex(g models.ExpenseGenerator, schedule recurrence.Schedule, 
 }
 
 func scheduleExpenseGenerator(f ExpenseGeneratorForm, occurrences int, values db.Values) {
-	next := nextExpenseOccurrence(f.schedule(), f.StartOn, f.EndOn, occurrences)
+	next := nextExpenseOccurrence(f.schedule(), f.StartOn, f.EndOn.Value, occurrences)
 	values["occurrences"], values["next_occurrence_on"] = occurrences, next
 	values["active"] = ValueOr(f.Active, true) && next != nil
 }

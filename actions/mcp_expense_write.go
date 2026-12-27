@@ -5,7 +5,6 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
-	"go.laravel.com/validation"
 
 	"app/models"
 	"app/support/apierr"
@@ -25,6 +24,13 @@ type MCPExpenseTerms struct {
 	VatPriceMode   models.VatPriceMode        `json:"vat_price_mode,omitempty"`
 	RoundTotal     *bool                      `json:"round_total,omitempty"`
 	Tags           *[]string                  `json:"tags,omitempty"`
+}
+
+func (in MCPExpenseTerms) refuseBlanks(invalid mcpFormErrors) {
+	invalid.blank("/document_type", in.DocumentType)
+	invalid.blank("/payment_method", in.PaymentMethod)
+	invalid.blank("/currency", in.Currency)
+	invalid.blank("/vat_price_mode", in.VatPriceMode)
 }
 
 type MCPExpenseFields struct {
@@ -265,58 +271,24 @@ type MCPRecurringExpenseInput struct {
 	MCPRecurringExpenseFields
 }
 
-func (in MCPRecurringExpenseFields) createForm(ctx context.Context) (ExpenseGeneratorForm, error) {
-	invalid := mcpFormErrors{}
-	if in.ContactID == nil {
-		invalid["/contact_id"] = validation.Failure{Rule: "required"}
-	}
-	form := ExpenseGeneratorForm{
-		Name: mcpTrim(in.Name), ContactID: ValueOr(in.ContactID, 0), StartOn: ValueOr(invalid.date("/start_on", &in.StartOn), date.Date{}),
-		EndOn: invalid.date("/end_on", in.EndOn), PeriodCount: in.PeriodCount, PeriodUnit: mcpTrim(in.PeriodUnit),
+func (in MCPRecurringExpenseFields) form(invalid mcpFormErrors) ExpenseGeneratorForm {
+	return ExpenseGeneratorForm{
+		Name: mcpTrim(in.Name), ContactID: in.ContactID, StartOn: ValueOr(invalid.date("/start_on", &in.StartOn), date.Date{}),
+		EndOn: invalid.dateChange("/end_on", in.EndOn), PeriodCount: in.PeriodCount, PeriodUnit: mcpTrim(in.PeriodUnit),
 		LastDayInMonth: in.LastDayInMonth, Due: in.Due, Draft: in.Draft, Lines: invalid.lines(ValueOr(in.Lines, nil)),
 		OriginalNumber: mcpTextChange(in.OriginalNumber), Description: mcpTextChange(in.Description),
 		DocumentType: mcpTrim(in.DocumentType), PaymentMethod: mcpTrim(in.PaymentMethod),
 		TaxDeductible: in.TaxDeductible, RemindDueDate: in.RemindDueDate,
-		Currency: mcpTrim(in.Currency), ExchangeRate: invalid.decimal("/exchange_rate", &in.ExchangeRate),
-		VatPriceMode: mcpTrim(in.VatPriceMode), RoundTotal: ValueOr(in.RoundTotal, false), Tags: ValueOr(invalid.tags(in.Tags), nil),
+		Currency: mcpTrim(in.Currency), ExchangeRate: invalid.decimalChange("/exchange_rate", mcpOptional(in.ExchangeRate)),
+		VatPriceMode: mcpTrim(in.VatPriceMode), RoundTotal: in.RoundTotal, Tags: ValueOr(invalid.tags(in.Tags), nil),
 	}
-	return form, validateMCPForm(ctx, &form, invalid)
-}
-
-func (in MCPRecurringExpenseFields) changes(ctx context.Context) (ExpenseGeneratorChanges, error) {
-	invalid := mcpFormErrors{}
-	form := ExpenseGeneratorChanges{
-		Name:    mcpScalarChange(invalid, "/name", mcpOptional(in.Name)),
-		StartOn: invalid.dateValueChange("/start_on", in.StartOn), EndOn: invalid.dateChange("/end_on", in.EndOn),
-		PeriodCount: mcpSent(in.PeriodCount), PeriodUnit: mcpScalarChange(invalid, "/period_unit", mcpOptional(in.PeriodUnit)),
-		LastDayInMonth: mcpSent(in.LastDayInMonth), Due: mcpSent(in.Due), Draft: mcpSent(in.Draft),
-		OriginalNumber: mcpTextChange(in.OriginalNumber), Description: mcpTextChange(in.Description),
-		DocumentType:  mcpScalarChange(invalid, "/document_type", mcpOptional(in.DocumentType)),
-		PaymentMethod: mcpScalarChange(invalid, "/payment_method", mcpOptional(in.PaymentMethod)),
-		TaxDeductible: mcpSent(in.TaxDeductible), RemindDueDate: mcpSent(in.RemindDueDate),
-		Currency:     mcpScalarChange(invalid, "/currency", mcpOptional(in.Currency)),
-		ExchangeRate: invalid.decimalChange("/exchange_rate", mcpOptional(in.ExchangeRate)),
-		VatPriceMode: mcpScalarChange(invalid, "/vat_price_mode", mcpOptional(in.VatPriceMode)),
-	}
-	if in.ContactID != nil {
-		form.ContactID = sent(*in.ContactID)
-	}
-	if in.Lines != nil {
-		form.Lines = sent(invalid.lines(*in.Lines))
-	}
-	if in.RoundTotal != nil {
-		form.RoundTotal = sent(*in.RoundTotal)
-	}
-	if in.Tags != nil {
-		form.Tags = sent(ValueOr(invalid.tags(in.Tags), nil))
-	}
-	return form, validateMCPForm(ctx, &form, invalid)
 }
 
 func MCPSaveRecurringExpense(ctx context.Context, accountID int64, input MCPRecurringExpenseInput) (int64, error) {
+	invalid := mcpFormErrors{}
+	form := input.form(invalid)
 	if input.ExpenseGeneratorID == nil {
-		form, err := input.createForm(ctx)
-		if err != nil {
+		if err := validateMCPForm(ctx, &form, invalid); err != nil {
 			return 0, err
 		}
 		if err := validateMCPExpenseLines(ctx, accountID, form.Lines); err != nil {
@@ -327,16 +299,19 @@ func MCPSaveRecurringExpense(ctx context.Context, accountID int64, input MCPRecu
 	if input.MCPRecurringExpenseFields == (MCPRecurringExpenseFields{}) {
 		return 0, errExpenseRefused
 	}
-	changes, err := input.changes(ctx)
-	if err != nil {
+	input.refuseBlanks(invalid)
+	invalid.blank("/name", input.Name)
+	invalid.blank("/start_on", input.StartOn)
+	invalid.blank("/period_unit", input.PeriodUnit)
+	if err := validateMCPForm(ctx, &form, invalid, form.rules(nil, nil)...); err != nil {
 		return 0, err
 	}
 	if input.Lines != nil {
-		if err := validateMCPExpenseLines(ctx, accountID, changes.Lines.Value); err != nil {
+		if err := validateMCPExpenseLines(ctx, accountID, form.Lines); err != nil {
 			return 0, err
 		}
 	}
-	return *input.ExpenseGeneratorID, ChangeExpenseGenerator(ctx, accountID, *input.ExpenseGeneratorID, changes)
+	return *input.ExpenseGeneratorID, ChangeExpenseGenerator(ctx, accountID, *input.ExpenseGeneratorID, form)
 }
 
 type MCPExpenseSchedule struct {

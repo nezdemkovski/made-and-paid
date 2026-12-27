@@ -236,12 +236,14 @@ func TestAPatchRejectsNullWhereAValueIsNeeded(t *testing.T) {
 	s := newInvoicesAPI(t)
 	becomeVatPayer(t, s.web)
 	required := map[string][]string{
-		"invoice":           {"issued_on", "document_type", "payment_method", "currency", "language", "iban_visibility", "theme", "vat_price_mode", "vat_domestic_rc", "eet_transaction_at"},
-		"proforma":          {"proforma_followup"},
-		"estimate":          {"issued_on", "expires_on", "document_type", "currency", "language", "vat_price_mode"},
-		"expense":           {"issued_on", "received_on", "document_type", "payment_method", "currency", "round_total", "vat_price_mode", "eu_purchase", "vat_special_service", "vat_car_limit"},
-		"generator":         {"name", "document_type", "payment_method", "currency", "language", "iban_visibility", "theme", "vat_price_mode", "period_unit"},
-		"expense generator": {"name", "contact_id", "start_on", "document_type", "period_unit", "payment_method", "currency", "round_total", "vat_price_mode", "eu_purchase"},
+		"invoice":  {"issued_on", "document_type", "payment_method", "currency", "language", "iban_visibility", "theme", "vat_price_mode", "vat_domestic_rc", "eet_transaction_at"},
+		"proforma": {"proforma_followup"},
+		"estimate": {"issued_on", "expires_on", "document_type", "currency", "language", "vat_price_mode"},
+		"expense":  {"issued_on", "received_on", "document_type", "payment_method", "currency", "round_total", "vat_price_mode", "eu_purchase", "vat_special_service", "vat_car_limit"},
+		"generator": {"name", "lines", "document_type", "payment_method", "hide_bank_account", "due", "currency", "language", "iban_visibility", "theme", "show_already_paid_note",
+			"fiscalization", "round_total", "vat_price_mode", "transferred_tax_liability", "recurring", "period_unit", "period_count", "last_day_in_month", "send_email", "tax_date_at_end_of_last_month"},
+		"expense generator": {"name", "contact_id", "start_on", "lines", "draft", "document_type", "last_day_in_month", "period_count", "period_unit", "due", "remind_due_date", "tax_deductible",
+			"payment_method", "currency", "round_total", "vat_price_mode", "transferred_tax_liability", "eu_purchase", "active", "tags"},
 	}
 	for _, target := range s.patchTargets(t) {
 		fields, ok := required[target.name]

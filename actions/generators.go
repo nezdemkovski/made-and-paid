@@ -30,56 +30,77 @@ var (
 )
 
 type GeneratorForm struct {
-	Name                    string                        `json:"name"`
-	Lines                   []models.DocumentLine         `json:"lines"`
-	ContactID               *int64                        `json:"contact_id,omitempty"`
-	DocumentType            models.DocumentType           `json:"document_type,omitempty"`
-	PaymentMethod           models.PaymentMethod          `json:"payment_method,omitempty"`
-	CustomPaymentMethod     validation.Sometimes[*string] `json:"custom_payment_method,omitzero"`
-	HideBankAccount         *bool                         `json:"hide_bank_account,omitempty"`
-	Due                     *int                          `json:"due,omitempty"`
-	Currency                string                        `json:"currency,omitempty"`
-	ExchangeRate            *numeric.Decimal              `json:"exchange_rate,omitempty"`
-	Language                models.Language               `json:"language,omitempty"`
-	BankAccountID           *int64                        `json:"bank_account_id,omitempty"`
-	IbanVisibility          models.IbanVisibility         `json:"iban_visibility,omitempty"`
-	OrderNumber             validation.Sometimes[*string] `json:"order_number,omitzero"`
-	Theme                   models.Theme                  `json:"theme,omitempty"`
-	ShowAlreadyPaidNote     *bool                         `json:"show_already_paid_note,omitempty"`
-	Fiscalization           *bool                         `json:"fiscalization,omitempty"`
-	Note                    validation.Sometimes[*string] `json:"note,omitzero"`
-	FooterNote              validation.Sometimes[*string] `json:"footer_note,omitzero"`
-	RoundTotal              *bool                         `json:"round_total,omitempty"`
-	VatPriceMode            models.VatPriceMode           `json:"vat_price_mode,omitempty"`
-	TransferredTaxLiability *bool                         `json:"transferred_tax_liability,omitempty"`
-	ReverseChargeCode       validation.Sometimes[*string] `json:"reverse_charge_code,omitzero"`
-	Recurring               *bool                         `json:"recurring,omitempty"`
-	StartOn                 *date.Date                    `json:"start_on,omitempty"`
-	EndOn                   *date.Date                    `json:"end_on,omitempty"`
-	PeriodUnit              models.RecurrenceUnit         `json:"period_unit,omitempty"`
-	PeriodCount             *int                          `json:"period_count,omitempty"`
-	LastDayInMonth          *bool                         `json:"last_day_in_month,omitempty"`
-	SendEmail               *bool                         `json:"send_email,omitempty"`
-	TaxDateAtEndOfLastMonth *bool                         `json:"tax_date_at_end_of_last_month,omitempty"`
+	Name                    string                           `json:"name"`
+	Lines                   []models.DocumentLine            `json:"lines"`
+	LineChanges             []LineChange                     `json:"line_changes,omitempty"`
+	ContactID               validation.Sometimes[*int64]     `json:"contact_id,omitzero"`
+	DocumentType            models.DocumentType              `json:"document_type,omitempty"`
+	PaymentMethod           models.PaymentMethod             `json:"payment_method,omitempty"`
+	CustomPaymentMethod     validation.Sometimes[*string]    `json:"custom_payment_method,omitzero"`
+	HideBankAccount         *bool                            `json:"hide_bank_account,omitempty"`
+	Due                     *int                             `json:"due,omitempty"`
+	Currency                string                           `json:"currency,omitempty"`
+	ExchangeRate            *numeric.Decimal                 `json:"exchange_rate,omitempty"`
+	Language                models.Language                  `json:"language,omitempty"`
+	BankAccountID           validation.Sometimes[*int64]     `json:"bank_account_id,omitzero"`
+	IbanVisibility          models.IbanVisibility            `json:"iban_visibility,omitempty"`
+	OrderNumber             validation.Sometimes[*string]    `json:"order_number,omitzero"`
+	Theme                   models.Theme                     `json:"theme,omitempty"`
+	ShowAlreadyPaidNote     *bool                            `json:"show_already_paid_note,omitempty"`
+	Fiscalization           *bool                            `json:"fiscalization,omitempty"`
+	Note                    validation.Sometimes[*string]    `json:"note,omitzero"`
+	FooterNote              validation.Sometimes[*string]    `json:"footer_note,omitzero"`
+	RoundTotal              *bool                            `json:"round_total,omitempty"`
+	VatPriceMode            models.VatPriceMode              `json:"vat_price_mode,omitempty"`
+	TransferredTaxLiability *bool                            `json:"transferred_tax_liability,omitempty"`
+	ReverseChargeCode       validation.Sometimes[*string]    `json:"reverse_charge_code,omitzero"`
+	Recurring               *bool                            `json:"recurring,omitempty"`
+	StartOn                 validation.Sometimes[*date.Date] `json:"start_on,omitzero"`
+	EndOn                   validation.Sometimes[*date.Date] `json:"end_on,omitzero"`
+	PeriodUnit              models.RecurrenceUnit            `json:"period_unit,omitempty"`
+	PeriodCount             *int                             `json:"period_count,omitempty"`
+	LastDayInMonth          *bool                            `json:"last_day_in_month,omitempty"`
+	SendEmail               *bool                            `json:"send_email,omitempty"`
+	TaxDateAtEndOfLastMonth *bool                            `json:"tax_date_at_end_of_last_month,omitempty"`
 }
 
 func (f *GeneratorForm) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.Name, generatorNameRules...),
-		rule.Field(&f.Lines, documentLineLimitRule),
-		rule.Field(&f.DocumentType, invoiceGeneratorTypeRule),
-		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
+	return validation.For(f, f.rules(rule.Required, nil)...)
+}
+
+func (f *GeneratorForm) ChangeRules() []validation.FieldRules {
+	return f.rules(notNull{}, notNull{})
+}
+
+func (f *GeneratorForm) rules(required, given validation.Rule) []validation.FieldRules {
+	return []validation.FieldRules{
+		rule.Field(&f.Name, required, generatorNameRule),
+		rule.Field(&f.Lines, given, documentLineLimitRule),
+		rule.Field(&f.LineChanges, documentLineLimitRule),
+		rule.Field(&f.DocumentType, given, invoiceGeneratorTypeRule),
+		rule.Field(&f.PaymentMethod, given, documentPaymentMethodRule),
+		rule.Field(&f.HideBankAccount, given),
+		rule.Field(&f.Due, given),
 		rule.Field(&f.Due, invoiceDueRules...),
-		rule.Field(&f.Currency, documentCurrencyRule),
-		rule.Field(&f.Language, documentLanguageRule),
-		rule.Field(&f.IbanVisibility, documentIBANVisibilityRule),
+		rule.Field(&f.Currency, given, documentCurrencyRule),
+		rule.Field(&f.Language, given, documentLanguageRule),
+		rule.Field(&f.IbanVisibility, given, documentIBANVisibilityRule),
 		rule.Field(&f.OrderNumber, documentOrderNumberRule),
-		rule.Field(&f.Theme, documentThemeRule),
-		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.Theme, given, documentThemeRule),
+		rule.Field(&f.ShowAlreadyPaidNote, given),
+		rule.Field(&f.Fiscalization, given),
+		rule.Field(&f.RoundTotal, given),
+		rule.Field(&f.VatPriceMode, given, documentVATPriceModeRule),
+		rule.Field(&f.TransferredTaxLiability, given),
 		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
-		rule.Field(&f.PeriodUnit, generatorPeriodUnitRule),
+		rule.Field(&f.Recurring, given),
+		rule.Field(&f.PeriodUnit, given, generatorPeriodUnitRule),
+		rule.Field(&f.PeriodCount, given),
 		rule.Field(&f.PeriodCount, invoiceGeneratorPeriodCountRules...),
-	)
+		rule.Field(&f.LastDayInMonth, given),
+		rule.Field(&f.SendEmail, given),
+		rule.Field(&f.TaxDateAtEndOfLastMonth, given),
+	}
 }
 
 type RecurringInvoiceSum struct {
@@ -172,6 +193,20 @@ func UpdateGenerator(ctx context.Context, accountID, id int64, f GeneratorForm) 
 	return updateGenerator(ctx, accountID, id, func(models.Generator) (GeneratorForm, error) { return f, nil })
 }
 
+func ChangeGenerator(ctx context.Context, accountID, id int64, f GeneratorForm) error {
+	return updateGenerator(ctx, accountID, id, f.over)
+}
+
+func (f GeneratorForm) over(g models.Generator) (GeneratorForm, error) {
+	stored := generatorFormOf(g)
+	if f.Currency != "" && f.Currency != g.Currency {
+		stored.ExchangeRate = nil
+	}
+	lines, err := changedLines(stored.Lines, f.Lines, f.LineChanges)
+	f.Lines, f.LineChanges = lines, nil
+	return overStored(f, stored), err
+}
+
 func updateGenerator(ctx context.Context, accountID, id int64, formOf func(models.Generator) (GeneratorForm, error)) error {
 	return changeAccountData(ctx, accountID, func(ctx context.Context) error {
 		existing, err := findForUpdate[models.Generator](ctx, accountID, id)
@@ -241,23 +276,23 @@ func DuplicateGenerator(ctx context.Context, accountID, id int64) (int64, error)
 	}
 	f := generatorFormOf(src)
 	if today := models.Today(ctx); src.Recurring && (src.StartOn == nil || src.StartOn.Before(today)) {
-		f.StartOn = &today
+		f.StartOn = sent(&today)
 	}
-	if f.EndOn != nil && f.StartOn != nil && f.EndOn.Before(*f.StartOn) {
-		f.EndOn = nil
+	if start, end := f.StartOn.Value, f.EndOn.Value; start != nil && end != nil && end.Before(*start) {
+		f.EndOn = sent[*date.Date](nil)
 	}
 	return StoreGenerator(ctx, accountID, f)
 }
 
 func generatorFormOf(src models.Generator) GeneratorForm {
 	return GeneratorForm{
-		Name: src.Name, Lines: src.Lines.V, ContactID: src.ContactID, DocumentType: src.DocumentType,
+		Name: src.Name, Lines: src.Lines.V, ContactID: sent(src.ContactID), DocumentType: src.DocumentType,
 		PaymentMethod: src.PaymentMethod, CustomPaymentMethod: sent(src.CustomPaymentMethod), HideBankAccount: &src.HideBankAccount,
 		Due: &src.Due, Currency: src.Currency, ExchangeRate: &src.ExchangeRate, Language: src.Language,
-		BankAccountID: src.BankAccountID, IbanVisibility: src.IbanVisibility, OrderNumber: sent(src.OrderNumber), Theme: src.Theme,
+		BankAccountID: sent(src.BankAccountID), IbanVisibility: src.IbanVisibility, OrderNumber: sent(src.OrderNumber), Theme: src.Theme,
 		ShowAlreadyPaidNote: &src.ShowAlreadyPaidNote, Fiscalization: &src.Fiscalization, Note: sent(src.Note), FooterNote: sent(src.FooterNote), RoundTotal: &src.RoundTotal,
 		VatPriceMode: src.VatPriceMode, TransferredTaxLiability: &src.TransferredTaxLiability, ReverseChargeCode: sent(src.ReverseChargeCode), Recurring: &src.Recurring,
-		StartOn: src.StartOn, EndOn: src.EndOn, PeriodUnit: src.PeriodUnit, PeriodCount: &src.PeriodCount,
+		StartOn: sent(src.StartOn), EndOn: sent(src.EndOn), PeriodUnit: src.PeriodUnit, PeriodCount: &src.PeriodCount,
 		LastDayInMonth: &src.LastDayInMonth, SendEmail: &src.SendEmail, TaxDateAtEndOfLastMonth: &src.TaxDateAtEndOfLastMonth,
 	}
 }
@@ -312,8 +347,8 @@ func RecurringInvoiceStatsOf(ctx context.Context, accountID int64) (RecurringInv
 }
 
 func generatorValues(ctx context.Context, accountID int64, f GeneratorForm, existing *models.Generator) (db.Values, error) {
-	if f.BankAccountID != nil {
-		if _, err := findBankAccount(ctx, accountID, *f.BankAccountID); err != nil {
+	if id := f.BankAccountID.Value; id != nil {
+		if _, err := findBankAccount(ctx, accountID, *id); err != nil {
 			return nil, err
 		}
 	}
@@ -332,9 +367,9 @@ func generatorValues(ctx context.Context, accountID int64, f GeneratorForm, exis
 	}
 	values := db.Values{
 		"name":                          f.Name,
-		"contact_id":                    f.ContactID,
+		"contact_id":                    f.ContactID.Value,
 		"custom_payment_method":         kept(f.CustomPaymentMethod, existing, func(g models.Generator) *string { return g.CustomPaymentMethod }, defaults.CustomPaymentMethod),
-		"bank_account_id":               f.BankAccountID,
+		"bank_account_id":               f.BankAccountID.Value,
 		"order_number":                  kept(f.OrderNumber, existing, func(g models.Generator) *string { return g.OrderNumber }, nil),
 		"note":                          kept(f.Note, existing, func(g models.Generator) *string { return g.Note }, nil),
 		"footer_note":                   kept(f.FooterNote, existing, func(g models.Generator) *string { return g.FooterNote }, nil),
@@ -360,9 +395,9 @@ func buildGeneratorInvoice(ctx context.Context, dc documentContext, accountID in
 
 func (f GeneratorForm) invoiceForm(existing *models.Generator) InvoiceForm {
 	return InvoiceForm{
-		Lines: f.Lines, ContactID: sent(f.ContactID), DocumentType: f.DocumentType, PaymentMethod: f.PaymentMethod,
+		Lines: f.Lines, ContactID: f.ContactID, DocumentType: f.DocumentType, PaymentMethod: f.PaymentMethod,
 		CustomPaymentMethod: f.CustomPaymentMethod, HideBankAccount: f.HideBankAccount, Due: f.Due, Currency: f.Currency,
-		ExchangeRate: f.ExchangeRate, Language: f.Language, BankAccountID: sent(f.BankAccountID), IbanVisibility: f.IbanVisibility,
+		ExchangeRate: f.ExchangeRate, Language: f.Language, BankAccountID: f.BankAccountID, IbanVisibility: f.IbanVisibility,
 		OrderNumber: f.OrderNumber, Theme: f.Theme, ShowAlreadyPaidNote: f.ShowAlreadyPaidNote, Fiscalization: f.Fiscalization, Note: f.Note,
 		FooterNote: f.FooterNote, RoundTotal: f.RoundTotal, VatPriceMode: f.VatPriceMode, TransferredTaxLiability: f.TransferredTaxLiability,
 		ReverseChargeCode: kept(f.ReverseChargeCode, existing, func(g models.Generator) *string { return g.ReverseChargeCode }, nil),
@@ -370,10 +405,10 @@ func (f GeneratorForm) invoiceForm(existing *models.Generator) InvoiceForm {
 }
 
 func scheduleGenerator(ctx context.Context, f GeneratorForm, existing *models.Generator, values db.Values) error {
-	recurring := ValueOr(f.Recurring, false)
-	values["recurring"], values["start_on"], values["end_on"] = recurring, f.StartOn, f.EndOn
+	recurring, startOn, endOn := ValueOr(f.Recurring, false), f.StartOn.Value, f.EndOn.Value
+	values["recurring"], values["start_on"], values["end_on"] = recurring, startOn, endOn
 	if !recurring {
-		if existing != nil && (f.StartOn == nil || existing.StartOn == nil || *existing.StartOn != *f.StartOn) {
+		if existing != nil && (startOn == nil || existing.StartOn == nil || *existing.StartOn != *startOn) {
 			values["next_occurrence_on"] = nil
 		}
 		return nil
@@ -386,8 +421,8 @@ func scheduleGenerator(ctx context.Context, f GeneratorForm, existing *models.Ge
 	}
 	start := today
 	switch {
-	case f.StartOn != nil:
-		start = *f.StartOn
+	case startOn != nil:
+		start = *startOn
 	case previous != nil:
 		start = *previous
 	}
@@ -395,7 +430,7 @@ func scheduleGenerator(ctx context.Context, f GeneratorForm, existing *models.Ge
 	if restart && start.Before(today) {
 		return errStartInPast
 	}
-	if f.EndOn != nil && f.EndOn.Before(start) {
+	if endOn != nil && endOn.Before(start) {
 		return errEndBeforeStart
 	}
 	lastDay := ValueOr(f.LastDayInMonth, false)

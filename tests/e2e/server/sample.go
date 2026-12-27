@@ -563,8 +563,8 @@ func (b *sampleBooks) recurring() error {
 	for _, r := range sampleRetainers {
 		customer := b.named[r.customer]
 		form := actions.GeneratorForm{
-			Name: r.name, Lines: []models.DocumentLine{line(r.line, "1", "měsíc", r.price, "21")}, ContactID: &customer.id,
-			Recurring: new(true), StartOn: new(b.today.AddDays(1)), PeriodUnit: models.RecurrenceMonth, PeriodCount: new(cmp.Or(r.every, 1)), Due: new(14),
+			Name: r.name, Lines: []models.DocumentLine{line(r.line, "1", "měsíc", r.price, "21")}, ContactID: sent(&customer.id),
+			Recurring: new(true), StartOn: sent(new(b.today.AddDays(1))), PeriodUnit: models.RecurrenceMonth, PeriodCount: new(cmp.Or(r.every, 1)), Due: new(14),
 			SendEmail: new(false), Currency: currency.CZK.String(),
 		}
 		form, err := valid(b.ctx, form)
@@ -616,9 +616,9 @@ func (b *sampleBooks) backdate(table string, id int64, start date.Date, end *dat
 func (b *sampleBooks) expenses() error {
 	for _, r := range sampleCosts {
 		form := actions.ExpenseGeneratorForm{
-			Name: r.name, ContactID: b.suppliers[r.supplier], StartOn: b.today.AddDays(1),
+			Name: r.name, ContactID: new(b.suppliers[r.supplier]), StartOn: b.today.AddDays(1),
 			Lines: []models.DocumentLine{line(r.line, "1", "měsíc", r.price, r.vat)}, Draft: new(false), PeriodUnit: models.RecurrenceMonth,
-			PeriodCount: new(1), Due: new(10), Currency: currency.CZK.String(), Description: validation.Sometimes[*string]{Value: new(r.line), Present: true},
+			PeriodCount: new(1), Due: new(10), Currency: currency.CZK.String(), Description: sent(new(r.line)),
 			Tags: []string{"provoz"},
 		}
 		form, err := valid(b.ctx, form)
