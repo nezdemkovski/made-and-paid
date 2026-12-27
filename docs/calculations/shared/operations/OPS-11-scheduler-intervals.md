@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[Schedule](../../../../commands/schedule.go#L13), [runDay](../../../../commands/run_day.go#L14)
+[Schedule](../../../../commands/schedule.go#L13), [runDay](../../../../commands/run_day.go#L9)
 
 ## Formula and rounding
 

@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[SendMonthlySummaries](../../../../actions/notifications.go#L256), [sendMonthlySummary](../../../../actions/notifications.go#L279)
+[SendMonthlySummaries](../../../../actions/notifications.go#L258), [sendMonthlySummary](../../../../actions/notifications.go#L281)
 
 ## Formula and rounding
 

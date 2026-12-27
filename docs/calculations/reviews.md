@@ -932,8 +932,8 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-25 | 2026-12-24 | verified | [Monthly BMF conversion and stored rate](countries/de/vat/DE-25-foreign-currency-vat.md) · [Test](../../tests/feature/german_rates_test.go) · [UStG § 16](https://www.gesetze-im-internet.de/ustg_1980/__16.html) |
 | DOC-12 | 2026-12-24 | verified | [Country-specific goods declarations](shared/documents/DOC-12-cross-border-zero-rate-classification.md) · [Test](../../support/documents/german_vat_test.go) · [UStG § 6](https://www.gesetze-im-internet.de/ustg_1980/__6.html) |
 | DE-23 | 2026-12-24 | verified | [Both exemption notices on a mixed invoice](countries/de/vat/DE-23-export-goods-treatment.md) · [Print order](../../support/documents/german_vat_test.go) · [UStG § 14(4)](https://www.gesetze-im-internet.de/ustg_1980/__14.html) |
-| DE-05 | 2026-12-24 | product | [Low value invoice warnings](countries/de/invoices/DE-05-low-value-invoice-warnings.md) · [Test](../../support/documents/german_completeness_test.go#L124) |
-| DE-07 | 2026-12-24 | verified | [XRechnung buyer reference](countries/de/einvoicing/DE-07-xrechnung-buyer-reference.md) · [Test](../../support/documents/german_completeness_test.go#L158) · [ERechV § 5](https://www.gesetze-im-internet.de/erechv/__5.html) |
+| DE-05 | 2026-12-24 | product | [Low value invoice warnings](countries/de/invoices/DE-05-low-value-invoice-warnings.md) · [Test](../../support/documents/german_completeness_test.go#L125) |
+| DE-07 | 2026-12-24 | verified | [XRechnung buyer reference](countries/de/einvoicing/DE-07-xrechnung-buyer-reference.md) · [Test](../../support/documents/german_completeness_test.go#L159) · [ERechV § 5](https://www.gesetze-im-internet.de/erechv/__5.html) |
 | DE-08 | 2026-12-24 | product | [Electronic delivery date and receiver](countries/de/einvoicing/DE-08-electronic-delivery-date-and-receiver.md) · [Test](../../support/documents/german_completeness_test.go) |
 | DE-14 | 2026-12-24 | product | [Received currency and control totals](countries/de/einvoicing/DE-14-received-currency-and-control-totals.md) · [Test](../../support/documents/german_completeness_test.go) |
 | DE-15 | 2026-12-24 | product | [Received line quantities and rates](countries/de/einvoicing/DE-15-received-line-quantities-and-rates.md) · [Test](../../support/documents/german_completeness_test.go) |
@@ -1090,3 +1090,11 @@ The [German review](de.md) separates statutory checks from format and product de
 | ID | Date | Result | Evidence |
 | --- | --- | --- | --- |
 | OPS-04 | 2026-12-27 | product | The API takes the same multipart form as the web page. [API tests](../../tests/feature/api_expenses_test.go) accept 4,194,304 bytes and a 255-character name, and refuse one byte or one character more. |
+
+## Stock movements through Laravel builders on 27 December 2026
+
+| ID | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| REP-43 | 2026-12-27 | unchanged | The guard compares the same sums. [Negative stock](../../tests/feature/inventory_test.go#L211) passed before and after the change. |
+| REP-53 | 2026-12-27 | unchanged | The guard compares the same sums. [Document edits](../../tests/feature/inventory_test.go#L369) passed before and after the change. |
+| REP-45 | 2026-12-27 | unchanged | [setMove](../../actions/inventory_moves.go#L210) stores the same signed quantity and local price. [Foreign movements](../../tests/feature/inventory_test.go#L230) passed before and after the change. |

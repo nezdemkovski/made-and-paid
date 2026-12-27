@@ -22,7 +22,7 @@ Allocate sales outside reverse charge to the VAT return.
 
 ## Current implementation
 
-[Classification](../../../../../support/tax/countries/cz/vat/documents.go#L81) · [Return](../../../../../support/tax/countries/cz/vat/return.go#L39) · [Stored lines](../../../../../actions/vat_statements.go#L212)
+[Classification](../../../../../support/tax/countries/cz/vat/documents.go#L81) · [Return](../../../../../support/tax/countries/cz/vat/return.go#L38) · [Stored lines](../../../../../actions/vat_statements.go#L212)
 
 ## Formula and rounding
 

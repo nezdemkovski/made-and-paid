@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[Value](../../../../support/tax/inventory/inventory.go#L80), [margin](../../../../support/tax/inventory/inventory.go#L113)
+[Value](../../../../support/tax/inventory/inventory.go#L56), [margin](../../../../support/tax/inventory/inventory.go#L113)
 
 ## Formula and rounding
 

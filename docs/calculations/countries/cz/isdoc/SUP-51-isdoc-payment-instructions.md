@@ -36,6 +36,6 @@ Check that a missing due date suppresses the payment block even with a nonzero b
 
 ## Tests
 
-[protocol_test.go line 48](../../../../../support/tax/countries/cz/isdoc/protocol_test.go#L57), [invoice_test.go line 47](../../../../../support/tax/countries/cz/isdoc/invoice_test.go#L47).
+[protocol_test.go line 57](../../../../../support/tax/countries/cz/isdoc/protocol_test.go#L57), [invoice_test.go line 47](../../../../../support/tax/countries/cz/isdoc/invoice_test.go#L47).
 
 [Scenario review](../../../../../docs/calculations/document-audit.md) · 24 December 2026

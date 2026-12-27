@@ -22,7 +22,7 @@ Under the [GFŘ advance example on p. 14](https://eet.gov.cz/assets/cs/cmsmedia/
 
 ## Current implementation
 
-[recordsInEet](../../../../../actions/eet.go#L345) · [conversion.go](../../../../../support/tax/reports/conversion.go) · [invoice_build.go](../../../../../actions/invoice_build.go)
+[recordsInEet](../../../../../actions/eet.go#L346) · [conversion.go](../../../../../support/tax/reports/conversion.go) · [invoice_build.go](../../../../../actions/invoice_build.go)
 
 [Invoice detail eligibility](../../../../../actions/invoice_details.go) requires EET settings and no existing sale. [Payment entry](../../../../../resources/js/features/invoices/components/invoice-payment-dialog.tsx) accepts an optional EET timestamp with a UTC offset. The [payment action](../../../../../actions/invoice_payments.go) uses the timestamp to opt into reporting for a proforma payment with its own tax document or a single payment of the entire invoice balance. A generated payment tax document never inherits the account reporting default. Leaving the timestamp empty on the payment creates no new sale. A prior invoice-level submission precludes a second sale on receipt.
 

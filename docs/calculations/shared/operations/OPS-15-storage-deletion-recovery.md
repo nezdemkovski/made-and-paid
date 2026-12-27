@@ -34,4 +34,4 @@ A path locked by another worker is skipped.
 
 ## Tests
 
-Related workflow: [files_test.go](../../../../tests/feature/files_test.go#L512). Coverage of the exact example and boundary above has not been established.
+Related workflow: [files_test.go](../../../../tests/feature/files_test.go#L501). Coverage of the exact example and boundary above has not been established.

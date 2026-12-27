@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[CountAPIRequest](../../../../actions/api.go#L137)
+[CountAPIRequest](../../../../actions/api.go#L15)
 
 ## Formula and rounding
 

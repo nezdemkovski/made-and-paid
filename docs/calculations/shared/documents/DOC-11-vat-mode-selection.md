@@ -20,7 +20,7 @@ Apply the correct pricing mode to the document being built.
 
 ## Current implementation
 
-[invoice_build.go:117](../../../../actions/invoice_build.go#L117), [gobl.go:217](../../../../support/documents/gobl.go#L217).
+[invoice_build.go:117](../../../../actions/invoice_build.go#L117), [gobl.go:219](../../../../support/documents/gobl.go#L219).
 
 ## Formula and rounding
 

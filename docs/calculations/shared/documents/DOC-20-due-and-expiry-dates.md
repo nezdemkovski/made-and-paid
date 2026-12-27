@@ -20,7 +20,7 @@ Determine when an invoice is due or an offer expires.
 
 ## Current implementation
 
-[buildInvoice](../../../../actions/invoice_build.go#L99), [BuildEstimate](../../../../actions/estimates.go#L154)
+[buildInvoice](../../../../actions/invoice_build.go#L54), [BuildEstimate](../../../../actions/estimates.go#L114)
 
 ## Formula and rounding
 

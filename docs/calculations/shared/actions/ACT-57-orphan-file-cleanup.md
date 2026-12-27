@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[PurgeOrphanFiles](../../../../actions/files.go#L233)
+[PurgeOrphanFiles](../../../../actions/files.go#L241)
 
 ## Formula and rounding
 
@@ -34,4 +34,4 @@ An export reference prevents deletion.
 
 ## Tests
 
-See [files](../../../../tests/feature/files_test.go#L287) for the related workflow. Coverage of the exact example and boundary above has not been established.
+See [files](../../../../tests/feature/files_test.go#L64) for the related workflow. Coverage of the exact example and boundary above has not been established.

@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[generatorRules](../../../../actions/form_rules.go#L132), [expenseGeneratorRules](../../../../actions/form_rules.go#L149)
+[form_rules.go](../../../../actions/form_rules.go#L47)
 
 ## Formula and rounding
 

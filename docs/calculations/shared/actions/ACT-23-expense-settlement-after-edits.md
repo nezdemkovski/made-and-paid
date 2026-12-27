@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[expense update](../../../../actions/expenses.go#L345), [coverage](../../../../actions/expenses.go#L374), [invoice](../../../../actions/invoices.go#L152)
+[expense update](../../../../actions/expenses.go#L345), [coverage](../../../../actions/expenses.go#L374), [invoice](../../../../actions/invoices.go#L190)
 
 ## Formula and rounding
 

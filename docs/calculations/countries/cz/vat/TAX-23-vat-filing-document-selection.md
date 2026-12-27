@@ -22,7 +22,7 @@ On 24 December 2026 the linked Financial Administration notice confirmed the rec
 
 ## Current implementation
 
-[vatDocuments](../../../../../actions/vat_statements.go#L212) · [Period slices](../../../../../actions/vat_statements.go#L437) · [Control statement](../../../../../support/tax/countries/cz/vat/control_statement.go#L46)
+[vatDocuments](../../../../../actions/vat_statements.go#L213) · [Period slices](../../../../../actions/vat_statements.go#L436) · [Control statement](../../../../../support/tax/countries/cz/vat/control_statement.go#L46)
 
 ## Formula and rounding
 

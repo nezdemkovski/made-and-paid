@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[ScanTodos](../../../../../actions/todos.go#L270)
+[ScanTodos](../../../../../actions/todos.go#L252)
 
 ## Formula and rounding
 

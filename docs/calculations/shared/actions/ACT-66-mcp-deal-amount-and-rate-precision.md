@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[MCPCreateDeal](../../../../actions/mcp_workspace_write.go#L76), [DealForm](../../../../actions/deals.go#L133), [FitsCurrency](../../../../support/money/money.go#L57)
+[MCPCreateDeal](../../../../actions/mcp_workspace_write.go#L118), [DealForm](../../../../actions/deals.go#L123), [FitsCurrency](../../../../support/money/money.go#L57)
 
 ## Formula and rounding
 

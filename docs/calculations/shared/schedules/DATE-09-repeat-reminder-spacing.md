@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[SendReminders](../../../../actions/email_automation.go#L82), [limit](../../../../actions/email_automation.go#L211)
+[SendReminders](../../../../actions/email_automation.go#L51), [limit](../../../../actions/email_automation.go#L211)
 
 ## Formula and rounding
 

@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[statement-import.tsx:49](../../../../resources/js/features/bank/components/statement-import.tsx#L49), [statement-import.tsx:206](../../../../resources/js/features/bank/components/statement-import.tsx#L206), [statement-import.tsx:231](../../../../resources/js/features/bank/components/statement-import.tsx#L231), [Create.tsx:62](../../../../resources/js/pages/ContactImports/Create.tsx#L62), [Create.tsx:209](../../../../resources/js/pages/InventoryImports/Create.tsx#L209)
+[statement-import.tsx:49](../../../../resources/js/features/bank/components/statement-import.tsx#L49), [statement-import.tsx:206](../../../../resources/js/features/bank/components/statement-import.tsx#L206), [statement-import.tsx:231](../../../../resources/js/features/bank/components/statement-import.tsx#L231), [Create.tsx:54](../../../../resources/js/pages/ContactImports/Create.tsx#L54), [Create.tsx:209](../../../../resources/js/pages/InventoryImports/Create.tsx#L209)
 
 ## Formula and rounding
 

@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[history](../../../../actions/exports.go#L840), [PurgeExports](../../../../actions/exports.go#L848)
+[history](../../../../actions/exports.go#L840), [PurgeExports](../../../../actions/exports.go#L865)
 
 ## Formula and rounding
 
@@ -34,4 +34,4 @@ Deleting a fileless row adds zero to the file count.
 
 ## Tests
 
-[Export retention](../../../../tests/feature/exports_test.go#L428) checks history visibility, deletion of expired records and removal of the stored file. The exact equality cases follow the query predicates.
+[Export retention](../../../../tests/feature/exports_test.go#L424) checks history visibility, deletion of expired records and removal of the stored file. The exact equality cases follow the query predicates.

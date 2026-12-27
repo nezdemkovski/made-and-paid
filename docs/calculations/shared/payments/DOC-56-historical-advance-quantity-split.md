@@ -18,7 +18,7 @@ Represent a partially prepaid single line as two internal lines so GOBL can pric
 
 ## Current implementation
 
-[settlementLines](../../../../support/documents/rate_change.go#L11) prepares the inputs before [Calculate](../../../../support/documents/calculate.go#L62) calculates the document. [DOC-57](DOC-57-combined-settlement-line-summary.md) describes the single summary shown afterwards.
+[settlementLines](../../../../support/documents/rate_change.go#L11) prepares the inputs before [Calculate](../../../../support/documents/calculate.go#L57) calculates the document. [DOC-57](DOC-57-combined-settlement-line-summary.md) describes the single summary shown afterwards.
 
 ## Formula and rounding
 

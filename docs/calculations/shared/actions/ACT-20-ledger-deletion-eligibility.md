@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[withLedgerUsage](../../../../actions/bank.go#L232)
+[withLedgerUsage](../../../../actions/bank.go#L228)
 
 ## Formula and rounding
 

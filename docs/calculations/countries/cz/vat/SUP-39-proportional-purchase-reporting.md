@@ -20,7 +20,7 @@ Mark partial deductions and exclude zero-value deductible bands.
 
 **Selected passenger car.** For a qualifying passenger car acquired as a fixed asset in 2026, [VAT Act § 72(3)](https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101#p72) caps input VAT at 420,000 before proportional use. [GFŘ section 8, example 2](https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/2032-24-Informace-GFR-k-uplatnovani-DPH-u-vybraneho-osobniho.pdf#page=5) explicitly requires B.2 base 1,200,000 and VAT 168,000 on a 3,000,000 base, VAT 630,000 and 40% use. When marked for the statutory cap and placed into use in the same period, the acquisition now produces both amounts on lines 40 and 47 and in B.2 with pomer=A. An unmarked ordinary purchase still gives 252,000 VAT at that share.
 
-[§ 101c](https://www.zakonyprolidi.cz/cs/2004-235#p101c) addresses VAT payers. The [document query and decoder](../../../../../actions/vat_statements.go#L216) exclude ordinary nonpayer purchases and set a zero share on retained purchases with a nonpayer snapshot. The exporter blocks KH for identified persons.
+[§ 101c](https://www.zakonyprolidi.cz/cs/2004-235#p101c) addresses VAT payers. The [document query and decoder](../../../../../actions/vat_statements.go#L215) exclude ordinary nonpayer purchases and set a zero share on retained purchases with a nonpayer snapshot. The exporter blocks KH for identified persons.
 
 ## Current implementation
 

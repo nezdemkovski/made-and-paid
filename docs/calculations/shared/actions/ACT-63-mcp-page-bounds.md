@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[mcpPage](../../../../actions/mcp.go#L25), [MCPUninvoicedContacts](../../../../actions/mcp_workspace.go#L42)
+[mcpPage](../../../../actions/mcp.go#L25), [MCPUninvoicedContacts](../../../../actions/mcp_workspace.go#L41)
 
 ## Formula and rounding
 

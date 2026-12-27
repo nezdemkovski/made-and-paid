@@ -18,7 +18,7 @@ Show the share of the first configured threshold and whether it was exceeded.
 
 ## Current implementation
 
-[turnoverOf](../../../../../actions/report_turnover.go#L60), [Turnover](../../../../../support/tax/reports/turnover.go#L66), [turnover groups](../../../../../support/reportquery/turnover.go#L17) · [reports.go](../../../../../actions/reports.go) · [2026_12_24_000001_correct_vat_reporting.go](../../../../../database/migrations/2026_12_24_000001_correct_vat_reporting.go) · [Settings.tsx](../../../../../resources/js/pages/Reports/Settings.tsx)
+[turnoverOf](../../../../../actions/report_turnover.go#L62), [Turnover](../../../../../support/tax/reports/turnover.go#L43), [turnover groups](../../../../../support/reportquery/turnover.go#L17) · [reports.go](../../../../../actions/reports.go) · [2026_12_24_000001_correct_vat_reporting.go](../../../../../database/migrations/2026_12_24_000001_correct_vat_reporting.go) · [Settings.tsx](../../../../../resources/js/pages/Reports/Settings.tsx)
 
 ## Formula and rounding
 

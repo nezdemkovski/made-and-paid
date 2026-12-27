@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[paymentAdjustmentLimit](../../../../actions/bank_pairing.go#L81), [adjustmentLimitIn](../../../../actions/bank_pairing.go#L92)
+[paymentAdjustmentLimit](../../../../actions/bank_pairing.go#L85), [adjustmentLimitIn](../../../../actions/bank_pairing.go#L96)
 
 ## Formula and rounding
 

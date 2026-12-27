@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[MCPMailPreview](../../../../actions/mcp_delivery.go#L204)
+[MCPMailPreview](../../../../actions/mcp_delivery.go#L225)
 
 ## Formula and rounding
 

@@ -20,7 +20,7 @@ Choose the expense amounts included in operating reports.
 
 ## Current implementation
 
-[Expense filter](../../../../actions/report_ledger.go#L88) · [Cost validation](../../../../actions/expenses.go#L193) · [Issued amounts](../../../../support/reportquery/amounts.go#L37) · [Payment history](../../../../support/reportquery/payments.go#L20) · [Cumulative cost](../../../../support/tax/reports/payment_cost.go) · [Estimate](../../../../actions/taxes.go#L371) · [2026_12_24_000002_record_income_tax_cost.go](../../../../database/migrations/2026_12_24_000002_record_income_tax_cost.go)
+[Expense filter](../../../../actions/report_ledger.go#L88) · [Cost validation](../../../../actions/expenses.go#L193) · [Issued amounts](../../../../support/reportquery/amounts.go#L37) · [Payment history](../../../../support/reportquery/payments.go#L20) · [Cumulative cost](../../../../support/tax/reports/payment_cost.go) · [Estimate](../../../../actions/taxes.go#L368) · [2026_12_24_000002_record_income_tax_cost.go](../../../../database/migrations/2026_12_24_000002_record_income_tax_cost.go)
 
 ## Formula and rounding
 

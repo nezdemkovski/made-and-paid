@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[moveValues](../../../../actions/inventory_moves.go#L203), [InventoryLocalPriceOf](../../../../actions/inventory_moves.go#L49)
+[setMove](../../../../actions/inventory_moves.go#L210), [InventoryLocalPriceOf](../../../../actions/inventory_moves.go#L48)
 
 ## Formula and rounding
 

@@ -34,4 +34,4 @@ A future movement already in the database affects the undated CSV. A stock item 
 
 ## Tests
 
-Related scenarios in [exchange](../../../../tests/feature/exchange_test.go#L97). Exact boundary coverage has not been established.
+Related scenarios in [exchange](../../../../tests/feature/exchange_test.go#L151). Exact boundary coverage has not been established.

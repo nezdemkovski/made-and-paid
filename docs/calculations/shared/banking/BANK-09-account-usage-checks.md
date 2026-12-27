@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[BankAccountUsage](../../../../actions/bank.go#L262), [RefuseCurrencyChange](../../../../actions/bank.go#L278), [DeleteCashRegister](../../../../actions/bank.go#L372), [DeleteBankAccount](../../../../actions/settings_defaults.go#L154)
+[BankAccountUsage](../../../../actions/bank.go#L262), [RefuseCurrencyChange](../../../../actions/bank.go#L278), [DeleteCashRegister](../../../../actions/bank.go#L372), [DeleteBankAccount](../../../../actions/settings_defaults.go#L153)
 
 ## Formula and rounding
 

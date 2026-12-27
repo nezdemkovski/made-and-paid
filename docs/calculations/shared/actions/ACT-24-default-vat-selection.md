@@ -20,7 +20,7 @@ Choose a valid default rate for new documents.
 
 ## Current implementation
 
-[defaultVatRate](../../../../actions/settings.go#L86), [SaveDocumentSettings](../../../../actions/document_settings_save.go#L55)
+[defaultVatRate](../../../../actions/settings.go#L86), [SaveDocumentSettings](../../../../actions/document_settings_save.go#L50)
 
 ## Formula and rounding
 

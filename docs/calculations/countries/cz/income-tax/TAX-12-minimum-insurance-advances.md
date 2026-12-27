@@ -18,7 +18,7 @@ Calculate standard and reduced monthly minimum payments from the annual wage.
 
 [SOC §§ 7 and 14](https://www.zakonyprolidi.cz/cs/1992-589#p14) and [HI §§ 2 and 3a](https://www.zakonyprolidi.cz/cs/1992-592#p3a) give the rates. [VZP confirms 3,488 in 2027](https://www.vzp.cz/o-nas/tiskove-centrum/otazky-tydne/platby-zdravotniho-pojisteni-v-roce-2027).
 
-[minimums](../../../../../support/tax/countries/cz/incometax/schedule.go#L16) rounds 35% or 25% of W up before applying 29.2%, then rounds up again. Health uses 13.5% of half W, rounding only the contribution up. For 2027 this gives 5,281 / 3,772 / 3,488. See [TAX-13](TAX-13-social-advance-schedule.md) for the transition.
+[minimums](../../../../../support/tax/countries/cz/incometax/schedule.go#L19) rounds 35% or 25% of W up before applying 29.2%, then rounds up again. Health uses 13.5% of half W, rounding only the contribution up. For 2027 this gives 5,281 / 3,772 / 3,488. See [TAX-13](TAX-13-social-advance-schedule.md) for the transition.
 
 W is the annual schedule’s average monthly wage.
 
@@ -26,7 +26,7 @@ See [annual inputs, statute abbreviations and sources](../../../cz-income.md#per
 
 ## Current implementation
 
-[minimums](../../../../../support/tax/countries/cz/incometax/schedule.go#L16), [2025 parameters](../../../../../support/tax/countries/cz/incometax/rules_2025.go#L6), [2026 parameters](../../../../../support/tax/countries/cz/incometax/rules_2026.go#L6), [2027 parameters](../../../../../support/tax/countries/cz/incometax/rules_2027.go#L6)
+[minimums](../../../../../support/tax/countries/cz/incometax/schedule.go#L19), [2025 parameters](../../../../../support/tax/countries/cz/incometax/rules_2025.go#L6), [2026 parameters](../../../../../support/tax/countries/cz/incometax/rules_2026.go#L6), [2027 parameters](../../../../../support/tax/countries/cz/incometax/rules_2027.go#L6)
 
 ## Formula and rounding
 

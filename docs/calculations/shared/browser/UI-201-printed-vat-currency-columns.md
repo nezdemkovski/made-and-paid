@@ -18,7 +18,7 @@ This rule describes display choices only. See [DOC-40](../documents/DOC-40-print
 
 ## Current implementation
 
-[Page construction](../../../../support/documents/page.go#L259) · [Row formatting](../../../../support/documents/page.go#L314) · [Summary template](../../../../resources/views/documents/summary.html)
+[Page construction](../../../../support/documents/page.go#L259) · [Row formatting](../../../../support/documents/page.go#L297) · [Summary template](../../../../resources/views/documents/summary.html)
 
 ## Formula and rounding
 

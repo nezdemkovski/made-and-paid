@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[PaymentMatch](../../../../support/tax/documents/pairing.go#L15)
+[PaymentMatch](../../../../support/tax/documents/pairing.go#L9)
 
 ## Formula and rounding
 

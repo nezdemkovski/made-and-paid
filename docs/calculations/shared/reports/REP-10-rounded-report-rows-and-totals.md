@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[Selected year in the response](../../../../actions/reports.go#L312) · [Headline and table](../../../../resources/js/pages/Reports/Index.tsx#L99) · [Year](../../../../support/tax/reports/year.go#L46), [Sums.totals](../../../../support/tax/reports/reports.go#L32), [grouped totals](../../../../support/reportquery/ledger.go#L72)
+[Selected year in the response](../../../../actions/reports.go#L311) · [Headline and table](../../../../resources/js/pages/Reports/Index.tsx#L99) · [Year](../../../../support/tax/reports/year.go#L47), [Sums.totals](../../../../support/tax/reports/reports.go#L32), [grouped totals](../../../../support/reportquery/ledger.go#L72)
 
 ## Formula and rounding
 

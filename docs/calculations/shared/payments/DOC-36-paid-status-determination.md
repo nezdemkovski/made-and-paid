@@ -20,7 +20,7 @@ Decide whether a newly booked payment closes the document.
 
 ## Current implementation
 
-[CoveredBy](../../../../models/invoice.go#L256), [addExpensePayment](../../../../actions/expense_payments.go#L165)
+[CoveredBy](../../../../models/invoice.go#L280), [addExpensePayment](../../../../actions/expense_payments.go#L163)
 
 ## Formula and rounding
 

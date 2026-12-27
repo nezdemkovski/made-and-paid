@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[contacts](../../../../actions/contact_exchange.go#L116), [inventory numbers](../../../../actions/inventory_exchange.go#L135), [inventory rows](../../../../actions/inventory_exchange.go#L225), [saveInventoryRows](../../../../actions/inventory_exchange.go#L272)
+[contacts](../../../../actions/contact_exchange.go#L116), [inventory numbers](../../../../actions/inventory_exchange.go#L135), [inventory rows](../../../../actions/inventory_exchange.go#L225), [saveInventoryRows](../../../../actions/inventory_exchange.go#L273)
 
 ## Formula and rounding
 

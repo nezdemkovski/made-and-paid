@@ -20,7 +20,7 @@ Record receipts and refunds in the direction of the open balance.
 
 ## Current implementation
 
-[recordPaymentAmong](../../../../actions/invoice_payments.go#L212), [expensePaymentAmounts](../../../../actions/expense_payments.go#L145)
+[recordPayment](../../../../actions/invoice_payments.go#L215), [expensePaymentAmounts](../../../../actions/expense_payments.go#L143)
 
 ## Formula and rounding
 

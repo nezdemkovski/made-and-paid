@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[parseInventoryRecord](../../../../actions/inventory_exchange.go#L159), [ImportInventory](../../../../actions/inventory_exchange.go#L205), [saveInventoryRows](../../../../actions/inventory_exchange.go#L272)
+[parseInventoryRecord](../../../../actions/inventory_exchange.go#L159), [ImportInventory](../../../../actions/inventory_exchange.go#L205), [saveInventoryRows](../../../../actions/inventory_exchange.go#L273)
 
 ## Formula and rounding
 
@@ -34,4 +34,4 @@ A quantity supplied for an existing price-list SKU fails import validation, even
 
 ## Tests
 
-Related scenarios in [exchange](../../../../tests/feature/exchange_test.go#L128), [exchange](../../../../tests/feature/exchange_test.go#L150). Exact boundary coverage has not been established.
+Related scenarios in [exchange](../../../../tests/feature/exchange_test.go#L182), [exchange](../../../../tests/feature/exchange_test.go#L204). Exact boundary coverage has not been established.

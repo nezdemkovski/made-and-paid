@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[PieChart](../../../../resources/js/features/reports/components/pie-chart.tsx#L20)
+[PieChart](../../../../resources/js/features/reports/components/pie-chart.tsx#L16)
 
 ## Formula and rounding
 

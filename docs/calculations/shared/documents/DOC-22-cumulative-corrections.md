@@ -20,7 +20,7 @@ Show the original amounts after eligible prior and current adjustments.
 
 ## Current implementation
 
-[InvoiceCorrectionSummary](../../../../actions/invoice_details.go#L124)
+[InvoiceCorrectionSummary](../../../../actions/invoice_details.go#L142)
 
 ## Formula and rounding
 

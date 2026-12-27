@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[MCPPreviewInvoiceSchedule](../../../../actions/mcp_document_write_templates.go#L172)
+[MCPPreviewInvoiceSchedule](../../../../actions/mcp_document_write_templates.go#L190)
 
 ## Formula and rounding
 

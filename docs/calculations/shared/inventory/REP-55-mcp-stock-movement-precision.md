@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[MCPRecordInventoryMove](../../../../actions/mcp_workspace_write_inventory.go#L71), [quantity](../../../../actions/inventory_moves.go#L81)
+[MCPRecordInventoryMove](../../../../actions/mcp_workspace_write_inventory.go#L83), [quantity](../../../../actions/inventory_moves.go#L81)
 
 ## Formula and rounding
 
@@ -34,4 +34,4 @@ A local movement with a native price fails before the scale check. A foreign mov
 
 ## Tests
 
-Related scenarios in [mcp workspace write](../../../../tests/feature/mcp_workspace_write_test.go#L54). Exact boundary coverage has not been established.
+Related scenarios in [mcp workspace write](../../../../tests/feature/mcp_workspace_write_test.go#L57). Exact boundary coverage has not been established.

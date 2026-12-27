@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[EmailSettingsForm](../../../../actions/email_settings.go#L57), [HalfHourPattern](../../../../support/emails/window.go#L13)
+[EmailSettingsForm](../../../../actions/email_settings.go#L45), [HalfHourPattern](../../../../support/emails/window.go#L13)
 
 ## Formula and rounding
 

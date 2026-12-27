@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[inventoryPrice](../../../../actions/inventory.go#L336), [foreignPrices](../../../../actions/inventory.go#L350), [create](../../../../actions/inventory.go#L299), [update](../../../../actions/inventory.go#L375), [priceLimit](../../../../actions/inventory.go#L116)
+[inventoryPrice](../../../../actions/inventory.go#L340), [foreignPrices](../../../../actions/inventory.go#L354), [create](../../../../actions/inventory.go#L299), [update](../../../../actions/inventory.go#L375), [priceLimit](../../../../actions/inventory.go#L116)
 
 ## Formula and rounding
 

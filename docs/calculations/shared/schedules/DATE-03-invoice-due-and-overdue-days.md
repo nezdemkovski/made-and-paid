@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[OverdueDays](../../../../models/invoice.go#L277)
+[OverdueDays](../../../../models/invoice.go#L301)
 
 ## Formula and rounding
 

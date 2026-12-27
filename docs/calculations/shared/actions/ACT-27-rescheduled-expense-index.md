@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[expenseStartIndex](../../../../actions/expense_generators.go#L306)
+[expenseStartIndex](../../../../actions/expense_generators.go#L358)
 
 ## Formula and rounding
 

@@ -18,13 +18,13 @@ Decide whether the secondary profit share attracts social insurance.
 
 [Pension Act § 10(2–4)](https://www.zakonyprolidi.cz/cs/1995-155#p10) splits profit by months, sets a threshold of 2.4 times the unrounded wage product rounded up, then deducts a rounded-up twelfth per excluded month.
 
-[socialContribution](../../../../../support/tax/countries/cz/incometax/insurance.go#L42) uses 111,736 / 117,521 / 123,991. Six secondary months in 2026 give 117,521 − 6 × 9,794 = 58,757. Equality qualifies. Voluntary participation bypasses the threshold.
+[socialContribution](../../../../../support/tax/countries/cz/incometax/insurance.go#L37) uses 111,736 / 117,521 / 123,991. Six secondary months in 2026 give 117,521 − 6 × 9,794 = 58,757. Equality qualifies. Voluntary participation bypasses the threshold.
 
 See [annual inputs, statute abbreviations and sources](../../../cz-income.md#period-and-source-conventions).
 
 ## Current implementation
 
-[socialContribution](../../../../../support/tax/countries/cz/incometax/insurance.go#L42), [2025 parameters](../../../../../support/tax/countries/cz/incometax/rules_2025.go#L8), [2026 parameters](../../../../../support/tax/countries/cz/incometax/rules_2026.go#L8), [2027 parameters](../../../../../support/tax/countries/cz/incometax/rules_2027.go#L8)
+[socialContribution](../../../../../support/tax/countries/cz/incometax/insurance.go#L37), [2025 parameters](../../../../../support/tax/countries/cz/incometax/rules_2025.go#L8), [2026 parameters](../../../../../support/tax/countries/cz/incometax/rules_2026.go#L8), [2027 parameters](../../../../../support/tax/countries/cz/incometax/rules_2027.go#L8)
 
 ## Formula and rounding
 

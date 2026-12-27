@@ -20,7 +20,7 @@ Show the customer the amount still payable.
 
 ## Current implementation
 
-[NewInvoicePage](../../../../support/documents/page.go#L219)
+[NewInvoicePage](../../../../support/documents/page.go#L133)
 
 ## Formula and rounding
 

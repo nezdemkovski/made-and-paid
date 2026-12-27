@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[InventoryMoveValuesOf](../../../../actions/inventory_moves.go#L381), [inventoryMoveFormOf](../../../../actions/inventory_moves.go#L424)
+[InventoryMoveValuesOf](../../../../actions/inventory_moves.go#L376), [inventoryMoveFormOf](../../../../actions/inventory_moves.go#L419)
 
 ## Formula and rounding
 

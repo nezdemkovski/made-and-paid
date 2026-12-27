@@ -18,7 +18,7 @@ This rule selects existing dates for print. It does not determine the tax point,
 
 ## Current implementation
 
-[Date list](../../../../support/documents/page.go#L193) · [Raw layout values](../../../../support/documents/page.go#L216)
+[Date list](../../../../support/documents/page.go#L189) · [Raw layout values](../../../../support/documents/page.go#L216)
 
 ## Formula and rounding
 

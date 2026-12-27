@@ -34,4 +34,4 @@ Exactly six events fit without overflow.
 
 ## Tests
 
-[Contact event paging](../../../../tests/feature/contact_merges_test.go#L87) asserts six visible preview entries, an overflow flag and a page size of 15. The document limit comes from the query.
+[Contact event paging](../../../../tests/feature/contact_merges_test.go#L88) asserts six visible preview entries, an overflow flag and a page size of 15. The document limit comes from the query.

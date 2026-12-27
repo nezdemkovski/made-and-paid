@@ -34,7 +34,7 @@ Check an absent deal amount remains absent.
 
 ## Tests
 
-[Reject EUR 33.334, JPY 100.4 and a seven-place rate while preserving existing values](../../../../tests/feature/deals_test.go#L404).
+[Reject EUR 33.334, JPY 100.4 and a seven-place rate while preserving existing values](../../../../tests/feature/deals_test.go#L406).
 
 Direct coverage in [preserved deal precision](../../../../support/tax/reports/conversion_test.go#L24).
 

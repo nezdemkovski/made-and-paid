@@ -18,13 +18,13 @@ Prefill the monthly advance in effect for the chosen period.
 
 [SOC § 14](https://www.zakonyprolidi.cz/cs/1992-589#p14) and [ČSSZ payment schedule](https://www.cssz.gov.cz/web/cz/osvc-v-kostce) distinguish 5,720 through June from 5,005 starting July.
 
-[socialAdvancePeriods](../../../../../support/tax/countries/cz/incometax/schedule.go#L38) changes prefill in July. A higher prior assessment or a new-business exemption needs individual treatment.
+[socialAdvancePeriods](../../../../../support/tax/countries/cz/incometax/schedule.go#L41) changes prefill in July. A higher prior assessment or a new-business exemption needs individual treatment.
 
 See [annual inputs, statute abbreviations and sources](../../../cz-income.md#period-and-source-conventions).
 
 ## Current implementation
 
-[socialAdvancePeriods](../../../../../support/tax/countries/cz/incometax/schedule.go#L38), [2026 monthly schedule](../../../../../support/tax/countries/cz/incometax/rules_2026.go#L14)
+[socialAdvancePeriods](../../../../../support/tax/countries/cz/incometax/schedule.go#L41), [2026 monthly schedule](../../../../../support/tax/countries/cz/incometax/rules_2026.go#L14)
 
 ## Formula and rounding
 

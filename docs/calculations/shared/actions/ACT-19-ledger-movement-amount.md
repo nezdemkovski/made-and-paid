@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[paymentMovement](../../../../actions/payments.go#L172)
+[paymentMovement](../../../../actions/payments.go#L177)
 
 ## Formula and rounding
 

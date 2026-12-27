@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[SendNotificationDigests](../../../../actions/notifications.go#L125), [sendPendingDigest](../../../../actions/notifications.go#L166)
+[SendNotificationDigests](../../../../actions/notifications.go#L126), [sendPendingDigest](../../../../actions/notifications.go#L167)
 
 ## Formula and rounding
 

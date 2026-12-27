@@ -18,7 +18,7 @@ The application sets these limits for this workflow. No statutory threshold appl
 
 ## Current implementation
 
-[tags.go](../../../../actions/tags.go#L18) · [tags.go](../../../../actions/tags.go#L35) · [tags.go](../../../../actions/tags.go#L45) · [form_rules.go](../../../../actions/form_rules.go#L60)
+[tags.go](../../../../actions/tags.go#L18) · [tags.go](../../../../actions/tags.go#L34) · [tags.go](../../../../actions/tags.go#L44) · [form_rules.go](../../../../actions/form_rules.go#L24)
 
 ## Formula and rounding
 

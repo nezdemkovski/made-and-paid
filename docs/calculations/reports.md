@@ -53,7 +53,7 @@ See [Czech registration turnover](cz-vat.md) for REP-20 through REP-22.
 | [REP-27](shared/reports/REP-27-scheduled-cash-flow-dates.md) | Scheduled cash-flow dates | Product |
 | [REP-28](shared/reports/REP-28-recurring-plan-totals.md) | Recurring plan totals | Product |
 
-Test examples cover [unpaid documents](../../tests/feature/dashboard_test.go#L75), [bank balances](../../tests/feature/dashboard_test.go#L121) and [forecasting](../../tests/feature/dashboard_test.go#L189). The [tax card](../../actions/dashboard.go#L512) calls the shared estimate for this year and hides unsupported countries and years.
+Test examples cover [unpaid documents](../../tests/feature/dashboard_test.go#L75), [bank balances](../../tests/feature/dashboard_test.go#L121) and [forecasting](../../tests/feature/dashboard_test.go#L189). The [tax card](../../actions/dashboard.go#L508) calls the shared estimate for this year and hides unsupported countries and years.
 
 ## Rankings and contacts
 

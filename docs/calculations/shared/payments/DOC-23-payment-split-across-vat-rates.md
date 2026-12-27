@@ -22,7 +22,7 @@ Allocate a payment without losing minor units.
 
 [SplitPayment](../../../../support/tax/documents/allocations.go#L36) allocates the remaining gross amounts before the tax document is issued.
 
-[invoice_payments.go:346](../../../../actions/invoice_payments.go#L346), [invoice_payments.go:449](../../../../actions/invoice_payments.go#L449), [split.go:20](../../../../support/documents/split.go#L20).
+[invoice_payments.go:346](../../../../actions/invoice_payments.go#L346), [invoice_payments.go:437](../../../../actions/invoice_payments.go#L437), [split.go:20](../../../../support/documents/split.go#L20).
 
 ## Formula and rounding
 

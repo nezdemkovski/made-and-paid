@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[invoice schedule](../../../../actions/generators.go#L377)
+[invoice schedule](../../../../actions/generators.go#L412)
 
 ## Formula and rounding
 

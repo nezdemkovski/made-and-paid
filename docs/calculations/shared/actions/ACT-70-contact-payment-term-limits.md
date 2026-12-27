@@ -18,7 +18,7 @@ These are application input and selection rules. They establish no statutory req
 
 ## Current implementation
 
-[ContactForm.Rules](../../../../actions/contact_forms.go#L75), [UpdateContact](../../../../actions/contact_forms.go#L205) and [importedContact](../../../../actions/contact_exchange.go#L154).
+[ContactForm.Rules](../../../../actions/contact_forms.go#L75), [UpdateContact](../../../../actions/contact_forms.go#L209) and [importedContact](../../../../actions/contact_exchange.go#L154).
 
 ## Formula and rounding
 

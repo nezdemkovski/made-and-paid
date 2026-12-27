@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[same](../../../../resources/js/features/dashboard/components/layout-editor.tsx#L219), [widgetValue](../../../../resources/js/features/dashboard/lib/panels.ts#L6), [save](../../../../resources/js/features/dashboard/components/layout-editor.tsx#L252)
+[same](../../../../resources/js/features/dashboard/components/layout-editor.tsx#L219), [widgetValue](../../../../resources/js/features/dashboard/lib/panels.ts#L7), [save](../../../../resources/js/features/dashboard/components/layout-editor.tsx#L252)
 
 ## Formula and rounding
 

@@ -18,7 +18,7 @@ This is an application rule for recording or validating amounts. It does not det
 
 ## Current implementation
 
-[invoices.go:152](../../../../actions/invoices.go#L152), [expenses.go:345](../../../../actions/expenses.go#L345), [invoice_build.go:406](../../../../actions/invoice_build.go#L406), [expenses.go:258](../../../../actions/expenses.go#L258)
+[invoices.go:190](../../../../actions/invoices.go#L190), [expenses.go:345](../../../../actions/expenses.go#L345), [invoice_build.go:406](../../../../actions/invoice_build.go#L406), [expenses.go:293](../../../../actions/expenses.go#L293)
 
 ## Formula and rounding
 

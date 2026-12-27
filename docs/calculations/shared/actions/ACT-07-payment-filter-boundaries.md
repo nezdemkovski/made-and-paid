@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[invoiceListFilters](../../../../actions/document_lists.go#L113)
+[invoiceListFilters](../../../../actions/document_lists.go#L104)
 
 ## Formula and rounding
 

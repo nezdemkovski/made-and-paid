@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[PaymentReference](../../../../support/numbering/format.go#L193)
+[PaymentReference](../../../../support/numbering/format.go#L194)
 
 ## Formula and rounding
 

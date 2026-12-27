@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[syncStockMoves](../../../../actions/inventory_moves.go#L615), [stockLevels](../../../../actions/inventory.go#L495), [assertNotBelowZero](../../../../actions/inventory.go#L508)
+[syncStockMoves](../../../../actions/inventory_moves.go#L605), [stockLevels](../../../../actions/inventory.go#L498), [assertNotBelowZero](../../../../actions/inventory.go#L508)
 
 ## Formula and rounding
 

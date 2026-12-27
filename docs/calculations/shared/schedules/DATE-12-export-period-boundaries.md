@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[exportRange](../../../../actions/exports.go#L137)
+[exportRange](../../../../actions/exports.go#L140)
 
 ## Formula and rounding
 

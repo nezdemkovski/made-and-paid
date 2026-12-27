@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[digestSections](../../../../actions/notifications.go#L207)
+[digestSections](../../../../actions/notifications.go#L208)
 
 ## Formula and rounding
 

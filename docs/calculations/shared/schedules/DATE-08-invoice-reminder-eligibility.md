@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[reminderInvoices](../../../../actions/email_automation.go#L34)
+[reminderInvoices](../../../../actions/email_automation.go#L35)
 
 ## Formula and rounding
 

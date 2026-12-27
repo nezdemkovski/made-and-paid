@@ -18,7 +18,7 @@ These are application input and selection rules. They establish no statutory req
 
 ## Current implementation
 
-[InventoryMoveListQuery.Rules](../../../../actions/inventory_api.go#L35), [year bounds](../../../../models/account.go#L106) and [InventoryMovesOf](../../../../actions/inventory_api.go#L72).
+[InventoryMoveListQuery.Rules](../../../../actions/inventory_api.go#L35), [year bounds](../../../../models/account.go#L106) and [InventoryMovesOf](../../../../actions/inventory_api.go#L71).
 
 ## Formula and rounding
 
@@ -34,4 +34,4 @@ A month alone can match multiple years. The query uses zero to skip a predicate 
 
 ## Tests
 
-[Movement list by year and month](../../../../tests/feature/api_inventory_test.go#L132) exercises combined filters. Month alone and the year endpoints remain unchecked by this scenario.
+[Movement list by year and month](../../../../tests/feature/api_inventory_test.go#L134) exercises combined filters. Month alone and the year endpoints remain unchecked by this scenario.

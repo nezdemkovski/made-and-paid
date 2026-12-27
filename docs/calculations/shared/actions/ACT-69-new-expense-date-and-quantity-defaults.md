@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[ExpensePrefillOf](../../../../actions/expense_prefills.go#L74)
+[ExpensePrefillOf](../../../../actions/expense_prefills.go#L93)
 
 ## Formula and rounding
 

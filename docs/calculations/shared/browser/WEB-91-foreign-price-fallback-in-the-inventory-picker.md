@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[serverFallback](../../../../actions/inventory_moves.go#L550), [picker](../../../../resources/js/features/inventory/components/inventory-picker.tsx#L91), [lineInsertion](../../../../resources/js/features/invoices/components/lines-editor.tsx#L275)
+[serverFallback](../../../../actions/inventory_moves.go#L540), [picker](../../../../resources/js/features/inventory/components/inventory-picker.tsx#L91), [lineInsertion](../../../../resources/js/features/invoices/components/lines-editor.tsx#L275)
 
 ## Formula and rounding
 

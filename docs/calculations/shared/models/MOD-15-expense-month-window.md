@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[ExpensesIn](../../../../models/expense.go#L186), [InMonth](../../../../models/expense.go#L232), [monthOf](../../../../handlers/expenses/expenses.go#L219)
+[ExpensesIn](../../../../models/expense.go#L202), [InMonth](../../../../models/expense.go#L248), [monthOf](../../../../handlers/expenses/expenses.go#L226)
 
 ## Formula and rounding
 

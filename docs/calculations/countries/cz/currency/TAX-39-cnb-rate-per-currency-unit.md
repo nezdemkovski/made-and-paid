@@ -18,7 +18,7 @@ Normalize a published quote to one unit of foreign currency.
 
 ## Current implementation
 
-[Easter calendar](../../../../../support/tax/calendar/easter.go) · [readRate](../../../../../support/tax/countries/cz/cnb/cnb.go#L41)
+[Easter calendar](../../../../../support/tax/calendar/easter.go) · [readRate](../../../../../support/tax/countries/cz/cnb/cnb.go#L42)
 
 ## Formula and rounding
 

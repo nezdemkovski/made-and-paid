@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[ContactInvoiceSectionOf](../../../../actions/contact_details.go#L165), [ContactExpenseSectionOf](../../../../actions/contact_details.go#L213)
+[ContactInvoiceSectionOf](../../../../actions/contact_details.go#L173), [ContactExpenseSectionOf](../../../../actions/contact_details.go#L225)
 
 ## Formula and rounding
 
