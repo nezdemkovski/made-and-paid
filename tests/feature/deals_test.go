@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/factory"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
 
@@ -151,6 +152,40 @@ func TestADealTypeStartsWithTheDefaultStagesAndKeepsStagesThatDealsAreIn(t *test
 	assertFlashedError(submit(t, client.From(path+"/edit"), http.MethodDelete, path, nil), "DEAL_FLOW_IN_USE")
 	empty := newDealFlow(t, client, "Prázdný", "Jediný")
 	submit(t, client, http.MethodDelete, "/settings/deal-flows/"+itoa(empty), nil).AssertInertia("DealFlows/Index").AssertPropCount("flows", 1)
+}
+
+func TestDealFlowViewsKeepCountsAndOrderedStagesForEachAccount(t *testing.T) {
+	client, account := ownerClient(t)
+	flowID := newDealFlow(t, client, "Sales", "Proposal", "Lead", "Follow-up")
+	unusedID := newDealFlow(t, client, "Partnerships", "Introduction")
+	legacy := models.DealFlow{AccountID: account.ID, Name: "Legacy"}
+	if err := model.Create(client.Context(), &legacy); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := model.Query[models.DealStage]().WhereEq("deal_flow_id", flowID).
+		WhereEq("name", "Proposal").Update(client.Context(), db.Values{"position": 2}); err != nil {
+		t.Fatal(err)
+	}
+	buyer := dealContact(client, account, "Buyer")
+	deal := openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": "Website", "deal_flow_id": flowID})
+	openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": "Hosting", "deal_flow_id": flowID})
+	other, otherAccount := strangerWithAccount(client)
+	foreignID := newDealFlow(t, other, "Foreign", "Intake")
+	foreignBuyer := dealContact(other, otherAccount, "Foreign buyer")
+	openDeal(t, other, map[string]any{"contact_id": foreignBuyer.ID, "name": "Foreign deal", "deal_flow_id": foreignID})
+
+	client.Get("/settings/deal-flows").AssertOK().AssertPropCount("flows", 3).
+		AssertProp("flows.0.id", flowID).AssertProp("flows.0.deal_count", 2).
+		AssertPropCount("flows.0.stages", 3).
+		AssertProp("flows.0.stages.0.name", "Lead").AssertProp("flows.0.stages.0.in_use", true).
+		AssertProp("flows.0.stages.1.name", "Proposal").AssertProp("flows.0.stages.1.in_use", false).
+		AssertProp("flows.0.stages.2.name", "Follow-up").AssertProp("flows.0.stages.2.in_use", false).
+		AssertProp("flows.1.id", unusedID).AssertProp("flows.1.deal_count", 0).
+		AssertProp("flows.1.stages.0.in_use", false).
+		AssertProp("flows.2.id", legacy.ID).AssertProp("flows.2.stages", []any{}).AssertProp("flows.2.deal_count", 0)
+	client.Get("/deals/"+itoa(deal.ID)).AssertOK().AssertProp("deal.flow.deal_count", 2).
+		AssertProp("deal.flow.stages.0.in_use", true).AssertProp("deal.flow.stages.1.in_use", false)
+	client.Get("/settings/deal-flows/" + itoa(foreignID) + "/edit").AssertNotFound()
 }
 
 func TestADealStartsInTheFirstStageAndIsValuedInTheLocalCurrency(t *testing.T) {
