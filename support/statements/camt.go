@@ -122,6 +122,9 @@ func (e camtEntry) identity(d *camtDetails) (string, string) {
 }
 
 func (d camtDetails) matchesEntry(e camtEntry, line *StatementLine) bool {
+	if !e.BankCode.permitsMatching(e.Direction) || !d.BankCode.permitsMatching(e.Direction) {
+		return false
+	}
 	if d.Return != nil || e.Aggregate != nil || d.Direction != "" && d.Direction != e.Direction {
 		return false
 	}
@@ -175,6 +178,7 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 	}
 	var note strings.Builder
 	note.WriteString(e.Note)
+	e.BankCode.writeNote(&note)
 	e.Aggregate.writeNote(&note)
 	for _, group := range e.Groups {
 		if batch := group.Batch; batch != nil {
@@ -183,6 +187,7 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 		for i, d := range group.Details {
 			name, iban := d.party(e.Direction)
 			fmt.Fprintf(&note, "\n%d.", i+1)
+			d.BankCode.writeNote(&note)
 			d.Amounts.writeNote(&note)
 			if r := d.Return; r != nil {
 				fmt.Fprintf(&note, " Return=%q Proprietary=%q Information=%q", r.Code, r.Proprietary, r.Information)
@@ -205,4 +210,31 @@ func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
 		}
 	}
 	line.Note = optional(strings.TrimSpace(note.String()))
+}
+
+type camtBankCode struct {
+	Domain      string `xml:"Domn>Cd"`
+	Family      string `xml:"Domn>Fmly>Cd"`
+	Subfamily   string `xml:"Domn>Fmly>SubFmlyCd"`
+	Proprietary string `xml:"Prtry>Cd"`
+}
+
+func (code *camtBankCode) permitsMatching(direction camtDirection) bool {
+	if code == nil {
+		return true
+	}
+	if code.Domain != "PMNT" || direction == camtCredit && code.Family != "RCDT" || direction == camtDebit && code.Family != "ICDT" {
+		return false
+	}
+	switch code.Subfamily {
+	case "ESCT", "XBCT", "VCOM":
+		return true
+	}
+	return false
+}
+
+func (code *camtBankCode) writeNote(note *strings.Builder) {
+	if code != nil {
+		fmt.Fprintf(note, " BkTxCd=%q/%q/%q Prtry=%q", code.Domain, code.Family, code.Subfamily, code.Proprietary)
+	}
 }

@@ -226,3 +226,18 @@ func TestCAMTSupplementaryReferencesDistinguishEqualBookings(t *testing.T) {
 		}
 	}
 }
+
+func TestCAMTBankCodesLimitMatchingToConsistentCreditTransfers(t *testing.T) {
+	for _, tc := range []struct {
+		family, code string
+		match        bool
+	}{{"RCDT", "ESCT", true}, {"ICDT", "RRTN", false}, {"RCDT", "RRTN", false}, {"ICDT", "ESCT", false}, {"RCDT", "SALA", false}} {
+		bankCode := "<BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>" + tc.family + "</Cd><SubFmlyCd>" + tc.code + "</SubFmlyCd></Fmly></Domn></BkTxCd>"
+		for _, before := range []string{"<NtryDtls>", "<RltdPties>"} {
+			lines, err := ParseCAMT(strings.Replace(bookedCredit, before, bankCode+before, 1), Destination{Currency: "EUR"})
+			if err != nil || len(lines) != 1 || (lines[0].PaymentReference != nil) != tc.match || !strings.HasPrefix(lines[0].ExternalID, "camt-tx:") || !tc.match && !strings.Contains(strValue(lines[0].Note), tc.code) {
+				t.Errorf("%v at %s: %+v %v", tc, before, lines, err)
+			}
+		}
+	}
+}
