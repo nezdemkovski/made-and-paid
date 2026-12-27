@@ -1,7 +1,6 @@
 package routes
 
 import (
-	"go.laravel.com/auth"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
@@ -20,32 +19,26 @@ import (
 
 const apiInboxBodyLimit = 6 << 20
 
-func apiExpenseRoutes(route *routing.Router) {
-	route.Middleware(accountaccess.Can{Section: models.SectionExpenses, AccountantWrites: true}).Group(func(route *routing.Router) {
-		route.Post("/bulk-expenses", bulkexpenses.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.bulk-expenses.store")
-		route.Post("/expenses/{expense}/lock", lockedexpenses.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.locked-expenses.store")
-		route.Delete("/expenses/{expense}/lock", lockedexpenses.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.locked-expenses.destroy")
-	})
-	route.Middleware(accountaccess.Can{Section: models.SectionExpenses}).Group(func(route *routing.Router) {
-		route.Get("/expenses/{expense}/isdoc", expenseisdocs.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.expense-isdocs.show")
-		route.Get("/expenses", expenses.Index).Middleware(auth.RequireScopes(models.APIRead)).Name("api.expenses.index")
-		route.Get("/expenses/create", expenses.Create).Middleware(auth.RequireScopes(models.APIRead)).Name("api.expenses.create")
-		route.Limits(documentLimits).Post("/expenses", expenses.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.expenses.store")
-		route.Get("/expenses/{expense}", expenses.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.expenses.show")
-		route.Limits(documentLimits).Patch("/expenses/{expense}", expenses.Update).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.expenses.update")
-		route.Delete("/expenses/{expense}", expenses.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.expenses.destroy")
-		route.Post("/expenses/{expense}/payments", expensepayments.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.expense-payments.store")
-		route.Delete("/expenses/{expense}/payments/{payment}", expensepayments.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.expense-payments.destroy")
-		route.Post("/expenses/{expense}/attachments", expenseattachments.Store).Limits(web.Limits{Uploads: uploadLimit}).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.expense-attachments.store")
-		route.Get("/expenses/{expense}/attachments/{file}", expenseattachments.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.expense-attachments.show")
-		route.Delete("/expenses/{expense}/attachments/{file}", expenseattachments.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.expense-attachments.destroy")
+func apiExpenseRoutes(read, write *routing.Router) {
+	accountant := write.Middleware(accountaccess.Can{Section: models.SectionExpenses, AccountantWrites: true})
+	accountant.Post("/bulk-expenses", bulkexpenses.Store).Name("bulk-expenses.store")
+	accountant.Post("/expenses/{expense}/lock", lockedexpenses.Store).Name("locked-expenses.store")
+	accountant.Delete("/expenses/{expense}/lock", lockedexpenses.Destroy).Name("locked-expenses.destroy")
 
-		route.Delete("/inbox", inbox.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.inbox.destroy")
-		route.Get("/inbox/files", inboxfiles.Index).Middleware(auth.RequireScopes(models.APIRead)).Name("api.inbox-files.index")
-		route.Post("/inbox/files", inboxfiles.Store).Limits(web.Limits{Body: apiInboxBodyLimit, Uploads: uploadLimit}).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.inbox-files.store")
-		route.Get("/inbox/files/{file}", inboxfiles.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.inbox-files.show")
-		route.Patch("/inbox/files/{file}", inboxfiles.Update).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.inbox-files.update")
-		route.Delete("/inbox/files/{file}", inboxfiles.Destroy).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.inbox-files.destroy")
-		route.Post("/inbox/files/{file}/attachment", inboxattachments.Store).Middleware(auth.RequireScopes(models.APIWrite)).Name("api.inbox-attachments.store")
-	})
+	section := accountaccess.Can{Section: models.SectionExpenses}
+	read, write = read.Middleware(section), write.Middleware(section)
+
+	read.Resource("expenses", routing.Resource{Index: expenses.Index, Create: expenses.Create, Show: expenses.Show})
+	write.Limits(documentLimits).Resource("expenses", routing.Resource{Store: expenses.Store, Update: expenses.Update, Destroy: expenses.Destroy})
+	read.Get("/expenses/{expense}/isdoc", expenseisdocs.Show).Name("expense-isdocs.show")
+	write.Prefix("/expenses/{expense}").Name("expense-").Resource("payments", routing.Resource{Store: expensepayments.Store, Destroy: expensepayments.Destroy})
+	write.Post("/expenses/{expense}/attachments", expenseattachments.Store).Limits(web.Limits{Uploads: uploadLimit}).Name("expense-attachments.store")
+	read.Get("/expenses/{expense}/attachments/{file}", expenseattachments.Show).Name("expense-attachments.show")
+	write.Delete("/expenses/{expense}/attachments/{file}", expenseattachments.Destroy).Name("expense-attachments.destroy")
+
+	write.Delete("/inbox", inbox.Destroy).Name("inbox.destroy")
+	read.Prefix("/inbox").Name("inbox-").Resource("files", routing.Resource{Index: inboxfiles.Index, Show: inboxfiles.Show})
+	write.Post("/inbox/files", inboxfiles.Store).Limits(web.Limits{Body: apiInboxBodyLimit, Uploads: uploadLimit}).Name("inbox-files.store")
+	write.Prefix("/inbox").Name("inbox-").Resource("files", routing.Resource{Update: inboxfiles.Update, Destroy: inboxfiles.Destroy})
+	write.Post("/inbox/files/{file}/attachment", inboxattachments.Store).Name("inbox-attachments.store")
 }

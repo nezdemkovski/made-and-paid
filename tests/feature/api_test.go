@@ -2,6 +2,8 @@ package feature_test
 
 import (
 	"net/http"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -260,6 +262,43 @@ func TestAPITokenHistoryRecordsOnlySuccessfulChangesWithoutSecrets(t *testing.T)
 		AssertProp("events.data.0.kind", "api_token_revoked").AssertProp("events.data.0.detail", nil).
 		AssertProp("events.data.1.kind", "api_token_created").AssertProp("events.data.1.detail", nil)
 	stranger(o.guest.NewBrowser()).Get("/settings/user/events").AssertProp("events.total", 0)
+}
+
+func TestEveryRESTRouteRequiresTheScopeOfItsKind(t *testing.T) {
+	o := newAPIOwner(t)
+	unscoped := []string{"/api/health/progress", "/api/{fallback...}"}
+	without := map[string]*laraveltest.Client{
+		models.APIRead:     o.guest.WithToken(issueAPIToken(t, o.web, "Without read", models.APIWrite, models.APIWebhooks)),
+		models.APIWrite:    o.guest.WithToken(issueAPIToken(t, o.web, "Without write", models.APIRead, models.APIWebhooks)),
+		models.APIWebhooks: o.guest.WithToken(issueAPIToken(t, o.web, "Without webhooks", models.APIRead, models.APIWrite)),
+	}
+	checked := map[string]bool{}
+	for _, route := range appRoutes(t, o.guest) {
+		if !strings.HasPrefix(route.URI, "/api/") || slices.Contains(unscoped, route.URI) {
+			continue
+		}
+		path := strings.Replace(route.URI, "{account}", itoa(o.account.ID), 1)
+		path = routeParameter.ReplaceAllString(path, "1")
+		for _, method := range route.Methods {
+			if method == http.MethodHead {
+				continue
+			}
+			scope := models.APIWrite
+			if strings.Contains(route.URI, "/webhooks") {
+				scope = models.APIWebhooks
+			} else if method == http.MethodGet {
+				scope = models.APIRead
+			}
+			t.Run(method+" "+route.URI, func(t *testing.T) {
+				submit(t, without[scope], method, path, map[string]any{}).AssertForbidden().
+					AssertHeader("WWW-Authenticate", `Bearer error="insufficient_scope", scope="`+scope+`"`)
+			})
+			checked[scope] = true
+		}
+	}
+	if len(checked) != len(without) {
+		t.Fatalf("checked only the scopes %v", checked)
+	}
 }
 
 func TestRESTDocumentWritesRequireTheWriteScope(t *testing.T) {

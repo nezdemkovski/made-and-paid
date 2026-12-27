@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/accountaccess"
 	"app/apiauth"
 	"app/handlers/api/accounts"
 	"app/handlers/api/progress"
@@ -17,19 +18,21 @@ import (
 const apiRequestsPerMinute = 400
 
 func API(route *routing.Router, cfg *config.Config) {
-	route.Get("/health/progress", progress.Show).Name("api.progress.show")
+	route = route.Name("api.")
+	route.Get("/health/progress", progress.Show).Name("progress.show")
 
-	route.Middleware(auth.Authenticate{}, web.MiddlewareFunc(apiauth.Token), throttle.ThrottlePerMinute(apiRequestsPerMinute).WithBucket("api")).Group(func(route *routing.Router) {
-		route.Get("/user", users.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.user.show")
+	authenticated := route.Middleware(auth.Authenticate{}, web.MiddlewareFunc(apiauth.Token), throttle.ThrottlePerMinute(apiRequestsPerMinute).WithBucket("api"))
+	authenticated.Middleware(auth.RequireScopes(models.APIRead)).Get("/user", users.Show).Name("user.show")
 
-		route.Prefix("/accounts/{account}").Middleware(web.MiddlewareFunc(apiauth.Account)).Group(func(route *routing.Router) {
-			route.Get("/", accounts.Show).Middleware(auth.RequireScopes(models.APIRead)).Name("api.accounts.show")
-			apiEventRoutes(route)
-			apiContactRoutes(route)
-			apiInventoryRoutes(route)
-			apiGeneratorRoutes(route)
-			apiExpenseRoutes(route)
-			apiInvoiceRoutes(route)
-		})
-	})
+	account := authenticated.Prefix("/accounts/{account}").Middleware(web.MiddlewareFunc(apiauth.Account))
+	read := account.Middleware(auth.RequireScopes(models.APIRead))
+	write := account.Middleware(auth.RequireScopes(models.APIWrite))
+	read.Get("/", accounts.Show).Name("accounts.show")
+	apiEventRoutes(read, write)
+	apiWebhookRoutes(account.Middleware(auth.RequireScopes(models.APIWebhooks), accountaccess.OwnerOnly{}))
+	apiContactRoutes(read, write)
+	apiInventoryRoutes(read, write)
+	apiGeneratorRoutes(read, write)
+	apiExpenseRoutes(read, write)
+	apiInvoiceRoutes(read, write)
 }
