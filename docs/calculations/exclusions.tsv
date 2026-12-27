@@ -218,7 +218,6 @@ handlers/publicownershiptransfers/publicownershiptransfers.go	Request validation
 handlers/recurringexpenses/recurringexpenses.go	Request validation, dispatch or output of existing values
 handlers/recurringinvoices/recurringinvoices.go	Request validation, dispatch or output of existing values
 handlers/rejectedestimates/rejectedestimates.go	Request validation, dispatch or output of existing values
-handlers/reports/reports.go	Request validation, dispatch or output of existing values
 handlers/reportsettings/reportsettings.go	Request validation, dispatch or output of existing values
 handlers/reportsheets/reportsheets.go	Request validation, dispatch or output of existing values
 handlers/resolvedtodos/resolvedtodos.go	Request validation, dispatch or output of existing values
@@ -515,6 +514,7 @@ resources/js/lib/fields.tsx	No independent numerical rule found in source scan
 resources/js/lib/flash.ts	Flash handling and presence checks
 resources/js/lib/identities.ts	Identifier lookup only
 resources/js/lib/notify.ts	No independent numerical rule found in source scan
+resources/js/lib/save-attachment.ts	Downloads the returned binary attachment without deriving any amount
 resources/js/lib/select-choice.ts	No independent numerical rule found in source scan
 resources/js/lib/source.ts	No independent numerical rule found in source scan
 resources/js/lib/use-media-query.ts	No independent numerical rule found in source scan

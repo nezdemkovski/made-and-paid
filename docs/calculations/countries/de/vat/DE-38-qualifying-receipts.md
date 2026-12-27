@@ -38,4 +38,4 @@ A negative receipt on a negative invoice reduces turnover unless that document i
 
 ## Tests
 
-[PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)
+[Signed refunds and exclusions](../../../../../tests/feature/german_accounting_test.go) · [PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)

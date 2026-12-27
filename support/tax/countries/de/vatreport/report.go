@@ -135,7 +135,7 @@ type Report struct {
 	Lines    []Line      `json:"lines"`
 	ZM       []Statement `json:"zm"`
 	Sources  []Source    `json:"sources"`
-	Turnover Turnover    `json:"turnover"`
+	Turnover Turnover    `json:"-"`
 	Issues   []Issue     `json:"issues"`
 	Balance  string      `json:"balance"`
 }
