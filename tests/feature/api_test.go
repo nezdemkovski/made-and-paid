@@ -261,3 +261,40 @@ func TestAPITokenHistoryRecordsOnlySuccessfulChangesWithoutSecrets(t *testing.T)
 		AssertProp("events.data.1.kind", "api_token_created").AssertProp("events.data.1.detail", nil)
 	stranger(o.guest.NewBrowser()).Get("/settings/user/events").AssertProp("events.total", 0)
 }
+
+func TestRESTDocumentWritesRequireTheWriteScope(t *testing.T) {
+	o := newAPIOwner(t)
+	contact := apiContact(o, "Buyer")
+	documents := []struct {
+		path  string
+		table string
+		form  map[string]any
+	}{
+		{"/invoices", "invoices", invoiceForm(contact.ID, nil)},
+		{"/estimates", "estimates", estimateForm(contact.ID, nil)},
+		{"/expenses", "expenses", expenseForm(contact.ID, nil)},
+		{"/generators", "generators", generatorForm(contact.ID, nil)},
+		{"/expense-generators", "expense_generators", expenseGeneratorForm(contact.ID, nil)},
+	}
+	write := o.guest.WithToken(issueAPIToken(t, o.web, "Importer", models.APIWrite))
+	for _, scope := range []string{models.APIRead, models.APIWebhooks} {
+		api := o.guest.WithToken(issueAPIToken(t, o.web, scope, scope))
+		for _, d := range documents {
+			t.Run(scope+d.path, func(t *testing.T) {
+				path := accountPath(o.account, d.path)
+				created := write.PostJSON(path, d.form).AssertCreated().JSON[struct {
+					ID int64 `json:"id"`
+				}]()
+				before, err := db.Table(d.table).Count(o.guest.Context())
+				if err != nil {
+					t.Fatal(err)
+				}
+				api.PostJSON(path, d.form).AssertForbidden().
+					AssertHeader("WWW-Authenticate", `Bearer error="insufficient_scope", scope="api:write"`)
+				api.PatchJSON(path+"/"+itoa(created.ID), d.form).AssertForbidden().
+					AssertHeader("WWW-Authenticate", `Bearer error="insufficient_scope", scope="api:write"`)
+				o.guest.AssertDatabaseCount(d.table, int(before))
+			})
+		}
+	}
+}
