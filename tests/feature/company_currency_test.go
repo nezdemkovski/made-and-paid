@@ -32,7 +32,8 @@ func TestGermanAdvanceUsesTheReceiptMonthUnlessAFixedRateApplies(t *testing.T) {
 		if len(paid.Payments) != 1 || paid.Payments[0].TaxDocumentID == nil {
 			t.Fatal("missing tax document")
 		}
-		s.api.Get(s.on(*paid.Payments[0].TaxDocumentID, "")).AssertOK().AssertJSONPath("exchange_rate", tc.rate).AssertJSONPath("total_local", tc.total)
+		s.api.Get(s.on(*paid.Payments[0].TaxDocumentID, "")).AssertOK().AssertJSONPath("exchange_rate", tc.rate).AssertJSONPath("total_local", tc.total).
+			AssertJSONPath("issued_on", "2026-11-03").AssertJSONPath("taxable_fulfillment_due", "2026-11-03").AssertJSONPath("paid_on", "2026-11-03")
 	}
 	fx.AssertNothingSent()
 }
