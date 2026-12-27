@@ -21,6 +21,7 @@ func TestPriorYearAndStartupThresholdsStayInclusiveUntilFirstCentAbove(t *testin
 	}{
 		{"25000", "100000", false, Warning, "100.00", false},
 		{"25000.01", "0", false, Ineligible, "0.00", false},
+		{"25000.01", "100001", false, Ineligible, "100.00", true},
 		{"0", "25000", true, Warning, "100.00", false},
 		{"0", "25000.01", true, Exceeded, "100.00", true},
 		{"0", "22500", true, Warning, "90.00", false},
@@ -34,6 +35,30 @@ func TestPriorYearAndStartupThresholdsStayInclusiveUntilFirstCentAbove(t *testin
 	got := Threshold(2026, false, []Receipt{{2, date.Date{Year: 2026, Month: 1, Day: 3}, decimal.Int(-20000)}, {1, date.Date{Year: 2026, Month: 1, Day: 2}, decimal.Int(100001)}})
 	if got.CrossingID != 1 || got.Status != Exceeded || got.Current != "80001.00" || got.AboveLimit {
 		t.Fatal(got)
+	}
+}
+
+func TestThresholdLinksOnlyOneInvoiceOnTheFirstCrossingDay(t *testing.T) {
+	day := date.Date{Year: 2026, Month: 1, Day: 2}
+	first := Receipt{1, day, decimal.Int(15000)}
+	second := Receipt{2, day, decimal.Int(15000)}
+	refund := Receipt{3, day.AddDays(1), decimal.Int(-6000)}
+	later := Receipt{4, day.AddDays(2), decimal.Int(2000)}
+	for _, tc := range []struct {
+		receipts []Receipt
+		current  string
+		id       int64
+	}{
+		{[]Receipt{first, first}, "30000.00", 1},
+		{[]Receipt{second, first, refund}, "24000.00", 0},
+		{[]Receipt{first, second, refund, later}, "26000.00", 0},
+		{[]Receipt{{1, day, decimal.Int(26000)}, second}, "41000.00", 0},
+		{[]Receipt{{1, day, decimal.Int(26000)}, {2, day, decimal.Int(-2000)}}, "24000.00", 0},
+	} {
+		got := Threshold(2026, true, tc.receipts)
+		if got.Status != Exceeded || got.Current != tc.current || got.CrossingID != tc.id {
+			t.Errorf("%+v => %+v", tc, got)
+		}
 	}
 }
 
