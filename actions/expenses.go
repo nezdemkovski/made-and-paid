@@ -353,7 +353,7 @@ func storeExpense(ctx context.Context, accountID int64, createdBy *int64, f Expe
 		if err := setAttachments(ctx, accountID, ExpenseFiles(id), f.AttachmentIDs); err != nil {
 			return 0, err
 		}
-		if err := setTags(ctx, accountID, expenseTags, id, f.Tags); err != nil {
+		if err := setTags(ctx, accountID, &models.Expense{ID: id}, f.Tags); err != nil {
 			return 0, err
 		}
 		if !draft {
@@ -434,7 +434,7 @@ func updateExpense(ctx context.Context, accountID, id int64, formOf func(models.
 		if err := setAttachments(ctx, accountID, ExpenseFiles(id), f.AttachmentIDs); err != nil {
 			return err
 		}
-		if err := setTags(ctx, accountID, expenseTags, id, f.Tags); err != nil {
+		if err := setTags(ctx, accountID, &models.Expense{ID: id}, f.Tags); err != nil {
 			return err
 		}
 		updated, err := Find[models.Expense](ctx, accountID, id)

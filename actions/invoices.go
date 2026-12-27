@@ -212,7 +212,7 @@ func updateInvoice(ctx context.Context, accountID, id int64, formOf func(models.
 		if err := setAttachments(ctx, accountID, InvoiceFiles(id), form.AttachmentIDs); err != nil {
 			return err
 		}
-		if err := setTags(ctx, accountID, invoiceTags, id, form.Tags); err != nil {
+		if err := setTags(ctx, accountID, &models.Invoice{ID: id}, form.Tags); err != nil {
 			return err
 		}
 		if err := recordEetSale(ctx, accountID, id, form.EetTransactionAt); err != nil {
@@ -494,7 +494,7 @@ func insertInvoice(ctx context.Context, accountID int64, form InvoiceForm, set d
 	if err := setAttachments(ctx, accountID, InvoiceFiles(id), form.AttachmentIDs); err != nil {
 		return 0, err
 	}
-	if err := setTags(ctx, accountID, invoiceTags, id, form.Tags); err != nil {
+	if err := setTags(ctx, accountID, &models.Invoice{ID: id}, form.Tags); err != nil {
 		return 0, err
 	}
 	if !b.Draft {

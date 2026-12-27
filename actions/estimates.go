@@ -231,7 +231,7 @@ func StoreEstimate(ctx context.Context, accountID int64, f EstimateForm) (int64,
 		if err := setAttachments(ctx, accountID, EstimateFiles(id), f.AttachmentIDs); err != nil {
 			return 0, err
 		}
-		return id, setTags(ctx, accountID, estimateTags, id, f.Tags)
+		return id, setTags(ctx, accountID, &models.Estimate{ID: id}, f.Tags)
 	})
 }
 
@@ -273,7 +273,7 @@ func updateEstimate(ctx context.Context, accountID, id int64, formOf func(models
 		if err := setAttachments(ctx, accountID, EstimateFiles(id), f.AttachmentIDs); err != nil {
 			return err
 		}
-		return setTags(ctx, accountID, estimateTags, id, f.Tags)
+		return setTags(ctx, accountID, &models.Estimate{ID: id}, f.Tags)
 	})
 }
 
