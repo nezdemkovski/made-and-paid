@@ -455,3 +455,19 @@ func TestCAMTSeparateChargesCanShareTransferUETR(t *testing.T) {
 		seen[lines[0].ExternalID] = true
 	}
 }
+
+func TestCAMTSupplementaryTransactionIDsSurviveAmountCorrections(t *testing.T) {
+	for _, tag := range []string{"AcctSvcrTxId", "AcctOwnrTxId", "MktInfrstrctrTxId"} {
+		for _, purpose := range []string{"", "<Purp><Cd>REFU</Cd></Purp>"} {
+			raw := strings.NewReplacer("TxId", tag, "<RmtInf>", purpose+"<RmtInf>").Replace(bookedCredit)
+			var first string
+			for _, amount := range []string{"100.00", "105.00"} {
+				lines, err := ParseCAMT(strings.Replace(raw, "100.00", amount, 1), Destination{Currency: "EUR"})
+				if err != nil || len(lines) != 1 || first != "" && lines[0].ExternalID != first {
+					t.Fatal(tag, lines, err)
+				}
+				first = lines[0].ExternalID
+			}
+		}
+	}
+}

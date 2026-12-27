@@ -10,6 +10,9 @@ import (
 
 type camtReferences struct {
 	BankReference string `xml:"AcctSvcrRef"`
+	Servicer      string `xml:"AcctSvcrTxId"`
+	Owner         string `xml:"AcctOwnrTxId"`
+	Market        string `xml:"MktInfrstrctrTxId"`
 	Transaction   string `xml:"TxId"`
 	EndToEnd      string `xml:"EndToEndId"`
 	Clearing      string `xml:"ClrSysRef"`
@@ -24,7 +27,7 @@ type camtReferences struct {
 
 func (r camtReferences) notes() []string {
 	var notes []string
-	for _, field := range [][2]string{{"TxId", r.Transaction}, {"EndToEndId", r.EndToEnd}, {"ClrSysRef", r.Clearing}, {"UETR", r.UETR}} {
+	for _, field := range [][2]string{{"AcctSvcrTxId", r.Servicer}, {"AcctOwnrTxId", r.Owner}, {"MktInfrstrctrTxId", r.Market}, {"TxId", r.Transaction}, {"EndToEndId", r.EndToEnd}, {"ClrSysRef", r.Clearing}, {"UETR", r.UETR}} {
 		if field[1] != "" {
 			notes = append(notes, fmt.Sprintf("%s=%q", field[0], field[1]))
 		}
@@ -134,6 +137,8 @@ func (e camtEntry) identity(d *camtDetails, statement, date string) (string, str
 		return "camt", e.Reference
 	case d != nil && hasBankID(d.Refs.BankReference):
 		return "camt", d.Refs.BankReference
+	case d != nil && hasBankID(d.Refs.Servicer):
+		return "camt-servicer", d.Refs.Servicer
 	case charge && hasBankID(d.Refs.Transaction):
 		return "camt-charge", transactionID(d.Refs.Transaction)
 	case !charge && d != nil && hasBankID(d.Refs.UETR):
@@ -148,6 +153,10 @@ func (e camtEntry) identity(d *camtDetails, statement, date string) (string, str
 		return "camt-tx", id
 	case !charge && d != nil && hasBankID(d.Refs.Clearing):
 		return "camt-clearing", transactionID(d.Refs.Clearing)
+	case !charge && d != nil && hasBankID(d.Refs.Market):
+		return "camt-market", transactionID(d.Refs.Market)
+	case !charge && d != nil && hasBankID(d.Refs.Owner):
+		return "camt-owner", transactionID(d.Refs.Owner)
 	case hasBankID(e.EntryReference):
 		if !hasBankID(statement) {
 			return "camt-dated-entry", fmt.Sprintf("%q %q", date, e.EntryReference)

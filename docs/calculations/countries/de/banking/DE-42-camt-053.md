@@ -52,7 +52,7 @@ Reversals, [returned payments](https://www.iso20022.org/message/mdr/12666/downlo
 
 Connected feeds require a separate provider decision. Compare a regulated account information provider with direct EBICS onboarding. Review consent, revocation, available accounts, booking identifiers, backfill, outage recovery and bank coverage before connecting. See the [Bundesbank PSD2 glossary](https://www.bundesbank.de/en/tasks/payment-systems/psd2/psd2-glossary-775962). This workflow imports files only.
 
-Read the servicer reference from the entry first, then from its single transaction. Keep structured reversal references for duplicate detection and leave them out of automatic pairing.
+Preserve [SIX transaction identifiers](https://www.six-group.com/dam/download/banking-services/standardization/sps/ig-cash-management-sps-2026-en.pdf#page=77) from the servicer, market infrastructure and account owner before falling back to entry numbers. Read the servicer reference from the entry first, then from its single transaction. Keep structured reversal references for duplicate detection and leave them out of automatic pairing.
 
 [SIX §3.10](https://www.six-group.com/dam/download/banking-services/standardization/sps/ig-cash-management-sps-2025-en.pdf#page=35) describes original parties on returns. Preserve [ultimate parties](https://www.iso20022.org/message/mdr/12666/download/111#page=209) and party identifiers for payments made on behalf of others. Keep [local account identifiers](https://www.iso20022.org/message/mdr/12666/download/111#page=953) and their schemes in notes. Preserve both names and IBANs in the manual reconciliation note on returns and reversals. The booking direction alone cannot identify the counterparty.
 
