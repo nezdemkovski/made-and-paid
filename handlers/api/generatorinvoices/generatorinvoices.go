@@ -1,8 +1,6 @@
 package generatorinvoices
 
 import (
-	"net/http"
-
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -23,5 +21,5 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(invoice).WithStatus(http.StatusCreated)
+	return web.Created(invoice)
 }
