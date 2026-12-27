@@ -70,6 +70,7 @@ export interface PaymentAdjustment {
 
 export interface CountryCapabilities extends Record<CountryFeature, boolean> {
   fiscalization: Fiscalization;
+  exchangeRateSource?: string;
   paymentAdjustment?: PaymentAdjustment;
   invoiceFormats: string[];
   readableFormat?: string;
