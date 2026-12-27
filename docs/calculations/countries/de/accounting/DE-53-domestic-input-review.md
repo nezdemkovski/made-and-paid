@@ -4,9 +4,9 @@
 
 **Verification status** Product
 
-**Last verified** 24 December 2026 for the statutory boundary of ordinary domestic input VAT
+**Last verified** 27 December 2026 for the statutory boundary of ordinary domestic input VAT
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -22,7 +22,7 @@ Keep an uncertain supplier charge out of automatic German input VAT deductions a
 
 ## Formula and rounding
 
-For an ordinary purchase with nonzero input VAT, the saved supplier country must be DE to proceed automatically. Use the supplier snapshot on the expense. Changing a contact later leaves the assessment unchanged. UStVA sends a foreign or missing country to review and omits the deduction. EÜR and DATEV stop before returning an attachment. This check compares the exact signed tax with zero and performs no rounding. Other eligibility checks still apply.
+For an ordinary purchase with nonzero input VAT, the saved supplier country must be DE to proceed automatically. Use the supplier snapshot on the expense. Changing a contact later leaves the assessment unchanged. UStVA sends a foreign or missing country to review and omits the deduction. EÜR and DATEV stop before returning an attachment. For DATEV and EÜR, also check each saved VAT band. A nonzero tax amount or a nonzero gross amount at a nonzero rate requires supplier review outside DE. The check uses the stored amounts without further rounding. Other eligibility checks still apply.
 
 ## Expected calculation and worked example
 
@@ -30,7 +30,7 @@ A payer records EUR 100 plus EUR 19 charged by an Austrian supplier. The workshe
 
 ## Edge cases
 
-Credits follow the same rule. A zero charge needs no input tax classification. Non-payers have no input deduction and retain gross costs. Self-assessment follows [DE-34](../vat/DE-34-input-vat-and-eu-purchases.md). Reverse charge remains outside the supported expense exports.
+Credits follow the same rule. A EUR 0.02 expense at 19% still carries a DATEV input key even when VAT rounds to zero. Opposite VAT amounts of EUR 133 and −133 still produce separate postings. A purchase entirely at 0% needs no input key. Non-payers have no input deduction and retain gross costs. Self-assessment follows [DE-34](../vat/DE-34-input-vat-and-eu-purchases.md). Reverse charge remains outside the supported expense exports.
 
 ## Tests
 

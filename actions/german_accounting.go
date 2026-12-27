@@ -126,7 +126,7 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 			supplierCountry = ValueOr(e.Supplier.V.Country, "")
 			d.Party = e.Supplier.V.Name
 		}
-		if d.InputVAT && !accounting.DomesticInputVAT(supplierCountry, money.MustAmount(e.VatTotal)) {
+		if d.InputVAT && !accounting.DomesticInputVAT(supplierCountry, money.MustAmount(e.VatTotal), e.VatRows.V...) {
 			return nil, errGermanReview.With("kind", vatreport.Expense).With("id", e.ID)
 		}
 		if e.Currency != "EUR" || !e.TaxDeductible || e.IncomeTaxCost != nil || e.TransferredTaxLiability || ValueOr(e.VATDeductionPercent, 100) != 100 || e.VATCoefficient != nil || !batch.Add(d) {

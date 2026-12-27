@@ -1026,3 +1026,11 @@ The [German review](de.md) separates statutory checks from format and product de
 | ID | Date | Result | Evidence |
 | --- | --- | --- | --- |
 | DE-37 | 2026-12-27 | verified | [2025–26 thresholds](countries/de/vat/DE-37-small-business-turnover-thresholds.md) · [UStG § 19(1)–(2)](https://www.gesetze-im-internet.de/ustg_1980/__19.html) · [BMF 19.1(2)–(3)](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2025-03-18-sonderregelung-kleinunternehmer.pdf?__blob=publicationFile&v=3) · [Two same-day EUR 15,000 receipts exceed the start-year limit. The app withholds an ambiguous invoice link.](../../tests/feature/german_vat_report_test.go) |
+
+## Germany on 27 December 2026 · VAT bands in 2025 and 2026 exports
+
+| ID | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| DE-50 | 2026-12-27 | partial | [DATEV tax keys 8 and 9](https://www.datev.de/dnlexom/v2/content/files/st11592191627_de.pdf#page=47) · [The domestic batch posts EUR 2,033 and reverses EUR 833. The Austrian batch stops for review.](../../tests/feature/german_input_vat_test.go) External import remains open. |
+| DE-52 | 2026-12-27 | partial | [BMF 2025](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2025-08-29-anlage-EUER-2025.pdf?__blob=publicationFile&v=3#page=3) · [BMF 2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2026-09-01-anlage-EUER-2026.pdf?__blob=publicationFile&v=3#page=3) · [EUR 1,200 and EUR 0.02 with zero net VAT still belong in field 112. Mixed rates including zero require review.](../../tests/feature/german_accounting_test.go) |
+| DE-53 | 2026-12-27 | product | [UStG § 15(1) no. 1](https://www.gesetze-im-internet.de/ustg_1980/__15.html) · [DATEV and EÜR check the supplier for each input band even when VAT cancels or rounds to zero.](../../tests/feature/german_input_vat_test.go) The country check is a product safeguard. |

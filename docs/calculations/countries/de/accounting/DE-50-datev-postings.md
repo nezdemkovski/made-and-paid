@@ -45,11 +45,13 @@ A credit reducing two gross bands by EUR 119 and EUR 107 credits customer 10015 
 
 A batch containing a 5% sale or a gross amount of EUR 0.001 fails even when the sum of all bands matches the document total. The batch retains no rows from the rejected document.
 
-For a payer with nonzero charged tax, a foreign or missing supplier country stops the download for review under [DE-53](DE-53-domestic-input-review.md).
+For VAT payers, check each purchase band before export. A foreign or missing supplier country stops the download even when positive and negative VAT cancel or a taxable amount rounds to zero VAT. See [DE-53](DE-53-domestic-input-review.md).
 
 Personal account numbers use 10000 or 70000 plus a company-specific ordinal (1–29999). The migration numbers existing contacts by ascending ID per German company. Each new contact receives the next number under a transaction lock. Deleting a contact leaves its number reserved. Verify any contacts merged since the original posting. Verify against the client's ledger before import. All expenses use a general expense proposal. Reclassify specific costs. Foreign currencies, unsupported taxes, advance settlements, partial deductions, invalid references, missing personal accounts and unreconciled amounts stop export. Source files are limited to 128 MiB per batch. A missing expense attachment leaves an empty file list. Reconcile all manifest amounts, names and evidence including separately retained original electronic invoices. PDF renders reflect current application output. The draft file creates no DATEV connection, import acknowledgement or evidence of submission.
 
 ## Tests
+
+[Signed purchase bands, rounded VAT and supplier review](../../../../../tests/feature/german_input_vat_test.go)
 
 [Correction reference during concurrent edits](../../../../../tests/feature/datev_snapshot_test.go)
 
