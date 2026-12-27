@@ -1,7 +1,7 @@
 import { useState, type ReactNode, type SubmitEvent } from "react";
 import { useShellProps } from "@/features/navigation/lib/shell-props";
 import { ReportEntryKind } from "@/types/reports";
-import type { Problem } from "@/types/shared";
+import { AccountingReport, type Problem } from "@/types/shared";
 import { saveAttachment } from "@/lib/save-attachment";
 import { problemMessage } from "@/lib/lookups";
 import { Link, router } from "@inertiajs/react";
@@ -349,61 +349,66 @@ export default function Accounting({
   const { t } = useTranslation("reports");
   const today = useToday();
   const [year, setYear] = useState(2026);
+  const reports = useShellProps().account?.capabilities.accountingReports;
   return (
     <>
       <PageHeader title={t("accounting.title")} parentHref="/reports" />
       <div className="grid grid-cols-1 gap-5 wrap-anywhere">
         {annualTurnover && <AnnualTurnover progress={annualTurnover} />}
         {vat && period && <Worksheet period={period} vat={vat} payer={payer} />}
-        <Panel className="grid min-w-0 grid-cols-1 gap-4 p-5">
-          <h2 className="text-xl">{t("accounting.datevTitle")}</h2>
-          <p>{t("accounting.file")}</p>
-          <ExportForm action={path + "/datev"}>
-            <Year onChange={setYear} />
-            <label>
-              {t("period.label")}
-              <NativeSelect name="month" key={year} defaultValue={Number(today.slice(5, 7))}>
-                {availableMonths(year, today).map((m) => (
-                  <NativeSelectOption value={m} key={m}>
-                    {monthName(m)}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </label>
-            <label>
-              {t("accounting.chart")}
-              <NativeSelect name="chart">
-                {charts.map((c) => (
-                  <NativeSelectOption key={c}>{c}</NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </label>
-            <label>
-              {t("accounting.advisor")}
-              <Input
-                name="advisor"
-                inputMode="numeric"
-                pattern="(?!1000$)[1-9][0-9]{3,6}"
-                required
-              />
-            </label>
-            <label>
-              {t("accounting.client")}
-              <Input name="client" inputMode="numeric" pattern="[1-9][0-9]{0,4}" required />
-            </label>
-          </ExportForm>
-        </Panel>
-        <Panel className="grid min-w-0 grid-cols-1 gap-4 p-5">
-          <h2 className="text-xl">{t("accounting.eurTitle")}</h2>
-          <p>{t("accounting.eur")}</p>
-          <details>
-            <summary className="cursor-pointer font-semibold">{t("accounting.tags")}</summary>
-            <p className="mt-2">{t("accounting.mapping")}</p>
-          </details>
-          <ExportForm action={path + "/eur"}>
-            <Year />
-          </ExportForm>
-        </Panel>
+        {reports?.includes(AccountingReport.DATEV) && (
+          <Panel className="grid min-w-0 grid-cols-1 gap-4 p-5">
+            <h2 className="text-xl">{t("accounting.datevTitle")}</h2>
+            <p>{t("accounting.file")}</p>
+            <ExportForm action={path + "/datev"}>
+              <Year onChange={setYear} />
+              <label>
+                {t("period.label")}
+                <NativeSelect name="month" key={year} defaultValue={Number(today.slice(5, 7))}>
+                  {availableMonths(year, today).map((m) => (
+                    <NativeSelectOption value={m} key={m}>
+                      {monthName(m)}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </label>
+              <label>
+                {t("accounting.chart")}
+                <NativeSelect name="chart">
+                  {charts.map((c) => (
+                    <NativeSelectOption key={c}>{c}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </label>
+              <label>
+                {t("accounting.advisor")}
+                <Input
+                  name="advisor"
+                  inputMode="numeric"
+                  pattern="(?!1000$)[1-9][0-9]{3,6}"
+                  required
+                />
+              </label>
+              <label>
+                {t("accounting.client")}
+                <Input name="client" inputMode="numeric" pattern="[1-9][0-9]{0,4}" required />
+              </label>
+            </ExportForm>
+          </Panel>
+        )}
+        {reports?.includes(AccountingReport.GermanCashLedger) && (
+          <Panel className="grid min-w-0 grid-cols-1 gap-4 p-5">
+            <h2 className="text-xl">{t("accounting.eurTitle")}</h2>
+            <p>{t("accounting.eur")}</p>
+            <details>
+              <summary className="cursor-pointer font-semibold">{t("accounting.tags")}</summary>
+              <p className="mt-2">{t("accounting.mapping")}</p>
+            </details>
+            <ExportForm action={path + "/eur"}>
+              <Year />
+            </ExportForm>
+          </Panel>
+        )}
       </div>
     </>
   );

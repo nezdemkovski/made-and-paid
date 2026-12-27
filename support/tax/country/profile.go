@@ -11,7 +11,9 @@ type FiscalizationProvider string
 const FiscalizationNone FiscalizationProvider = "none"
 
 type Capabilities struct {
-	AccountingReports         bool                  `json:"accountingReports"`
+	AccountingReports         []AccountingReport    `json:"accountingReports"`
+	EUPurchaseClassification  bool                  `json:"euPurchaseClassification"`
+	TurnoverExclusion         bool                  `json:"turnoverExclusion"`
 	Fiscalization             FiscalizationProvider `json:"fiscalization"`
 	VATFilings                bool                  `json:"vatFilings"`
 	IncomeTax                 bool                  `json:"incomeTax"`
@@ -71,6 +73,15 @@ func (r *Registry) Profile(code string) Profile {
 	var p Profile
 	if c, ok := r.Get(code); ok {
 		p = c.Profile()
+	}
+	p.Capabilities.AccountingReports = []AccountingReport{}
+	if provider, ok := Capability[Accounting](r, code); ok {
+		for _, report := range provider.AccountingReports() {
+			switch report {
+			case GermanVATWorksheet, DATEV, GermanCashLedger:
+				p.Capabilities.AccountingReports = append(p.Capabilities.AccountingReports, report)
+			}
+		}
 	}
 	p.Capabilities.InvoiceFormats = []FormatKey{}
 	for _, f := range r.Formats(code) {

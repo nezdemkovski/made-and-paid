@@ -30,6 +30,26 @@ type Country interface {
 	Profile() Profile
 }
 
+type AnnualTurnoverRule string
+
+const GermanSmallBusiness AnnualTurnoverRule = "de-small-business"
+
+type AnnualTurnover interface {
+	AnnualTurnoverRule() AnnualTurnoverRule
+}
+
+type AccountingReport string
+
+const (
+	GermanVATWorksheet AccountingReport = "de-vat"
+	DATEV              AccountingReport = "datev"
+	GermanCashLedger   AccountingReport = "de-eur"
+)
+
+type Accounting interface {
+	AccountingReports() []AccountingReport
+}
+
 type File struct {
 	ContentType string
 	Data        []byte

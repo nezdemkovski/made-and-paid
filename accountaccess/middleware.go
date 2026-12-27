@@ -9,6 +9,7 @@ import (
 
 	"app/actions"
 	"app/models"
+	"app/support/tax/country"
 )
 
 func CurrentAccount(r *web.Request, next web.Next) *web.Response {
@@ -106,11 +107,15 @@ type Requires func(actions.CountryCapabilities) bool
 
 var (
 	EET               Requires = func(c actions.CountryCapabilities) bool { return c.Fiscalization == actions.FiscalizationEET }
-	AccountingReports Requires = func(c actions.CountryCapabilities) bool { return c.AccountingReports }
+	AccountingReports Requires = func(c actions.CountryCapabilities) bool { return len(c.AccountingReports) > 0 }
 	VATFilings        Requires = func(c actions.CountryCapabilities) bool { return c.VATFilings }
 	IncomeTax         Requires = func(c actions.CountryCapabilities) bool { return c.IncomeTax }
 	VATThreshold      Requires = func(c actions.CountryCapabilities) bool { return c.VATThreshold }
 )
+
+func AccountingReport(report country.AccountingReport) Requires {
+	return func(c actions.CountryCapabilities) bool { return c.SupportsReport(report) }
+}
 
 func (requires Requires) Handle(r *web.Request, next web.Next) *web.Response {
 	if !requires(actions.CurrentCapabilities(r)) {

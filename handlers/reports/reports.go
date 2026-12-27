@@ -28,7 +28,7 @@ func Index(r *web.Request) *web.Response {
 			return year.Filters(), err
 		},
 		"annualTurnover": inertia.Lazy(func(ctx context.Context) (any, error) {
-			if !actions.CurrentCapabilities(ctx).AccountingReports {
+			if !actions.SupportsAnnualTurnover(ctx) {
 				return nil, nil
 			}
 			year, err := report(ctx)

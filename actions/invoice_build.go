@@ -74,7 +74,7 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		}
 	}
 	turnoverClass := f.VATTurnoverClass.Value
-	if turnoverClass != nil && !capabilities.VATThreshold && !(capabilities.AccountingReports && !company.VatPayer() && *turnoverClass == reports.TurnoverExcluded) {
+	if turnoverClass != nil && !capabilities.VATThreshold && !(capabilities.TurnoverExclusion && !company.VatPayer() && *turnoverClass == reports.TurnoverExcluded) {
 		return BuiltInvoice{}, ErrCountryUnsupported.On("vat_turnover_class")
 	}
 	if docType == models.DocumentTypeInvoice || docType == models.DocumentTypeCorrection {
