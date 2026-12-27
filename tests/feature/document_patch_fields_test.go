@@ -236,7 +236,8 @@ func TestAPatchRejectsNullWhereAValueIsNeeded(t *testing.T) {
 	s := newInvoicesAPI(t)
 	becomeVatPayer(t, s.web)
 	required := map[string][]string{
-		"invoice":  {"issued_on", "document_type", "payment_method", "currency", "language", "iban_visibility", "theme", "vat_price_mode", "vat_domestic_rc", "eet_transaction_at"},
+		"invoice": {"issued_on", "lines", "document_type", "draft", "due", "payment_method", "hide_bank_account", "currency", "language", "iban_visibility", "theme", "show_already_paid_note",
+			"eet_transaction_at", "fiscalization", "round_total", "vat_price_mode", "transferred_tax_liability", "vat_domestic_rc", "tax_document_ids", "attachment_ids", "tags"},
 		"proforma": {"proforma_followup"},
 		"estimate": {"issued_on", "expires_on", "lines", "draft", "document_type", "currency", "language", "round_total", "vat_price_mode", "attachment_ids", "tags"},
 		"expense": {"issued_on", "received_on", "lines", "draft", "document_type", "payment_method", "remind_due_date", "tax_deductible", "currency", "round_total", "vat_price_mode",

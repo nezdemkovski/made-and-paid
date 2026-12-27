@@ -400,7 +400,7 @@ func (f GeneratorForm) invoiceForm(existing *models.Generator) InvoiceForm {
 		ExchangeRate: f.ExchangeRate, Language: f.Language, BankAccountID: f.BankAccountID, IbanVisibility: f.IbanVisibility,
 		OrderNumber: f.OrderNumber, Theme: f.Theme, ShowAlreadyPaidNote: f.ShowAlreadyPaidNote, Fiscalization: f.Fiscalization, Note: f.Note,
 		FooterNote: f.FooterNote, RoundTotal: f.RoundTotal, VatPriceMode: f.VatPriceMode, TransferredTaxLiability: f.TransferredTaxLiability,
-		ReverseChargeCode: kept(f.ReverseChargeCode, existing, func(g models.Generator) *string { return g.ReverseChargeCode }, nil),
+		ReverseChargeCode: sent(kept(f.ReverseChargeCode, existing, func(g models.Generator) *string { return g.ReverseChargeCode }, nil)),
 	}
 }
 
@@ -516,7 +516,7 @@ func issueFromGenerator(ctx context.Context, g models.Generator, on date.Date) (
 		form.ExchangeRate = rate
 	}
 	form.Lines, form.IssuedOn, form.Draft = recurrence.FillLineVariables(g.Lines.V, on), on, &draft
-	form.TaxableFulfillmentDue, form.DueOn, form.GeneratorID = sent(&taxable), &dueOn, &g.ID
+	form.TaxableFulfillmentDue, form.DueOn, form.GeneratorID = sent(&taxable), sent(&dueOn), &g.ID
 	form.Note = sent(recurrence.FillOptional(g.Note, on))
 	id, err := storeInvoice(ctx, g.AccountID, form, created)
 	if err != nil || !g.Recurring {

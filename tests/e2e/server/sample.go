@@ -471,7 +471,7 @@ func (b *sampleBooks) invoice(customer sampleContact, issued date.Date, lines []
 		form.BankAccountID = validation.Sometimes[*int64]{Value: &b.eurBank, Present: true}
 	}
 	if customer.reverse {
-		form.TransferredTaxLiability, form.ReverseChargeCode = new(true), new(string(b.supplyCode(lines)))
+		form.TransferredTaxLiability, form.ReverseChargeCode = new(true), sent(new(string(b.supplyCode(lines))))
 		for i := range form.Lines {
 			form.Lines[i].VatRate = numeric.Decimal{}
 		}

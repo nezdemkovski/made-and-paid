@@ -36,7 +36,7 @@ The signed rounding example below tests the ceiling convention independently of 
 
 [Notification date migration](../../../../../database/migrations/2026_12_24_000022_record_vat_adjustment_notification.go) · [Adjustment input](../../../../../actions/invoice_build.go#L238) · [Period selection](../../../../../actions/vat_statements.go#L217) · [Period summary](../../../../../support/tax/countries/cz/cz.go#L111)
 
-The [invoice form](../../../../../resources/js/features/invoices/components/invoice-form.tsx) submits the optional date through [invoice input](../../../../../actions/invoices.go) or [partial updates](../../../../../actions/document_changes.go). The [invoice model](../../../../../models/invoice.go) and [edit form](../../../../../actions/invoice_prefills.go) retain it. A copied invoice starts without notification evidence. The [filing input](../../../../../support/tax/country/country.go) carries separate return and statement document sets.
+The [invoice form](../../../../../resources/js/features/invoices/components/invoice-form.tsx) submits the optional date through [invoice input](../../../../../actions/invoices.go), which partial updates share. The [invoice model](../../../../../models/invoice.go) and [edit form](../../../../../actions/invoice_prefills.go) retain it. A copied invoice starts without notification evidence. The [filing input](../../../../../support/tax/country/country.go) carries separate return and statement document sets.
 
 ## Formula and rounding
 

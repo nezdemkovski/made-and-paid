@@ -131,13 +131,6 @@ func (invalid mcpFormErrors) date(path jsontext.Pointer, value *string) *date.Da
 	return &parsed
 }
 
-func (invalid mcpFormErrors) dateValueChange(path jsontext.Pointer, value string) validation.Sometimes[date.Date] {
-	if value == "" {
-		return validation.Sometimes[date.Date]{}
-	}
-	return sent(ValueOr(invalid.date(path, &value), date.Date{}))
-}
-
 func (invalid mcpFormErrors) decimal(path jsontext.Pointer, value *string) *numeric.Decimal {
 	text := mcpText(value)
 	if text == nil {

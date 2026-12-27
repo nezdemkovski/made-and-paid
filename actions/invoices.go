@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 
@@ -34,6 +35,7 @@ type InvoiceForm struct {
 
 	Client                  *ClientAddress                               `json:"client,omitempty"`
 	Lines                   []models.DocumentLine                        `json:"lines"`
+	LineChanges             []LineChange                                 `json:"line_changes,omitempty"`
 	IssuedOn                date.Date                                    `json:"issued_on"`
 	ContactID               validation.Sometimes[*int64]                 `json:"contact_id,omitzero"`
 	DocumentType            models.DocumentType                          `json:"document_type,omitempty"`
@@ -45,7 +47,7 @@ type InvoiceForm struct {
 	PaymentReference        validation.Sometimes[*string]                `json:"payment_reference,omitzero"`
 	TaxableFulfillmentDue   validation.Sometimes[*date.Date]             `json:"taxable_fulfillment_due,omitzero"`
 	Due                     *int                                         `json:"due,omitempty"`
-	DueOn                   *date.Date                                   `json:"due_on,omitempty"`
+	DueOn                   validation.Sometimes[*date.Date]             `json:"due_on,omitzero"`
 	PaymentMethod           models.PaymentMethod                         `json:"payment_method,omitempty"`
 	CustomPaymentMethod     validation.Sometimes[*string]                `json:"custom_payment_method,omitzero"`
 	HideBankAccount         *bool                                        `json:"hide_bank_account,omitempty"`
@@ -69,7 +71,7 @@ type InvoiceForm struct {
 	VATAdjustmentNotifiedOn validation.Sometimes[*date.Date]             `json:"vat_adjustment_notified_on,omitzero"`
 	VATTurnoverClass        validation.Sometimes[*reports.TurnoverClass] `json:"vat_turnover_class,omitzero"`
 	VATTurnoverAmount       validation.Sometimes[*numeric.Decimal]       `json:"vat_turnover_amount,omitzero"`
-	ReverseChargeCode       *string                                      `json:"reverse_charge_code,omitempty"`
+	ReverseChargeCode       validation.Sometimes[*string]                `json:"reverse_charge_code,omitzero"`
 	ProformaFollowup        models.ProformaFollowup                      `json:"proforma_followup,omitempty"`
 	CustomID                validation.Sometimes[*string]                `json:"custom_id,omitzero"`
 	PrivateNote             validation.Sometimes[*string]                `json:"private_note,omitzero"`
@@ -95,32 +97,51 @@ const (
 var InvoiceNextSteps = []InvoiceNextStep{NextNewInvoice, NextPayment, NextEmail}
 
 func (f *InvoiceForm) Rules() validation.Rules {
-	return validation.For(f,
+	return validation.For(f, append(f.rules(rule.Required, nil),
 		rule.Field(&f.AutosaveKey, autosaveKeyRule),
 		rule.Field(&f.NextStep, rule.In(InvoiceNextSteps...)),
+	)...)
+}
+
+func (f *InvoiceForm) ChangeRules() []validation.FieldRules {
+	return f.rules(notNull{}, notNull{})
+}
+
+func (f *InvoiceForm) rules(required, given validation.Rule) []validation.FieldRules {
+	return []validation.FieldRules{
 		rule.Field(&f.VATSupplyCount, vatSupplyCountRule),
 		rule.Field(&f.VATTurnoverAmount, vatTurnoverAmountRule),
 		rule.Field(&f.VATTurnoverClass, vatTurnoverClassRule),
 		rule.Field(&f.CustomID, documentCustomIDRule),
 		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
-		rule.Field(&f.Lines, documentLineLimitRule),
-		rule.Field(&f.IssuedOn, rule.Required),
-		rule.Field(&f.DocumentType, invoiceTypeRule),
+		rule.Field(&f.Lines, given, documentLineLimitRule),
+		rule.Field(&f.LineChanges, documentLineLimitRule),
+		rule.Field(&f.IssuedOn, required),
+		rule.Field(&f.DocumentType, given, invoiceTypeRule),
+		rule.Field(&f.Draft, given),
 		rule.Field(&f.Number, documentNumberRule),
 		rule.Field(&f.PaymentReference, documentPaymentReferenceRules...),
+		rule.Field(&f.Due, given),
 		rule.Field(&f.Due, invoiceDueRules...),
-		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
-		rule.Field(&f.Currency, documentCurrencyRule),
-		rule.Field(&f.Language, documentLanguageRule),
-		rule.Field(&f.IbanVisibility, documentIBANVisibilityRule),
-		rule.Field(&f.Theme, documentThemeRule),
-		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
-		rule.Field(&f.ProformaFollowup, proformaFollowupRule),
+		rule.Field(&f.PaymentMethod, given, documentPaymentMethodRule),
+		rule.Field(&f.HideBankAccount, given),
+		rule.Field(&f.Currency, given, documentCurrencyRule),
+		rule.Field(&f.Language, given, documentLanguageRule),
+		rule.Field(&f.IbanVisibility, given, documentIBANVisibilityRule),
+		rule.Field(&f.Theme, given, documentThemeRule),
+		rule.Field(&f.ShowAlreadyPaidNote, given),
+		rule.Field(&f.EetTransactionAt, given),
+		rule.Field(&f.Fiscalization, given),
+		rule.Field(&f.RoundTotal, given),
+		rule.Field(&f.VatPriceMode, given, documentVATPriceModeRule),
+		rule.Field(&f.TransferredTaxLiability, given),
+		rule.Field(&f.ProformaFollowup, given, proformaFollowupRule),
 		rule.Field(&f.OrderNumber, documentOrderNumberRule),
-		rule.Field(&f.TaxDocumentIDs, taxDocumentIDsRule),
-		rule.Field(&f.AttachmentIDs, documentAttachmentIDsRule),
+		rule.Field(&f.TaxDocumentIDs, given, taxDocumentIDsRule),
+		rule.Field(&f.AttachmentIDs, given, documentAttachmentIDsRule),
+		rule.Field(&f.Tags, given),
 		rule.Field(&f.Tags, documentTagRules...),
-	)
+	}
 }
 
 type createdEvent struct {
@@ -145,6 +166,23 @@ func storeInvoice(ctx context.Context, accountID int64, form InvoiceForm, create
 
 func UpdateInvoice(ctx context.Context, accountID, id int64, form InvoiceForm) error {
 	return updateInvoice(ctx, accountID, id, func(models.Invoice) (InvoiceForm, error) { return form, nil })
+}
+
+func ChangeInvoice(ctx context.Context, accountID, id int64, form InvoiceForm) error {
+	form.EditVersion, form.AutosaveKey, form.Autosave, form.ProformaID = "", "", false, nil
+	return updateInvoice(ctx, accountID, id, form.over)
+}
+
+func (f InvoiceForm) over(i models.Invoice) (InvoiceForm, error) {
+	if f.IssuedOn.IsZero() && f.Due == nil && !f.DueOn.Present {
+		f.DueOn = sent(&i.DueOn)
+	}
+	if !f.ReverseChargeCode.Present {
+		f.ReverseChargeCode = sent(i.ReverseChargeCode)
+	}
+	lines, err := changedLines(i.Lines.V, f.Lines, f.LineChanges)
+	f.Lines, f.LineChanges, f.IssuedOn = lines, nil, cmp.Or(f.IssuedOn, i.IssuedOn)
+	return f, err
 }
 
 func updateInvoice(ctx context.Context, accountID, id int64, formOf func(models.Invoice) (InvoiceForm, error)) error {
@@ -358,7 +396,7 @@ func invoiceFormOf(src models.Invoice) InvoiceForm {
 		Currency: src.Currency, ExchangeRate: &src.ExchangeRate, Language: src.Language, BankAccountID: sent(src.BankAccountID),
 		IbanVisibility: src.IbanVisibility, OrderNumber: sent(src.OrderNumber), Theme: src.Theme,
 		ShowAlreadyPaidNote: &src.ShowAlreadyPaidNote, Note: sent(src.Note), FooterNote: sent(src.FooterNote),
-		RoundTotal: &src.RoundTotal, VatPriceMode: src.VatPriceMode, TransferredTaxLiability: &src.TransferredTaxLiability, ReverseChargeCode: src.ReverseChargeCode,
+		RoundTotal: &src.RoundTotal, VatPriceMode: src.VatPriceMode, TransferredTaxLiability: &src.TransferredTaxLiability, ReverseChargeCode: sent(src.ReverseChargeCode),
 	}
 }
 

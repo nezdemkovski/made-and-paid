@@ -381,7 +381,7 @@ func issueTaxDocument(ctx context.Context, company models.Company, p models.Invo
 	f.EetTransactionAt = transactionAt
 	f.Fiscalization = new(transactionAt != "")
 	f.IssuedOn = issuedOn
-	f.DueOn = &issuedOn
+	f.DueOn = sent(&issuedOn)
 	id, err := insertInvoice(ctx, p.AccountID, f, db.Values{"status": models.InvoicePaid, "paid_on": payment.PaidOn, "paid_amount": payment.Amount}, invoiceCreated)
 	if err != nil {
 		return 0, err
@@ -441,7 +441,7 @@ func fromProforma(p models.Invoice) InvoiceForm {
 
 func onTheDay(f InvoiceForm, day date.Date) InvoiceForm {
 	zero := 0
-	f.IssuedOn, f.TaxableFulfillmentDue, f.Due, f.DueOn = day, sent(&day), &zero, &day
+	f.IssuedOn, f.TaxableFulfillmentDue, f.Due, f.DueOn = day, sent(&day), &zero, sent(&day)
 	return f
 }
 
