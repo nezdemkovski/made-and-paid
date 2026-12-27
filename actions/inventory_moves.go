@@ -536,7 +536,7 @@ func InventorySuggestionsOf(ctx context.Context, accountID int64, q InventorySug
 		where, args = where+" and i.suggest_for in (?, ?)", append(args, wanted, models.SuggestForBoth)
 	}
 	if q.Q != "" {
-		p := "%" + q.Q + "%"
+		p := models.Containing(q.Q)
 		where, args = where+" and (i.name ilike ? or i.sku ilike ? or i.article_number ilike ?)", append(args, p, p, p)
 	}
 	rows, err := db.Select[suggestionRow](ctx, `select i.*, coalesce((select sum(quantity) from inventory_moves m where m.inventory_item_id = i.id), 0) as on_stock

@@ -66,6 +66,7 @@ func TestTheAPICreatesListsAndChangesInventoryItems(t *testing.T) {
 	s.api.Get(items+"?article_number=8590000000001").AssertOK().AssertJSONPath("total", float64(1))
 	s.api.Get(items+"?q=mont").AssertOK().AssertJSONPath("total", float64(1)).AssertJSONPath("data.0.id", float64(price))
 	s.api.Get(items+"?since=2026-12-04T00:00:00Z").AssertOK().AssertJSONPath("total", float64(0))
+	s.api.Get(items+"?q=%25%25").AssertOK().AssertJSONPath("total", float64(0))
 	s.api.Get(items+"?updated_since=2026-12-02T00:00:00Z&q=mont").AssertOK().AssertJSONPath("total", float64(1)).
 		AssertJSONPathWhere[string]("first_page_url", func(u string) bool { return u != "" })
 

@@ -259,6 +259,7 @@ func TestInboxFilesAreNotedArchivedAttachedAndDeleted(t *testing.T) {
 
 	candidates(client, "asseco").AssertProp("candidates.0.id", e.ID).AssertPropCount("candidates", 1)
 	candidates(client, "NAJ-1").AssertProp("candidates.0.id", e.ID).AssertPropCount("candidates", 1)
+	candidates(client, "%").AssertProp("candidates", []any{})
 	candidates(client, "").AssertProp("candidates", []any{})
 	attachment := "/inbox/files/" + itoa(receipt.ID) + "/attachment"
 	assertFlashedError(submit(t, client.From("/inbox"), http.MethodPost, attachment, map[string]any{"expense_id": locked.ID}), "EXPENSE_LOCKED")

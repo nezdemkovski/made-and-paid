@@ -295,6 +295,7 @@ func TestAnUnpairedPaymentIsPairedByHandOrDismissed(t *testing.T) {
 		t.Fatalf("candidates: %+v", candidates)
 	}
 	pairingCandidates(client, path, "1111").AssertProp("candidates.0.id", near.ID).AssertPropCount("candidates", 1)
+	pairingCandidates(client, path, "%").AssertPropCount("candidates", 0)
 	onLedger(t, client, http.MethodPatch, account.ID, "", map[string]any{"payment_adjustment": true}, "LEDGER_ACCOUNT_SAVED")
 	pairingCandidates(client, path, "").AssertProp("candidates.0.id", inv.ID).AssertProp("candidates.0.exact", true).AssertProp("candidates.1.exact", false)
 	onLedger(t, client, http.MethodPatch, account.ID, "", map[string]any{"payment_adjustment": false}, "LEDGER_ACCOUNT_SAVED")

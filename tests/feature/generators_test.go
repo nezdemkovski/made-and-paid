@@ -258,6 +258,7 @@ func TestTemplatesAndRecurringInvoicesAreListedSearchedAndDeleted(t *testing.T) 
 	generatorList(client, "?recurring=1").AssertProp("generators.1.id", hosting.ID).AssertPropCount("generators", 2)
 	generatorList(client, "?q=doménový").AssertProp("generators.0.id", domain.ID).AssertPropCount("generators", 1)
 	generatorList(client, "?q=spr%C3%A1va+webu").AssertProp("generators.0.id", template.ID).AssertPropCount("generators", 1)
+	generatorList(client, "?q=%25").AssertPropCount("generators", 0)
 	generatorList(client, "?recurring=true&q=hosting").AssertPropCount("generators", 2).AssertProp("generators.1.id", hosting.ID)
 
 	issuedInvoice := issueFromGenerator(t, client, hosting.ID).Prop[invoiceView]("invoice")

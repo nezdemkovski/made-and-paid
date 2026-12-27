@@ -291,7 +291,7 @@ func InboxCandidates(ctx context.Context, accountID int64, term string) ([]model
 	if term == "" {
 		return views, nil
 	}
-	p := "%" + term + "%"
+	p := models.Containing(term)
 	list, err := model.Query[models.Expense]().
 		WhereEq("account_id", accountID).WhereEq("draft", false).WhereNull("deleted_at").WhereNull("locked_at").
 		WhereRaw("(number ilike ? or original_number ilike ? or supplier->>'name' ilike ? or "+models.IdentityCodeLike("supplier->'identities'")+" or supplier->>'vat_no' ilike ? or lines::text ilike ?)", p, p, p, p, p, p).

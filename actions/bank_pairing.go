@@ -544,7 +544,7 @@ func PairingCandidates(ctx context.Context, accountID, id int64, q string) ([]Pa
 		matches := make([]string, len(open.search))
 		for i, column := range open.search {
 			matches[i] = column + " ilike ?"
-			args = append(args, "%"+q+"%")
+			args = append(args, models.Containing(q))
 		}
 		query += " and (" + strings.Join(matches, " or ") + ")"
 	}
