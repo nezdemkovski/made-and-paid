@@ -130,7 +130,7 @@ func ImportContacts(ctx context.Context, accountID int64, f ImportForm) (ImportR
 	errors := []ImportError{}
 	rows := make([]db.Values, 0, len(records))
 	for i, rec := range records {
-		rows = append(rows, contactValues(currentCountry(ctx), rec, importRow{row: i + 2, errors: &errors}))
+		rows = append(rows, contactValues(ctx, currentCountry(ctx), rec, importRow{row: i + 2, errors: &errors}))
 	}
 	if len(errors) > 0 {
 		return ImportResult{Errors: errors}, nil
@@ -152,7 +152,7 @@ func ImportContacts(ctx context.Context, accountID int64, f ImportForm) (ImportR
 	return ImportResult{Created: len(rows), Errors: []ImportError{}}, err
 }
 
-func contactValues(defaultCountry string, rec spreadsheet.Record, r importRow) db.Values {
+func contactValues(ctx context.Context, defaultCountry string, rec spreadsheet.Record, r importRow) db.Values {
 	values := db.Values{}
 	for _, column := range []string{
 		"street", "city", "zip", "vat_no", "bank_account", "iban", "web", "payment_reference", "full_name", "phone",
@@ -194,7 +194,7 @@ func contactValues(defaultCountry string, rec spreadsheet.Record, r importRow) d
 	}
 	values["country"] = country
 	ids, ok := parseIdentities(rec["identities"])
-	if !ok || checkIdentities(context.Background(), country, ids) != nil {
+	if !ok || checkIdentities(ctx, country, ids) != nil {
 		r.fail("identities", "invalid")
 	}
 	if registration := rec["registration_no"]; registration != "" {
