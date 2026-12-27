@@ -28,7 +28,7 @@ func ChildFromRoute[T any](r model.Request, parentColumn string, parentID int64,
 
 func APIWebhookFromRoute(r model.Request) (models.Webhook, error) {
 	h, err := model.Query[models.Webhook]().Scope(models.InAccount[models.Webhook](models.CurrentAccountID(r))).
-		WhereEq("api_credential_id", models.CurrentUser(r).APICredentialID).FromRoute(r)
+		WhereEq("api_credential_id", APICredentialID(r)).FromRoute(r)
 	return h, notFound[models.Webhook](err)
 }
 

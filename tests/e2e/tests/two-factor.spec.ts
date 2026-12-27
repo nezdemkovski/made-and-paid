@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures/test";
-import type { Browser } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 import { ACCOUNT_PASSWORD, createAccount, pageFor } from "../fixtures/accounts";
 import type { Account } from "../fixtures/accounts";
@@ -16,6 +16,11 @@ test.beforeAll(async () => {
   owner = await createAccount("Dvoufázová");
 });
 
+async function confirmPassword(page: Page) {
+  await page.getByLabel("Password", { exact: true }).fill(ACCOUNT_PASSWORD);
+  await page.getByRole("button", { name: "Confirm password" }).click();
+}
+
 const signIn = async (browser: Browser) => {
   const context = await browser.newContext({
     baseURL: webUrl,
@@ -30,15 +35,23 @@ const signIn = async (browser: Browser) => {
   return page;
 };
 
+async function signInWithBackup(browser: Browser, code: string) {
+  const page = await signIn(browser);
+  await page.getByRole("button", { name: "Use a backup code" }).click();
+  await page.getByLabel("Backup code").fill(code);
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page).toHaveURL(`${webUrl}/dashboard`);
+  return page;
+}
+
 test("turns on 2FA from the 2FA chip with a QR code and backup codes", async ({ browser }) => {
   const page = await pageFor(browser, owner);
   await page.goto("/settings/user");
   await page.getByRole("link", { name: "Two-factor authentication is off" }).click();
+  await confirmPassword(page);
   await expect(
     page.getByRole("heading", { name: "Turn on two-factor authentication" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Account password")).toBeVisible();
-  await page.getByLabel("Account password").fill(ACCOUNT_PASSWORD);
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(
@@ -54,8 +67,8 @@ test("turns on 2FA from the 2FA chip with a QR code and backup codes", async ({ 
     page.getByRole("heading", { name: "Finally, save your backup codes" }),
   ).toBeVisible();
   backupCodes = await page.getByRole("listitem").allTextContents();
-  expect(backupCodes).toHaveLength(10);
-  expect(backupCodes[0]).toMatch(/^[0-9a-f]{6}-[0-9a-f]{6}$/);
+  expect(backupCodes).toHaveLength(8);
+  expect(backupCodes[0]).toMatch(/^[a-z2-9]{5}-[a-z2-9]{5}$/);
   await page.getByRole("button", { name: "I saved my codes" }).click();
   await expect(page.getByRole("link", { name: "Two-factor authentication is on" })).toBeVisible();
 });
@@ -66,44 +79,38 @@ test("asks for the code from the app after the password", async ({ browser }) =>
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page.getByLabel("Verification code")).toHaveAttribute("aria-invalid", "true");
 
-  await page.getByLabel("Verification code").fill(totp(secret));
+  await page.getByLabel("Verification code").fill(totp(secret, Date.now() + 30_000));
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page).toHaveURL(`${webUrl}/dashboard`);
 });
 
 test("signs in once with a backup code", async ({ browser }) => {
-  const page = await signIn(browser);
-  await page.getByRole("button", { name: "Use a backup code" }).click();
-  await page.getByLabel("Backup code").fill(backupCodes[0]!);
-  await page.getByRole("button", { name: "Verify" }).click();
-  await expect(page).toHaveURL(`${webUrl}/dashboard`);
+  const page = await signInWithBackup(browser, backupCodes[0]!);
+  await page.context().close();
 });
 
 test("replaces recovery codes only after confirming the password and the action", async ({
   browser,
 }) => {
-  const page = await pageFor(browser, owner);
+  const page = await signInWithBackup(browser, backupCodes[1]!);
   await page.goto("/settings/user/two-factor");
+  await confirmPassword(page);
   await page.getByRole("button", { name: "New backup codes" }).click();
-  await page.getByLabel("Password", { exact: true }).fill(ACCOUNT_PASSWORD);
-  await page.getByRole("button", { name: "Confirm password" }).click();
   await page.getByRole("button", { name: "Generate new codes" }).click();
-  await expect(page.getByRole("listitem")).toHaveCount(10);
-  expect(await page.getByRole("listitem").allTextContents()).not.toContain(backupCodes[1]);
+  await expect(page.getByRole("listitem")).toHaveCount(8);
+  expect(await page.getByRole("listitem").allTextContents()).not.toContain(backupCodes[2]);
+  backupCodes = await page.getByRole("listitem").allTextContents();
   await page.context().close();
 });
 
 test("turns 2FA off with the password", async ({ browser }) => {
-  const page = await signIn(browser);
-  await page.getByLabel("Verification code").fill(totp(secret));
-  await page.getByRole("button", { name: "Verify" }).click();
-  await expect(page).toHaveURL(`${webUrl}/dashboard`);
+  const page = await signInWithBackup(browser, backupCodes[0]!);
 
   await page.goto("/settings/user/two-factor");
+  await confirmPassword(page);
   await expect(
     page.getByRole("heading", { name: "Turn off two-factor authentication" }),
   ).toBeVisible();
-  await page.getByLabel("Account password").fill(ACCOUNT_PASSWORD);
   await page.getByRole("button", { name: "Turn off" }).click();
   await expect(
     page.getByRole("heading", { name: "Turn on two-factor authentication" }),

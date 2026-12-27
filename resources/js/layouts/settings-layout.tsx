@@ -34,8 +34,8 @@ export default function SettingsLayout({
   const { t: ts } = useTranslation("settings");
   const {
     url,
-    props: { taxYear, returnPath },
-  } = useWorkspacePage<{ returnPath?: string; taxYear?: { year: number } }>();
+    props: { taxYear },
+  } = useWorkspacePage<{ taxYear?: { year: number } }>();
   const [year, setYear] = useState<number>();
   useLayoutEffect(() => {
     if (taxYear) setYear(taxYear.year);
@@ -163,7 +163,7 @@ export default function SettingsLayout({
         <SettingsYear value={year}>
           <div className="settings-center" data-menu={(menu && !pending) || undefined}>
             <SettingsDirectory
-              url={returnPath || url}
+              url={url}
               search={searchInput}
               navigate={navigate}
               disabled={!!pending}

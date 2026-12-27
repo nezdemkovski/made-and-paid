@@ -68,7 +68,7 @@ func TestALoginDoesNotConfirmThePassword(t *testing.T) {
 
 	logIn(t, client, user.Email)
 	client.Get("/settings/company").AssertProp("auth.password_confirmed", false)
-	client.PutJSON("/settings/company", companyForm(nil)).AssertStatus(http.StatusLocked).AssertJSONPath("code", "PASSWORD_CONFIRMATION_REQUIRED")
+	client.PutJSON("/settings/company", companyForm(nil)).AssertStatus(http.StatusLocked).AssertJSONPath("message", "Password confirmation required.")
 	client.AssertDatabaseHas("companies", db.Values{"account_id": account.ID, "vat_mode": models.VatModeNonPayer})
 	confirmPassword(t, client)
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(nil)).AssertRedirect("/settings/company")

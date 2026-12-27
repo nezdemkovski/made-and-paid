@@ -31,6 +31,7 @@ func TestEachProfileRequestReadsTheSessionAndUserOnce(t *testing.T) {
 	client := tests.New(t, databaseSessions, &queries)
 	user := client.Create(factories.User)
 	logIn(t, client, user.Email)
+	confirmPassword(t, client)
 	for _, url := range []string{"/settings/user", "/settings/user/two-factor", "/settings/user"} {
 		sessions, users := queries.CountFrom("sessions"), queries.CountFrom("users")
 		client.Get(url).AssertOK()
@@ -178,12 +179,30 @@ func TestEndedSessionsAreDeletedAndTheirDevicesCannotSignBackInWithRememberCooki
 	laptop.AssertDatabaseMissing("sessions", db.Values{"id": id})
 	phone.Get("/settings/user").AssertRedirect("/login")
 	tablet.Get("/settings/user").AssertOK()
-	laptop.Get("/settings/user").AssertOK()
+	laptop.Get("/settings/user").AssertOK().AssertInertia("User/Show")
 
 	submit(t, phone.WithoutRedirects(), http.MethodPost, "/login", form).AssertCookiePresent("remember_web")
-	laptop.Delete("/settings/user/sessions").AssertRedirect("/settings/user/sessions")
+	submit(t, laptop, http.MethodDelete, "/settings/user/sessions", password("incorrect")).AssertInvalid("password")
+	phone.Get("/settings/user").AssertOK()
+	tablet.Get("/settings/user").AssertOK()
+	submit(t, laptop, http.MethodDelete, "/settings/user/sessions", password(factoryPassword)).AssertRedirect("/settings/user/sessions")
 	laptop.AssertDatabaseCount("sessions", 1)
 	phone.Get("/settings/user").AssertRedirect("/login")
 	tablet.Get("/settings/user").AssertRedirect("/login")
-	laptop.Get("/settings/user").AssertOK()
+	laptop.Get("/settings/user").AssertOK().AssertInertia("User/Show")
+}
+
+func TestRevokingOneDeviceAfterDisablingTwoFactorKeepsTheCurrentSession(t *testing.T) {
+	client := tests.New(t, databaseSessions)
+	user := client.Create(factories.User)
+	_, laptop := enableTwoFactor(t, client, user)
+	laptop.Delete("/settings/user/two-factor").AssertRedirect("/settings/user/two-factor")
+	phone := client.NewBrowser()
+	form := credentials(user.Email)
+	form["remember"] = true
+	submit(t, phone.WithoutRedirects(), http.MethodPost, "/login", form).AssertCookiePresent("remember_web")
+	id := devicesOf(phone)[0].ID
+	laptop.Delete("/settings/user/sessions/" + id).AssertRedirect("/settings/user/sessions")
+	phone.Get("/settings/user").AssertRedirect("/login")
+	laptop.Get("/settings/user").AssertOK().AssertInertia("User/Show")
 }

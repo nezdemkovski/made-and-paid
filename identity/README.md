@@ -16,10 +16,10 @@ identity.Routes(route, identity.Options{
 })
 
 // a migration
-identity.CreateTables(ctx) // two-factor columns on users, user_events
+identity.CreateTables(ctx)
 
 // a dangerous route of the app
-route.Delete("/account", accounts.Destroy).Middleware(auth.Authenticate{}, identity.ConfirmedPassword{})
+route.Delete("/account", accounts.Destroy).Middleware(auth.Authenticate{}, auth.RequirePassword{})
 
 // an event of the app's own
 identity.Record(ctx, userID, identity.EmailChanged, "new@example.cz")
@@ -46,24 +46,29 @@ The hooks are Fortify's shape: the app's actions decide, and `actions` imports `
 | `POST /register` | name, email, password (10+), country unless invited, invitation?, first_owner? | redirect home · closed sign-up returns an email error · stale setup redirects to login |
 | `GET /login` (`login`) | | `Auth/Login` (guests are sent here) |
 | `POST /login` | email, password | redirect to the intended page or home · to `/two-factor-challenge` with two-factor |
-| `GET`/`POST /two-factor-challenge` | code or recovery_code | `Auth/TwoFactorChallenge` · redirect home (within 5 minutes of the password) |
+| `GET`/`POST /two-factor-challenge` | code | `Auth/TwoFactorChallenge` · enter an authenticator or backup code within ten minutes |
 | `POST /logout` | | redirect `/`, history cleared |
 | `GET /settings/user` | | `User/Show` |
 | `PUT /settings/user/profile` | name | redirect `/settings/user`, toast `PROFILE_SAVED` |
 | `DELETE /settings/user` (`user.destroy`) | | logged out, redirect `login`, toast `USER_DELETED` · needs a confirmed password; `DeletingUser` may refuse |
 | `PUT /settings/user/credentials` | current_password, email?, password?, name? | redirect `/settings/user`; a new password ends other sessions |
-| `GET`/`POST /settings/user/confirm-password` (`password.confirm`) | password | `Auth/ConfirmPassword` · back to where `ConfirmedPassword` stopped, open 15 minutes; a wrong one is "The provided password was incorrect." A sign-in or sign-up confirms nothing |
+| `GET`/`POST /settings/user/confirm-password` (`password.confirm`) | password, inline? | Laravel confirms the password for three hours within the current session. Inline forms return via `web.Back()`. The standalone page uses `auth.RedirectIntendedRoute`. |
 | `GET /settings/user/sessions` | | `User/Sessions` (`device` named from the user agent, e.g. `Firefox 140.0 Windows`) |
-| `DELETE /settings/user/sessions/{id}` · `DELETE /settings/user/sessions` | | redirect back · 404 page |
+| `DELETE /settings/user/sessions/{id}` | | revoke one other session |
+| `DELETE /settings/user/sessions` | password | `auth.LogoutOtherDevices` keeps the current browser signed in |
 | `GET /settings/user/events` | | `User/Events`, the last 20 |
 | `GET /settings/user/two-factor` | | `User/TwoFactor` (`enabled`, `enrolment` while unconfirmed) |
-| `POST /settings/user/two-factor` | password | redirect, flash `recoveryCodes` (10, `abc123-def456`) |
-| `POST /settings/user/two-factor/confirm` · `DELETE /settings/user/two-factor` | code · password | redirect |
+| `POST /settings/user/two-factor` |  | start setup and display the QR code and manual key |
+| `POST /settings/user/two-factor/confirm` · `DELETE /settings/user/two-factor` | code on confirm | confirmation shows eight single-use recovery codes once |
 | `POST /settings/user/two-factor/recovery-codes` | | redirect, flash `recoveryCodes` · needs a confirmed password |
 | `GET`/`POST /forgot-password` | email | `Auth/ForgotPassword` · unavailable without system mail, otherwise back with `status` whether or not the account exists |
 | `GET /reset-password/{token}` · `POST /reset-password` | token, email, password | `Auth/ResetPassword` · redirect to `login` with `status` |
 
 Home is the route named `dashboard`, else `home`, else `/`, as `RedirectIfAuthenticated` decides.
-Login allows 10 requests per client network per minute across all email addresses. Laravel also limits each
-email and network pair to five attempts per minute and clears that count on success. Sign-up, the challenge,
-reset and password confirmation keep their limit of 10 attempts per minute.
+Laravel limits password attempts to five per minute for each email and client network.
+The challenge has its own limit of five attempts per minute per account.
+All two-factor settings require a confirmed password. Laravel stores pending setup in the
+session and saves encrypted credentials in `users.two_factor` after verification.
+
+The API exchanges client credentials for a two-hour Laravel personal access token. The token
+name references the unique client ID. Deleting the credential revokes its tokens and webhooks.

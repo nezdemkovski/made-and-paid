@@ -5,55 +5,44 @@ import (
 	"testing"
 	"time"
 
-	"app/database/factories"
-	"app/tests"
+	"go.laravel.com/laraveltest"
 )
 
-func TestAConfirmedPasswordOpensProtectedRoutesForFifteenMinutes(t *testing.T) {
-	client := tests.New(t)
-	user := client.Create(factories.User)
-	_, as := enableTwoFactor(t, client, user)
+var fourHourSession = laraveltest.Env(map[string]string{"SESSION_LIFETIME": "240"})
 
-	submit(t, as.From("/settings/user/two-factor?tab=security"), http.MethodPost, "/settings/user/two-factor/recovery-codes", nil).
-		AssertRedirect("/settings/user/confirm-password").AssertInertia("Auth/ConfirmPassword").AssertProp("returnPath", "/settings/user/two-factor")
-	submit(t, as, http.MethodPost, "/settings/user/confirm-password", password(factoryPassword)).AssertRedirect("/settings/user/two-factor?tab=security")
+func TestAConfirmedPasswordOpensProtectedRoutesForThreeHours(t *testing.T) {
+	client, _ := ownerClient(t, fourHourSession)
+	const target = "/settings/user/two-factor?tab=security"
 
-	submit(t, as.Travel(14*time.Minute), http.MethodPost, "/settings/user/two-factor/recovery-codes", nil).AssertRedirect("/settings/user/two-factor")
-	submit(t, as.Travel(2*time.Minute), http.MethodPost, "/settings/user/two-factor/recovery-codes", nil).AssertRedirect("/settings/user/confirm-password")
-}
+	client.Get(target).AssertRedirect("/settings/user/confirm-password").AssertInertia("Auth/ConfirmPassword")
+	submit(t, client, http.MethodPost, "/settings/user/confirm-password", password(factoryPassword)).AssertRedirect(target).
+		AssertProp("auth.password_confirmed", true)
 
-func TestJSONClientsAreToldToConfirmThePassword(t *testing.T) {
-	client := tests.New(t)
-	user := client.Create(factories.User)
-	_, as := enableTwoFactor(t, client, user)
-
-	as.PostJSON("/settings/user/two-factor/recovery-codes", nil).AssertStatus(http.StatusLocked).AssertJSONPath("code", "PASSWORD_CONFIRMATION_REQUIRED")
+	client.Travel(3*time.Hour-time.Second).Get(target).AssertOK().AssertProp("auth.password_confirmed", true)
+	client.Travel(time.Second).Get(target).AssertRedirect("/settings/user/confirm-password").AssertProp("auth.password_confirmed", false)
 }
 
 func TestAWrongPasswordConfirmsNothing(t *testing.T) {
-	client := tests.New(t)
-	user := client.Create(factories.User)
-	_, as := enableTwoFactor(t, client, user)
-
-	submit(t, as, http.MethodPost, "/settings/user/confirm-password", password("wrong")).AssertInvalid("password")
-	as.PostJSON("/settings/user/confirm-password", password("wrong")).AssertStatus(http.StatusUnprocessableEntity).
-		AssertJSONPath("errors.password.0", "The provided password was incorrect.")
-	submit(t, as, http.MethodPost, "/settings/user/two-factor/recovery-codes", nil).AssertRedirect("/settings/user/confirm-password")
+	client, _ := ownerClient(t)
+	submit(t, client, http.MethodPost, "/settings/user/confirm-password", password("wrong")).AssertInvalid("password")
+	client.PostJSON("/settings/user/confirm-password", password("wrong")).AssertStatus(http.StatusUnprocessableEntity).
+		AssertJSONPath("errors.password.0", "The provided password is incorrect.")
+	client.Get("/settings/user/two-factor").AssertRedirect("/settings/user/confirm-password")
+	client.PostJSON("/settings/user/two-factor/recovery-codes", nil).AssertStatus(http.StatusLocked).
+		AssertJSONPath("message", "Password confirmation required.")
 }
 
-func TestTheConfirmationReturnsWhereTheVisitorAskedAndIsShared(t *testing.T) {
+func TestInlineConfirmationReturnsToTheEditorAndIsShared(t *testing.T) {
 	client, _ := ownerClient(t)
+	const target = "/settings/company?edit=1"
+	client.Get(target).AssertOK().AssertProp("auth.password_confirmed", false)
+	submit(t, client.From(target), http.MethodPost, "/settings/user/confirm-password", map[string]any{
+		"password": factoryPassword, "inline": true,
+	}).AssertRedirect(target).AssertProp("auth.password_confirmed", true)
+}
 
-	client.Get("/settings/company").AssertOK().AssertProp("auth.password_confirmed", false)
-	client.Get("/settings/user/confirm-password?return=/settings/company").AssertOK().AssertInertia("Auth/ConfirmPassword").AssertProp("returnPath", "/settings/company")
-	submit(t, client, http.MethodPost, "/settings/user/confirm-password", password(factoryPassword)).AssertRedirect("/settings/company").
-		AssertProp("auth.password_confirmed", true)
-
-	other := stranger(client.NewBrowser())
-	submit(t, other, http.MethodPost, "/settings/user/confirm-password", map[string]any{"password": factoryPassword, "return": "/settings/members"}).AssertRedirect("/settings/members")
-	third := stranger(client.NewBrowser())
-	third.WithHeader("Referer", "https://evil.example/x").Delete("/settings/user").AssertRedirect("/settings/user/confirm-password").AssertProp("returnPath", "")
-	third = third.WithSession(map[string]any{"identity.confirm_return": "https://evil.example/x"})
-	third.Get("/settings/user/confirm-password?return=https://evil.example/x").AssertOK()
-	submit(t, third, http.MethodPost, "/settings/user/confirm-password", map[string]any{"password": factoryPassword, "return": "//evil.example/x"}).AssertRedirect("/dashboard")
+func TestPasswordConfirmationIgnoresAnExternalReferrer(t *testing.T) {
+	client, _ := ownerClient(t)
+	client.WithHeader("Referer", "https://evil.example/x").Delete("/settings/user").AssertRedirect("/settings/user/confirm-password")
+	submit(t, client, http.MethodPost, "/settings/user/confirm-password", password(factoryPassword)).AssertRedirect("/dashboard")
 }

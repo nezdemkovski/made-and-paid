@@ -48,11 +48,11 @@ These values govern request handling and background work. They do not determine 
 | [OPS-02](shared/operations/OPS-02-invoice-bundle-limits.md) | Invoice bundle limits | Product |
 | [OPS-03](shared/operations/OPS-03-bank-statement-upload-limit.md) | Bank statement upload limit | Product |
 | [OPS-04](shared/operations/OPS-04-inbox-upload-limits.md) | Inbox upload limits | Product |
-| [OPS-05](shared/operations/OPS-05-request-rate-buckets.md) | Request rate buckets | Product |
+| [OPS-05](shared/operations/OPS-05-request-rate-buckets.md) | Login and request rate limits | Product |
 | [OPS-06](shared/operations/OPS-06-mcp-request-timing.md) | MCP request timing | Product |
 | [OPS-07](shared/operations/OPS-07-mcp-grant-lifetimes.md) | MCP grant lifetimes | Product |
 | [OPS-08](shared/operations/OPS-08-client-metadata-bounds.md) | Client metadata bounds | Product |
-| [OPS-09](shared/operations/OPS-09-session-time-windows.md) | Session time windows | Product |
+| [OPS-09](shared/operations/OPS-09-session-time-windows.md) | Sessions, password confirmation and login challenges | Product |
 | [OPS-10](shared/operations/OPS-10-visit-result-retention.md) | Visit result retention | Product |
 | [OPS-11](shared/operations/OPS-11-scheduler-intervals.md) | Scheduler intervals | Product |
 | [OPS-12](shared/operations/OPS-12-daily-background-jobs.md) | Daily background jobs | Product |
@@ -73,8 +73,8 @@ These values govern request handling and background work. They do not determine 
 | [OPS-22](countries/cz/eet/OPS-22-certificate-request-timeout.md) | Certificate request timeout | Product |
 | [OPS-23](countries/cz/eet/OPS-23-sale-delivery-job-timeout.md) | Sale delivery job timeout | Product |
 | [OPS-24](shared/operations/OPS-24-branding-image-size-limit.md) | Branding image size limit | Product |
-| [OPS-25](shared/operations/OPS-25-authenticator-time-window.md) | Authenticator time window | Product |
-| [OPS-26](shared/operations/OPS-26-recovery-code-inventory.md) | Recovery code inventory | Product |
+| [OPS-25](shared/operations/OPS-25-authenticator-time-window.md) | Authenticator time window and replay protection | Product |
+| [OPS-26](shared/operations/OPS-26-recovery-code-inventory.md) | Single-use recovery codes | Product |
 
 ## Client limits and personal history
 

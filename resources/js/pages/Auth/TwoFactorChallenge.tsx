@@ -21,7 +21,7 @@ export default function TwoFactorChallenge() {
       <Form action="/two-factor-challenge" method={FormMethod.Post} className="mt-8">
         {({ errors, processing, clearErrors }) => (
           <FieldGroup className="gap-4">
-            <Field data-invalid={!!errors[field]}>
+            <Field data-invalid={!!errors.code}>
               <FieldLabel htmlFor={field}>
                 {backup ? t("twoFactor.backupCode") : t("twoFactor.code")}
               </FieldLabel>
@@ -29,17 +29,17 @@ export default function TwoFactorChallenge() {
                 key={field}
                 size={backup ? "xl" : "code"}
                 id={field}
-                name={field}
+                name="code"
                 className={backup ? "text-center" : undefined}
                 autoFocus
                 required
                 inputMode={backup ? "text" : "numeric"}
                 autoComplete="one-time-code"
-                placeholder={backup ? "xxxxxx-xxxxxx" : "––– –––"}
-                aria-invalid={!!errors[field]}
+                placeholder={backup ? "xxxxx-xxxxx" : "––– –––"}
+                aria-invalid={!!errors.code}
               />
             </Field>
-            {errors[field] && <FieldError className="text-center">{errors[field]}</FieldError>}
+            {errors.code && <FieldError className="text-center">{errors.code}</FieldError>}
             <Button
               type="submit"
               variant="secondary"

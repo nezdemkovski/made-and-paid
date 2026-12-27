@@ -466,7 +466,6 @@
     "submit": "Ověřit heslo",
     "billing": "Pro úpravu fakturačních údajů firmy {{company}} zadejte své přihlašovací heslo.",
     "eet": "Před změnou nastavení EET pro {{company}} zadejte své přihlašovací heslo.",
-    "api": "API klíče umožňují dalším aplikacím přístup k vašim datům. Pro správu klíčů zadejte své heslo.",
     "action": "Potvrďte svou totožnost. Samotnou akci potvrdíte zvlášť."
   },
   "transfer": {

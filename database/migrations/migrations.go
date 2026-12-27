@@ -39,4 +39,6 @@ var All = []db.Migration{
 	{Name: "2026_12_24_000029_payment_rate_evidence", Run: paymentRateEvidence},
 	{Name: "2026_12_24_000030_datev_accounts", Run: datevAccounts},
 	{Name: "2026_12_24_000031_approved_email_content", Run: approvedEmailContent},
+	{Name: "2026_12_27_000001_native_two_factor", Run: nativeTwoFactor},
+	{Name: "2026_12_27_000002_personal_access_tokens", Run: personalAccessTokens},
 }

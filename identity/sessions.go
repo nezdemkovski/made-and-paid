@@ -2,6 +2,8 @@ package identity
 
 import (
 	"context"
+	"crypto/rand"
+	"strings"
 	"time"
 
 	"go.laravel.com/auth"
@@ -9,6 +11,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/identity/internal/useragent"
@@ -72,7 +75,7 @@ func endSession(r *web.Request) *web.Response {
 	if id == r.Session().ID() {
 		return web.Invalid("session", "Log out to end the current session.")
 	}
-	if err := revokeSessions(r, id); err != nil {
+	if err := revokeSession(r, id); err != nil {
 		return web.Fail(err)
 	}
 	toast.Flash(r, "SESSION_ENDED")
@@ -83,27 +86,33 @@ func endSession(r *web.Request) *web.Response {
 }
 
 func endOtherSessions(r *web.Request) *web.Response {
-	if err := revokeSessions(r, ""); err != nil {
+	var form struct {
+		Password string `json:"password"`
+	}
+	if err := r.ValidateInto(&form, rule.Field(&form.Password, rule.Required)); err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.LogoutOtherDevices(r, form.Password); err != nil {
 		return web.Fail(err)
 	}
 	toast.Flash(r, "OTHER_SESSIONS_ENDED")
 	return web.RedirectRoute("user.sessions.index")
 }
 
-func revokeSessions(r *web.Request, id string) error {
+func revokeSession(r *web.Request, id string) error {
 	user := r.User[models.User]()
 	return db.Transaction(r, func(ctx context.Context) error {
-		sessions := db.Table(sessionsTable).WhereEq("user_id", user.ID).WhereNe("id", r.Session().ID())
-		if id != "" {
-			sessions = sessions.WhereEq("id", id)
-		}
-		ended, err := sessions.Delete(ctx)
+		ended, err := db.Table(sessionsTable).WhereEq("user_id", user.ID).WhereEq("id", id).Delete(ctx)
 		if err != nil {
 			return err
 		}
-		if id != "" && ended == 0 {
+		if ended == 0 {
 			return apierr.NotFound("SESSION_NOT_FOUND", "Session not found")
 		}
-		return auth.ModelUsers[models.User]{}.UpdateRememberToken(ctx, user, "")
+		token := rand.Text() + rand.Text()
+		if generation, _, ok := strings.Cut(user.AuthRememberToken(), ":"); ok {
+			token = generation + ":" + token
+		}
+		return auth.ModelUsers[models.User]{}.UpdateRememberToken(ctx, user, token)
 	})
 }

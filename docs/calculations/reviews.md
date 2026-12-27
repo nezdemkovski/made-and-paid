@@ -1047,3 +1047,13 @@ The [German review](de.md) separates statutory checks from format and product de
 | ID | Date | Result | Evidence |
 | --- | --- | --- | --- |
 | DOC-09 | 2026-12-27 | product | [Proforma payment](../../tests/feature/invoice_advances_test.go) retains the manual rate for a US issuer without a quote. [German advances](../../tests/feature/company_currency_test.go) use the applicable fixed or monthly rate. |
+
+## Laravel authentication on 27 December 2026
+
+| ID | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| OPS-05 | 2026-12-27 | product | [Password](../../tests/feature/login_test.go) and [challenge](../../tests/feature/two_factor_challenge_test.go) checks have separate five-attempt buckets. One attempt returns every 12 seconds. |
+| OPS-09 | 2026-12-27 | product | The [confirmation](../../tests/feature/password_confirmation_test.go) expires at three hours and the [challenge](../../tests/feature/two_factor_challenge_test.go) at ten minutes. |
+| OPS-25 | 2026-12-27 | product | [RFC 6238 §§4–6](https://www.rfc-editor.org/rfc/rfc6238.html#section-4.2) and [replay check](../../tests/feature/two_factor_challenge_test.go). After step 3 succeeds, steps 2 and 3 cannot be used. |
+| OPS-26 | 2026-12-27 | product | [Confirmation and regeneration](../../tests/feature/two_factor_test.go) issue eight codes. [Concurrent redemption](../../tests/feature/concurrent_writes_test.go) consumes one. |
+| ACT-60 | 2026-12-27 | unchanged | [Laravel tokens](../../actions/api.go) retain the two-hour lifetime. The [API test](../../tests/feature/api_test.go) checks access one minute before and after expiry. |

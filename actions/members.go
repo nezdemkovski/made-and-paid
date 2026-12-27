@@ -39,13 +39,13 @@ type MemberView struct {
 
 type memberRow struct {
 	models.Membership
-	Name                 *string    `db:"name"`
-	TwoFactorConfirmedAt *time.Time `db:"two_factor_confirmed_at"`
+	Name             *string `db:"name"`
+	TwoFactorEnabled bool    `db:"two_factor_enabled"`
 }
 
 func MembersOf(ctx context.Context, accountID int64) ([]MemberView, error) {
 	rows, err := db.Table("memberships").LeftJoin("users", "users.id", "=", "memberships.user_id").
-		Select("memberships.*").SelectRaw("users.name as name, users.two_factor_confirmed_at as two_factor_confirmed_at").
+		Select("memberships.*").SelectRaw("users.name as name, users.two_factor is not null as two_factor_enabled").
 		WhereEq("memberships.account_id", accountID).
 		OrderByRaw("memberships.role = ? desc", models.RoleOwner).OrderBy("memberships.id").Get[memberRow](ctx)
 	if err != nil {
@@ -55,7 +55,7 @@ func MembersOf(ctx context.Context, accountID int64) ([]MemberView, error) {
 	for _, m := range rows {
 		out = append(out, MemberView{
 			ID: m.ID, UserID: m.UserID, Email: m.Email, Name: m.Name, Role: m.Role, Sections: m.Sections.V,
-			Pending: m.AcceptedAt == nil, TwoFactorEnabled: m.TwoFactorConfirmedAt != nil,
+			Pending: m.AcceptedAt == nil, TwoFactorEnabled: m.TwoFactorEnabled,
 			InvitedAt: m.InvitedAt, AcceptedAt: m.AcceptedAt,
 		})
 	}

@@ -107,19 +107,19 @@ func TestConcurrentAttachmentClaimsAndPurgeKeepTheFirstOwner(t *testing.T) {
 
 func TestTwoConnectionsCannotRedeemTheSameRecoveryCode(t *testing.T) {
 	client, user := committedClient(t)
-	keys, _ := enableTwoFactor(t, client, user)
+	codes, _ := enableTwoFactor(t, client, user)
 	var responses [2]*webtest.Response
 	attempt := func(i int) func() {
 		browser := client.NewBrowser().WithoutRedirects()
 		submit(t, browser, http.MethodPost, "/login", credentials(user.Email)).AssertRedirect("/two-factor-challenge")
 		return func() {
-			responses[i] = submit(t, browser, http.MethodPost, "/two-factor-challenge", map[string]any{"recovery_code": keys.RecoveryCodes[0]})
+			responses[i] = submit(t, browser, http.MethodPost, "/two-factor-challenge", map[string]any{"code": codes[0]})
 		}
 	}
 	contendForRow(t, client, "users", user.ID, attempt(0), attempt(1))
 	responses[0].AssertRedirect("/dashboard").AssertAuthenticatedAs(&user)
-	responses[1].AssertInvalid("recovery_code").AssertGuest()
-	if !slices.Equal(reload(t, client, user).TwoFactorRecoveryCodes.Value, keys.RecoveryCodes[1:]) {
+	responses[1].AssertInvalid("code").AssertGuest()
+	if !slices.Equal(reload(t, client, user).TwoFactorCredentials().RecoveryCodes(), codes[1:]) {
 		t.Fatal("expected only the redeemed code to be removed")
 	}
 }

@@ -46,7 +46,10 @@ test("two-factor login returns to the requested assistant permissions before gra
   const owner = await createAccount("Propojení");
   try {
     const client = app(owner.request);
-    await client.expectOk("POST", "/settings/user/two-factor", { password: ACCOUNT_PASSWORD });
+    await client.expectOk("POST", "/settings/user/confirm-password", {
+      password: ACCOUNT_PASSWORD,
+    });
+    await client.expectOk("POST", "/settings/user/two-factor");
     const { enrolment } = await client.props("/settings/user/two-factor");
     await client.expectOk("POST", "/settings/user/two-factor/confirm", {
       code: totp(enrolment.secret),
@@ -58,7 +61,7 @@ test("two-factor login returns to the requested assistant permissions before gra
     await page.locator("form button[type=submit]").click();
     await expect(page.getByLabel("Verification code")).toBeVisible();
     await expect(page.getByRole("button", { name: "Allow read access" })).toHaveCount(0);
-    await page.getByLabel("Verification code").fill(totp(enrolment.secret));
+    await page.getByLabel("Verification code").fill(totp(enrolment.secret, Date.now() + 30_000));
     await page.getByRole("button", { name: "Verify" }).click();
     await page.locator("summary").click();
     await expect(page.getByText("Company details", { exact: true })).toBeVisible();

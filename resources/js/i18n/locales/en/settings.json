@@ -459,7 +459,6 @@
     "submit": "Confirm password",
     "billing": "To edit the billing details for {{company}}, enter your sign-in password.",
     "eet": "To change EET settings for {{company}}, enter your sign-in password.",
-    "api": "API keys give other apps access to your data. Enter your password to manage them.",
     "action": "Verify your identity first. You’ll confirm the action separately."
   },
   "transfer": {

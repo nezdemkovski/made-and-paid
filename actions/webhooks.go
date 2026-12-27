@@ -91,7 +91,7 @@ func WebhooksOf(ctx context.Context, accountID int64) ([]WebhookSummary, error) 
 }
 
 func WebhookPageOf(ctx context.Context, accountID int64, page pagination.Page) (*pagination.Paginator[WebhookView], error) {
-	return webhookQuery(accountID).WhereEq("api_credential_id", models.CurrentUser(ctx).APICredentialID).Select("created_at", "updated_at").
+	return webhookQuery(accountID).WhereEq("api_credential_id", APICredentialID(ctx)).Select("created_at", "updated_at").
 		PaginateFunc(ctx, page, func(ctx context.Context, hooks *db.Query) ([]WebhookView, error) {
 			return webhooksWithStatus(hooks).Get[WebhookView](ctx)
 		})

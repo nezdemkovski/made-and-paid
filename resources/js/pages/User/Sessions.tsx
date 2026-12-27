@@ -1,9 +1,20 @@
 import { SettingsGroup } from "@/types/settings";
 import { LaptopIcon, LogOutIcon, ShieldCheckIcon, SmartphoneIcon } from "@/components/icons";
-import { useForm } from "@inertiajs/react";
+import { Form, useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 
-import { useConfirm } from "@/components/common/confirm";
+import { PasswordField } from "@/components/common/password-input";
+import { SignedInUsername } from "@/components/common/signed-in-username";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Pagination } from "@/components/common/pagination";
 import { SettingsEmpty } from "@/features/settings/components/settings-split";
 import { SettingsArt } from "@/features/settings/components/settings-art";
@@ -11,7 +22,7 @@ import { SettingsPager } from "@/features/settings/components/settings-list";
 import { PageHeader } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { dateTime } from "@/lib/format";
-import type { Paginator } from "@/types/shared";
+import { VisitMethod, type Paginator } from "@/types/shared";
 
 interface Device {
   id: string;
@@ -48,7 +59,6 @@ export default function Sessions({
 }) {
   const { t } = useTranslation("auth");
   const form = useForm({});
-  const [confirm, dialog] = useConfirm();
   const page = sessions.data.length === 1 ? sessions.current_page - 1 : sessions.current_page;
   const end = (id: string) =>
     form.delete(
@@ -74,7 +84,6 @@ export default function Sessions({
   return (
     <>
       <PageHeader title={t("user.sessions.title")} />
-      {dialog}
       <div className="settings-stack">
         {currentSession && (
           <section className="flex flex-wrap items-center justify-between gap-3">
@@ -91,23 +100,7 @@ export default function Sessions({
               {t("user.sessions.other")}{" "}
               <span className="text-muted-foreground tabular-nums">{sessions.total}</span>
             </h2>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={form.processing}
-              onClick={() =>
-                confirm({
-                  title: t("user.sessions.endAll"),
-                  description: t("user.sessions.keepThis"),
-                  confirm: t("user.sessions.signOutOthers"),
-                  destructive: true,
-                  onConfirm: () => form.delete("/settings/user/sessions"),
-                })
-              }
-            >
-              <LogOutIcon />
-              {t("user.sessions.signOutOthers")}
-            </Button>
+            <SignOutOthers disabled={form.processing} />
           </div>
           <ul>
             {sessions.data.map((s) => {
@@ -149,5 +142,58 @@ export default function Sessions({
         </section>
       </div>
     </>
+  );
+}
+
+function SignOutOthers({ disabled }: { disabled: boolean }) {
+  const { t } = useTranslation("auth");
+  const { t: tc } = useTranslation();
+  return (
+    <Dialog>
+      <DialogTrigger render={<Button variant="outline" size="sm" disabled={disabled} />}>
+        <LogOutIcon />
+        {t("user.sessions.signOutOthers")}
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("user.sessions.endAll")}</DialogTitle>
+          <DialogDescription>{t("user.sessions.keepThis")}</DialogDescription>
+        </DialogHeader>
+        <Form
+          action="/settings/user/sessions"
+          method={VisitMethod.Delete}
+          className="grid gap-panel"
+          resetOnError
+          resetOnSuccess
+          onError={() => document.getElementById("sessions-password")?.focus()}
+        >
+          {({ errors, processing, clearErrors }) => (
+            <>
+              <SignedInUsername />
+              <PasswordField
+                id="sessions-password"
+                name="password"
+                label={t("user.currentPassword")}
+                autoComplete="current-password"
+                required
+                autoFocus
+                error={errors.password}
+                onChange={() => {
+                  if (errors.password) clearErrors();
+                }}
+              />
+              <DialogFooter>
+                <DialogClose render={<Button variant="ghost" disabled={processing} />}>
+                  {tc("actions.cancel")}
+                </DialogClose>
+                <Button type="submit" variant="destructive" disabled={processing}>
+                  {t("user.sessions.signOutOthers")}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </Form>
+      </DialogContent>
+    </Dialog>
   );
 }

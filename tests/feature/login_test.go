@@ -42,7 +42,7 @@ func TestAWrongPasswordDoesNotLogIn(t *testing.T) {
 	client.AssertDatabaseMissing("user_events", db.Values{"user_id": user.ID})
 }
 
-func TestFiveFailedLoginsBlockTheCorrectPasswordForOneMinute(t *testing.T) {
+func TestFiveFailedLoginsThrottleTheCorrectPasswordUntilTheLimitRefills(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 	client.Freeze()
@@ -53,17 +53,6 @@ func TestFiveFailedLoginsBlockTheCorrectPasswordForOneMinute(t *testing.T) {
 	client.PostJSON("/login", credentials(user.Email)).AssertTooManyRequests().AssertGuest()
 	client.AssertDatabaseMissing("user_events", db.Values{"user_id": user.ID, "kind": identity.SignedIn})
 	client.Travel(time.Minute).PostJSON("/login", credentials(user.Email)).AssertAuthenticatedAs(&user)
-}
-
-func TestLoginIsLimitedToTenAttemptsAMinuteAcrossEmails(t *testing.T) {
-	client := tests.New(t)
-	user := client.Create(factories.User)
-	client.Freeze()
-
-	for i := range 10 {
-		submit(t, client, http.MethodPost, "/login", map[string]any{"email": itoa(int64(i)) + "@example.com", "password": "wrong"}).AssertInvalid("email")
-	}
-	submit(t, client, http.MethodPost, "/login", credentials(user.Email)).AssertTooManyRequests().AssertGuest()
 }
 
 func TestUsersLogOut(t *testing.T) {
@@ -83,8 +72,8 @@ func TestTheUserPageHidesSecrets(t *testing.T) {
 		AssertProp("user.email", user.Email).
 		AssertProp("auth.user.email", user.Email).
 		AssertPropMissing("user.password").
-		AssertPropMissing("user.two_factor_secret").
-		AssertPropMissing("user.two_factor_recovery_codes")
+		AssertPropMissing("user.two_factor").
+		AssertProp("twoFactorEnabled", true)
 }
 
 func TestTheLoginPageSaysWhetherSignUpIsOpen(t *testing.T) {

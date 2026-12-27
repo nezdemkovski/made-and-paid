@@ -1,12 +1,9 @@
 import { VisitMethod } from "@/types/shared";
-import { useState } from "react";
 import { router, useForm, usePage } from "@inertiajs/react";
 import { CopyIcon } from "@/components/icons";
 import { Trans, useTranslation } from "react-i18next";
 
 import { useConfirm } from "@/components/common/confirm";
-import { PasswordField } from "@/components/common/password-input";
-import { SignedInUsername } from "@/components/common/signed-in-username";
 import { PageHeader } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -14,11 +11,10 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { SecurityPanel } from "@/features/auth/components/security-panel";
 import { notify, notifyWarning } from "@/lib/notify";
-import { useQrSvg } from "@/lib/use-qr-svg";
 import { copyText } from "@/lib/copy-text";
 
 interface Enrolment {
-  uri: string;
+  qrCode: string;
   secret: string;
 }
 
@@ -38,15 +34,8 @@ function Layout({ title, children }: { title: string; children: React.ReactNode 
 
 export default function TwoFactor({ enabled, enrolment }: Props) {
   const { t } = useTranslation("auth");
-  const flashed = usePage().flash.recoveryCodes;
-  const [codes, setCodes] = useState<string[] | null>(null);
-  const [showCodes, setShowCodes] = useState(false);
-  if (flashed && flashed !== codes) {
-    setCodes(flashed);
-    if (enabled) setShowCodes(true);
-  }
-
-  if (showCodes && codes) {
+  const codes = usePage().flash.recoveryCodes;
+  if (enabled && codes) {
     return (
       <Layout title={t("twoFactorSetup.codesTitle")}>
         <Codes codes={codes} />
@@ -56,27 +45,27 @@ export default function TwoFactor({ enabled, enrolment }: Props) {
   if (enabled) {
     return (
       <Layout title={t("twoFactorSetup.disableTitle")}>
-        <PasswordStep enabled />
+        <ManageTwoFactor enabled />
       </Layout>
     );
   }
   if (enrolment) {
     return (
       <Layout title={t("twoFactorSetup.setupTitle")}>
-        <Scan enrolment={enrolment} onConfirmed={() => setShowCodes(true)} />
+        <Scan enrolment={enrolment} />
       </Layout>
     );
   }
   return (
     <Layout title={t("twoFactorSetup.enableTitle")}>
-      <PasswordStep />
+      <ManageTwoFactor />
     </Layout>
   );
 }
 
-function PasswordStep({ enabled = false }: { enabled?: boolean }) {
+function ManageTwoFactor({ enabled = false }: { enabled?: boolean }) {
   const { t } = useTranslation("auth");
-  const form = useForm({ password: "" });
+  const form = useForm({});
   const regenerating = useForm({});
   const [confirm, dialog] = useConfirm();
   return (
@@ -88,34 +77,9 @@ function PasswordStep({ enabled = false }: { enabled?: boolean }) {
         className="flex flex-col gap-5"
         onSubmit={(event) => {
           event.preventDefault();
-          const field = event.currentTarget.querySelector<HTMLInputElement>("[data-password]");
-          form.submit(
-            enabled ? VisitMethod.Delete : VisitMethod.Post,
-            "/settings/user/two-factor",
-            {
-              onError: () => {
-                form.reset("password");
-                field?.focus();
-              },
-            },
-          );
+          form.submit(enabled ? VisitMethod.Delete : VisitMethod.Post, "/settings/user/two-factor");
         }}
       >
-        <SignedInUsername />
-        <PasswordField
-          label={t("twoFactorSetup.password")}
-          id="tf-password"
-          name="password"
-          autoComplete="current-password"
-          required
-          autoFocus={!enabled}
-          error={form.errors.password}
-          value={form.data.password}
-          onChange={(e) => {
-            form.setData("password", e.target.value);
-            if (form.errors.password) form.clearErrors("password");
-          }}
-        />
         <Button
           type="submit"
           variant={enabled ? "destructive" : "secondary"}
@@ -136,7 +100,6 @@ function PasswordStep({ enabled = false }: { enabled?: boolean }) {
                 title: t("twoFactorSetup.newCodes"),
                 description: t("twoFactorSetup.newCodesHint"),
                 confirm: t("twoFactorSetup.generate"),
-                verifyPassword: true,
                 onConfirm: () =>
                   regenerating.post("/settings/user/two-factor/recovery-codes", {
                     preserveState: true,
@@ -168,10 +131,9 @@ async function copy(value: string, success: string, failure: string) {
   }
 }
 
-function Scan({ enrolment, onConfirmed }: { enrolment: Enrolment; onConfirmed: () => void }) {
+function Scan({ enrolment }: { enrolment: Enrolment }) {
   const { t } = useTranslation("auth");
   const form = useForm({ code: "" });
-  const qr = useQrSvg(enrolment.uri) ?? "";
   return (
     <SecurityPanel
       identity={false}
@@ -183,7 +145,7 @@ function Scan({ enrolment, onConfirmed }: { enrolment: Enrolment; onConfirmed: (
             className="aspect-square w-full max-w-52 rounded-xl border border-ink bg-white p-5 shadow-print md:max-w-64 [&_svg]:size-full"
             role="img"
             aria-label="QR"
-            dangerouslySetInnerHTML={{ __html: qr }}
+            dangerouslySetInnerHTML={{ __html: enrolment.qrCode }}
           />
           <div className="max-w-full text-sm font-medium">
             {t("twoFactorSetup.secret")}
@@ -218,7 +180,6 @@ function Scan({ enrolment, onConfirmed }: { enrolment: Enrolment; onConfirmed: (
           form.transform((d) => ({ code: d.code.replace(/\s/g, "") }));
           form.post("/settings/user/two-factor/confirm", {
             preserveState: true,
-            onSuccess: onConfirmed,
           });
         }}
       >

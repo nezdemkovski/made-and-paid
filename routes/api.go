@@ -24,7 +24,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Post("/oauth/token", oauthtokens.Store).
 		Middleware(throttle.ThrottlePerMinute(apiTokensPerMinute).WithBucket("api-tokens")).Name("api.oauth-token.store")
 
-	route.Middleware(auth.Via(apiauth.User), throttle.ThrottlePerMinute(apiRequestsPerMinute).WithBucket("api")).Group(func(route *routing.Router) {
+	route.Middleware(auth.Authenticate{}, web.MiddlewareFunc(apiauth.Credential), throttle.ThrottlePerMinute(apiRequestsPerMinute).WithBucket("api")).Group(func(route *routing.Router) {
 		route.Get("/user", users.Show).Name("api.user.show")
 
 		route.Prefix("/accounts/{account}").Middleware(web.MiddlewareFunc(apiauth.Account)).Group(func(route *routing.Router) {

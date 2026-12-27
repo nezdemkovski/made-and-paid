@@ -83,7 +83,6 @@ test("API credentials are shown once, give a token and can be revoked", async ({
   await page.goto("/settings");
   await page.getByRole("link", { name: "API access" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(1);
-  await expect(page.getByRole("heading", { level: 1, name: "API access" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Password confirmation" })).toBeVisible();
   await page.getByRole("textbox", { name: "Password" }).fill(ACCOUNT_PASSWORD);
   await page.getByRole("button", { name: "Confirm password" }).click();

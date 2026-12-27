@@ -29,16 +29,17 @@ interface User {
   name: string;
   email: string;
   email_verified_at: string | null;
-  two_factor_confirmed_at: string | null;
   created_at: string;
 }
 
 export default function Show({
   user,
   minPasswordLength,
+  twoFactorEnabled: twoFactor,
 }: {
   user: User;
   minPasswordLength: number;
+  twoFactorEnabled: boolean;
 }) {
   const { t } = useTranslation("auth");
   const { t: ts } = useTranslation("settings");
@@ -109,7 +110,6 @@ export default function Show({
       onError: () => profile.reset("current_password"),
     });
   };
-  const twoFactor = !!user.two_factor_confirmed_at;
   return (
     <>
       <PageHeader title={t("user.title")} />

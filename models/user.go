@@ -14,18 +14,15 @@ import (
 type User struct {
 	model.Model
 
-	APICredentialID        int64                      `json:"-" db:"-"`
-	ID                     int64                      `json:"id"`
-	Name                   string                     `json:"name"`
-	Email                  string                     `json:"email"`
-	EmailVerifiedAt        *time.Time                 `json:"email_verified_at"`
-	Password               string                     `json:"-"`
-	RememberToken          *string                    `json:"-"`
-	TwoFactorSecret        *crypt.Encrypted[string]   `json:"-"`
-	TwoFactorRecoveryCodes *crypt.Encrypted[[]string] `json:"-"`
-	TwoFactorConfirmedAt   *time.Time                 `json:"two_factor_confirmed_at"`
-	CreatedAt              time.Time                  `json:"created_at"`
-	UpdatedAt              time.Time                  `json:"updated_at"`
+	ID              int64                                       `json:"id"`
+	Name            string                                      `json:"name"`
+	Email           string                                      `json:"email"`
+	EmailVerifiedAt *time.Time                                  `json:"email_verified_at"`
+	Password        string                                      `json:"-"`
+	RememberToken   *string                                     `json:"-"`
+	TwoFactor       *crypt.Encrypted[auth.TwoFactorCredentials] `json:"-"`
+	CreatedAt       time.Time                                   `json:"created_at"`
+	UpdatedAt       time.Time                                   `json:"updated_at"`
 }
 
 func (u User) AuthIdentifier() string {
@@ -47,8 +44,15 @@ func (u User) MailAddress() mail.Address {
 	return mail.Address{Name: u.Name, Email: u.Email}
 }
 
-func (u User) HasTwoFactor() bool {
-	return u.TwoFactorConfirmedAt != nil && u.TwoFactorSecret != nil
+func (u User) TwoFactorAccount() string {
+	return u.Email
+}
+
+func (u User) TwoFactorCredentials() *auth.TwoFactorCredentials {
+	if u.TwoFactor == nil {
+		return nil
+	}
+	return &u.TwoFactor.Value
 }
 
 func CurrentUser(ctx context.Context) *User {

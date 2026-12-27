@@ -11,19 +11,12 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
-	"app/identity/totp"
 	"app/models"
 )
 
 const factoryPassword = "password"
 
 var databaseSessions = laraveltest.Env(map[string]string{"SESSION_DRIVER": "database"})
-
-type enrolment struct {
-	Secret        string
-	URI           string
-	RecoveryCodes []string
-}
 
 func credentials(email string) map[string]any {
 	return map[string]any{"email": email, "password": factoryPassword}
@@ -43,34 +36,15 @@ func confirmPassword(t *testing.T, client *laraveltest.Client) {
 	submit(t, client, http.MethodPost, "/settings/user/confirm-password", password(factoryPassword)).AssertValid()
 }
 
-func startTwoFactor(t *testing.T, as *laraveltest.Client) enrolment {
-	t.Helper()
-	page := submit(t, as, http.MethodPost, "/settings/user/two-factor", password(factoryPassword)).
-		AssertRedirect("/settings/user/two-factor").AssertInertia("User/TwoFactor").AssertProp("enabled", false)
-	return enrolment{
-		Secret:        page.Prop[string]("enrolment.secret"),
-		URI:           page.Prop[string]("enrolment.uri"),
-		RecoveryCodes: page.Flash[[]string]("recoveryCodes"),
-	}
-}
-
-func enableTwoFactor(t *testing.T, client *laraveltest.Client, user models.User) (enrolment, *laraveltest.Client) {
+func enableTwoFactor(t *testing.T, client *laraveltest.Client, user models.User) ([]string, *laraveltest.Client) {
 	t.Helper()
 	as := client.NewBrowser()
 	logIn(t, as, user.Email)
-	keys := startTwoFactor(t, as)
-	submit(t, as, http.MethodPost, "/settings/user/two-factor/confirm", map[string]any{"code": code(t, client, keys.Secret)}).
-		AssertRedirect("/settings/user/two-factor").AssertProp("enabled", true)
-	return keys, as
-}
-
-func code(t *testing.T, client *laraveltest.Client, secret string) string {
-	t.Helper()
-	c, err := totp.Code(secret, client.Now())
-	if err != nil {
-		t.Fatal(err)
-	}
-	return c
+	confirmPassword(t, as)
+	setup := as.Post("/settings/user/two-factor", nil).AssertRedirect("/settings/user/two-factor")
+	codes := submit(t, as, http.MethodPost, "/settings/user/two-factor/confirm", map[string]any{"code": setup.TwoFactorCode()}).
+		AssertRedirect("/settings/user/two-factor").AssertProp("enabled", true).Flash[[]string]("recoveryCodes")
+	return codes, as
 }
 
 func reload(t *testing.T, client *laraveltest.Client, user models.User) models.User {

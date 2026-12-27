@@ -65,6 +65,7 @@ func WithServices(build func(*config.Env, *config.Config) (*services.Services, e
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			m.TrustedProxies = trustedProxies
+			m.Tokens = true
 			if len(trustedHosts) > 0 {
 				if u, err := url.Parse(cfg.App.URL); err == nil {
 					trustedHosts = append(trustedHosts, u.Hostname(), "*."+u.Hostname())
@@ -121,7 +122,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		"status":    r.Session().Get("status"),
 		"auth.user": signedIn(r),
 		"auth.password_confirmed": inertia.Lazy(func(context.Context) (bool, error) {
-			return models.CurrentUser(r) != nil && identity.PasswordConfirmed(r), nil
+			return r.Is("settings", "settings/*") && identity.PasswordConfirmed(r), nil
 		}),
 		"account": inertia.Lazy(actions.CurrentAccountOf),
 		"access": inertia.Lazy(func(ctx context.Context) (*models.Access, error) {
