@@ -63,3 +63,11 @@ type ExpenseGeneratorView struct {
 	ExpenseGenerator
 	ContactName *string `json:"contact_name"`
 }
+
+func (g ExpenseGenerator) View() ExpenseGeneratorView {
+	view := ExpenseGeneratorView{ExpenseGenerator: g}
+	if g.Contact != nil {
+		view.ContactName = &g.Contact.Name
+	}
+	return view
+}
