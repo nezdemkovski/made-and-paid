@@ -659,7 +659,6 @@ routes/web_invoices.go	Route and middleware registration
 routes/web_workspace.go	Route and middleware registration
 services/mcp.go	Service configuration and wiring
 services/services.go	Service configuration and wiring
-support/apierr/api.go	API route and response status selection only
 support/apierr/apierr.go	HTTP error mapping and field error serialization
 support/dispatch/job.go	chooses queue transport only
 support/documents/covers.go	fixed print artwork lookup

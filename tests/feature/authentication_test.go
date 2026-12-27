@@ -106,7 +106,7 @@ func TestEveryPrivateAPIRouteAnswersGuestsWith401(t *testing.T) {
 						t.Fatalf("missing MCP resource challenge: %s", challenge)
 					}
 				default:
-					res.AssertUnauthorized().AssertJSONPath("error.code", "UNAUTHORIZED")
+					res.AssertUnauthorized().AssertJSONMissingPath("code")
 				}
 			})
 			checked = true

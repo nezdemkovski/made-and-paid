@@ -30,11 +30,29 @@ curl https://your-domain.example/api/accounts/1/inbox/files \
   -F "file=@receipt.pdf"
 ```
 
-An inbox file may have up to 4,096 KiB and a name of up to 255 characters. Made & Paid keeps the name from the request and detects the type from the file's content. The response is `201` with the stored file. A file outside the limits returns `422` with the reason under `errors.file`.
+An inbox file may have up to 4,096 KiB and a name of up to 255 characters. Made & Paid keeps the name from the request and detects the type from the file's content. The response is `201` with the stored file. A file outside the limits returns `422` with the reason under `errors.file`. A request above 26 MiB returns `413`.
 
 ### Upgrading from base64 inbox uploads
 
 `POST /api/accounts/{account}/inbox/files` no longer reads the JSON fields `attachment` and `filename`. Send the decoded file in the `file` field instead, and put the old `filename` value in the part's file name: `-F "file=@receipt.pdf;filename=FV-117.isdoc"`. A file name is now required.
+
+## Errors
+
+An error answers with its HTTP status and a JSON body. `message` is English text for people. `code` identifies a rule of Made & Paid, stays stable and is absent when the framework refuses the request, so use the status there. `errors` lists the messages of each rejected field. Some codes add details next to `code`, such as the `item_id` of the stock item that would drop below zero.
+
+```json
+{
+  "message": "Copies go to at most three addresses",
+  "code": "EMAIL_COPY_TOO_MANY",
+  "errors": { "email_copy": ["Copies go to at most three addresses"] }
+}
+```
+
+A rejected form answers `422` with `message` and `errors`. A server failure answers `500` with `{"message": "Server Error"}`.
+
+## Upgrading from the `error` object
+
+Errors used to arrive inside an `error` object. Read `message`, `code` and any details from the top level of the body instead. Codes that only repeated the status are gone, so check the status itself: `BAD_REQUEST` is `400`, `UNAUTHORIZED` is `401`, `FORBIDDEN` is `403`, `NOT_FOUND` is `404`, `METHOD_NOT_ALLOWED` is `405`, `REQUEST_ENTITY_TOO_LARGE` is `413`, `VALIDATION_FAILED` is `422`, `TOO_MANY_REQUESTS` is `429` and `SERVER_ERROR` is `500` or another `5xx`. The `WWW-Authenticate` header of a `401` now names the scope the endpoint needs.
 
 ## Upgrading from client credentials
 

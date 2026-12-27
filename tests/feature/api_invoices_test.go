@@ -48,7 +48,11 @@ func (s invoicesAPI) on(id int64, p string) string {
 }
 
 func assertAPIError(res *webtest.Response, status int, code string) *webtest.Response {
-	return res.AssertStatus(status).AssertJSONPath("error.code", code)
+	return res.AssertStatus(status).AssertJSONPath("code", code)
+}
+
+func assertUncodedAPIError(res *webtest.Response, status int) *webtest.Response {
+	return res.AssertStatus(status).AssertJSONMissingPath("code")
 }
 
 func TestTheAPICreatesShowsUpdatesAndTrashesAnInvoice(t *testing.T) {
@@ -110,8 +114,8 @@ func TestTheAPIListsInvoicesWithThePagesAndChangeWindowFilters(t *testing.T) {
 
 func TestTheAPIValidatesInvoicesWithThePagesRules(t *testing.T) {
 	s := newInvoicesAPI(t)
-	invalid := assertAPIError(s.api.PostJSON(s.path("/invoices"), map[string]any{"lines": []any{}, "currency": "XXX"}),
-		http.StatusUnprocessableEntity, "VALIDATION_FAILED")
+	invalid := assertUncodedAPIError(s.api.PostJSON(s.path("/invoices"), map[string]any{"lines": []any{}, "currency": "XXX"}),
+		http.StatusUnprocessableEntity)
 	invalid.AssertJSONPathWhere[[]any]("errors.issued_on", func(m []any) bool { return len(m) == 1 }).
 		AssertJSONPathWhere[[]any]("errors.currency", func(m []any) bool { return len(m) == 1 })
 	assertAPIError(s.api.PostJSON(s.path("/invoices"), invoiceForm(0, map[string]any{"contact_id": nil})), http.StatusBadRequest, "CLIENT_REQUIRED").
@@ -327,7 +331,7 @@ func TestTheAPIRecordsAndRemovesInvoicePayments(t *testing.T) {
 	s := newInvoicesAPI(t)
 	inv := s.create(t, nil)
 
-	assertAPIError(s.api.PostJSON(s.on(inv.ID, "/payments"), map[string]any{"paid_on": "2026-11-06", "amount": ""}), http.StatusUnprocessableEntity, "VALIDATION_FAILED").
+	assertUncodedAPIError(s.api.PostJSON(s.on(inv.ID, "/payments"), map[string]any{"paid_on": "2026-11-06", "amount": ""}), http.StatusUnprocessableEntity).
 		AssertJSONPathWhere[[]any]("errors.amount", func(m []any) bool { return len(m) == 1 })
 	assertAPIError(s.api.PostJSON(s.on(inv.ID, "/payments"), map[string]any{"paid_on": "2026-11-06", "amount": "-5"}), http.StatusBadRequest, "PAYMENT_AMOUNT_INVALID")
 	s.api.PostJSON(s.on(inv.ID, "/payments"), map[string]any{"paid_on": "2026-11-05", "amount": "100"}).AssertCreated().
@@ -381,7 +385,7 @@ func TestTheAPIEmailsAnInvoiceWithTheAccountsTemplate(t *testing.T) {
 		AssertJSONPath("to", "jiny@example.com").AssertJSONPath("subject", "Vlastní 2026-0001")
 	emails.AssertSentTimes[mails.Document](2)
 
-	assertAPIError(s.api.PostJSON(s.on(inv.ID, "/emails"), map[string]any{"subject": ""}), http.StatusUnprocessableEntity, "VALIDATION_FAILED").
+	assertUncodedAPIError(s.api.PostJSON(s.on(inv.ID, "/emails"), map[string]any{"subject": ""}), http.StatusUnprocessableEntity).
 		AssertJSONPathWhere[[]any]("errors.subject", func(m []any) bool { return len(m) == 1 })
 	assertAPIError(s.api.PostJSON(s.on(inv.ID, "/emails"), map[string]any{"to": "neplatny"}), http.StatusBadRequest, "EMAIL_INVALID")
 	emails.AssertSentTimes[mails.Document](2)
@@ -440,7 +444,7 @@ func TestAMemberWithoutInvoicesCannotUseInvoicesThroughTheAPI(t *testing.T) {
 		api.PostJSON(s.on(inv.ID, "/lock"), nil),
 		api.PostJSON(s.on(inv.ID, "/payments"), map[string]any{"paid_on": "2026-11-05", "amount": "1"}),
 	} {
-		assertAPIError(res, http.StatusForbidden, "FORBIDDEN")
+		assertUncodedAPIError(res, http.StatusForbidden)
 	}
 	s.guest.AssertDatabaseCount("invoices", 1)
 	s.guest.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "locked_at": nil})
@@ -483,8 +487,8 @@ func TestAnExplicitInvoiceBankMustBelongToTheAccount(t *testing.T) {
 	local := addBankAccount(t, s.web, map[string]any{"name": "Fio", "currency": "CZK"})
 	foreign := addBankAccount(t, stranger(s.guest.NewBrowser()), map[string]any{"name": "KB", "currency": "CZK"})
 	inv := s.create(t, nil)
-	s.api.PostJSON(s.path("/invoices"), invoiceForm(s.buyer.ID, map[string]any{"bank_account_id": foreign.ID})).AssertNotFound().AssertJSONPath("error.code", "BANK_ACCOUNT_NOT_FOUND")
-	s.api.PatchJSON(s.on(inv.ID, ""), map[string]any{"bank_account_id": foreign.ID}).AssertNotFound().AssertJSONPath("error.code", "BANK_ACCOUNT_NOT_FOUND")
+	s.api.PostJSON(s.path("/invoices"), invoiceForm(s.buyer.ID, map[string]any{"bank_account_id": foreign.ID})).AssertNotFound().AssertJSONPath("code", "BANK_ACCOUNT_NOT_FOUND")
+	s.api.PatchJSON(s.on(inv.ID, ""), map[string]any{"bank_account_id": foreign.ID}).AssertNotFound().AssertJSONPath("code", "BANK_ACCOUNT_NOT_FOUND")
 	s.guest.AssertDatabaseCount("invoices", 1)
 	s.guest.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "bank_account_id": local.ID})
 }
@@ -513,7 +517,7 @@ func TestTheAPIDefaultsInvoicePaymentsToTheAccountDayAndOpenBalance(t *testing.T
 		s.api.PostJSON(path, map[string]any{field: nil}).AssertUnprocessable()
 	}
 	s.api.PostJSON(path, map[string]any{}).AssertCreated().AssertJSONPath("payments.0.paid_on", "2026-11-06").AssertJSONPath("payments.0.amount", "308.64").AssertJSONPath("status", "paid")
-	s.api.PostJSON(path, map[string]any{}).AssertBadRequest().AssertJSONPath("error.code", "INVOICE_STATE_UNCHANGED")
+	s.api.PostJSON(path, map[string]any{}).AssertBadRequest().AssertJSONPath("code", "INVOICE_STATE_UNCHANGED")
 }
 
 func TestRegularInvoicesExcludeProformasFromSales(t *testing.T) {
@@ -584,7 +588,7 @@ func TestTurnoverClassificationSurvivesUnrelatedEditsAndCanBeCleared(t *testing.
 	path := s.on(inv.ID, "")
 	s.api.PatchJSON(path, map[string]any{"vat_turnover_class": "domestic_excluded"}).AssertOK().AssertJSONPath("vat_turnover_class", "domestic_excluded")
 	s.api.PatchJSON(path, map[string]any{"note": "Test"}).AssertOK().AssertJSONPath("vat_turnover_class", "domestic_excluded")
-	assertAPIError(s.api.PatchJSON(path, map[string]any{"vat_turnover_class": "anything", "note": "Changed"}), http.StatusUnprocessableEntity, "VALIDATION_FAILED").
+	assertUncodedAPIError(s.api.PatchJSON(path, map[string]any{"vat_turnover_class": "anything", "note": "Changed"}), http.StatusUnprocessableEntity).
 		AssertJSONPathWhere[[]any]("errors.vat_turnover_class", func(m []any) bool { return len(m) == 1 })
 	s.guest.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "vat_turnover_class": "domestic_excluded", "note": "Test"})
 	s.api.PatchJSON(path, map[string]any{"vat_turnover_class": nil}).AssertOK()
@@ -600,7 +604,7 @@ func TestTurnoverAmountFollowsItsClassificationAndNeverExceedsTheInvoice(t *test
 		assertAPIError(s.api.PatchJSON(path, map[string]any{"vat_turnover_amount": bad}), http.StatusBadRequest, "VAT_TURNOVER_AMOUNT_INVALID")
 		s.guest.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "vat_turnover_amount": "45.50"})
 	}
-	assertAPIError(s.api.PatchJSON(path, map[string]any{"vat_turnover_amount": "12.345"}), http.StatusUnprocessableEntity, "VALIDATION_FAILED")
+	assertUncodedAPIError(s.api.PatchJSON(path, map[string]any{"vat_turnover_amount": "12.345"}), http.StatusUnprocessableEntity)
 	s.guest.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "vat_turnover_amount": "45.50"})
 	s.api.PatchJSON(path, map[string]any{"vat_turnover_class": "outside_cz"}).AssertOK()
 	s.guest.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "vat_turnover_amount": nil})

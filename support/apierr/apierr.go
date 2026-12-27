@@ -46,6 +46,9 @@ func (e *Error) Respond(r *web.Request) *web.Response {
 			body["code"] = e.Code
 		}
 		maps.Copy(body, e.Extra)
+		if e.Field != "" {
+			body["errors"] = map[string][]string{e.Field: {e.Message}}
+		}
 		return web.JSON(body).WithStatus(e.Status)
 	}
 	if r.Method == http.MethodGet || e.Status == http.StatusForbidden || e.Status == http.StatusNotFound || e.Status >= http.StatusInternalServerError {

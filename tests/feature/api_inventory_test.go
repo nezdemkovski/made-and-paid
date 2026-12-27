@@ -38,7 +38,7 @@ func (s invAPISession) memberAPI(t *testing.T, role models.Role, sections ...mod
 }
 
 func invAPIInvalid(res *webtest.Response, fields ...string) *webtest.Response {
-	res.AssertStatus(http.StatusUnprocessableEntity).AssertJSONPath("error.code", "VALIDATION_FAILED")
+	res.AssertStatus(http.StatusUnprocessableEntity).AssertJSONMissingPath("code")
 	for _, f := range fields {
 		res.AssertJSONPathWhere[[]any]("errors."+f, func(m []any) bool { return len(m) > 0 })
 	}
@@ -252,14 +252,14 @@ func TestTheAPIInventoryNeedsTheInvoicesSection(t *testing.T) {
 	item := s.base + "/inventory-items/" + itoa(stockID)
 
 	outsider := s.memberAPI(t, models.RoleWrite, models.SectionExpenses)
-	assertAPIError(outsider.Get(s.base+"/inventory-items"), http.StatusForbidden, "FORBIDDEN")
-	assertAPIError(outsider.Get(s.base+"/inventory-moves"), http.StatusForbidden, "FORBIDDEN")
-	assertAPIError(outsider.PatchJSON(item, map[string]any{"name": "Cizí"}), http.StatusForbidden, "FORBIDDEN")
+	assertUncodedAPIError(outsider.Get(s.base+"/inventory-items"), http.StatusForbidden)
+	assertUncodedAPIError(outsider.Get(s.base+"/inventory-moves"), http.StatusForbidden)
+	assertUncodedAPIError(outsider.PatchJSON(item, map[string]any{"name": "Cizí"}), http.StatusForbidden)
 
 	reader := s.memberAPI(t, models.RoleRead, models.SectionInvoices)
 	reader.Get(item).AssertOK()
-	assertAPIError(reader.Post(item+"/archive", nil), http.StatusForbidden, "FORBIDDEN")
-	assertAPIError(reader.PostJSON(item+"/moves", map[string]any{"direction": "in", "moved_on": "2026-12-02", "quantity": "1"}), http.StatusForbidden, "FORBIDDEN")
+	assertUncodedAPIError(reader.Post(item+"/archive", nil), http.StatusForbidden)
+	assertUncodedAPIError(reader.PostJSON(item+"/moves", map[string]any{"direction": "in", "moved_on": "2026-12-02", "quantity": "1"}), http.StatusForbidden)
 
 	s.guest.AssertDatabaseHas("inventory_items", db.Values{"id": stockID, "name": "Šroubek SR-1", "archived_at": nil})
 	s.guest.AssertDatabaseCount("inventory_moves", 1)

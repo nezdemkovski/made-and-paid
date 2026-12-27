@@ -239,18 +239,18 @@ func TestTheAPIGeneratorsFollowTheirSections(t *testing.T) {
 	path := s.base + "/generators/" + itoa(template)
 
 	expensesOnly := s.memberAPI(t, models.RoleWrite, models.SectionExpenses)
-	assertAPIError(expensesOnly.Get(s.base+"/generators"), http.StatusForbidden, "FORBIDDEN")
-	assertAPIError(expensesOnly.Post(path+"/pause", nil), http.StatusForbidden, "FORBIDDEN")
+	assertUncodedAPIError(expensesOnly.Get(s.base+"/generators"), http.StatusForbidden)
+	assertUncodedAPIError(expensesOnly.Post(path+"/pause", nil), http.StatusForbidden)
 	expensesOnly.Get(s.base + "/expense-generators").AssertOK()
 
 	invoicesOnly := s.memberAPI(t, models.RoleWrite, models.SectionInvoices)
-	assertAPIError(invoicesOnly.Get(s.base+"/expense-generators"), http.StatusForbidden, "FORBIDDEN")
-	assertAPIError(invoicesOnly.PostJSON(s.base+"/expense-generators", expenseGeneratorForm(buyer.ID, nil)), http.StatusForbidden, "FORBIDDEN")
+	assertUncodedAPIError(invoicesOnly.Get(s.base+"/expense-generators"), http.StatusForbidden)
+	assertUncodedAPIError(invoicesOnly.PostJSON(s.base+"/expense-generators", expenseGeneratorForm(buyer.ID, nil)), http.StatusForbidden)
 
 	reader := s.memberAPI(t, models.RoleRead, models.SectionInvoices)
 	reader.Get(path).AssertOK()
-	assertAPIError(reader.Post(path+"/invoices", nil), http.StatusForbidden, "FORBIDDEN")
-	assertAPIError(reader.Delete(path), http.StatusForbidden, "FORBIDDEN")
+	assertUncodedAPIError(reader.Post(path+"/invoices", nil), http.StatusForbidden)
+	assertUncodedAPIError(reader.Delete(path), http.StatusForbidden)
 
 	s.guest.AssertDatabaseHas("generators", db.Values{"id": template, "active": true})
 	s.guest.AssertDatabaseCount("invoices", 0)

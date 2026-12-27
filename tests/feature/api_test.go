@@ -122,8 +122,8 @@ func TestTheUserEndpointAnswersOnlyAValidUnexpiredToken(t *testing.T) {
 		AssertJSONPath("accounts.0.id", float64(o.account.ID)).AssertJSONPath("accounts.0.role", "owner").
 		AssertJSONPath("accounts.1.name", "Druhá firma").AssertJSONPath("accounts.1.role", "read")
 
-	o.guest.Get("/api/user").AssertUnauthorized().AssertHeader("WWW-Authenticate", "Bearer").
-		AssertExactJSON(map[string]any{"error": map[string]any{"code": "UNAUTHORIZED", "message": "Unauthorized"}})
+	o.guest.Get("/api/user").AssertUnauthorized().AssertHeader("WWW-Authenticate", `Bearer scope="api:read"`).
+		AssertExactJSON(map[string]any{"message": "Unauthenticated."})
 	o.guest.WithToken("not-a-real-token").Get("/api/user").AssertUnauthorized()
 	o.guest.WithHeader("Authorization", "Basic dGVzdDp0ZXN0").Get("/api/user").AssertUnauthorized()
 	o.guest.PostJSON("/api/oauth/token", map[string]any{"grant_type": "client_credentials"}).AssertNotFound()
@@ -134,13 +134,24 @@ func TestTheUserEndpointAnswersOnlyAValidUnexpiredToken(t *testing.T) {
 	o.guest.WithToken(token).Get("/api/user").AssertUnauthorized()
 }
 
+func TestTheRESTAPIKeepsInternalErrorTextOutOfItsAnswers(t *testing.T) {
+	o := newAPIOwner(t, laraveltest.Env(map[string]string{"APP_DEBUG": "false"}))
+	api := o.guest.WithToken(issueAPIToken(t, o.web, "Eshop"))
+	contacts := accountPath(o.account, "/contacts")
+	api.Get(contacts).AssertOK()
+	if _, err := db.Exec(o.guest.Context(), "alter table contacts rename to hidden_contacts"); err != nil {
+		t.Fatal(err)
+	}
+	api.Get(contacts).AssertStatus(http.StatusInternalServerError).AssertExactJSON(map[string]any{"message": "Server Error"})
+}
+
 func TestWebLoginCookiesCannotAuthenticateToTheRESTAPI(t *testing.T) {
 	o := newAPIOwner(t)
 	logIn(t, o.guest, o.user.Email)
 	o.guest.Get("/settings/user").AssertOK()
 
 	hooks := accountPath(o.account, "/webhooks")
-	o.guest.Get("/api/user").AssertUnauthorized().AssertHeader("WWW-Authenticate", "Bearer")
+	o.guest.Get("/api/user").AssertUnauthorized().AssertHeader("WWW-Authenticate", `Bearer scope="api:read"`)
 	o.guest.Get(hooks).AssertUnauthorized()
 	o.guest.PostJSON(hooks, map[string]any{"url": "https://example.test/events"}).AssertUnauthorized()
 	o.guest.AssertDatabaseCount("webhooks", 0)
@@ -202,8 +213,8 @@ func TestTheAccountEndpointServesOnlyTheTokenHoldersAccounts(t *testing.T) {
 		AssertJSONPathWhere[[]any]("writable_sections", func(s []any) bool { return len(s) == len(models.AllSections) })
 
 	_, foreign := strangerWithAccount(o.guest)
-	api.Get("/api/accounts/"+itoa(foreign.ID)).AssertNotFound().AssertJSONPath("error.code", "ACCOUNT_NOT_FOUND")
-	api.Get("/api/accounts/abc").AssertNotFound().AssertJSONPath("error.code", "ACCOUNT_NOT_FOUND")
+	api.Get("/api/accounts/"+itoa(foreign.ID)).AssertNotFound().AssertJSONPath("code", "ACCOUNT_NOT_FOUND")
+	api.Get("/api/accounts/abc").AssertNotFound().AssertJSONPath("code", "ACCOUNT_NOT_FOUND")
 	o.guest.Get("/api/accounts/" + itoa(o.account.ID)).AssertUnauthorized()
 	o.guest.AssertDatabaseMissing("api_request_counts", db.Values{"account_id": foreign.ID})
 }
@@ -224,11 +235,11 @@ func TestIssuedTokenFollowsRoleChangesAndRemovalInOneCompany(t *testing.T) {
 	api.Get(accountPath(o.account, "")).AssertOK().
 		AssertJSONPath("role", "read").AssertJSONPath("writable_sections", []any{}).
 		AssertJSONPath("sections", []any{"invoices", "contacts", "settings"})
-	api.PatchJSON(contactPath, map[string]any{"name": "Blocked"}).AssertForbidden().AssertJSONPath("error.code", "FORBIDDEN")
+	api.PatchJSON(contactPath, map[string]any{"name": "Blocked"}).AssertForbidden().AssertJSONMissingPath("code")
 
 	o.web.Delete(memberPath).AssertRedirect("/settings/members").AssertFlash("toast.code", "MEMBER_REMOVED")
-	api.Get(contactPath).AssertNotFound().AssertJSONPath("error.code", "ACCOUNT_NOT_FOUND")
-	api.PatchJSON(contactPath, map[string]any{"name": "Removed"}).AssertNotFound().AssertJSONPath("error.code", "ACCOUNT_NOT_FOUND")
+	api.Get(contactPath).AssertNotFound().AssertJSONPath("code", "ACCOUNT_NOT_FOUND")
+	api.PatchJSON(contactPath, map[string]any{"name": "Removed"}).AssertNotFound().AssertJSONPath("code", "ACCOUNT_NOT_FOUND")
 	o.guest.AssertDatabaseHas("contacts", db.Values{"id": contact.ID, "name": "Edited"})
 	api.Get(accountPath(other, "")).AssertOK().AssertJSONPath("role", "owner")
 	api.Get("/api/user").AssertOK().AssertJSONCount("accounts", 1).AssertJSONPath("accounts.0.id", float64(other.ID))

@@ -84,7 +84,7 @@ func TestTheAPICreatesShowsUpdatesLocksAndTrashesAnExpense(t *testing.T) {
 	api := apiAs(t, o, &o.user)
 	list := accountPath(o.account, "/expenses")
 	invalidTags := []string{"software", strings.Repeat("a", 51)}
-	assertAPIError(api.PostJSON(list, expenseForm(supplier.ID, map[string]any{"tags": invalidTags})), http.StatusUnprocessableEntity, "VALIDATION_FAILED").
+	assertUncodedAPIError(api.PostJSON(list, expenseForm(supplier.ID, map[string]any{"tags": invalidTags})), http.StatusUnprocessableEntity).
 		AssertJSONPathWhere[map[string]any]("errors", hasError("tags.1"))
 	o.guest.AssertDatabaseCount("expenses", 0)
 
@@ -99,12 +99,12 @@ func TestTheAPICreatesShowsUpdatesLocksAndTrashesAnExpense(t *testing.T) {
 	o.guest.AssertDatabaseHas("events", db.Values{"account_id": o.account.ID, "expense_id": id, "name": string(models.EventExpenseCreated)})
 	path := accountPath(o.account, "/expenses/"+itoa(id))
 	api.Get(path).AssertOK().AssertJSONPath("id", float64(id)).AssertJSONPath("original_number", "FV-1").AssertJSONPath("lines.0.name", "Licence")
-	assertAPIError(api.PatchJSON(path, map[string]any{"tags": invalidTags, "description": "Changed"}), http.StatusUnprocessableEntity, "VALIDATION_FAILED").
+	assertUncodedAPIError(api.PatchJSON(path, map[string]any{"tags": invalidTags, "description": "Changed"}), http.StatusUnprocessableEntity).
 		AssertJSONPathWhere[map[string]any]("errors", hasError("tags.1"))
 	api.Get(path).AssertOK().AssertJSONCount("tags", 1).AssertJSONPath("tags.0.name", "software").AssertJSONPath("description", "Licence")
 
 	api.PostJSON(accountPath(o.account, "/expenses"), map[string]any{"payment_reference": "abc", "currency": "XXX"}).AssertUnprocessable().
-		AssertJSONPath("error.code", "VALIDATION_FAILED").
+		AssertJSONMissingPath("code").
 		AssertJSONPathWhere[[]any]("errors.issued_on", func(m []any) bool { return len(m) == 1 }).
 		AssertJSONPathWhere[[]any]("errors.payment_reference", func(m []any) bool { return len(m) == 1 }).
 		AssertJSONPathWhere[[]any]("errors.currency", func(m []any) bool { return len(m) == 1 })
@@ -121,14 +121,14 @@ func TestTheAPICreatesShowsUpdatesLocksAndTrashesAnExpense(t *testing.T) {
 
 	api.Post(path+"/lock", nil).AssertOK().AssertJSONPathWhere[string]("locked_at", func(s string) bool { return s != "" }).
 		AssertJSONPath("actions.unlock", true)
-	api.PatchJSON(path, map[string]any{"description": "Zamčený"}).AssertBadRequest().AssertJSONPath("error.code", "EXPENSE_LOCKED")
-	api.Delete(path).AssertBadRequest().AssertJSONPath("error.code", "EXPENSE_LOCKED")
+	api.PatchJSON(path, map[string]any{"description": "Zamčený"}).AssertBadRequest().AssertJSONPath("code", "EXPENSE_LOCKED")
+	api.Delete(path).AssertBadRequest().AssertJSONPath("code", "EXPENSE_LOCKED")
 	api.Delete(path+"/lock").AssertOK().AssertJSONPath("locked_at", nil)
 	api.Get(path).AssertOK().AssertJSONPath("locked_at", nil).AssertJSONPath("description", "Licence na rok")
 
 	api.Delete(path).AssertNoContent()
 	api.Get(accountPath(o.account, "/expenses")).AssertOK().AssertJSONPath("total", float64(0))
-	api.Post(path+"/lock", nil).AssertBadRequest().AssertJSONPath("error.code", "EXPENSE_DELETED")
+	api.Post(path+"/lock", nil).AssertBadRequest().AssertJSONPath("code", "EXPENSE_DELETED")
 }
 
 func TestTheAPIRecordsAndRemovesExpensePayments(t *testing.T) {
@@ -148,17 +148,17 @@ func TestTheAPIRecordsAndRemovesExpensePayments(t *testing.T) {
 	api.PostJSON(path+"/payments", map[string]any{"amount": "1", "paid_on": ""}).AssertUnprocessable().
 		AssertJSONPathWhere[[]any]("errors.paid_on", func(m []any) bool { return len(m) == 1 })
 	api.PostJSON(path+"/payments", map[string]any{"paid_on": "2026-11-06", "amount": "-1"}).AssertBadRequest().
-		AssertJSONPath("error.code", "PAYMENT_AMOUNT_INVALID").AssertJSONPathWhere[[]any]("errors.amount", func(m []any) bool { return len(m) == 1 })
+		AssertJSONPath("code", "PAYMENT_AMOUNT_INVALID").AssertJSONPathWhere[[]any]("errors.amount", func(m []any) bool { return len(m) == 1 })
 	api.PostJSON(path+"/payments", map[string]any{"paid_on": "2026-11-06", "amount": "1", "bank_account_id": newBankAccount(stranger(o.guest.NewBrowser()), "CZK").ID}).AssertBadRequest().
-		AssertJSONPath("error.code", "BANK_ACCOUNT_NOT_FOUND")
+		AssertJSONPath("code", "BANK_ACCOUNT_NOT_FOUND")
 	api.PostJSON(path+"/payments", map[string]any{}).AssertCreated().AssertJSONPath("amount", "210.00").AssertJSONPath("paid_on", "2026-11-06")
 	api.PostJSON(path+"/payments", map[string]any{"paid_on": "2026-11-06", "amount": "1"}).AssertBadRequest().
-		AssertJSONPath("error.code", "EXPENSE_STATE_UNCHANGED")
+		AssertJSONPath("code", "EXPENSE_STATE_UNCHANGED")
 	api.Get(path).AssertOK().AssertJSONPath("status", "paid").AssertJSONPath("paid_on", "2026-11-06").AssertJSONPath("remaining", "0.00")
 
 	api.Delete(path + "/payments/" + itoa(payment.ID)).AssertNoContent()
 	api.Get(path).AssertOK().AssertJSONPath("status", "open").AssertJSONPath("paid_on", nil).AssertJSONPath("paid_amount", "210.00")
-	api.Delete(path+"/payments/"+itoa(payment.ID)).AssertNotFound().AssertJSONPath("error.code", "PAYMENT_NOT_FOUND")
+	api.Delete(path+"/payments/"+itoa(payment.ID)).AssertNotFound().AssertJSONPath("code", "PAYMENT_NOT_FOUND")
 }
 
 func TestTheAPIAttachesDownloadsAndRemovesExpenseFiles(t *testing.T) {
@@ -175,7 +175,7 @@ func TestTheAPIAttachesDownloadsAndRemovesExpenseFiles(t *testing.T) {
 	api.Upload(path+"/attachments", nil).AssertUnprocessable().AssertJSONPathWhere[[]any]("errors.file", func(m []any) bool { return len(m) == 1 })
 
 	api.Delete(file).AssertNoContent()
-	api.Get(file).AssertNotFound().AssertJSONPath("error.code", "FILE_NOT_FOUND")
+	api.Get(file).AssertNotFound().AssertJSONPath("code", "FILE_NOT_FOUND")
 	api.Get(path).AssertOK().AssertJSONPath("attachments", []any{})
 }
 
@@ -218,7 +218,7 @@ func TestTheAPIUploadsInboxFilesAndTurnsThemIntoExpenses(t *testing.T) {
 	api.Get(files).AssertOK().AssertJSONPath("total", float64(1))
 
 	api.Delete(files + "/" + itoa(misnamed.ID)).AssertNoContent()
-	api.Delete(files+"/"+itoa(misnamed.ID)).AssertNotFound().AssertJSONPath("error.code", "INBOX_FILE_NOT_FOUND")
+	api.Delete(files+"/"+itoa(misnamed.ID)).AssertNotFound().AssertJSONPath("code", "INBOX_FILE_NOT_FOUND")
 	api.Upload(files, nil, inboxUpload("posledni.pdf", pdf)).AssertCreated()
 	api.Delete(accountPath(o.account, "/inbox")).AssertNoContent()
 	api.Get(files).AssertOK().AssertJSONPath("total", float64(0))
@@ -275,23 +275,23 @@ func TestTheAPIKeepsAnotherAccountsExpensesAndInbox(t *testing.T) {
 	mine := apiRecord(t, api, o.account, expenseForm(apiContact(o, "Moje").ID, nil))
 
 	path := accountPath(o.account, "/expenses/"+itoa(theirs.ID))
-	api.Get(path).AssertNotFound().AssertJSONPath("error.code", "EXPENSE_NOT_FOUND")
-	api.PatchJSON(path, map[string]any{"description": "Moje"}).AssertNotFound().AssertJSONPath("error.code", "EXPENSE_NOT_FOUND")
-	api.Delete(path).AssertNotFound().AssertJSONPath("error.code", "EXPENSE_NOT_FOUND")
-	api.Post(path+"/lock", nil).AssertNotFound().AssertJSONPath("error.code", "EXPENSE_NOT_FOUND")
-	api.PostJSON(path+"/payments", map[string]any{"paid_on": "2026-11-05", "amount": "1"}).AssertNotFound().AssertJSONPath("error.code", "EXPENSE_NOT_FOUND")
-	api.Delete(path+"/payments/"+itoa(payment)).AssertNotFound().AssertJSONPath("error.code", "EXPENSE_NOT_FOUND")
-	api.Delete(accountPath(o.account, "/expenses/"+itoa(mine.ID)+"/payments/"+itoa(payment))).AssertNotFound().AssertJSONPath("error.code", "PAYMENT_NOT_FOUND")
-	api.PostJSON(accountPath(o.account, "/expenses"), expenseForm(theirSupplier.ID, nil)).AssertBadRequest().AssertJSONPath("error.code", "SUPPLIER_NOT_FOUND")
+	api.Get(path).AssertNotFound().AssertJSONPath("code", "EXPENSE_NOT_FOUND")
+	api.PatchJSON(path, map[string]any{"description": "Moje"}).AssertNotFound().AssertJSONPath("code", "EXPENSE_NOT_FOUND")
+	api.Delete(path).AssertNotFound().AssertJSONPath("code", "EXPENSE_NOT_FOUND")
+	api.Post(path+"/lock", nil).AssertNotFound().AssertJSONPath("code", "EXPENSE_NOT_FOUND")
+	api.PostJSON(path+"/payments", map[string]any{"paid_on": "2026-11-05", "amount": "1"}).AssertNotFound().AssertJSONPath("code", "EXPENSE_NOT_FOUND")
+	api.Delete(path+"/payments/"+itoa(payment)).AssertNotFound().AssertJSONPath("code", "EXPENSE_NOT_FOUND")
+	api.Delete(accountPath(o.account, "/expenses/"+itoa(mine.ID)+"/payments/"+itoa(payment))).AssertNotFound().AssertJSONPath("code", "PAYMENT_NOT_FOUND")
+	api.PostJSON(accountPath(o.account, "/expenses"), expenseForm(theirSupplier.ID, nil)).AssertBadRequest().AssertJSONPath("code", "SUPPLIER_NOT_FOUND")
 	api.Get(accountPath(o.account, "/expenses")).AssertOK().AssertJSONPath("total", float64(1)).AssertJSONPath("data.0.id", float64(mine.ID))
-	api.Get(accountPath(foreign, "/expenses")).AssertNotFound().AssertJSONPath("error.code", "ACCOUNT_NOT_FOUND")
+	api.Get(accountPath(foreign, "/expenses")).AssertNotFound().AssertJSONPath("code", "ACCOUNT_NOT_FOUND")
 
 	files := accountPath(o.account, "/inbox/files/"+itoa(theirFile))
-	api.Get(files).AssertNotFound().AssertJSONPath("error.code", "INBOX_FILE_NOT_FOUND")
-	api.PatchJSON(files, map[string]any{"note": "x"}).AssertNotFound().AssertJSONPath("error.code", "INBOX_FILE_NOT_FOUND")
-	api.Delete(files).AssertNotFound().AssertJSONPath("error.code", "INBOX_FILE_NOT_FOUND")
-	api.PostJSON(files+"/attachment", map[string]any{"expense_id": mine.ID}).AssertNotFound().AssertJSONPath("error.code", "INBOX_FILE_NOT_FOUND")
-	api.Get(accountPath(o.account, "/expenses/"+itoa(mine.ID)+"/attachments/"+itoa(theirFile))).AssertNotFound().AssertJSONPath("error.code", "FILE_NOT_FOUND")
+	api.Get(files).AssertNotFound().AssertJSONPath("code", "INBOX_FILE_NOT_FOUND")
+	api.PatchJSON(files, map[string]any{"note": "x"}).AssertNotFound().AssertJSONPath("code", "INBOX_FILE_NOT_FOUND")
+	api.Delete(files).AssertNotFound().AssertJSONPath("code", "INBOX_FILE_NOT_FOUND")
+	api.PostJSON(files+"/attachment", map[string]any{"expense_id": mine.ID}).AssertNotFound().AssertJSONPath("code", "INBOX_FILE_NOT_FOUND")
+	api.Get(accountPath(o.account, "/expenses/"+itoa(mine.ID)+"/attachments/"+itoa(theirFile))).AssertNotFound().AssertJSONPath("code", "FILE_NOT_FOUND")
 
 	api.Delete(accountPath(o.account, "/inbox")).AssertNoContent()
 
@@ -308,7 +308,7 @@ func TestTheAPIExpensesNeedTheExpensesSection(t *testing.T) {
 	invoicer := o.guest.Create(factories.User)
 	o.guest.Create(factories.Invitation.For(&o.account).State(factories.Member(invoicer, models.RoleWrite), onlySections(models.SectionInvoices)))
 	api := apiAs(t, o, &invoicer)
-	api.Get(accountPath(o.account, "/expenses")).AssertForbidden().AssertJSONPath("error.code", "FORBIDDEN")
+	api.Get(accountPath(o.account, "/expenses")).AssertForbidden().AssertJSONMissingPath("code")
 	api.Get(accountPath(o.account, "/expenses/"+itoa(e.ID))).AssertForbidden()
 	api.PostJSON(accountPath(o.account, "/expenses"), expenseForm(supplier.ID, nil)).AssertForbidden()
 	api.Get(accountPath(o.account, "/inbox/files")).AssertForbidden()
@@ -337,14 +337,14 @@ func TestAnExpenseDraftReservesItsManualNumberWithoutAdvancingTheSeries(t *testi
 	path := list + "/" + itoa(draft.ID)
 	api.Get(path).AssertOK().AssertJSONPath("number", "D-17")
 	o.web.Get("/expenses/"+itoa(draft.ID)+"/edit").AssertOK().AssertProp("values.number", "D-17")
-	api.PostJSON(list, form).AssertStatus(http.StatusConflict).AssertJSONPath("error.code", "NUMBER_TAKEN")
+	api.PostJSON(list, form).AssertStatus(http.StatusConflict).AssertJSONPath("code", "NUMBER_TAKEN")
 	api.PatchJSON(path, map[string]any{"number": "D-17"}).AssertOK().AssertJSONPath("number", "D-17")
 	assertAPIError(api.PatchJSON(path, map[string]any{"draft": false}), http.StatusBadRequest, "NUMBER_FORMAT_INVALID")
 	api.Get(path).AssertOK().AssertJSONPath("draft", true).AssertJSONPath("number", "D-17")
 	api.PatchJSON(path, map[string]any{"number": "N20261117"}).AssertOK()
 	other := api.PostJSON(list, expenseForm(supplier.ID, map[string]any{"draft": true})).AssertCreated().AssertJSONPath("number", nil).JSON[apiExpense]()
 	otherPath := list + "/" + itoa(other.ID)
-	api.PatchJSON(otherPath, map[string]any{"number": "N20261117"}).AssertStatus(http.StatusConflict).AssertJSONPath("error.code", "NUMBER_TAKEN")
+	api.PatchJSON(otherPath, map[string]any{"number": "N20261117"}).AssertStatus(http.StatusConflict).AssertJSONPath("code", "NUMBER_TAKEN")
 	api.PatchJSON(otherPath, map[string]any{"draft": false}).AssertOK().AssertJSONPath("number", "N20261101")
 	api.PatchJSON(path, map[string]any{"draft": false}).AssertOK().AssertJSONPath("number", "N20261117")
 	api.PostJSON(list, expenseForm(supplier.ID, nil)).AssertCreated().AssertJSONPath("number", "N20261118")
@@ -448,8 +448,8 @@ func TestExpenseDraftCannotBePaidOrLocked(t *testing.T) {
 	api := apiAs(t, o, &o.user)
 	e := apiRecord(t, api, o.account, expenseForm(b.ID, map[string]any{"draft": true}))
 	path := accountPath(o.account, "/expenses/"+itoa(e.ID))
-	api.PostJSON(path+"/payments", map[string]any{"paid_on": "2026-11-02", "amount": "1000"}).AssertBadRequest().AssertJSONPath("error.code", "EXPENSE_STATE_UNCHANGED")
-	api.Post(path+"/lock", nil).AssertBadRequest().AssertJSONPath("error.code", "EXPENSE_STATE_UNCHANGED")
+	api.PostJSON(path+"/payments", map[string]any{"paid_on": "2026-11-02", "amount": "1000"}).AssertBadRequest().AssertJSONPath("code", "EXPENSE_STATE_UNCHANGED")
+	api.Post(path+"/lock", nil).AssertBadRequest().AssertJSONPath("code", "EXPENSE_STATE_UNCHANGED")
 	api.Get(path).AssertOK().AssertJSONPath("draft", true).AssertJSONPath("locked_at", nil).AssertJSONPath("status", "open")
 	o.guest.AssertDatabaseCount("expense_payments", 0)
 }

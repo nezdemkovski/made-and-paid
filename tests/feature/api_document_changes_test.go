@@ -64,7 +64,7 @@ func TestAnEstimateExpiryCanBeOmittedButNotCleared(t *testing.T) {
 	s.api.PatchJSON(path, map[string]any{"issued_on": "2026-12-03"}).AssertOK().AssertJSONPath("expires_on", "2026-12-18")
 	for _, blank := range []any{nil, ""} {
 		response := s.api.PatchJSON(path, map[string]any{"issued_on": "2026-11-03", "expires_on": blank})
-		assertAPIError(response, http.StatusUnprocessableEntity, "VALIDATION_FAILED").
+		assertUncodedAPIError(response, http.StatusUnprocessableEntity).
 			AssertJSONPathWhere[[]any]("errors.expires_on", func(m []any) bool { return len(m) == 1 })
 	}
 	webPath := "/estimates/" + itoa(e.ID)
@@ -97,7 +97,7 @@ func TestAnExpenseRequiresAReceiptDateButAllowsClearingTaxableAndDueDates(t *tes
 	s.api.PatchJSON(path, map[string]any{"issued_on": "2026-12-03"}).AssertOK().
 		AssertJSONPath("received_on", "2026-11-04").AssertJSONPath("taxable_fulfillment_due", "2026-11-01").AssertJSONPath("due_on", "2026-11-16")
 	response := s.api.PatchJSON(path, map[string]any{"received_on": nil, "issued_on": "2026-11-03"})
-	assertAPIError(response, http.StatusUnprocessableEntity, "VALIDATION_FAILED").
+	assertUncodedAPIError(response, http.StatusUnprocessableEntity).
 		AssertJSONPathWhere[[]any]("errors.received_on", func(m []any) bool { return len(m) == 1 })
 	submit(t, s.web.From(webPath+"/edit"), http.MethodPut, webPath, expenseForm(s.buyer.ID, map[string]any{"received_on": ""})).
 		AssertRedirectBackWithErrors("received_on")
