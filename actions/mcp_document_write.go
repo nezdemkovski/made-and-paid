@@ -31,6 +31,12 @@ type MCPDocumentFields struct {
 	Lines        []MCPLine           `json:"lines,omitzero" jsonschema:"Replaces all lines when supplied. Amounts and quantities are decimal strings."`
 }
 
+func (in MCPDocumentFields) refuseBlanks(invalid mcpFormErrors) {
+	invalid.blank("/currency", in.Currency)
+	invalid.blank("/language", in.Language)
+	invalid.blank("/vat_price_mode", in.VatPriceMode)
+}
+
 type MCPInvoiceFields struct {
 	MCPDocumentFields
 	IssuedOn              string               `json:"issued_on,omitempty"`
@@ -217,23 +223,19 @@ func (in MCPInvoiceFields) fromPrefill(ctx context.Context, p InvoiceValues) (In
 	return form, validateMCPForm(ctx, &form, invalid)
 }
 
-func (in MCPEstimateFields) changes(ctx context.Context) (EstimateChanges, error) {
+func (in MCPEstimateFields) changes(ctx context.Context) (EstimateForm, error) {
 	invalid := mcpFormErrors{}
-	form := EstimateChanges{
-		ContactID: mcpSent(mcpOptional(in.ContactID)), Currency: mcpScalarChange(invalid, "/currency", mcpOptional(in.Currency)),
-		ExchangeRate: invalid.decimalChange("/exchange_rate", mcpOptional(in.ExchangeRate)),
-		Language:     mcpScalarChange(invalid, "/language", mcpOptional(in.Language)),
-		Note:         mcpTextChange(in.Note), RoundTotal: mcpSent(in.RoundTotal),
-		VatPriceMode: mcpScalarChange(invalid, "/vat_price_mode", mcpOptional(in.VatPriceMode)),
-		IssuedOn:     invalid.dateValueChange("/issued_on", in.IssuedOn),
-		ExpiresOn:    invalid.dateChange("/expires_on", mcpOptional(in.ExpiresOn)),
-		DocumentType: mcpScalarChange(invalid, "/document_type", mcpOptional(in.DocumentType)),
-		DealID:       mcpSent(mcpOptional(in.DealID)),
+	form := EstimateForm{
+		Draft: new(true), ContactID: mcpSent(mcpOptional(in.ContactID)), Currency: mcpTrim(in.Currency), ExchangeRate: invalid.decimal("/exchange_rate", &in.ExchangeRate),
+		Language: mcpTrim(in.Language), Note: mcpTextChange(in.Note), RoundTotal: in.RoundTotal, VatPriceMode: mcpTrim(in.VatPriceMode), Lines: invalid.lines(in.Lines),
+		IssuedOn: ValueOr(invalid.date("/issued_on", &in.IssuedOn), date.Date{}), ExpiresOn: invalid.dateChange("/expires_on", mcpOptional(in.ExpiresOn)),
+		DocumentType: mcpTrim(in.DocumentType), DealID: mcpSent(mcpOptional(in.DealID)),
 	}
-	if in.Lines != nil {
-		form.Lines = sent(invalid.lines(in.Lines))
-	}
-	return form, validateMCPForm(ctx, &form, invalid)
+	in.refuseBlanks(invalid)
+	invalid.blank("/issued_on", in.IssuedOn)
+	invalid.blank("/expires_on", in.ExpiresOn)
+	invalid.blank("/document_type", in.DocumentType)
+	return form, validateMCPForm(ctx, &form, invalid, form.rules(nil, nil)...)
 }
 
 func (in MCPEstimateFields) fromPrefill(ctx context.Context, p EstimateValues) (EstimateForm, error) {
@@ -318,7 +320,6 @@ func (in MCPEstimateDraft) form(ctx context.Context, accountID int64, existing *
 		if err != nil {
 			return EstimateForm{}, err
 		}
-		c.Draft = sent(new(true))
 		f, err := c.over(*existing)
 		if err != nil {
 			return f, err
@@ -466,6 +467,6 @@ func MCPIssueEstimateDraft(ctx context.Context, accountID int64, in MCPIssueEsti
 		if !d.Draft {
 			return EstimateForm{}, errMCPDraftRequired
 		}
-		return (EstimateChanges{Draft: sent(new(false))}).over(d)
+		return (EstimateForm{Draft: new(false)}).over(d)
 	})
 }

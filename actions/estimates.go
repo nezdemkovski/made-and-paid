@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"time"
@@ -31,6 +32,7 @@ type EstimateForm struct {
 
 	Client         *ClientAddress                   `json:"client,omitempty"`
 	Lines          []models.DocumentLine            `json:"lines"`
+	LineChanges    []LineChange                     `json:"line_changes,omitempty"`
 	IssuedOn       date.Date                        `json:"issued_on"`
 	ExpiresOn      validation.Sometimes[*date.Date] `json:"expires_on,omitzero"`
 	ContactID      validation.Sometimes[*int64]     `json:"contact_id,omitzero"`
@@ -55,21 +57,32 @@ type EstimateForm struct {
 }
 
 func (f *EstimateForm) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.AutosaveKey, autosaveKeyRule),
+	return validation.For(f, append(f.rules(rule.Required, nil), rule.Field(&f.AutosaveKey, autosaveKeyRule))...)
+}
+
+func (f *EstimateForm) ChangeRules() []validation.FieldRules {
+	return f.rules(notNull{}, notNull{})
+}
+
+func (f *EstimateForm) rules(required, given validation.Rule) []validation.FieldRules {
+	return []validation.FieldRules{
 		rule.Field(&f.CustomID, documentCustomIDRule),
-		rule.Field(&f.Lines, documentLineLimitRule),
-		rule.Field(&f.IssuedOn, rule.Required),
-		rule.Field(&f.ExpiresOn, rule.Required),
-		rule.Field(&f.DocumentType, estimateTypeRule),
+		rule.Field(&f.Lines, given, documentLineLimitRule),
+		rule.Field(&f.LineChanges, documentLineLimitRule),
+		rule.Field(&f.IssuedOn, required),
+		rule.Field(&f.ExpiresOn, required),
+		rule.Field(&f.DocumentType, given, estimateTypeRule),
+		rule.Field(&f.Draft, given),
 		rule.Field(&f.Number, documentNumberRule),
-		rule.Field(&f.Currency, documentCurrencyRule),
-		rule.Field(&f.Language, documentLanguageRule),
-		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.Currency, given, documentCurrencyRule),
+		rule.Field(&f.Language, given, documentLanguageRule),
+		rule.Field(&f.RoundTotal, given),
+		rule.Field(&f.VatPriceMode, given, documentVATPriceModeRule),
 		rule.Field(&f.OrderNumber, documentOrderNumberRule),
-		rule.Field(&f.AttachmentIDs, documentAttachmentIDsRule),
+		rule.Field(&f.AttachmentIDs, given, documentAttachmentIDsRule),
+		rule.Field(&f.Tags, given),
 		rule.Field(&f.Tags, documentTagRules...),
-	)
+	}
 }
 
 type BuiltEstimate struct {
@@ -237,6 +250,17 @@ func StoreEstimate(ctx context.Context, accountID int64, f EstimateForm) (int64,
 
 func UpdateEstimate(ctx context.Context, accountID, id int64, f EstimateForm) error {
 	return updateEstimate(ctx, accountID, id, func(models.Estimate) (EstimateForm, error) { return f, nil })
+}
+
+func ChangeEstimate(ctx context.Context, accountID, id int64, f EstimateForm) error {
+	f.EditVersion, f.AutosaveKey, f.Autosave = "", "", false
+	return updateEstimate(ctx, accountID, id, f.over)
+}
+
+func (f EstimateForm) over(e models.Estimate) (EstimateForm, error) {
+	lines, err := changedLines(e.Lines.V, f.Lines, f.LineChanges)
+	f.Lines, f.LineChanges, f.IssuedOn = lines, nil, cmp.Or(f.IssuedOn, e.IssuedOn)
+	return f, err
 }
 
 func updateEstimate(ctx context.Context, accountID, id int64, formOf func(models.Estimate) (EstimateForm, error)) error {

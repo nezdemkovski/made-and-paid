@@ -72,12 +72,10 @@ func (in MCPInvoiceTemplateFields) templateForm(ctx context.Context, source *mod
 	if source == nil {
 		return f, validateMCPForm(ctx, &f, invalid)
 	}
+	in.refuseBlanks(invalid)
 	invalid.blank("/name", in.Name)
 	invalid.blank("/document_type", in.DocumentType)
 	invalid.blank("/payment_method", in.PaymentMethod)
-	invalid.blank("/currency", in.Currency)
-	invalid.blank("/language", in.Language)
-	invalid.blank("/vat_price_mode", in.VatPriceMode)
 	invalid.blank("/period_unit", in.PeriodUnit)
 	if err := validateMCPForm(ctx, &f, invalid, f.rules(nil, nil)...); err != nil {
 		return f, err

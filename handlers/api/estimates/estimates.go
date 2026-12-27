@@ -52,15 +52,15 @@ func Show(r *web.Request) *web.Response {
 
 func Update(r *web.Request) *web.Response {
 	accountID := models.CurrentAccountID(r)
-	changes, err := r.Validate[actions.EstimateChanges]()
-	if err != nil {
+	var form actions.EstimateForm
+	if err := r.ValidateInto(&form, form.ChangeRules()...); err != nil {
 		return web.Fail(err)
 	}
 	estimate, err := actions.FromRoute[models.Estimate](r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := actions.ChangeEstimate(r, accountID, estimate.ID, changes); err != nil {
+	if err := actions.ChangeEstimate(r, accountID, estimate.ID, form); err != nil {
 		return web.Fail(err)
 	}
 	return apiresponse.Detail(r, estimate.ID, web.JSON, actions.EstimateDetailOf)
