@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 
 	"app/events"
 	"app/models"
@@ -63,7 +64,22 @@ type GeneratorForm struct {
 }
 
 func (f *GeneratorForm) Rules() validation.Rules {
-	return rulesFor(f, generatorRules)
+	return validation.For(f,
+		rule.Field(&f.Name, generatorNameRules...),
+		rule.Field(&f.Lines, documentLineLimitRule),
+		rule.Field(&f.DocumentType, invoiceGeneratorTypeRule),
+		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
+		rule.Field(&f.Due, invoiceDueRules...),
+		rule.Field(&f.Currency, documentCurrencyRule),
+		rule.Field(&f.Language, documentLanguageRule),
+		rule.Field(&f.IbanVisibility, documentIBANVisibilityRule),
+		rule.Field(&f.OrderNumber, documentOrderNumberRule),
+		rule.Field(&f.Theme, documentThemeRule),
+		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
+		rule.Field(&f.PeriodUnit, generatorPeriodUnitRule),
+		rule.Field(&f.PeriodCount, invoiceGeneratorPeriodCountRules...),
+	)
 }
 
 type RecurringInvoiceSum struct {

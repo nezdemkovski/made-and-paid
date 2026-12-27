@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 
 	"app/models"
 	"app/support/apierr"
@@ -95,7 +96,32 @@ const (
 var InvoiceNextSteps = []InvoiceNextStep{NextNewInvoice, NextPayment, NextEmail}
 
 func (f *InvoiceForm) Rules() validation.Rules {
-	return rulesFor(f, invoiceCreateRules, invoiceRules)
+	return validation.For(f,
+		rule.Field(&f.AutosaveKey, autosaveKeyRule),
+		rule.Field(&f.NextStep, rule.In(InvoiceNextSteps...)),
+		rule.Field(&f.VATSupplyCount, vatSupplyCountRule),
+		rule.Field(&f.VATTurnoverAmount, vatTurnoverAmountRule),
+		rule.Field(&f.VATTurnoverClass, vatTurnoverClassRule),
+		rule.Field(&f.CustomID, documentCustomIDRule),
+		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
+		rule.Field(&f.Lines, documentLineLimitRule),
+		rule.Field(&f.IssuedOn, rule.Required),
+		rule.Field(&f.DocumentType, invoiceTypeRule),
+		rule.Field(&f.Number, documentNumberRule),
+		rule.Field(&f.PaymentReference, documentPaymentReferenceRules...),
+		rule.Field(&f.Due, invoiceDueRules...),
+		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
+		rule.Field(&f.Currency, documentCurrencyRule),
+		rule.Field(&f.Language, documentLanguageRule),
+		rule.Field(&f.IbanVisibility, documentIBANVisibilityRule),
+		rule.Field(&f.Theme, documentThemeRule),
+		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.ProformaFollowup, proformaFollowupRule),
+		rule.Field(&f.OrderNumber, documentOrderNumberRule),
+		rule.Field(&f.TaxDocumentIDs, taxDocumentIDsRule),
+		rule.Field(&f.AttachmentIDs, documentAttachmentIDsRule),
+		rule.Field(&f.Tags, documentTagRules...),
+	)
 }
 
 type createdEvent struct {

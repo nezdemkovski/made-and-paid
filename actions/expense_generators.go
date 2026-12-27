@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 
 	"app/models"
 	"app/support/apierr"
@@ -59,7 +60,26 @@ type ExpenseGeneratorForm struct {
 }
 
 func (f *ExpenseGeneratorForm) Rules() validation.Rules {
-	return rulesFor(f, expenseGeneratorRules)
+	return validation.For(f,
+		rule.Field(&f.Name, generatorNameRules...),
+		rule.Field(&f.ContactID, rule.Required),
+		rule.Field(&f.StartOn, rule.Required),
+		rule.Field(&f.Lines, documentLineLimitRule),
+		rule.Field(&f.DocumentType, expenseTypeRule),
+		rule.Field(&f.OriginalNumber, expenseOriginalNumberRule),
+		rule.Field(&f.IBAN, expenseIBANRule),
+		rule.Field(&f.SwiftBIC, expenseBICRule),
+		rule.Field(&f.PaymentReference, documentPaymentReferenceRules...),
+		rule.Field(&f.PeriodCount, expenseGeneratorPeriodCountRules...),
+		rule.Field(&f.PeriodUnit, generatorPeriodUnitRule),
+		rule.Field(&f.Due, expenseGeneratorDueRules...),
+		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
+		rule.Field(&f.Currency, documentCurrencyRule),
+		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
+		rule.Field(&f.VATDeductionPercent, expenseVATDeductionPercentRule),
+		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.Tags, documentTagRules...),
+	)
 }
 
 type RecurringExpenseSum struct {
