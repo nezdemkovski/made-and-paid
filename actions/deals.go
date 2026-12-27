@@ -214,76 +214,55 @@ func (f *DealClosure) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Status, rule.Required, rule.In(models.DealOutcomes...)))
 }
 
-type dealRow struct {
-	models.Deal
-	ContactName string `db:"contact_name"`
-	StageName   string `db:"stage_name"`
-}
-
-type dealStepRow struct {
-	models.DealNextStep
-	AssigneeName *string `db:"assignee_name"`
-}
-
-func stepView(ctx context.Context, s dealStepRow) DealStepView {
+func stepView(ctx context.Context, s models.DealNextStep) DealStepView {
 	today := models.Today(ctx)
-	return DealStepView{
-		DealNextStep: s.DealNextStep, AssigneeName: s.AssigneeName,
-		Overdue: s.CompletedOn == nil && s.DueOn.Before(today), DueToday: s.DueOn == today,
+	v := DealStepView{DealNextStep: s, Overdue: s.CompletedOn == nil && s.DueOn.Before(today), DueToday: s.DueOn == today}
+	if s.Assignee != nil {
+		v.AssigneeName = &s.Assignee.Name
 	}
+	return v
 }
 
-func dealSteps(ctx context.Context, scope func(*db.Query) *db.Query) ([]dealStepRow, error) {
-	return db.Table("deal_next_steps").LeftJoin("users", "users.id", "=", "deal_next_steps.assignee_id").
-		Select("deal_next_steps.*", "users.name as assignee_name").Scope(scope).Get[dealStepRow](ctx)
+func accountDeals(accountID int64) *model.Builder[models.Deal] {
+	return model.Query[models.Deal]().Scope(models.InAccount[models.Deal](accountID)).
+		WithRequiredWhere("contact", models.InAccount[models.Contact](accountID)).
+		WithRequiredWhere("deal_stage", func(q *model.Builder[models.DealStage]) *model.Builder[models.DealStage] {
+			return q.WhereRelationEq("deal_flow", "account_id", accountID)
+		}).
+		With("next_step.assignee")
 }
 
-func dealList(ctx context.Context, accountID int64, scope func(*db.Query) *db.Query) ([]DealListItem, error) {
-	rows, err := db.Table("deals").
-		Join("contacts", "contacts.id", "=", "deals.contact_id").
-		Join("deal_stages", "deal_stages.id", "=", "deals.deal_stage_id").
-		Select("deals.*", "contacts.name as contact_name", "deal_stages.name as stage_name").
-		WhereEq("deals.account_id", accountID).Scope(scope).Get[dealRow](ctx)
+func newestDeals(q *model.Builder[models.Deal]) *model.Builder[models.Deal] {
+	return q.OrderByDesc("start_date").OrderByDesc("id")
+}
+
+func dealItem(ctx context.Context, d models.Deal) DealListItem {
+	item := DealListItem{Deal: d, ContactName: d.Contact.Name, StageName: d.DealStage.Name}
+	if d.NextStep != nil {
+		item.NextStep = new(stepView(ctx, *d.NextStep))
+	}
+	return item
+}
+
+func dealList(ctx context.Context, q *model.Builder[models.Deal]) ([]DealListItem, error) {
+	deals, err := q.Get(ctx)
 	if err != nil {
 		return nil, err
 	}
-	list := make([]DealListItem, 0, len(rows))
-	if len(rows) == 0 {
-		return list, nil
-	}
-	ids := idsOf(rows, func(r dealRow) int64 { return r.ID })
-	steps, err := dealSteps(ctx, func(q *db.Query) *db.Query {
-		return q.WhereIn("deal_next_steps.deal_id", ids).WhereNull("deal_next_steps.completed_on").
-			OrderBy("deal_next_steps.due_on").OrderBy("deal_next_steps.id")
-	})
-	if err != nil {
-		return nil, err
-	}
-	for _, r := range rows {
-		item := DealListItem{Deal: r.Deal, ContactName: r.ContactName, StageName: r.StageName}
-		for _, s := range steps {
-			if s.DealID == r.ID {
-				v := stepView(ctx, s)
-				item.NextStep = &v
-				break
-			}
-		}
-		list = append(list, item)
+	list := make([]DealListItem, len(deals))
+	for i, d := range deals {
+		list[i] = dealItem(ctx, d)
 	}
 	return list, nil
 }
 
 func DealsOf(ctx context.Context, accountID int64, f DealFilters) ([]DealListItem, error) {
 	status := cmp.Or(f.Status, models.DealOpen)
-	return dealList(ctx, accountID, func(q *db.Query) *db.Query {
-		q = q.WhereEq("deals.status", status).When(f.ContactID != 0, func(q *db.Query) *db.Query {
-			return q.WhereEq("deals.contact_id", f.ContactID)
-		})
-		if status != models.DealOpen {
-			return q.OrderByRaw("deals.closed_on desc nulls last").OrderByDesc("deals.id")
-		}
-		return newestDeals(q)
-	})
+	q := accountDeals(accountID).WhereEq("status", status).WhereEqIf(f.ContactID != 0, "contact_id", f.ContactID)
+	if status == models.DealOpen {
+		return dealList(ctx, newestDeals(q))
+	}
+	return dealList(ctx, q.OrderByDesc("closed_on").OrderByDesc("id"))
 }
 
 func DealBoardOf(ctx context.Context, accountID, flowID int64) (DealBoard, error) {
@@ -302,32 +281,23 @@ func DealBoardOf(ctx context.Context, accountID, flowID int64) (DealBoard, error
 		}
 	}
 	board.FlowID = &flow.ID
-	deals, err := dealList(ctx, accountID, func(q *db.Query) *db.Query {
-		return newestDeals(q.WhereEq("deals.deal_flow_id", flow.ID).WhereEq("deals.status", models.DealOpen))
-	})
-	if err != nil {
-		return board, err
-	}
-	totals, err := db.Select[struct {
-		StageID int64           `db:"deal_stage_id"`
-		Total   numeric.Decimal `db:"total"`
-	}](ctx, `select deal_stage_id, coalesce(sum(amount_local), 0.00) as total from deals
-		where account_id = ? and deal_flow_id = ? and status = ? group by deal_stage_id`, accountID, flow.ID, models.DealOpen)
+	deals, err := dealList(ctx, newestDeals(accountDeals(accountID).WhereEq("deal_flow_id", flow.ID).WhereEq("status", models.DealOpen)))
 	if err != nil {
 		return board, err
 	}
 	for _, s := range flow.Stages {
-		col := DealBoardColumn{StageID: s.ID, Name: s.Name, Deals: []DealListItem{}, Total: numeric.MustParse("0.00")}
+		col := DealBoardColumn{StageID: s.ID, Name: s.Name, Deals: []DealListItem{}}
+		var total *numeric.Decimal
 		for _, d := range deals {
-			if d.DealStageID == s.ID {
-				col.Deals = append(col.Deals, d)
+			if d.DealStageID != s.ID {
+				continue
+			}
+			col.Deals = append(col.Deals, d)
+			if d.AmountLocal != nil {
+				total = new(ValueOr(total, numeric.Decimal{}).Add(*d.AmountLocal))
 			}
 		}
-		for _, t := range totals {
-			if t.StageID == s.ID {
-				col.Total = t.Total
-			}
-		}
+		col.Total = ValueOr(total, numeric.MustParse("0.00"))
 		board.Columns = append(board.Columns, col)
 	}
 	return board, nil
@@ -348,23 +318,25 @@ func dealAssignees(ctx context.Context, accountID int64) ([]DealUser, error) {
 	return db.Table("memberships").Join("users", "users.id", "=", "memberships.user_id").
 		Select("users.id", "users.name").
 		WhereEq("memberships.account_id", accountID).WhereNotNull("memberships.accepted_at").
-		OrderByRaw("memberships.role = ? desc", models.RoleOwner).OrderBy("users.name").OrderBy("users.id").
+		InOrderOf("memberships.role", models.RoleOwner).OrderBy("users.name").OrderBy("users.id").
 		Get[DealUser](ctx)
 }
 
-func newestDeals(q *db.Query) *db.Query {
-	return q.OrderByDesc("deals.start_date").OrderByDesc("deals.id")
-}
-
 func DealDetailOf(ctx context.Context, accountID, id, actorID int64) (DealDetail, error) {
-	items, err := dealList(ctx, accountID, func(q *db.Query) *db.Query { return q.WhereEq("deals.id", id) })
+	deal, err := accountDeals(accountID).With("owner").
+		WithWhere("next_steps", func(q *model.Builder[models.DealNextStep]) *model.Builder[models.DealNextStep] {
+			return q.With("assignee").OrderByDesc("id")
+		}).Find(ctx, id)
 	if err != nil {
-		return DealDetail{}, err
+		return DealDetail{}, notFound[models.Deal](err)
 	}
-	if len(items) == 0 {
-		return DealDetail{}, ErrDealNotFound
+	d := DealDetail{DealListItem: dealItem(ctx, deal), NextSteps: []DealStepView{}, History: []DealHistoryItem{}}
+	if deal.Owner != nil {
+		d.OwnerName = &deal.Owner.Name
 	}
-	d := DealDetail{DealListItem: items[0], NextSteps: []DealStepView{}, History: []DealHistoryItem{}}
+	for _, s := range deal.NextSteps {
+		d.NextSteps = append(d.NextSteps, stepView(ctx, s))
+	}
 	if d.LocalCurrency, err = LocalCurrency(ctx, accountID); err != nil {
 		return d, err
 	}
@@ -378,27 +350,10 @@ func DealDetailOf(ctx context.Context, accountID, id, actorID int64) (DealDetail
 		if u.ID == actorID || d.DefaultAssigneeID == 0 {
 			d.DefaultAssigneeID = u.ID
 		}
-		if d.OwnerID != nil && u.ID == *d.OwnerID {
-			d.OwnerName = &u.Name
-		}
-	}
-	if d.OwnerID != nil && d.OwnerName == nil {
-		if owner, err := model.Find[models.User](ctx, *d.OwnerID); err == nil {
-			d.OwnerName = &owner.Name
-		}
 	}
 	open := d.IsOpen()
 	d.Actions = DealActions{NewEstimate: open, Close: open, Edit: open, Reopen: !open}
 
-	steps, err := dealSteps(ctx, func(q *db.Query) *db.Query {
-		return q.WhereEq("deal_next_steps.deal_id", id).OrderByDesc("deal_next_steps.id")
-	})
-	if err != nil {
-		return d, err
-	}
-	for _, s := range steps {
-		d.NextSteps = append(d.NextSteps, stepView(ctx, s))
-	}
 	notes, err := model.Query[models.DealNote]().WhereEq("deal_id", id).Get(ctx)
 	if err != nil {
 		return d, err
@@ -677,7 +632,7 @@ func dealAssignee(ctx context.Context, accountID, actorID int64, wanted *int64) 
 }
 
 func hasActiveStep(ctx context.Context, dealID int64) error {
-	active, err := model.Query[models.DealNextStep]().WhereEq("deal_id", dealID).WhereNull("completed_on").Exists(ctx)
+	active, err := model.Query[models.DealNextStep]().WhereEq("deal_id", dealID).Scope(models.DealNextStep{}.Open).Exists(ctx)
 	if err == nil && active {
 		return errDealStepActive
 	}

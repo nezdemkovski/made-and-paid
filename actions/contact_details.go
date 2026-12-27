@@ -284,7 +284,7 @@ func ContactEstimateSectionOf(ctx context.Context, c models.Contact, limit int) 
 }
 
 func ContactDealsOf(ctx context.Context, c models.Contact) ([]DealListItem, error) {
-	return dealList(ctx, c.AccountID, func(q *db.Query) *db.Query { return newestDeals(q.WhereEq("deals.contact_id", c.ID)) })
+	return dealList(ctx, newestDeals(accountDeals(c.AccountID).WhereEq("contact_id", c.ID)))
 }
 
 func ContactGeneratorsOf(ctx context.Context, c models.Contact) (ContactGenerators, error) {

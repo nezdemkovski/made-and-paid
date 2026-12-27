@@ -80,7 +80,7 @@ Test examples cover [rankings](../../tests/feature/reports_test.go#L324) and [co
 | [REP-40](shared/reports/REP-40-deal-currency-conversion.md) | Deal currency conversion | Product |
 | [REP-41](shared/reports/REP-41-pipeline-stage-value.md) | Pipeline stage value | Product |
 
-Test examples cover [correction summaries](../../tests/feature/correction_summary_test.go) and [deals](../../tests/feature/deals_test.go#L156).
+Test examples cover [correction summaries](../../tests/feature/correction_summary_test.go) and [deals](../../tests/feature/deals_test.go#L193).
 
 ## Inventory
 

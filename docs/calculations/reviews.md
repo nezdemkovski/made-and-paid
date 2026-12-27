@@ -1082,4 +1082,5 @@ The [German review](de.md) separates statutory checks from format and product de
 
 | ID | Date | Result | Evidence |
 | --- | --- | --- | --- |
-| ACT-11 | 2026-12-27 | unchanged | [Deal counts](../../actions/deal_flows.go#L56) come from a model relation and still include every status. [Counts](../../tests/feature/deals_test.go#L157) cover used, unused and stageless pipelines. |
+| REP-41 | 2026-12-27 | unchanged | [DealBoardOf](../../actions/deals.go#L268) adds the same open amounts as the former SQL sum, as exact decimals of the loaded deals. [Stage totals](../../tests/feature/deals_test.go#L475): 1,000 and 600 yen beside a closed 900 give 1,600; 0.1 and 0.2 give 0.30. |
+| ACT-11 | 2026-12-27 | unchanged | [Deal counts](../../actions/deal_flows.go#L56) come from a model relation and still include every status. [Counts](../../tests/feature/deals_test.go#L159) cover used, unused and stageless pipelines. |

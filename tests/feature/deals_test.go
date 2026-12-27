@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"maps"
 	"net/http"
 	"slices"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"app/actions"
 	"app/database/factories"
 	"app/models"
+	"app/tests"
 )
 
 type dealStep struct {
@@ -468,4 +470,140 @@ func TestForeignDealsNeedARateForTheSelectedCurrency(t *testing.T) {
 	}
 	submit(t, client, http.MethodPatch, path, map[string]any{"amount": "33.330", "exchange_rate": "24.4950000"}).AssertProp("deal.amount", "33.33").AssertProp("deal.amount_local", "816.42")
 	submit(t, client, http.MethodPatch, path, map[string]any{"amount": nil}).AssertProp("deal.amount_local", nil)
+}
+
+func TestTheBoardAddsUpStageValuesInTheCompanyCurrency(t *testing.T) {
+	for _, c := range []struct{ country, first, second, total string }{
+		{"CZ", "0.1", "0.2", "0.30"},
+		{"DE", "0.1", "0.2", "0.30"},
+		{"US", "1000.10", "600.05", "1600.15"},
+		{"JP", "1000", "600", "1600"},
+	} {
+		t.Run(c.country, func(t *testing.T) {
+			client, account := ownerClient(t)
+			companyIn(t, client, account, c.country)
+			buyer := dealContact(client, account, "Buyer")
+			flow := newDealFlow(t, client, "Sales", "Lead", "Offer", "Contract")
+			form := func(name string, amount any) map[string]any {
+				return map[string]any{"contact_id": buyer.ID, "deal_flow_id": flow, "name": name, "amount": amount}
+			}
+			openDeal(t, client, form("First", c.first))
+			openDeal(t, client, form("Second", c.second))
+			unpriced := openDeal(t, client, form("Unpriced", nil))
+			submit(t, client, http.MethodPut, "/deals/"+itoa(unpriced.ID)+"/stage", map[string]any{"deal_stage_id": unpriced.Flow.Stages[1].ID}).AssertOK()
+			openDeal(t, client, form("Also unpriced", nil))
+			closed := openDeal(t, client, form("Closed", "900"))
+			submit(t, client, http.MethodPost, "/deals/"+itoa(closed.ID)+"/closure", map[string]any{"status": "won"}).AssertOK()
+
+			client.Get("/deal-board").AssertOK().AssertPropCount("board.columns.0.deals", 3).
+				AssertProp("board.columns.0.total", c.total).AssertProp("board.columns.1.total", "0.00").AssertProp("board.columns.2.total", "0.00")
+		})
+	}
+}
+
+func TestADealShowsItsEarliestOpenStepAndPeopleWhoLeft(t *testing.T) {
+	client, account := ownerClient(t)
+	client.TravelTo(day(t, "2026-11-05"))
+	deal := openDeal(t, client, map[string]any{"contact_id": dealContact(client, account, "Asseco").ID, "name": "Website", "deal_flow_id": newDealFlow(t, client, "Sales")})
+	former := client.Create(factories.User.State(func(_ *factory.Faker, u *models.User) { u.Name = "Former Colleague" }))
+	if _, err := model.Query[models.Deal]().WhereEq("id", deal.ID).Update(client.Context(), db.Values{"owner_id": former.ID}); err != nil {
+		t.Fatal(err)
+	}
+	done := date.Of(day(t, "2026-11-01"))
+	for _, step := range []models.DealNextStep{
+		{Name: "Later", DueOn: date.Of(day(t, "2026-11-09"))},
+		{Name: "Completed", DueOn: done, CompletedOn: &done},
+		{Name: "Earliest", DueOn: date.Of(day(t, "2026-11-04")), AssigneeID: &former.ID},
+		{Name: "Same day", DueOn: date.Of(day(t, "2026-11-04"))},
+	} {
+		step.DealID = deal.ID
+		if err := model.Create(client.Context(), &step); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	client.Get("/deals").AssertOK().AssertProp("deals.0.next_step.name", "Earliest").
+		AssertProp("deals.0.next_step.assignee_name", "Former Colleague").AssertProp("deals.0.next_step.overdue", true)
+	shown := dealOf(client, deal.ID)
+	if shown.NextStep.Name != "Earliest" || str(shown.OwnerName) != "Former Colleague" || len(shown.NextSteps) != 4 ||
+		shown.NextSteps[0].Name != "Same day" || shown.NextSteps[0].AssigneeName != nil || shown.NextSteps[3].Name != "Later" {
+		t.Fatalf("deal: %+v", shown)
+	}
+	if _, err := db.Table("deals").WhereEq("id", deal.ID).Update(client.Context(), db.Values{"owner_id": nil}); err != nil {
+		t.Fatal(err)
+	}
+	client.Get("/deals/"+itoa(deal.ID)).AssertOK().AssertProp("deal.owner_name", nil)
+}
+
+func TestClosedDealsStartWithTheMostRecentlyClosed(t *testing.T) {
+	client, account := ownerClient(t)
+	client.TravelTo(day(t, "2026-11-05"))
+	buyer, flow := dealContact(client, account, "Asseco"), newDealFlow(t, client, "Sales")
+	ids := map[string]int64{}
+	for _, name := range []string{"Oldest", "Newest", "Same day"} {
+		ids[name] = openDeal(t, client, map[string]any{"contact_id": buyer.ID, "name": name, "deal_flow_id": flow}).ID
+	}
+	for _, name := range []string{"Oldest", "Same day", "Newest"} {
+		submit(t, client, http.MethodPost, "/deals/"+itoa(ids[name])+"/closure", map[string]any{"status": "won"}).AssertOK()
+		if name == "Oldest" {
+			client.Travel(24 * time.Hour)
+		}
+	}
+	client.Get("/deals?status=won").AssertOK().AssertPropCount("deals", 3).
+		AssertProp("deals.0.name", "Same day").AssertProp("deals.1.name", "Newest").AssertProp("deals.2.name", "Oldest")
+}
+
+func TestADealNeverShowsAContactOrStageOfAnotherCompany(t *testing.T) {
+	client, account := ownerClient(t)
+	flow := newDealFlow(t, client, "Sales", "Lead")
+	deal := openDeal(t, client, map[string]any{"contact_id": dealContact(client, account, "Buyer").ID, "name": "Website", "deal_flow_id": flow})
+	other, otherAccount := strangerWithAccount(client.NewBrowser())
+	foreign := openDeal(t, other, map[string]any{"contact_id": dealContact(other, otherAccount, "Foreign buyer").ID, "name": "Foreign", "deal_flow_id": newDealFlow(t, other, "Foreign", "Foreign stage")})
+	foreignContact := other.Get("/deals").Prop[int64]("deals.0.contact_id")
+
+	for column, id := range map[string]int64{"contact_id": foreignContact, "deal_stage_id": foreign.DealStageID} {
+		own := client.Get("/deals").AssertOK().AssertPropCount("deals", 1).Prop[int64]("deals.0." + column)
+		if _, err := db.Table("deals").WhereEq("id", deal.ID).Update(client.Context(), db.Values{column: id}); err != nil {
+			t.Fatal(err)
+		}
+		client.Get("/deals").AssertOK().AssertProp("deals", []any{})
+		client.Get("/deal-board").AssertOK().AssertProp("board.columns.0.deals", []any{})
+		client.Get("/deals/" + itoa(deal.ID)).AssertNotFound()
+		if _, err := db.Table("deals").WhereEq("id", deal.ID).Update(client.Context(), db.Values{column: own}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	client.Get("/deals").AssertOK().AssertProp("deals.0.id", deal.ID)
+}
+
+func TestDealPagesReadTheSameNumberOfTimesForMoreDeals(t *testing.T) {
+	var reads tests.QueryCounter
+	client := tests.New(t, &reads)
+	user := client.Create(factories.User)
+	account := memberOf(client, user, models.RoleOwner, "Example")
+	client = client.ActingAs(&user)
+	add := func(name string) int64 {
+		flow := newDealFlow(t, client, name, "Lead", "Offer")
+		deal := openDeal(t, client, map[string]any{"contact_id": dealContact(client, account, name).ID, "name": name, "deal_flow_id": flow})
+		submit(t, client, http.MethodPost, "/deals/"+itoa(deal.ID)+"/next-steps", map[string]any{"name": "Call", "due_on": "2026-11-05"}).AssertOK()
+		return deal.ID
+	}
+	first := add("First")
+	paths := []string{"/deals", "/deal-board", "/deals/" + itoa(first), "/settings/deal-flows"}
+	counts := func() map[string]int {
+		out := map[string]int{}
+		for _, path := range paths {
+			before := reads.Count()
+			client.Get(path).AssertOK()
+			out[path] = reads.Count() - before
+		}
+		return out
+	}
+	one := counts()
+	for _, name := range []string{"Second", "Third", "Fourth"} {
+		add(name)
+	}
+	if many := counts(); !maps.Equal(one, many) {
+		t.Fatalf("queries for one deal: %v, for four: %v", one, many)
+	}
 }

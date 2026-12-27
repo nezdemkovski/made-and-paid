@@ -62,8 +62,9 @@ type DealStage struct {
 	CreatedAt  time.Time `json:"-"`
 	UpdatedAt  time.Time `json:"-"`
 
-	Deals    []Deal `json:"-" model:"has_many"`
-	HasDeals *bool  `json:"in_use,omitzero" model:"exists=deals"`
+	DealFlow *DealFlow `json:"-" model:"belongs_to"`
+	Deals    []Deal    `json:"-" model:"has_many"`
+	HasDeals *bool     `json:"in_use,omitzero" model:"exists=deals"`
 }
 
 type Deal struct {
@@ -86,7 +87,12 @@ type Deal struct {
 	CreatedAt    time.Time        `json:"created_at"`
 	UpdatedAt    time.Time        `json:"-"`
 
-	Account *Account `json:"-" model:"belongs_to"`
+	Account   *Account       `json:"-" model:"belongs_to"`
+	Contact   *Contact       `json:"-" model:"belongs_to"`
+	DealStage *DealStage     `json:"-" model:"belongs_to"`
+	Owner     *User          `json:"-" model:"belongs_to"`
+	NextSteps []DealNextStep `json:"-" model:"has_many"`
+	NextStep  *DealNextStep  `json:"-" model:"has_one,of_many=min:due_on,scope=Open"`
 }
 
 func (d Deal) IsOpen() bool { return d.Status == DealOpen }
@@ -102,6 +108,12 @@ type DealNextStep struct {
 	CompletedOn *date.Date `json:"completed_on"`
 	CreatedAt   time.Time  `json:"-"`
 	UpdatedAt   time.Time  `json:"-"`
+
+	Assignee *User `json:"-" model:"belongs_to"`
+}
+
+func (DealNextStep) Open(q *model.Builder[DealNextStep]) *model.Builder[DealNextStep] {
+	return q.WhereNull("completed_on")
 }
 
 type DealNote struct {

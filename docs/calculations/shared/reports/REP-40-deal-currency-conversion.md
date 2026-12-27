@@ -18,7 +18,7 @@ Not applicable. This entry describes an internal product rule.
 
 ## Current implementation
 
-[dealAmounts](../../../../actions/deals.go#L469), [LocalDealAmount](../../../../support/tax/reports/conversion.go#L28)
+[dealAmounts](../../../../actions/deals.go#L431), [LocalDealAmount](../../../../support/tax/reports/conversion.go#L28)
 
 ## Formula and rounding
 
