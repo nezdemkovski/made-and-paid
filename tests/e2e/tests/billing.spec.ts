@@ -58,7 +58,7 @@ test("asks for the password before editing the billing details", async ({ browse
   await expect(page.getByRole("heading", { name: "Password confirmation" })).toBeVisible();
   await page.getByRole("textbox", { name: "Password" }).fill("not-the-password");
   await page.getByRole("button", { name: "Confirm password" }).click();
-  await expect(page.getByText("The provided password was incorrect.")).toBeVisible();
+  await expect(page.getByText("The provided password is incorrect.")).toBeVisible();
   await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
   await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
   await expect(page.getByRole("heading", { level: 1, name: "Billing details" })).toBeVisible();
