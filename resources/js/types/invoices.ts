@@ -287,7 +287,14 @@ export interface EInvoiceBlock {
   context?: string;
 }
 
+interface ProformaPaymentFields {
+  supply_date?: boolean;
+  advance_vat_rate?: boolean;
+  unspecified_advance?: boolean;
+}
+
 export interface InvoiceDetail extends InvoiceView {
+  proforma_payment_fields?: Partial<Record<ProformaFollowup, ProformaPaymentFields>>;
   payments: InvoicePayment[];
   related: RelatedInvoice[];
   actions: InvoiceActions;

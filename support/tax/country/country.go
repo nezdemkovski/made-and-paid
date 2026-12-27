@@ -303,9 +303,10 @@ func DocumentUUID(identity string) uuid.UUID {
 }
 
 type FormatOptions struct {
-	UUID      uuid.UUID
-	UnitNames []string
-	Advances  []Advance
+	DeliverToBuyer bool
+	UUID           uuid.UUID
+	UnitNames      []string
+	Advances       []Advance
 }
 
 type FormatWriter func(inv *bill.Invoice, options FormatOptions) (File, error)
@@ -320,6 +321,7 @@ type Format struct {
 	Expenses       bool
 	EmbedInPDF     bool
 	BuyerReference bool
+	SingleDelivery bool
 }
 
 func (f Format) FileName(name string) string { return name + f.Suffix }

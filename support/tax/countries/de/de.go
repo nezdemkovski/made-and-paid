@@ -42,9 +42,10 @@ func (Germany) AccountingReports() []country.AccountingReport {
 
 func (Germany) Profile() country.Profile {
 	return country.Profile{
+		Invoice: country.InvoiceRules{ReportGoodsDestination: true, PrintCorrectionReference: true, DefaultSupplyToIssueDate: true},
 		Capabilities: country.Capabilities{
 			DocumentArchive: true, IBANBankLookup: true,
-			CrossBorderGoods: true, EUPurchaseClassification: true, VATDeduction: true,
+			EUPurchaseClassification: true, VATDeduction: true,
 			SmallBusinessExemption: true, TurnoverExclusion: true,
 		},
 		Defaults: country.Defaults{DocumentLanguage: string(models.LanguageGerman)},

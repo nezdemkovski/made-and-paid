@@ -1041,3 +1041,9 @@ The [German review](de.md) separates statutory checks from format and product de
 | DE-53 | 2026-12-27 | product | [UStG § 15(1) no. 1](https://www.gesetze-im-internet.de/ustg_1980/__15.html) · [DATEV and EÜR check the supplier for each input band even when VAT cancels or rounds to zero.](../../tests/feature/german_input_vat_test.go) The country check is a product safeguard. |
 | DE-50 | 2026-12-27 | partial | [DATEV 2025](https://apps.datev.de/myupdates/delivery/products/del.delivery.765/product/del.delivery.765_product.27206) · [2026 charts](countries/de/accounting/DE-50-datev-postings.md) · [The EUR 100 exclusion prompts account review in both years.](../../tests/feature/german_accounting_test.go) Import remains unverified. |
 | DE-52 | 2026-12-27 | partial | [BMF 2025](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2025-08-29-anlage-EUER-2025.pdf?__blob=publicationFile#page=3) · [BMF 2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2026-09-01-anlage-EUER-2026.pdf?__blob=publicationFile&v=3#page=3) · [Lines 12 and 13. The EUR 100 receipt counts once in 111 and retains both timing and field 119 warnings.](../../tests/feature/german_accounting_test.go) |
+
+## Document rates on 27 December 2026
+
+| ID | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| DOC-09 | 2026-12-27 | product | [Proforma payment](../../tests/feature/invoice_advances_test.go) retains the manual rate for a US issuer without a quote. [German advances](../../tests/feature/company_currency_test.go) use the applicable fixed or monthly rate. |

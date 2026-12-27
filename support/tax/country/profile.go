@@ -63,7 +63,17 @@ func (p PaymentReference) Accepts(reference string) bool {
 
 const PaymentReferenceMaxLength = 35
 
+type InvoiceRules struct {
+	IssueAdvancesToday           bool
+	UnspecifiedAdvance           bool
+	DomesticReverseChargeBuyerID bool
+	PrintCorrectionReference     bool
+	ReportGoodsDestination       bool
+	DefaultSupplyToIssueDate     bool
+}
+
 type Profile struct {
+	Invoice          InvoiceRules
 	IdentifiedPerson bool
 	Capabilities     Capabilities
 	Defaults         Defaults
@@ -95,6 +105,7 @@ func (r *Registry) Profile(code string) Profile {
 			p.Capabilities.ExpenseFormat = f.Key
 		}
 	}
+	_, p.Capabilities.CrossBorderGoods = Capability[GoodsProvider](r, code)
 	daily, hasDaily := Capability[ExchangeRates](r, code)
 	monthly, hasMonthly := Capability[MonthlyExchangeRates](r, code)
 	p.Capabilities.DailyExchangeRates = hasDaily

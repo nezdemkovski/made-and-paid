@@ -6,7 +6,6 @@ import (
 	"github.com/invopop/gobl"
 	goblxinvoice "github.com/invopop/gobl.de.xinvoice"
 	"github.com/invopop/gobl/bill"
-	"github.com/invopop/gobl/cal"
 	"github.com/invopop/gobl/cbc"
 	"github.com/invopop/gobl/org"
 	"github.com/invopop/gobl/tax"
@@ -25,11 +24,11 @@ const (
 var (
 	XRechnung = country.Format{
 		Key: FormatXRechnung, Suffix: "-xrechnung.xml", ContentType: xmlContentType, Archive: "xrechnung.zip", BuyerReference: true,
-		Write: writeOwned(goblxinvoice.FormatXRechnungUBL), Read: Read,
+		SingleDelivery: true, Write: writeOwned(goblxinvoice.FormatXRechnungUBL), Read: Read,
 	}
 	ZUGFeRD = country.Format{
 		Key: FormatZUGFeRD, Suffix: ".pdf", ContentType: "application/pdf", EmbedInPDF: true,
-		Write: writeOwned(goblxinvoice.FormatZUGFeRD), Read: Read,
+		SingleDelivery: true, Write: writeOwned(goblxinvoice.FormatZUGFeRD), Read: Read,
 	}
 )
 
@@ -42,7 +41,7 @@ func writeOwned(format cbc.Key) country.FormatWriter {
 		identifiedByTaxNumber(inv.Supplier)
 		addressedByEmail(inv.Supplier)
 		addressedByEmail(inv.Customer)
-		SetDeliveryOwned(inv, format == goblxinvoice.FormatXRechnungUBL)
+		documents.SetDeliveryOwned(inv, format == goblxinvoice.FormatXRechnungUBL)
 		env, err := gobl.Envelop(inv)
 		if err != nil {
 			return country.File{}, &documents.RefusedError{Err: fmt.Errorf("xinvoice: envelope: %w", err)}
@@ -53,39 +52,6 @@ func writeOwned(format cbc.Key) country.FormatWriter {
 		}
 		return country.File{ContentType: xmlContentType, Data: doc.Data}, nil
 	}
-}
-
-func SetDeliveryOwned(inv *bill.Invoice, ubl bool) {
-	if inv.Customer == nil {
-		return
-	}
-	on := inv.OperationDate
-	if on == nil {
-		on = &inv.IssueDate
-	}
-	if !hasExportLine(inv) {
-		receiver := org.Party{Name: inv.Customer.Name, Addresses: inv.Customer.Addresses}
-		inv.Delivery = &bill.DeliveryDetails{Date: on, Receiver: &receiver}
-		return
-	}
-	if ubl {
-		if inv.Ordering == nil {
-			inv.Ordering = new(bill.Ordering)
-		}
-		inv.Ordering.Period = &cal.Period{Start: on, End: on}
-		inv.Delivery = nil
-		return
-	}
-	inv.Delivery = &bill.DeliveryDetails{Date: on}
-}
-
-func hasExportLine(inv *bill.Invoice) bool {
-	for _, line := range inv.Lines {
-		if vat := line.Taxes.Get(tax.CategoryVAT); vat != nil && vat.Key == tax.KeyExport {
-			return true
-		}
-	}
-	return false
 }
 
 func identifiedByTaxNumber(p *org.Party) {

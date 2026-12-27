@@ -5,6 +5,7 @@ import (
 	"github.com/invopop/gobl/l10n"
 
 	"app/support/registries"
+	"app/support/tax/country"
 )
 
 func germanSeller(sellerID string) bool {
@@ -35,4 +36,22 @@ func EUIdentifiers(on cal.Date, sellerID, buyerCountry, buyerID string) bool {
 func ReverseChargeIDsRequired(on cal.Date, buyerCountry string) bool {
 	buyer := l10n.Code(buyerCountry)
 	return buyer != code && l10n.Union(l10n.EU).HasMemberOn(on, buyer)
+}
+
+func (Germany) AssessGoods(f country.GoodsFacts) country.GoodsDecision {
+	d := country.GoodsDecision{AllowedDeclaration: country.VATExport}
+	buyer := f.Buyer.String()
+	if f.ReverseCharge {
+		d.MissingReverseChargeIDs = ReverseChargeIDsRequired(f.On, buyer) && !EUIdentifiers(f.On, f.SellerVATID, buyer, f.BuyerVATID)
+		return d
+	}
+	if f.Buyer == l10n.GB && NorthernIrelandGoods(f.On, f.SellerVATID, f.BuyerVATID) {
+		d.CrossBorder = country.VATIntraCommunity
+		return d
+	}
+	d.CrossBorder = f.Treatment(code, l10n.Union(l10n.EU).HasMemberOn(f.On, f.Buyer))
+	if d.CrossBorder == country.VATIntraCommunity && !EUIdentifiers(f.On, f.SellerVATID, buyer, f.BuyerVATID) {
+		d.CrossBorder = ""
+	}
+	return d
 }

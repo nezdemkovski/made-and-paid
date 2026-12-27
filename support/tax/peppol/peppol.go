@@ -18,7 +18,7 @@ import (
 const contentType = "application/xml; charset=utf-8"
 
 var Format = country.Format{
-	Key: "peppol-ubl", Suffix: "-ubl.xml", ContentType: contentType, Archive: "ubl.zip", Write: WriteOwned,
+	Key: "peppol-ubl", Suffix: "-ubl.xml", ContentType: contentType, Archive: "ubl.zip", SingleDelivery: true, Write: WriteOwned,
 }
 
 func NormalizeCreditOwned(inv *bill.Invoice) error {
@@ -44,6 +44,9 @@ func NormalizeCreditOwned(inv *bill.Invoice) error {
 }
 
 func WriteOwned(inv *bill.Invoice, opts country.FormatOptions) (country.File, error) {
+	if opts.DeliverToBuyer {
+		documents.SetDeliveryOwned(inv, true)
+	}
 	if err := NormalizeCreditOwned(inv); err != nil {
 		return country.File{}, &documents.RefusedError{Err: err}
 	}

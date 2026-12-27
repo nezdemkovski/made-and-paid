@@ -65,22 +65,22 @@ func TestGermanIntraCommunityNorthernIrelandOnlyForGoodsAfterTransition(t *testi
 	c := germanSale()
 	c.Client.Country, c.Client.VatNo = new("GB"), new("XI123456782")
 	c.TaxPointDate = &date.Date{Year: 2021, Month: 1, Day: 1}
-	if got := c.CrossBorderTreatment(); got != models.VatIntraCommunity {
+	if got := c.Goods().CrossBorder; got != models.VatIntraCommunity {
 		t.Errorf("first XI supply got %q", got)
 	}
 	c.ReverseCharge = true
-	if got := c.CrossBorderTreatment(); got != "" {
+	if got := c.Goods().CrossBorder; got != "" {
 		t.Errorf("reverse charge got %q", got)
 	}
 	c.ReverseCharge = false
 	c.TaxPointDate = &date.Date{Year: 2020, Month: 12, Day: 31}
-	if c.CrossBorderTreatment() == models.VatIntraCommunity {
+	if c.Goods().CrossBorder == models.VatIntraCommunity {
 		t.Error("XI accepted before transition ended")
 	}
 	c.TaxPointDate = nil
 	for _, vat := range []string{"GB123456782", "XI123", "XI123456789", "123456782"} {
 		c.Client.VatNo = &vat
-		if c.CrossBorderTreatment() == models.VatIntraCommunity {
+		if c.Goods().CrossBorder == models.VatIntraCommunity {
 			t.Errorf("accepted %q for Northern Irish goods", vat)
 		}
 	}

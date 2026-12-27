@@ -12,7 +12,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/invopop/gobl/l10n"
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 	"golang.org/x/text/language"
@@ -190,8 +189,9 @@ func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 		paymentRest = append(paymentRest, Field{Label: t.PaymentReference, Value: value(inv.PaymentReference)}, Field{Label: t.PaymentMethod, Value: method})
 	}
 	paymentRest = fields(append(paymentRest, Field{Label: t.OrderNumber, Value: value(inv.OrderNumber)})...)
+	rules := Registry().Profile(value(s.Country)).Invoice
 	var originalInvoice *Field
-	if in.Corrects != nil && isCorrection && value(s.Country) == l10n.DE.String() {
+	if in.Corrects != nil && isCorrection && rules.PrintCorrectionReference {
 		originalInvoice = &Field{Label: t.Invoice, Value: value(in.Corrects.Number) + " (" + FormatDate(in.Corrects.IssuedOn, lang) + ")"}
 		paymentRest = append(paymentRest, *originalInvoice)
 	}
@@ -201,7 +201,7 @@ func NewInvoicePage(ctx context.Context, in PageInput) (InvoicePage, error) {
 	}
 
 	taxPoint := inv.TaxableFulfillmentDue
-	if taxPoint == nil && value(s.Country) == l10n.DE.String() && estimate == nil && (inv.DocumentType == models.DocumentTypeInvoice || isCorrection) {
+	if taxPoint == nil && rules.DefaultSupplyToIssueDate && estimate == nil && (inv.DocumentType == models.DocumentTypeInvoice || isCorrection) {
 		taxPoint = &inv.IssuedOn
 	}
 	dates := []Field{{Label: t.IssuedOn, Value: FormatDate(inv.IssuedOn, lang), Wide: true}}

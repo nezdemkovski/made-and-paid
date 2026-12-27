@@ -52,6 +52,12 @@ func TestGermanCorrectionReferencesTheOriginalInPrintAndStructuredOutput(t *test
 		}
 	}
 
+	if _, err := db.Table("contacts").WhereEq("id", buyer.ID).Update(client.Context(), db.Values{"name": "New buyer", "country": "US", "city": "Boston"}); err != nil {
+		t.Fatal(err)
+	}
+	assertContains(t, client.Get(path+"/html").AssertOK().Body, "Kunde AG", "München", *original.Number, "18.11.2026")
+	assertContains(t, client.Get(path+"/exports/xrechnung").AssertOK().Body, "Kunde AG", "München", ">"+*original.Number+"<", `<cbc:PayableAmount currencyID="EUR">214.20</cbc:PayableAmount>`)
+
 	s.api.Delete(correctionPath).AssertNoContent()
 	assertAPIError(s.api.PatchJSON(originalPath, map[string]any{"number": "DE-E-17"}), 400, "INVOICE_HAS_CORRECTION")
 	s.api.Get(originalPath).AssertOK().AssertJSONPath("number", *original.Number)

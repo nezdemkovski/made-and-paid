@@ -1,4 +1,4 @@
-# DOC-09 · Document exchange rate and date changes
+# DOC-09 · Document exchange rates, date changes and proforma payments
 
 [Register](../../README.md) · [Shared / documents](../../documents.md)
 
@@ -30,9 +30,13 @@ The effective date is the supply date, or the issue date when the supply date is
 
 When the currency stays the same, an invoice edit keeps the saved rate unless the effective date changes and the issuer has a daily or monthly provider. A changed date can cross a fixed period even within one month. Resolve a new rate from the applicable fixed period, then the issuer’s published monthly quote. If neither exists, return `DOCUMENT_EXCHANGE_RATE_REQUIRED`. For daily rates the caller supplies the new quote. Estimates retain same-currency reuse.
 
+When a payment creates an advance tax document or a final invoice with an explicit supply date, use the quote for the relevant date. If no quote is available and the issuer has neither a daily nor a monthly provider, retain the saved proforma rate. The local payment amount does not determine the invoice rate.
+
 ## Expected calculation and worked example
 
 EUR 100 net at 21% moves from 24.170 to 24.285. Without a fresh quote or fixed rate, the patch fails and preserves 2 January. With 24.285, the new base is CZK 2,428.50 and VAT is 509.99.
+
+A US issuer records a EUR 100 proforma at USD 1.10 per EUR. With no provider or fixed quote, a 3 November supply date and a 4 November payment produce a USD 110 local invoice total.
 
 ## Edge cases
 
@@ -45,3 +49,5 @@ A supplied rate needs its own date and policy evidence. An internal neutral rate
 [January to February quote change](../../../../tests/e2e/tests/invoice-vat-evidence.spec.ts#L111) replaces 24.285 with 25.15.
 
 [Monthly quotes, fixed periods, missing quotes and manual rates](../../../../tests/feature/document_rates_test.go) · [Payment conversion preserves the invoice rate](../../../../tests/feature/invoice_payments_test.go#L297)
+
+[Supply date and saved proforma rate](../../../../tests/feature/invoice_advances_test.go)

@@ -23,8 +23,6 @@ import (
 	"app/models"
 	"app/support/money"
 	"app/support/registries"
-	"app/support/tax/countries/cz/vat"
-	"app/support/tax/countries/de"
 	"app/support/tax/country"
 	taxdocs "app/support/tax/documents"
 )
@@ -174,40 +172,22 @@ func toGoblPayment(d Details, t Texts) (*bill.PaymentDetails, error) {
 	return payment, nil
 }
 
-func (c Calculation) CrossBorderTreatment() models.VatTreatment {
-	return models.VatTreatment(zeroRatedKey(c, c.country()))
-}
-
-func zeroRatedKey(c Calculation, regime string) cbc.Key {
-	if c.Client == nil || c.ReverseCharge {
-		return cbc.KeyEmpty
-	}
-	country := l10n.Code(strings.ToUpper(value(c.Client.Country)))
-	if country == "" || country == l10n.Code(regime) {
-		return cbc.KeyEmpty
-	}
+func (c Calculation) Goods() country.GoodsDecision {
 	day := c.IssuedOn
 	if c.TaxPointDate != nil {
 		day = *c.TaxPointDate
 	}
-	eu, on := l10n.Union(l10n.EU), calDate(day)
-	if regime == l10n.DE.String() && country == l10n.GB && de.NorthernIrelandGoods(on, value(c.Supplier.VatNo), value(c.Client.VatNo)) {
-		return tax.KeyIntraCommunity
+	f := country.GoodsFacts{On: calDate(day), SellerVATID: value(c.Supplier.VatNo), ReverseCharge: c.ReverseCharge}
+	if c.Client != nil {
+		f.Buyer = l10n.Code(strings.ToUpper(value(c.Client.Country)))
+		f.BuyerVATID = value(c.Client.VatNo)
 	}
-	member := eu.HasMemberOn(on, country)
-	if regime == "CZ" {
-		member = vat.IntraCommunityGoodsBuyer(country.String(), value(c.Client.VatNo), day.String())
+	regime := c.country()
+	if provider, ok := country.Capability[country.GoodsProvider](Registry(), regime); ok {
+		return provider.AssessGoods(f)
 	}
-	if !eu.HasMemberOn(on, l10n.Code(regime)) || !member {
-		return tax.KeyExport
-	}
-	if value(c.Client.VatNo) == "" {
-		return cbc.KeyEmpty
-	}
-	if regime == l10n.DE.String() && !de.EUIdentifiers(on, value(c.Supplier.VatNo), country.String(), value(c.Client.VatNo)) {
-		return cbc.KeyEmpty
-	}
-	return tax.KeyIntraCommunity
+	member := l10n.Union(l10n.EU).HasMemberOn(f.On, f.Buyer)
+	return country.GoodsDecision{Automatic: true, CrossBorder: f.Treatment(l10n.Code(regime), member)}
 }
 
 func toGoblLine(l models.DocumentLine, c Calculation, zeroKey cbc.Key) (*bill.Line, error) {
@@ -317,17 +297,11 @@ func toGobl(ctx context.Context, c Calculation) (*bill.Invoice, error) {
 		}
 		inv.Customer = toGoblParty(*c.Client, partyOptions{country: country})
 	}
-	zeroKey := zeroRatedKey(c, regime)
-	module, registered := Registry().Get(regime)
-	explicitGoods := registered && module.Profile().Capabilities.CrossBorderGoods
+	goods := c.Goods()
 	for _, l := range c.Lines {
-		key := zeroKey
-		if regime == l10n.DE.String() && l.VatTreatment == models.VatExport {
-			key = tax.KeyExport
-		} else if regime == "CZ" && l.VatTreatment == models.VatExemptWithoutDeduction {
+		key := cbc.Key(goods.Line(l.VatTreatment))
+		if key == cbc.Key(models.VatExemptWithoutDeduction) {
 			key = tax.KeyExempt
-		} else if explicitGoods && cbc.Key(l.VatTreatment) != key {
-			key = cbc.KeyEmpty
 		}
 		line, err := toGoblLine(l, c, key)
 		if err != nil {
