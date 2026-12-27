@@ -37,6 +37,8 @@ Select issued invoices and expenses by issue date for a German account in 2025 o
 
 For domestic small-business sales under § 19(1) from 1 January 2025, use the accounts in the [DATEV accounting release notes](https://apps.datev.de/myupdates/delivery/products/del.delivery.765/product/del.delivery.765_product.27206). The 2026 charts confirm [SKR03 account 8192](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11174%20SKR03%20BilrUg.pdf#page=26) and [SKR04 account 4184](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11175%20SKR04%20BilrUg.pdf#page=14).
 
+For 2025 and 2026, check the proposed revenue account when a small-business invoice explicitly excludes a sale from [§ 19 turnover](https://www.gesetze-im-internet.de/ustg_1980/__19.html). The exclusion alone cannot establish the VAT treatment. A EUR 100 sale still posts once to 8192 or 4184. Its document in `reconciliation.json` carries a `Review` message. An unset class or `outside_cz` leaves the message absent.
+
 ## Expected calculation and worked example
 
 A credit reducing two gross bands by EUR 119 and EUR 107 credits customer 10015 twice for company contact number 15. SKR04 offsets 4400 and 4300. Its contribution to sales is −226.00. An expense for the same contact uses supplier 70015.

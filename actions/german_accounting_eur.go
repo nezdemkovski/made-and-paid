@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"go.laravel.com/date"
@@ -15,10 +16,12 @@ import (
 	"app/support/money"
 	"app/support/tax/countries/de/accounting"
 	"app/support/tax/countries/de/vatreport"
+	"app/support/tax/reports"
 )
 
 type germanCashRow struct {
 	Expense                                bool
+	TurnoverClass                          *reports.TurnoverClass
 	SupplierCountry                        string
 	ID, Payment                            int64
 	PaidOn                                 date.Date
@@ -39,7 +42,7 @@ func GermanEUR(ctx context.Context, accountID int64, year int) ([]byte, error) {
 	}
 	rows, err := db.Select[germanCashRow](ctx, `with payments as (
  select false as expense,'' as supplier_country,i.id,p.id as payment,p.paid_on,i.total as gross,i.vat_total as tax,p.amount as paid,
- coalesce((i.supplier->>'small_business')::boolean,false) as small,
+ coalesce((i.supplier->>'small_business')::boolean,false) as small, i.vat_turnover_class as turnover_class,
  exists(select from jsonb_array_elements(i.vat_rows) r where (r->>'rate')::numeric<>0) as taxable,
  '[]'::jsonb as input_bands,
  i.currency='EUR' and i.advances_total=0 and i.document_type in (?,?) as supported,
@@ -47,7 +50,7 @@ func GermanEUR(ctx context.Context, accountID int64, year int) ([]byte, error) {
  from invoice_payments p join invoices i on i.id=p.invoice_id
  where i.account_id=? and not i.draft and i.deleted_at is null and i.cancelled_at is null and p.paid_on<?
  union all
- select true,coalesce(e.supplier->>'country',''),e.id,p.id,p.paid_on,e.total,case when e.vat_payer then e.vat_total else 0 end,p.amount,false,false,
+ select true,coalesce(e.supplier->>'country',''),e.id,p.id,p.paid_on,e.total,case when e.vat_payer then e.vat_total else 0 end,p.amount,false,null,false,
  case when e.vat_payer then e.vat_rows else '[]'::jsonb end,
  e.currency='EUR' and e.income_tax_cost is null and coalesce(e.vat_deduction_percent,100)=100 and e.vat_coefficient is null and not e.transferred_tax_liability,false
  from expense_payments p join expenses e on e.id=p.expense_id
@@ -90,11 +93,14 @@ func GermanEUR(ctx context.Context, accountID int64, year int) ([]byte, error) {
 		if !ok {
 			return nil, errGermanReview.With("kind", kind).With("id", r.ID)
 		}
-		review := ""
+		var review []string
 		if accounting.ReviewPaymentDate(r.PaidOn) {
-			review = "§ 11 EStG"
+			review = append(review, "§ 11 EStG")
 		}
-		fmt.Fprintf(&detail, "%s;%s;%d;%d;%s;%s;%s;%s;%s\r\n", r.PaidOn.String(), kind, r.ID, r.Payment, field, accounting.GermanMoney(net), accounting.GermanMoney(vat), accounting.GermanMoney(c.Paid), review)
+		if excludedSmallSale(r.Small, r.TurnoverClass) {
+			review = append(review, turnoverExclusionNotice+"Kennzahl 119 prüfen")
+		}
+		fmt.Fprintf(&detail, "%s;%s;%d;%d;%s;%s;%s;%s;%s\r\n", r.PaidOn.String(), kind, r.ID, r.Payment, field, accounting.GermanMoney(net), accounting.GermanMoney(vat), accounting.GermanMoney(c.Paid), strings.Join(review, ", "))
 	}
 	var out bytes.Buffer
 	archive := zip.NewWriter(&out)

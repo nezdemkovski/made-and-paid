@@ -1,11 +1,13 @@
 package feature_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
 
 	"app/models"
+	"app/support/tax/reports"
 
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
@@ -36,7 +38,7 @@ func TestGermanAccountingSeparatesMonthlyPostingsFromAnnualCash(t *testing.T) {
 			t.Fatalf("missing %s: %v", want, files)
 		}
 	}
-	if !strings.Contains(files["Zahlungen.csv"], "§ 11 EStG") || strings.Contains(files["Zahlungen.csv"], "2027") {
+	if !strings.Contains(files["Zahlungen.csv"], ";§ 11 EStG\r\n") || strings.Contains(files["Zahlungen.csv"], "2027") {
 		t.Fatal(files)
 	}
 	page := "/expenses/" + itoa(expense.ID)
@@ -49,7 +51,7 @@ func TestGermanAccountingSeparatesMonthlyPostingsFromAnnualCash(t *testing.T) {
 		return httpclienttest.Text("%PDF-1.7 fake")
 	})).PreventStrayRequests()
 	files = zipped(t, downloads.Get("/reports/accounting/datev?year=2026&month=11&chart=SKR03&advisor=1234&client=1").AssertOK().Body)
-	if !strings.Contains(files["reconciliation.json"], "original.pdf") || strings.Contains(files["reconciliation.json"], "replacement.pdf") {
+	if strings.Contains(files["reconciliation.json"], `"Review"`) || !strings.Contains(files["reconciliation.json"], "original.pdf") || strings.Contains(files["reconciliation.json"], "replacement.pdf") {
 		t.Fatal(files["reconciliation.json"])
 	}
 	if !strings.Contains(files["EXTF_Buchungsstapel.csv"], ";70002;") || !strings.Contains(files["reconciliation.json"], `"sales_eur": "360,00"`) || files["invoices/"+itoa(inv.ID)+".pdf"] != "%PDF-1.7 fake" {
@@ -61,6 +63,55 @@ func TestGermanAccountingSeparatesMonthlyPostingsFromAnnualCash(t *testing.T) {
 	files = zipped(t, downloads.Get("/reports/accounting/datev?year=2026&month=11&chart=SKR04&advisor=1234&client=1").AssertOK().Body)
 	if batch := files["EXTF_Buchungsstapel.csv"]; strings.Count(batch, ";10002;4184;;") != 2 {
 		t.Fatalf("SKR04 expected two sales on 4184 with no tax key: %s", batch)
+	}
+}
+
+func TestGermanAccountingFlagsOnlyExplicitTurnoverExclusions(t *testing.T) {
+	for _, year := range []string{"2025", "2026"} {
+		t.Run(year, func(t *testing.T) {
+			c, a := ownerClient(t)
+			c.TravelTo(day(t, year+"-12-31"))
+			buyer := germanCompany(t, c, a)
+			downloads := c.WithHeader("X-Account-ID", itoa(a.ID))
+			form := invoiceForm(buyer.ID, map[string]any{
+				"issued_on": year + "-11-02", "currency": "EUR", "lines": []any{line("Design", "1", "100", "0")},
+				"vat_turnover_class": reports.TurnoverExcluded,
+			})
+			inv := issue(t, c, form)
+			onInvoice(t, c, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": year + "-12-31", "amount": "100"}).AssertFlash("toast.code", "PAYMENT_RECORDED")
+			delete(form, "vat_turnover_class")
+			form["lines"] = []any{line("Design", "1", "20", "0")}
+			other := issue(t, c, form)
+			if _, err := db.Table("invoices").WhereEq("id", other.ID).Update(c.Context(), db.Values{"vat_turnover_class": reports.TurnoverOutside}); err != nil {
+				t.Fatal(err)
+			}
+			onInvoice(t, c, http.MethodPost, other.ID, "/payments", map[string]any{"paid_on": year + "-11-07", "amount": "20"}).AssertFlash("toast.code", "PAYMENT_RECORDED")
+			files := zipped(t, downloads.Get("/reports/accounting/eur?year="+year).AssertOK().Body)
+			if sheet := files["Anlage-EUER.csv"]; !strings.Contains(sheet, "12;111;Kleinunternehmer;120,00") || !strings.Contains(sheet, "Vorläufiger Überschuss;120,00") {
+				t.Error(sheet)
+			}
+			if ledger := files["Zahlungen.csv"]; !strings.Contains(ledger, ";111;100,00;0,00;100,00;§ 11 EStG, Als vom Gesamtumsatz nach § 19 UStG ausgenommen markiert. Kennzahl 119 prüfen\r\n") ||
+				!strings.Contains(ledger, ";111;20,00;0,00;20,00;\r\n") {
+				t.Error(ledger)
+			}
+			httpclienttest.New(c).Respond(gotenbergConvert, httpclienttest.Text("%PDF-1.7 fake")).PreventStrayRequests()
+			files = zipped(t, downloads.Get("/reports/accounting/datev?year="+year+"&month=11&chart=SKR03&advisor=1234&client=1").AssertOK().Body)
+			var manifest struct {
+				Sales     string `json:"sales_eur"`
+				Documents []struct{ Document, Review string }
+			}
+			if err := json.Unmarshal([]byte(files["reconciliation.json"]), &manifest); err != nil {
+				t.Fatal(err)
+			}
+			if manifest.Sales != "120,00" || len(manifest.Documents) != 2 ||
+				manifest.Documents[0].Document != "invoices/"+itoa(inv.ID) ||
+				manifest.Documents[0].Review != "Als vom Gesamtumsatz nach § 19 UStG ausgenommen markiert. Erlöskonto prüfen" || manifest.Documents[1].Review != "" {
+				t.Error(files["reconciliation.json"])
+			}
+			if batch := files["EXTF_Buchungsstapel.csv"]; strings.Count(batch, ";8192;;") != 2 {
+				t.Error(batch)
+			}
+		})
 	}
 }
 

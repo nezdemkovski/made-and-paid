@@ -19,6 +19,7 @@ import (
 	"app/support/money"
 	"app/support/tax/countries/de/accounting"
 	"app/support/tax/countries/de/vatreport"
+	"app/support/tax/reports"
 )
 
 var (
@@ -41,6 +42,12 @@ func checkGermanPeriod(ctx context.Context, id int64, year int) error {
 	return nil
 }
 
+const turnoverExclusionNotice = "Als vom Gesamtumsatz nach § 19 UStG ausgenommen markiert. "
+
+func excludedSmallSale(small bool, class *reports.TurnoverClass) bool {
+	return small && class != nil && *class == reports.TurnoverExcluded
+}
+
 type germanEvidence struct {
 	Document  string
 	Account   string
@@ -49,6 +56,7 @@ type germanEvidence struct {
 	Original  string
 	Amount    string
 	Files     []string
+	Review    string `json:"Review,omitempty"`
 }
 
 func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, advisor, client string) ([]byte, error) {
@@ -75,8 +83,8 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 	var out bytes.Buffer
 	archive := zip.NewWriter(&out)
 	var records []germanEvidence
-	record := func(d accounting.Document, path string, files []string) {
-		records = append(records, germanEvidence{path, d.Account(), d.Party, d.Number, d.Original, accounting.GermanMoney(d.Total), files})
+	record := func(d accounting.Document, path string, files []string, review string) {
+		records = append(records, germanEvidence{path, d.Account(), d.Party, d.Number, d.Original, accounting.GermanMoney(d.Total), files, review})
 	}
 	for _, i := range snapshot.invoices {
 		if i.DocumentType == models.DocumentTypeProforma {
@@ -117,7 +125,11 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 		if err := writeArchiveEntry(archive, path+".pdf", bytes.NewReader(pdf)); err != nil {
 			return nil, err
 		}
-		record(d, path, []string{path + ".pdf"})
+		notice := ""
+		if excludedSmallSale(d.Small, i.VATTurnoverClass) {
+			notice = turnoverExclusionNotice + "Erlöskonto prüfen"
+		}
+		record(d, path, []string{path + ".pdf"}, notice)
 	}
 	for _, e := range snapshot.expenses {
 		d := accounting.Document{ID: e.ID, Contact: snapshot.accounts[ValueOr(e.ContactID, 0)], Number: ValueOr(e.OriginalNumber, ValueOr(e.Number, "")), Date: e.IssuedOn.String(), Expense: true, InputVAT: e.VatPayer, Total: money.MustAmount(e.Total), Splits: accounting.PostingSplits(e.VatRows.V, e.Total, e.VatTotal)}
@@ -145,7 +157,7 @@ func GermanDATEV(ctx context.Context, accountID int64, year, month int, chart, a
 			}
 			names = append(names, name)
 		}
-		record(d, path, names)
+		record(d, path, names, "")
 	}
 	if batch.Count == 0 {
 		return nil, errGermanEmpty
