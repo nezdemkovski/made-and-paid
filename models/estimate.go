@@ -104,6 +104,7 @@ type Estimate struct {
 
 	Account     *Account `json:"-" model:"belongs_to"`
 	Attachments []File   `json:"-" model:"has_many"`
+	Tags        []Tag    `json:"-" model:"belongs_to_many,scope=InDocumentOrder"`
 }
 
 type EstimateActions struct {

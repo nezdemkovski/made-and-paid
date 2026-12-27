@@ -93,8 +93,7 @@ func InvoiceDetailFrom(ctx context.Context, i models.Invoice) (InvoiceDetail, er
 	if err != nil {
 		return InvoiceDetail{}, err
 	}
-	tags, err := InvoiceTagsOf(ctx, i.ID)
-	if err != nil {
+	if err := model.Load(ctx, &i, "tags"); err != nil {
 		return InvoiceDetail{}, err
 	}
 	view, err := InvoiceViewOf(ctx, i)
@@ -117,7 +116,7 @@ func InvoiceDetailFrom(ctx context.Context, i models.Invoice) (InvoiceDetail, er
 		EetPaymentAvailable:   canReport,
 		EetSale:               sale,
 		InvoiceView:           view, Payments: payments, Related: related, Actions: actions,
-		CorrectionSummary: summary, Attachments: attachments, Tags: tags[i.ID], SupplyNote: documents.SupplyNoteOf(i),
+		CorrectionSummary: summary, Attachments: attachments, Tags: tagRefs(i.Tags), SupplyNote: documents.SupplyNoteOf(i),
 	}, nil
 }
 

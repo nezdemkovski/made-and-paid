@@ -164,23 +164,19 @@ func SetExpenseTags(ctx context.Context, accountID, id int64, names []string) er
 	})
 }
 
-func InvoiceTagsOf(ctx context.Context, ids ...int64) (map[int64][]models.TagRef, error) {
-	return documentTags(ctx, invoiceTags, ids)
-}
-
-func EstimateTagsOf(ctx context.Context, ids ...int64) (map[int64][]models.TagRef, error) {
-	return documentTags(ctx, estimateTags, ids)
-}
-
-func ExpenseTagsOf(ctx context.Context, ids ...int64) (map[int64][]models.TagRef, error) {
-	return documentTags(ctx, expenseTags, ids)
-}
-
 const (
 	InvoiceTagged  = "exists (select 1 from invoice_tag dt where dt.invoice_id = invoices.id and dt.tag_id in (?))"
 	EstimateTagged = "exists (select 1 from estimate_tag dt where dt.estimate_id = estimates.id and dt.tag_id in (?))"
 	ExpenseTagged  = "exists (select 1 from expense_tag dt where dt.expense_id = expenses.id and dt.tag_id in (?))"
 )
+
+func tagRefs(tags []models.Tag) []models.TagRef {
+	refs := make([]models.TagRef, len(tags))
+	for i, tag := range tags {
+		refs[i] = tag.Ref()
+	}
+	return refs
+}
 
 func tagNames(tags []models.TagRef) []string {
 	names := make([]string, 0, len(tags))
@@ -259,31 +255,6 @@ func resolveTags(ctx context.Context, accountID int64, names []string) ([]models
 		out = append(out, t)
 	}
 	return out, nil
-}
-
-type documentTagRow struct {
-	DocumentID int64  `db:"document_id"`
-	ID         int64  `db:"id"`
-	Name       string `db:"name"`
-	Color      string `db:"color"`
-}
-
-func documentTags(ctx context.Context, d TagDocuments, ids []int64) (map[int64][]models.TagRef, error) {
-	out := make(map[int64][]models.TagRef, len(ids))
-	for _, id := range ids {
-		out[id] = []models.TagRef{}
-	}
-	if len(ids) == 0 {
-		return out, nil
-	}
-	rows, err := db.Table(d.table).Join("tags", "tags.id", "=", d.table+".tag_id").
-		Select(d.table+"."+d.column+" as document_id", "tags.id", "tags.name", "tags.color").
-		WhereIn(d.table+"."+d.column, ids).OrderBy(d.table + ".position").OrderBy("tags.id").
-		Get[documentTagRow](ctx)
-	for _, r := range rows {
-		out[r.DocumentID] = append(out[r.DocumentID], models.TagRef{ID: r.ID, Name: r.Name, Color: r.Color})
-	}
-	return out, err
 }
 
 func lockTags(ctx context.Context, accountID int64) error {

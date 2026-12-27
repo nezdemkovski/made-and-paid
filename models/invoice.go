@@ -168,6 +168,7 @@ type Invoice struct {
 	UpdatedAt               time.Time                 `json:"updated_at"`
 
 	Account *Account `json:"-" model:"belongs_to"`
+	Tags    []Tag    `json:"-" model:"belongs_to_many,scope=InDocumentOrder"`
 }
 
 const InvoicePaymentForeignKey = "invoice_id"
