@@ -21,7 +21,7 @@ var (
 	camtNamespace  = regexp.MustCompile(`^urn:iso:std:iso:20022:tech:xsd:camt\.053\.001\.[0-9]{2}$`)
 	unsignedAmount = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)?$`)
 	mtBalance      = regexp.MustCompile(`^([CD])([0-9]{6})([A-Z]{3})([0-9]+,[0-9]*)$`)
-	mtEntry        = regexp.MustCompile(`^([0-9]{6})([0-9]{4})?(R?[CD])[A-Z]?([0-9]+,[0-9]*)[A-Z][A-Z0-9]{3}(.+)$`)
+	mtEntry        = regexp.MustCompile(`^([0-9]{6})([0-9]{4})?(R?[CD])[A-Z]?([0-9]+,[0-9]*)([A-Z][A-Z0-9]{3})(.+)$`)
 )
 
 type Destination struct {
@@ -160,7 +160,8 @@ func ParseCAMT(text string, account Destination) ([]StatementLine, error) {
 			return nil, errInvalid
 		}
 		line := StatementLine{PaidOn: on, Amount: amount, Note: optional(entry.Note)}
-		detail := entry.applyDetails(&line)
+		detail := entry.singleTransaction()
+		entry.applyDetails(&line, detail)
 		format, id := "camt", entry.Reference
 		if !hasBankID(id) && detail != nil {
 			if hasBankID(detail.BankReference) {
@@ -281,7 +282,12 @@ func ParseMT940(text string, account Destination) ([]StatementLine, error) {
 			if !money.FitsCurrency(balance, account.Currency) {
 				return nil, errInvalid
 			}
-			ref, id, _ := strings.Cut(m[5], "//")
+			ref, id, _ := strings.Cut(m[6], "//")
+			continuing = true
+			if m[5] != "NTRF" {
+				fmt.Fprintf(&notes, "%s=%q", m[5], ref)
+				ref = ""
+			}
 			reference = id
 			reversal = strings.HasPrefix(m[3], "R")
 			if !hasBankID(ref) {

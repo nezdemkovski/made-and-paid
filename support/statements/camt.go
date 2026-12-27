@@ -65,13 +65,16 @@ type camtGroup struct {
 	Details []camtDetails `xml:"TxDtls"`
 }
 
-func (e camtEntry) singleTransaction(line *StatementLine) *camtDetails {
+func (e camtEntry) singleTransaction() *camtDetails {
 	if len(e.Groups) != 1 || len(e.Groups[0].Details) != 1 || e.Groups[0].Batch != nil {
 		return nil
 	}
-	d := &e.Groups[0].Details[0]
+	return &e.Groups[0].Details[0]
+}
+
+func (d camtDetails) matchesEntry(e camtEntry, line *StatementLine) bool {
 	if d.Direction != "" && d.Direction != e.Direction {
-		return nil
+		return false
 	}
 	for _, a := range []camtAmount{d.Booked, d.Amount} {
 		if a.Value == "" {
@@ -79,14 +82,14 @@ func (e camtEntry) singleTransaction(line *StatementLine) *camtDetails {
 		}
 		amount, err := a.signed(e.Amount.Currency, e.Direction)
 		if err != nil || !amount.Equal(line.Amount) {
-			return nil
+			return false
 		}
 	}
-	return d
+	return true
 }
 
-func (e camtEntry) applyDetails(line *StatementLine) *camtDetails {
-	if d := e.singleTransaction(line); d != nil {
+func (e camtEntry) applyDetails(line *StatementLine, d *camtDetails) {
+	if d != nil && d.matchesEntry(e, line) {
 		name, iban := d.party(e.Direction)
 		line.Counterparty = optional(name)
 		line.CounterpartyAccount = optional(iban)
@@ -109,7 +112,7 @@ func (e camtEntry) applyDetails(line *StatementLine) *camtDetails {
 		if fits {
 			line.PaymentReference = optional(strings.TrimSpace(ref))
 		}
-		return d
+		return
 	}
 	var note strings.Builder
 	note.WriteString(e.Note)
@@ -134,5 +137,4 @@ func (e camtEntry) applyDetails(line *StatementLine) *camtDetails {
 		}
 	}
 	line.Note = optional(strings.TrimSpace(note.String()))
-	return nil
 }

@@ -98,3 +98,35 @@ func TestStatementPlaceholdersAreNeverMatchingKeys(t *testing.T) {
 		t.Errorf("%+v %v", lines, err)
 	}
 }
+
+func TestCAMTForeignTransactionRetainsItsIDWhenMatchingIsSuppressed(t *testing.T) {
+	raw := strings.Replace(bookedCredit, "<TxDtls>", `<TxDtls><AmtDtls><TxAmt><Amt Ccy="USD">110</Amt></TxAmt></AmtDtls>`, 1)
+	var id string
+	for _, amount := range []string{"100.00", "101.00"} {
+		lines, err := ParseCAMT(strings.Replace(raw, "100.00", amount, 1), Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || !strings.HasPrefix(lines[0].ExternalID, "camt-tx:") || id != "" && lines[0].ExternalID != id {
+			t.Fatalf("%+v %v", lines, err)
+		}
+		id = lines[0].ExternalID
+	}
+}
+
+func TestMT940SupplementaryDetailsDistinguishBookingsBeforeField86(t *testing.T) {
+	const raw = ":25:DE89\n:60F:C261201EUR0,00\n:61:261201C100,00NTRFNONREF\n12345678/A\n:86:Payment\n:62F:C261201EUR100,00"
+	var id string
+	for _, info := range []string{"12345678/A", "12345678/B"} {
+		lines, err := ParseMT940(strings.Replace(raw, "12345678/A", info, 1), Destination{Currency: "EUR"})
+		if err != nil || len(lines) != 1 || strValue(lines[0].Note) != info+"\nPayment" || lines[0].ExternalID == id {
+			t.Fatalf("%+v %v", lines, err)
+		}
+		id = lines[0].ExternalID
+	}
+}
+
+func TestMT940ChequeNumberIsNotAnInvoiceReference(t *testing.T) {
+	const raw = ":25:DE89\n:60F:C261201EUR0,00\n:61:261201C100,00NCHK12345\n:62F:C261201EUR100,00"
+	lines, err := ParseMT940(raw, Destination{Currency: "EUR"})
+	if err != nil || len(lines) != 1 || lines[0].PaymentReference != nil || !strings.Contains(strValue(lines[0].Note), "12345") {
+		t.Fatalf("%+v %v", lines, err)
+	}
+}
