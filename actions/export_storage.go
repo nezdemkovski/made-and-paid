@@ -60,11 +60,11 @@ func ExportFileResponse(r *web.Request, e models.Export) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	disposition := "attachment"
+	disk := storage.From(r)
 	if e.Filters.V.InvoiceBundle {
-		disposition = "inline"
+		return web.DiskFile(disk, f.Path).
+			WithHeader("Content-Type", f.MimeType).
+			WithHeader("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": e.FileName}))
 	}
-	return web.DiskFile(storage.From(r), f.Path).
-		WithHeader("Content-Type", f.MimeType).
-		WithHeader("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": e.FileName}))
+	return web.DiskDownload(disk, f.Path, e.FileName).WithHeader("Content-Type", f.MimeType)
 }
