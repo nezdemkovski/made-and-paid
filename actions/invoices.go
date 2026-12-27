@@ -2,14 +2,13 @@ package actions
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/base64"
 	"fmt"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
+	"go.laravel.com/str"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
@@ -577,9 +576,7 @@ func seriesTypeOf(t models.DocumentType) models.NumberSeriesType {
 }
 
 func invoiceToken() string {
-	b := make([]byte, 8)
-	_, _ = rand.Read(b)
-	return base64.RawURLEncoding.EncodeToString(b)[:10]
+	return str.Random(32)
 }
 
 func errIf(err error, cond bool, otherwise error) error {

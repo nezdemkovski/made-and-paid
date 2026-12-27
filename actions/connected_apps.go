@@ -113,7 +113,8 @@ func PurgeExpiredMCPAccess(ctx context.Context) error {
 		}
 	}
 	const registrationRetention = 90 * 24 * time.Hour
-	if _, err := db.Table("mcp_clients").WhereLe("registered_at", now.Add(-registrationRetention)).WhereRaw("not exists (select 1 from mcp_grants where mcp_grants.client_id = mcp_clients.id)").Delete(ctx); err != nil {
+	if _, err := db.Table("mcp_clients").WhereLe("registered_at", now.Add(-registrationRetention)).
+		WhereNotExists(db.Table("mcp_grants").WhereColumn("client_id", "=", "mcp_clients.id")).Delete(ctx); err != nil {
 		return err
 	}
 	_, err := db.Table("mcp_requests").WhereLe("expires_at", now).WhereNotNull("review").Update(ctx, db.Values{"review": nil})
@@ -218,7 +219,8 @@ func SetCompanyMCPAccess(ctx context.Context, userID, accountID int64, enabled b
 		event := MCPCompanyEnabled
 		if !enabled {
 			event = MCPCompanyDisabled
-			if _, err = db.Table("mcp_grant_companies").WhereRaw("membership_id in (select id from memberships where account_id = ?)", accountID).Delete(ctx); err != nil {
+			memberships := db.Table("memberships").Select("id").WhereEq("account_id", accountID)
+			if _, err = db.Table("mcp_grant_companies").WhereIn("membership_id", memberships).Delete(ctx); err != nil {
 				return err
 			}
 		}

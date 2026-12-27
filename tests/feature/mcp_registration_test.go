@@ -130,15 +130,22 @@ func TestMCPDynamicRegistrationHonorsTheStaticAllowlist(t *testing.T) {
 
 func TestMCPDynamicRegistrationExpiresUnusedClients(t *testing.T) {
 	a := startMCPAuthorization(t)
+	const callback = "https://example.org/cb"
 	register := func() string {
-		return a.guest.PostJSON(registrationPath, map[string]any{"redirect_uris": []string{"https://example.org/cb"}, "token_endpoint_auth_method": "none"}).AssertCreated().JSON[struct {
+		return a.guest.PostJSON(registrationPath, map[string]any{"redirect_uris": []string{callback}, "token_endpoint_auth_method": "none"}).AssertCreated().JSON[struct {
 			ID string `json:"client_id"`
 		}]().ID
 	}
-	old := register()
+	unused, linked := register(), register()
 	a.guest.Travel(91 * 24 * time.Hour)
 	recent := register()
+	a.params.Set("client_id", linked)
+	a.params.Set("redirect_uri", callback)
+	pair := a.grant(t, "company:read")
+
 	a.guest.Attempt(jobs.PurgeExpiredMCPAccess{}).AssertSucceeded()
-	a.guest.AssertDatabaseMissing("mcp_clients", db.Values{"id": old})
+	a.guest.AssertDatabaseMissing("mcp_clients", db.Values{"id": unused})
+	a.guest.AssertDatabaseHas("mcp_clients", db.Values{"id": linked})
 	a.guest.AssertDatabaseHas("mcp_clients", db.Values{"id": recent})
+	a.call(pair.Access, "get_company_context").AssertOK().AssertJSONPath("result.structuredContent.name", a.account.Name)
 }

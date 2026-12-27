@@ -237,8 +237,20 @@ func TestSelectedExpensesArePaidLockedTaggedAndDeleted(t *testing.T) {
 		}
 	}
 
-	submit(t, client.From("/expenses"), http.MethodPost, "/bulk-expenses", map[string]any{"action": "send", "ids": ids}).AssertRedirectBackWithErrors("action")
 	submit(t, client.From("/invoices"), http.MethodPost, "/bulk-invoices", map[string]any{"action": "pay", "ids": []int64{}}).AssertRedirectBackWithErrors("ids")
+}
+
+func TestBulkExpensesRejectInvoiceMailActionsInTheInterfaceLanguage(t *testing.T) {
+	client, _ := ownerClient(t)
+	expense := record(t, client, expenseForm(asseco(t, client).ID, nil))
+	emails := mailtest.New(client)
+	browser := asInertia(client).WithHeader("X-Interface-Language", "cs").From("/expenses")
+	for _, action := range []string{"send", "remind"} {
+		submit(t, browser, http.MethodPost, "/bulk-expenses", map[string]any{"action": action, "ids": []int64{expense.ID}}).
+			AssertRedirect("/expenses").AssertInvalidMessage("action", "Vyberte platnou akci.")
+	}
+	expensePage(client, expense.ID).AssertProp("expense.status", "open")
+	emails.AssertNothingSent()
 }
 
 func TestBulkTagsProcessEachExpenseOnceAndSkipTrashedExpenses(t *testing.T) {

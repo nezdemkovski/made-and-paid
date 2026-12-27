@@ -1058,6 +1058,12 @@ The [German review](de.md) separates statutory checks from format and product de
 | OPS-26 | 2026-12-27 | product | [Confirmation and regeneration](../../tests/feature/two_factor_test.go) issue eight codes. [Concurrent redemption](../../tests/feature/concurrent_writes_test.go) consumes one. |
 | ACT-60 | 2026-12-27 | unchanged | [Laravel tokens](../../actions/api.go) retain the two-hour lifetime. The [API test](../../tests/feature/api_test.go) checks access one minute before and after expiry. |
 
+## Laravel query builder on 27 December 2026
+
+| ID | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| DOC-32 | 2026-12-27 | unchanged | [Payment total update](../../actions/payments.go#L162) retains the PostgreSQL sum and zero at the document scale. [Currency scale](../../tests/feature/payment_currency_test.go#L8) and [payment removal](../../tests/feature/invoice_payments_test.go#L96) scenarios passed before and after the change. |
+
 ## EET renewal workflow on 27 December 2026
 
 | ID | Date | Result | Evidence |

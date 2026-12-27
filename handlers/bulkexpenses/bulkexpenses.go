@@ -1,11 +1,8 @@
 package bulkexpenses
 
 import (
-	"slices"
-
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
-	"go.laravel.com/lang"
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -22,13 +19,11 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Apply(r *web.Request, respond func(actions.BulkForm, actions.BulkResult) *web.Response) *web.Response {
-	form, err := r.Validate[actions.BulkForm]()
+	input, err := r.Validate[actions.ExpenseBulkForm]()
 	if err != nil {
 		return web.Fail(err)
 	}
-	if !slices.Contains(actions.ExpenseBulkActions, form.Action) {
-		return web.Invalid("action", lang.Get(r, "validation.bulk_action"))
-	}
+	form := actions.BulkForm(input)
 	if !form.Action.Locking() {
 		if err := auth.Authorize(r, models.ChangeSection(models.SectionExpenses)); err != nil {
 			return web.Fail(err)

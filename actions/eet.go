@@ -212,7 +212,8 @@ func SaveEetSettings(ctx context.Context, accountID int64, f EetSettingsForm) (E
 func PurgeAbandonedEetSales(ctx context.Context) (int, error) {
 	cutoff := date.Now(ctx).AddDate(0, eetAbandonedMonths*-1, 0)
 	dropped, err := model.Query[models.EetSale]().WhereIn("status", []models.EetSaleStatus{models.EetPending, models.EetWaitingCertificate}).
-		WhereRaw("updated_at < ? and not exists (select 1 from eet_settings e where e.account_id = eet_sales.account_id)", cutoff).
+		WhereLt("updated_at", cutoff).
+		WhereNotExists(db.Table("eet_settings").WhereColumn("account_id", "=", "eet_sales.account_id")).
 		Delete(ctx)
 	return int(dropped), err
 }

@@ -2,11 +2,11 @@ package actions
 
 import (
 	"context"
-	"strconv"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/web"
 
 	"app/models"
 	"app/support/apierr"
@@ -41,12 +41,12 @@ func MembershipFromRoute(r model.Request, userID int64, param string) (models.Me
 	return found, err
 }
 
-func YearFromRoute(r model.Request, param string) (int, error) {
-	year, err := strconv.Atoi(r.PathValue(param))
+func YearFromRoute(r *web.Request, param string) (int, error) {
+	year, err := r.PathInt(param)
 	if err != nil || year < models.MinYear || year > models.MaxYear {
 		return 0, ErrYearNotFound
 	}
-	return year, nil
+	return int(year), nil
 }
 
 func Find[T any](ctx context.Context, accountID, id int64) (T, error) {

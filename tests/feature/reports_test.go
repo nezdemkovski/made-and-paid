@@ -383,6 +383,10 @@ func TestGoalsCompareThePlanWithWhatHappened(t *testing.T) {
 	submit(t, client.From("/reports/goals"), http.MethodPut, "/reports/goals/2026", map[string]any{"basis": "x", "months": []any{map[string]any{"month": 13}}}).
 		AssertRedirectBackWithErrors("basis", "months.0.month")
 
+	for _, year := range []string{"invalid", "1989", "2101", "9223372036854775808"} {
+		assertErrorPage(submit(t, client, http.MethodPut, "/reports/goals/"+year, map[string]any{"basis": "paid", "months": []any{}}), http.StatusNotFound)
+	}
+
 	foreign := stranger(client)
 	submit(t, foreign, http.MethodPut, "/reports/goals/2026", map[string]any{"basis": "paid", "months": []any{}}).AssertRedirect("/reports/goals?year=2026")
 	client.Get("/reports/goals?year=2026").AssertProp("goals.basis", "taxable").AssertProp("goals.planned", true)
