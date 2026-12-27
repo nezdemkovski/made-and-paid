@@ -1,4 +1,4 @@
-# DOC-09 · Document exchange rate
+# DOC-09 · Document exchange rate and date changes
 
 [Register](../../README.md) · [Shared / documents](../../documents.md)
 
@@ -6,7 +6,7 @@
 
 **Last verified** 24 December 2026 for the stated scope
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -20,13 +20,15 @@ Under [VAT Act § 4(8)](https://www.zakonyprolidi.cz/cs/2004-235#p4), the applic
 
 ## Current implementation
 
-[invoice_build.go:148](../../../../actions/invoice_build.go#L148), [document_forms.go:279](../../../../actions/document_forms.go#L279).
+[Invoice date selection](../../../../actions/invoice_build.go#L153) · [Rate precedence](../../../../actions/document_forms.go#L312) · [Provider availability](../../../../actions/capabilities.go)
 
 [Date changes](../../../../resources/js/features/invoices/components/invoice-form.tsx#L143) · [Daily lookup](../../../../resources/js/lib/document-form.ts#L32)
 
 ## Formula and rounding
 
-Accept a positive supplied rate. Without one, reuse an existing invoice rate when the currency is unchanged and, for Czech issuers, the effective tax date is unchanged. Otherwise try a fixed rate or return DOCUMENT_EXCHANGE_RATE_REQUIRED. Estimates retain same-currency reuse.
+The effective date is the supply date, or the issue date when the supply date is absent. A positive entered rate takes precedence. Manual rates allow six decimal places. A more precise value must match the issuer’s monthly quote.
+
+When the currency stays the same, an invoice edit keeps the saved rate unless the effective date changes and the issuer has a daily or monthly provider. A changed date can cross a fixed period even within one month. Resolve a new rate from the applicable fixed period, then the issuer’s published monthly quote. If neither exists, return `DOCUMENT_EXCHANGE_RATE_REQUIRED`. For daily rates the caller supplies the new quote. Estimates retain same-currency reuse.
 
 ## Expected calculation and worked example
 
@@ -41,3 +43,5 @@ A supplied rate needs its own date and policy evidence. An internal neutral rate
 [document_amounts_regression_test.go:31](../../../../tests/feature/document_amounts_regression_test.go#L31), [cnb_test.go:39](../../../../support/tax/countries/cz/cnb/cnb_test.go#L39).
 
 [January to February quote change](../../../../tests/e2e/tests/invoice-vat-evidence.spec.ts#L111) replaces 24.285 with 25.15.
+
+[Monthly quotes, fixed periods, missing quotes and manual rates](../../../../tests/feature/document_rates_test.go) · [Payment conversion preserves the invoice rate](../../../../tests/feature/invoice_payments_test.go#L297)

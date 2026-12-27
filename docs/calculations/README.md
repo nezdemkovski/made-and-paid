@@ -228,8 +228,8 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DOC-05](shared/documents/DOC-05-proportional-allocation.md) | Proportional allocation | Product |
 | [DOC-06](shared/documents/DOC-06-default-local-currency.md) | Default local currency | Product |
 | [DOC-07](shared/documents/DOC-07-effective-vat-rates.md) | Effective VAT rates | Verified |
-| [DOC-08](shared/documents/DOC-08-exchange-rate-lookup.md) | Exchange rate lookup | Verified |
-| [DOC-09](shared/documents/DOC-09-document-exchange-rate.md) | Document exchange rate | Verified |
+| [DOC-08](shared/documents/DOC-08-exchange-rate-lookup.md) | Exchange rate lookup by issuer | Verified |
+| [DOC-09](shared/documents/DOC-09-document-exchange-rate.md) | Document exchange rate and date changes | Verified |
 | [DOC-10](shared/documents/DOC-10-billable-and-free-lines.md) | Billable and free lines | Product |
 | [DOC-11](shared/documents/DOC-11-vat-mode-selection.md) | VAT mode selection | Verified |
 | [DOC-12](shared/documents/DOC-12-cross-border-zero-rate-classification.md) | Cross-border zero-rate classification | Verified |

@@ -253,7 +253,7 @@ func TestCompanyProfile(t *testing.T) {
 	p := r.Profile("CZ")
 	want := country.Capabilities{
 		Fiscalization: FiscalizationEET, VATFilings: true, IncomeTax: true, VATThreshold: true,
-		DailyExchangeRates: true, AutomaticPaymentReference: true, DomesticBankLookup: true, PaymentQRCode: true,
+		DailyExchangeRates: true, ExchangeRateSource: "ČNB", AutomaticPaymentReference: true, DomesticBankLookup: true, PaymentQRCode: true,
 		CrossBorderGoods: true, VATReportingFields: true, RegistrationGuidance: true, CompanyRegistry: true,
 		PaymentAdjustment: &country.PaymentAdjustment{Currency: "CZK", Limit: "1.99"},
 		InvoiceFormats:    []country.FormatKey{FormatISDOC}, ReadableFormat: FormatISDOC, ExpenseFormat: FormatISDOC,

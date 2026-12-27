@@ -28,7 +28,12 @@ func mustLoadMonthlyQuotes(raw []byte) map[string]publication {
 	return data
 }
 
-func MonthlyRate(day, today date.Date, foreign string) (num.Amount, bool) {
+func (Germany) ExchangeRateSource() string { return "BMF" }
+
+func (Germany) MonthlyRate(day, today date.Date, local, foreign string) (num.Amount, bool) {
+	if local != "EUR" {
+		return num.Amount{}, false
+	}
 	p := monthlyQuotes[fmt.Sprintf("%04d-%02d", day.Year, day.Month)]
 	nextMonth := date.Date{Year: day.Year, Month: day.Month, Day: 1}.AddMonths(1)
 	if p.PublishedOn.IsZero() || p.PublishedOn.Before(nextMonth) || p.PublishedOn.After(today) {

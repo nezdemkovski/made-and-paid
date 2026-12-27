@@ -312,6 +312,7 @@ func TestPaymentConversionUsesTheFixingForThePaymentDate(t *testing.T) {
 				Respond(endpoint+"05.10.2024", httpclienttest.Text("04 Oct 2024 #193\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|25.312\n")).PreventStrayRequests()
 			onInvoice(t, client, http.MethodPost, inv.ID, "/payments", map[string]any{"paid_on": tc.day, "amount": "146.07"}).AssertProp("invoice.status", "paid")
 			client.AssertDatabaseHas("invoice_payments", db.Values{"invoice_id": inv.ID, "local_amount": tc.want})
+			client.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "exchange_rate": "25.03", "total_local": "3656.13"})
 			client.AssertDatabaseHas("bank_movements", db.Values{"bank_account_id": bank.ID, "amount": "146.07"})
 			fx.AssertSentCount(1)
 		})

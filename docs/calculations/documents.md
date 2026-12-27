@@ -15,8 +15,8 @@ R rounds to the result currency’s precision and R₀ rounds to a whole unit. S
 | [DOC-05](shared/documents/DOC-05-proportional-allocation.md) | Proportional allocation | Product |
 | [DOC-06](shared/documents/DOC-06-default-local-currency.md) | Default local currency | Product |
 | [DOC-07](shared/documents/DOC-07-effective-vat-rates.md) | Effective VAT rates | Verified |
-| [DOC-08](shared/documents/DOC-08-exchange-rate-lookup.md) | Exchange rate lookup | Verified |
-| [DOC-09](shared/documents/DOC-09-document-exchange-rate.md) | Document exchange rate | Verified |
+| [DOC-08](shared/documents/DOC-08-exchange-rate-lookup.md) | Exchange rate lookup by issuer | Verified |
+| [DOC-09](shared/documents/DOC-09-document-exchange-rate.md) | Document exchange rate and date changes | Verified |
 
 ## Lines, VAT and totals
 
