@@ -1,8 +1,6 @@
 package todoresolutions
 
 import (
-	"net/http"
-
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -22,7 +20,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(view).WithStatus(http.StatusCreated)
+	return web.Created(view)
 }
 
 func Destroy(r *web.Request) *web.Response {
