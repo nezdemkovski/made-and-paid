@@ -1063,3 +1063,10 @@ The [German review](de.md) separates statutory checks from format and product de
 | ID | Date | Result | Evidence |
 | --- | --- | --- | --- |
 | DOC-32 | 2026-12-27 | unchanged | [Payment total update](../../actions/payments.go#L162) retains the PostgreSQL sum and zero at the document scale. [Currency scale](../../tests/feature/payment_currency_test.go#L8) and [payment removal](../../tests/feature/invoice_payments_test.go#L96) scenarios passed before and after the change. |
+
+## EET renewal workflow on 27 December 2026
+
+| ID | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| TAX-53 | 2026-12-27 | verified | [CA EET v2, pp. 5–7](https://eet.gov.cz/assets/cs/cmsmedia/pro-vyvojare/CAEET_postupy_zadost_certifikat_v2.pdf#page=5). [EET tests](../../tests/feature/eet_test.go) verify the 30-day gate, the deadline from a 120-second poll interval, and the 24-hour refusal retry. |
+| TAX-54 | 2026-12-27 | unchanged | The [owner warning tests](../../tests/feature/eet_test.go) verify the 20-day threshold and a single warning after rejection. |

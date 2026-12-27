@@ -26,6 +26,7 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Command("contacts:refresh-ares").DailyAt("01:30").Weekdays().OnOneRunner().WithoutOverlapping()
 	s.Command("todos:scan").Hourly().OnOneRunner().WithoutOverlapping()
 	s.Command("eet:send-sales").Hourly().OnOneRunner().WithoutOverlapping()
+	s.Command("workflow:recover").EveryFiveMinutes().OnOneRunner().WithoutOverlapping()
 	s.Command("emails:send-reminders").Hourly().OnOneRunner().WithoutOverlapping()
 	s.Job(jobs.DeliverScheduledEmails{}).EveryFiveMinutes().OnOneRunner()
 	s.Command("notifications:send-digests").Hourly().OnOneRunner().WithoutOverlapping()
