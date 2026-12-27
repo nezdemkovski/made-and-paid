@@ -106,6 +106,7 @@ function EmailForm({
   const { t: tc } = useTranslation();
   const form = useForm<EmailDraft>(draft);
   const marking = useForm({});
+  const [submissionError, setSubmissionError] = useState<FlashData["error"]>();
   const { owner } = useAccess();
   const federal = draft.federal_recipient;
   const routed = federal && draft.kind === EmailKind.Invoice && draft.ozg_re_route;
@@ -121,9 +122,14 @@ function EmailForm({
   const set = (patch: Partial<EmailDraft>) => form.setData((p) => ({ ...p, ...patch }));
   const closeUnlessRefused = (flash: FlashData) => {
     if (!flash.error) onClose();
+    else if (
+      ["OZG_RE_UNCONFIRMED", "OZG_RE_PENDING", "OZG_RE_DUPLICATE"].includes(flash.error.code)
+    ) {
+      setSubmissionError(flash.error);
+    }
   };
 
-  if (draft.ozg_re_pending) {
+  if (draft.ozg_re_pending || submissionError) {
     return (
       <>
         <DialogHeader>
@@ -132,7 +138,9 @@ function EmailForm({
           </DialogTitle>
         </DialogHeader>
         <Alert>
-          <AlertDescription>{tc("errors.OZG_RE_PENDING")}</AlertDescription>
+          <AlertDescription>
+            {submissionError ? problemMessage(submissionError) : tc("errors.OZG_RE_PENDING")}
+          </AlertDescription>
         </Alert>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onClose}>
