@@ -107,7 +107,7 @@ func TestTaxSourcesKeepAllAndOnlyTheLinesOfTheirGOBLBands(t *testing.T) {
 
 func TestForeignAdvanceAndBalanceUseTheirOwnMonths(t *testing.T) {
 	jan := date.Date{Year: Year, Month: 1, Day: 8}
-	i := models.Invoice{ID: 1, DocumentType: models.DocumentTypeInvoice, IssuedOn: jan.AddMonths(1), Currency: "USD", Total: numeric.MustParse("2793.64")}
+	i := models.Invoice{ID: 1, DocumentType: models.DocumentTypeInvoice, IssuedOn: jan.AddMonths(1), Currency: "USD", ExchangeRate: numeric.MustParse("0.8457374830852503"), Total: numeric.MustParse("2793.64")}
 	i.Supplier.V.VatPayer = true
 	i.VatRows.V = []models.VatRow{{Rate: numeric.FromInt(19), Base: numeric.MustParse("2347.60"), Vat: numeric.MustParse("446.04"), BaseLocal: numeric.MustParse("1985.45"), VatLocal: numeric.MustParse("377.24")}}
 	payments := []Receipt{{1, jan, decimal.MustParse("1396.82")}, {1, jan.AddMonths(11), decimal.MustParse("1396.82")}}
@@ -388,5 +388,29 @@ func TestZeroGrossCorrectionKeepsBothVATBandsForCashPeriodReview(t *testing.T) {
 	}
 	if accrual := report(3, false); accrual.Balance != "-12.00" || len(accrual.Lines) != 2 || len(accrual.Issues) != 1 || accrual.Issues[0] != ReviewPeriod {
 		t.Fatalf("accrual basis: %+v", accrual)
+	}
+}
+
+func TestForeignAdvanceLeavesUnroundedSupplyShareBeforeEuroConversion(t *testing.T) {
+	jan := date.Date{Year: Year, Month: 1, Day: 8}
+	feb := jan.AddMonths(1)
+	n := numeric.MustParse
+	i := models.Invoice{ID: 1, DocumentType: models.DocumentTypeInvoice, IssuedOn: feb, Currency: "USD", Total: n("98.48"), ExchangeRate: n("0.8457374830852503")}
+	i.Supplier.V.VatPayer = true
+	i.VatRows.V = []models.VatRow{{Rate: n("19"), Base: n("82.76"), Vat: n("15.72"), BaseLocal: n("69.99"), VatLocal: n("13.29")}}
+	run := func(amount string) Report {
+		a := New(Period{Year: Year, Month: 2, Months: 1, Worksheet: true, AsOf: feb.AddMonths(1)})
+		a.AddSale(i, []Receipt{{1, jan, decimal.MustParse(amount)}})
+		return a.Finish()
+	}
+	if r := run("49.24"); r.Balance != "6.65" || len(r.Issues) > 0 || len(r.Sources) != 1 || r.Sources[0].Base != "35.00" || r.Sources[0].Tax != "6.65" {
+		t.Fatal(r)
+	}
+	i.ExchangeRate = n("0")
+	if r := run("49.24"); len(r.Issues) != 1 || r.Issues[0] != ReviewRate || len(r.Lines) > 0 {
+		t.Fatal(r)
+	}
+	if r := run("98.48"); len(r.Issues)+len(r.Lines) > 0 {
+		t.Fatal(r)
 	}
 }
