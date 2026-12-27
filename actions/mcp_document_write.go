@@ -1,8 +1,9 @@
 package actions
 
 import (
+	"cmp"
 	"context"
-	"encoding/json"
+	"slices"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -130,24 +131,134 @@ func mcpSingleSource(ids ...int64) bool {
 	return true
 }
 
-func mcpPrefillForm[T any](ctx context.Context, prefill, fields any) (T, error) {
-	var zero T
-	defaults, err := json.Marshal(prefill)
-	if err != nil {
-		return zero, err
+func (invalid mcpFormErrors) prefillRate(rate string, fallback numeric.Decimal) *numeric.Decimal {
+	if rate == "" {
+		return &fallback
 	}
-	var payload map[string]json.RawMessage
-	if err = json.Unmarshal(defaults, &payload); err != nil {
-		return zero, err
+	return invalid.decimal("/exchange_rate", &rate)
+}
+
+func (invalid mcpFormErrors) prefillLines(input []MCPLine, fallback []models.DocumentLine) []models.DocumentLine {
+	if input != nil {
+		return invalid.lines(input)
 	}
-	body, err := json.Marshal(fields)
-	if err != nil {
-		return zero, err
+	lines := slices.Clone(fallback)
+	for i := range lines {
+		lines[i].Name = mcpTrim(lines[i].Name)
+		lines[i].UnitName = mcpTrim(lines[i].UnitName)
+		lines[i].ID = mcpTrim(lines[i].ID)
+		lines[i].VATRCCode = mcpTrim(lines[i].VATRCCode)
+		lines[i].VatTreatment = mcpTrim(lines[i].VatTreatment)
 	}
-	if err := json.Unmarshal(body, &payload); err != nil {
-		return zero, apierr.BadRequest("INVALID_DOCUMENT_FIELDS", "Check the document values")
+	return lines
+}
+
+func (in MCPInvoiceFields) changes(ctx context.Context) (InvoiceChanges, error) {
+	invalid := mcpFormErrors{}
+	form := InvoiceChanges{
+		ContactID: mcpSent(mcpOptional(in.ContactID)), Currency: mcpScalarChange(invalid, "/currency", mcpOptional(in.Currency)),
+		ExchangeRate: invalid.decimalChange("/exchange_rate", mcpOptional(in.ExchangeRate)),
+		Language:     mcpScalarChange(invalid, "/language", mcpOptional(in.Language)),
+		Note:         mcpTextChange(in.Note), RoundTotal: mcpSent(in.RoundTotal),
+		VatPriceMode:          mcpScalarChange(invalid, "/vat_price_mode", mcpOptional(in.VatPriceMode)),
+		IssuedOn:              invalid.dateValueChange("/issued_on", in.IssuedOn),
+		TaxableFulfillmentDue: invalid.dateChange("/taxable_fulfillment_due", mcpOptional(in.TaxableFulfillmentDue)),
+		Due:                   mcpSent(in.Due), DueOn: invalid.dateChange("/due_on", mcpOptional(in.DueOn)),
+		PaymentMethod: mcpScalarChange(invalid, "/payment_method", mcpOptional(in.PaymentMethod)),
+		BankAccountID: mcpSent(mcpOptional(in.BankAccountID)), TaxDocumentIDs: mcpSent(mcpSlicePointer(in.TaxDocumentIDs)),
 	}
-	return MCPForm[T](ctx, payload)
+	if in.Lines != nil {
+		form.Lines = sent(invalid.lines(in.Lines))
+	}
+	return form, validateMCPForm(ctx, &form, invalid)
+}
+
+func (in MCPInvoiceFields) fromPrefill(ctx context.Context, p InvoiceValues) (InvoiceForm, error) {
+	invalid := mcpFormErrors{}
+	form := InvoiceForm{
+		ContactID: sent(cmp.Or(mcpOptional(in.ContactID), p.ContactID)), DocumentType: mcpTrim(p.DocumentType), Number: mcpText(p.Number), NumberSeriesID: sent(p.NumberSeriesID),
+		IssuedOn: p.IssuedOn, TaxableFulfillmentDue: sent(p.TaxableFulfillmentDue), Due: new(p.Due), DueOn: p.DueOn,
+		PaymentMethod: mcpTrim(p.PaymentMethod), CustomPaymentMethod: sent(mcpText(p.CustomPaymentMethod)), HideBankAccount: new(p.HideBankAccount),
+		Currency: mcpTrim(cmp.Or(in.Currency, p.Currency)), ExchangeRate: invalid.prefillRate(in.ExchangeRate, p.ExchangeRate), Language: mcpTrim(cmp.Or(in.Language, p.Language)), BankAccountID: sent(p.BankAccountID),
+		IbanVisibility: mcpTrim(p.IbanVisibility), OrderNumber: sent(mcpText(p.OrderNumber)), PaymentReference: sent(mcpText(p.PaymentReference)),
+		Theme: mcpTrim(p.Theme), ShowAlreadyPaidNote: new(p.ShowAlreadyPaidNote), Fiscalization: new(p.Fiscalization),
+		Note: sent(mcpText(cmp.Or(in.Note, p.Note))), FooterNote: sent(mcpText(p.FooterNote)), RoundTotal: cmp.Or(in.RoundTotal, new(p.RoundTotal)), VatPriceMode: mcpTrim(cmp.Or(in.VatPriceMode, p.VatPriceMode)),
+		TransferredTaxLiability: new(p.TransferredTaxLiability), ReverseChargeCode: mcpText(p.ReverseChargeCode),
+		VATSupplyCount: mcpSent(p.VATSupplyCount), VATAdjustmentNotifiedOn: mcpSent(p.VATAdjustmentNotifiedOn),
+		VATTurnoverClass: mcpSent(mcpText(p.VATTurnoverClass)), VATTurnoverAmount: mcpSent(p.VATTurnoverAmount),
+		Lines: invalid.prefillLines(in.Lines, p.Lines), ProformaFollowup: mcpTrim(p.ProformaFollowup), ProformaID: p.ProformaID,
+		TaxDocumentIDs: mcpSlicePointer(p.TaxDocumentIDs), CorrectedInvoiceID: p.CorrectedInvoiceID,
+		EstimateID: p.EstimateID, GeneratorID: p.GeneratorID, Tags: mcpTrimTags(mcpSlicePointer(p.Tags)),
+	}
+	if p.VATDomesticRC {
+		form.VATDomesticRC = sent(true)
+	}
+	if in.IssuedOn != "" {
+		form.IssuedOn = ValueOr(invalid.date("/issued_on", &in.IssuedOn), date.Date{})
+	}
+	if in.TaxableFulfillmentDue != "" {
+		form.TaxableFulfillmentDue = sent(invalid.date("/taxable_fulfillment_due", &in.TaxableFulfillmentDue))
+	}
+	if in.Due != nil {
+		form.Due = in.Due
+	}
+	if in.DueOn != "" {
+		form.DueOn = invalid.date("/due_on", &in.DueOn)
+	}
+	if in.PaymentMethod != "" {
+		form.PaymentMethod = mcpTrim(in.PaymentMethod)
+	}
+	if in.BankAccountID != 0 {
+		form.BankAccountID = sent(&in.BankAccountID)
+	}
+	if in.TaxDocumentIDs != nil {
+		form.TaxDocumentIDs = &in.TaxDocumentIDs
+	}
+	return form, validateMCPForm(ctx, &form, invalid)
+}
+
+func (in MCPEstimateFields) changes(ctx context.Context) (EstimateChanges, error) {
+	invalid := mcpFormErrors{}
+	form := EstimateChanges{
+		ContactID: mcpSent(mcpOptional(in.ContactID)), Currency: mcpScalarChange(invalid, "/currency", mcpOptional(in.Currency)),
+		ExchangeRate: invalid.decimalChange("/exchange_rate", mcpOptional(in.ExchangeRate)),
+		Language:     mcpScalarChange(invalid, "/language", mcpOptional(in.Language)),
+		Note:         mcpTextChange(in.Note), RoundTotal: mcpSent(in.RoundTotal),
+		VatPriceMode: mcpScalarChange(invalid, "/vat_price_mode", mcpOptional(in.VatPriceMode)),
+		IssuedOn:     invalid.dateValueChange("/issued_on", in.IssuedOn),
+		ExpiresOn:    invalid.dateChange("/expires_on", mcpOptional(in.ExpiresOn)),
+		DocumentType: mcpScalarChange(invalid, "/document_type", mcpOptional(in.DocumentType)),
+		DealID:       mcpSent(mcpOptional(in.DealID)),
+	}
+	if in.Lines != nil {
+		form.Lines = sent(invalid.lines(in.Lines))
+	}
+	return form, validateMCPForm(ctx, &form, invalid)
+}
+
+func (in MCPEstimateFields) fromPrefill(ctx context.Context, p EstimateValues) (EstimateForm, error) {
+	invalid := mcpFormErrors{}
+	form := EstimateForm{
+		ContactID: sent(cmp.Or(mcpOptional(in.ContactID), p.ContactID)), DealID: sent(p.DealID), DocumentType: mcpTrim(p.DocumentType),
+		Number: mcpText(p.Number), NumberSeriesID: sent(p.NumberSeriesID), IssuedOn: p.IssuedOn,
+		Currency: mcpTrim(cmp.Or(in.Currency, p.Currency)), ExchangeRate: invalid.prefillRate(in.ExchangeRate, p.ExchangeRate), Language: mcpTrim(cmp.Or(in.Language, p.Language)),
+		OrderNumber: sent(mcpText(p.OrderNumber)), Note: sent(mcpText(cmp.Or(in.Note, p.Note))), FooterNote: sent(mcpText(p.FooterNote)),
+		RoundTotal: cmp.Or(in.RoundTotal, new(p.RoundTotal)), VatPriceMode: mcpTrim(cmp.Or(in.VatPriceMode, p.VatPriceMode)), Lines: invalid.prefillLines(in.Lines, p.Lines), Tags: mcpTrimTags(mcpSlicePointer(p.Tags)),
+		ExpiresOn: mcpSent(p.ExpiresOn),
+	}
+	if in.IssuedOn != "" {
+		form.IssuedOn = ValueOr(invalid.date("/issued_on", &in.IssuedOn), date.Date{})
+	}
+	if in.ExpiresOn != "" {
+		form.ExpiresOn = sent(invalid.date("/expires_on", &in.ExpiresOn))
+	}
+	if in.DocumentType != "" {
+		form.DocumentType = mcpTrim(in.DocumentType)
+	}
+	if in.DealID != 0 {
+		form.DealID = sent(&in.DealID)
+	}
+	return form, validateMCPForm(ctx, &form, invalid)
 }
 
 func (in MCPInvoiceDraft) form(ctx context.Context, accountID int64, existing *models.Invoice) (InvoiceForm, error) {
@@ -160,7 +271,7 @@ func (in MCPInvoiceDraft) form(ctx context.Context, accountID int64, existing *m
 		if !existing.Draft || existing.DeletedAt != nil {
 			return InvoiceForm{}, errMCPDraftRequired
 		}
-		c, err := MCPForm[InvoiceChanges](ctx, in.MCPInvoiceFields)
+		c, err := in.MCPInvoiceFields.changes(ctx)
 		if err != nil {
 			return InvoiceForm{}, err
 		}
@@ -184,7 +295,7 @@ func (in MCPInvoiceDraft) form(ctx context.Context, accountID int64, existing *m
 	if in.FromEstimateID != 0 && in.ContactID != 0 && ValueOr(p.ContactID, 0) != in.ContactID {
 		return InvoiceForm{}, errMCPSourceConflict
 	}
-	f, err := mcpPrefillForm[InvoiceForm](ctx, p.InvoiceValues, in.MCPInvoiceFields)
+	f, err := in.MCPInvoiceFields.fromPrefill(ctx, p.InvoiceValues)
 	if err != nil {
 		return f, err
 	}
@@ -203,7 +314,7 @@ func (in MCPEstimateDraft) form(ctx context.Context, accountID int64, existing *
 		if !existing.Draft || existing.DeletedAt != nil {
 			return EstimateForm{}, errMCPDraftRequired
 		}
-		c, err := MCPForm[EstimateChanges](ctx, in.MCPEstimateFields)
+		c, err := in.MCPEstimateFields.changes(ctx)
 		if err != nil {
 			return EstimateForm{}, err
 		}
@@ -218,7 +329,7 @@ func (in MCPEstimateDraft) form(ctx context.Context, accountID int64, existing *
 	if err != nil {
 		return EstimateForm{}, err
 	}
-	f, err := mcpPrefillForm[EstimateForm](ctx, p, in.MCPEstimateFields)
+	f, err := in.MCPEstimateFields.fromPrefill(ctx, p)
 	if err != nil {
 		return f, err
 	}

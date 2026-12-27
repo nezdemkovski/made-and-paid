@@ -22,6 +22,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
+	"go.laravel.com/web"
 
 	"app/actions"
 	"app/models"
@@ -142,7 +143,15 @@ func fillSample(ctx context.Context, user models.User, membership models.Members
 }
 
 func valid[T any](ctx context.Context, form T) (T, error) {
-	return actions.MCPForm[T](ctx, form)
+	return form, validateSampleForm(ctx, &form)
+}
+
+func validateSampleForm[T any](ctx context.Context, form *T, rules ...validation.FieldRules) error {
+	failures, err := validation.Validate(ctx, form, rules...)
+	if err == nil && len(failures) != 0 {
+		return &web.InputError{Fields: failures}
+	}
+	return err
 }
 
 func dec(s string) numeric.Decimal { return numeric.MustParse(s) }
@@ -217,8 +226,7 @@ func (b *sampleBooks) contacts() error {
 }
 
 func (b *sampleBooks) saveContact(form actions.ContactForm) (int64, error) {
-	form, err := valid(b.ctx, form)
-	if err != nil {
+	if err := validateSampleForm(b.ctx, &form, form.RulesFor(b.ctx)...); err != nil {
 		return 0, fmt.Errorf("contact %s: %w", form.Name, err)
 	}
 	c, err := actions.StoreContact(b.ctx, b.account, form)
@@ -278,8 +286,7 @@ func (b *sampleBooks) inventory() error {
 			form.Kind, form.SupplyType, form.SuggestFor = models.InventoryStock, models.SupplyGoods, models.SuggestForBoth
 			form.PurchasePrice, form.MinQuantity, form.Quantity = new(dec(item.cost)), new(dec(item.min)), new(numeric.Decimal{})
 		}
-		form, err := valid(b.ctx, form)
-		if err != nil {
+		if err := validateSampleForm(b.ctx, &form, form.RulesFor(b.account)...); err != nil {
 			return fmt.Errorf("item %s: %w", item.name, err)
 		}
 		id, err := actions.StoreInventoryItem(b.ctx, b.account, form)

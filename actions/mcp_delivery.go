@@ -2,7 +2,6 @@ package actions
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"go.laravel.com/date"
@@ -36,12 +35,19 @@ type MCPInvoicePaymentEffect struct {
 }
 
 func (in MCPInvoicePayment) form(ctx context.Context) (InvoicePaymentForm, error) {
-	if in.Outstanding == (in.Amount != "") || in.BankAccountID <= 0 || strings.TrimSpace(in.PaidOn) == "" {
+	if in.Outstanding == (in.Amount != "") || in.BankAccountID <= 0 || mcpTrim(in.PaidOn) == "" {
 		return InvoicePaymentForm{}, apierr.BadRequest("INVALID_PAYMENT", "Provide date, account and an explicit amount or outstanding balance")
 	}
-	form, err := MCPForm[InvoicePaymentForm](ctx, in)
-	form.SendThankYou, form.SendFinalEmail, form.SendTaxDocEmail = new(false), new(false), new(false)
-	return form, err
+	invalid := mcpFormErrors{}
+	form := InvoicePaymentForm{
+		BankAccountID: &in.BankAccountID,
+		PaidOn:        sent(ValueOr(invalid.date("/paid_on", &in.PaidOn), date.Date{})),
+		Amount:        invalid.decimalValueChange("/amount", mcpOptional(in.Amount)),
+		AccountAmount: invalid.decimal("/account_amount", &in.AccountAmount),
+		LocalAmount:   invalid.decimal("/local_amount", &in.LocalAmount),
+		SendThankYou:  new(false), SendFinalEmail: new(false), SendTaxDocEmail: new(false),
+	}
+	return form, validateMCPForm(ctx, &form, invalid)
 }
 
 func MCPInvoicePaymentPreview(ctx context.Context, accountID int64, in MCPInvoicePayment) (MCPInvoicePaymentEffect, error) {
@@ -184,11 +190,16 @@ func (in MCPDocumentEmail) schedule(ctx context.Context, accountID int64) (model
 	if !in.valid() {
 		return models.EmailMessage{}, errMCPDocument
 	}
-	f, err := MCPForm[EmailForm](ctx, in)
-	if err != nil {
+	f := EmailForm{
+		To: mcpTrim(in.To), Cc: mcpText(&in.Cc), Subject: mcpTrim(in.Subject),
+		Body: mcpTrim(in.Body), AttachPdf: in.AttachPDF,
+		PDFBasis: mcpTrim(in.PDFBasis), PDFConsent: in.PDFConsent,
+		AttachmentFormat: mcpTrim(in.AttachmentFormat),
+		deferDelivery:    true,
+	}
+	if err := validateMCPForm(ctx, &f, nil); err != nil {
 		return models.EmailMessage{}, err
 	}
-	f.deferDelivery = true
 	if in.InvoiceID > 0 {
 		return SendInvoiceEmail(ctx, accountID, in.InvoiceID, f)
 	}

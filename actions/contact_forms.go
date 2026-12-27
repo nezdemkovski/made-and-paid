@@ -76,13 +76,17 @@ type ContactForm struct {
 }
 
 func (f *ContactForm) Rules(r *web.Request) (validation.Rules, error) {
+	return validation.For(f, f.RulesFor(r)...), nil
+}
+
+func (f *ContactForm) RulesFor(ctx context.Context) []validation.FieldRules {
 	if f.Type == "" {
 		f.Type = models.ContactCustomer
 	}
 	if f.Country == "" {
-		f.Country = currentCountry(r)
+		f.Country = currentCountry(ctx)
 	}
-	return validation.For(f,
+	return []validation.FieldRules{
 		rule.Field(&f.CustomID, rule.Max(255)),
 		rule.Field(&f.Type, rule.In(models.ContactTypes...)),
 		rule.Field(&f.Name, rule.Required, rule.Max(255)),
@@ -97,7 +101,7 @@ func (f *ContactForm) Rules(r *web.Request) (validation.Rules, error) {
 		rule.Field(&f.Currency, rule.Func(ValidCurrency)),
 		rule.Field(&f.Language, rule.In(models.Languages...)),
 		rule.Field(&f.WebinvoiceHistory, rule.In(models.WebinvoiceHistories...)),
-	), nil
+	}
 }
 
 func emailCopies(_ context.Context, field validation.Field) error {

@@ -100,12 +100,16 @@ type InventoryItemForm struct {
 }
 
 func (f *InventoryItemForm) Rules(r *web.Request) (validation.Rules, error) {
+	return validation.For(f, f.RulesFor(models.CurrentAccountID(r))...), nil
+}
+
+func (f *InventoryItemForm) RulesFor(accountID int64) []validation.FieldRules {
 	stock := f.Kind == models.InventoryStock
-	return validation.For(f,
+	return []validation.FieldRules{
 		rule.Field(&f.Kind, rule.Required, rule.In(models.InventoryItemKinds...)),
 		rule.Field(&f.Name, rule.Required, rule.Max(1000)),
 		rule.Field(&f.Quantity, rule.When(stock, rule.Required)),
-		rule.Field(&f.Sku, rule.When(stock, rule.Required), rule.Max(255), uniqueSku(models.CurrentAccountID(r), 0)),
+		rule.Field(&f.Sku, rule.When(stock, rule.Required), rule.Max(255), uniqueSku(accountID, 0)),
 		rule.Field(&f.ArticleNumberType, rule.In(models.ArticleNumberTypes...)),
 		rule.Field(&f.ArticleNumber, rule.Max(255)),
 		rule.Field(&f.SuggestFor, rule.In(models.InventorySuggestFors...)),
@@ -116,7 +120,7 @@ func (f *InventoryItemForm) Rules(r *web.Request) (validation.Rules, error) {
 		rule.Field(&f.RetailPrices, rule.Max(20)),
 		rule.Field(&f.SupplyType, rule.In(models.SupplyTypes...)),
 		rule.Field(&f.PrivateNote, rule.Max(5000)),
-	), nil
+	}
 }
 
 type InventoryItemChanges struct {

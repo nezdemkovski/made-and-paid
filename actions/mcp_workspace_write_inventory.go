@@ -2,8 +2,10 @@ package actions
 
 import (
 	"context"
+	"strings"
 
-	"go.laravel.com/validation"
+	"go.laravel.com/date"
+	"go.laravel.com/numeric"
 
 	"app/models"
 	"app/support/apierr"
@@ -26,11 +28,15 @@ type MCPNewInventoryItem struct {
 }
 
 func MCPCreateInventoryItem(ctx context.Context, accountID int64, input MCPNewInventoryItem) (int64, error) {
-	form, err := MCPForm[InventoryItemForm](ctx, struct {
-		MCPNewInventoryItem
-		Quantity string `json:"quantity"`
-	}{input, "0"})
-	if err != nil {
+	invalid := mcpFormErrors{}
+	form := InventoryItemForm{
+		Kind: mcpTrim(input.Kind), Name: mcpTrim(input.Name),
+		Quantity: new(numeric.FromInt(0)), Sku: mcpText(input.Sku), UnitName: mcpText(input.UnitName),
+		PurchasePrice: invalid.decimal("/purchase_price", input.PurchasePrice),
+		RetailPrice:   invalid.decimal("/retail_price", &input.RetailPrice),
+		SupplyType:    mcpTrim(input.SupplyType),
+	}
+	if err := validateMCPForm(ctx, &form, invalid, form.RulesFor(accountID)...); err != nil {
 		return 0, err
 	}
 	return StoreInventoryItem(ctx, accountID, form)
@@ -51,8 +57,14 @@ func MCPUpdateInventoryItem(ctx context.Context, accountID int64, input MCPInven
 	if err != nil {
 		return 0, err
 	}
-	changes, err := MCPFormWithRules[InventoryItemChanges](ctx, input, func(f *InventoryItemChanges) []validation.FieldRules { return f.RulesFor(item) })
-	if err != nil {
+	invalid := mcpFormErrors{}
+	changes := InventoryItemChanges{
+		Name: mcpScalarChange(invalid, "/name", input.Name), Sku: mcpTextChange(input.Sku),
+		UnitName: mcpTextChange(input.UnitName), PurchasePrice: invalid.decimalChange("/purchase_price", input.PurchasePrice),
+		RetailPrice: invalid.decimalValueChange("/retail_price", input.RetailPrice),
+		SupplyType:  mcpScalarChange(invalid, "/supply_type", mcpOptional(input.SupplyType)),
+	}
+	if err := validateMCPForm(ctx, &changes, invalid, changes.RulesFor(item)...); err != nil {
 		return 0, err
 	}
 	return item.ID, UpdateInventoryItem(ctx, accountID, item.ID, changes)
@@ -69,8 +81,15 @@ type MCPNewInventoryMove struct {
 }
 
 func MCPRecordInventoryMove(ctx context.Context, accountID int64, input MCPNewInventoryMove) (int64, error) {
-	form, err := MCPForm[InventoryMoveForm](ctx, input)
-	if err != nil {
+	invalid := mcpFormErrors{}
+	form := InventoryMoveForm{
+		Direction: mcpTrim(input.Direction),
+		MovedOn:   ValueOr(invalid.date("/moved_on", &input.MovedOn), date.Date{}),
+		Quantity:  ValueOr(invalid.decimal("/quantity", &input.Quantity), numeric.Decimal{}),
+		Currency:  strings.ToUpper(mcpTrim(input.Currency)),
+		Price:     invalid.decimal("/price", &input.Price), NativePrice: invalid.decimal("/native_price", input.NativePrice),
+	}
+	if err := validateMCPForm(ctx, &form, invalid); err != nil {
 		return 0, err
 	}
 	if form.Price == nil {
