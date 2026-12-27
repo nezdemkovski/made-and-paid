@@ -64,16 +64,13 @@ func (f *ExpensePaymentForm) Rules() validation.Rules {
 }
 
 func RecordExpensePayment(ctx context.Context, accountID, id int64, f ExpensePaymentForm) (int64, error) {
-	var paymentID int64
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
 		e, err := findForUpdate[models.Expense](ctx, accountID, id)
 		if err != nil {
-			return err
+			return 0, err
 		}
-		paymentID, err = addExpensePayment(ctx, e, f)
-		return err
+		return addExpensePayment(ctx, e, f)
 	})
-	return paymentID, err
 }
 
 func ExpensePaymentOf(ctx context.Context, accountID, id, paymentID int64) (PaymentView, error) {

@@ -38,7 +38,7 @@ func TestAWrongPasswordDoesNotLogIn(t *testing.T) {
 	user := client.Create(factories.User)
 
 	submit(t, client.From("/login"), http.MethodPost, "/login", map[string]any{"email": user.Email, "password": "wrong"}).
-		AssertRedirectBackWithErrors("email").AssertInvalidMessage("email", "These credentials do not match our records.").AssertGuest()
+		AssertRedirectBackWithErrors("password").AssertInvalidMessage("password", "These credentials do not match our records.").AssertGuest()
 	client.AssertDatabaseMissing("user_events", db.Values{"user_id": user.ID})
 }
 

@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -28,14 +29,14 @@ func updateCredentials(opts Options) web.Handler {
 			rule.Field(&form.Name, rule.Required, rule.Max(255)),
 			rule.Field(&form.CurrentPassword, rule.Required, auth.CurrentPassword),
 			rule.Field(&form.Email, rule.Email, model.Unique[models.User]().Ignore(user)),
-			rule.Field(&form.Password, rule.Min(MinPasswordLength), hash.Password),
+			rule.Field(&form.Password, rule.Min(MinPasswordLength), hash.Password).Label("validation.fields.new_password"),
 		)
 		if err != nil {
 			return web.Fail(err)
 		}
 		emailChanges := form.Email != "" && form.Email != user.Email
 		if !emailChanges && form.Password == "" {
-			return web.Invalid("email", "Enter a new email or a new password.")
+			return web.Invalid("email", lang.Get(r, "validation.new_email_or_password"))
 		}
 		err = db.Transaction(r, func(ctx context.Context) error {
 			tx := r.WithContext(ctx)

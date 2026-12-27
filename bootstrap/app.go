@@ -73,6 +73,7 @@ func WithServices(build func(*config.Env, *config.Config) (*services.Services, e
 				m.Replace(middleware.TrustHosts{Hosts: trustedHosts})
 			}
 			m.Web.Append(auth.Session[models.User]{})
+			m.Web.Append(web.MiddlewareFunc(interfaceLanguage))
 			m.Web.Append(web.MiddlewareFunc(searchVisibility))
 			m.API.Append(web.MiddlewareFunc(searchVisibility))
 			m.Web.Append(web.MiddlewareFunc(accountaccess.CurrentAccount))

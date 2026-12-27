@@ -44,7 +44,19 @@ type DocumentLine struct {
 }
 
 func (l *DocumentLine) Rules() validation.Rules {
-	return validation.For(l, rule.Field(&l.VATRCCode, rule.Regex(ReverseChargeCodePattern)), rule.Field(&l.VatTreatment, rule.In(VatExport, VatIntraCommunity, VatExemptWithoutDeduction)), rule.Field(&l.ID, rule.When(l.ID != "", rule.UUIDVersion(7))), rule.Field(&l.Name, rule.When(l.InventoryItemID != nil && l.UnitPrice.IsZero(), rule.Required), rule.Max(1000)), rule.Field(&l.UnitName, rule.Max(50)))
+	return validation.For(l,
+		rule.Field(&l.VATRCCode, rule.Regex(ReverseChargeCodePattern)).Label("validation.fields.line_reverse_charge"),
+		rule.Field(&l.VatTreatment, rule.In(VatExport, VatIntraCommunity, VatExemptWithoutDeduction)).Label("validation.fields.line_vat_treatment"),
+		rule.Field(&l.ID, rule.When(l.ID != "", rule.UUIDVersion(7))).Label("validation.fields.line_id"),
+		rule.Field(&l.Name, rule.When(l.InventoryItemID != nil && l.UnitPrice.IsZero(), rule.Required), rule.Max(1000)).Label("validation.fields.line_description"),
+		rule.Field(&l.UnitName, rule.Max(50)).Label("validation.fields.line_unit"),
+		rule.Field(&l.Quantity).Label("validation.fields.line_quantity"),
+		rule.Field(&l.UnitPrice).Label("validation.fields.line_unit_price"),
+		rule.Field(&l.VatRate).Label("validation.fields.line_vat_rate"),
+		rule.Field(&l.InventoryItemID).Label("validation.fields.line_stock_item"),
+		rule.Field(&l.AcquisitionCost).Label("validation.fields.line_acquisition_cost"),
+		rule.Field(&l.OutsideVAT).Label("validation.fields.line_outside_vat"),
+	)
 }
 
 type PartySnapshot struct {

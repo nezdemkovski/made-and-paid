@@ -87,31 +87,29 @@ func ChangeContact(ctx context.Context, accountID, id int64, changes ContactChan
 }
 
 func changeContact(ctx context.Context, accountID, id int64, changes ContactChanges, version string) (models.Contact, error) {
-	var contact models.Contact
-	err := db.Transaction(ctx, func(ctx context.Context) error {
-		var err error
-		contact, err = findForUpdate[models.Contact](ctx, accountID, id)
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.Contact, error) {
+		contact, err := findForUpdate[models.Contact](ctx, accountID, id)
 		if err != nil {
-			return err
+			return models.Contact{}, err
 		}
 		if err := checkEditVersion(version, contact.EditVersion); err != nil {
-			return err
+			return models.Contact{}, err
 		}
 		country := orStored(changes.Country, contact.Country)
 		if changes.Country.Present != changes.VatNo.Present {
 			form := ContactForm{Country: country, VatNo: orStored(changes.VatNo, contact.VatNo)}
 			failed, err := validation.Validate(ctx, &form, rule.Field(&form.VatNo, ValidVatNo(form.Country)))
 			if err != nil {
-				return err
+				return models.Contact{}, err
 			}
 			if len(failed) != 0 {
-				return &web.InputError{Fields: failed}
+				return models.Contact{}, &web.InputError{Fields: failed}
 			}
 		}
 		if changes.Country.Present && !changes.Identities.Present {
-			moved, err := movedIdentities(contact.Country, country, contact.Identities.V)
+			moved, err := movedIdentities(ctx, contact.Country, country, contact.Identities.V)
 			if err != nil {
-				return err
+				return models.Contact{}, err
 			}
 			changes.Identities = validation.Sometimes[models.Identities]{Present: true, Value: moved}
 		}
@@ -120,13 +118,12 @@ func changeContact(ctx context.Context, accountID, id int64, changes ContactChan
 		}
 		values, err := changes.values(ctx, country)
 		if err != nil {
-			return err
+			return models.Contact{}, err
 		}
 		values["edit_version"] = nextEditVersion(false, "")
 		if err := model.Update(ctx, &contact, values); err != nil {
-			return err
+			return models.Contact{}, err
 		}
-		return LogEvent(ctx, accountID, models.EventContactUpdated, EventRefs{ContactID: &id})
+		return contact, LogEvent(ctx, accountID, models.EventContactUpdated, EventRefs{ContactID: &id})
 	})
-	return contact, err
 }

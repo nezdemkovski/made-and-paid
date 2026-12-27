@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 
 	"app/models"
 	"app/support/apierr"
@@ -77,7 +78,26 @@ type ExpenseForm struct {
 }
 
 func (f *ExpenseForm) Rules() validation.Rules {
-	return rulesFor(f, expenseRules)
+	return validation.For(f,
+		rule.Field(&f.IncomeTaxCost, expenseIncomeTaxCostRule),
+		rule.Field(&f.CustomID, documentCustomIDRule),
+		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
+		rule.Field(&f.VATDeductionPercent, expenseVATDeductionPercentRule),
+		rule.Field(&f.Lines, documentLineLimitRule),
+		rule.Field(&f.IssuedOn, rule.Required),
+		rule.Field(&f.ReceivedOn, rule.Required),
+		rule.Field(&f.Number, documentNumberRule),
+		rule.Field(&f.OriginalNumber, expenseOriginalNumberRule),
+		rule.Field(&f.IBAN, expenseIBANRule),
+		rule.Field(&f.SwiftBIC, expenseBICRule),
+		rule.Field(&f.PaymentReference, documentPaymentReferenceRules...),
+		rule.Field(&f.DocumentType, expenseTypeRule),
+		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
+		rule.Field(&f.Currency, documentCurrencyRule),
+		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.AttachmentIDs, documentAttachmentIDsRule),
+		rule.Field(&f.Tags, documentTagRules...),
+	)
 }
 
 type BuiltExpense struct {
@@ -297,25 +317,24 @@ func StoreExpense(ctx context.Context, accountID int64, createdBy *int64, f Expe
 }
 
 func storeExpense(ctx context.Context, accountID int64, createdBy *int64, f ExpenseForm, generatorID *int64) (int64, error) {
-	var id int64
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	return db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
 		dc, err := documentContextOf(ctx, accountID)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		if generatorID != nil {
 			f.VATDeductionPercent = copiedDeduction(dc.company, f.VATDeductionPercent)
 		}
 		b, err := buildExpense(ctx, dc, accountID, f, nil)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		draft := f.Draft != nil && *f.Draft
 		assigned, err := assignExpenseNumber(ctx, accountID, numberRequest{
 			wanted: f.Number, seriesID: f.NumberSeriesID, issuedOn: f.IssuedOn, draft: draft,
 		}, !draft)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		maps.Copy(b.values, assigned.values())
 		now := date.Now(ctx)
@@ -324,29 +343,29 @@ func storeExpense(ctx context.Context, accountID int64, createdBy *int64, f Expe
 		if generatorID != nil {
 			b.values["generator_id"] = *generatorID
 		}
-		if id, err = db.Table("expenses").InsertGetID(ctx, b.values); err != nil {
-			return fmt.Errorf("insert expense: %w", err)
+		id, err := db.Table("expenses").InsertGetID(ctx, b.values)
+		if err != nil {
+			return 0, fmt.Errorf("insert expense: %w", err)
 		}
 		if err := syncExpenseStock(ctx, accountID, id); err != nil {
-			return err
+			return 0, err
 		}
 		if err := setAttachments(ctx, accountID, ExpenseFiles(id), f.AttachmentIDs); err != nil {
-			return err
+			return 0, err
 		}
 		if err := setTags(ctx, accountID, expenseTags, id, f.Tags); err != nil {
-			return err
+			return 0, err
 		}
 		if !draft {
 			if err := LogEvent(ctx, accountID, models.EventExpenseCreated, EventRefs{ExpenseID: &id, ContactID: f.ContactID}); err != nil {
-				return err
+				return 0, err
 			}
 		}
 		if f.InboxFileID == nil {
-			return nil
+			return id, nil
 		}
-		return attachToExpense(ctx, accountID, *f.InboxFileID, id)
+		return id, attachToExpense(ctx, accountID, *f.InboxFileID, id)
 	})
-	return id, err
 }
 
 func UpdateExpense(ctx context.Context, accountID, id int64, f ExpenseForm) error {
@@ -519,12 +538,11 @@ func ExpenseDetailFrom(ctx context.Context, e models.Expense) (ExpenseDetail, er
 	if err != nil {
 		return ExpenseDetail{}, err
 	}
-	tags, err := ExpenseTagsOf(ctx, e.ID)
-	if err != nil {
+	if err := model.Load(ctx, &e, "tags"); err != nil {
 		return ExpenseDetail{}, err
 	}
 	view := e.View(models.Today(ctx))
-	view.Tags = tags[e.ID]
+	view.Tags = tagRefs(e.Tags)
 	d := ExpenseDetail{
 		ExpenseView: view, CreatedByName: creator, Payments: payments,
 		PaymentAccounts: accounts, Attachments: attachments,

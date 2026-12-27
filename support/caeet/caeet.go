@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/invopop/xmldsig"
+	"go.laravel.com/httpclient"
 )
 
 const (
@@ -41,6 +42,10 @@ var (
 	ErrCertificate = errors.New("the certificate to renew cannot sign the request")
 	ErrUnavailable = errors.New("the CA EET did not answer")
 	ErrRefused     = errors.New("the CA EET refused the request")
+
+	caHTTP = httpclient.AcceptJSON().CheckRedirect(func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	})
 )
 
 type Credentials struct {
@@ -130,18 +135,12 @@ func (s Service) call(ctx context.Context, c Credentials, method, path string, o
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, method, base+path, http.NoBody)
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Accept", "application/json")
-	res, err := http.DefaultClient.Do(req)
+	res, err := caHTTP.Token(token).Stream(ctx, method, base+path)
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrUnavailable, err)
 	}
 	defer res.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(res.Body, maxReply))
+	body, err := io.ReadAll(io.LimitReader(res.Body, maxReply+1))
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrUnavailable, err)
 	}
@@ -150,6 +149,10 @@ func (s Service) call(ctx context.Context, c Credentials, method, path string, o
 		return fmt.Errorf("%w: %s", ErrUnavailable, problem(res.StatusCode, body))
 	case res.StatusCode >= http.StatusBadRequest:
 		return fmt.Errorf("%w: %s", ErrRefused, problem(res.StatusCode, body))
+	case res.StatusCode >= http.StatusMultipleChoices:
+		return fmt.Errorf("%w: HTTP %d", ErrUnavailable, res.StatusCode)
+	case len(body) > maxReply:
+		return fmt.Errorf("%w: response exceeds %d bytes", ErrUnavailable, maxReply)
 	case out == nil || res.StatusCode == http.StatusNoContent:
 		return nil
 	}
@@ -165,7 +168,7 @@ func problem(status int, body []byte) string {
 		Message        string `json:"message"`
 		AdditionalInfo string `json:"additionalInfo"`
 	}
-	if json.Unmarshal(body, &e) != nil || e.Message == "" {
+	if len(body) > maxReply || json.Unmarshal(body, &e) != nil || e.Message == "" {
 		return "HTTP " + strconv.Itoa(status)
 	}
 	if e.AdditionalInfo != "" {

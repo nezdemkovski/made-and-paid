@@ -6,6 +6,7 @@ import (
 
 	"github.com/invopop/gobl/cal"
 	"go.laravel.com/date"
+	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
 	"app/models"
@@ -111,7 +112,7 @@ func ExpensePrefillOf(ctx context.Context, accountID int64, q ExpensePrefillQuer
 		v.VATCarUsedOn = nil
 		v.VATCarLimit = false
 		v.Number, v.PrivateNote, v.Attachments = nil, nil, []models.FileRef{}
-		if v.Tags, err = expenseTagNames(ctx, src.ID); err != nil {
+		if v.Tags, err = model.Related[models.Tag](&src, "tags").Pluck[string](ctx, "tags.name"); err != nil {
 			return ExpensePrefill{}, err
 		}
 		return prefilled(ctx, accountID, q, ExpensePrefill{ExpenseValues: v, DuplicateNumber: src.Number})
@@ -207,11 +208,6 @@ func receivedDate(d *cal.Date) *date.Date {
 	}
 	day := date.Of(d.Time())
 	return &day
-}
-
-func expenseTagNames(ctx context.Context, id int64) ([]string, error) {
-	tags, err := ExpenseTagsOf(ctx, id)
-	return tagNames(tags[id]), err
 }
 
 func ExpenseValuesOf(d ExpenseDetail) ExpenseValues {

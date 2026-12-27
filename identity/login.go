@@ -2,6 +2,7 @@ package identity
 
 import (
 	"context"
+	"errors"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -50,6 +51,13 @@ func logIn(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if err := auth.Attempt(r, form.Email, form.Password, form.Remember); err != nil {
+		if invalid, ok := errors.AsType[*web.InputError](err); ok && !r.ExpectsJSON() {
+			for i := range invalid.Fields {
+				if invalid.Fields[i].Field == "email" {
+					invalid.Fields[i].Field = "password"
+				}
+			}
+		}
 		return web.Fail(err)
 	}
 	return signedIn(r)

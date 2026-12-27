@@ -10,15 +10,19 @@ import (
 	"testing"
 )
 
+const frameworkMessages = "framework"
+
 var namespaces = map[string]func(Language) bool{
-	"calendar":      func(l Language) bool { return l.Communication },
-	"documents":     func(l Language) bool { return l.Documents },
-	"emails":        func(l Language) bool { return l.Documents },
-	"identities":    func(l Language) bool { return l.Documents || l.Communication },
-	"exports":       func(l Language) bool { return l.Communication },
-	"feeds":         func(l Language) bool { return l.Communication },
-	"mails":         func(l Language) bool { return l.Communication },
-	"notifications": func(l Language) bool { return l.Communication },
+	frameworkMessages: func(l Language) bool { return l.Interface || hasChild(l.Tag) },
+	"validation":      func(l Language) bool { return l.Interface || hasChild(l.Tag) },
+	"calendar":        func(l Language) bool { return l.Communication },
+	"documents":       func(l Language) bool { return l.Documents },
+	"emails":          func(l Language) bool { return l.Documents },
+	"identities":      func(l Language) bool { return l.Documents || l.Communication },
+	"exports":         func(l Language) bool { return l.Communication },
+	"feeds":           func(l Language) bool { return l.Communication },
+	"mails":           func(l Language) bool { return l.Communication },
+	"notifications":   func(l Language) bool { return l.Communication },
 }
 
 var plurals = regexp.MustCompile(`_(zero|one|two|few|many|other)$`)
@@ -48,7 +52,10 @@ func readFlat(t *testing.T, dir string) map[Tag]map[string]map[string]string {
 		tag := Tag(strings.TrimSuffix(filepath.Base(name), ".json"))
 		tree[tag] = map[string]map[string]string{}
 		for key, value := range messages {
-			ns, _, _ := strings.Cut(key, ".")
+			ns, _, namespaced := strings.Cut(key, ".")
+			if !namespaced || strings.Contains(ns, " ") {
+				ns = frameworkMessages
+			}
 			if tree[tag][ns] == nil {
 				tree[tag][ns] = map[string]string{}
 			}

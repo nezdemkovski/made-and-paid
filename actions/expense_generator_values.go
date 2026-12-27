@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go.laravel.com/date"
+	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
 	"app/models"
@@ -98,7 +99,7 @@ func ExpenseGeneratorPrefillOf(ctx context.Context, accountID int64, q ExpenseGe
 	p.VatPriceMode, p.TransferredTaxLiability, p.Lines = e.VatPriceMode, e.TransferredTaxLiability, e.Lines.V
 	p.EUPurchase = e.EUPurchase
 	p.ReverseChargeCode, p.VATDeductionPercent = e.ReverseChargeCode, copiedDeduction(dc.company, e.VATDeductionPercent)
-	p.Tags, err = expenseTagNames(ctx, e.ID)
+	p.Tags, err = model.Related[models.Tag](&e, "tags").Pluck[string](ctx, "tags.name")
 	return p, err
 }
 

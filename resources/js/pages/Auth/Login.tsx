@@ -13,8 +13,6 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 
-const INVALID_CREDENTIALS = "These credentials do not match our records.";
-
 const LoginStatus = {
   PasswordReset: "Your password has been reset.",
   SetupComplete: "Setup complete",
@@ -57,8 +55,7 @@ export default function Login({ status, canSignUp }: Props) {
         className="mt-7"
         resetOnError={["password"]}
         onError={(errors) => {
-          const field =
-            errors.email && errors.email !== INVALID_CREDENTIALS ? "#email" : "#password";
+          const field = errors.email ? "#email" : "#password";
           requestAnimationFrame(() =>
             fields.current?.querySelector<HTMLInputElement>(field)?.focus(),
           );
@@ -83,9 +80,7 @@ export default function Login({ status, canSignUp }: Props) {
                   if (errors.email) clearErrors();
                 }}
               />
-              {errors.email && errors.email !== INVALID_CREDENTIALS && (
-                <FieldError>{errors.email}</FieldError>
-              )}
+              {errors.email && <FieldError>{errors.email}</FieldError>}
             </Field>
             <PasswordField
               id="password"
@@ -93,7 +88,7 @@ export default function Login({ status, canSignUp }: Props) {
               label={t("login.password")}
               required
               autoComplete="current-password"
-              error={errors.email === INVALID_CREDENTIALS ? errors.email : errors.password}
+              error={errors.password}
               onChange={() => {
                 if (errors.email || errors.password) clearErrors();
               }}

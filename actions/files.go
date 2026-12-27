@@ -225,13 +225,16 @@ func PdfResponse(name string, pdf []byte, download bool) *web.Response {
 }
 
 func FileResponse(ctx context.Context, f models.File) *web.Response {
-	disposition := "attachment"
+	disk := storage.From(ctx)
+	var response *web.Response
 	if slices.Contains(inlineTypes, f.MimeType) {
-		disposition = "inline"
+		response = web.DiskFile(disk, f.Path).
+			WithHeader("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": f.Name}))
+	} else {
+		response = web.DiskDownload(disk, f.Path, f.Name)
 	}
-	return web.DiskFile(storage.From(ctx), f.Path).
+	return response.
 		WithHeader("Content-Type", f.MimeType).
-		WithHeader("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": f.Name})).
 		WithHeader("Cache-Control", "private, max-age=3600")
 }
 

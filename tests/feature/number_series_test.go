@@ -139,6 +139,8 @@ func TestAnInvalidFormatIsRefusedWithItsProblem(t *testing.T) {
 
 	submit(t, client, http.MethodPost, "/settings/number-series", map[string]any{"type": "invoice", "format": "fa#dddd#"}).AssertInvalid("format")
 	submit(t, client, http.MethodPost, "/settings/number-series", map[string]any{"type": "bill", "format": "#dddd#"}).AssertInvalid("type")
+	submit(t, client.WithHeader("X-Interface-Language", "cs"), http.MethodPost, "/settings/number-series", map[string]any{"type": "invoice", "format": "#unknown#-#dddd#"}).
+		AssertInvalidMessage("format", "Formát čísla obsahuje neznámou značku #unknown#")
 	client.Get("/settings/number-series?format=%23yyyy%23").AssertPropMissing("formatPreview").
 		ReloadOnly("formatPreview").AssertProp("formatPreview.problem", "sequence")
 	client.Get("/settings/number-series?format=%23yyyy%23-%23dd%23&issued_on=2026-05-01").ReloadOnly("formatPreview").

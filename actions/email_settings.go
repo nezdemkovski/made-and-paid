@@ -293,9 +293,15 @@ func EmailTemplatesOf(ctx context.Context, accountID int64) ([]EmailTemplateSumm
 
 func SaveEmailTemplate(ctx context.Context, accountID int64, kind models.EmailKind, f EmailTemplateForm) error {
 	now := date.Now(ctx)
-	_, err := db.Exec(ctx, `insert into email_templates (account_id, kind, language, subject, body, created_at, updated_at)
-		values (?, ?, ?, ?, ?, ?, ?) on conflict (account_id, kind, language) do update set subject = excluded.subject,
-		body = excluded.body, updated_at = excluded.updated_at`, accountID, kind, f.Language, f.Subject, f.Body, now, now)
+	_, err := db.Table("email_templates").Upsert(ctx, []db.Values{{
+		"account_id": accountID,
+		"kind":       kind,
+		"language":   f.Language,
+		"subject":    f.Subject,
+		"body":       f.Body,
+		"created_at": now,
+		"updated_at": now,
+	}}, []string{"account_id", "kind", "language"}, []string{"subject", "body", "updated_at"})
 	return err
 }
 

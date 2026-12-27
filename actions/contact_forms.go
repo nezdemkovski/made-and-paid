@@ -110,7 +110,7 @@ func emailCopies(_ context.Context, field validation.Field) error {
 	case errors.Is(err, emails.ErrTooManyAddresses):
 		return errTooManyCopies
 	case err != nil:
-		return field.Fail("The :attribute must be email addresses separated by commas.")
+		return field.Fail("validation.email_list")
 	}
 	return nil
 }
@@ -192,7 +192,7 @@ func (f ContactChanges) values(ctx context.Context, country string) (db.Values, 
 		v["update_from_ares"] = nil
 	}
 	if f.Identities.Present {
-		if err := checkIdentities(country, f.Identities.Value); err != nil {
+		if err := checkIdentities(ctx, country, f.Identities.Value); err != nil {
 			return nil, err
 		}
 		v["identities"] = db.NewJSON(NormalizedIdentities(country, f.Identities.Value))
@@ -217,13 +217,12 @@ func StoreContact(ctx context.Context, accountID int64, form ContactForm) (model
 	}
 	now := date.Now(ctx)
 	values["account_id"], values["created_at"], values["updated_at"] = accountID, now, now
-	var id int64
-	err = db.Transaction(ctx, func(ctx context.Context) error {
-		var err error
-		if id, err = db.Table("contacts").InsertGetID(ctx, values); err != nil {
-			return err
+	id, err := db.TransactionValue(ctx, func(ctx context.Context) (int64, error) {
+		id, err := db.Table("contacts").InsertGetID(ctx, values)
+		if err != nil {
+			return 0, err
 		}
-		return LogEvent(ctx, accountID, models.EventContactCreated, EventRefs{ContactID: &id})
+		return id, LogEvent(ctx, accountID, models.EventContactCreated, EventRefs{ContactID: &id})
 	})
 	if err != nil {
 		return models.Contact{}, err

@@ -97,7 +97,7 @@ func FitsInventoryPrice(value numeric.Decimal) bool {
 
 func (InventoryPrice) Validate(_ context.Context, field validation.Field) error {
 	if value, ok := field.Value.(numeric.Decimal); ok && !FitsInventoryPrice(value) {
-		return field.Fail("Use at most 11 whole digits and 5 decimal places for a unit price.")
+		return field.Fail("validation.inventory_price")
 	}
 	return nil
 }
