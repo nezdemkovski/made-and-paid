@@ -4,9 +4,9 @@
 
 **Verification status** Verified
 
-**Last verified** 24 December 2026 for 2025 and 2026 threshold comparisons
+**Last verified** 27 December 2026 for 2025 and 2026 threshold comparisons
 
-**Code reviewed** 25 December 2026
+**Code reviewed** 27 December 2026
 
 ## Purpose
 
@@ -18,19 +18,25 @@ Compare qualifying cash turnover with the German small business limits.
 
 ## Current implementation
 
-[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Start year](../../../../../database/migrations/2026_12_24_000026_report_start_year.go)
+[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Annual progress](../../../../../actions/annual_turnover.go) · [Start year](../../../../../database/migrations/2026_12_24_000026_report_start_year.go)
 
-[Settings](../../../../../actions/reports.go) · [Year entry](../../../../../resources/js/pages/Reports/Settings.tsx)
+[Settings](../../../../../actions/reports.go) · [Annual report](../../../../../handlers/reports/reports.go) · [Dashboard](../../../../../handlers/dashboardprops/dashboardprops.go) · [Progress display](../../../../../resources/js/features/vat-threshold/components/annual-progress.tsx) · [Year entry](../../../../../resources/js/pages/Reports/Settings.tsx)
 
 ## Formula and rounding
 
-Use EUR 25,000 in the start year and EUR 100,000 otherwise. Prior-year turnover above EUR 25,000 rules out the exemption. Compare the signed cumulative total to the limit before rounding progress. Keep the first crossing ID. The 90% warning is a product choice. The gauge caps at 100%, with two decimal places. Only German non-payers receive progress.
+Use EUR 25,000 in the start year and EUR 100,000 otherwise. Prior-year turnover above EUR 25,000 rules out the exemption. Compare the signed cumulative total to the limit before rounding progress. Group receipts by payment date. The opening balance plus all positive receipts gives the highest possible turnover that day. A closing balance above the limit confirms a crossing. If only the highest possible turnover exceeds the limit, ask the owner to check the payment order. Keep a confirmed crossing visible after later refunds. The 90% warning is a product choice. The gauge caps at 100%, with two decimal places. Only German non-payers receive progress.
 
 ## Expected calculation and worked example
 
 EUR 90,000 triggers a warning in an established business. EUR 100,000 remains at the threshold. Another cent crosses it and the entire crossing transaction requires review. A new business reaches its threshold at EUR 25,000.
 
+Two first-year receipts of EUR 15,000 on the same day bring turnover to EUR 30,000. The business exceeds the limit. If the receipts belong to different invoices, the payment date alone cannot identify which invoice crossed it.
+
+A new business starts the day at EUR 2,000. A EUR 24,000 payment and a EUR 2,000 refund leave EUR 24,000. Turnover could have reached EUR 26,000 if the payment came first. Another EUR 2,000 the next day confirms a crossing, but the first crossing date is still uncertain.
+
 ## Edge cases
+
+Dashboard and Reports link an invoice only when the start year is known and all qualifying receipts on the first crossing date belong to one invoice. An earlier possible crossing also prevents attribution. Invoice IDs cannot establish payment order. The calculator returns `crossing_id` zero for an ambiguous date and never substitutes a later invoice. It also omits the link when prior-year turnover already ruled out the exemption. These link rules are product choices.
 
 The gauge marks an excess only when the current total is strictly above its limit. A business with EUR 25,001 in the previous year and no current receipts sees the prior-year warning and a 0% gauge. After a refund brings EUR 100,001 down to EUR 80,001, the first crossing stays visible while the gauge returns below 100%.
 

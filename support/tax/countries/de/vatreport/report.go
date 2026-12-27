@@ -22,10 +22,11 @@ const Year = 2026
 type Status string
 
 const (
-	Normal     Status = "normal"
-	Warning    Status = "warning"
-	Exceeded   Status = "exceeded"
-	Ineligible Status = "ineligible"
+	Normal      Status = "normal"
+	ReviewOrder Status = "reviewOrder"
+	Warning     Status = "warning"
+	Exceeded    Status = "exceeded"
+	Ineligible  Status = "ineligible"
 )
 
 type Turnover struct {
@@ -188,33 +189,53 @@ func Threshold(year int, start bool, payments []Receipt) Turnover {
 	if start {
 		limit = decimal.Int(25000)
 	}
-	var crossing int64
-	sorted := slices.Clone(payments)
-	slices.SortStableFunc(sorted, func(a, b Receipt) int {
-		return cmp.Or(cmp.Compare(a.PaidOn.String(), b.PaidOn.String()), cmp.Compare(a.InvoiceID, b.InvoiceID))
-	})
-	for _, p := range sorted {
+	var crossingID int64
+	status := Normal
+	sorted := make([]Receipt, 0, len(payments))
+	for _, p := range payments {
 		switch p.PaidOn.Year {
 		case year - 1:
 			previous = decimal.Add(previous, p.Amount)
 		case year:
-			current = decimal.Add(current, p.Amount)
-			if crossing == 0 && current.Compare(limit) > 0 {
-				crossing = p.InvoiceID
-			}
+			sorted = append(sorted, p)
 		}
 	}
-	status := Normal
-	switch {
-	case previous.Compare(decimal.Int(25000)) > 0:
+	slices.SortFunc(sorted, func(a, b Receipt) int {
+		return cmp.Compare(a.PaidOn.String(), b.PaidOn.String())
+	})
+	for len(sorted) > 0 {
+		first := sorted[0]
+		peak := current
+		invoiceID := first.InvoiceID
+		for len(sorted) > 0 && sorted[0].PaidOn == first.PaidOn {
+			p := sorted[0]
+			sorted = sorted[1:]
+			current = decimal.Add(current, p.Amount)
+			peak = decimal.Add(peak, decimal.Max(p.Amount, decimal.Zero()))
+			if p.InvoiceID != invoiceID {
+				invoiceID = 0
+			}
+		}
+		if status == Exceeded {
+			continue
+		}
+		if current.Compare(limit) > 0 {
+			if status == Normal {
+				crossingID = invoiceID
+			}
+			status = Exceeded
+		} else if peak.Compare(limit) > 0 {
+			status = ReviewOrder
+		}
+	}
+	if previous.Compare(decimal.Int(25000)) > 0 {
 		status = Ineligible
-	case crossing != 0:
-		status = Exceeded
-	case current.Compare(percent(limit, 90)) >= 0:
+		crossingID = 0
+	} else if status == Normal && current.Compare(percent(limit, 90)) >= 0 {
 		status = Warning
 	}
 	share := decimal.Proportion(decimal.Share{Amount: decimal.Int(100), Part: decimal.Min(limit, decimal.Max(current, decimal.Zero())), Total: limit})
-	return Turnover{euros(share), euros(previous), euros(current), euros(limit), current.Compare(limit) > 0, status, crossing}
+	return Turnover{euros(share), euros(previous), euros(current), euros(limit), current.Compare(limit) > 0, status, crossingID}
 }
 
 func euros(n num.Amount) string { return n.Rescale(2).String() }

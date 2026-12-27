@@ -1,3 +1,7 @@
+import {
+  AnnualTurnover,
+  type AnnualProgress,
+} from "@/features/vat-threshold/components/annual-progress";
 import { lazy, Suspense, useState } from "react";
 
 import { ArrangeWidgetsIcon } from "@/components/icons";
@@ -22,7 +26,7 @@ import { DashboardPanel } from "@/types/dashboard";
 
 import { Fiscalization } from "@/types/shared";
 
-export type Props = DashboardProps;
+export type Props = DashboardProps & { annualTurnover?: AnnualProgress };
 
 const LayoutEditor = lazy(() => import("@/features/dashboard/components/layout-editor"));
 
@@ -60,6 +64,7 @@ export default function Dashboard(page: Props) {
         {access.supports({ fiscalization: Fiscalization.Eet }) && props.eetCertificate && (
           <EetCertificateAlert certificate={props.eetCertificate} />
         )}
+        {page.annualTurnover && <AnnualTurnover progress={page.annualTurnover} />}
         {defaults && (
           <div className="-mt-4 -mb-5 h-11 md:-mt-5">
             {!editing && (
