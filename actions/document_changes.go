@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 
 	"app/models"
 	"app/support/tax/reports"
@@ -61,7 +62,31 @@ type InvoiceChanges struct {
 }
 
 func (f *InvoiceChanges) Rules() validation.Rules {
-	return rulesFor(f, invoiceRules, lineChangeRules)
+	return validation.For(f,
+		rule.Field(&f.VATSupplyCount, vatSupplyCountRule),
+		rule.Field(&f.VATTurnoverAmount, vatTurnoverAmountRule),
+		rule.Field(&f.VATTurnoverClass, vatTurnoverClassRule),
+		rule.Field(&f.CustomID, documentCustomIDRule),
+		rule.Field(&f.ReverseChargeCode, reverseChargeCode),
+		rule.Field(&f.Lines, documentLineLimitRule),
+		rule.Field(&f.IssuedOn, rule.Required),
+		rule.Field(&f.DocumentType, invoiceTypeRule),
+		rule.Field(&f.Number, documentNumberRule),
+		rule.Field(&f.PaymentReference, documentPaymentReferenceRules...),
+		rule.Field(&f.Due, invoiceDueRules...),
+		rule.Field(&f.PaymentMethod, documentPaymentMethodRule),
+		rule.Field(&f.Currency, documentCurrencyRule),
+		rule.Field(&f.Language, documentLanguageRule),
+		rule.Field(&f.IbanVisibility, documentIBANVisibilityRule),
+		rule.Field(&f.Theme, documentThemeRule),
+		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.ProformaFollowup, proformaFollowupRule),
+		rule.Field(&f.OrderNumber, documentOrderNumberRule),
+		rule.Field(&f.TaxDocumentIDs, taxDocumentIDsRule),
+		rule.Field(&f.AttachmentIDs, documentAttachmentIDsRule),
+		rule.Field(&f.Tags, documentTagRules...),
+		rule.Field(&f.LineChanges, documentLineLimitRule),
+	)
 }
 
 func ChangeInvoice(ctx context.Context, accountID, id int64, c InvoiceChanges) error {
@@ -149,7 +174,21 @@ type EstimateChanges struct {
 }
 
 func (f *EstimateChanges) Rules() validation.Rules {
-	return rulesFor(f, estimateRules, lineChangeRules)
+	return validation.For(f,
+		rule.Field(&f.CustomID, documentCustomIDRule),
+		rule.Field(&f.Lines, documentLineLimitRule),
+		rule.Field(&f.IssuedOn, rule.Required),
+		rule.Field(&f.ExpiresOn, rule.Required),
+		rule.Field(&f.DocumentType, estimateTypeRule),
+		rule.Field(&f.Number, documentNumberRule),
+		rule.Field(&f.Currency, documentCurrencyRule),
+		rule.Field(&f.Language, documentLanguageRule),
+		rule.Field(&f.VatPriceMode, documentVATPriceModeRule),
+		rule.Field(&f.OrderNumber, documentOrderNumberRule),
+		rule.Field(&f.AttachmentIDs, documentAttachmentIDsRule),
+		rule.Field(&f.Tags, documentTagRules...),
+		rule.Field(&f.LineChanges, documentLineLimitRule),
+	)
 }
 
 func ChangeEstimate(ctx context.Context, accountID, id int64, c EstimateChanges) error {

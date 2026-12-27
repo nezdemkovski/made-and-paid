@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -82,8 +83,13 @@ func TestTheAPICreatesShowsUpdatesLocksAndTrashesAnExpense(t *testing.T) {
 	o.guest.TravelTo(day(t, "2026-11-20"))
 	supplier := apiContact(o, "Asseco Central Europe, a.s.")
 	api := apiAs(t, o, &o.user)
+	list := accountPath(o.account, "/expenses")
+	invalidTags := []string{"software", strings.Repeat("a", 51)}
+	assertAPIError(api.PostJSON(list, expenseForm(supplier.ID, map[string]any{"tags": invalidTags})), http.StatusUnprocessableEntity, "VALIDATION_FAILED").
+		AssertJSONPathWhere[map[string]any]("errors", hasError("tags.1"))
+	o.guest.AssertDatabaseCount("expenses", 0)
 
-	created := api.PostJSON(accountPath(o.account, "/expenses"), expenseForm(supplier.ID, map[string]any{
+	created := api.PostJSON(list, expenseForm(supplier.ID, map[string]any{
 		"original_number": "FV-1", "description": "Licence", "tags": []string{"software"},
 		"lines": []any{line("Licence", "2", "500", "21")},
 	})).AssertCreated().
@@ -94,6 +100,9 @@ func TestTheAPICreatesShowsUpdatesLocksAndTrashesAnExpense(t *testing.T) {
 	o.guest.AssertDatabaseHas("events", db.Values{"account_id": o.account.ID, "expense_id": id, "name": string(models.EventExpenseCreated)})
 	path := accountPath(o.account, "/expenses/"+itoa(id))
 	api.Get(path).AssertOK().AssertJSONPath("id", float64(id)).AssertJSONPath("original_number", "FV-1").AssertJSONPath("lines.0.name", "Licence")
+	assertAPIError(api.PatchJSON(path, map[string]any{"tags": invalidTags, "description": "Changed"}), http.StatusUnprocessableEntity, "VALIDATION_FAILED").
+		AssertJSONPathWhere[map[string]any]("errors", hasError("tags.1"))
+	api.Get(path).AssertOK().AssertJSONCount("tags", 1).AssertJSONPath("tags.0.name", "software").AssertJSONPath("description", "Licence")
 
 	api.PostJSON(accountPath(o.account, "/expenses"), map[string]any{"payment_reference": "abc", "currency": "XXX"}).AssertUnprocessable().
 		AssertJSONPath("error.code", "VALIDATION_FAILED").
