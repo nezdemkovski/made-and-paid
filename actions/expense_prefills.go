@@ -73,7 +73,7 @@ type ExpensePrefill struct {
 }
 
 func copiedDeduction(company models.Company, percent *int) *int {
-	if !company.VatPayer() {
+	if percent != nil && !company.VatPayer() && !CapabilitiesFor(company.Country).VATReportingFields {
 		return nil
 	}
 	return percent
@@ -82,7 +82,9 @@ func copiedDeduction(company models.Company, percent *int) *int {
 func ExpenseForEdit(e models.Expense, company models.Company) models.Expense {
 	if e.Draft {
 		e.VATDeductionPercent = copiedDeduction(company, e.VATDeductionPercent)
-		e.VATCoefficient = copiedDeduction(company, e.VATCoefficient)
+		if !company.VatPayer() {
+			e.VATCoefficient = nil
+		}
 	}
 	return e
 }
@@ -101,7 +103,9 @@ func ExpensePrefillOf(ctx context.Context, accountID int64, q ExpensePrefillQuer
 				return ExpensePrefill{}, err
 			}
 			v.VATDeductionPercent = copiedDeduction(company, v.VATDeductionPercent)
-			v.VATCoefficient = copiedDeduction(company, v.VATCoefficient)
+			if !company.VatPayer() {
+				v.VATCoefficient = nil
+			}
 		}
 		v.VATSpecialService = false
 		v.VATCarUsedOn = nil
