@@ -1,3 +1,4 @@
+import { passwordConfirmationHeader } from "@/features/settings/lib/password-confirmation";
 import { listenForSettingsHistory } from "@/features/settings/lib/use-settings-history";
 import { isSettingsPage } from "@/features/settings/lib/settings-layout";
 import "../css/app.css";
@@ -28,10 +29,15 @@ async function preparePage(name: string, guest: boolean) {
 
 http.onRequest((request) => {
   if (new URL(request.url, window.location.href).origin !== window.location.origin) return request;
-  return {
-    ...request,
-    headers: { ...request.headers, "X-Interface-Language": currentLanguage() },
+  const headers: NonNullable<typeof request.headers> = {
+    ...request.headers,
+    "X-Interface-Language": currentLanguage(),
   };
+  if (request.headers?.[passwordConfirmationHeader]) {
+    delete headers[passwordConfirmationHeader];
+    headers.Accept = "application/json";
+  }
+  return { ...request, headers };
 });
 
 listenForFlash();

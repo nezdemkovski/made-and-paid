@@ -1,4 +1,4 @@
-import { SettingsGroup } from "@/types/settings";
+import { passwordProtected } from "@/features/settings/lib/password-confirmation";
 import { CompanyRegion } from "@/features/auth/components/company-region";
 import { vatIdLabel, vatModeLabel } from "@/lib/labels";
 import {
@@ -25,9 +25,6 @@ import { CountryFeature } from "@/types/shared";
 import { BillingWorkspace } from "@/features/settings/components/billing-address";
 import { BillingOverview } from "@/features/settings/components/billing-overview";
 import { SettingsForm } from "@/features/settings/components/settings-form";
-import { SettingsArt } from "@/features/settings/components/settings-art";
-import { VerificationForm } from "@/features/settings/components/sudo-gate";
-import { usePasswordConfirmed, useProtectedSettings } from "@/features/settings/lib/sudo";
 import { bindFields } from "@/lib/fields";
 import { countryName } from "@/lib/format";
 import { VatMode } from "@/types/documents";
@@ -68,11 +65,8 @@ const cancel = () => router.visit("/settings/company", { replace: true });
 
 function Editor({ company, vatModes }: Omit<Props, "editing">) {
   const { t } = useTranslation("settings");
-  const { t: tc } = useTranslation();
   const { supports } = useAccess();
   const smallBusiness = supports(CountryFeature.SmallBusinessExemption);
-  const confirmed = usePasswordConfirmed();
-  const { save } = useProtectedSettings();
   const form = useForm<CompanyForm>(pick(company));
   form.transform(useChangedSettings(pick(company)));
   const { data } = form;
@@ -103,31 +97,15 @@ function Editor({ company, vatModes }: Omit<Props, "editing">) {
       </Field>
     );
   };
-  if (!confirmed && !form.isDirty) {
-    return (
-      <BillingWorkspace company={company} editing>
-        <section className="@container my-auto flex flex-col gap-5">
-          <SettingsArt group={SettingsGroup.Security} />
-          <h2 className="text-3xl font-extrabold tracking-tight">{t("sudo.title")}</h2>
-          <p className="wrap-anywhere text-muted-foreground">
-            {t("sudo.billing", { company: company.name })}
-          </p>
-          <VerificationForm onCancel={cancel} />
-        </section>
-      </BillingWorkspace>
-    );
-  }
   return (
     <BillingWorkspace company={data} editing>
       <SettingsForm
         form={form}
         className="flex flex-col gap-6"
         onDismiss={cancel}
-        onSave={(done) => {
-          save(tc("actions.save"), () =>
-            form.put("/settings/company", { replace: true, onSuccess: done }),
-          );
-        }}
+        onSave={(done) =>
+          form.put("/settings/company", { ...passwordProtected, replace: true, onSuccess: done })
+        }
       >
         <section>
           <h2 className="mb-4 flex items-center gap-2 text-xl font-bold">

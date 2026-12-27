@@ -1,3 +1,4 @@
+import { passwordProtected } from "@/features/settings/lib/password-confirmation";
 import { SettingsGroup } from "@/types/settings";
 import type { ReactNode } from "react";
 import { Link, router } from "@inertiajs/react";
@@ -24,7 +25,11 @@ interface Props {
 
 const switchOff = () =>
   new Promise<void>((resolve) =>
-    router.delete("/settings/eet", { preserveScroll: true, onFinish: () => resolve() }),
+    router.delete("/settings/eet", {
+      ...passwordProtected,
+      preserveScroll: true,
+      onFinish: () => resolve(),
+    }),
   );
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -47,7 +52,6 @@ export default function Show({ settings, sales }: Props) {
   const environment = settings.playground ? EetEnvironment.Playground : EetEnvironment.Production;
   const disable = () =>
     confirm({
-      verifyPassword: true,
       title: t("overview.disableTitle"),
       description: t("overview.disableText"),
       confirm: t("overview.disable"),

@@ -1,3 +1,4 @@
+import { passwordProtected } from "@/features/settings/lib/password-confirmation";
 import { SettingsGroup } from "@/types/settings";
 import { identityText, registrationIdentity, useIdentityTypes } from "@/lib/identities";
 import { SettingsSplit, SettingsDetail } from "@/features/settings/components/settings-split";
@@ -45,9 +46,9 @@ export default function Index({
     form.transform(() => data);
     form.put("/settings/current-account", { preserveScroll: true });
   };
-  const leave = (url: string) => {
+  const leave = (url: string, options = {}) => {
     form.transform(() => ({}));
-    form.delete(url, { preserveScroll: true });
+    form.delete(url, { ...options, preserveScroll: true });
   };
   const { url } = useWorkspacePage();
   const fromShortcut = new URLSearchParams(url.split("?")[1]).get("add") === "1";
@@ -190,12 +191,11 @@ export default function Index({
                     disabled={form.processing}
                     onClick={() =>
                       confirm({
-                        verifyPassword: true,
                         title: t("closeAccount.confirmTitle", { name: current.name }),
                         description: t("closeAccount.confirmText"),
                         confirm: t("closeAccount.submit"),
                         destructive: true,
-                        onConfirm: () => leave("/settings/current-account"),
+                        onConfirm: () => leave("/settings/current-account", passwordProtected),
                       })
                     }
                   >

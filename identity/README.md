@@ -52,7 +52,7 @@ The hooks are Fortify's shape: the app's actions decide, and `actions` imports `
 | `PUT /settings/user/profile` | name | redirect `/settings/user`, toast `PROFILE_SAVED` |
 | `DELETE /settings/user` (`user.destroy`) | | logged out, redirect `login`, toast `USER_DELETED` · needs a confirmed password; `DeletingUser` may refuse |
 | `PUT /settings/user/credentials` | current_password, email?, password?, name? | redirect `/settings/user`; a new password ends other sessions |
-| `GET`/`POST /settings/user/confirm-password` (`password.confirm`) | password, inline? | Laravel confirms the password for three hours within the current session. Inline forms return via `web.Back()`. The standalone page uses `auth.RedirectIntendedRoute`. |
+| `GET`/`POST /settings/user/confirm-password` (`password.confirm`) | password | Laravel confirms the password for three hours within the current session. JSON submissions receive 204. The standalone page returns to the intended URL. |
 | `GET /settings/user/sessions` | | `User/Sessions` (`device` named from the user agent, e.g. `Firefox 140.0 Windows`) |
 | `DELETE /settings/user/sessions/{id}` | | revoke one other session |
 | `DELETE /settings/user/sessions` | | `DestroyOtherSessions` signs out all other devices and keeps the current browser signed in |

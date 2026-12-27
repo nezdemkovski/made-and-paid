@@ -30,7 +30,7 @@ func accountRoutes(route *routing.Router) {
 				Show:   preferences.Show,
 				Update: preferences.Update,
 			})
-			route.Middleware(auth.RequirePassword{}).Group(func(route *routing.Router) {
+			route.Middleware(identity.RequirePassword()...).Group(func(route *routing.Router) {
 				route.Get("/user/api-credentials", apitokens.Index).Name("api-tokens.index")
 				route.Post("/user/api-credentials", apitokens.Store).Name("api-tokens.store")
 				route.Delete("/user/api-credentials/{token}", apitokens.Destroy).Name("api-tokens.destroy")
@@ -43,7 +43,7 @@ func accountRoutes(route *routing.Router) {
 					Update:  members.Update,
 					Destroy: members.Destroy,
 				})
-				route.Delete("/current-account", currentaccount.Destroy).Middleware(auth.RequirePassword{}).Name("current-account.destroy")
+				route.Delete("/current-account", currentaccount.Destroy).Middleware(identity.RequirePassword()...).Name("current-account.destroy")
 				route.Get("/ownership-transfers/create", ownershiptransfers.Create).Name("ownership-transfers.create")
 				route.Post("/ownership-transfers", ownershiptransfers.Store).Name("ownership-transfers.store")
 				route.Delete("/ownership-transfers/{transfer}", ownershiptransfers.Destroy).Name("ownership-transfers.destroy")

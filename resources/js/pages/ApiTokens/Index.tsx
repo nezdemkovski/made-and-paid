@@ -1,3 +1,4 @@
+import { passwordProtected } from "@/features/settings/lib/password-confirmation";
 import { SettingsGroup } from "@/types/settings";
 import { SettingsEmpty } from "@/features/settings/components/settings-split";
 import { SettingsArt } from "@/features/settings/components/settings-art";
@@ -79,6 +80,7 @@ export default function Index({ tokens }: { tokens: APIToken[] }) {
       onConfirm: () =>
         new Promise<void>((resolve) =>
           router.delete(`${settingsUrl}/${token.id}`, {
+            ...passwordProtected,
             preserveScroll: true,
             onFinish: () => resolve(),
           }),
@@ -118,6 +120,7 @@ export default function Index({ tokens }: { tokens: APIToken[] }) {
           onSubmit={(e) => {
             e.preventDefault();
             form.post(settingsUrl, {
+              ...passwordProtected,
               preserveScroll: true,
               onSuccess: () => {
                 form.reset();

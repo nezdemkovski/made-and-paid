@@ -113,7 +113,7 @@ test("renaming a company preserves a concurrent postal address change", async ({
   const account = await createAccount("Concurrent billing", { city: "Brno" });
   try {
     await context.addCookies((await account.request.storageState()).cookies);
-    await page.goto("/settings/company?edit=1");
+    await page.goto("/settings/company/edit");
     await page.getByRole("textbox", { name: "Password" }).fill(ACCOUNT_PASSWORD);
     await page.getByRole("button", { name: "Confirm password" }).click();
     const name = page.getByLabel(/Company name or full name/);

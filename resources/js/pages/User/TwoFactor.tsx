@@ -1,3 +1,4 @@
+import { passwordProtected } from "@/features/settings/lib/password-confirmation";
 import { VisitMethod } from "@/types/shared";
 import { router, useForm, usePage } from "@inertiajs/react";
 import { CopyIcon } from "@/components/icons";
@@ -77,7 +78,11 @@ function ManageTwoFactor({ enabled = false }: { enabled?: boolean }) {
         className="flex flex-col gap-5"
         onSubmit={(event) => {
           event.preventDefault();
-          form.submit(enabled ? VisitMethod.Delete : VisitMethod.Post, "/settings/user/two-factor");
+          form.submit(
+            enabled ? VisitMethod.Delete : VisitMethod.Post,
+            "/settings/user/two-factor",
+            passwordProtected,
+          );
         }}
       >
         <Button
@@ -102,6 +107,7 @@ function ManageTwoFactor({ enabled = false }: { enabled?: boolean }) {
                 confirm: t("twoFactorSetup.generate"),
                 onConfirm: () =>
                   regenerating.post("/settings/user/two-factor/recovery-codes", {
+                    ...passwordProtected,
                     preserveState: true,
                   }),
               })
@@ -179,6 +185,7 @@ function Scan({ enrolment }: { enrolment: Enrolment }) {
           e.preventDefault();
           form.transform((d) => ({ code: d.code.replace(/\s/g, "") }));
           form.post("/settings/user/two-factor/confirm", {
+            ...passwordProtected,
             preserveState: true,
           });
         }}

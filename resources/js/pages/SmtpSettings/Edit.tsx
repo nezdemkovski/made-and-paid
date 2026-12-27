@@ -1,5 +1,4 @@
-import { SudoGate } from "@/features/settings/components/sudo-gate";
-import { useProtectedSettings } from "@/features/settings/lib/sudo";
+import { passwordProtected } from "@/features/settings/lib/password-confirmation";
 import { ServerIcon, MailIcon, KeyRoundIcon } from "@/components/icons";
 import { SettingsSection, SettingsForm } from "@/features/settings/components/settings-form";
 import { useForm } from "@inertiajs/react";
@@ -17,7 +16,7 @@ import { bindFields } from "@/lib/fields";
 import type { SmtpSettings, SmtpPreset } from "@/types/emails";
 
 interface Props {
-  settings?: SmtpSettings;
+  settings: SmtpSettings;
   smtpPreset?: SmtpPreset;
 }
 
@@ -44,21 +43,17 @@ const startValues = (s: SmtpSettings): SmtpValues => ({
 });
 
 export default function Edit({ settings }: Props) {
-  const { t: ts } = useTranslation("settings");
   const { t } = useTranslation("email");
   return (
     <>
       <PageHeader title={t("smtp.title")} />
-      <SudoGate keepEditor description={ts("sudo.smtp")}>
-        {settings && <SmtpForm key={JSON.stringify(settings)} initial={settings} />}
-      </SudoGate>
+      <SmtpForm key={JSON.stringify(settings)} initial={settings} />
     </>
   );
 }
 
 function SmtpForm({ initial }: { initial: SmtpSettings }) {
   const { t } = useTranslation("email");
-  const { save } = useProtectedSettings();
   const form = useForm<SmtpValues>(startValues(initial));
   const { reloading: prefilling, reload } = useReload();
   const v = form.data;
@@ -69,6 +64,7 @@ function SmtpForm({ initial }: { initial: SmtpSettings }) {
       "smtpPreset",
       { email: v.smtp_from },
       {
+        ...passwordProtected,
         onSuccess: (page) => {
           const preset = page.props.smtpPreset as SmtpPreset | undefined;
           if (!preset) return;
@@ -90,9 +86,7 @@ function SmtpForm({ initial }: { initial: SmtpSettings }) {
       label={t("smtp.submit")}
       onSave={(done) => {
         form.transform((d) => ({ ...d, smtp_password: d.smtp_password || null }));
-        save(t("smtp.submit"), () =>
-          form.put("/settings/smtp", { preserveScroll: true, onSuccess: done }),
-        );
+        form.put("/settings/smtp", { ...passwordProtected, preserveScroll: true, onSuccess: done });
       }}
     >
       <SettingsSection title={t("connection")} icon={ServerIcon}>

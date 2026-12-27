@@ -458,15 +458,11 @@
     "extra": "Chcete také přehled za celý měsíc? Zapněte si <stats>měsíční statistiky</stats> emailem."
   },
   "sudo": {
-    "bank": "Pro změny bankovních účtů zadejte přihlašovací heslo.",
-    "smtp": "Pro nastavení vlastního SMTP serveru zadejte přihlašovací heslo.",
     "title": "Ověření heslem",
     "text": "Pro pokračování zadejte své přihlašovací heslo.",
     "password": "Heslo",
     "submit": "Ověřit heslo",
-    "billing": "Pro úpravu fakturačních údajů firmy {{company}} zadejte své přihlašovací heslo.",
-    "eet": "Před změnou nastavení EET pro {{company}} zadejte své přihlašovací heslo.",
-    "action": "Potvrďte svou totožnost. Samotnou akci potvrdíte zvlášť."
+    "action": "Po potvrzení hesla akci zopakujte."
   },
   "transfer": {
     "email": "Email nového majitele"

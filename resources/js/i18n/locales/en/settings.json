@@ -451,15 +451,11 @@
     "extra": "For a monthly recap, turn on <stats>monthly statistics</stats> by email."
   },
   "sudo": {
-    "bank": "Enter your sign-in password to change bank accounts.",
-    "smtp": "Enter your sign-in password to manage your SMTP server.",
     "title": "Password confirmation",
     "text": "Enter your sign-in password to continue.",
     "password": "Password",
     "submit": "Confirm password",
-    "billing": "To edit the billing details for {{company}}, enter your sign-in password.",
-    "eet": "To change EET settings for {{company}}, enter your sign-in password.",
-    "action": "Verify your identity first. You’ll confirm the action separately."
+    "action": "After confirming your password, try the action again."
   },
   "transfer": {
     "email": "New owner's email"

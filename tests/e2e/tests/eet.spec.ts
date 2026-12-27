@@ -1,6 +1,11 @@
 import { expect, test } from "../fixtures/test";
 
-import { ACCOUNT_PASSWORD, createAccount, pageFor } from "../fixtures/accounts";
+import {
+  ACCOUNT_PASSWORD,
+  createAccount,
+  pageFor,
+  renewLoginWithoutConfirmation,
+} from "../fixtures/accounts";
 import type { Account } from "../fixtures/accounts";
 import { createContact } from "../fixtures/contacts";
 import { createInvoice, invoiceOf } from "../fixtures/invoices";
@@ -26,7 +31,8 @@ test("sets up EET after the password, verified with a test message", async ({ br
   await expect(
     page.getByText("A test message checks the EET connection without registering a sale."),
   ).toBeVisible();
-  await page.getByRole("button", { name: /^Certificate/ }).setInputFiles({
+  const certificate = page.getByRole("button", { name: /^Certificate/ });
+  await certificate.setInputFiles({
     name: "CA_EET.p12",
     mimeType: "application/x-pkcs12",
     buffer: Buffer.from("test certificate"),
@@ -38,7 +44,16 @@ test("sets up EET after the password, verified with a test message", async ({ br
   await page.getByLabel("Cash register").fill("Kasa1");
   await page.getByRole("switch", { name: "Switch on for new invoices" }).click();
   await expect(page.getByRole("switch", { name: "Test environment" })).toBeChecked();
-  await page.getByRole("button", { name: "Save settings" }).click();
+  await renewLoginWithoutConfirmation(page, account);
+  const save = page.getByRole("button", { name: "Save settings" });
+  await save.click();
+  const check = page.getByRole("region", { name: "Password confirmation" });
+  await check.getByLabel("Password", { exact: true }).fill(ACCOUNT_PASSWORD);
+  await check.getByRole("button", { name: "Confirm password" }).click();
+  await expect(check).toHaveCount(0);
+  await expect(certificate).toHaveValue(/CA_EET\.p12$/);
+  await expect(page.getByLabel("Certificate password")).toHaveValue("heslo");
+  await save.click();
 
   await expect(page).toHaveURL(/\/settings\/eet$/);
   await expect(page.getByText("The EET settings were saved.")).toBeVisible();

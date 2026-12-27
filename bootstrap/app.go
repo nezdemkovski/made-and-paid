@@ -22,7 +22,6 @@ import (
 	"app/database/schema"
 	"app/events"
 	"app/handlers/dashboardprops"
-	"app/identity"
 	"app/jobs"
 	"app/lang"
 	"app/languages"
@@ -122,10 +121,7 @@ func share(r *web.Request) (inertia.Props, error) {
 	props := inertia.Props{
 		"status":    r.Session().Get("status"),
 		"auth.user": signedIn(r),
-		"auth.password_confirmed": inertia.Lazy(func(context.Context) (bool, error) {
-			return r.Is("settings", "settings/*") && identity.PasswordConfirmed(r), nil
-		}),
-		"account": inertia.Lazy(actions.CurrentAccountOf),
+		"account":   inertia.Lazy(actions.CurrentAccountOf),
 		"access": inertia.Lazy(func(ctx context.Context) (*models.Access, error) {
 			return models.CurrentAccess(ctx, actions.DashboardPanelsOf(ctx)), nil
 		}),

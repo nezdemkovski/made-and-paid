@@ -1,3 +1,4 @@
+import { passwordProtected } from "@/features/settings/lib/password-confirmation";
 import { PencilIcon } from "@/components/icons";
 import { EmailDocument, Mailer } from "@/types/emails";
 import type { ReactNode } from "react";
@@ -5,7 +6,7 @@ import { Link, router } from "@inertiajs/react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { ButtonLink } from "@/components/common/button-link";
-import { useProtectedSettings } from "@/features/settings/lib/sudo";
+import { useConfirm } from "@/components/common/confirm";
 import { TemplateWorkspace } from "@/features/email/components/template-workspace";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,11 @@ const isTransportMode = (m: string): m is TransportMode =>
 
 const disableSmtp = () =>
   new Promise<void>((resolve) =>
-    router.delete("/settings/smtp", { preserveScroll: true, onFinish: () => resolve() }),
+    router.delete("/settings/smtp", {
+      ...passwordProtected,
+      preserveScroll: true,
+      onFinish: () => resolve(),
+    }),
   );
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -40,7 +45,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 export default function Show({ settings: data, templates }: Props) {
   const { t } = useTranslation("email");
   const access = useAccess();
-  const { confirm, dialog } = useProtectedSettings();
+  const [confirm, dialog] = useConfirm();
   const pdf = (mode: PdfAttachmentMode, doc: EmailDocument) =>
     mode === PdfAttachmentMode.Disabled
       ? t(`overview.link.${doc}`)

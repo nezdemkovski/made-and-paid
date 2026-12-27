@@ -67,10 +67,12 @@ func TestALoginDoesNotConfirmThePassword(t *testing.T) {
 	account := memberOf(client, user, models.RoleOwner, "Moje firma")
 
 	logIn(t, client, user.Email)
-	client.Get("/settings/company").AssertProp("auth.password_confirmed", false)
+	client.Get("/settings/company").AssertOK().AssertProp("editing", false)
+	client.Get("/settings/company/edit").AssertRedirect("/settings/user/confirm-password")
 	client.PutJSON("/settings/company", companyForm(nil)).AssertStatus(http.StatusLocked).AssertJSONPath("message", "Password confirmation required.")
 	client.AssertDatabaseHas("companies", db.Values{"account_id": account.ID, "vat_mode": models.VatModeNonPayer})
 	confirmPassword(t, client)
+	client.Get("/settings/company/edit").AssertOK().AssertProp("editing", true)
 	submit(t, client, http.MethodPut, "/settings/company", companyForm(nil)).AssertRedirect("/settings/company")
 }
 
@@ -79,7 +81,6 @@ func TestASignUpDoesNotConfirmThePassword(t *testing.T) {
 	submit(t, client, http.MethodPost, "/register", signUpForm("jana@example.cz")).
 		AssertAuthenticated()
 
-	client.Get("/settings/accounts").AssertProp("auth.password_confirmed", false)
 	client.DeleteJSON("/settings/current-account").AssertStatus(http.StatusLocked)
 }
 

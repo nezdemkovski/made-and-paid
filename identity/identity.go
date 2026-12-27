@@ -44,15 +44,15 @@ func Routes(route *routing.Router, opts Options) {
 		route.Prefix("/settings").Group(func(route *routing.Router) {
 			route.Get("/user", ShowUser).Name("user.show")
 			route.Put("/user/profile", updateProfile(opts)).Name("user.profile.update")
-			route.Delete("/user", deleteUser(opts)).Middleware(auth.RequirePassword{}).Name("user.destroy")
+			route.Delete("/user", deleteUser(opts)).Middleware(RequirePassword()...).Name("user.destroy")
 			route.Put("/user/credentials", updateCredentials(opts)).Name("user.credentials.update")
-			route.Get("/user/confirm-password", showConfirmPassword).Name("password.confirm")
+			route.Inertia("/user/confirm-password", "Auth/ConfirmPassword").Name("password.confirm")
 			route.Post("/user/confirm-password", confirmPassword).Middleware(throttle).Name("password.confirm.store")
 			route.Get("/user/sessions", listSessions).Name("user.sessions.index")
 			route.Delete("/user/sessions", endOtherSessions).Name("user.sessions.destroy-others")
 			route.Delete("/user/sessions/{session}", endSession).Name("user.sessions.destroy")
 			route.Get("/user/events", listEvents).Name("user.events.index")
-			route.Middleware(auth.RequirePassword{}).Group(func(route *routing.Router) {
+			route.Middleware(RequirePassword()...).Group(func(route *routing.Router) {
 				route.Get("/user/two-factor", showTwoFactor).Name("user.two-factor.show")
 				route.Post("/user/two-factor", enableTwoFactor).Name("user.two-factor.store")
 				route.Post("/user/two-factor/confirm", confirmTwoFactor).Name("user.two-factor.confirm")

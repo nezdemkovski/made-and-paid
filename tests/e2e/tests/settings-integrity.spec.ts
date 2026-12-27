@@ -15,7 +15,7 @@ test.describe("unsaved settings", () => {
       const account = await createAccount("Billing");
       const page = await pageFor(browser, account);
       try {
-        await page.goto("/settings/company?edit=1");
+        await page.goto("/settings/company/edit");
         const password = page.getByRole("textbox", { name: "Password" });
         await password.fill(ACCOUNT_PASSWORD);
         await page.getByRole("button", { name: "Confirm password" }).click();
@@ -27,12 +27,12 @@ test.describe("unsaved settings", () => {
         if (action === "renew") {
           await password.fill(ACCOUNT_PASSWORD);
           await page.getByRole("button", { name: "Confirm password" }).click();
-          const prompt = page.getByRole("region", { name: "Save your changes?" });
-          await expect(prompt).toBeVisible();
+          await expect(password).toHaveCount(0);
+          await expect(name).toHaveValue("Nový název");
           const companyName = async () =>
             (await app(account.request).props("/settings/company")).company.name;
           expect(await companyName()).toBe("Billing s.r.o.");
-          await prompt.getByRole("button", { name: "Save", exact: true }).click();
+          await page.getByRole("button", { name: "Save", exact: true }).click();
           await expect(page).toHaveURL(/\/settings\/company$/);
           expect(await companyName()).toBe("Nový název");
           return;

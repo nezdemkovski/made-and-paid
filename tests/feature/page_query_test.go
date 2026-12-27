@@ -22,9 +22,7 @@ func TestTheTabAndTheEditModeComeFromTheQuery(t *testing.T) {
 	client.Get("/settings/appearance?tab=colors").AssertOK().AssertProp("tab", "look")
 	client.Get("/reports/goals?tab=losses").AssertOK().AssertProp("tab", "invoices").AssertProp("editing", false)
 	client.Get("/reports/goals?tab=profits&edit=1").AssertOK().AssertProp("tab", "profits").AssertProp("editing", true)
-	client.Get("/settings/company").AssertOK().AssertProp("editing", false)
 	client.Get("/invoices?focus").AssertOK().AssertProp("focus", true)
-	client.Get("/settings/company?edit").AssertOK().AssertProp("editing", true)
 	client.Get("/invoices/create?contact_id=7&proforma=true").AssertOK().
 		AssertProp("kindLinks.invoice", "http://example.com/invoices/create?contact_id=7").
 		AssertProp("kindLinks.settlement", "http://example.com/invoices/create?contact_id=7&settlement=true")

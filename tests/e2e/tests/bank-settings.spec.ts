@@ -117,7 +117,7 @@ test("offers small payment differences only in the currency the company's countr
   }
 });
 
-test("a fresh login can list banks but must confirm before editing", async ({ browser }) => {
+test("a fresh login can edit a bank draft but must confirm before saving", async ({ browser }) => {
   const login = await signedIn(acc.email, ACCOUNT_PASSWORD);
   const fresh = await pageFor(browser, { email: acc.email, request: login.request });
   try {
@@ -125,19 +125,8 @@ test("a fresh login can list banks but must confirm before editing", async ({ br
     await expect(
       fresh.locator("main nav").getByRole("button", { name: /Hlavní účet/ }),
     ).toBeVisible();
-    await expect(fresh.getByLabel("Account name")).not.toBeVisible();
-    const password = fresh.getByRole("textbox", { name: "Password" });
-    const confirm = fresh.getByRole("button", { name: "Confirm password" });
-    await password.fill("incorrect");
-    await confirm.click();
-    await expect(password).toHaveValue("");
-    await expect(fresh.getByLabel("Account name")).not.toBeVisible();
-    await password.fill(ACCOUNT_PASSWORD);
-    await confirm.click();
-    await expect(fresh.getByLabel("Account name")).toHaveValue("Hlavní účet");
     const name = fresh.getByLabel("Account name");
     await name.fill("Rozpracovaný účet");
-    await renewLoginWithoutConfirmation(fresh, acc);
     const save = fresh.getByRole("button", { name: "Save", exact: true });
     await save.click();
     const check = fresh.getByRole("region", { name: "Password confirmation" });
@@ -148,10 +137,6 @@ test("a fresh login can list banks but must confirm before editing", async ({ br
     await check.getByLabel("Password", { exact: true }).fill(ACCOUNT_PASSWORD);
     await check.getByRole("button", { name: "Confirm password" }).click();
     await expect(name).toHaveValue("Rozpracovaný účet");
-    await fresh
-      .getByRole("region", { name: "Save your changes?" })
-      .getByRole("button", { name: "Cancel" })
-      .click();
     expect(
       (await app(login.request).props("/settings/bank-accounts")).bankAccounts.find(
         (a: { id: number }) => a.id === main.id,
@@ -256,8 +241,10 @@ test("deactivates and deletes an unused account, keeps the currency of a used on
   await expect(page.getByLabel("Account name")).toHaveValue("Nepoužitý účet");
   expect((await ledger()).some((a) => a.id === spare.id)).toBe(true);
   await page.getByRole("button", { name: "Delete account" }).click();
+  await removal.getByRole("button", { name: "Delete account" }).click();
   await check.getByLabel("Password", { exact: true }).fill(ACCOUNT_PASSWORD);
   await check.getByRole("button", { name: "Confirm password" }).click();
+  await page.getByRole("button", { name: "Delete account" }).click();
   await removal.getByRole("button", { name: "Delete account" }).click();
   await expect(page.getByText("The bank account was deleted.")).toBeVisible();
   expect((await ledger()).some((a) => a.id === spare.id)).toBe(false);

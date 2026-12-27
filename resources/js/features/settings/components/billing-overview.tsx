@@ -1,3 +1,4 @@
+import { passwordProtected } from "@/features/settings/lib/password-confirmation";
 import { useState } from "react";
 import { useForm } from "@inertiajs/react";
 import { CalendarRangeIcon, FilesIcon, PencilIcon, SearchIcon } from "@/components/icons";
@@ -47,8 +48,7 @@ export function BillingOverview({ supplier, since, counts }: Props) {
       title: t("billing.propagate.apply", { count: review.total }),
       description: t("billing.propagate.confirm", { name: supplier.name, date: date(since) }),
       confirm: t("billing.propagate.commit"),
-      verifyPassword: true,
-      onConfirm: () => form.put(PATH),
+      onConfirm: () => form.put(PATH, passwordProtected),
     });
   };
   return (
@@ -71,7 +71,7 @@ export function BillingOverview({ supplier, since, counts }: Props) {
               </div>
             </dl>
           )}
-          <ButtonLink variant={review ? "outline" : "secondary"} href="/settings/company?edit=1">
+          <ButtonLink variant={review ? "outline" : "secondary"} href="/settings/company/edit">
             <PencilIcon data-icon="inline-start" />
             {t("billing.edit")}
           </ButtonLink>

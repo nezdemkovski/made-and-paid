@@ -1,3 +1,4 @@
+import { passwordProtected } from "@/features/settings/lib/password-confirmation";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useCanLeave } from "@/features/settings/lib/pending-changes";
 import { SettingsForm, SettingsSection } from "@/features/settings/components/settings-form";
@@ -319,12 +320,12 @@ function DeleteLogin({ email }: { email: string }) {
         variant="destructive"
         onClick={() =>
           confirm({
-            verifyPassword: true,
             title: t("user.delete.confirmTitle", { email }),
             description: t("user.delete.confirmText"),
             confirm: t("user.delete.submit"),
             destructive: true,
-            onConfirm: () => router.delete("/settings/user", { preserveScroll: true }),
+            onConfirm: () =>
+              router.delete("/settings/user", { ...passwordProtected, preserveScroll: true }),
           })
         }
       >

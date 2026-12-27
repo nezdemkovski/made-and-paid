@@ -1,13 +1,16 @@
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/layout/page";
-import { PasswordCheck } from "@/features/settings/components/sudo-gate";
+import { SecurityPanel } from "@/features/auth/components/security-panel";
+import { StandalonePasswordForm } from "@/features/settings/components/password-confirmation";
 
 export default function ConfirmPassword() {
   const { t } = useTranslation("settings");
   return (
     <>
       <PageHeader title={t("groups.security")} />
-      <PasswordCheck description={t("sudo.text")} standalone />
+      <SecurityPanel title={t("sudo.title")} description={t("sudo.text")}>
+        <StandalonePasswordForm />
+      </SecurityPanel>
     </>
   );
 }

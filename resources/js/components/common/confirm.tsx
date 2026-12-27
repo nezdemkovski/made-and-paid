@@ -20,7 +20,6 @@ export type Confirmation = {
   description?: ReactNode;
   confirm?: string;
   destructive?: boolean;
-  verifyPassword?: boolean;
   onConfirm: () => void | Promise<unknown>;
 };
 

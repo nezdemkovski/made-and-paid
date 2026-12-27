@@ -1,5 +1,4 @@
 import { createBankAccount } from "../fixtures/bank";
-import { TEST_USER } from "../fixtures/user";
 import { app } from "../fixtures/app";
 import { ACCOUNT_PASSWORD, newSession, signIn, createAccount, pageFor } from "../fixtures/accounts";
 import { chooseLanguage } from "../fixtures/settings";
@@ -508,10 +507,6 @@ test("record selectors stay in place while adding, editing and discarding", asyn
     await expect(trigger).toBeVisible();
     const before = await list.boundingBox();
     await trigger.click();
-    if (path === "/settings/bank-accounts") {
-      await page.getByRole("textbox", { name: "Password" }).fill(TEST_USER.password);
-      await page.getByRole("button", { name: "Confirm password" }).click();
-    }
     const input = page.locator(field);
     await input.fill("ABC");
     await expect(input).toBeInViewport();

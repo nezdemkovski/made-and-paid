@@ -1,7 +1,7 @@
 import { Hotkeys } from "@/features/navigation/lib/hotkeys";
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useSettingsHistory } from "@/features/settings/lib/use-settings-history";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { router } from "@inertiajs/react";
 import { useWorkspacePage } from "@/lib/workspace";
@@ -12,8 +12,7 @@ import {
   SettingsControlsContext,
   type SettingsEditor,
 } from "@/features/settings/lib/pending-changes";
-import { PasswordDecision } from "@/features/settings/components/sudo-gate";
-import { usePasswordConfirmed } from "@/features/settings/lib/sudo";
+import { PasswordDecision } from "@/features/settings/components/password-confirmation";
 import { ConfirmationContext } from "@/components/common/confirm";
 import { DecisionBar, type Decision } from "@/components/common/decision-bar";
 import { SETTINGS_HOME, SettingsYear } from "@/features/settings/lib/settings-layout";
@@ -74,12 +73,29 @@ export default function SettingsLayout({
     else current.focus();
   }, [focusRequest]);
   const exit = useSettingsExit();
-  const passwordConfirmed = usePasswordConfirmed();
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   const editor = useRef<SettingsEditor | null>(null);
   const [pending, setPending] = useState<Decision | null>(null);
-  const verifying = pending?.verifyPassword && !passwordConfirmed;
+  const [verifying, setVerifying] = useState(false);
+  useEffect(
+    () =>
+      router.on("httpException", (event) => {
+        const { status, data } = event.detail.response;
+        if (
+          status !== 423 ||
+          typeof data !== "object" ||
+          data?.message !== "Password confirmation required."
+        )
+          return;
+        previous.current =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        setMenu(false);
+        setVerifying(true);
+        event.preventDefault();
+      }),
+    [],
+  );
   const previous = useRef<HTMLElement | null>(null);
   const ask = (question: Decision) => {
     previous.current =
@@ -92,13 +108,14 @@ export default function SettingsLayout({
     setPending(question);
   };
   useLayoutEffect(() => {
-    if (pending || !previous.current) return;
+    if (pending || verifying || !previous.current) return;
     previous.current.focus({ preventScroll: true });
     previous.current = null;
-  }, [pending]);
+  }, [pending, verifying]);
   const canLeave = (after: () => void) => {
-    if ((pending && !verifying) || editor.current?.processing) return false;
+    if (pending || editor.current?.processing) return false;
     if (!editor.current?.dirty) return true;
+    setVerifying(false);
     ask({
       title: ts("confirmLeave"),
       description: ts("loseEdits"),
@@ -141,7 +158,12 @@ export default function SettingsLayout({
       open
       onOpenChange={(open, details) => {
         if (open) return;
-        if (pending && (!verifying || details.reason === "escape-key" || !editor.current?.dirty)) {
+        if (verifying && (details.reason === "escape-key" || !editor.current?.dirty)) {
+          details.cancel();
+          setVerifying(false);
+          return;
+        }
+        if (pending) {
           details.cancel();
           setPending(null);
           return;
@@ -159,25 +181,28 @@ export default function SettingsLayout({
           interaction === "touch" ? false : menu ? searchInput.current : heading.current
         }
       >
-        <SettingsShortcuts enabled={!pending} search={() => showMenu(true)} />
+        <SettingsShortcuts enabled={!pending && !verifying} search={() => showMenu(true)} />
         <SettingsYear value={year}>
-          <div className="settings-center" data-menu={(menu && !pending) || undefined}>
+          <div
+            className="settings-center"
+            data-menu={(menu && !pending && !verifying) || undefined}
+          >
             <SettingsDirectory
               url={url}
               search={searchInput}
               navigate={navigate}
-              disabled={!!pending}
+              disabled={!!pending || verifying}
             />
             <SettingsControlsContext value={{ editor, footer, canLeave }}>
               <ConfirmationContext value={ask}>
                 <div className="settings-editor">
                   <header
-                    inert={!!pending && !verifying}
+                    inert={!!pending}
                     className="flex flex-none flex-wrap items-center gap-3 bg-card px-gutter py-inset md:gap-5"
                   >
                     <div className="hidden max-lg:block">
                       <Button
-                        disabled={!!pending}
+                        disabled={!!pending || verifying}
                         variant="directory"
                         aria-label={t("nav.settings")}
                         onClick={() => showMenu()}
@@ -195,7 +220,7 @@ export default function SettingsLayout({
                     </DialogTitle>
                     <div
                       ref={setActions}
-                      inert={!!pending}
+                      inert={!!pending || verifying}
                       className="ml-auto flex min-w-0 flex-wrap items-center gap-2"
                     />
                     <DialogClose
@@ -206,7 +231,7 @@ export default function SettingsLayout({
                       <XIcon />
                     </DialogClose>
                   </header>
-                  <main inert={!!pending} scroll-region="" className="settings-scroll">
+                  <main inert={!!pending || verifying} scroll-region="" className="settings-scroll">
                     <div className="settings-paper">
                       <HeaderActionsContext.Provider value={actions}>
                         {children}
@@ -215,14 +240,11 @@ export default function SettingsLayout({
                   </main>
                   <div
                     ref={setFooter}
-                    hidden={!!pending}
+                    hidden={!!pending || verifying}
                     className="shrink-0 bg-card empty:hidden"
                   />
                   {verifying ? (
-                    <PasswordDecision
-                      action={pending.confirm ?? pending.title}
-                      onCancel={() => setPending(null)}
-                    />
+                    <PasswordDecision onClose={() => setVerifying(false)} />
                   ) : (
                     pending && (
                       <DecisionBar
