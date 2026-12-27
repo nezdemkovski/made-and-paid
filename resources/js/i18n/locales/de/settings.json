@@ -452,15 +452,11 @@
     "extra": "Für einen Monatsrückblick aktivieren Sie die <stats>monatlichen Statistiken</stats> per E-Mail."
   },
   "sudo": {
-    "bank": "Geben Sie Ihr Anmeldepasswort ein, um Bankkonten zu ändern.",
-    "smtp": "Geben Sie Ihr Anmeldepasswort ein, um Ihren SMTP-Server zu verwalten.",
     "title": "Passwort bestätigen",
     "text": "Geben Sie Ihr Anmeldepasswort ein, um fortzufahren.",
     "password": "Passwort",
     "submit": "Passwort bestätigen",
-    "billing": "Geben Sie Ihr Anmeldepasswort ein, um die Rechnungsdaten von {{company}} zu bearbeiten.",
-    "eet": "Geben Sie Ihr Anmeldepasswort ein, um die EET-Einstellungen für {{company}} zu ändern.",
-    "action": "Bestätigen Sie zuerst Ihre Identität. Die Aktion selbst bestätigen Sie anschließend separat."
+    "action": "Wiederholen Sie die Aktion, nachdem Sie Ihr Passwort bestätigt haben."
   },
   "transfer": {
     "email": "E-Mail-Adresse des neuen Inhabers"

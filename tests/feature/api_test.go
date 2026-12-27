@@ -132,6 +132,18 @@ func TestTheUserEndpointAnswersOnlyAValidUnexpiredToken(t *testing.T) {
 	o.guest.WithToken(token).Get("/api/user").AssertUnauthorized()
 }
 
+func TestWebLoginCookiesCannotAuthenticateToTheRESTAPI(t *testing.T) {
+	o := newAPIOwner(t)
+	logIn(t, o.guest, o.user.Email)
+	o.guest.Get("/settings/user").AssertOK()
+
+	hooks := accountPath(o.account, "/webhooks")
+	o.guest.Get("/api/user").AssertUnauthorized().AssertHeader("WWW-Authenticate", "Bearer")
+	o.guest.Get(hooks).AssertUnauthorized()
+	o.guest.PostJSON(hooks, map[string]any{"url": "https://example.test/events"}).AssertUnauthorized()
+	o.guest.AssertDatabaseCount("webhooks", 0)
+}
+
 func TestTokenPruningKeepsRecentlyExpiredAndValidTokens(t *testing.T) {
 	o := newAPIOwner(t)
 	expired := issueAPIToken(t, o.web, "Inactive integration")

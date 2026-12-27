@@ -130,7 +130,7 @@ export interface Preferences {
 export interface SharedProps {
   connectedAppsEnabled: boolean;
   status: string | null;
-  auth: { user: SignedInUser | null; password_confirmed: boolean };
+  auth: { user: SignedInUser | null };
   account: CurrentAccount | null;
   accounts: AccountChoice[] | null;
   access: Access | null;

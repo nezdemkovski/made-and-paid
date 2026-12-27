@@ -1,16 +1,14 @@
-import { useShellProps } from "@/features/navigation/lib/shell-props";
+import { passwordProtected } from "@/features/settings/lib/password-confirmation";
 import { SettingsForm } from "@/features/settings/components/settings-form";
 import { useForm } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 
 import { FormRow } from "@/components/common/form-row";
-import { whenPasswordConfirmed } from "@/features/settings/lib/sudo";
 import { PasswordInput } from "@/components/common/password-input";
 import { PageHeader } from "@/components/layout/page";
 import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { SudoGate } from "@/features/settings/components/sudo-gate";
 import { bindFields } from "@/lib/fields";
 import { date } from "@/lib/format";
 import type { EetSettings } from "@/types/eet";
@@ -34,14 +32,10 @@ const REGISTER_MAX_LENGTH = 20;
 
 export default function Edit({ settings }: Props) {
   const { t } = useTranslation("eet");
-  const { t: ts } = useTranslation("settings");
-  const { account } = useShellProps();
   return (
     <>
       <PageHeader title={t("form.title")} />
-      <SudoGate description={ts("sudo.eet", { company: account?.name })}>
-        <EetForm key={JSON.stringify(settings)} settings={settings} />
-      </SudoGate>
+      <EetForm key={JSON.stringify(settings)} settings={settings} />
     </>
   );
 }
@@ -69,9 +63,12 @@ function EetForm({ settings }: { settings: EetSettings }) {
           const { certificate_file, certificate_password, ...rest } = d;
           return certificate_file ? { ...rest, certificate_file, certificate_password } : rest;
         });
-        whenPasswordConfirmed(() =>
-          form.put("/settings/eet", { forceFormData: true, preserveScroll: true, onSuccess: done }),
-        );
+        form.put("/settings/eet", {
+          ...passwordProtected,
+          forceFormData: true,
+          preserveScroll: true,
+          onSuccess: done,
+        });
       }}
     >
       <FieldGroup className="mx-auto max-w-3xl gap-4">

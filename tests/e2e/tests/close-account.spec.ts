@@ -39,7 +39,9 @@ const addAccount = async (owner: Account, name: string) => {
   return (await accountsOf(owner)).find((a) => a.name === name)!;
 };
 
-test("closes the account after the password and a confirmation", async ({ browser }) => {
+test("closes the account only after confirming the password and retrying deletion", async ({
+  browser,
+}) => {
   const owner = await createAccount("Rušení");
   await createContact(owner.request, { name: "Klient", country: "CZ" });
   const member = await addMember(owner);
@@ -49,20 +51,25 @@ test("closes the account after the password and a confirmation", async ({ browse
   await expect(page.getByRole("button", { name: "Close account" })).toHaveCount(0);
   await page.getByText(/Permanently delete/).click();
   await expect(page.getByText("Invited users lose access to the account.")).toBeVisible();
-  await page.getByRole("button", { name: "Close account" }).click();
+  const close = page.getByRole("button", { name: "Close account", exact: true });
+  const decision = page.getByRole("region", { name: /Really close/ });
+  const attempt = async () => {
+    await close.click();
+    await decision.getByRole("button", { name: "Close account" }).click();
+  };
+  await attempt();
   await expect(page.getByRole("heading", { name: "Password confirmation" })).toBeVisible();
   await expect(page).toHaveURL(/\/accounts$/);
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Password confirmation" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Close account" }).click();
+  await attempt();
   await page.getByRole("textbox", { name: "Password" }).fill(ACCOUNT_PASSWORD);
   await page.getByRole("button", { name: "Confirm password" }).click();
   await expect(page).toHaveURL(/\/accounts$/);
-  await page
-    .getByRole("region", { name: /Really close/ })
-    .getByRole("button", { name: "Close account" })
-    .click();
+  await expect(page.getByRole("heading", { name: "Password confirmation" })).toHaveCount(0);
+  expect((await accountsOf(owner)).length).toBe(1);
+  await attempt();
 
   await expect(page).toHaveURL(/\/login/);
   expect((await signIn(owner.email, ACCOUNT_PASSWORD)).ok).toBeFalsy();

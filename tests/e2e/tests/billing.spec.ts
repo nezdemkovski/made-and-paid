@@ -54,14 +54,14 @@ test("shows the billing details and edits them after the password", async ({ bro
 test("asks for the password before editing the billing details", async ({ browser }) => {
   const { request } = await signedIn(account.email, ACCOUNT_PASSWORD);
   const page = await pageFor(browser, { email: account.email, request });
-  await page.goto("/settings/company?edit");
+  await page.goto("/settings/company/edit");
   await expect(page.getByRole("heading", { name: "Password confirmation" })).toBeVisible();
   await page.getByRole("textbox", { name: "Password" }).fill("not-the-password");
   await page.getByRole("button", { name: "Confirm password" }).click();
   await expect(page.getByText("The provided password is incorrect.")).toBeVisible();
   await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
   await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
-  await expect(page.getByRole("heading", { level: 1, name: "Billing details" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Security" })).toBeVisible();
   await page.getByRole("textbox", { name: "Password" }).fill(ACCOUNT_PASSWORD);
   await page.getByRole("button", { name: "Confirm password" }).click();
   await expect(page.getByLabel(/Company name or full name/)).toBeVisible();

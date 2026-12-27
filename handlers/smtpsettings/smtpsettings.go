@@ -7,7 +7,6 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	"app/identity"
 	"app/models"
 	"app/support/emails"
 	"app/support/toast"
@@ -18,9 +17,6 @@ type PresetQuery struct {
 }
 
 func Edit(r *web.Request) *web.Response {
-	if !identity.PasswordConfirmed(r) {
-		return inertia.Render("SmtpSettings/Edit", inertia.Props{})
-	}
 	accountID := models.CurrentAccountID(r)
 	s, err := actions.SmtpSettingsViewOf(r, accountID)
 	if err != nil {

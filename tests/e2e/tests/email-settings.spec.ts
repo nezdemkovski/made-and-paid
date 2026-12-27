@@ -72,8 +72,7 @@ test("shows the sending overview and edits the sender", async () => {
 test("sends through own SMTP: prefill, password kept secret, turn off", async () => {
   await page.goto("/settings/emails");
   await page.getByRole("link", { name: "SMTP", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Custom SMTP server" })).toBeVisible();
-
+  await expect(page).toHaveURL(/\/settings\/user\/confirm-password$/);
   await expect(page.getByLabel("Server address")).toHaveCount(0);
   await page.getByRole("textbox", { name: "Password" }).fill(ACCOUNT_PASSWORD);
   await page.getByRole("button", { name: "Confirm password" }).click();
@@ -92,7 +91,13 @@ test("sends through own SMTP: prefill, password kept secret, turn off", async ()
   await expect(page.getByText("Recipients will see Invoices <faktury@seznam.cz>")).toBeVisible();
   await renewLoginWithoutConfirmation(page, account);
   const save = page.getByRole("button", { name: "Set up sending" });
+  const blockedSave = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/settings/smtp" &&
+      response.request().method() === "PUT",
+  );
   await save.click();
+  expect((await blockedSave).status()).toBe(423);
   const check = page.getByRole("region", { name: "Password confirmation" });
   await expect(check).toBeVisible();
   await check.getByLabel("Password", { exact: true }).fill("incorrect");
@@ -104,10 +109,10 @@ test("sends through own SMTP: prefill, password kept secret, turn off", async ()
   await save.click();
   await check.getByLabel("Password", { exact: true }).fill(ACCOUNT_PASSWORD);
   await check.getByRole("button", { name: "Confirm password" }).click();
-  await page
-    .getByRole("region", { name: "Save your changes?" })
-    .getByRole("button", { name: "Set up sending" })
-    .click();
+  await expect(check).toHaveCount(0);
+  expect((await emailSettingsOf(account.request)).own_smtp).toBe(false);
+  await expect(page.getByLabel("Email password")).toHaveValue("tajne-heslo");
+  await save.click();
 
   await expect(page.getByText("Custom SMTP enabled")).toBeVisible();
   await expect(
@@ -132,7 +137,9 @@ test("sends through own SMTP: prefill, password kept secret, turn off", async ()
     .click();
   await check.getByLabel("Password", { exact: true }).fill(ACCOUNT_PASSWORD);
   await check.getByRole("button", { name: "Confirm password" }).click();
+  await expect(check).toHaveCount(0);
   expect((await emailSettingsOf(account.request)).smtp_host).toBe(ownSmtp.hostname);
+  await page.getByRole("button", { name: "Turn off" }).click();
   await page
     .getByRole("region", { name: /Turn off sending/ })
     .getByRole("button", { name: "Turn off" })

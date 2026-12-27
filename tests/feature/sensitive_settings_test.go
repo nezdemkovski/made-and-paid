@@ -12,7 +12,7 @@ import (
 
 func TestBankSettingsRequireRecentConfirmationForEveryWrite(t *testing.T) {
 	client, account := ownerClient(t, fourHourSession)
-	client.Get("/settings/bank-accounts").AssertOK().AssertProp("auth.password_confirmed", false)
+	client.Get("/settings/bank-accounts").AssertOK()
 	form := map[string]any{"name": "Fio", "currency": "CZK", "number": "2000145399/0800"}
 	submit(t, client, http.MethodPost, "/settings/bank-accounts", form).AssertRedirect("/settings/user/confirm-password")
 	client.AssertDatabaseMissing("bank_accounts", db.Values{"account_id": account.ID, "name": "Fio"})
@@ -46,13 +46,13 @@ func TestSmtpSettingsRequireRecentConfirmationBeforeReadingOrWriting(t *testing.
 	client, account := ownerClient(t, fourHourSession)
 	stub := smtptest.Start(t, "tajne-heslo")
 	form := smtpForm(stub, nil)
-	client.Get("/settings/smtp/edit").AssertOK().AssertPropMissing("settings").AssertProp("auth.password_confirmed", false)
+	client.Get("/settings/smtp/edit").AssertRedirect("/settings/user/confirm-password").AssertPropMissing("settings")
 	submit(t, client, http.MethodPut, "/settings/smtp", form).AssertRedirect("/settings/user/confirm-password")
 	client.AssertDatabaseMissing("email_settings", db.Values{"account_id": account.ID, "smtp_host": stub.Host})
 	confirmPassword(t, client)
 	submit(t, client, http.MethodPut, "/settings/smtp", form).AssertRedirect("/settings/emails")
 	client.Travel(3 * time.Hour)
-	client.Get("/settings/smtp/edit").AssertPropMissing("settings")
+	client.Get("/settings/smtp/edit").AssertRedirect("/settings/user/confirm-password").AssertPropMissing("settings")
 	for _, path := range []string{"/settings/emails", "/settings/emails/edit"} {
 		client.Get(path).AssertOK().AssertPropMissing("settings.smtp_user").AssertPropMissing("settings.smtp_port").AssertPropMissing("settings.smtp_password_set")
 	}

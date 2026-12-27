@@ -1,7 +1,5 @@
-import { SettingsGroup } from "@/types/settings";
-import { useState, type ReactNode } from "react";
-import { useForm } from "@inertiajs/react";
-import { useWorkspacePage } from "@/lib/workspace";
+import { useState } from "react";
+import { useForm, useHttp } from "@inertiajs/react";
 import { LockKeyholeOpenIcon } from "@/components/icons";
 import { useTranslation } from "react-i18next";
 
@@ -9,58 +7,27 @@ import { PasswordField } from "@/components/common/password-input";
 import { SignedInUsername } from "@/components/common/signed-in-username";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { SecurityPanel } from "@/features/auth/components/security-panel";
 import { SettingsArt } from "@/features/settings/components/settings-art";
-import {
-  SettingsControlsContext,
-  useSettingsControls,
-} from "@/features/settings/lib/pending-changes";
-import { usePasswordConfirmed } from "@/features/settings/lib/sudo";
+import { useWorkspacePage } from "@/lib/workspace";
+import { SettingsGroup } from "@/types/settings";
 
-export function SudoGate({
-  children,
-  description,
-  keepEditor = false,
-}: {
-  children: ReactNode;
-  description: string;
-  keepEditor?: boolean;
-}) {
-  const confirmed = usePasswordConfirmed();
-  const [opened, setOpened] = useState(confirmed);
-  if (confirmed && !opened) setOpened(true);
-  const visible = confirmed || (keepEditor && opened);
-  const controls = useSettingsControls();
+const path = "/settings/user/confirm-password";
+
+export function StandalonePasswordForm() {
+  const form = useForm({ password: "" });
   return (
-    <>
-      <SettingsControlsContext value={visible ? controls : null}>
-        <div className={visible ? "contents" : "hidden"}>{children}</div>
-      </SettingsControlsContext>
-      {!visible && <PasswordCheck description={description} />}
-    </>
+    <PasswordForm form={form} submit={(onError) => form.post(path, { replace: true, onError })} />
   );
 }
 
-export function PasswordCheck({
-  description,
-  standalone = false,
-}: {
-  description: string;
-  standalone?: boolean;
-}) {
+export function PasswordDecision({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation("settings");
-  return (
-    <SecurityPanel title={t("sudo.title")} description={description}>
-      <VerificationForm standalone={standalone} />
-    </SecurityPanel>
-  );
-}
-
-export function PasswordDecision({ action, onCancel }: { action: string; onCancel: () => void }) {
-  const { t } = useTranslation("settings");
+  const { t: tc } = useTranslation();
   const {
     props: { auth },
   } = useWorkspacePage();
+  const form = useHttp({ password: "" });
+  const [failed, setFailed] = useState(false);
   return (
     <section
       aria-labelledby="password-step"
@@ -72,32 +39,44 @@ export function PasswordDecision({ action, onCancel }: { action: string; onCance
           <h2 id="password-step" className="text-xl font-bold">
             {t("sudo.title")}
           </h2>
-          <p className="text-sm text-muted-foreground">
-            <strong>{action}</strong> · {auth.user?.email}
-          </p>
+          <p className="text-sm text-muted-foreground">{auth.user?.email}</p>
         </div>
       </div>
-      <VerificationForm onCancel={onCancel} />
+      <PasswordForm
+        form={form}
+        onCancel={onClose}
+        submit={(onError) => {
+          setFailed(false);
+          void form.post(path, { onSuccess: onClose, onError }).catch(() => {
+            form.reset("password");
+            setFailed(true);
+          });
+        }}
+      />
+      {failed && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {tc("errors.generic")}
+        </p>
+      )}
       <p className="mt-2 text-sm text-muted-foreground">{t("sudo.action")}</p>
     </section>
   );
 }
 
-export function VerificationForm({
-  standalone,
+function PasswordForm({
+  form,
+  submit,
   onCancel,
 }: {
-  standalone?: boolean;
+  form: Pick<
+    ReturnType<typeof useForm<{ password: string }>>,
+    "data" | "errors" | "processing" | "reset" | "setData" | "clearErrors"
+  >;
+  submit: (onError: () => void) => void;
   onCancel?: () => void;
 }) {
   const { t } = useTranslation("settings");
   const { t: tc } = useTranslation();
-  const form = useForm({ password: "", inline: !standalone });
-  const cancel = onCancel && (
-    <Button type="button" variant="ghost" disabled={form.processing} onClick={onCancel}>
-      {tc("actions.cancel")}
-    </Button>
-  );
   return (
     <form
       className={
@@ -109,15 +88,9 @@ export function VerificationForm({
         event.preventDefault();
         if (form.processing) return;
         const field = event.currentTarget.querySelector<HTMLInputElement>("[data-password]");
-        form.post("/settings/user/confirm-password", {
-          preserveScroll: true,
-          preserveState: true,
-          only: onCancel ? ["auth", "errors"] : undefined,
-          replace: standalone,
-          onError: () => {
-            form.reset("password");
-            field?.focus();
-          },
+        submit(() => {
+          form.reset("password");
+          field?.focus();
         });
       }}
     >
@@ -137,7 +110,11 @@ export function VerificationForm({
         }}
       />
       <div className={onCancel ? "flex items-center justify-end gap-3 @lg:mt-6.5" : undefined}>
-        {cancel}
+        {onCancel && (
+          <Button type="button" variant="ghost" disabled={form.processing} onClick={onCancel}>
+            {tc("actions.cancel")}
+          </Button>
+        )}
         <Button
           type="submit"
           variant="secondary"

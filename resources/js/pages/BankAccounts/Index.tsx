@@ -1,8 +1,8 @@
+import { passwordProtected } from "@/features/settings/lib/password-confirmation";
 import { SettingsGroup } from "@/types/settings";
 import type { FlashData } from "@/types/flash";
 import { BankSuggestion } from "@/features/bank-lookup/components/bank-suggestion";
-import { SudoGate } from "@/features/settings/components/sudo-gate";
-import { useProtectedSettings } from "@/features/settings/lib/sudo";
+import { useConfirm } from "@/components/common/confirm";
 import type { VisitOptions } from "@inertiajs/core";
 import {
   SettingsSplit,
@@ -99,7 +99,7 @@ function BankAccountEditor({
 }) {
   const { t } = useTranslation("bank");
   const { supports } = useAccess();
-  const { confirm, save, dialog } = useProtectedSettings();
+  const [confirm, dialog] = useConfirm();
   const form = useForm<BankAccountValues>({
     name: account?.name ?? "",
     number: account?.number ?? "",
@@ -121,14 +121,13 @@ function BankAccountEditor({
         onSave={(done) => {
           form.transform(payload);
           const options: VisitOptions = {
+            ...passwordProtected,
             preserveScroll: true,
             onFlash: onSaved,
             onSuccess: done,
           };
-          save(t("settings.form.save"), () => {
-            if (account) form.put(`/settings/bank-accounts/${account.id}`, options);
-            else form.post("/settings/bank-accounts", options);
-          });
+          if (account) form.put(`/settings/bank-accounts/${account.id}`, options);
+          else form.post("/settings/bank-accounts", options);
         }}
       >
         <SettingsDetail
@@ -240,6 +239,7 @@ function BankAccountEditor({
                     destructive: true,
                     onConfirm: () =>
                       router.delete(`/settings/bank-accounts/${account.id}`, {
+                        ...passwordProtected,
                         preserveScroll: true,
                       }),
                   })
@@ -313,16 +313,14 @@ export default function Index({ bankAccounts, currencies }: Props) {
         add={{ label: t("settings.addAccount"), active: editor.creating, onClick: editor.start }}
       >
         {(account || editor.creating) && (
-          <SudoGate key={account?.id ?? "new"} keepEditor description={ts("sudo.bank")}>
-            <BankAccountEditor
-              key={JSON.stringify(account) ?? "new"}
-              account={account}
-              currencies={currencies}
-              currency={localCurrency}
-              onSaved={editor.saved}
-              onClose={editor.cancel}
-            />
-          </SudoGate>
+          <BankAccountEditor
+            key={JSON.stringify(account) ?? "new"}
+            account={account}
+            currencies={currencies}
+            currency={localCurrency}
+            onSaved={editor.saved}
+            onClose={editor.cancel}
+          />
         )}
         <div className="mt-7">{help}</div>
       </SettingsSplit>
