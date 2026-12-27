@@ -20,7 +20,7 @@ Keep the document payment total synchronized with its payment records.
 
 ## Current implementation
 
-[syncPaidAmount](../../../../actions/payments.go#L159)
+[syncPaidAmount](../../../../actions/payments.go#L162) updates the total and reads it back in one PostgreSQL statement.
 
 ## Formula and rounding
 

@@ -46,6 +46,9 @@ func TestAnIssuedInvoiceIsPublicByItsToken(t *testing.T) {
 	buyer := asseco(t, client)
 	inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"private_note": "Jen pro nás"}))
 	token := tokenOf(t, client, inv.ID)
+	if len(token) != 32 {
+		t.Fatalf("new invoice token has length %d, want 32", len(token))
+	}
 	invoicePage(client, inv.ID).AssertProp("invoice.public_url", "http://example.com/public/invoices/"+token)
 
 	publicInvoice(guest, token).
@@ -59,6 +62,12 @@ func TestAnIssuedInvoiceIsPublicByItsToken(t *testing.T) {
 		AssertProp("attachments", []any{}).
 		AssertProp("otherInvoices", []any{}).
 		AssertProp("auth.user", nil)
+
+	const previousToken = "abCD_12-xy"
+	if _, err := db.Table("invoices").WhereEq("id", inv.ID).Update(client.Context(), db.Values{"token": previousToken}); err != nil {
+		t.Fatal(err)
+	}
+	publicInvoice(guest, previousToken).AssertProp("invoice.number", "2026-0001")
 }
 
 func TestDraftsDeletedInvoicesAndUnknownTokensAreNotPublic(t *testing.T) {
