@@ -27,7 +27,6 @@ export type LanguageInfo = {
   documents?: boolean;
   communication?: boolean;
   landing?: string;
-  capitalizedNouns?: boolean;
   format?: { dateDisplay?: DateDisplay };
 };
 
@@ -156,9 +155,6 @@ export const regionalVariant = (tag: Tag): Language => {
   if (lineage(stored).includes(tag)) return stored;
   return matchLanguage(tag) ?? DEFAULT_LANGUAGE;
 };
-
-export const capitalizesNouns = (tag: Tag) =>
-  lineage(tag).some((layer) => languages[layer].capitalizedNouns);
 
 const preferred = typeof document === "undefined" ? undefined : document.documentElement.dataset;
 const initial =

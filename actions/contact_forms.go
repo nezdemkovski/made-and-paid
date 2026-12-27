@@ -106,7 +106,7 @@ func emailCopies(_ context.Context, field validation.Field) error {
 	case errors.Is(err, emails.ErrTooManyAddresses):
 		return errTooManyCopies
 	case err != nil:
-		return field.Fail("The :attribute must be email addresses separated by commas.")
+		return field.Fail("validation.email_list")
 	}
 	return nil
 }
@@ -188,7 +188,7 @@ func (f ContactChanges) values(ctx context.Context, country string) (db.Values, 
 		v["update_from_ares"] = nil
 	}
 	if f.Identities.Present {
-		if err := checkIdentities(country, f.Identities.Value); err != nil {
+		if err := checkIdentities(ctx, country, f.Identities.Value); err != nil {
 			return nil, err
 		}
 		v["identities"] = db.NewJSON(NormalizedIdentities(country, f.Identities.Value))

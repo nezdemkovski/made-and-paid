@@ -7,6 +7,7 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
@@ -115,14 +116,14 @@ type MemberInvitation struct {
 	EmailError   error
 }
 
-func memberEmailTaken() error {
-	return &web.InputError{Fields: validation.Errors{{Field: "email", Messages: []string{"This email is already in the account."}}}}
+func memberEmailTaken(ctx context.Context) error {
+	return &web.InputError{Fields: validation.Errors{{Field: "email", Messages: []string{lang.Get(ctx, "validation.member_exists")}}}}
 }
 
 func UpdateMembershipEmails(ctx context.Context, userID int64, email string) error {
 	_, err := model.Query[models.Membership]().WhereEq("user_id", userID).Update(ctx, db.Values{"email": email})
 	if db.IsUniqueViolation(err) {
-		return memberEmailTaken()
+		return memberEmailTaken(ctx)
 	}
 	return err
 }
@@ -133,7 +134,7 @@ func InviteMember(ctx context.Context, accountID int64, email string, role model
 		return MemberInvitation{}, err
 	}
 	if taken {
-		return MemberInvitation{}, memberEmailTaken()
+		return MemberInvitation{}, memberEmailTaken(ctx)
 	}
 	granted, err := MemberSectionsFor(role, sections)
 	if err != nil {
@@ -145,7 +146,7 @@ func InviteMember(ctx context.Context, accountID int64, email string, role model
 	}
 	if err := model.Create(ctx, &m); err != nil {
 		if db.IsUniqueViolation(err) {
-			return MemberInvitation{}, memberEmailTaken()
+			return MemberInvitation{}, memberEmailTaken(ctx)
 		}
 		return MemberInvitation{}, err
 	}

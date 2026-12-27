@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { cn } from "cn";
-import { FieldLabelContext } from "@/lib/validation";
 
 export function FormRow({
   label,
@@ -38,11 +37,7 @@ export function FormRow({
           toggle ? "@md/field-group:flex-1" : "flex-1",
         )}
       >
-        <div className="flex max-w-full flex-wrap items-center gap-3">
-          <FieldLabelContext value={typeof label === "string" ? label : undefined}>
-            {children}
-          </FieldLabelContext>
-        </div>
+        <div className="flex max-w-full flex-wrap items-center gap-3">{children}</div>
         {hint && <FieldDescription>{hint}</FieldDescription>}
       </div>
     </Field>

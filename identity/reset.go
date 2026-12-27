@@ -60,7 +60,7 @@ func (f *NewPassword) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Token, rule.Required),
 		rule.Field(&f.Email, rule.Required, rule.Email),
-		rule.Field(&f.Password, rule.Required, rule.Min(MinPasswordLength), hash.Password),
+		rule.Field(&f.Password, rule.Required, rule.Min(MinPasswordLength), hash.Password).Label("validation.fields.new_password"),
 	)
 }
 

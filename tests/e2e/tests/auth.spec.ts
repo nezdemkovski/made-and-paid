@@ -64,6 +64,29 @@ test.describe("authentication", () => {
     await expect(page.getByLabel("Email")).toHaveValue(TEST_USER.email);
   });
 
+  test("uses the browser language for a server-rendered reset error", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("language", "de-AT"));
+    await page.goto("/reset-password/expired?email=expired%40example.test");
+    await expect(page.locator("html")).toHaveAttribute("lang", "de-AT");
+    await page.locator("#password").fill("synthetic-password-for-reset");
+
+    const result = page.waitForResponse(
+      (response) =>
+        response.ok() &&
+        response.url().includes("/reset-password/expired?") &&
+        response.headers()["content-type"]?.includes("application/json") === true,
+    );
+    await page.locator('button[type="submit"]').click();
+
+    const response = await result;
+    const message =
+      "Dieser Link ist ungültig oder abgelaufen. Prüfen Sie Ihre E-Mail-Adresse oder fordern Sie einen neuen Link an.";
+    const submission = response.request().redirectedFrom();
+    expect(await submission?.headerValue("x-interface-language")).toBe("de-AT");
+    expect((await response.json()).props.errors.email).toBe(message);
+    await expect(page.getByRole("alert").filter({ hasText: message })).toHaveText(message);
+  });
+
   test("signs in and stays signed in across pages", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(TEST_USER.email);

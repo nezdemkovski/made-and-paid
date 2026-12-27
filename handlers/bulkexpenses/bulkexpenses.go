@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
+	"go.laravel.com/lang"
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -26,7 +27,7 @@ func Apply(r *web.Request, respond func(actions.BulkForm, actions.BulkResult) *w
 		return web.Fail(err)
 	}
 	if !slices.Contains(actions.ExpenseBulkActions, form.Action) {
-		return web.Invalid("action", "The selected action is invalid.")
+		return web.Invalid("action", lang.Get(r, "validation.bulk_action"))
 	}
 	if !form.Action.Locking() {
 		if err := auth.Authorize(r, models.ChangeSection(models.SectionExpenses)); err != nil {

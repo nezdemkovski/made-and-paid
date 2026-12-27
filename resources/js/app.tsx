@@ -1,10 +1,10 @@
 import { listenForSettingsHistory } from "@/features/settings/lib/use-settings-history";
 import { isSettingsPage } from "@/features/settings/lib/settings-layout";
 import "../css/app.css";
-import { createInertiaApp, type ResolvedComponent } from "@inertiajs/react";
+import { createInertiaApp, http, type ResolvedComponent } from "@inertiajs/react";
 
 import { withApp } from "./app-providers";
-import { i18nReady, loadAppLanguages } from "@/i18n";
+import { currentLanguage, i18nReady, loadAppLanguages } from "@/i18n";
 import GuestLayout from "@/layouts/guest-layout";
 import type { SharedProps } from "@/types/shared";
 import { listenForFlash } from "@/lib/flash";
@@ -25,6 +25,14 @@ async function preparePage(name: string, guest: boolean) {
   if (BARE.test(name) || workspace) return loadAppLanguages();
   [workspace] = await Promise.all([import("./workspace-layouts"), loadAppLanguages()]);
 }
+
+http.onRequest((request) => {
+  if (new URL(request.url, window.location.href).origin !== window.location.origin) return request;
+  return {
+    ...request,
+    headers: { ...request.headers, "X-Interface-Language": currentLanguage() },
+  };
+});
 
 listenForFlash();
 listenForSettingsHistory();

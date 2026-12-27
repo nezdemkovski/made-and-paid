@@ -6,6 +6,7 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
@@ -46,7 +47,7 @@ type positiveRate struct{}
 
 func (positiveRate) Validate(_ context.Context, field validation.Field) error {
 	if d, ok := field.Value.(numeric.Decimal); ok && d.Sign() <= 0 {
-		return field.Fail("The rate must be positive.")
+		return field.Fail("validation.rate_positive")
 	}
 	return nil
 }
@@ -87,7 +88,7 @@ func StoreExchangeRate(ctx context.Context, accountID int64, f ExchangeRateForm)
 		return 0, err
 	}
 	if f.Currency == local {
-		return 0, &web.InputError{Fields: validation.Errors{{Field: "currency", Messages: []string{"The local currency cannot have a fixed rate."}}}}
+		return 0, &web.InputError{Fields: validation.Errors{{Field: "currency", Messages: []string{lang.Get(ctx, "validation.local_currency_rate")}}}}
 	}
 	if err := validateRatePeriod(f.ValidFrom, f.ValidUntil); err != nil {
 		return 0, err

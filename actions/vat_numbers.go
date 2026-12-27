@@ -20,7 +20,7 @@ func ValidVatNo(country string) rule.Func {
 			return nil
 		}
 		if _, err := registries.ParseVatNo(country, field.String()); err != nil {
-			return field.Fail("The :attribute is not a valid VAT number.")
+			return field.Fail("validation.vat_number")
 		}
 		return nil
 	}

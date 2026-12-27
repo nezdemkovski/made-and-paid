@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
@@ -53,7 +54,7 @@ func SaveDocumentSettings(ctx context.Context, accountID int64, f DocumentSettin
 			return err
 		}
 		if f.DefaultVatRate.Percent().Scale() > 6 {
-			return &web.InputError{Fields: validation.Errors{{Field: "default_vat_rate", Messages: []string{"Use at most six decimal places."}}}}
+			return &web.InputError{Fields: validation.Errors{{Field: "default_vat_rate", Messages: []string{lang.Get(ctx, "validation.vat_precision")}}}}
 		}
 		rates := DocumentVatRates(ctx, company.Country)
 		valid := f.DefaultVatRate.Sign() >= 0 && f.DefaultVatRate.Cmp(numeric.FromInt(100)) <= 0
@@ -61,7 +62,7 @@ func SaveDocumentSettings(ctx context.Context, accountID int64, f DocumentSettin
 			valid = slices.ContainsFunc(rates, func(rate models.VatRate) bool { return rate.Equal(f.DefaultVatRate.Decimal) })
 		}
 		if !valid {
-			return &web.InputError{Fields: validation.Errors{{Field: "default_vat_rate", Messages: []string{"The country has no such VAT rate."}}}}
+			return &web.InputError{Fields: validation.Errors{{Field: "default_vat_rate", Messages: []string{lang.Get(ctx, "validation.no_vat_rate")}}}}
 		}
 		if _, err := DocumentSettingsOf(ctx, accountID); err != nil {
 			return err
