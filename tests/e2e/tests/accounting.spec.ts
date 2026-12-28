@@ -128,6 +128,7 @@ test("Empty DATEV and EÜR exports explain the refusal without losing the form",
       });
     };
     await paidExpense(["EUR-229"]);
+    await eur.locator('select[name="year"]').selectOption("2026");
     const saved = page.waitForEvent("download", { timeout: 5000 });
     await eur.getByRole("button").click();
     expect((await saved).suggestedFilename()).toBe("Anlage-EUER-2026.zip");
@@ -149,6 +150,7 @@ test("German turnover stays provisional until the business start year is set", a
 }) => {
   const company = await createAccount("Provisional", { country: "DE" });
   const page = await pageFor(browser, company);
+  const previous = new Date().getFullYear() - 1;
   try {
     await page.goto("/reports/accounting");
     await expect(page.locator("strong[role=status]")).toContainText("Provisional turnover");
@@ -156,7 +158,7 @@ test("German turnover stays provisional until the business start year is set", a
     await expect(page.getByText(/This worksheet does not deduct input VAT/)).toBeVisible();
     await expect(page.locator('select:has(option[value="false"])')).toHaveCount(0);
     await page.locator('a[href="/settings/reports"]').first().click();
-    await page.locator("#business_start_year").fill("2025");
+    await page.locator("#business_start_year").fill(String(previous));
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Report settings saved")).toBeVisible();
     await page.goto("/reports/accounting");
@@ -165,11 +167,11 @@ test("German turnover stays provisional until the business start year is set", a
     const invoice = await createInvoice(company.request, {
       contact_id: contact.id,
       currency: "EUR",
-      issued_on: "2025-11-02",
+      issued_on: `${previous}-11-02`,
       lines: [line("25001", "Design", { vat_rate: "0" })],
     });
     await recordInvoicePayment(company.request, invoice.id, {
-      paid_on: "2025-11-10",
+      paid_on: `${previous}-11-10`,
       amount: "25001",
     });
     await page.goto("/reports/accounting");
