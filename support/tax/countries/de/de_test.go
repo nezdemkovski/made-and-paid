@@ -28,7 +28,7 @@ func TestGermanyOffersXRechnungZUGFeRDAndATaxNumber(t *testing.T) {
 	p := r.Profile("DE")
 	want := country.Capabilities{
 		AccountingReports: []country.AccountingReport{country.GermanVATWorksheet, country.DATEV, country.GermanCashLedger},
-		Fiscalization:     country.FiscalizationNone, DocumentArchive: true, IBANBankLookup: true, EUPurchaseClassification: true, TurnoverExclusion: true, VATDeduction: true, MonthlyExchangeRates: true, ExchangeRateSource: "BMF", CrossBorderGoods: true, SmallBusinessExemption: true, BuyerReference: true,
+		Fiscalization:     country.FiscalizationNone, DocumentArchive: true, IBANBankLookup: true, EUPurchaseClassification: true, TurnoverExclusion: true, VATDeduction: true, MonthlyExchangeRates: true, ExchangeRateSource: "Bundesbank", CrossBorderGoods: true, SmallBusinessExemption: true, BuyerReference: true,
 		InvoiceFormats: []country.FormatKey{xinvoice.FormatXRechnung, xinvoice.FormatZUGFeRD, peppol.Format.Key}, ReadableFormat: xinvoice.FormatXRechnung,
 	}
 	if !reflect.DeepEqual(p.Capabilities, want) || p.Defaults.DocumentLanguage != string(models.LanguageGerman) || p.IdentifiedPerson {

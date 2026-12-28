@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"context"
 	"net/http"
 	"testing"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 
+	"app/models"
 	"app/support/documents"
 	"app/support/tax"
 	"app/support/tax/country"
@@ -24,17 +26,17 @@ func (austrianProfile) Profile() country.Profile {
 type austrianRates struct{ austrianProfile }
 
 func (austrianRates) ExchangeRateSource() string { return "Testbank" }
-func (austrianRates) MonthlyRate(day, today date.Date, local, foreign string) (num.Amount, bool) {
-	if local != "EUR" || foreign != "USD" || day.Year != 2026 || day.After(today) {
-		return num.Amount{}, false
+func (austrianRates) MonthlyRate(ctx context.Context, day date.Date, local, foreign string) (num.Amount, error) {
+	if local != "EUR" || foreign != "USD" || day.Year != 2026 || day.After(models.Today(ctx)) {
+		return num.Amount{}, country.ErrNoExchangeRate
 	}
 	switch day.Month {
 	case time.January:
-		return num.MakeAmount(81234567, 8), true
+		return num.MakeAmount(81234567, 8), nil
 	case time.February:
-		return num.MakeAmount(93, 2), true
+		return num.MakeAmount(93, 2), nil
 	}
-	return num.Amount{}, false
+	return num.Amount{}, country.ErrNoExchangeRate
 }
 
 func withRateProvider(t *testing.T, issuer country.Country) {

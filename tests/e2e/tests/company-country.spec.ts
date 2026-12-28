@@ -22,7 +22,7 @@ import {
 
 for (const [country, source, heading] of [
   ["CZ", "ČNB", "Daily rates from ČNB"],
-  ["DE", "BMF", "Monthly rates from BMF"],
+  ["DE", "Bundesbank", "Monthly rates from Bundesbank"],
   ["US", "", "Enter the rate on each document or set a fixed rate here."],
 ] as const) {
   test(`${country} settings show and find the issuer's exchange rate source`, async ({
@@ -34,7 +34,7 @@ for (const [country, source, heading] of [
       await page.goto("/settings/exchange-rates");
       await expect(page.getByRole("heading", { name: heading })).toBeVisible();
       const search = page.getByRole("searchbox", { name: "Search settings" });
-      for (const name of ["ČNB", "BMF"]) {
+      for (const name of ["ČNB", "Bundesbank"]) {
         await search.fill(name);
         await expect(page.locator('a[href="/settings/exchange-rates"]')).toHaveCount(
           name === source ? 1 : 0,

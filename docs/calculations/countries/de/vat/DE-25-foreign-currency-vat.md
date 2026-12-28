@@ -6,7 +6,7 @@
 
 **Last verified** 27 December 2026 for ordinary EUR conversion with published January–November 2026 quotes
 
-**Code reviewed** 27 December 2026
+**Code reviewed** 28 December 2026
 
 ## Purpose
 
@@ -14,15 +14,15 @@ Reconcile a foreign-currency invoice with its local tax bands for a German issue
 
 ## Legal basis
 
-[UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) generally uses the BMF monthly average for the month of supply or receipt of an advance before supply. The tax office can allow documented daily rates. Special schemes have separate conversion rules. The [BMF table through November 2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Umrechnungskurse/2026-12-01-umsatzsteuer-umrechnungskurse-2026.pdf?__blob=publicationFile&v=2) quotes foreign units for one euro. The checked snapshot has 29 currencies and eleven months. December is blank. The application cannot determine whether a manual or fixed rate has been authorised.
+[UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) generally uses the BMF monthly average for the month of supply or receipt of an advance before supply. The tax office can allow documented daily rates. Special schemes have separate conversion rules. The [BMF table through November 2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Umrechnungskurse/2026-12-01-umsatzsteuer-umrechnungskurse-2026.pdf?__blob=publicationFile&v=2) quotes foreign units for one euro. The quotes come from the Bundesbank, see [DE-36](DE-36-monthly-quote-publications.md). The application cannot determine whether a manual or fixed rate has been authorised.
 
 ## Current implementation
 
-[Published monthly quotes](../../../../../support/tax/countries/de/monthly_rates.go) · [Quote selection](../../../../../actions/document_forms.go) · [Invoice](../../../../../actions/invoice_build.go) · [Advance](../../../../../actions/invoice_payments.go) · [Recurring issue](../../../../../actions/generators.go) · [Invoice form](../../../../../resources/js/features/invoices/components/invoice-form.tsx) · [Expense form](../../../../../resources/js/features/expenses/components/expense-form.tsx)
+[Monthly quotes](../../../../../support/tax/countries/de/monthly_rates.go) · [Quote selection](../../../../../actions/document_forms.go) · [Invoice](../../../../../actions/invoice_build.go) · [Advance](../../../../../actions/invoice_payments.go) · [Recurring issue](../../../../../actions/generators.go) · [Invoice form](../../../../../resources/js/features/invoices/components/invoice-form.tsx) · [Expense form](../../../../../resources/js/features/expenses/components/expense-form.tsx)
 
 [GOBL conversion](../../../../../support/tax/documents/currency.go) · [Document rate storage](../../../../../database/migrations/2026_12_24_000023_preserve_document_rates.go)
 
-[Publication checks](DE-36-monthly-quote-publications.md) · [Monthly ledger](../../../../../support/tax/countries/de/bmf.json)
+[Monthly quote lookup](DE-36-monthly-quote-publications.md)
 
 ## Formula and rounding
 
@@ -36,8 +36,8 @@ For a January supply invoiced in December, 1 EUR = 1.1738 USD. USD 117,380 net c
 
 ## Edge cases
 
-Confirm the actual tax point. Before the ministry letter date the monthly quote is unavailable. The current month, a future date, an unlisted currency or a month outside this snapshot has no automatic quote. Supply a permitted rate or add the next published table. A recurring run cannot silently reuse the previous month's quote. Approved cash accounting uses the receipt month under § 16(6). Cash accounting, special schemes, authority approval, live publication updates and the legal suitability of a user override are outside the verified scope. The June CZK rate of 24.208 gives exactly EUR 0.625 for CZK 15.13 and EUR 12,500,000.625 for CZK 302,600,015.13. Both round up to the next cent. The reciprocal is finite precision. Very large figures at exact half-cent boundaries may differ from direct division.
+Confirm the actual tax point. The current month, a future date, an unlisted currency or a month the Bundesbank has not published has no automatic quote. Supply a permitted rate. A recurring run cannot silently reuse the previous month's quote. Approved cash accounting uses the receipt month under § 16(6). Cash accounting, special schemes, authority approval and the legal suitability of a user override are outside the verified scope. The June CZK rate of 24.208 gives exactly EUR 0.625 for CZK 15.13 and EUR 12,500,000.625 for CZK 302,600,015.13. Both round up to the next cent. The reciprocal is finite precision. Very large figures at exact half-cent boundaries may differ from direct division.
 
 ## Tests
 
-[Published month and currency boundaries](../../../../../support/tax/countries/de/monthly_rates_test.go) · [Supply month, missing quote, partial payment and manual precedence](../../../../../tests/feature/german_rates_test.go) · [Receipt month](../../../../../tests/feature/company_currency_test.go) · [Two converted bands and ordinary payments](../../../../../tests/feature/international_documents_test.go)
+[Month boundaries, caching and outages](../../../../../support/tax/countries/de/monthly_rates_test.go) · [Supply month, missing quote, partial payment and manual precedence](../../../../../tests/feature/german_rates_test.go) · [Receipt month](../../../../../tests/feature/company_currency_test.go) · [Two converted bands and ordinary payments](../../../../../tests/feature/international_documents_test.go)

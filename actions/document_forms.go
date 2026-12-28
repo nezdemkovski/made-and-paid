@@ -236,7 +236,7 @@ func ExchangeRateFor(ctx context.Context, accountID int64, currency string, day 
 func documentQuote(ctx context.Context, accountID int64, local, currency string, day *date.Date) (ExchangeRateLookup, error) {
 	out, err := exchangeRateIn(ctx, accountID, local, currency, day)
 	if err == nil && out.Rate == nil && day != nil {
-		out.Rate = monthlyDocumentRate(ctx, local, currency, *day)
+		out.Rate, err = monthlyDocumentRate(ctx, local, currency, *day)
 	}
 	return out, err
 }
@@ -246,17 +246,20 @@ func fixedRateOn(ctx context.Context, accountID int64, currency string, day date
 		WhereRaw("valid_from is null or ? between valid_from and valid_until", day).First(ctx)
 }
 
-func monthlyDocumentRate(ctx context.Context, local, currency string, day date.Date) *numeric.Decimal {
+func monthlyDocumentRate(ctx context.Context, local, currency string, day date.Date) (*numeric.Decimal, error) {
 	provider, ok := country.Capability[country.MonthlyExchangeRates](documents.Registry(), currentCountry(ctx))
 	if !ok || day.IsZero() {
-		return nil
+		return nil, nil
 	}
-	rate, ok := provider.MonthlyRate(day, models.Today(ctx), local, currency)
-	if !ok {
-		return nil
+	rate, err := provider.MonthlyRate(ctx, day, local, currency)
+	if errors.Is(err, country.ErrNoExchangeRate) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, errExchangeRateUnavailable
 	}
 	value := money.FromAmount(rate)
-	return &value
+	return &value, nil
 }
 
 func exchangeRateIn(ctx context.Context, accountID int64, local, currency string, day *date.Date) (ExchangeRateLookup, error) {
@@ -323,7 +326,11 @@ func resolveDocumentRate(ctx context.Context, accountID int64, currency, local s
 			return entered.Round(decimal.RateScale), nil
 		}
 		if monthly {
-			if quote := monthlyDocumentRate(ctx, local, currency, day); quote != nil && entered.Equal(*quote) {
+			quote, err := monthlyDocumentRate(ctx, local, currency, day)
+			if err != nil {
+				return numeric.Decimal{}, err
+			}
+			if quote != nil && entered.Equal(*quote) {
 				return *quote, nil
 			}
 		}
@@ -335,7 +342,11 @@ func resolveDocumentRate(ctx context.Context, accountID int64, currency, local s
 			return fixed.Rate, err
 		}
 		if monthly {
-			if quote := monthlyDocumentRate(ctx, local, currency, day); quote != nil {
+			quote, err := monthlyDocumentRate(ctx, local, currency, day)
+			if err != nil {
+				return numeric.Decimal{}, err
+			}
+			if quote != nil {
 				return *quote, nil
 			}
 		}

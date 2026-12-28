@@ -3,6 +3,7 @@ package vatreport
 import (
 	"testing"
 
+	"github.com/invopop/gobl/num"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/numeric"
@@ -10,6 +11,11 @@ import (
 	"app/models"
 	"app/support/tax/decimal"
 )
+
+var published = map[MonthlyRate]num.Amount{
+	{Month: date.Date{Year: Year, Month: 1, Day: 1}, Currency: "USD"}: num.MakeAmount(11738, 4),
+	{Month: date.Date{Year: Year, Month: 2, Day: 1}, Currency: "USD"}: num.MakeAmount(11824, 4),
+}
 
 func TestPriorYearAndStartupThresholdsStayInclusiveUntilFirstCentAbove(t *testing.T) {
 	for _, x := range []struct {
@@ -149,26 +155,25 @@ func TestForeignAdvanceAndBalanceUseTheirOwnMonths(t *testing.T) {
 	i.Supplier.V.VatPayer = true
 	i.VatRows.V = []models.VatRow{{Rate: numeric.FromInt(19), Base: numeric.MustParse("2347.60"), Vat: numeric.MustParse("446.04"), BaseLocal: numeric.MustParse("1985.45"), VatLocal: numeric.MustParse("377.24")}}
 	payments := []Receipt{{1, jan, decimal.MustParse("1396.82")}, {1, jan.AddMonths(11), decimal.MustParse("1396.82")}}
-	published := date.Date{Year: Year, Month: 2, Day: 2}
 	for _, tc := range []struct {
 		month   int
 		cash    bool
 		balance string
 	}{{1, false, "190.00"}, {2, false, "188.48"}, {1, true, "190.00"}, {2, true, "0.00"}} {
-		a := New(Period{AsOf: published, Year: Year, Month: tc.month, Months: 1, Worksheet: true, Cash: tc.cash})
+		a := New(Period{Quotes: published, Year: Year, Month: tc.month, Months: 1, Worksheet: true, Cash: tc.cash})
 		a.AddSale(i, payments)
 		r := a.Finish()
 		if r.Balance != tc.balance || len(r.Issues) > 0 {
 			t.Errorf("%+v: %+v", tc, r)
 		}
 	}
-	early := New(Period{AsOf: published.AddDays(-1), Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true})
-	early.AddSale(i, payments)
-	if r := early.Finish(); len(r.Lines) > 0 || len(r.Issues) != 1 || r.Issues[0] != ReviewRate {
+	missing := New(Period{Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true})
+	missing.AddSale(i, payments)
+	if r := missing.Finish(); len(r.Lines) > 0 || len(r.Issues) != 1 || r.Issues[0] != ReviewRate {
 		t.Fatal(r)
 	}
 	i.Currency = "ZZZ"
-	a := New(Period{AsOf: published, Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true})
+	a := New(Period{Quotes: published, Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true})
 	a.AddSale(i, payments)
 	if r := a.Finish(); len(r.Lines) > 0 || len(r.Issues) != 1 || r.Issues[0] != ReviewRate {
 		t.Fatal(r)
@@ -437,7 +442,7 @@ func TestForeignAdvanceLeavesUnroundedSupplyShareBeforeEuroConversion(t *testing
 	i.Supplier.V.VatPayer = true
 	i.VatRows.V = []models.VatRow{{Rate: n("19"), Base: n("82.76"), Vat: n("15.72"), BaseLocal: n("69.99"), VatLocal: n("13.29")}}
 	run := func(amount string) Report {
-		a := New(Period{Year: Year, Month: 2, Months: 1, Worksheet: true, AsOf: feb.AddMonths(1)})
+		a := New(Period{Year: Year, Month: 2, Months: 1, Worksheet: true, Quotes: published})
 		a.AddSale(i, []Receipt{{1, jan, decimal.MustParse(amount)}})
 		return a.Finish()
 	}
@@ -460,7 +465,7 @@ func TestForeignCashVATIsIndependentOfReceiptOrderWithinMonth(t *testing.T) {
 	i.Supplier.V.VatPayer = true
 	i.VatRows.V = []models.VatRow{{Rate: n("19"), Base: n("1173.80"), Vat: n("223.02"), BaseLocal: n("1000"), VatLocal: n("190")}}
 	for _, amounts := range [][]string{{"1396.82"}, {"101", "123", "1172.82"}, {"123", "101", "1172.82"}} {
-		a := New(Period{Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true, AsOf: jan.AddMonths(1)})
+		a := New(Period{Year: Year, Month: 1, Months: 1, Worksheet: true, Cash: true, Quotes: published})
 		var ps []Receipt
 		for _, v := range amounts {
 			ps = append(ps, Receipt{1, jan, decimal.MustParse(v)})
@@ -471,7 +476,7 @@ func TestForeignCashVATIsIndependentOfReceiptOrderWithinMonth(t *testing.T) {
 			t.Errorf("%v: %+v", amounts, r)
 		}
 	}
-	a := New(Period{Year: Year, Month: 1, Months: 3, Worksheet: true, Cash: true, AsOf: jan.AddMonths(3)})
+	a := New(Period{Year: Year, Month: 1, Months: 3, Worksheet: true, Cash: true, Quotes: published})
 	half := decimal.MustParse("698.41")
 	a.AddSale(i, []Receipt{{1, jan, half}, {1, jan.AddMonths(1), half}})
 	if r := a.Finish(); len(r.Issues) != 0 || len(r.Sources) != 2 || r.Sources[0].Base != "500.00" || r.Sources[1].Base != "496.36" || r.Sources[1].Tax != "94.31" || r.Balance != "189.24" {

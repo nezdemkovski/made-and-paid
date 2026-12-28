@@ -2,14 +2,43 @@ package feature_test
 
 import (
 	"net/http"
+	"net/url"
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/httpclienttest"
+	"go.laravel.com/laraveltest"
+
+	"app/actions"
+	"app/models"
+	"app/support/tax/countries/de/vatreport"
 )
+
+const averagesEndpoint = "https://api.statistiken.bundesbank.de/rest/data/BBEX3/*"
+
+var averages = map[string]string{
+	"USD 2026-01": "1.1738", "USD 2026-02": "1.1824", "USD 2026-11": "1.1064", "CZK 2026-06": "24.208",
+}
+
+func bundesbankAnswer(req *httpclienttest.Request) httpclienttest.Answer {
+	u, _ := url.Parse(req.URL)
+	currency, month := strings.Split(u.Path, ".")[1], u.Query().Get("startPeriod")
+	const columns = "BBK_STD_CURRENCY;TIME_PERIOD;OBS_VALUE\r\n"
+	if quote := averages[currency+" "+month]; quote != "" {
+		return httpclienttest.Text(columns + currency + ";" + month + ";" + quote + "\r\n")
+	}
+	return httpclienttest.Text(columns)
+}
+
+func withAverages(client *laraveltest.Client) *httpclienttest.Fake {
+	return httpclienttest.New(client).PreventStrayRequests().Respond(averagesEndpoint, httpclienttest.AnswerFunc(bundesbankAnswer))
+}
 
 func TestGermanMonthlyRateUsesSupplyMonthAndPreservesThePublishedQuote(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-24"))
+	withAverages(client)
 	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Seller", "country": "DE", "vat_mode": "vat_payer", "vat_no": "DE123456788"}).AssertRedirect("/dashboard")
 	buyer := addContact(t, client, map[string]any{"country": "DE", "name": "Buyer"})
 	for _, tc := range []struct{ day, price string }{
@@ -49,10 +78,51 @@ func TestGermanMonthlyQuoteWaitsForPublication(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-01-31"))
 	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Seller", "country": "DE"}).AssertRedirect("/dashboard")
+	fx := httpclienttest.New(client).PreventStrayRequests().Respond(averagesEndpoint, httpclienttest.NewSequence(
+		httpclienttest.Text("BBK_STD_CURRENCY;TIME_PERIOD;OBS_VALUE\r\n"), httpclienttest.AnswerFunc(bundesbankAnswer)))
 	query := map[string]any{"rate_currency": "USD", "rate_date": "2026-01-01"}
 	lookUpOnForm(client, "/invoices/create", "exchangeRate", query).AssertProp("exchangeRate.rate", nil)
+	fx.AssertNothingSent()
 	client.TravelTo(day(t, "2026-02-01"))
 	lookUpOnForm(client, "/invoices/create", "exchangeRate", query).AssertProp("exchangeRate.rate", nil)
-	client.TravelTo(day(t, "2026-02-02"))
-	lookUpOnForm(client, "/invoices/create", "exchangeRate", query).AssertProp("exchangeRate.rate", "0.8519338899301414")
+	for range 2 {
+		lookUpOnForm(client, "/invoices/create", "exchangeRate", query).AssertProp("exchangeRate.rate", "0.8519338899301414")
+	}
+	fx.AssertSentCount(2)
+}
+
+func TestBundesbankOutageBlocksOnlyDocumentsWithoutARate(t *testing.T) {
+	s := newInvoicesAPI(t)
+	companyIn(t, s.web, s.account, "DE")
+	fx := httpclienttest.New(s.guest).PreventStrayRequests().Respond(averagesEndpoint, httpclienttest.Status(http.StatusServiceUnavailable))
+	body := map[string]any{"currency": "USD", "issued_on": "2026-10-30", "lines": []any{line("Goods", "1", "100", "0")}}
+	assertAPIError(s.api.PostJSON(s.path("/invoices"), invoiceForm(s.buyer.ID, body)), http.StatusBadRequest, "EXCHANGE_RATE_UNAVAILABLE")
+	s.web.AssertDatabaseCount("invoices", 0)
+	fx.AssertSentCount(1)
+	body["exchange_rate"] = "0.9"
+	inv := s.create(t, body)
+	s.web.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "exchange_rate": "0.9", "total_local": "90.00"})
+	fx.AssertSentCount(1)
+}
+
+func TestGermanWorksheetFlagsReceiptsDuringABundesbankOutageAndRecovers(t *testing.T) {
+	c, a := ownerClient(t)
+	c.TravelTo(day(t, "2026-12-24"))
+	buyer := germanCompany(t, c, a)
+	if _, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer}); err != nil {
+		t.Fatal(err)
+	}
+	i := issue(t, c, invoiceForm(buyer.ID, map[string]any{"issued_on": "2026-01-15", "currency": "USD", "exchange_rate": "0.85", "lines": []any{line("Design", "1", "1173.80", "19")}}))
+	onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2026-01-20", "amount": "1396.82", "local_amount": "1190", "account_amount": "1190"}).AssertFlash("toast.code", "PAYMENT_RECORDED")
+	fx := httpclienttest.New(c).PreventStrayRequests().Respond(averagesEndpoint, httpclienttest.NewSequence(httpclienttest.FailedConnection(), httpclienttest.AnswerFunc(bundesbankAnswer)))
+	for n, want := range []struct {
+		balance string
+		issues  int
+	}{{"0.00", 1}, {"190.00", 0}, {"190.00", 0}} {
+		r, err := actions.GermanVAT(c.Context(), a.ID, 2026, 1, 1, true)
+		if err != nil || r.Balance != want.balance || len(r.Issues) != want.issues || want.issues == 1 && r.Issues[0] != vatreport.ReviewRate {
+			t.Fatalf("report %d: %+v %v", n+1, r, err)
+		}
+	}
+	fx.AssertSentCount(2)
 }

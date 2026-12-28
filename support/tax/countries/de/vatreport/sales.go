@@ -10,7 +10,6 @@ import (
 
 	"app/models"
 	"app/support/money"
-	"app/support/tax/countries/de"
 	"app/support/tax/decimal"
 	"app/support/tax/reports"
 )
@@ -189,7 +188,7 @@ func (a *aggregate) recognize(on date.Date, row models.VatRow, total num.Amount,
 			a.issue(ReviewReceipts)
 		}
 		if foreign {
-			quote, ok := de.MonthlyQuote(p.PaidOn, a.period.AsOf, currency)
+			quote, ok := a.period.Quotes[MonthlyRate{Month: date.Date{Year: p.PaidOn.Year, Month: p.PaidOn.Month, Day: 1}, Currency: currency}]
 			if !ok {
 				a.issue(ReviewRate)
 				continue

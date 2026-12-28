@@ -169,6 +169,7 @@ func TestGermanCashReportUsesAllSameDayReceiptsOnOldInvoices(t *testing.T) {
 func TestGermanCashSalesUseReceiptMonthAndEUServiceAdvancesUsePaymentDate(t *testing.T) {
 	c, a := ownerClient(t)
 	c.TravelTo(day(t, "2026-12-24"))
+	withAverages(c)
 	buyer := germanCompany(t, c, a)
 	_, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer})
 	if err != nil {
@@ -199,6 +200,7 @@ func TestGermanCashSalesUseReceiptMonthAndEUServiceAdvancesUsePaymentDate(t *tes
 func TestGermanForeignEUServiceConvertsOnlyTheBalanceAtSupply(t *testing.T) {
 	c, a := ownerClient(t)
 	c.TravelTo(day(t, "2026-12-24"))
+	withAverages(c)
 	germanCompany(t, c, a)
 	_, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer})
 	if err != nil {
@@ -248,6 +250,7 @@ func TestGermanPrepaidServiceAppearsInZMAtSupply(t *testing.T) {
 func TestGermanLinkedAdvanceConvertsOnlyTheBalanceAtSupply(t *testing.T) {
 	c, a := ownerClient(t)
 	c.TravelTo(day(t, "2026-12-24"))
+	withAverages(c)
 	buyer := germanCompany(t, c, a)
 	_, err := db.Table("companies").WhereEq("account_id", a.ID).Update(c.Context(), db.Values{"vat_no": "DE111111125", "vat_mode": models.VatModeVatPayer})
 	if err != nil {

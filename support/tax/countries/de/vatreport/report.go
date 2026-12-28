@@ -140,7 +140,13 @@ type Report struct {
 	Balance  string      `json:"balance"`
 }
 
+type MonthlyRate struct {
+	Month    date.Date
+	Currency string
+}
+
 type Period struct {
+	Quotes                                    map[MonthlyRate]num.Amount
 	AsOf                                      date.Date
 	Year, Month, Months                       int
 	Cash, StartYear, Worksheet, SmallBusiness bool

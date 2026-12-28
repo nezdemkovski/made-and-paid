@@ -1098,3 +1098,14 @@ The [German review](de.md) separates statutory checks from format and product de
 | REP-43 | 2026-12-27 | unchanged | The guard compares the same sums. [Negative stock](../../tests/feature/inventory_test.go#L211) passed before and after the change. |
 | REP-53 | 2026-12-27 | unchanged | The guard compares the same sums. [Document edits](../../tests/feature/inventory_test.go#L369) passed before and after the change. |
 | REP-45 | 2026-12-27 | unchanged | [setMove](../../actions/inventory_moves.go#L210) stores the same signed quantity and local price. [Foreign movements](../../tests/feature/inventory_test.go#L230) passed before and after the change. |
+
+## German monthly rates from the Bundesbank on 28 December 2026
+
+The bundled BMF table was replaced by a lookup. [UStG § 16(6)](https://www.gesetze-im-internet.de/ustg_1980/__16.html) still refers to the averages the BMF publishes.
+
+| ID | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| DE-36 | 2026-12-28 | product | All 319 bundled quotes for January to November 2026 were compared with the [Bundesbank statistics API](https://api.statistiken.bundesbank.de/rest/data/BBEX3/M.USD.EUR.BB.AC.A02?startPeriod=2026-01&endPeriod=2026-01&detail=dataonly&format=sdmx_csv). 318 are equal. NOK in March 2026 is 11.1658 instead of 11.1657. The BMF site refused automated requests, so that value was not rechecked. December was not listed yet. [Tests](../../support/tax/countries/de/monthly_rates_test.go) cover month end, one request per month, outages and unexpected answers. |
+| DE-25 | 2026-12-28 | unchanged | Conversion and rounding did not change. [USD 117,380 in January still gives EUR 100,000.00 and CZK 15.13 in June gives EUR 0.63.](../../tests/feature/german_rates_test.go) |
+| DE-39 | 2026-12-28 | unchanged | The worksheet receives its quotes as input. [January and February receipts give the same tax.](../../support/tax/countries/de/vatreport/report_test.go) [An outage excludes the receipt with a review note, and the next request restores EUR 190.00.](../../tests/feature/german_rates_test.go) |
+| DOC-08 | 2026-12-28 | product | The German lookup now requests a closed month. [An outage refuses a document without a rate and accepts an entered one.](../../tests/feature/german_rates_test.go) |

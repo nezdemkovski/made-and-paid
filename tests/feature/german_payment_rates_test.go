@@ -24,10 +24,10 @@ func TestECBPaymentRateNeverReplacesTheGermanDocumentRate(t *testing.T) {
 			companyIn(t, client, account, "DE")
 			bank := addBankAccount(t, client, map[string]any{"name": "USD", "currency": "USD"})
 			buyer := addContact(t, client, map[string]any{"country": "DE", "name": "Buyer"})
-			fx := httpclienttest.New(client).Respond(tc.endpoint, httpclienttest.Text(rates)).PreventStrayRequests()
+			fx := withAverages(client).Respond(tc.endpoint, httpclienttest.Text(rates))
 			lookUpOnForm(client, "/invoices/create", "exchangeRate", map[string]any{"rate_currency": "USD", "rate_date": "2026-12-14"}).AssertProp("exchangeRate.rate", nil)
 			inv := issue(t, client, invoiceForm(buyer.ID, map[string]any{"bank_account_id": bank.ID, "currency": "USD", "issued_on": "2026-01-31", "taxable_fulfillment_due": "2026-01-31", "lines": []any{line("Design", "1", "100", "0")}}))
-			fx.AssertSentCount(0)
+			fx.AssertSentCount(1)
 			payment := map[string]any{"paid_on": tc.payment, "amount": "15.15"}
 			if tc.want == "" {
 				path := "/invoices/" + itoa(inv.ID)
@@ -41,7 +41,7 @@ func TestECBPaymentRateNeverReplacesTheGermanDocumentRate(t *testing.T) {
 				onInvoice(t, client, http.MethodPost, inv.ID, "/payments", payment)
 				client.AssertDatabaseHas("invoice_payments", db.Values{"invoice_id": inv.ID, "local_amount": tc.want, "rate_provider": "ECB", "rate_published_on": tc.publication, "units_per_euro": tc.quote})
 			}
-			fx.AssertSentCount(1)
+			fx.AssertSentCount(2)
 			client.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "exchange_rate": "0.8519338899301414"})
 		})
 	}

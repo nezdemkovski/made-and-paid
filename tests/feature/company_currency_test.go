@@ -3,8 +3,6 @@ package feature_test
 import (
 	"net/http"
 	"testing"
-
-	"go.laravel.com/httpclienttest"
 )
 
 func TestGermanAdvanceUsesTheReceiptMonthUnlessAFixedRateApplies(t *testing.T) {
@@ -14,7 +12,7 @@ func TestGermanAdvanceUsesTheReceiptMonthUnlessAFixedRateApplies(t *testing.T) {
 	companyIn(t, s.web, s.account, "DE")
 	saveCompany(t, s.web, map[string]any{"country": "DE", "vat_no": "DE123456788"})
 	newBankAccount(s.web, "USD")
-	fx := httpclienttest.New(s.guest)
+	fx := withAverages(s.guest)
 	for _, tc := range []struct {
 		fixed, rate, total string
 	}{
@@ -35,5 +33,5 @@ func TestGermanAdvanceUsesTheReceiptMonthUnlessAFixedRateApplies(t *testing.T) {
 		s.api.Get(s.on(*paid.Payments[0].TaxDocumentID, "")).AssertOK().AssertJSONPath("exchange_rate", tc.rate).AssertJSONPath("total_local", tc.total).
 			AssertJSONPath("issued_on", "2026-11-03").AssertJSONPath("taxable_fulfillment_due", "2026-11-03").AssertJSONPath("paid_on", "2026-11-03")
 	}
-	fx.AssertNothingSent()
+	fx.AssertSentCount(1)
 }
