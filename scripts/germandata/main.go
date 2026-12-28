@@ -17,13 +17,13 @@ const maxDownload = 8 << 20
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: germandata bmf|banks [flags]")
+		fmt.Fprintln(os.Stderr, "usage: germandata rates|banks [flags]")
 		os.Exit(2)
 	}
 	var err error
 	switch os.Args[1] {
-	case "bmf":
-		err = runBMF(os.Args[2:])
+	case "rates":
+		err = runRates(os.Args[2:])
 	case "banks":
 		err = runBanks(os.Args[2:])
 	default:
@@ -66,7 +66,7 @@ func fetch(raw, host string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "made-and-paid-reference-data")
+	req.Header.Set("User-Agent", "reference-data-updater")
 	res, err := client.Do(req)
 	if err != nil {
 		return nil, err

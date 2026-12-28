@@ -23,12 +23,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: BMF VAT exchange rates
-            source: bmf
+          - name: German VAT exchange rates
+            source: rates
             data: support/tax/countries/de/bmf.json
-            branch: reference-data/bmf-vat-rates
+            branch: reference-data/german-vat-rates
             scope: tax
-            review: Compare every new quote with the BMF table. `published_on` is the day this workflow first saw the month. You may set it to the date of the BMF letter in the table footnotes, never earlier. See DE-36 in docs/calculations.
+            review: The quotes are Bundesbank monthly averages. Wait for the BMF letter and compare every quote with its table, because the letter decides. Then set `source` to the letter and `published_on` to its date. The Go tests fail until `source` names the letter. The updater keeps these edits. See DE-36 in docs/calculations.
           - name: German bank directory
             source: banks
             data: support/tax/countries/de/banks.tsv
@@ -49,14 +49,21 @@ jobs:
           cache-dependency-path: go.sum
       - name: Test the updater
         run: go test ./scripts/germandata
+      - name: Find the open proposal
+        id: proposal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open="$(gh pr list --head "$BRANCH" --state open --json number,isCrossRepository --jq 'map(select(.isCrossRepository | not)) | .[0].number // empty')"
+          echo "open=$open" >> "$GITHUB_OUTPUT"
+          if [ -n "$open" ]; then
+            gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/$DATA?ref=$BRANCH" > "$RUNNER_TEMP/pending"
+          fi
       - name: Fetch and validate the official data
         id: update
         run: |
           args=()
-          if git fetch --quiet --depth=1 origin "$BRANCH" 2>/dev/null; then
-            git show "FETCH_HEAD:$DATA" > "$RUNNER_TEMP/pending"
-            if [ "$SOURCE" = bmf ]; then args=(-pending "$RUNNER_TEMP/pending"); fi
-          fi
+          if [ "$SOURCE" = rates ] && [ -f "$RUNNER_TEMP/pending" ]; then args=(-pending "$RUNNER_TEMP/pending"); fi
           summary="$(go run ./scripts/germandata "$SOURCE" "${args[@]}")"
           echo "summary=$summary" >> "$GITHUB_OUTPUT"
       - name: Open or update the pull request
@@ -64,19 +71,19 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.REFERENCE_DATA_TOKEN || github.token }}
           OWN_TOKEN: ${{ secrets.REFERENCE_DATA_TOKEN != '' }}
+          OPEN: ${{ steps.proposal.outputs.open }}
           TITLE: "feat(${{ matrix.scope }}): ${{ steps.update.outputs.summary }}"
           REVIEW: ${{ matrix.review }}
         run: |
-          open="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
-          if [ -n "$open" ] && cmp -s "$RUNNER_TEMP/pending" "$DATA"; then
-            echo "Pull request #$open already proposes this data."
+          if [ -n "$OPEN" ] && cmp -s "$RUNNER_TEMP/pending" "$DATA"; then
+            echo "Pull request #$OPEN already proposes this data."
             exit 0
           fi
           body="The scheduled updater fetched and validated new official data. It stops when the source changes shape or revises a value already in the repository.
 
           $REVIEW
 
-          Do not merge without review."
+          Do not merge without review. When newer data appears, the updater rebuilds this branch and drops commits to other files."
           if [ "$OWN_TOKEN" != true ]; then
             body="$body
 
@@ -88,8 +95,9 @@ jobs:
           git switch --create "$BRANCH"
           git commit --quiet --message "$TITLE" -- "$DATA"
           git push --force origin "HEAD:refs/heads/$BRANCH"
-          if [ -n "$open" ]; then
-            gh pr edit "$open" --title "$TITLE" --body "$body"
-          else
-            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$body"
+          if [ -n "$OPEN" ]; then
+            gh pr edit "$OPEN" --title "$TITLE" --body "$body"
+          elif ! gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$body"; then
+            echo "::error title=The pull request could not be opened::Allow GitHub Actions to create pull requests in Settings, Actions, General, or add the REFERENCE_DATA_TOKEN secret. The data is ready on the branch: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
+            exit 1
           fi
