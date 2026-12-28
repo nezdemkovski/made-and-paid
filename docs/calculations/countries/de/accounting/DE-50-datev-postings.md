@@ -4,9 +4,9 @@
 
 **Verification status** Partial
 
-**Last verified** 24 December 2026 for the EXTF structure and local reconciliation
+**Last verified** 28 December 2026 for the EXTF structure, local reconciliation and the 2027 accounts and tax keys
 
-**Code reviewed** 27 December 2026
+**Code reviewed** 28 December 2026
 
 ## Purpose
 
@@ -26,7 +26,7 @@ The export takes a repeatable-read snapshot of the monthly documents, correction
 
 ## Formula and rounding
 
-Select issued invoices and expenses by issue date for a German account in 2025 or 2026. Skip drafts, cancelled or deleted invoices, deleted expenses and pro formas. The calendar year starts on 1 January. Format version 700, category 21, batch version 13 uses four-digit nominal accounts, Windows-1252, semicolons and CRLF. Each VAT band gives one absolute gross amount in EUR and a debit or credit on the personal account. Negative amounts reverse that side. Corrections include the original number. Use the existing GOBL gross and VAT bands. Confirm VAT to the cent by rounding gross × rate ÷ (100 + rate) half away from zero. Require signed band totals to equal the document total exactly.
+Select issued invoices and expenses by issue date for a German account in a [supported year](../../../../../support/tax/countries/de/accounting/years.go), currently 2025 to 2027. Skip drafts, cancelled or deleted invoices, deleted expenses and pro formas. The calendar year starts on 1 January. Format version 700, category 21, batch version 13 uses four-digit nominal accounts, Windows-1252, semicolons and CRLF. Each VAT band gives one absolute gross amount in EUR and a debit or credit on the personal account. Negative amounts reverse that side. Corrections include the original number. Use the existing GOBL gross and VAT bands. Confirm VAT to the cent by rounding gross × rate ÷ (100 + rate) half away from zero. Require signed band totals to equal the document total exactly.
 
 | Posting | SKR03 | SKR04 | BU |
 |---|---|---|---|
@@ -35,9 +35,9 @@ Select issued invoices and expenses by issue date for a German account in 2025 o
 | Declared small business sale | 8192 | 4184 | Blank |
 | General business cost | 4900 | 6300 | 0009 for fully deductible 19%, 0008 for 7%, blank without input tax |
 
-For domestic small-business sales under § 19(1) from 1 January 2025, use the accounts in the [DATEV accounting release notes](https://apps.datev.de/myupdates/delivery/products/del.delivery.765/product/del.delivery.765_product.27206). The 2026 charts confirm [SKR03 account 8192](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11174%20SKR03%20BilrUg.pdf#page=26) and [SKR04 account 4184](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11175%20SKR04%20BilrUg.pdf#page=14).
+For domestic small-business sales under § 19(1) from 1 January 2025, use the accounts in the [DATEV accounting release notes](https://apps.datev.de/myupdates/delivery/products/del.delivery.765/product/del.delivery.765_product.27206). The [2027 charts](https://wissensplattform.apps.datev.de/help/document/0907818) (SKR03 and SKR04, both marked “Gültig für 2027”) keep 8192/4184, 8400/4400, 8300/4300 and 4900/6300 with the same labels. The [2027 tax key table](https://wissensplattform.apps.datev.de/help/document/0907055) keeps key 8 for 7% and key 9 for 19% input VAT, box 66. None of these accounts is among the [accounts retired in 2027](https://wissensplattform.apps.datev.de/help/document/1029365). The [header format](https://developer.datev.de/de/file-format/details/datev-format/format-description/header) still uses version 700 and format version 13. The 2026 charts confirm [SKR03 account 8192](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11174%20SKR03%20BilrUg.pdf#page=26) and [SKR04 account 4184](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11175%20SKR04%20BilrUg.pdf#page=14).
 
-For 2025 and 2026, check the proposed revenue account when a small-business invoice explicitly excludes a sale from [§ 19 turnover](https://www.gesetze-im-internet.de/ustg_1980/__19.html). The exclusion alone cannot establish the VAT treatment. A EUR 100 sale still posts once to 8192 or 4184. Its document in `reconciliation.json` carries a `Review` message. An unset class or `outside_cz` leaves the message absent.
+For 2025 to 2027, check the proposed revenue account when a small-business invoice explicitly excludes a sale from [§ 19 turnover](https://www.gesetze-im-internet.de/ustg_1980/__19.html). The exclusion alone cannot establish the VAT treatment. A EUR 100 sale still posts once to 8192 or 4184. Its document in `reconciliation.json` carries a `Review` message. An unset class or `outside_cz` leaves the message absent.
 
 ## Expected calculation and worked example
 
@@ -59,4 +59,4 @@ Personal account numbers use 10000 or 70000 plus a company-specific ordinal (1�
 
 [Accounting boundaries](../../../../../support/tax/countries/de/accounting/exports_test.go)
 
-[Both charts, signs, tax keys and malformed references](../../../../../support/tax/countries/de/accounting/accounting_test.go) · [Actual ZIP and cash comparison](../../../../../tests/feature/german_accounting_test.go)
+[Both charts, signs, tax keys and malformed references](../../../../../support/tax/countries/de/accounting/accounting_test.go) · [Actual ZIP and cash comparison](../../../../../tests/feature/german_accounting_test.go) · [January 2027 batch](../../../../../tests/feature/german_year_change_test.go)

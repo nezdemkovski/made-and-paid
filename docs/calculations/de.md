@@ -14,10 +14,10 @@ Open **Reports → German accounting** or use Exports. Members need access to re
 
 | Task | Supported scope | Review before use |
 |---|---|---|
-| Small business monitoring | 2025 and 2026, actual receipts and the start year in report settings | Check prior-year history, off-platform cash, excluded supplies and any waiver. A warning does not change VAT status. |
-| UStVA and ZM | Monthly or quarterly 2026 working figures, payment-month FX, service advances and JSON download. Small businesses see a purchase-only worksheet without input deduction. | Review flagged sales, input deductions and EU transaction classifications. Confirm the filing period for each return separately. Submission and acceptance take place outside the app. |
-| DATEV | Monthly 2025 and 2026 EXTF files, SKR03 or SKR04, invoice copies and available expense attachments | Check the revenue account for flagged § 19 exclusions, reconcile the manifest, check personal accounts and tax keys and perform a trial import with the adviser. Direct DATEV connectivity and a verified import remain open. |
-| Anlage EÜR | Selected 2025 and 2026 fields, recorded payments, category tags and a payment ledger | Check whether flagged receipts in field 111 also belong in field 119. Verify § 11 timing and complete all unrepresented categories before filing. |
+| Small business monitoring | 2025 to 2027, actual receipts and the start year in report settings | Check prior-year history, off-platform cash, excluded supplies and any waiver. A warning does not change VAT status. |
+| UStVA and ZM | Monthly or quarterly 2026 and 2027 working figures, payment-month FX, service advances and JSON download. Small businesses see a purchase-only worksheet without input deduction. | Review flagged sales, input deductions and EU transaction classifications. Confirm the filing period for each return separately. Submission and acceptance take place outside the app. |
+| DATEV | Monthly 2025 to 2027 EXTF files, SKR03 or SKR04, invoice copies and available expense attachments | Check the revenue account for flagged § 19 exclusions, reconcile the manifest, check personal accounts and tax keys and perform a trial import with the adviser. Direct DATEV connectivity and a verified import remain open. |
+| Anlage EÜR | Selected 2025 to 2027 fields, 2027 without line numbers until the BMF publishes the form, recorded payments, category tags and a payment ledger | Check whether flagged receipts in field 111 also belong in field 119. Verify § 11 timing and complete all unrepresented categories before filing. |
 | Banking | German IBAN lookup, statement files, reference matching and ECB reference quotes on payments | Review grouped or ambiguous transactions, missing rates and overlapping imports. Bank feeds require a separate provider. |
 
 The operating business determines the legal treatment. Reports are drafts. No filing receipt, statutory audit or certification is implied.

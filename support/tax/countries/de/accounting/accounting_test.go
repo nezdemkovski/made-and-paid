@@ -69,6 +69,13 @@ func TestCashSplitCarriesHalfCentAcrossYearsAndMovesTheExpenseField(t *testing.T
 	if !strings.Contains(first.Worksheet(2025), "51;229;Arbeitsmittel;0,02") || !strings.Contains(first.Worksheet(2025), "57;185;Abziehbare Vorsteuer;0,01") || !strings.Contains(second.Worksheet(2026), "52;229;Arbeitsmittel;0,03") || !strings.Contains(second.Worksheet(2026), "58;185;Abziehbare Vorsteuer;0,00") {
 		t.Fatal(first.Worksheet(2025), second.Worksheet(2026))
 	}
+	pending := second.Worksheet(2027)
+	if !strings.Contains(pending, "2027;;;Anlage EÜR 2027 noch nicht veröffentlicht: Zeilen offen, Kennzahlen nach Anlage EÜR 2026 prüfen;\r\n") || !strings.Contains(pending, "\r\n2027;;229;Arbeitsmittel;0,03\r\n") || !strings.Contains(pending, "\r\n2027;;185;Abziehbare Vorsteuer;0,00\r\n") {
+		t.Fatal(pending)
+	}
+	if strings.Contains(second.Worksheet(2026), "veröffentlicht") {
+		t.Fatal("published form marked as pending")
+	}
 	if _, ok := ExpenseField([]string{"EUR-229", "EUR-224"}); ok {
 		t.Fatal("two conflicting expense tags")
 	}

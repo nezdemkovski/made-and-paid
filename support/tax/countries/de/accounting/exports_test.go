@@ -129,7 +129,7 @@ func TestCashRejectsUnreconciledPaymentsWithoutChangingWorksheet(t *testing.T) {
 }
 
 func TestSmallBusinessSalesUseSection19AccountsInBothCharts(t *testing.T) {
-	for _, year := range []int{2025, 2026} {
+	for _, year := range []int{2025, 2026, 2027} {
 		for _, tc := range []struct {
 			chart   Chart
 			account string

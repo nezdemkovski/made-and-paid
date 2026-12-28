@@ -36,7 +36,7 @@ func checkGermanPeriod(ctx context.Context, id int64, year int) error {
 	if c.Country != "DE" {
 		return ErrCountryUnsupported
 	}
-	if year > models.Today(ctx).Year || year != 2025 && year != 2026 {
+	if year > models.Today(ctx).Year || !accounting.Supported(year) {
 		return errGermanPeriod
 	}
 	return nil

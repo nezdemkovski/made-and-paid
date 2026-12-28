@@ -4,9 +4,9 @@
 
 **Verification status** Partial
 
-**Last verified** 24 December 2026 for the selected 2026 USt 1 A boxes
+**Last verified** 28 December 2026 for the selected 2026 and 2027 USt 1 A boxes
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 28 December 2026
 
 ## Purpose
 
@@ -14,11 +14,11 @@ Prepare German UStVA figures for manual review and entry.
 
 ## Legal basis
 
-[BMF 2026 USt 1 A and instructions](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2025-12-29-vordruckmuster-USt-voranmeldung-2026.pdf?__blob=publicationFile&v=2) define the box numbers and full-euro bases. [UStG § 18](https://www.gesetze-im-internet.de/ustg_1980/__18.html) governs reporting periods.
+[BMF 2026 USt 1 A and instructions](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2025-12-29-vordruckmuster-USt-voranmeldung-2026.pdf?__blob=publicationFile&v=2) define the box numbers and full-euro bases. For 2027, [ELSTER’s UStVA 2027 instructions](https://www.elster.de/eportal/helpGlobal?themaGlobal=help_ustva_2027) keep every box used here with the same heading and still ask for bases in full euros. The [BMF letter of 22 December 2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2026-12-22-vordruckmuster-USt-voranmeldung-2027.html) publishes the 2027 form. Its site refused automated requests on 28 December 2026, so the comparison used ELSTER. [UStG § 18](https://www.gesetze-im-internet.de/ustg_1980/__18.html) governs reporting periods. [UStG § 12](https://www.gesetze-im-internet.de/ustg_1980/__12.html) keeps 19% and 7% in 2027. The [Jahressteuergesetz 2026](https://www.recht.bund.de/eli/bund/bgbl-1/2026/408) changes neither the rates nor §§ 16, 18, 18b and 20 from 1 January 2027.
 
 ## Current implementation
 
-[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Period and download](../../../../../handlers/accountingreports/accountingreports.go) · [Report](../../../../../resources/js/pages/Reports/Accounting.tsx)
+[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Supported years](../../../../../support/tax/countries/de/vatreport/years.go) · [Account and dates](../../../../../actions/german_vat.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Period and download](../../../../../handlers/accountingreports/accountingreports.go) · [Report](../../../../../resources/js/pages/Reports/Accounting.tsx)
 
 [Purchase tax allocation](../../../../../support/tax/countries/de/vatreport/purchases.go)
 
@@ -32,8 +32,8 @@ Two ordinary 19% sales of EUR 100.55 net give a combined EUR 201.10. Box 81 take
 
 ## Edge cases
 
-Resolve missing payment-month rates and flagged corrections before relying on totals. Select one calendar month or a quarter starting January, April, July or October. Check filing frequency independently. A blank worksheet cannot rule out an obligation. Review unidentified zero rates, foreign place of supply and every flagged item. Additional boxes, special schemes, prepayment offsets, corrections to earlier returns and ELSTER transmission require separate handling. The downloaded JSON is a worksheet.
+Resolve missing payment-month rates and flagged corrections before relying on totals. Select one calendar month or a quarter starting January, April, July or October in a year with a checked form, currently 2026 and 2027. The page opens on the current month. On 1 January 2027 that is January 2027. December 2026 stays selectable. An unchecked year, such as 2028, is refused until its form has been compared. Check filing frequency independently. A blank worksheet cannot rule out an obligation. Review unidentified zero rates, foreign place of supply and every flagged item. Additional boxes, special schemes, prepayment offsets, corrections to earlier returns and ELSTER transmission require separate handling. The downloaded JSON is a worksheet.
 
 ## Tests
 
-[PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)
+[PostgreSQL examples](../../../../../tests/feature/german_vat_report_test.go) · [Year change](../../../../../tests/feature/german_year_change_test.go) · [Thresholds, timing and corrections](../../../../../support/tax/countries/de/vatreport/report_test.go)

@@ -2,6 +2,7 @@ package accounting
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/invopop/gobl/num"
@@ -28,22 +29,21 @@ const (
 
 type category struct {
 	field Field
-	line  int
 	label string
 }
 
 var categories = []category{
-	{Small, 12, "Kleinunternehmer"},
-	{Taxable, 15, "Steuerpflichtige Erlöse"},
-	{Exempt, 16, "Steuerfreie und nicht steuerbare Erlöse"},
-	{OutputVAT, 17, "Vereinnahmte Umsatzsteuer"},
-	{Phone, 43, "Telekommunikation"},
-	{Advice, 46, "Rechtsberatung und Buchführung"},
-	{IT, 50, "Laufende EDV-Kosten"},
-	{Supplies, 51, "Arbeitsmittel"},
-	{Advertising, 54, "Werbung"},
-	{InputVAT, 57, "Abziehbare Vorsteuer"},
-	{Other, 60, "Übrige unbeschränkt abziehbare Ausgaben"},
+	{Small, "Kleinunternehmer"},
+	{Taxable, "Steuerpflichtige Erlöse"},
+	{Exempt, "Steuerfreie und nicht steuerbare Erlöse"},
+	{OutputVAT, "Vereinnahmte Umsatzsteuer"},
+	{Phone, "Telekommunikation"},
+	{Advice, "Rechtsberatung und Buchführung"},
+	{IT, "Laufende EDV-Kosten"},
+	{Supplies, "Arbeitsmittel"},
+	{Advertising, "Werbung"},
+	{InputVAT, "Abziehbare Vorsteuer"},
+	{Other, "Übrige unbeschränkt abziehbare Ausgaben"},
 }
 
 func ExpenseField(tags []string) (Field, bool) {
@@ -123,12 +123,16 @@ func (s *Statement) Add(c Cash, expense bool) (num.Amount, num.Amount, bool) {
 func (s *Statement) Worksheet(year int) string {
 	var out strings.Builder
 	out.WriteString("Jahr;Zeile;Kennzahl;Anlage EÜR - Arbeitsblatt;EUR\r\n")
+	lines := Years[year].Lines
+	if lines == nil {
+		fmt.Fprintf(&out, "%d;;;Anlage EÜR %d noch nicht veröffentlicht: Zeilen offen, Kennzahlen nach Anlage EÜR %d prüfen;\r\n", year, year, latestForm(year))
+	}
 	for _, cat := range categories {
-		line := cat.line
-		if year == 2026 && line >= 43 {
-			line++
+		line := ""
+		if n, ok := lines[cat.field]; ok {
+			line = strconv.Itoa(n)
 		}
-		fmt.Fprintf(&out, "%d;%d;%s;%s;%s\r\n", year, line, cat.field, cat.label, GermanMoney(s.totals[cat.field]))
+		fmt.Fprintf(&out, "%d;%s;%s;%s;%s\r\n", year, line, cat.field, cat.label, GermanMoney(s.totals[cat.field]))
 	}
 	if s.Review {
 		fmt.Fprintf(&out, "%d;;;Ausgaben ohne Zuordnung - prüfen;%s\r\n", year, GermanMoney(s.totals[""]))
