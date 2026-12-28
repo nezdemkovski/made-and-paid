@@ -39,6 +39,7 @@ type vatPeriodView struct {
 	OwnTax            string            `json:"own_tax"`
 	ExcessDeduction   string            `json:"excess_deduction"`
 	HasRecapitulative bool              `json:"has_recapitulative"`
+	CanSupplement     bool              `json:"can_supplement"`
 	Restrictions      map[string]string `json:"restrictions"`
 }
 
