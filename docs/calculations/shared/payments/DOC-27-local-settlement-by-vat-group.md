@@ -46,4 +46,4 @@ A 150 net refund reverses 100 at 24 and 50 at 23. At 21% this reverses CZK 3,550
 
 [Reverse allocation by quote](../../../../support/tax/countries/cz/localcurrency/settlement_test.go#L15).
 
-[Conflicting same-day quotes prevent a refund without blocking a positive balance](../../../../tests/feature/document_amounts_regression_test.go#L192).
+[Conflicting same-day quotes prevent a refund without blocking a positive balance](../../../../tests/feature/document_amounts_regression_test.go#L209).

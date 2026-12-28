@@ -147,16 +147,16 @@ func TestCzechInvoiceRejectsIncompatibleDeclaredExemptionsBeforeIssuance(t *test
 }
 
 func TestAmbiguousHistoricalAdvancesCannotBeClaimedByGuessingTheirAllocation(t *testing.T) {
-	for _, tc := range []struct{ name, received, supplied, rate, vat string }{
-		{"2024 reduced rates", "2023-12-01", "2024-01-03", "15", "27.00"},
-		{"2027 catering drinks", "2026-12-01", "2027-01-03", "21", "33.00"},
+	for _, tc := range []struct{ name, received, supplied, rate, other, vat string }{
+		{"2024 reduced rates", "2023-12-01", "2024-01-03", "15", "21", "27.00"},
+		{"2027 catering drinks", "2026-12-01", "2027-01-03", "21", "12", "33.00"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newInvoicesAPI(t)
 			becomeVatPayer(t, s.web)
 			d := s.create(t, map[string]any{"issued_on": tc.received, "taxable_fulfillment_due": tc.received, "document_type": "tax_document", "lines": []any{line("Advance", "1", "100", tc.rate)}})
 			s.guest.TravelTo(day(t, "2027-01-10"))
-			f := invoiceForm(s.buyer.ID, map[string]any{"issued_on": tc.supplied, "taxable_fulfillment_due": tc.supplied, "tax_document_ids": []int64{d.ID}, "lines": []any{line("A", "1", "100", "12"), line("B", "1", "100", "21")}})
+			f := invoiceForm(s.buyer.ID, map[string]any{"issued_on": tc.supplied, "taxable_fulfillment_due": tc.supplied, "tax_document_ids": []int64{d.ID}, "lines": []any{line("A", "1", "100", "12"), line("B", "1", "100", tc.other)}})
 			assertAPIError(s.api.PostJSON(s.path("/invoices"), f), http.StatusBadRequest, "INVOICE_STATE_UNCHANGED")
 			s.guest.AssertDatabaseCount("invoices", 1)
 			s.api.Get(s.on(d.ID, "")).AssertOK().AssertJSONPath("settled_by_id", nil)
@@ -187,6 +187,23 @@ func TestA2027DrinksInvoiceRefusesAdvancesTheSplitCannotPlace(t *testing.T) {
 		}
 	}
 	s.api.PostJSON(s.path("/invoices"), banquet(drinks, food)).AssertCreated().AssertJSONPath("vat_total", "57.00").AssertJSONPath("payable", "224.00")
+}
+
+func TestA2026AdvanceSettlesTheStandardRateLinesOfA2027Invoice(t *testing.T) {
+	s := newInvoicesAPI(t)
+	becomeVatPayer(t, s.web)
+	advance := func(lines ...any) int64 {
+		return s.create(t, map[string]any{"issued_on": "2026-12-01", "taxable_fulfillment_due": "2026-12-01", "document_type": "tax_document", "lines": lines}).ID
+	}
+	service, both := advance(line("Service", "1", "100", "21")), advance(line("Service", "1", "50", "21"), line("Book", "1", "20", "12"))
+	s.guest.TravelTo(day(t, "2027-01-10"))
+	invoice := func(id int64, service string) map[string]any {
+		return invoiceForm(s.buyer.ID, map[string]any{"issued_on": "2027-01-03", "taxable_fulfillment_due": "2027-01-03", "tax_document_ids": []int64{id}, "lines": []any{line("Service", "1", service, "21"), line("Book", "1", "100", "12")}})
+	}
+	assertAPIError(s.api.PostJSON(s.path("/invoices"), invoice(service, "99.99")), http.StatusBadRequest, "INVOICE_STATE_UNCHANGED")
+	s.guest.AssertDatabaseCount("invoices", 2)
+	s.api.PostJSON(s.path("/invoices"), invoice(service, "100")).AssertCreated().AssertJSONPath("vat_total", "33.00").AssertJSONPath("payable", "112.00")
+	s.api.PostJSON(s.path("/invoices"), invoice(both, "100")).AssertCreated().AssertJSONPath("vat_total", "33.00").AssertJSONPath("payable", "150.10")
 }
 
 func TestRefundRequiresUnambiguousExchangeRateOrder(t *testing.T) {

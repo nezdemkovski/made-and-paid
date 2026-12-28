@@ -224,16 +224,15 @@ func correctionOf(ctx context.Context, accountID int64, company models.Company, 
 func ambiguousCzechSettlement(calc documents.Calculation, totals documents.Totals) bool {
 	on := ValueOr(calc.TaxPointDate, calc.IssuedOn)
 	if slices.ContainsFunc(calc.Lines, func(l models.DocumentLine) bool { return l.VatRate.Equal(numeric.FromInt(12)) }) {
-		var former []numeric.Decimal
+		split := len(calc.Lines) == 1 && slices.ContainsFunc(totals.VatRows, func(r models.VatRow) bool { return !r.Rate.Equal(calc.Lines[0].VatRate) })
 		for _, a := range calc.Advances {
 			for _, r := range a.VatRows {
-				if documents.CzechFormerRate(on, a, r.Rate) {
-					former = append(former, r.Rate)
+				if !split && documents.CzechFormerRate(on, a, r.Rate) && slices.ContainsFunc(totals.VatRowsAfterAdvances, func(balance models.AdvanceVatRow) bool {
+					return balance.Rate.Equal(r.Rate) && balance.Base.Sign() < 0
+				}) {
+					return true
 				}
 			}
-		}
-		if len(former) > 0 && (len(calc.Lines) != 1 || !slices.ContainsFunc(totals.VatRows, func(r models.VatRow) bool { return slices.ContainsFunc(former, r.Rate.Equal) })) {
-			return true
 		}
 	}
 	for _, balance := range totals.VatRowsAfterAdvances {
