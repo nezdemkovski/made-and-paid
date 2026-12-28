@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/cache"
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
@@ -125,4 +126,39 @@ func TestGermanWorksheetFlagsReceiptsDuringABundesbankOutageAndRecovers(t *testi
 		}
 	}
 	fx.AssertSentCount(2)
+}
+
+func TestExistingGermanDocumentsKeepTheirStoredMonthlyRateWithoutALookup(t *testing.T) {
+	s := newInvoicesAPI(t)
+	companyIn(t, s.web, s.account, "DE")
+	fx := httpclienttest.New(s.guest).PreventStrayRequests().Respond(averagesEndpoint, httpclienttest.NewSequence(
+		httpclienttest.AnswerFunc(bundesbankAnswer), httpclienttest.Status(http.StatusServiceUnavailable), httpclienttest.Status(http.StatusServiceUnavailable)))
+	const january = "0.8519338899301414"
+	const recorded = "0.8519338899301499"
+	fields := map[string]any{"currency": "USD", "issued_on": "2026-01-15", "lines": []any{line("Goods", "1", "100", "0")}}
+	inv := s.create(t, fields)
+	fields["exchange_rate"] = january
+	est := s.api.PostJSON(s.path("/estimates"), estimateForm(s.buyer.ID, fields)).AssertCreated().JSON[invoiceView]()
+	exp := s.api.PostJSON(s.path("/expenses"), expenseForm(s.buyer.ID, fields)).AssertCreated().JSON[invoiceView]()
+	fx.AssertSentCount(1)
+	if err := cache.Flush(s.guest.Context()); err != nil {
+		t.Fatal(err)
+	}
+	for _, doc := range []struct {
+		table, path string
+		id          int64
+	}{{"invoices", "/invoices/", inv.ID}, {"estimates", "/estimates/", est.ID}, {"expenses", "/expenses/", exp.ID}} {
+		if _, err := db.Table(doc.table).WhereEq("id", doc.id).Update(s.guest.Context(), db.Values{"exchange_rate": recorded}); err != nil {
+			t.Fatal(err)
+		}
+		path := s.path(doc.path + itoa(doc.id))
+		s.api.PatchJSON(path, map[string]any{"number": "KEPT-1"}).AssertOK()
+		s.api.PatchJSON(path, map[string]any{"number": "KEPT-2", "exchange_rate": recorded}).AssertOK()
+		s.web.AssertDatabaseHas(doc.table, db.Values{"id": doc.id, "exchange_rate": recorded, "number": "KEPT-2"})
+	}
+	fx.AssertSentCount(1)
+	path := s.on(inv.ID, "")
+	assertAPIError(s.api.PatchJSON(path, map[string]any{"exchange_rate": january}), http.StatusBadRequest, "EXCHANGE_RATE_UNAVAILABLE")
+	assertAPIError(s.api.PatchJSON(path, map[string]any{"taxable_fulfillment_due": "2026-02-15", "exchange_rate": recorded}), http.StatusBadRequest, "EXCHANGE_RATE_UNAVAILABLE")
+	s.web.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "exchange_rate": recorded, "number": "KEPT-2"})
 }

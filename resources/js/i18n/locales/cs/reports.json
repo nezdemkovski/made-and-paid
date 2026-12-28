@@ -251,6 +251,6 @@
     "advisorFormat": "Zadejte číslo poradce o 4 až 7 číslicích bez počáteční nuly. Číslo 1000 je vyhrazené.",
     "clientFormat": "Zadejte číslo klienta o 1 až 5 číslicích bez počáteční nuly.",
     "review_status": "V tomto období máte i doklady z doby, kdy jste byli plátci DPH. Před podáním zkontrolujte tržby a odpočet DPH zvlášť. Přehled nákupů je nezahrnuje.",
-    "review_rate": "Zkontrolujte německý kurz pro přepočet DPH za měsíc platby. Transakce bez zveřejněného kurzu nejsou zahrnuty."
+    "review_rate": "Zkontrolujte německý kurz pro přepočet DPH za měsíc platby. Transakce, jejichž kurz není zveřejněný nebo se ho nepodařilo načíst, nejsou zahrnuty."
   }
 }

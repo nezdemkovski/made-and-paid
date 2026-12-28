@@ -313,7 +313,21 @@ func documentRate(ctx context.Context, accountID int64, currency, local string, 
 	return resolveDocumentRate(ctx, accountID, currency, local, entered, models.Today(ctx), false)
 }
 
-func documentRateOn(ctx context.Context, accountID int64, currency, local string, entered *numeric.Decimal, day date.Date) (numeric.Decimal, error) {
+type storedRate struct {
+	currency string
+	day      date.Date
+	rate     numeric.Decimal
+}
+
+func (s *storedRate) covers(currency string, day date.Date, entered *numeric.Decimal) bool {
+	return s != nil && entered != nil && s.rate.Sign() > 0 && s.currency == currency &&
+		s.day.Year == day.Year && s.day.Month == day.Month && entered.Equal(s.rate)
+}
+
+func documentRateOn(ctx context.Context, accountID int64, currency, local string, entered *numeric.Decimal, day date.Date, stored *storedRate) (numeric.Decimal, error) {
+	if currency != local && stored.covers(currency, day, entered) {
+		return stored.rate, nil
+	}
 	return resolveDocumentRate(ctx, accountID, currency, local, entered, day, true)
 }
 

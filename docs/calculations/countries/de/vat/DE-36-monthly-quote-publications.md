@@ -26,7 +26,7 @@ The BMF site has no API and refuses automated requests. The application reads th
 
 A month is requested once it has ended on the company date. The first published answer is cached for 365 days, so later lookups send no request. A missing month, an unlisted currency and a failed request are not cached. An answer for another currency or month, more than one row, unknown columns or a value that is not positive counts as a failed request.
 
-On 28 December 2026, 318 of the 319 BMF quotes for January to November 2026 equalled these averages. NOK in March 2026 was 11.1657 at the BMF and 11.1658 here. Enter the BMF rate by hand when the last decimal differs.
+On 28 December 2026, 318 of the 319 BMF quotes for January to November 2026 equalled these averages. NOK in March 2026 was 11.1657 at the BMF and 11.1658 here. Enter the BMF rate by hand when the last decimal differs. A manual rate has six decimals of EUR per unit, so large amounts can differ by cents.
 
 The [VAT worksheet](DE-39-vat-recognition-dates.md) reads the original foreign units per EUR for receipts and advances, independently of daily bank conversions.
 
@@ -36,7 +36,7 @@ The January 2026 USD quote is 1.1738. On 31 January the lookup returns no quote 
 
 ## Edge cases
 
-The average can appear before the BMF letter. Compare it with the letter before filing. During an outage a document needs an entered or fixed rate. The [VAT worksheet](DE-39-vat-recognition-dates.md) excludes the affected receipts and asks for a review until the next successful request. A later revision reaches the application when the cache entry expires or the cache is cleared. Issued documents keep their stored rate.
+The average can appear before the BMF letter. Compare it with the letter before filing. During an outage a document needs an entered or fixed rate. The [VAT worksheet](DE-39-vat-recognition-dates.md) excludes the affected receipts and asks for a review until the next successful request. A later revision reaches the application when the cache entry expires or the cache is cleared. Saving an existing document with its stored rate and the same currency and month sends no request.
 
 ## Tests
 

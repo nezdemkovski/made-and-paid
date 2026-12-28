@@ -24,7 +24,7 @@ const (
 	averagesLifetime = 365 * 24 * time.Hour
 )
 
-func (Germany) ExchangeRateSource() string { return "Bundesbank" }
+func (Germany) ExchangeRateSource() string { return "Deutsche Bundesbank" }
 
 func (Germany) MonthlyRate(ctx context.Context, day date.Date, local, foreign string) (num.Amount, error) {
 	if local != "EUR" {
