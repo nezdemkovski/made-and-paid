@@ -223,14 +223,16 @@ func correctionOf(ctx context.Context, accountID int64, company models.Company, 
 
 func ambiguousCzechSettlement(calc documents.Calculation, totals documents.Totals) bool {
 	on := ValueOr(calc.TaxPointDate, calc.IssuedOn)
-	if on.Year >= 2024 && slices.ContainsFunc(calc.Lines, func(l models.DocumentLine) bool { return l.VatRate.Equal(numeric.FromInt(12)) }) {
-		historical := func(rate numeric.Decimal) bool {
-			return rate.Equal(numeric.FromInt(10)) || rate.Equal(numeric.FromInt(15))
+	if slices.ContainsFunc(calc.Lines, func(l models.DocumentLine) bool { return l.VatRate.Equal(numeric.FromInt(12)) }) {
+		var former []numeric.Decimal
+		for _, a := range calc.Advances {
+			for _, r := range a.VatRows {
+				if documents.CzechFormerRate(on, a, r.Rate) {
+					former = append(former, r.Rate)
+				}
+			}
 		}
-		oldAdvance := slices.ContainsFunc(calc.Advances, func(a models.InvoiceAdvance) bool {
-			return slices.ContainsFunc(a.VatRows, func(r models.AdvanceVatRow) bool { return historical(r.Rate) })
-		})
-		if oldAdvance && (len(calc.Lines) != 1 || !slices.ContainsFunc(totals.VatRows, func(r models.VatRow) bool { return historical(r.Rate) })) {
+		if len(former) > 0 && (len(calc.Lines) != 1 || !slices.ContainsFunc(totals.VatRows, func(r models.VatRow) bool { return slices.ContainsFunc(former, r.Rate.Equal) })) {
 			return true
 		}
 	}

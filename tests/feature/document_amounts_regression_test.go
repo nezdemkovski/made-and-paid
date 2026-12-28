@@ -166,6 +166,29 @@ func TestAmbiguousHistoricalAdvancesCannotBeClaimedByGuessingTheirAllocation(t *
 	}
 }
 
+func TestA2027DrinksInvoiceRefusesAdvancesTheSplitCannotPlace(t *testing.T) {
+	s := newInvoicesAPI(t)
+	becomeVatPayer(t, s.web)
+	advance := func(on string, lines ...any) int64 {
+		return s.create(t, map[string]any{"issued_on": on, "taxable_fulfillment_due": on, "document_type": "tax_document", "lines": lines}).ID
+	}
+	drinks, food := advance("2026-11-02", line("Drinks", "1", "100", "21")), advance("2026-11-03", line("Food", "1", "100", "12"))
+	lateDrinks := advance("2026-11-04", line("Drinks", "1", "100", "21"))
+	mixed := advance("2026-12-01", line("Drinks", "1", "100", "21"), line("Food", "1", "100", "12"))
+	s.guest.TravelTo(day(t, "2027-01-10"))
+	banquet := func(ids ...int64) map[string]any {
+		return invoiceForm(s.buyer.ID, map[string]any{"issued_on": "2027-01-03", "taxable_fulfillment_due": "2027-01-03", "tax_document_ids": ids, "lines": []any{line("Banquet", "4", "100", "12")}})
+	}
+	for _, ids := range [][]int64{{mixed}, {food, lateDrinks}} {
+		assertAPIError(s.api.PostJSON(s.path("/invoices"), banquet(ids...)), http.StatusBadRequest, "INVOICE_STATE_UNCHANGED")
+		s.guest.AssertDatabaseCount("invoices", 4)
+		for _, id := range ids {
+			s.api.Get(s.on(id, "")).AssertOK().AssertJSONPath("settled_by_id", nil)
+		}
+	}
+	s.api.PostJSON(s.path("/invoices"), banquet(drinks, food)).AssertCreated().AssertJSONPath("vat_total", "57.00").AssertJSONPath("payable", "224.00")
+}
+
 func TestRefundRequiresUnambiguousExchangeRateOrder(t *testing.T) {
 	s := newInvoicesAPI(t)
 	becomeVatPayer(t, s.web)
