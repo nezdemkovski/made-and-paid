@@ -697,7 +697,7 @@ Each linked page has a worked example and an edge case. Examples are desk calcul
 | [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return and prepaid supplies | Partial |
 | [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT, saved deductions, EU self-assessment and foreign service advances | Partial |
 | [DE-35](countries/de/vat/DE-35-recapitulative-statement.md) | Recapitulative statement and prepaid services | Partial |
-| [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publications and scheduled import | Product |
+| [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publications and import | Product |
 | [DE-40](countries/de/banking/DE-40-payment-reference.md) | Electronic reference validation and legacy CSV overlap | Product |
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup and directory updates | Product |
 | [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 bookings, batches and reversals | Product |

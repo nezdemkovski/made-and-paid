@@ -9,8 +9,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"go.laravel.com/date"
 )
 
 const (
@@ -40,17 +38,13 @@ func withDecember(raw []byte) []byte {
 	return out
 }
 
-func updateRates(t *testing.T, target string, response []byte, today, pending string) (ledger, []byte, error) {
+func updateRates(t *testing.T, target string, response []byte, today string) (ledger, []byte, error) {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), "averages.csv")
 	if err := os.WriteFile(file, response, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	args := []string{"-target", target, "-file", file, "-today", today}
-	if pending != "" {
-		args = append(args, "-pending", pending)
-	}
-	err := runRates(args)
+	err := runRates([]string{"-target", target, "-file", file, "-today", today})
 	raw := read(t, target)
 	l, readErr := readLedger(raw)
 	if readErr != nil {
@@ -71,7 +65,7 @@ func copyLedger(t *testing.T) string {
 func TestNextMonthIsAddedAndRecordedMonthsStayByteIdentical(t *testing.T) {
 	target, before := copyLedger(t), read(t, recordedLedger)
 	response := withDecember(read(t, officialAverages))
-	l, after, err := updateRates(t, target, response, "2027-01-05", "")
+	l, after, err := updateRates(t, target, response, "2027-01-05")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,38 +79,8 @@ func TestNextMonthIsAddedAndRecordedMonthsStayByteIdentical(t *testing.T) {
 	if !bytes.HasPrefix(after, bytes.TrimSuffix(before, []byte("\n}\n"))) {
 		t.Fatal("recorded months changed")
 	}
-	if _, again, err := updateRates(t, target, response, "2027-01-08", ""); err != nil || !bytes.Equal(again, after) {
+	if _, again, err := updateRates(t, target, response, "2027-01-08"); err != nil || !bytes.Equal(again, after) {
 		t.Fatal("replay changed the ledger", err)
-	}
-}
-
-func TestOpenProposalKeepsReviewerEdits(t *testing.T) {
-	response := withDecember(read(t, officialAverages))
-	pending := copyLedger(t)
-	l, _, err := updateRates(t, pending, response, "2027-01-04", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	entry := l["2026-12"]
-	entry.Quotes["USD"] = "1.1101"
-	entry.Source = "https://www.bundesfinanzministerium.de/letter.pdf"
-	entry.PublishedOn = date.Date{Year: 2027, Month: 1, Day: 4}
-	l["2026-12"] = entry
-	edited, err := l.encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(pending, edited, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if _, after, err := updateRates(t, copyLedger(t), response, "2027-01-06", pending); err != nil || !bytes.Equal(after, edited) {
-		t.Fatal("the reviewed proposal was replaced", err)
-	}
-	if err := os.WriteFile(pending, bytes.Replace(edited, []byte("1.1101"), []byte("1.1102"), 1), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if _, after, err := updateRates(t, copyLedger(t), response, "2027-01-06", pending); err == nil || !bytes.Equal(after, read(t, recordedLedger)) {
-		t.Fatal("accepted a proposed quote two units away from the average")
 	}
 }
 
@@ -138,7 +102,7 @@ func TestUnpublishedMonthIsAwaitedForTenDays(t *testing.T) {
 		{"December is skipped", "2027-02-01", bytes.ReplaceAll(december, []byte(";2026-12;"), []byte(";2027-01;")), nil, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			l, after, err := updateRates(t, copyLedger(t), tc.response, tc.today, "")
+			l, after, err := updateRates(t, copyLedger(t), tc.response, tc.today)
 			if (err != nil) != tc.fails {
 				t.Fatal(err)
 			}
@@ -172,7 +136,7 @@ func TestRevisionsAndLayoutChangesStopTheImport(t *testing.T) {
 			if bytes.Equal(broken, valid) {
 				t.Fatal("the change did not apply")
 			}
-			if _, after, err := updateRates(t, copyLedger(t), broken, "2027-01-05", ""); err == nil || !bytes.Equal(after, read(t, recordedLedger)) {
+			if _, after, err := updateRates(t, copyLedger(t), broken, "2027-01-05"); err == nil || !bytes.Equal(after, read(t, recordedLedger)) {
 				t.Fatal("accepted", err)
 			}
 		})

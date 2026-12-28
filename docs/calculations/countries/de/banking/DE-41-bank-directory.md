@@ -18,7 +18,7 @@ Use the [Bundesbank bank sort codes](https://www.bundesbank.de/de/aufgaben/unbar
 
 ## Current implementation
 
-[Directory](../../../../../support/tax/countries/de/banks.go) · [Data](../../../../../support/tax/countries/de/banks.tsv) · [Import and checks](../../../../../scripts/germandata/banks.go) · [Download limits](../../../../../scripts/germandata/main.go) · [Scheduled pull request](../../../../../.github/workflows/german-reference-data.yml) · [Profile](../../../../../support/tax/country/profile.go) · [Suggestion](../../../../../resources/js/features/bank-lookup/components/bank-suggestion.tsx) · [Accounts](../../../../../resources/js/pages/BankAccounts/Index.tsx) · [Contacts](../../../../../resources/js/features/subjects/components/subject-form.tsx)
+[Directory](../../../../../support/tax/countries/de/banks.go) · [Data](../../../../../support/tax/countries/de/banks.tsv) · [Import and checks](../../../../../scripts/germandata/banks.go) · [Download limits](../../../../../scripts/germandata/main.go) · [Profile](../../../../../support/tax/country/profile.go) · [Suggestion](../../../../../resources/js/features/bank-lookup/components/bank-suggestion.tsx) · [Accounts](../../../../../resources/js/pages/BankAccounts/Index.tsx) · [Contacts](../../../../../resources/js/features/subjects/components/subject-form.tsx)
 
 ## Formula and rounding
 
@@ -30,7 +30,7 @@ DE89 3704 0044 0532 0130 00 gives BLZ 37040044, Commerzbank and COBADEFFXXX.
 
 ## Edge cases
 
-Invalid or unknown IBANs leave manual entry available. The lookup cannot verify account ownership. Outside the validity period, enter details manually. A daily workflow reads the download page and picks the one directory valid on that day. It rebuilds the TSV from the CSV and stops when the columns change, a row is malformed or the file has fewer than 2,000 banks. A changed CSV for the bundled period also stops it. A directory with a new period replaces the bundled one in one pull request for review. The workflow needs the [setup step in DE-36](../vat/DE-36-monthly-quote-publications.md#formula-and-rounding) to open it. Review deleted codes and changed BICs in the diff. Between the start of a new period and the merge, the old file has expired and the form offers no suggestion.
+Invalid or unknown IBANs leave manual entry available. The lookup cannot verify account ownership. Outside the validity period, enter details manually. `go run ./scripts/germandata banks` reads the download page and picks the one directory valid on that day. It rebuilds the TSV from the CSV and stops when the columns change, a row is malformed or the file has fewer than 2,000 banks. A changed CSV for the bundled period also stops it. A directory with a new period replaces the bundled one. Run the command once each new period starts and review deleted codes and changed BICs in the diff. Between the start of a new period and the update, the old file has expired and the form offers no suggestion.
 
 ## Tests
 

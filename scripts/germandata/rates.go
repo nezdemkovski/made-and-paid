@@ -146,7 +146,7 @@ func dueMonths(l ledger, today date.Date) ([]date.Date, error) {
 	return due, nil
 }
 
-func addMonths(l, pending ledger, official averages, source string, today date.Date) ([]string, error) {
+func addMonths(l ledger, official averages, source string, today date.Date) ([]string, error) {
 	due, err := dueMonths(l, today)
 	if err != nil {
 		return nil, err
@@ -170,14 +170,7 @@ func addMonths(l, pending ledger, official averages, source string, today date.D
 		if !maps.EqualFunc(currencies, quotes, func(string, string) bool { return true }) {
 			return nil, fmt.Errorf("%s: the Bundesbank lists other currencies than the month before", key)
 		}
-		entry := publication{Quotes: quotes, Source: source, PublishedOn: today}
-		if proposed, ok := pending[key]; ok {
-			if err := checkQuotes(key, proposed.Quotes, quotes); err != nil {
-				return nil, fmt.Errorf("open proposal: %w", err)
-			}
-			entry = proposed
-		}
-		l[key] = entry
+		l[key] = publication{Quotes: quotes, Source: source, PublishedOn: today}
 		added = append(added, key)
 	}
 	return added, nil
@@ -185,7 +178,6 @@ func addMonths(l, pending ledger, official averages, source string, today date.D
 
 func runRates(args []string) error {
 	set, target, today := flags("rates", "support/tax/countries/de/bmf.json")
-	pendingFile := set.String("pending", "", "ledger from the open update pull request, to keep the reviewer's edits")
 	file := set.String("file", "", "saved Bundesbank response instead of downloading it")
 	_ = set.Parse(args)
 	day, err := today()
@@ -200,16 +192,6 @@ func runRates(args []string) error {
 	if err != nil {
 		return err
 	}
-	pending := ledger{}
-	if *pendingFile != "" {
-		data, err := os.ReadFile(*pendingFile)
-		if err != nil {
-			return err
-		}
-		if pending, err = readLedger(data); err != nil {
-			return err
-		}
-	}
 	due, err := dueMonths(l, day)
 	if err != nil || len(due) == 0 {
 		return err
@@ -223,7 +205,7 @@ func runRates(args []string) error {
 	if err != nil {
 		return err
 	}
-	added, err := addMonths(l, pending, official, link, day)
+	added, err := addMonths(l, official, link, day)
 	if err != nil || len(added) == 0 {
 		return err
 	}
