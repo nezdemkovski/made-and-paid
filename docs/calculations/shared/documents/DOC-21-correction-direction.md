@@ -36,6 +36,6 @@ Check that a positive-only correction becomes a debit note.
 
 ## Tests
 
-[czech_vat_regression_test.go line 47](../../../../support/documents/czech_vat_regression_test.go#L47), [czech_vat_matrix_test.go line 133](../../../../support/documents/czech_vat_matrix_test.go#L133), [gobl_test.go line 18](../../../../support/documents/gobl_test.go#L18).
+[czech_vat_regression_test.go line 95](../../../../support/documents/czech_vat_regression_test.go#L95), [czech_vat_matrix_test.go line 133](../../../../support/documents/czech_vat_matrix_test.go#L133), [gobl_test.go line 18](../../../../support/documents/gobl_test.go#L18).
 
 [Scenario review](../../../../docs/calculations/document-audit.md) · 24 December 2026

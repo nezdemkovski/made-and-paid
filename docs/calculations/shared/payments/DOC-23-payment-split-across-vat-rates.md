@@ -44,7 +44,7 @@ Subtract the gross already allocated to that rate on active tax documents for th
 
 ## Tests
 
-[Signed splits, currency precision and near-full payments](../../../../support/tax/documents/allocations_test.go#L56) · [Two tiny receipts followed by the full balance](../../../../tests/feature/document_amounts_regression_test.go#L179)
+[Signed splits, currency precision and near-full payments](../../../../support/tax/documents/allocations_test.go#L56) · [Two tiny receipts followed by the full balance](../../../../tests/feature/document_amounts_regression_test.go#L210)
 
 [document_amounts_regression_test.go:55](../../../../tests/feature/document_amounts_regression_test.go#L55), [allocations_test.go:28](../../../../support/tax/documents/allocations_test.go#L28).
 

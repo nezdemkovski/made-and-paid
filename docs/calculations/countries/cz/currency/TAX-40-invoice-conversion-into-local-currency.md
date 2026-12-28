@@ -42,6 +42,6 @@ Check an uncovered untaxed remainder and a separate rounding adjustment.
 
 [Foreign gross line allocation](../../../../../support/documents/czech_vat_regression_test.go)
 
-[czech_vat_regression_test.go line 68](../../../../../support/documents/czech_vat_regression_test.go#L68), [czech_vat_regression_test.go line 140](../../../../../support/documents/czech_vat_regression_test.go#L140), [localcurrency_test.go line 35](../../../../../support/tax/countries/cz/localcurrency/localcurrency_test.go#L35).
+[czech_vat_regression_test.go line 116](../../../../../support/documents/czech_vat_regression_test.go#L116), [czech_vat_regression_test.go line 200](../../../../../support/documents/czech_vat_regression_test.go#L200), [localcurrency_test.go line 35](../../../../../support/tax/countries/cz/localcurrency/localcurrency_test.go#L35).
 
 [Scenario review](../../../../../docs/calculations/document-audit.md) · 24 December 2026

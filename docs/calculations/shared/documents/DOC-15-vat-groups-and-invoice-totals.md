@@ -40,7 +40,7 @@ Check that advances reduce the amount due without reducing the billed total.
 
 ## Tests
 
-[Signed VAT ties and adjacent amounts](../../../../support/tax/documents/lines_test.go#L36) · [Invoice and ISDOC reconciliation](../../../../support/documents/czech_vat_regression_test.go#L227)
+[Signed VAT ties and adjacent amounts](../../../../support/tax/documents/lines_test.go#L36) · [Invoice and ISDOC reconciliation](../../../../support/documents/czech_vat_regression_test.go#L287)
 
 [Scenario review](../../document-audit.md) · 24 December 2026
 

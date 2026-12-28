@@ -34,4 +34,4 @@ Use the quantity originally entered even if the split created two one-unit porti
 
 ## Tests
 
-[Settlement pricing scenarios](../../../../support/documents/czech_vat_regression_test.go#L195) assert the single line count, gross, tax, balance and exported due amount. [Combined summary](../../../../support/documents/settlement_summary_test.go) checks 100.01 divided by eight at the four-place tie and the net pricing branch.
+[Settlement pricing scenarios](../../../../support/documents/czech_vat_regression_test.go#L255) assert the single line count, gross, tax, balance and exported due amount. [Combined summary](../../../../support/documents/settlement_summary_test.go) checks 100.01 divided by eight at the four-place tie and the net pricing branch.
