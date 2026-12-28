@@ -6,7 +6,7 @@
 
 **Last verified** Not applicable
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 28 December 2026
 
 ## Purpose
 
@@ -18,13 +18,13 @@ Record a reference valuation of a foreign payment for a German company when the 
 
 ## Current implementation
 
-[ECB reader](../../../../../support/tax/ecb/ecb.go) · [Easter calendar](../../../../../support/tax/calendar/easter.go) · [Statement pairing](../../../../../actions/bank_pairing.go) · [Manual pairing form](../../../../../resources/js/features/bank/components/pairing-candidates.tsx) · [Payment provider](../../../../../support/tax/countries/de/payment_rates.go) · [Contract](../../../../../support/tax/country/country.go) · [Conversion](../../../../../actions/payment_accounts.go) · [Invoice](../../../../../actions/invoice_payments.go) · [Expense](../../../../../actions/expense_payments.go) · [Snapshot](../../../../../actions/payments.go) · [Storage](../../../../../database/migrations/2026_12_24_000029_payment_rate_evidence.go)
+[Bundesbank client and cache](../../../../../support/tax/countries/de/bundesbank.go) · [Easter calendar](../../../../../support/tax/calendar/easter.go) · [Statement pairing](../../../../../actions/bank_pairing.go) · [Manual pairing form](../../../../../resources/js/features/bank/components/pairing-candidates.tsx) · [Payment provider](../../../../../support/tax/countries/de/payment_rates.go) · [Contract](../../../../../support/tax/country/country.go) · [Conversion](../../../../../actions/payment_accounts.go) · [Invoice](../../../../../actions/invoice_payments.go) · [Expense](../../../../../actions/expense_payments.go) · [Snapshot](../../../../../actions/payments.go) · [Storage](../../../../../database/migrations/2026_12_24_000029_payment_rate_evidence.go)
 
 ## Formula and rounding
 
 Prefer a local bank amount, explicit local payment amount or applicable fixed rate. For an eligible foreign payment divide the signed amount by the published number of currency units per EUR using GOBL, rounded half away from zero at euro cents. Store the provider, publication date, original quote and local amount on each converted payment.
 
-Use the payment day or the preceding publication day on weekends, New Year's Day, Good Friday, Easter Monday, 1 May and 25–26 December. Read the [recent table](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml) for dates up to 80 days old and the [historical table](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml) for earlier dates. The provider is available for payments from 2002.
+Use the payment day or the preceding publication day on weekends, New Year's Day, Good Friday, Easter Monday, 1 May and 25–26 December. The [Bundesbank statistics API](https://api.statistiken.bundesbank.de/rest/data/BBEX3/D.USD.EUR.BB.AC.000?startPeriod=2026-12-24&endPeriod=2026-12-24&detail=dataonly&format=sdmx_csv) republishes the ECB reference rate for each day. The application requests one currency and day, with the same client as the [monthly averages](../vat/DE-36-monthly-quote-publications.md). A published rate is cached for 365 days. A day without a rate and a failed request are not cached. The lookup covers payments from 2002. The stored provider is the ECB, because the rate is its own.
 
 ## Expected calculation and worked example
 
@@ -36,4 +36,4 @@ Reject future dates, missing working-day quotes, unlisted currencies and provide
 
 ## Tests
 
-[Publication dates and payment evidence](../../../../../tests/feature/german_payment_rates_test.go) · [Calendar and malformed rates](../../../../../support/tax/ecb/ecb_test.go) · [Advance documents](../../../../../tests/feature/company_currency_test.go)
+[Publication dates and payment evidence](../../../../../tests/feature/german_payment_rates_test.go) · [TARGET days, caching and publication](../../../../../support/tax/countries/de/payment_rates_test.go) · [Malformed answers](../../../../../support/tax/countries/de/monthly_rates_test.go) · [Advance documents](../../../../../tests/feature/company_currency_test.go)

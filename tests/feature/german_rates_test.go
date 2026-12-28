@@ -16,30 +16,31 @@ import (
 	"app/support/tax/countries/de/vatreport"
 )
 
-const averagesEndpoint = "https://api.statistiken.bundesbank.de/rest/data/BBEX3/*"
+const bundesbankEndpoint = "https://api.statistiken.bundesbank.de/rest/data/BBEX3/*"
 
-var averages = map[string]string{
+var bundesbankQuotes = map[string]string{
 	"USD 2026-01": "1.1738", "USD 2026-02": "1.1824", "USD 2026-11": "1.1064", "CZK 2026-06": "24.208",
+	"USD 2026-04-02": "1.25", "USD 2026-11-03": "1.25", "USD 2026-12-11": "1.2", "USD 2026-12-14": "1.25",
 }
 
 func bundesbankAnswer(req *httpclienttest.Request) httpclienttest.Answer {
 	u, _ := url.Parse(req.URL)
-	currency, month := strings.Split(u.Path, ".")[1], u.Query().Get("startPeriod")
+	currency, period := strings.Split(u.Path, ".")[1], u.Query().Get("startPeriod")
 	const columns = "BBK_STD_CURRENCY;TIME_PERIOD;OBS_VALUE\r\n"
-	if quote := averages[currency+" "+month]; quote != "" {
-		return httpclienttest.Text(columns + currency + ";" + month + ";" + quote + "\r\n")
+	if quote := bundesbankQuotes[currency+" "+period]; quote != "" {
+		return httpclienttest.Text(columns + currency + ";" + period + ";" + quote + "\r\n")
 	}
 	return httpclienttest.Text(columns)
 }
 
-func withAverages(client *laraveltest.Client) *httpclienttest.Fake {
-	return httpclienttest.New(client).PreventStrayRequests().Respond(averagesEndpoint, httpclienttest.AnswerFunc(bundesbankAnswer))
+func withBundesbank(client *laraveltest.Client) *httpclienttest.Fake {
+	return httpclienttest.New(client).PreventStrayRequests().Respond(bundesbankEndpoint, httpclienttest.AnswerFunc(bundesbankAnswer))
 }
 
 func TestGermanMonthlyRateUsesSupplyMonthAndPreservesThePublishedQuote(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-12-24"))
-	withAverages(client)
+	withBundesbank(client)
 	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Seller", "country": "DE", "vat_mode": "vat_payer", "vat_no": "DE123456788"}).AssertRedirect("/dashboard")
 	buyer := addContact(t, client, map[string]any{"country": "DE", "name": "Buyer"})
 	for _, tc := range []struct{ day, price string }{
@@ -79,7 +80,7 @@ func TestGermanMonthlyQuoteWaitsForPublication(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2026-01-31"))
 	submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"name": "Seller", "country": "DE"}).AssertRedirect("/dashboard")
-	fx := httpclienttest.New(client).PreventStrayRequests().Respond(averagesEndpoint, httpclienttest.NewSequence(
+	fx := httpclienttest.New(client).PreventStrayRequests().Respond(bundesbankEndpoint, httpclienttest.NewSequence(
 		httpclienttest.Text("BBK_STD_CURRENCY;TIME_PERIOD;OBS_VALUE\r\n"), httpclienttest.AnswerFunc(bundesbankAnswer)))
 	query := map[string]any{"rate_currency": "USD", "rate_date": "2026-01-01"}
 	lookUpOnForm(client, "/invoices/create", "exchangeRate", query).AssertProp("exchangeRate.rate", nil)
@@ -95,7 +96,7 @@ func TestGermanMonthlyQuoteWaitsForPublication(t *testing.T) {
 func TestBundesbankOutageBlocksOnlyDocumentsWithoutARate(t *testing.T) {
 	s := newInvoicesAPI(t)
 	companyIn(t, s.web, s.account, "DE")
-	fx := httpclienttest.New(s.guest).PreventStrayRequests().Respond(averagesEndpoint, httpclienttest.Status(http.StatusServiceUnavailable))
+	fx := httpclienttest.New(s.guest).PreventStrayRequests().Respond(bundesbankEndpoint, httpclienttest.Status(http.StatusServiceUnavailable))
 	body := map[string]any{"currency": "USD", "issued_on": "2026-10-30", "lines": []any{line("Goods", "1", "100", "0")}}
 	assertAPIError(s.api.PostJSON(s.path("/invoices"), invoiceForm(s.buyer.ID, body)), http.StatusBadRequest, "EXCHANGE_RATE_UNAVAILABLE")
 	s.web.AssertDatabaseCount("invoices", 0)
@@ -115,7 +116,7 @@ func TestGermanWorksheetFlagsReceiptsDuringABundesbankOutageAndRecovers(t *testi
 	}
 	i := issue(t, c, invoiceForm(buyer.ID, map[string]any{"issued_on": "2026-01-15", "currency": "USD", "exchange_rate": "0.85", "lines": []any{line("Design", "1", "1173.80", "19")}}))
 	onInvoice(t, c, http.MethodPost, i.ID, "/payments", map[string]any{"paid_on": "2026-01-20", "amount": "1396.82", "local_amount": "1190", "account_amount": "1190"}).AssertFlash("toast.code", "PAYMENT_RECORDED")
-	fx := httpclienttest.New(c).PreventStrayRequests().Respond(averagesEndpoint, httpclienttest.NewSequence(httpclienttest.FailedConnection(), httpclienttest.AnswerFunc(bundesbankAnswer)))
+	fx := httpclienttest.New(c).PreventStrayRequests().Respond(bundesbankEndpoint, httpclienttest.NewSequence(httpclienttest.FailedConnection(), httpclienttest.AnswerFunc(bundesbankAnswer)))
 	for n, want := range []struct {
 		balance string
 		issues  int
@@ -131,7 +132,7 @@ func TestGermanWorksheetFlagsReceiptsDuringABundesbankOutageAndRecovers(t *testi
 func TestExistingGermanDocumentsKeepTheirStoredMonthlyRateWithoutALookup(t *testing.T) {
 	s := newInvoicesAPI(t)
 	companyIn(t, s.web, s.account, "DE")
-	fx := httpclienttest.New(s.guest).PreventStrayRequests().Respond(averagesEndpoint, httpclienttest.NewSequence(
+	fx := httpclienttest.New(s.guest).PreventStrayRequests().Respond(bundesbankEndpoint, httpclienttest.NewSequence(
 		httpclienttest.AnswerFunc(bundesbankAnswer), httpclienttest.Status(http.StatusServiceUnavailable), httpclienttest.Status(http.StatusServiceUnavailable)))
 	const january = "0.8519338899301414"
 	const recorded = "0.8519338899301499"

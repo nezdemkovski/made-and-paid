@@ -12,7 +12,7 @@ func TestGermanAdvanceUsesTheReceiptMonthUnlessAFixedRateApplies(t *testing.T) {
 	companyIn(t, s.web, s.account, "DE")
 	saveCompany(t, s.web, map[string]any{"country": "DE", "vat_no": "DE123456788"})
 	newBankAccount(s.web, "USD")
-	fx := withAverages(s.guest)
+	fx := withBundesbank(s.guest)
 	for _, tc := range []struct {
 		fixed, rate, total string
 	}{

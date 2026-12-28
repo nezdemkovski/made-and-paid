@@ -18,7 +18,7 @@ Look up the published monthly average without changing an issued document or fil
 
 ## Current implementation
 
-[Lookup and cache](../../../../../support/tax/countries/de/monthly_rates.go) · [Document rate selection](../../../../../actions/document_forms.go) · [Worksheet quotes](../../../../../actions/german_vat.go)
+[Month rule](../../../../../support/tax/countries/de/monthly_rates.go) · [Bundesbank client and cache](../../../../../support/tax/countries/de/bundesbank.go) · [Document rate selection](../../../../../actions/document_forms.go) · [Worksheet quotes](../../../../../actions/german_vat.go)
 
 ## Formula and rounding
 
