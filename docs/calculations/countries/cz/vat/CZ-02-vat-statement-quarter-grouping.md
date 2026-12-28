@@ -34,4 +34,4 @@ A monthly filing keeps its own month and a null filing quarter. The heading neve
 
 ## Tests
 
-[VAT period boundaries](../../../../../tests/feature/vat_statements_test.go#L194) exercise the underlying quarterly data. [The statements workflow](../../../../../tests/e2e/tests/vat-statements.spec.ts#L141) covers the filing screen. The HTTP test checks the March to April transition and the final quarter.
+[VAT period boundaries](../../../../../tests/feature/vat_statements_test.go#L230) exercise the underlying quarterly data. [The statements workflow](../../../../../tests/e2e/tests/vat-statements.spec.ts#L141) covers the filing screen. The HTTP test checks the March to April transition and the final quarter.

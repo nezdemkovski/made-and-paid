@@ -44,7 +44,7 @@ At 12%, CZK 0.14 − 0.14 / 1.12 gives exactly 0.015 tax. We round VAT half away
 
 [API matrix and stored half-heller line, rate and payable](../../../../tests/feature/api_invoice_matrix_test.go)
 
-[Signed VAT ties and adjacent amounts](../../../../support/tax/documents/lines_test.go#L36) · [Invoice and ISDOC reconciliation](../../../../support/documents/czech_vat_regression_test.go#L227)
+[Signed VAT ties and adjacent amounts](../../../../support/tax/documents/lines_test.go#L36) · [Invoice and ISDOC reconciliation](../../../../support/documents/czech_vat_regression_test.go#L287)
 
 [Scenario review](../../document-audit.md) · 24 December 2026
 

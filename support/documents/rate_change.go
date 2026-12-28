@@ -1,12 +1,35 @@
 package documents
 
 import (
+	"slices"
+
+	"go.laravel.com/date"
 	"go.laravel.com/numeric"
 
 	"app/models"
 	"app/support/money"
 	"app/support/tax/decimal"
 )
+
+type czechRateChange struct {
+	year   int
+	former []int64
+}
+
+var czechRateChanges = []czechRateChange{
+	{2024, []int64{10, 15}},
+	{2027, []int64{21}},
+}
+
+func CzechFormerRate(supplied date.Date, a models.InvoiceAdvance, rate numeric.Decimal) bool {
+	received := a.IssuedOn
+	if a.ReceiptDate != nil {
+		received = *a.ReceiptDate
+	}
+	return slices.ContainsFunc(czechRateChanges, func(change czechRateChange) bool {
+		return supplied.Year >= change.year && received.Year < change.year && slices.ContainsFunc(change.former, func(r int64) bool { return rate.Equal(numeric.FromInt(r)) })
+	})
+}
 
 func (c Calculation) settlementLines() []models.DocumentLine {
 	on := c.IssuedOn
@@ -15,7 +38,7 @@ func (c Calculation) settlementLines() []models.DocumentLine {
 	} else if c.Details != nil && c.Details.TaxPointDate != nil {
 		on = *c.Details.TaxPointDate
 	}
-	if c.country() != "CZ" || on.Year < 2024 || !c.ChargeVat || c.ReverseCharge || c.SelfAssessed || len(c.Lines) != 1 || len(c.Advances) == 0 {
+	if c.country() != "CZ" || !c.ChargeVat || c.ReverseCharge || c.SelfAssessed || len(c.Lines) != 1 || len(c.Advances) == 0 {
 		return c.Lines
 	}
 	line := c.Lines[0]
@@ -37,7 +60,7 @@ func (c Calculation) settlementLines() []models.DocumentLine {
 			current = true
 			continue
 		}
-		if current || row.Rate.Cmp(numeric.FromInt(10)) != 0 && row.Rate.Cmp(numeric.FromInt(15)) != 0 || !covered.IsZero() && historical.VatRate.Cmp(row.Rate) != 0 {
+		if current || !CzechFormerRate(on, a, row.Rate) || !covered.IsZero() && historical.VatRate.Cmp(row.Rate) != 0 {
 			return c.Lines
 		}
 		historical.VatRate = row.Rate

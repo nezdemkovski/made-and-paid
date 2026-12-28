@@ -410,7 +410,7 @@ func VatYearOf(ctx context.Context, accountID int64, year int) (VatYear, error) 
 			adjustments.apply(p, &opts.VATFilingsInput)
 			summary := vatSummary(filings, p, opts.VATFilingsInput, p.documents(omitted), visible)
 			summary.GroupQuarter = q
-			summary.CanSupplement = year == 2026 && company.VatPayer() && !opts.IdentifiedPerson && p.From <= today
+			summary.CanSupplement = vat.SupplementYear(year) && company.VatPayer() && !opts.IdentifiedPerson && p.From <= today
 			summary.CanSettle = company.VatPayer() && !opts.IdentifiedPerson && p.yearEnd() && p.From <= today
 			summary.CanRecordRefunds = company.VatPayer() && !opts.IdentifiedPerson && p.Month != nil && p.From <= today
 			summary.Restrictions = filings.VATFilingRestrictions(opts)

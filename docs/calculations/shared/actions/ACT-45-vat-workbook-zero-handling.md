@@ -36,4 +36,4 @@ An absent deduction percentage remains blank.
 
 ## Tests
 
-[VAT workbook assertions](../../../../tests/feature/vat_statements_test.go#L304) cover numeric entries on both sheets. The treatment of zero and absent cells follows the workbook helpers.
+[VAT workbook assertions](../../../../tests/feature/vat_statements_test.go#L340) cover numeric entries on both sheets. The treatment of zero and absent cells follows the workbook helpers.

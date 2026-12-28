@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/validation/rule"
 
 	"app/models"
+	"app/support/tax/countries/cz/vat"
 	"app/support/tax/country"
 )
 
@@ -56,7 +57,7 @@ func SaveVATSupplement(ctx context.Context, accountID int64, year int, f VATSupp
 		return err
 	}
 	period, err := ParseVatPeriod(year, f.Period)
-	if err != nil || !company.VatPayer() || year != 2026 || period.From > models.Today(ctx).String() {
+	if err != nil || !company.VatPayer() || !vat.SupplementYear(year) || period.From > models.Today(ctx).String() {
 		return errVatPeriodInvalid.On("period")
 	}
 	docs, err := vatDocuments(ctx, accountID, period.From, period.To)

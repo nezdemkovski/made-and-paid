@@ -34,4 +34,4 @@ Omitted documents can still raise issues.
 
 ## Tests
 
-Related scenarios: [test](../../../../../tests/feature/vat_statements_test.go#L194).
+Related scenarios: [test](../../../../../tests/feature/vat_statements_test.go#L230).

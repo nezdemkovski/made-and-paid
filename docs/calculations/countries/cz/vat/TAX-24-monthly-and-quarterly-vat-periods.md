@@ -42,6 +42,6 @@ Check a quarter whose rounded total differs from the sum of rounded months.
 
 [Scenario review](../../../vat-audit.md#register-coverage) · 24 December 2026
 
-[Calendar boundaries](../../../../../tests/feature/vat_statements_test.go#L194), [prior goods in the same year](../../../../../tests/feature/vat_statements_test.go#L474), [identified person](../../../../../support/tax/countries/cz/vat/eligibility_test.go#L106) and [legal-person KH](../../../../../support/tax/countries/cz/vat/eligibility_test.go#L127). The [browser test](../../../../../tests/e2e/tests/vat-statements.spec.ts#L197) verifies that a monthly-only form has no quarterly download link.
+[Calendar boundaries](../../../../../tests/feature/vat_statements_test.go#L230), [prior goods in the same year](../../../../../tests/feature/vat_statements_test.go#L510), [identified person](../../../../../support/tax/countries/cz/vat/eligibility_test.go#L106) and [legal-person KH](../../../../../support/tax/countries/cz/vat/eligibility_test.go#L127). The [browser test](../../../../../tests/e2e/tests/vat-statements.spec.ts#L197) verifies that a monthly-only form has no quarterly download link.
 
 [Allowed services, missing confirmation and earlier goods](../../../../../tests/feature/vat_statements_test.go) · [Filing schema combinations](../../../../../tests/feature/vat_schemas_test.go)

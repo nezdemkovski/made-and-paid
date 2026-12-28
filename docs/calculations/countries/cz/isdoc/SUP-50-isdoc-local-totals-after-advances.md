@@ -20,7 +20,7 @@ Combine historical advance values with the local settlement value.
 
 See [TAX-45](TAX-45-isdoc-amount-payable.md).
 
-For a changed rate on one foreign supply the XML reconciles 5,560 billed less 2,760 claimed to 2,800 payable. See [czech_vat_regression_test.go line 118](../../../../../support/documents/czech_vat_regression_test.go#L118).
+For a changed rate on one foreign supply the XML reconciles 5,560 billed less 2,760 claimed to 2,800 payable. See [czech_vat_regression_test.go line 166](../../../../../support/documents/czech_vat_regression_test.go#L166).
 
 ## Current implementation
 

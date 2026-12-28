@@ -36,6 +36,6 @@ Check that two local VAT groups in reversed order still match the correct rates.
 
 ## Tests
 
-[czech_vat_regression_test.go line 68](../../../../support/documents/czech_vat_regression_test.go#L68), [totals_test.go line 39](../../../../support/documents/totals_test.go#L39).
+[czech_vat_regression_test.go line 116](../../../../support/documents/czech_vat_regression_test.go#L116), [totals_test.go line 39](../../../../support/documents/totals_test.go#L39).
 
 [Scenario review](../../../../docs/calculations/document-audit.md) · 24 December 2026
