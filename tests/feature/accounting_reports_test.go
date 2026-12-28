@@ -50,7 +50,7 @@ func TestAccountingReportUsesTheDeclaredStartYearAcrossDashboardAndAnnualReport(
 	c.Get("/reports/accounting").AssertOK().AssertInertia("Reports/Accounting").AssertProp("period.month", 12)
 	downloads.GetJSON("/reports/accounting/vat?year=2026&month=10&months=3&cash=true").AssertOK().AssertJSONPath("period.cash", true).AssertJSONPath("period.months", 3)
 	c.TravelTo(day(t, "2027-01-03"))
-	c.Get("/reports/accounting").AssertOK().AssertInertia("Reports/Accounting").AssertProp("period.month", 12).AssertProp("period.year", 2026)
+	c.Get("/reports/accounting").AssertOK().AssertInertia("Reports/Accounting").AssertProp("period.month", 1).AssertProp("period.year", 2027)
 	downloads.GetJSON("/reports/accounting/vat?year=2026&month=11&months=3&cash=true").AssertStatus(400).AssertJSONPath("code", "GERMAN_ACCOUNTING_PERIOD")
 }
 

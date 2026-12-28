@@ -25,7 +25,7 @@ func AnnualTurnover(ctx context.Context, accountID int64, year int) (*AnnualProg
 	if !ok || member.AccountID != accountID || !member.CanView(models.SectionReports) || !member.CanView(models.SectionInvoices) {
 		return nil, nil
 	}
-	if !SupportsAnnualTurnover(ctx) || year < 2025 || year > vatreport.Year || year > models.Today(ctx).Year {
+	if !SupportsAnnualTurnover(ctx) || !vatreport.TurnoverYear(year) || year > models.Today(ctx).Year {
 		return nil, nil
 	}
 	company, err := CompanyOf(ctx, accountID)

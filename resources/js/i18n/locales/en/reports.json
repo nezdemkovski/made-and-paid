@@ -234,6 +234,7 @@
     "chart": "Chart of accounts",
     "download": "Download ZIP",
     "eur": "Review the annual cash report and its source documents before entering the figures in ELSTER.",
+    "eurPending": "The Anlage EÜR form for {{year}} is not published yet. The worksheet leaves the line numbers blank. Check every field against the form once it is available.",
     "review_purchase": "Check purchases and deductible input VAT.",
     "review_supply": "Review unclassified supplies before filing.",
     "review_receipts": "Reconcile payments and refunds.",

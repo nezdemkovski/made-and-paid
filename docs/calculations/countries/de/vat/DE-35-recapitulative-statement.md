@@ -4,9 +4,9 @@
 
 **Verification status** Partial
 
-**Last verified** 24 December 2026 for 2026 ordinary EU goods and services
+**Last verified** 28 December 2026 for 2026 and 2027 ordinary EU goods and services
 
-**Code reviewed** 24 December 2026
+**Code reviewed** 28 December 2026
 
 ## Purpose
 
@@ -14,11 +14,11 @@ Prepare a ZM breakdown by VAT ID and transaction kind.
 
 ## Legal basis
 
-[UStG § 18a](https://www.gesetze-im-internet.de/ustg_1980/__18a.html), [§ 18b](https://www.gesetze-im-internet.de/ustg_1980/__18b.html) and [ELSTER ZM instructions](https://download.elster.de/bop/importsheet/Benutzeranleitung_ZM_Import.pdf) describe timing, grouping and entry.
+[UStG § 18a](https://www.gesetze-im-internet.de/ustg_1980/__18a.html), [§ 18b](https://www.gesetze-im-internet.de/ustg_1980/__18b.html) and [ELSTER ZM instructions](https://download.elster.de/bop/importsheet/Benutzeranleitung_ZM_Import.pdf) describe timing, grouping and entry. The [Jahressteuergesetz 2026](https://www.recht.bund.de/eli/bund/bgbl-1/2026/408) leaves §§ 18a and 18b unchanged in 2027. Its § 18a change for consignment stock applies from 1 July 2029. The [BZSt](https://www.bzst.de/DE/Unternehmen/Umsatzsteuer/ZusammenfassendeMeldung/zusammenfassendemeldung_node.html) keeps the 25-day deadline.
 
 ## Current implementation
 
-[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Account and dates](../../../../../actions/german_vat.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Identifier checks](../../../../../support/tax/countries/de/cross_border.go)
+[Worksheet](../../../../../support/tax/countries/de/vatreport/report.go) · [Supported years](../../../../../support/tax/countries/de/vatreport/years.go) · [Account and dates](../../../../../actions/german_vat.go) · [Sales and advances](../../../../../support/tax/countries/de/vatreport/sales.go) · [Identifier checks](../../../../../support/tax/countries/de/cross_border.go)
 
 ## Formula and rounding
 

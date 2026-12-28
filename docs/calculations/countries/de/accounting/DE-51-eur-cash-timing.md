@@ -6,7 +6,7 @@
 
 **Last verified** 24 December 2026 for the ordinary payment-date rule
 
-**Code reviewed** 25 December 2026
+**Code reviewed** 28 December 2026
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Prepare an annual cash worksheet for manual review and entry in ELSTER.
 
 ## Legal basis
 
-[EStG § 4(3)](https://www.gesetze-im-internet.de/estg/__4.html) defines the income surplus calculation. [EStG § 11](https://www.gesetze-im-internet.de/estg/__11.html) covers receipt and payment timing including exceptions for recurring items. Review the [BMF instructions](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2026-09-01-anlage-EUER-2026.pdf?__blob=publicationFile&v=3) for the applicable year.
+[EStG § 4(3)](https://www.gesetze-im-internet.de/estg/__4.html) defines the income surplus calculation. [EStG § 11](https://www.gesetze-im-internet.de/estg/__11.html) covers receipt and payment timing including exceptions for recurring items. Review the [BMF instructions](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2026-09-01-anlage-EUER-2026.pdf?__blob=publicationFile&v=3) for the applicable year. The acts in [BGBl. 2026 I Nr. 408](https://www.recht.bund.de/eli/bund/bgbl-1/2026/408) and [Nr. 412](https://www.recht.bund.de/eli/bund/bgbl-1/2026/412) change neither § 4(3) nor § 11 EStG from 1 January 2027, so the cash timing also applies to 2027.
 
 ## Current implementation
 

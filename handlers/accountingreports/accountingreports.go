@@ -11,6 +11,7 @@ import (
 	"app/actions"
 	"app/models"
 	"app/support/apierr"
+	"app/support/tax/countries/de/accounting"
 	"app/support/tax/countries/de/vatreport"
 	"app/support/tax/country"
 )
@@ -30,11 +31,19 @@ type Export struct {
 	Client  string `json:"client"`
 }
 
+type ExportYear struct {
+	Year int  `json:"year"`
+	Form bool `json:"form"`
+}
+
 func period(r *web.Request) (Period, error) {
 	today := models.Today(r)
-	p := Period{Year: vatreport.Year, Month: int(today.Month), Months: 1}
-	if today.Year > vatreport.Year {
-		p.Month = 12
+	p := Period{Months: 1}
+	if years := vatreport.ReturnYears(today.Year); len(years) > 0 {
+		p.Year, p.Month = years[0], 12
+		if p.Year == today.Year {
+			p.Month = int(today.Month)
+		}
 	}
 	if err := r.QueryInto(&p); err != nil {
 		return p, err
@@ -51,8 +60,13 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	props := inertia.Props{"payer": company.VatPayer()}
-	if actions.CurrentCapabilities(r).SupportsReport(country.GermanVATWorksheet) && models.Today(r).Year >= vatreport.Year {
+	today := models.Today(r)
+	exports := []ExportYear{}
+	for _, year := range accounting.Through(today.Year) {
+		exports = append(exports, ExportYear{year, accounting.Years[year].Lines != nil})
+	}
+	props := inertia.Props{"payer": company.VatPayer(), "exportYears": exports}
+	if years := vatreport.ReturnYears(today.Year); actions.CurrentCapabilities(r).SupportsReport(country.GermanVATWorksheet) && len(years) > 0 {
 		p, err := period(r)
 		if err != nil {
 			return web.Fail(err)
@@ -64,9 +78,10 @@ func Index(r *web.Request) *web.Response {
 		}
 		props["period"] = p
 		props["vat"] = report
+		props["vatYears"] = years
 	}
-	if !company.VatPayer() && actions.SupportsAnnualTurnover(r) {
-		progress, err := actions.AnnualTurnover(r, id, min(vatreport.Year, models.Today(r).Year))
+	if year, ok := vatreport.LatestTurnoverYear(today.Year); ok && !company.VatPayer() && actions.SupportsAnnualTurnover(r) {
+		progress, err := actions.AnnualTurnover(r, id, year)
 		if err != nil {
 			return web.Fail(err)
 		}

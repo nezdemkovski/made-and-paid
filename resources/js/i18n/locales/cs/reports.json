@@ -238,6 +238,7 @@
     "chart": "Účtová osnova",
     "download": "Stáhnout ZIP",
     "eur": "Před zadáním údajů do ELSTER zkontrolujte roční přehled příjmů a výdajů a podkladové doklady.",
+    "eurPending": "Formulář Anlage EÜR pro rok {{year}} zatím nebyl zveřejněn. Pracovní list proto nechává čísla řádků prázdná. Jakmile bude formulář k dispozici, porovnejte s ním každou položku.",
     "review_purchase": "Ověřte nákupy a nárok na odpočet DPH.",
     "review_supply": "Před podáním zkontrolujte nezařazená plnění.",
     "review_receipts": "Ověřte platby a vratky.",

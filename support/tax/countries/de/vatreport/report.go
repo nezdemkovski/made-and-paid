@@ -17,8 +17,6 @@ import (
 	"app/support/tax/decimal"
 )
 
-const Year = 2026
-
 type Status string
 
 const (
@@ -153,7 +151,7 @@ type Period struct {
 }
 
 func (p Period) Valid() bool {
-	return p.Year == Year && p.Month >= 1 && p.Month <= 12 && (p.Months == 1 || p.Months == 3 && (p.Month-1)%3 == 0)
+	return years[p.Year].Return && p.Month >= 1 && p.Month <= 12 && (p.Months == 1 || p.Months == 3 && (p.Month-1)%3 == 0)
 }
 
 func (p Period) contains(d date.Date) bool {
@@ -191,9 +189,10 @@ func (a *aggregate) Finish() Report {
 
 func Threshold(year int, start bool, payments []Receipt) Turnover {
 	previous, current := decimal.Zero(), decimal.Zero()
-	limit := decimal.Int(100000)
+	limits := years[year].SmallBusiness
+	limit := limits.Established
 	if start {
-		limit = decimal.Int(25000)
+		limit = limits.StartYear
 	}
 	var crossingID int64
 	status := Normal
@@ -234,7 +233,7 @@ func Threshold(year int, start bool, payments []Receipt) Turnover {
 			status = ReviewOrder
 		}
 	}
-	if previous.Compare(decimal.Int(25000)) > 0 {
+	if previous.Compare(limits.PriorYear) > 0 {
 		status = Ineligible
 		crossingID = 0
 	} else if status == Normal && current.Compare(percent(limit, 90)) >= 0 {
