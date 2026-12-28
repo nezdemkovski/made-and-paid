@@ -211,7 +211,11 @@ func buildExpense(ctx context.Context, dc documentContext, accountID int64, f Ex
 	canReverse := canSelfAssessExpense(company) || existing != nil && !existing.Draft && existing.TransferredTaxLiability
 	ttl := canReverse && f.TransferredTaxLiability != nil && *f.TransferredTaxLiability
 	currency := cmp.Or(f.Currency, defaults.Currency)
-	exchangeRate, err := documentRateOn(ctx, accountID, currency, local, f.ExchangeRate.Value, taxPoint)
+	var stored *storedRate
+	if existing != nil {
+		stored = &storedRate{existing.Currency, ValueOr(existing.TaxableFulfillmentDue, existing.IssuedOn), existing.ExchangeRate}
+	}
+	exchangeRate, err := documentRateOn(ctx, accountID, currency, local, f.ExchangeRate.Value, taxPoint, stored)
 	if err != nil {
 		return BuiltExpense{}, err
 	}

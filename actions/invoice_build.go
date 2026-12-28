@@ -165,7 +165,11 @@ func buildInvoice(ctx context.Context, dc documentContext, accountID int64, f In
 		(!capabilities.HasDocumentRates() || rateDay == ValueOr(existing.TaxableFulfillmentDue, existing.IssuedOn)) {
 		rate = &existing.ExchangeRate
 	}
-	exchangeRate, err := documentRateOn(ctx, accountID, currency, local, rate, rateDay)
+	var stored *storedRate
+	if existing != nil {
+		stored = &storedRate{existing.Currency, ValueOr(existing.TaxableFulfillmentDue, existing.IssuedOn), existing.ExchangeRate}
+	}
+	exchangeRate, err := documentRateOn(ctx, accountID, currency, local, rate, rateDay, stored)
 	if err != nil {
 		return BuiltInvoice{}, err
 	}

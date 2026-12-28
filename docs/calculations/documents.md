@@ -135,7 +135,7 @@ See [Germany](de.md) for scope, transition dates and evidence requirements.
 | [DE-33](countries/de/vat/DE-33-advance-vat-return.md) | Advance VAT return | Partial |
 | [DE-34](countries/de/vat/DE-34-input-vat-and-eu-purchases.md) | Input VAT, EU purchases and foreign service advances | Partial |
 | [DE-35](countries/de/vat/DE-35-recapitulative-statement.md) | Recapitulative statement | Partial |
-| [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote publication checks | Product |
+| [DE-36](countries/de/vat/DE-36-monthly-quote-publications.md) | Monthly quote lookup | Product |
 | [DE-40](countries/de/banking/DE-40-payment-reference.md) | Electronic reference validation and legacy CSV overlap | Product |
 | [DE-41](countries/de/banking/DE-41-bank-directory.md) | German IBAN bank lookup | Product |
 | [DE-42](countries/de/banking/DE-42-camt-053.md) | CAMT.053 booked entries and ambiguous references and reversal identity | Product |

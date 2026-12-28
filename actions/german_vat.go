@@ -2,15 +2,22 @@ package actions
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"time"
 
 	"github.com/invopop/gobl/l10n"
+	"github.com/invopop/gobl/num"
+	"go.laravel.com"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/numeric"
 
 	"app/models"
 	"app/support/money"
+	"app/support/tax/countries/de"
 	"app/support/tax/countries/de/vatreport"
+	"app/support/tax/country"
 )
 
 func GermanTurnover(ctx context.Context, accountID int64, year int, startYear bool) (vatreport.Turnover, error) {
@@ -47,8 +54,46 @@ func GermanVATForCompany(ctx context.Context, company models.Company, year, mont
 	return germanVAT(ctx, company.AccountID, p)
 }
 
+func receiptQuotes(ctx context.Context, accountID int64, p vatreport.Period) (map[vatreport.MonthlyRate]num.Amount, error) {
+	from := date.Date{Year: p.Year, Month: time.Month(p.Month), Day: 1}
+	to := from.AddMonths(p.Months)
+	const query = `
+ select distinct date_trunc('month',p.paid_on)::date as month, i.currency
+ from invoice_payments p join invoices i on i.id=p.invoice_id
+ where i.account_id=? and i.currency<>'EUR' and p.tax_document_id is null and p.paid_on>=? and p.paid_on<?
+ union
+ select distinct date_trunc('month',p.paid_on)::date, e.currency
+ from expense_payments p join expenses e on e.id=p.expense_id
+ where e.account_id=? and e.currency<>'EUR' and e.eu_purchase=? and p.paid_on<?
+ and coalesce(e.taxable_fulfillment_due,e.issued_on)>=?`
+	needed, err := db.Select[vatreport.MonthlyRate](ctx, query, accountID, from, to, accountID, models.EUService, to, from)
+	if err != nil {
+		return nil, err
+	}
+	quotes := make(map[vatreport.MonthlyRate]num.Amount, len(needed))
+	for _, rate := range needed {
+		quote, err := de.MonthlyQuote(ctx, rate.Month, rate.Currency)
+		if errors.Is(err, country.ErrNoExchangeRate) {
+			continue
+		}
+		if err != nil {
+			laravel.Report(ctx, fmt.Errorf("VAT worksheet rate for %s in %s: %w", rate.Currency, rate.Month.Format("2006-01"), err))
+			return quotes, nil
+		}
+		quotes[rate] = quote
+	}
+	return quotes, nil
+}
+
 func germanVAT(ctx context.Context, accountID int64, p vatreport.Period) (vatreport.Report, error) {
 	p.AsOf = models.Today(ctx)
+	if p.Worksheet {
+		quotes, err := receiptQuotes(ctx, accountID, p)
+		if err != nil {
+			return vatreport.Report{}, err
+		}
+		p.Quotes = quotes
+	}
 	from := date.Date{Year: p.Year - 1, Month: 1, Day: 1}
 	to := from.AddYears(2)
 	report := vatreport.New(p)

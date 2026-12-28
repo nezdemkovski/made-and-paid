@@ -20,7 +20,7 @@ func TestCompaniesCanIssueAndPayDocumentsWithoutLocalFilings(t *testing.T) {
 			fx := httpclienttest.New(client).PreventStrayRequests()
 			if tc.country == "DE" {
 				localPayment = "80.00"
-				fx.Respond("https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml", httpclienttest.Text(`<Envelope xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref"><Cube><Cube time="2026-11-03"><Cube currency="USD" rate="1.25"/></Cube></Cube></Envelope>`))
+				fx.Respond(bundesbankEndpoint, httpclienttest.AnswerFunc(bundesbankAnswer))
 			}
 			submit(t, client, http.MethodPost, "/settings/accounts", map[string]any{"country": tc.country, "name": "Seller"}).AssertRedirect("/dashboard").AssertProp("account.country", tc.country)
 			buyer := addContact(t, client, map[string]any{"country": tc.country, "name": "Customer"})

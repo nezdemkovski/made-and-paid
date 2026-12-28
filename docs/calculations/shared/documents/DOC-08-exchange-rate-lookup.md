@@ -26,7 +26,7 @@ Select the available quote for converting to local currency.
 
 ## Formula and rounding
 
-Local currency returns 1. Match the company and currency and use a fixed rate only within both dates, or with both dates absent. An undated lookup checks the company day. Outside the fixed period, a dated lookup uses the issuer’s registered provider. Czech companies can look up a daily ČNB fixing through today. A fixing expires at the next Czech working day. German companies can look up a published [monthly BMF rate](../../countries/de/vat/DE-25-foreign-currency-vat.md). Other companies receive no automatic quote without a provider. The [payment lookup](../payments/DOC-30-local-value-of-a-payment.md) skips monthly document rates.
+Local currency returns 1. Match the company and currency and use a fixed rate only within both dates, or with both dates absent. An undated lookup checks the company day. Outside the fixed period, a dated lookup uses the issuer’s registered provider. Czech companies can look up a daily ČNB fixing through today. A fixing expires at the next Czech working day. German companies can look up a published [monthly average from the Bundesbank](../../countries/de/vat/DE-25-foreign-currency-vat.md). Other companies receive no automatic quote without a provider. The [payment lookup](../payments/DOC-30-local-value-of-a-payment.md) skips monthly document rates.
 
 ## Expected calculation and worked example
 

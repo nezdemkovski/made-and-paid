@@ -1,63 +1,32 @@
 package de
 
 import (
-	_ "embed"
-	"encoding/json"
-	"fmt"
+	"context"
 
 	"github.com/invopop/gobl/num"
 	"go.laravel.com/date"
+
+	"app/models"
+	"app/support/tax/country"
 )
 
-//go:embed bmf.json
-var monthlyData []byte
+func (Germany) ExchangeRateSource() string { return "Deutsche Bundesbank" }
 
-type publication struct {
-	PublishedOn date.Date         `json:"published_on"`
-	Source      string            `json:"source"`
-	Quotes      map[string]string `json:"quotes"`
-}
-
-var monthlyQuotes = mustLoadMonthlyQuotes(monthlyData)
-
-func mustLoadMonthlyQuotes(raw []byte) map[string]publication {
-	var data map[string]publication
-	if err := json.Unmarshal(raw, &data); err != nil {
-		panic(err)
-	}
-	return data
-}
-
-func (Germany) ExchangeRateSource() string { return "BMF" }
-
-func (Germany) MonthlyRate(day, today date.Date, local, foreign string) (num.Amount, bool) {
+func (Germany) MonthlyRate(ctx context.Context, day date.Date, local, foreign string) (num.Amount, error) {
 	if local != "EUR" {
-		return num.Amount{}, false
+		return num.Amount{}, country.ErrNoExchangeRate
 	}
-	quote, ok := MonthlyQuote(day, today, foreign)
-	if !ok {
-		return num.Amount{}, false
+	quote, err := MonthlyQuote(ctx, day, foreign)
+	if err != nil {
+		return num.Amount{}, err
 	}
-	return num.MakeAmount(1, 0).Rescale(16).Divide(quote), true
+	return num.MakeAmount(1, 0).Rescale(16).Divide(quote), nil
 }
 
-func MonthlyQuote(day, today date.Date, foreign string) (num.Amount, bool) {
-	p := monthlyQuotes[fmt.Sprintf("%04d-%02d", day.Year, day.Month)]
-	nextMonth := date.Date{Year: day.Year, Month: day.Month, Day: 1}.AddMonths(1)
-	if p.PublishedOn.IsZero() || p.PublishedOn.Before(nextMonth) || p.PublishedOn.After(today) {
-		return num.Amount{}, false
+func MonthlyQuote(ctx context.Context, day date.Date, foreign string) (num.Amount, error) {
+	first := date.Date{Year: day.Year, Month: day.Month, Day: 1}
+	if models.Today(ctx).Before(first.AddMonths(1)) {
+		return num.Amount{}, country.ErrNoExchangeRate
 	}
-	return p.quote(foreign)
-}
-
-func (p publication) quote(foreign string) (num.Amount, bool) {
-	raw, ok := p.Quotes[foreign]
-	if !ok {
-		return num.Amount{}, false
-	}
-	quote, err := num.AmountFromString(raw)
-	if err != nil || !quote.IsPositive() {
-		return num.Amount{}, false
-	}
-	return quote, true
+	return monthlyAverages.quoteOn(ctx, foreign, first)
 }

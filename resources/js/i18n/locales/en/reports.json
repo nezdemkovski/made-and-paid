@@ -248,6 +248,6 @@
     "advisorFormat": "Enter a 4–7 digit adviser number without a leading zero. The number 1000 is reserved.",
     "clientFormat": "Enter a 1–5 digit client number without a leading zero.",
     "review_status": "This period includes documents from when you charged VAT. Check sales and input VAT separately before filing. The purchase worksheet excludes both.",
-    "review_rate": "Check the German VAT conversion rate for the payment month. Transactions without a published rate are excluded."
+    "review_rate": "Check the German VAT conversion rate for the payment month. Transactions whose rate is not published or could not be loaded are excluded."
   }
 }
