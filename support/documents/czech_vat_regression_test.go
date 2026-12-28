@@ -45,6 +45,54 @@ func TestCzechSettlementAfterThe2024RateChange(t *testing.T) {
 	}
 }
 
+func TestCzechDrinksAdvanceTaxedBefore2027KeepsItsRate(t *testing.T) {
+	ctx := languagestest.Context(t, languages.English)
+	type advance struct {
+		received        string
+		rate, base, vat string
+	}
+	for _, tc := range []struct {
+		name, supplied, price string
+		gross                 bool
+		advances              []advance
+		vat, due              string
+	}{
+		{"positive difference", "2027-01-01", "1000", false, []advance{{"2026-12-31", "21", "500", "105"}}, "165.00", "560.00"},
+		{"negative difference", "2027-01-20", "400", false, []advance{{"2026-12-15", "21", "500", "105"}}, "84.00", "-121.00"},
+		{"exact coverage", "2027-01-20", "1000", false, []advance{{"2026-12-15", "21", "1000", "210"}}, "210.00", "0.00"},
+		{"several advances", "2027-01-20", "1000", false, []advance{{"2026-11-15", "21", "300", "63"}, {"2026-12-15", "21", "200", "42"}}, "165.00", "560.00"},
+		{"later reduced advance", "2027-01-20", "1000", false, []advance{{"2026-12-15", "21", "300", "63"}, {"2027-01-05", "12", "200", "24"}}, "147.00", "560.00"},
+		{"later reduced refund", "2027-01-20", "1000", false, []advance{{"2026-12-15", "21", "600", "126"}, {"2027-01-05", "12", "600", "72"}}, "174.00", "-224.00"},
+		{"price includes tax", "2027-01-20", "1120", true, []advance{{"2026-12-15", "21", "500", "105"}}, "160.18", "515.00"},
+		{"supply before the change", "2026-12-31", "1000", false, []advance{{"2026-12-15", "21", "500", "105"}}, "120.00", "515.00"},
+		{"advance after the change", "2027-01-20", "1000", false, []advance{{"2027-01-01", "21", "500", "105"}}, "120.00", "515.00"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := czechInvoice(discountLine("1", tc.price, "12"))
+			c.IssuedOn, _ = date.Parse(tc.supplied)
+			if tc.gross {
+				c.VatPriceMode = models.VatPriceFromTotalWithVat
+			}
+			for _, a := range tc.advances {
+				received, _ := date.Parse(a.received)
+				base, vat := numeric.MustParse(a.base), numeric.MustParse(a.vat)
+				c.Advances = append(c.Advances, models.InvoiceAdvance{ReceiptDate: &received, IssuedOn: received, Total: base.Add(vat), VatRows: []models.AdvanceVatRow{{Rate: numeric.MustParse(a.rate), Base: base, Vat: vat, BaseLocal: base, VatLocal: vat}}})
+			}
+			got, err := documents.Calculate(ctx, c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			xml, _ := exportedAmounts(t, ctx, c)
+			if got.VatTotal.String() != tc.vat || got.Payable.String() != tc.due || xml.Due != tc.due {
+				t.Errorf("VAT %s, due %s, ISDOC %s, want %s and %s, remaining rows %+v", got.VatTotal, got.Payable, xml.Due, tc.vat, tc.due, got.VatRowsAfterAdvances)
+			}
+			if len(got.LineSummaries) != 1 || got.LineSummaries[0].WithVat.Cmp(got.Total) != 0 || c.Lines[0].VatRate.String() != "12" {
+				t.Errorf("source line or summary changed %+v, %+v", c.Lines, got.LineSummaries)
+			}
+		})
+	}
+}
+
 func TestCzechMixedCorrectionIncreasesTheAmountDue(t *testing.T) {
 	ctx := languagestest.Context(t, languages.English)
 	original := czechInvoice(discountLine("1", "100", "21"))
@@ -119,22 +167,34 @@ func TestCzechRateChangeKeepsUnrelatedAdvanceGroupsSeparate(t *testing.T) {
 func TestCzechRateChangeConvertsOnlyTheBalanceAtTheNewRate(t *testing.T) {
 	ctx := languagestest.Context(t, languages.English)
 	d := numeric.FromInt
-	c := czechInvoice(discountLine("1", "200", "12"))
-	c.Currency = "EUR"
-	c.ExchangeRate = d(25)
-	c.IssuedOn, _ = date.Parse("2024-02-28")
-	c.Advances = []models.InvoiceAdvance{{Total: d(115), ExchangeRate: d(24), VatRows: []models.AdvanceVatRow{{Rate: d(15), Base: d(100), Vat: d(15), BaseLocal: d(2400), VatLocal: d(360)}}}}
-	got, err := documents.Calculate(ctx, c)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rows := got.VatRowsAfterAdvances
-	if len(rows) != 2 || !rows[0].BaseLocal.IsZero() || !rows[0].VatLocal.IsZero() || rows[1].BaseLocal.String() != "2500.00" || rows[1].VatLocal.String() != "300.00" || got.Payable.String() != "112.00" {
-		t.Fatalf("settlement %+v", got)
-	}
-	xml, _ := exportedAmounts(t, ctx, c)
-	if xml.Gross != "5560.00" || xml.Claimed != "2760.00" || xml.Due != "2800.00" {
-		t.Fatalf("local export %+v", xml)
+	for _, tc := range []struct {
+		name, supplied, received  string
+		rate                      int64
+		gross, claimed, rateLocal string
+	}{
+		{"2024 reduced rates", "2024-02-28", "2023-12-20", 15, "5560.00", "2760.00", "360"},
+		{"2027 catering drinks", "2027-02-01", "2026-12-10", 21, "5704.00", "2904.00", "504"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := czechInvoice(discountLine("1", "200", "12"))
+			c.Currency = "EUR"
+			c.ExchangeRate = d(25)
+			c.IssuedOn, _ = date.Parse(tc.supplied)
+			received, _ := date.Parse(tc.received)
+			c.Advances = []models.InvoiceAdvance{{ReceiptDate: &received, IssuedOn: received, Total: d(100 + tc.rate), ExchangeRate: d(24), VatRows: []models.AdvanceVatRow{{Rate: d(tc.rate), Base: d(100), Vat: d(tc.rate), BaseLocal: d(2400), VatLocal: numeric.MustParse(tc.rateLocal)}}}}
+			got, err := documents.Calculate(ctx, c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rows := got.VatRowsAfterAdvances
+			if len(rows) != 2 || !rows[0].BaseLocal.IsZero() || !rows[0].VatLocal.IsZero() || rows[1].BaseLocal.String() != "2500.00" || rows[1].VatLocal.String() != "300.00" || got.Payable.String() != "112.00" {
+				t.Fatalf("settlement %+v", got)
+			}
+			xml, _ := exportedAmounts(t, ctx, c)
+			if xml.Gross != tc.gross || xml.Claimed != tc.claimed || xml.Due != "2800.00" {
+				t.Fatalf("local export %+v", xml)
+			}
+		})
 	}
 }
 

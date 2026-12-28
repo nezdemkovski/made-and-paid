@@ -98,6 +98,41 @@ func TestTheFinalInvoiceAndVatFilingsConvertOnlyTheOutstandingBaseAtTheSupplyRat
 	checkFilingSchema(t, "dphdp3.xsd", ret)
 }
 
+func TestADrinksAdvanceTaxedIn2026KeepsItsRateInTheJanuary2027Filings(t *testing.T) {
+	client, _ := ownerClient(t)
+	client.TravelTo(day(t, "2026-12-14"))
+	becomeVatPayer(t, client)
+	setFilingTaxOffice(t, client)
+	buyer := asseco(t, client)
+	p := issue(t, client, invoiceForm(buyer.ID, map[string]any{
+		"issued_on": "2026-12-14", "document_type": "proforma", "proforma_followup": "tax_document",
+		"lines": []any{line("Drinks for the banquet", "1", "50000", "21")},
+	}))
+	onInvoice(t, client, http.MethodPost, p.ID, "/payments", map[string]any{"paid_on": "2026-12-15", "amount": "60500"})
+	docs := related(t, client, p.ID, "tax_document")
+	if len(docs) != 1 {
+		t.Fatalf("expected one tax document, got %v", docs)
+	}
+	client.TravelTo(day(t, "2027-01-20"))
+	final := issued(t, client, invoiceForm(buyer.ID, map[string]any{
+		"issued_on": "2027-01-20", "tax_document_ids": docs, "lines": []any{line("Banquet drinks", "1", "100000", "12")},
+	})).AssertProp("invoice.vat_total", "16500.00").AssertProp("invoice.payable", "56000.00").Prop[invoiceView]("invoice")
+	isdoc := string(client.Get("/invoices/" + itoa(final.ID) + "/exports/isdoc").AssertOK().Body)
+	assertContains(t, isdoc, "<AlreadyClaimedTaxAmount>10500.00</AlreadyClaimedTaxAmount>",
+		"<DifferenceTaxableAmount>50000.00</DifferenceTaxableAmount>", "<DifferenceTaxAmount>6000.00</DifferenceTaxAmount>",
+		"<PayableAmount>56000.00</PayableAmount>")
+	assertContains(t, htmlOf(client, final.ID), "50\u00a0000,00\u00a0Kč", "6\u00a0000,00\u00a0Kč", "56\u00a0000,00\u00a0Kč")
+	december := vatFile(t, client, "/vat-statements/2026/vat-return?period=12m", "DPH-2026-12.xml")
+	assertContains(t, december, `obrat23="50000" dan23="10500"`)
+	control := vatFile(t, client, "/vat-statements/2027/control-statement?period=1m", "KH-2027-01.xml")
+	assertContains(t, control, `dppd="20.01.2027" zakl_dane2="50000.00" dan2="6000.00"`)
+	january := vatFile(t, client, "/vat-statements/2027/vat-return?period=1m", "DPH-2027-01.xml")
+	assertContains(t, january, `<Veta1 obrat5="50000" dan5="6000"/>`)
+	checkFilingSchema(t, "dphdp3.xsd", december)
+	checkFilingSchema(t, "dphkh1.xsd", control)
+	checkFilingSchema(t, "dphdp3.xsd", january)
+}
+
 func TestTheJanuaryControlStatementListsACorrectionAtTheOriginalReducedRate(t *testing.T) {
 	client, _ := ownerClient(t)
 	client.TravelTo(day(t, "2024-02-13"))

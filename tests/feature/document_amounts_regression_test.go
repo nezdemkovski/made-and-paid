@@ -147,15 +147,23 @@ func TestCzechInvoiceRejectsIncompatibleDeclaredExemptionsBeforeIssuance(t *test
 }
 
 func TestAmbiguousHistoricalAdvancesCannotBeClaimedByGuessingTheirAllocation(t *testing.T) {
-	s := newInvoicesAPI(t)
-	becomeVatPayer(t, s.web)
-	d := s.create(t, map[string]any{"issued_on": "2023-12-01", "taxable_fulfillment_due": "2023-12-01", "document_type": "tax_document", "lines": []any{line("Advance", "1", "100", "15")}})
-	f := invoiceForm(s.buyer.ID, map[string]any{"issued_on": "2024-01-03", "taxable_fulfillment_due": "2024-01-03", "tax_document_ids": []int64{d.ID}, "lines": []any{line("A", "1", "100", "12"), line("B", "1", "100", "21")}})
-	assertAPIError(s.api.PostJSON(s.path("/invoices"), f), http.StatusBadRequest, "INVOICE_STATE_UNCHANGED")
-	s.guest.AssertDatabaseCount("invoices", 1)
-	s.api.Get(s.on(d.ID, "")).AssertOK().AssertJSONPath("settled_by_id", nil)
-	f["lines"] = []any{line("A", "2", "100", "12")}
-	s.api.PostJSON(s.path("/invoices"), f).AssertCreated().AssertJSONPath("payable", "112.00")
+	for _, tc := range []struct{ name, received, supplied, rate, vat string }{
+		{"2024 reduced rates", "2023-12-01", "2024-01-03", "15", "27.00"},
+		{"2027 catering drinks", "2026-12-01", "2027-01-03", "21", "33.00"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newInvoicesAPI(t)
+			becomeVatPayer(t, s.web)
+			d := s.create(t, map[string]any{"issued_on": tc.received, "taxable_fulfillment_due": tc.received, "document_type": "tax_document", "lines": []any{line("Advance", "1", "100", tc.rate)}})
+			s.guest.TravelTo(day(t, "2027-01-10"))
+			f := invoiceForm(s.buyer.ID, map[string]any{"issued_on": tc.supplied, "taxable_fulfillment_due": tc.supplied, "tax_document_ids": []int64{d.ID}, "lines": []any{line("A", "1", "100", "12"), line("B", "1", "100", "21")}})
+			assertAPIError(s.api.PostJSON(s.path("/invoices"), f), http.StatusBadRequest, "INVOICE_STATE_UNCHANGED")
+			s.guest.AssertDatabaseCount("invoices", 1)
+			s.api.Get(s.on(d.ID, "")).AssertOK().AssertJSONPath("settled_by_id", nil)
+			f["lines"] = []any{line("A", "2", "100", "12")}
+			s.api.PostJSON(s.path("/invoices"), f).AssertCreated().AssertJSONPath("payable", "112.00").AssertJSONPath("vat_total", tc.vat)
+		})
+	}
 }
 
 func TestRefundRequiresUnambiguousExchangeRateOrder(t *testing.T) {
