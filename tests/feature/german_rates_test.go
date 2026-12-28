@@ -156,9 +156,16 @@ func TestExistingGermanDocumentsKeepTheirStoredMonthlyRateWithoutALookup(t *test
 		s.api.PatchJSON(path, map[string]any{"number": "KEPT-2", "exchange_rate": recorded}).AssertOK()
 		s.web.AssertDatabaseHas(doc.table, db.Values{"id": doc.id, "exchange_rate": recorded, "number": "KEPT-2"})
 	}
-	fx.AssertSentCount(1)
 	path := s.on(inv.ID, "")
+	s.api.PatchJSON(path, map[string]any{"taxable_fulfillment_due": "2026-01-20"}).AssertOK()
+	s.web.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "taxable_fulfillment_due": "2026-01-20", "exchange_rate": recorded})
+	s.api.PatchJSON(s.path("/expenses/"+itoa(exp.ID)), map[string]any{"taxable_fulfillment_due": "2026-01-20", "exchange_rate": nil}).AssertOK()
+	s.web.AssertDatabaseHas("expenses", db.Values{"id": exp.ID, "taxable_fulfillment_due": "2026-01-20", "exchange_rate": recorded})
+	fx.AssertSentCount(1)
 	assertAPIError(s.api.PatchJSON(path, map[string]any{"exchange_rate": january}), http.StatusBadRequest, "EXCHANGE_RATE_UNAVAILABLE")
 	assertAPIError(s.api.PatchJSON(path, map[string]any{"taxable_fulfillment_due": "2026-02-15", "exchange_rate": recorded}), http.StatusBadRequest, "EXCHANGE_RATE_UNAVAILABLE")
 	s.web.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "exchange_rate": recorded, "number": "KEPT-2"})
+	submit(t, s.web, http.MethodPost, "/settings/exchange-rates", map[string]any{"currency": "USD", "rate": "0.9"}).AssertRedirect("/settings/exchange-rates")
+	s.api.PatchJSON(path, map[string]any{"taxable_fulfillment_due": "2026-01-21"}).AssertOK()
+	s.web.AssertDatabaseHas("invoices", db.Values{"id": inv.ID, "exchange_rate": "0.9"})
 }

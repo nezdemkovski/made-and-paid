@@ -310,7 +310,7 @@ func initialDocumentRate(ctx context.Context, accountID int64, local, currency s
 }
 
 func documentRate(ctx context.Context, accountID int64, currency, local string, entered *numeric.Decimal) (numeric.Decimal, error) {
-	return resolveDocumentRate(ctx, accountID, currency, local, entered, models.Today(ctx), false)
+	return resolveDocumentRate(ctx, accountID, currency, local, entered, models.Today(ctx), false, nil)
 }
 
 type storedRate struct {
@@ -319,25 +319,25 @@ type storedRate struct {
 	rate     numeric.Decimal
 }
 
-func (s *storedRate) covers(currency string, day date.Date, entered *numeric.Decimal) bool {
-	return s != nil && entered != nil && s.rate.Sign() > 0 && s.currency == currency &&
-		s.day.Year == day.Year && s.day.Month == day.Month && entered.Equal(s.rate)
+func (s *storedRate) isMonthlyQuote(currency string, day date.Date) bool {
+	return s != nil && s.rate.Sign() > 0 && money.Trim(s.rate).Scale() > decimal.RateScale &&
+		s.currency == currency && s.day.Year == day.Year && s.day.Month == day.Month
 }
 
 func documentRateOn(ctx context.Context, accountID int64, currency, local string, entered *numeric.Decimal, day date.Date, stored *storedRate) (numeric.Decimal, error) {
-	if currency != local && stored.covers(currency, day, entered) {
-		return stored.rate, nil
-	}
-	return resolveDocumentRate(ctx, accountID, currency, local, entered, day, true)
+	return resolveDocumentRate(ctx, accountID, currency, local, entered, day, true, stored)
 }
 
-func resolveDocumentRate(ctx context.Context, accountID int64, currency, local string, entered *numeric.Decimal, day date.Date, monthly bool) (numeric.Decimal, error) {
+func resolveDocumentRate(ctx context.Context, accountID int64, currency, local string, entered *numeric.Decimal, day date.Date, monthly bool, stored *storedRate) (numeric.Decimal, error) {
 	if currency == local {
 		return numeric.FromInt(1).Round(decimal.RateScale), nil
 	}
 	if entered != nil && entered.Sign() > 0 {
 		if money.Trim(*entered).Scale() <= decimal.RateScale {
 			return entered.Round(decimal.RateScale), nil
+		}
+		if stored.isMonthlyQuote(currency, day) && entered.Equal(stored.rate) {
+			return stored.rate, nil
 		}
 		if monthly {
 			quote, err := monthlyDocumentRate(ctx, local, currency, day)
@@ -354,6 +354,9 @@ func resolveDocumentRate(ctx context.Context, accountID int64, currency, local s
 		fixed, err := fixedRateOn(ctx, accountID, currency, day)
 		if !db.IsNotFound(err) {
 			return fixed.Rate, err
+		}
+		if stored.isMonthlyQuote(currency, day) {
+			return stored.rate, nil
 		}
 		if monthly {
 			quote, err := monthlyDocumentRate(ctx, local, currency, day)
