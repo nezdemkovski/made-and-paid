@@ -248,13 +248,13 @@ func TestDomesticBankSuggestionsComeOnlyFromTheIssuersCountry(t *testing.T) {
 	for _, country := range []string{"DE", "US"} {
 		t.Run(country, func(t *testing.T) {
 			client, account := ownerClient(t)
-			client.TravelTo(day(t, "2026-12-27"))
+			client.TravelTo(day(t, "2027-03-08"))
 			companyIn(t, client, account, country)
 			for _, path := range []string{"/contacts/create", "/settings/bank-accounts"} {
 				lookUpOnForm(client, path, "bankDetails", map[string]any{"domestic_account": "2000145399/0800"}).AssertProp("bankDetails", nil)
-				got := lookUpOnForm(client, path, "bankDetails", map[string]any{"domestic_account": "DE89 3704 0044 0532 0130 00"})
+				got := lookUpOnForm(client, path, "bankDetails", map[string]any{"domestic_account": "de89 3704 0044 0532 0130 00"})
 				if country == "DE" {
-					got.AssertProp("bankDetails.name", "Commerzbank").AssertProp("bankDetails.swift_bic", "COBADEFFXXX")
+					got.AssertProp("bankDetails.name", "Commerzbank").AssertProp("bankDetails.iban", "DE89370400440532013000").AssertProp("bankDetails.swift_bic", "COBADEFFXXX")
 				} else {
 					got.AssertProp("bankDetails", nil)
 				}
@@ -295,24 +295,5 @@ func TestSuccessiveExchangeRatesKeepTheirOwnTaxDatesAndRejectOverlap(t *testing.
 	s.guest.AssertDatabaseCount("exchange_rates", 2)
 	for on, want := range map[string]string{"2026-01-31": "24.285000", "2026-02-01": "25.000000"} {
 		lookUpOnForm(s.web, "/invoices/create", "exchangeRate", map[string]any{"rate_currency": "EUR", "rate_date": on}).AssertProp("exchangeRate.rate", want)
-	}
-}
-
-func TestGermanBankDirectoryOnlySuggestsDuringItsValidityPeriod(t *testing.T) {
-	client, account := ownerClient(t)
-	companyIn(t, client, account, "DE")
-	for _, tc := range []struct {
-		on     string
-		active bool
-	}{{"2026-12-06", false}, {"2026-12-07", true}, {"2027-03-07", true}, {"2027-03-08", false}} {
-		client.TravelTo(day(t, tc.on))
-		for _, path := range []string{"/contacts/create", "/settings/bank-accounts"} {
-			got := lookUpOnForm(client, path, "bankDetails", map[string]any{"domestic_account": "de89 3704 0044 0532 0130 00"})
-			if tc.active {
-				got.AssertProp("bankDetails.iban", "DE89370400440532013000").AssertProp("bankDetails.swift_bic", "COBADEFFXXX")
-			} else {
-				got.AssertProp("bankDetails", nil)
-			}
-		}
 	}
 }

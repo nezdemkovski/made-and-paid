@@ -422,7 +422,7 @@ type BankAccount struct {
 
 type BankDirectory interface {
 	Country
-	DomesticBankAccount(number string, today date.Date) (BankAccount, bool)
+	DomesticBankAccount(number string) (BankAccount, bool)
 }
 
 type VATSupplement struct {

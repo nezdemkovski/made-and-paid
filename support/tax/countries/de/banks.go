@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/invopop/gobl/pay"
-	"go.laravel.com/date"
 
 	"app/support/tax/country"
 )
@@ -13,10 +12,7 @@ import (
 //go:embed banks.tsv
 var banks string
 
-func (Germany) DomesticBankAccount(number string, today date.Date) (country.BankAccount, bool) {
-	if today.Before(date.Date{Year: 2026, Month: 12, Day: 7}) || today.After(date.Date{Year: 2027, Month: 3, Day: 7}) {
-		return country.BankAccount{}, false
-	}
+func (Germany) DomesticBankAccount(number string) (country.BankAccount, bool) {
 	iban := strings.ToUpper(strings.Join(strings.Fields(number), ""))
 	if len(iban) != 22 || !strings.HasPrefix(iban, "DE") || !pay.IsIBAN.Check(iban) || strings.Trim(iban[2:], "0123456789") != "" {
 		return country.BankAccount{}, false

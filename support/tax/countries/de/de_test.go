@@ -6,7 +6,6 @@ import (
 
 	"github.com/invopop/gobl/org"
 	goblde "github.com/invopop/gobl/regimes/de"
-	"go.laravel.com/date"
 
 	"app/models"
 	"app/support/tax"
@@ -52,14 +51,13 @@ func TestGermanyOffersXRechnungZUGFeRDAndATaxNumber(t *testing.T) {
 
 func TestGermanBankLookupUsesIBANCheckDigitsAndActiveSortCodes(t *testing.T) {
 	r := tax.NewRegistry()
-	today := date.Date{Year: 2026, Month: 12, Day: 7}
 	number := "DE89 3704 0044 0532 0130 00"
-	bank, ok := r.DomesticBankAccount("DE", number, today)
+	bank, ok := r.DomesticBankAccount("DE", number)
 	if !ok || bank.Number != number || bank.Name != "Commerzbank" || bank.BIC != "COBADEFFXXX" || bank.IBAN != "DE89370400440532013000" || !bank.Valid {
 		t.Fatalf("%+v", bank)
 	}
 	for _, invalid := range []string{"DE88370400440532013000", "DE36000000000000000000", "37040044"} {
-		if _, ok := r.DomesticBankAccount("DE", invalid, today); ok {
+		if _, ok := r.DomesticBankAccount("DE", invalid); ok {
 			t.Errorf("suggested bank for %s", invalid)
 		}
 	}
