@@ -84,7 +84,7 @@ func (Czechia) ExchangeRateOn(ctx context.Context, currency string, day date.Dat
 	return country.ExchangeRate{PublishedOn: t.Date, Rate: t.Rate}, err
 }
 
-func (Czechia) DomesticBankAccount(number string, _ date.Date) (country.BankAccount, bool) {
+func (Czechia) DomesticBankAccount(number string) (country.BankAccount, bool) {
 	d := spayd.Details(number)
 	if d == nil {
 		return country.BankAccount{}, false

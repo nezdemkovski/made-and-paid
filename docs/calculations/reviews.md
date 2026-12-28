@@ -1123,3 +1123,9 @@ The bundled BMF table was replaced by a lookup. [UStG § 16(6)](https://www.gese
 | DE-39 | 2026-12-28 | unchanged | The worksheet receives its quotes as input. [January and February receipts give the same tax.](../../support/tax/countries/de/vatreport/report_test.go) [An outage excludes the receipt with a review note, and the next request restores EUR 190.00.](../../tests/feature/german_rates_test.go) |
 | DOC-08 | 2026-12-28 | product | The German lookup now requests a closed month. [An outage refuses a new document without a rate, accepts an entered one and lets existing documents keep theirs.](../../tests/feature/german_rates_test.go) |
 | DE-44 | 2026-12-28 | product | The rate now comes from the [Bundesbank statistics API](https://api.statistiken.bundesbank.de/rest/data/BBEX3/D.USD.EUR.BB.AC.000?startPeriod=2026-12-24&endPeriod=2026-12-24&detail=dataonly&format=sdmx_csv) instead of the ECB files. All 6,397 days from 2 January 2002 to 24 December 2026 were compared with the [ECB history](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml) for USD, JPY, GBP and CZK. Every rate is equal, and the days without a rate match the closing days in the code. [Tests](../../support/tax/countries/de/payment_rates_test.go) cover closing days, one request per day and a day that is not published yet. |
+
+## German bank suggestions on 28 December 2026
+
+| ID | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| DE-41 | 2026-12-28 | product | The suggestion no longer stops on 7 March 2027, when the [Bundesbank list](https://www.bundesbank.de/en/tasks/payment-systems/services/bank-sort-codes/download-bank-sort-codes-626218) is replaced. [On 8 March 2027 both forms still suggest Commerzbank and COBADEFFXXX.](../../tests/feature/banking_test.go) The data did not change. |
